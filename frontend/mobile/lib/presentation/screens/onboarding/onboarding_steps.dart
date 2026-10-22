@@ -317,6 +317,27 @@ class FormStepView extends ConsumerWidget {
   final OnboardingFlowSpec spec;
   final OnboardingStep step;
 
+  /// Les raccourcis a poser juste avant le champ de rang [rang].
+  ///
+  /// Un raccourci vise le premier des champs qu'il remplit. Celui dont aucun
+  /// champ n'existe ne se place nulle part : il ne s'affiche pas, plutot que
+  /// de se poser au hasard devant une question qu'il ne concerne pas.
+  static List<OnboardingPreset> _raccourcisAvant(
+    OnboardingStep step,
+    int rang,
+  ) => [
+    for (final preset in step.presets)
+      if (preset.values.keys
+              .map((id) => step.fields.indexWhere((f) => f.id == id))
+              .where((i) => i >= 0)
+              .fold<int?>(
+                null,
+                (min, i) => min == null || i < min ? i : min,
+              ) ==
+          rang)
+        preset,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(onboardingFlowProvider(spec).notifier);
@@ -325,7 +346,35 @@ class FormStepView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final field in step.fields) ...[
+        for (final (rang, field) in step.fields.indexed) ...[
+          // Chaque raccourci se place juste avant le premier champ qu'il
+          // remplit.
+          //
+          // Groupes en tete de l'ecran, ils se lisaient comme une reponse a
+          // la premiere question : « 8 h - 18 h » arrivait au-dessus de
+          // « Jours de cours », donc a cote des sept jours et dans la meme
+          // etiquette ronde — un huitieme jour. Pose au-dessus de « Heure de
+          // debut », il dit ce qu'il fait sans qu'on l'explique.
+          if (_raccourcisAvant(step, rang).isNotEmpty) ...[
+            TagWrap(
+              children: [
+                for (final preset in _raccourcisAvant(step, rang))
+                  SelectableTag(
+                    label: preset.label,
+                    selected: preset.values.entries.every(
+                      (e) => state.answers[e.key] == e.value,
+                    ),
+                    onTap: () {
+                      for (final e in preset.values.entries) {
+                        controller.setAnswer(e.key, e.value);
+                      }
+                    },
+                  ),
+              ],
+            ),
+            const Gap(AppSpacing.md),
+          ],
+
           _FieldView(
             field: field,
             value: state.answers[field.id],
@@ -423,6 +472,44 @@ class _FieldView extends ConsumerWidget {
           value: value as String?,
           nullableLabel: field.nullableLabel,
           onChanged: onChanged,
+        );
+
+      case FieldType.days:
+        // Les sept jours, coches d'un bloc.
+        //
+        // Aucune liste a resoudre : ils sont ecrits dans le parcours. Sept
+        // etiquettes se lisent d'un coup d'oeil, et c'est tout l'interet —
+        // la version precedente posait un motif de semaine dans une
+        // deroulante et renvoyait a une seconde page pour « Autre ».
+        final coches = [
+          for (final v in (value as List<dynamic>? ?? const []))
+            v.toString(),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              field.label,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const Gap(AppSpacing.sm),
+            TagWrap(
+              children: [
+                for (final option in field.options)
+                  SelectableTag(
+                    label: option.label,
+                    selected: coches.contains(option.value),
+                    onTap: () => onChanged([
+                      for (final o in field.options)
+                        if (o.value == option.value
+                            ? !coches.contains(o.value)
+                            : coches.contains(o.value))
+                          o.value,
+                    ]),
+                  ),
+              ],
+            ),
+          ],
         );
 
       case FieldType.dropdown:
@@ -745,16 +832,42 @@ class MultiChoiceStepView extends ConsumerWidget {
               in (answers[step.fieldId!] as List<dynamic>? ?? const []))
             value as String,
         ],
-        onToggle: (value) =>
-            controller.toggleMulti(step.fieldId!, value, allValue: all?.value),
+        onToggle: (value) => controller.toggleMulti(
+          step.fieldId!,
+          value,
+          allValue: all?.value,
+          max: step.maxSelected,
+        ),
         hint: step.searchHint ?? 'Tapez pour chercher…',
       );
     }
 
+    // Le plafond, s'il y en a un.
+    //
+    // Il est dit **avant** la liste et les etiquettes restantes sont grisees :
+    // un plafond qui ne se manifeste qu'au moment du geste ressemble a un
+    // appui perdu, et c'est precisement la forme que prennent les pannes de
+    // ce projet — rien ne bouge, rien ne s'explique.
+    final choisis =
+        (answers[step.fieldId!] as List<dynamic>? ?? const []).length;
+    final plafond = step.maxSelected;
+    final atteint = plafond > 0 && choisis >= plafond;
+
+    /*
+     * Le plafond ne se dit que s'il retire quelque chose.
+     *
+     * Trois series et un plafond de trois : le message n'apparaitrait qu'une
+     * fois les trois cochees, pour annoncer une limite que l'ecran ne peut de
+     * toute facon pas depasser. Du bruit, et du bruit au pire moment — juste
+     * avant « Continuer ». Le plafond reste ecrit dans le parcours pour le
+     * jour ou une quatrieme serie arrive ; il ne s'affiche que ce jour-la.
+     */
+    final plafondMord = atteint && pertinentes.length > plafond;
+
     // Sur une nappe d'etiquettes, le filtre restreint pour de bon : tout
     // s'affiche d'un bloc, et il n'y a pas de champ pour aller chercher ce
     // qui manque.
-    return TagWrap(
+    final nappe = TagWrap(
       children: [
         if (all != null)
           SelectableTag(
@@ -770,12 +883,37 @@ class MultiChoiceStepView extends ConsumerWidget {
           SelectableTag(
             label: option.label,
             selected: controller.isSelected(step.fieldId!, option.value),
+            // Decocher reste toujours possible : sans cela, un plafond
+            // atteint fige la reponse et il faut repartir de l'ecran
+            // precedent pour la corriger.
+            enabled:
+                !atteint || controller.isSelected(step.fieldId!, option.value),
             onTap: () => controller.toggleMulti(
               step.fieldId!,
               option.value,
               allValue: all?.value,
+              max: plafond,
             ),
           ),
+      ],
+    );
+
+    if (!plafondMord) return nappe;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: InfoBanner(
+            message: plafond == 1
+                ? 'Un seul choix. Décochez pour en changer.'
+                : '$plafond choix au maximum. Décochez pour en changer.',
+            tone: StatusTone.info,
+            icon: Icons.info_outline,
+          ),
+        ),
+        nappe,
       ],
     );
   }

@@ -37,11 +37,25 @@ class DatabaseSeeder {
   /// lycee.
   /// v6 — cours video de demonstration, avec leurs chapitres.
   /// v7 — mises en avant d'etablissements.
-  static const _seedVersion = '7';
+  /// v8 — les six annees du primaire (1ere a 6eme). Elles etaient dans
+  /// `assets/seed/catalog.json` depuis le 11/10 **sans** que cette version
+  /// bouge : le seed ne repassait donc pas, et une installation existante
+  /// gardait son referentiel d'avant. C'est le signalement « Primaire : les
+  /// classes de 1ere a 6eme annee ne s'affichent pas » — la liste etait
+  /// vide, et rien ne disait pourquoi.
+  ///
+  /// Le web n'avait pas le probleme : il lit `catalog.json` a chaque
+  /// chargement. Seul le mobile le recopie dans SQLite, donc seul le mobile
+  /// peut servir une copie perimee.
+  ///
+  /// `test/seed_version_test.dart` compare desormais l'empreinte du
+  /// catalogue a cette version : changer l'un sans l'autre fait echouer la
+  /// suite au lieu de vider une liste sur le telephone.
+  static const seedVersion = '8';
 
   Future<void> seedIfNeeded() async {
     final current = await _db.readMeta(_seedFlag);
-    if (current == _seedVersion) return;
+    if (current == seedVersion) return;
 
     final catalog =
         jsonDecode(await rootBundle.loadString('assets/seed/catalog.json'))
@@ -73,7 +87,7 @@ class DatabaseSeeder {
       );
     });
 
-    await _db.writeMeta(_seedFlag, _seedVersion);
+    await _db.writeMeta(_seedFlag, seedVersion);
   }
 
   Future<void> _seedSubjects(List<dynamic> items) async {

@@ -320,6 +320,28 @@ class OnboardingFlowState {
           if (minimum != null && value is String && value.isNotEmpty) {
             if (value.length < minimum) return false;
           }
+          // Un champ de cases cochees : c'est le nombre qui compte, pas le
+          // fait d'etre non nul. Une liste vide n'est pas `null` — sans
+          // cette ligne, un etablissement passerait l'ecran sans avoir
+          // designe un seul jour, et l'offre partirait avec une semaine
+          // vide.
+          if (field.type == FieldType.days) {
+            // Lecture tolerante, et non un transtypage.
+            //
+            // `value as List<dynamic>?` levait sur une chaine, et une chaine
+            // arrive de deux endroits reels : une reponse d'avant le 22/10
+            // rejouee depuis la file, et l'ancienne deroulante qui rendait
+            // « MON_FRI ». Une exception ici ne vide pas une liste, elle
+            // casse l'ecran — le bouton ne repond plus et rien ne s'affiche.
+            final coches = value is List ? value : const <dynamic>[];
+            final minimum = field.minSelected > 0
+                ? field.minSelected
+                : field.required
+                ? 1
+                : 0;
+            if (coches.length < minimum) return false;
+            continue;
+          }
           if (!field.required) continue;
           if (value == null || (value is String && value.trim().isEmpty)) {
             return false;
@@ -429,7 +451,22 @@ class OnboardingFlowController extends StateNotifier<OnboardingFlowState> {
   }
 
   /// Bascule une valeur dans une selection multiple.
-  void toggleMulti(String fieldId, String value, {String? allValue}) {
+  /// Coche ou decoche une valeur d'une liste multiple.
+  ///
+  /// [max] plafonne la liste — `0` veut dire sans plafond. Le plafond est
+  /// tenu **ici** et pas seulement a l'ecran : l'etiquette grisee est ce que
+  /// l'usager voit, cette ligne est ce qui l'empeche. Les deux chemins de
+  /// saisie (la nappe d'etiquettes et le champ de recherche) passent par
+  /// cette methode, donc un seul endroit decide.
+  ///
+  /// Decocher n'est jamais refuse : un plafond atteint qui interdirait aussi
+  /// de retirer figerait la reponse.
+  void toggleMulti(
+    String fieldId,
+    String value, {
+    String? allValue,
+    int max = 0,
+  }) {
     final current = List<String>.from(
       (state.answers[fieldId] as List<dynamic>? ?? const []).cast<String>(),
     );
@@ -449,6 +486,7 @@ class OnboardingFlowController extends StateNotifier<OnboardingFlowState> {
     if (current.contains(value)) {
       current.remove(value);
     } else {
+      if (max > 0 && current.length >= max) return;
       current.add(value);
     }
     setAnswer(fieldId, current);

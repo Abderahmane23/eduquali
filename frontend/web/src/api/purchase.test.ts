@@ -198,12 +198,63 @@ describe('bac à sable et production', () => {
   const worker = code('../../backend/api/[[...route]].ts')
   const wrangler = readFileSync('../../backend/wrangler.toml', 'utf-8')
 
-  it('l’environnement est déclaré par cible de déploiement', () => {
+  /**
+   * La valeur déclarée dans un bloc donné de `wrangler.toml`.
+   *
+   * L'en-tête est cherché en début de ligne : les commentaires du fichier
+   * citent `[vars]` en toutes lettres pour expliquer où vit le champ, et un
+   * `indexOf` tombait sur cette mention — donc sur une section qui commence
+   * soixante lignes trop tôt, où le champ n'existe pas. L'épreuve échouait
+   * en annonçant un bloc absent qui était là.
+   */
+  const envDeclare = (bloc: string) => {
+    const entete = new RegExp(`^\\[${bloc.replace(/\./g, '\\.')}\\]$`, 'm')
+    const debut = entete.exec(wrangler)
+    expect(debut, `bloc [${bloc}] absent de wrangler.toml`).not.toBeNull()
+    const suite = wrangler.slice(debut!.index + debut![0].length)
+    const fin = suite.search(/^\[/m)
+    const section = fin === -1 ? suite : suite.slice(0, fin)
+    return /^DJOMY_ENVIRONMENT = "([a-z]+)"/m.exec(section)?.[1]
+  }
+
+  it('chaque cible de déploiement déclare son environnement', () => {
     // Deux cibles : `wrangler deploy` sans `--env` pour le bac à sable, avec
     // `--env production` pour la production. Les secrets sont par cible, donc
     // un jeu de clés ne peut pas fuir d'un environnement à l'autre.
-    expect(wrangler).toContain('DJOMY_ENVIRONMENT = "sandbox"')
-    expect(wrangler).toContain('DJOMY_ENVIRONMENT = "production"')
+    //
+    // Le champ est vérifié bloc par bloc et non par recherche dans le
+    // fichier : la version précédente cherchait les deux chaînes n'importe
+    // où, donc elle aurait accepté deux fois « sandbox » dans le même bloc
+    // et un bloc production muet. C'est le contraire de ce qu'elle voulait
+    // dire.
+    expect(envDeclare('vars')).toBeDefined()
+    expect(envDeclare('env.production.vars')).toBeDefined()
+  })
+
+  it('la production déclare le bac à sable, et c’est délibéré', () => {
+    /*
+     * Depuis le 21/10, les deux cibles disent « sandbox ».
+     *
+     * Les seules clés posées sont des clés de test, et des clés de test
+     * mariées à un environnement déclaré « production » sont la pire des
+     * combinaisons : le code se croit capable d'encaisser, les appels
+     * partent, et rien n'arrive jamais sur un compte. Mieux vaut une cible
+     * de production qui s'annonce en bac à sable qu'un encaissement qui
+     * n'encaisse pas.
+     *
+     * Cette épreuve est donc **un rappel, pas une approbation**. Le jour où
+     * les clés de production sont posées, elle doit échouer et obliger à la
+     * réécrire — c'est ce qui empêche l'état provisoire de devenir
+     * l'habitude.
+     */
+    expect(
+      envDeclare('env.production.vars'),
+      'si les clés de production sont posées : passez DJOMY_ENVIRONMENT à ' +
+        '« production » dans [env.production.vars], redéployez avec ' +
+        '`--env production`, et remplacez cette épreuve par celle qui ' +
+        'vérifie que les deux cibles diffèrent',
+    ).toBe('sandbox')
+    expect(envDeclare('vars')).toBe('sandbox')
   })
 
   it('des clés sans environnement déclaré n’encaissent pas', () => {

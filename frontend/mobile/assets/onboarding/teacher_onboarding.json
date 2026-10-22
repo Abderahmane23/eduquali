@@ -90,6 +90,24 @@
           }
         },
         {
+          "id": "filieres",
+          "type": "multi_choice",
+          "title": "Quelles séries de lycée enseignez-vous ?",
+          "body": "À partir de la 12ème année, le lycée se partage en trois séries. Cochez celles que vous enseignez.",
+          "fieldId": "filiere_ids",
+          "required": true,
+          "optionsSource": "filieres",
+          "minSelected": 1,
+          "maxSelected": 3,
+          "showIf": {
+            "field": "level_ids",
+            "equals": [
+              "lvl_12",
+              "lvl_terminale"
+            ]
+          }
+        },
+        {
           "id": "subjects",
           "type": "multi_choice",
           "title": "Quelles matières enseignez-vous ?",

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { api } from '../api'
 import {
   Button,
@@ -22,6 +22,7 @@ import {
   loadStages,
   loadFlow,
   loadGeography,
+  toggleCapped,
   visibleSteps,
   type Answers,
   type FlowName,
@@ -322,32 +323,79 @@ function StepBody({
         </div>
       )
 
-    case 'form':
+    case 'form': {
+      const champs = step.fields ?? []
+      /*
+       * Chaque raccourci se place juste avant le premier champ qu'il
+       * remplit.
+       *
+       * Groupes en tete de l'ecran, ils se lisaient comme une reponse a la
+       * premiere question : « 8 h - 18 h » arrivait au-dessus de « Jours de
+       * cours », donc a cote des sept jours et dans la meme etiquette
+       * ronde — un huitieme jour. Pose au-dessus de « Heure de debut », il
+       * dit ce qu'il fait sans qu'on l'explique.
+       */
+      const raccourcisAvant = new Map<number, typeof step.presets>()
+      for (const preset of step.presets ?? []) {
+        const cibles = Object.keys(preset.values)
+          .map((id) => champs.findIndex((f) => f.id === id))
+          .filter((i) => i >= 0)
+        // Un raccourci dont aucun champ n'existe ne se place nulle part : il
+        // ne s'affiche pas plutot que de se poser au hasard.
+        if (cibles.length === 0) continue
+        const place = Math.min(...cibles)
+        raccourcisAvant.set(place, [
+          ...(raccourcisAvant.get(place) ?? []),
+          preset,
+        ])
+      }
+
       return (
         <div className="stack stack--loose">
-          {(step.fields ?? []).map((field) => (
-            <FormField
-              key={field.id}
-              field={field}
-              value={answers[field.id]}
-              answers={answers}
-              // Le libelle du champ dont celui-ci depend : on dit quoi faire
-              // plutot que de presenter une liste vide.
-              filterLabel={
-                (step.fields ?? []).find(
-                  (f) => f.id === field.optionsFilter?.field,
-                )?.label
-              }
-              onChange={(v) => {
-                setAnswer(field.id, v)
-                for (const id of dependentFields(field.id, step.fields ?? [])) {
-                  setAnswer(id, undefined)
+          {champs.map((field, rang) => (
+            <Fragment key={`bloc-${field.id}`}>
+              {(raccourcisAvant.get(rang) ?? []).length > 0 ? (
+                <div className="tags">
+                  {(raccourcisAvant.get(rang) ?? []).map((preset) => (
+                    <button
+                      key={preset.label}
+                      className="tag"
+                      aria-pressed={Object.entries(preset.values).every(
+                        ([id, v]) => answers[id] === v,
+                      )}
+                      onClick={() => {
+                        for (const [id, v] of Object.entries(preset.values)) {
+                          setAnswer(id, v)
+                        }
+                      }}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <FormField
+                field={field}
+                value={answers[field.id]}
+                answers={answers}
+                // Le libelle du champ dont celui-ci depend : on dit quoi
+                // faire plutot que de presenter une liste vide.
+                filterLabel={
+                  champs.find((f) => f.id === field.optionsFilter?.field)
+                    ?.label
                 }
-              }}
-            />
+                onChange={(v) => {
+                  setAnswer(field.id, v)
+                  for (const id of dependentFields(field.id, champs)) {
+                    setAnswer(id, undefined)
+                  }
+                }}
+              />
+            </Fragment>
           ))}
         </div>
       )
+    }
 
     case 'single_choice':
       return <SingleChoice step={step} answers={answers} setAnswer={setAnswer} />
@@ -750,6 +798,27 @@ function MultiChoice({
   const selected = (answers[step.fieldId!] as string[]) ?? []
   const allValue = step.allOption?.value
 
+  /*
+   * Le plafond, s'il y en a un.
+   *
+   * Tenu dans `toggle` et pas seulement sur l'etiquette : les deux chemins de
+   * saisie — la nappe et le champ a taper — passent par ici, donc un seul
+   * endroit decide. L'etiquette grisee est ce que l'usager voit ; cette
+   * ligne est ce qui l'empeche.
+   */
+  const plafond = step.maxSelected ?? 0
+  const atteint = plafond > 0 && selected.length >= plafond
+  /*
+   * Le plafond ne se dit que s'il retire quelque chose.
+   *
+   * Trois series et un plafond de trois : le message n'apparaitrait qu'une
+   * fois les trois cochees, pour annoncer une limite que l'ecran ne peut de
+   * toute facon pas depasser. Du bruit, et du bruit au pire moment — juste
+   * avant « Continuer ». Il reste ecrit dans le parcours pour le jour ou une
+   * quatrieme serie arrive ; il ne s'affiche que ce jour-la.
+   */
+  const plafondMord = atteint && options.length > plafond
+
   const toggle = (value: string) => {
     let next = [...selected]
     // « Toutes les matières » et une selection nominative s'excluent.
@@ -758,10 +827,7 @@ function MultiChoice({
       return
     }
     if (allValue) next = next.filter((v) => v !== allValue)
-    next = next.includes(value)
-      ? next.filter((v) => v !== value)
-      : [...next, value]
-    setAnswer(step.fieldId!, next)
+    setAnswer(step.fieldId!, toggleCapped(next, value, plafond))
   }
 
   if (inline.length === 0 && dynamic.loading) {
@@ -792,26 +858,42 @@ function MultiChoice({
   }
 
   return (
-    <div className="tags">
-      {step.allOption ? (
-        <button
-          className="tag"
-          aria-pressed={selected.includes(step.allOption.value)}
-          onClick={() => toggle(step.allOption!.value)}
-        >
-          {step.allOption.label}
-        </button>
+    <div className="stack stack--tight">
+      {/* Le plafond est annonce AVANT la liste : decouvert au moment du geste,
+          il ressemble a un clic perdu. */}
+      {plafondMord ? (
+        <p className="muted small">
+          {plafond === 1
+            ? 'Un seul choix. Décochez pour en changer.'
+            : `${plafond} choix au maximum. Décochez pour en changer.`}
+        </p>
       ) : null}
-      {options.map((option) => (
-        <button
-          key={option.value}
-          className="tag"
-          aria-pressed={selected.includes(option.value)}
-          onClick={() => toggle(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
+
+      <div className="tags">
+        {step.allOption ? (
+          <button
+            className="tag"
+            aria-pressed={selected.includes(step.allOption.value)}
+            onClick={() => toggle(step.allOption!.value)}
+          >
+            {step.allOption.label}
+          </button>
+        ) : null}
+        {options.map((option) => (
+          <button
+            key={option.value}
+            className="tag"
+            aria-pressed={selected.includes(option.value)}
+            // Une option qu'on ne peut plus cocher reste affichee et lisible :
+            // une option retiree se cherche, une option desactivee se
+            // comprend.
+            disabled={atteint && !selected.includes(option.value)}
+            onClick={() => toggle(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -977,6 +1059,22 @@ function FormField({
     [field.optionsSource],
   )
 
+  /*
+   * Les options du champ : celles ecrites dans le parcours, sinon celles de
+   * la source nommee. Jamais les deux — une liste qui vient de deux endroits
+   * finit par en contredire un.
+   *
+   * Les options ecrites n'etaient lues nulle part ici. `resolveOptions`
+   * rend `[]` pour une source absente, donc un champ `form` qui ne portait
+   * que des options ecrites rendait une liste vide : la deroulante
+   * « Rythme de la semaine » d'un etablissement n'avait aucun choix, elle
+   * etait obligatoire, et « Continuer » restait gris sans un mot. Le client
+   * mobile, lui, les lisait depuis le debut — les deux clients ne
+   * proposaient donc pas le meme ecran.
+   */
+  const ecrites = field.options ?? []
+  const resolues = ecrites.length > 0 ? ecrites : (dynamic.data ?? [])
+
   if (field.type === 'password') {
     return (
       <PasswordField
@@ -984,6 +1082,50 @@ function FormField({
         value={typeof value === 'string' ? value : ''}
         onChange={onChange}
       />
+    )
+  }
+
+  if (field.type === 'days') {
+    /*
+     * Les sept jours, coches d'un bloc.
+     *
+     * Aucune liste a resoudre : ils sont ecrits dans le parcours. Sept
+     * etiquettes se lisent d'un coup d'oeil, et c'est tout l'interet — la
+     * version precedente posait un motif de semaine dans une deroulante et
+     * renvoyait a une seconde page pour « Autre », c'est-a-dire pour la
+     * reponse la plus frequente.
+     *
+     * L'ordre des jours suit le parcours et non l'ordre des clics : coche
+     * mercredi puis lundi, la reponse reste lundi, mercredi. Une offre
+     * d'emploi qui annonce « mercredi, lundi » se lit comme une erreur de
+     * saisie.
+     */
+    const coches = Array.isArray(value) ? (value as string[]) : []
+    const tous = (field.options ?? []).map((o) => o.value)
+    return (
+      <div className="stack stack--tight">
+        <span className="muted small">{field.label}</span>
+        <div className="tags">
+          {(field.options ?? []).map((option) => (
+            <button
+              key={option.value}
+              className="tag"
+              aria-pressed={coches.includes(option.value)}
+              onClick={() =>
+                onChange(
+                  coches.includes(option.value)
+                    ? coches.filter((v) => v !== option.value)
+                    : tous.filter(
+                        (v) => coches.includes(v) || v === option.value,
+                      ),
+                )
+              }
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
     )
   }
 
@@ -1005,7 +1147,7 @@ function FormField({
     const waiting = parent != null && answers?.[parent] == null
     const options = waiting
       ? []
-      : filterOptions(dynamic.data ?? [], field.optionsFilter, answers ?? {})
+      : filterOptions(resolues, field.optionsFilter, answers ?? {})
     const listeId = `liste-${field.id}`
 
     return (
@@ -1041,7 +1183,7 @@ function FormField({
     const waiting = parent != null && answers?.[parent] == null
     const options = waiting
       ? []
-      : filterOptions(dynamic.data ?? [], field.optionsFilter, answers ?? {})
+      : filterOptions(resolues, field.optionsFilter, answers ?? {})
 
     return (
       <label className="field">

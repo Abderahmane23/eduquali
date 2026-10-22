@@ -382,6 +382,13 @@
   color: var(--sur-violette);
 }
 
+/* Le plafond d'une liste est atteint : l'option reste lisible, elle ne se
+   coche plus. Grisee et non retiree — une option qui disparait se cherche. */
+.tag:disabled {
+  color: var(--ligne);
+  cursor: not-allowed;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

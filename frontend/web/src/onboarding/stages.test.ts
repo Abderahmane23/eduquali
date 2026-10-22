@@ -72,13 +72,39 @@ describe('les cinq paliers du référentiel', () => {
     expect([...cycles].sort()).toEqual([...paliers].sort())
   })
 
-  it('les paliers sans classe sont le primaire et le diplômé', () => {
-    // Le référentiel ne détaille pas les six années du primaire, et un diplômé
-    // n'est dans aucune classe. Poser la question obligerait à inventer.
+  it('le seul palier sans classe est le diplômé', () => {
+    /*
+     * Un diplômé n'est dans aucune classe : poser la question obligerait à
+     * inventer une réponse.
+     *
+     * Le primaire était dans le même cas jusqu'au 22/10, pour une autre
+     * raison — le référentiel ne détaillait pas ses six années. Elles
+     * existent depuis le 11/10 (`lvl_1` à `lvl_6`) et les deux écrans
+     * posaient déjà la question : le drapeau décrivait un produit d'avant.
+     *
+     * Cette épreuve l'a laissé passer onze jours parce qu'elle vérifiait le
+     * drapeau contre lui-même, et non contre l'écran. Les deux assertions
+     * qui suivent le comparent à `levels`, qui est ce que l'utilisateur voit.
+     */
     const sansClasse = catalogue.stages
       .filter((s: { hasClasses: boolean }) => !s.hasClasses)
       .map((s: { id: string }) => s.id)
-    expect(sansClasse).toEqual(['PRIMAIRE', 'DIPLOME'])
+    expect(sansClasse).toEqual(['DIPLOME'])
+  })
+
+  it('un palier déclare avoir des classes exactement quand il en a', () => {
+    // Le drapeau ne peut plus dériver de la liste : il est désormais tenu de
+    // compter les mêmes classes que `levels`, en ignorant les en-têtes de
+    // cycle, qui ne sont pas des classes à cocher.
+    for (const palier of catalogue.stages as {
+      id: string
+      hasClasses: boolean
+    }[]) {
+      const classes = (
+        catalogue.levels as { cycle: string; grouping: boolean }[]
+      ).filter((l) => l.cycle === palier.id && !l.grouping)
+      expect(palier.hasClasses, `palier ${palier.id}`).toBe(classes.length > 0)
+    }
   })
 
   it('« diplômé » existe comme niveau, pas seulement comme palier', () => {

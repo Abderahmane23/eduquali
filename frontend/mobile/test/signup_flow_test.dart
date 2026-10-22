@@ -510,4 +510,100 @@ void main() {
       }
     });
   });
+
+  group('Les jours de cours d’un établissement', () {
+    /*
+     * La question se posait en deux temps : un motif de semaine (`MON_FRI`,
+     * `MON_SAT`, `OTHER`) dans une déroulante, puis une seconde page
+     * « Quels jours, exactement ? » qui ne s'ouvrait que sur « Autre »,
+     * c'est-à-dire sur la réponse qu'un établissement guinéen donne le plus
+     * souvent : ses jours ne tombent presque jamais pile sur
+     * lundi–vendredi.
+     *
+     * Le détour coûtait aussi une traduction : `signup_completion` devait
+     * déplier les motifs, donc les connaître à deux endroits. Un motif
+     * ajouté au parcours et pas là-bas donnait une semaine **vide** dans
+     * l'offre d'emploi, sans erreur.
+     */
+    final spec = load('institution_onboarding');
+
+    OnboardingStep ecran() =>
+        spec.steps.firstWhere((s) => s.id == 'work_days');
+
+    OnboardingField champJours() =>
+        ecran().fields.firstWhere((f) => f.id == 'work_days');
+
+    test('les sept jours sont posés d’emblée', () {
+      final champ = champJours();
+      expect(champ.type, FieldType.days);
+      expect(champ.options.map((o) => o.value), [
+        'MON',
+        'TUE',
+        'WED',
+        'THU',
+        'FRI',
+        'SAT',
+        'SUN',
+      ]);
+    });
+
+    test('la seconde page n’existe plus', () {
+      final ids = spec.steps.map((s) => s.id);
+      expect(ids, isNot(contains('work_days_custom')));
+    });
+
+    test('un jour au moins est exigé, et une liste vide n’en est pas un', () {
+      // Une liste vide n'est pas `null` : sans la règle propre aux champs
+      // `days`, l'écran se passerait sans qu'un seul jour soit désigné, et
+      // l'offre partirait avec une semaine vide.
+      expect(champJours().minSelected, 1);
+
+      const heures = {'work_start': '08:00', 'work_end': '18:00'};
+      bool passe(Map<String, dynamic> reponses) => OnboardingFlowState(
+        spec: spec,
+        answers: reponses,
+        index: spec.steps.indexOf(ecran()),
+      ).canContinue;
+
+      expect(passe({...heures, 'work_days': <String>[]}), isFalse);
+      expect(passe({...heures, 'work_days': ['MON']}), isTrue);
+      // Les heures restent obligatoires.
+      expect(passe({'work_days': ['MON']}), isFalse);
+    });
+
+    test('une réponse d’avant le 22/10 ne fait pas lever l’écran', () {
+      // Une inscription rejouée depuis la file porte encore « MON_FRI », une
+      // chaîne. Un transtypage dur levait ici — et une exception ne vide pas
+      // une liste, elle casse l'écran : le bouton ne répond plus et rien ne
+      // s'affiche.
+      expect(
+        () => OnboardingFlowState(
+          spec: spec,
+          answers: const {
+            'work_days': 'MON_FRI',
+            'work_start': '08:00',
+            'work_end': '18:00',
+          },
+          index: spec.steps.indexOf(ecran()),
+        ).canContinue,
+        returnsNormally,
+      );
+    });
+
+    test('le raccourci remplit deux champs qui existent', () {
+      final preset = ecran().presets.single;
+      expect(preset.values, {'work_start': '08:00', 'work_end': '18:00'});
+
+      // Un raccourci qui vise un champ absent ne se placerait nulle part :
+      // il disparaîtrait de l'écran sans que rien ne le dise.
+      final champs = ecran().fields.map((f) => f.id).toSet();
+      for (final id in preset.values.keys) {
+        expect(
+          champs,
+          contains(id),
+          reason: 'le raccourci vise « $id », qui n’est pas sur l’écran',
+        );
+      }
+    });
+  });
 }

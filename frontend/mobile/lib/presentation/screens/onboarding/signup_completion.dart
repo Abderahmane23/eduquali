@@ -211,25 +211,42 @@ class SignupCompletion {
 
   /// Les jours travaillés, ramenés à une liste de codes de jours.
   ///
-  /// Le parcours pose la question en deux temps : un **motif** de semaine
-  /// (`MON_FRI`, `MON_SAT`) dans une liste déroulante, et la liste des jours
-  /// un par un seulement si l'on a répondu `OTHER`. Garder le motif tel quel
-  /// obligerait chaque lecteur à savoir le déplier — et à redemander la
-  /// question le jour où un troisième motif apparaît.
+  /// L'écran pose directement les sept jours, et la réponse est déjà la
+  /// liste qu'on veut écrire. Il n'y a plus rien à déplier.
   ///
-  /// La colonne ne contient donc qu'une chose : des codes de jours.
+  /// Jusqu'au 22/10 la question se posait en deux temps : un **motif** de
+  /// semaine (`MON_FRI`, `MON_SAT`, `OTHER`) dans une déroulante, puis une
+  /// seconde page qui redemandait les jours un par un si l'on avait répondu
+  /// « Autre ». Ce détour avait deux défauts. Il fallait traduire les motifs
+  /// ici, donc les connaître à deux endroits — et un motif ajouté au
+  /// parcours sans l'être ici donnait une semaine **vide** dans l'offre
+  /// d'emploi, sans erreur. Et la seconde page ne s'ouvrait que sur
+  /// « Autre », c'est-à-dire sur la réponse qu'un établissement guinéen donne
+  /// le plus souvent : ses jours ne tombent presque jamais pile sur
+  /// lundi-vendredi.
+  ///
+  /// Les anciens motifs restent dépliés ici, et c'est délibéré : une
+  /// inscription commencée avant le 22/10 et rejouée depuis la file de
+  /// synchronisation porte encore `MON_FRI`. Sans ce repli, elle écrirait
+  /// `MON_FRI` **comme s'il s'agissait d'un jour** — une semaine d'un seul
+  /// jour, dont aucun lecteur ne reconnaîtrait le code.
   static List<String> _workDays(Map<String, dynamic> answers) {
-    final motif = (answers['work_days'] ?? '').toString().trim().toUpperCase();
-    if (motif == 'OTHER') return _codes(answers['work_days_custom']);
-
     const lundiVendredi = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
-    return switch (motif) {
-      'MON_FRI' => lundiVendredi,
-      'MON_SAT' => [...lundiVendredi, 'SAT'],
-      // Un motif inconnu n'est pas inventé : mieux vaut une colonne vide
-      // qu'une semaine fausse préremplie dans une offre d'emploi.
-      _ => const [],
+    const anciensMotifs = {
+      'MON_FRI': lundiVendredi,
+      'MON_SAT': [...lundiVendredi, 'SAT'],
+      // « Autre » renvoyait à la seconde page, qui portait la vraie réponse.
+      'OTHER': <String>[],
     };
+
+    final brut = answers['work_days'];
+    if (brut is String) {
+      final motif = brut.trim().toUpperCase();
+      if (motif == 'OTHER') return _codes(answers['work_days_custom']);
+      final deplie = anciensMotifs[motif];
+      if (deplie != null) return deplie;
+    }
+    return _codes(brut);
   }
 
   /// Les codes d'une réponse de choix.

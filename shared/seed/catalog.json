@@ -5,8 +5,8 @@
       "name": "Écolier",
       "order": 1,
       "groupingLevelId": "lvl_primaire",
-      "hasClasses": false,
-      "note": "1ere a 6eme annee. La classe precise n'est pas demandee : le programme du primaire n'est pas detaille par annee dans le referentiel. Le nom designe la PERSONNE et non le cycle : les deux questions qui servent ces paliers sont « Ou en etes-vous ? » et « Ou en est votre enfant ? », auxquelles on repond « collegien », pas « college ». Les rangees `levels` de regroupement gardent, elles, le nom du cycle."
+      "hasClasses": true,
+      "note": "1ere a 6eme annee. La classe se demande comme ailleurs depuis le 11/10 : les six annees existent dans `levels` (lvl_1 a lvl_6), et un parent d'eleve de 3eme annee doit pouvoir le dire. Ce drapeau valait `false` jusqu'au 22/10, quand le referentiel ne detaillait pas les annees du primaire — il ne decrivait donc plus l'ecran, qui lui posait bien la question. Personne ne le lisait pour decider, ce qui est la raison pour laquelle le mensonge a tenu : une donnee que rien ne consomme ne se fait jamais contredire. Le nom designe la PERSONNE et non le cycle : les deux questions qui servent ces paliers sont « Ou en etes-vous ? » et « Ou en est votre enfant ? », auxquelles on repond « collegien », pas « college ». Les rangees `levels` de regroupement gardent, elles, le nom du cycle."
     },
     {
       "id": "COLLEGE",

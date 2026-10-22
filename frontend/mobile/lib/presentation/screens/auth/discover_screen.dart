@@ -80,7 +80,10 @@ class DiscoverScreen extends ConsumerWidget {
               GradientHero(
                 onBack: () => Navigator.of(context).maybePop(),
                 title: query.isEmpty
-                    ? (home ? 'Cours à domicile' : 'Professeurs à recruter')
+                    // Le meme libelle que l'onglet d'ou l'on vient : deux
+                    // mots differents pour un seul ecran font douter d'avoir
+                    // atterri au bon endroit.
+                    ? (home ? 'Cours à domicile et vidéo' : 'Recruter')
                     : query,
                 subtitle: shown.length == 1
                     ? '1 professeur disponible'

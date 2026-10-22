@@ -109,8 +109,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                               const Gap(AppSpacing.xl),
                               // Le titre s'arrête sur « pour » : la phrase se
                               // termine dans la boîte juste en dessous, où
-                              // l'on choisit entre « Cours à domicile » et
-                              // « Embauche ». Le premier geste devient la
+                              // l'on choisit entre « Cours à domicile et
+                              // vidéo » et « Recruter ». Le premier geste
+                              // devient la
                               // fin de la phrase.
                               const TwoToneTitle(
                                 before: 'Trouvez le ',
@@ -186,7 +187,13 @@ class _ActionBox extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SegmentedToggle(
-          labels: const ['Cours à domicile', 'Embauche'],
+          // « et vidéo » : le meme professeur se deplace ET vend ses
+          // cours enregistres. L'onglet ne disait que la moitie de ce
+          // qu'on y trouve.
+          //
+          // « Recruter » et non « Embauche » : l'un se fait, l'autre se
+          // subit. Un onglet porte un geste, pas un nom de service.
+          labels: const ['Cours à domicile et vidéo', 'Recruter'],
           selected: mode,
           onSelected: onMode,
         ),

@@ -151,6 +151,11 @@ const KNOWN_FIELD_TYPES = new Set([
   // de passe est la seule chose qui distingue le proprietaire d'un numero de
   // quelqu'un qui le connait.
   'password',
+  // Les sept jours de la semaine, coches d'un bloc. Pose le 22/10 : la
+  // question se posait en deux temps — un motif de semaine dans une
+  // deroulante, puis une seconde page pour « Autre », c'est-a-dire pour la
+  // reponse qu'un etablissement guineen donne le plus souvent.
+  'days',
 ])
 
 const checkOnly = process.argv.includes('--check')

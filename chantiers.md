@@ -69,20 +69,93 @@ rien ne s'essaie.
 deux clients. Les renommages voyagent avec, parce qu'ils vivent dans les
 mêmes fichiers.*
 
-- [ ] **Primaire : les classes de 1ère à 6ème année ne s'affichent pas.**
-- [ ] **Lycée : l'écran des séries** après le choix de la classe — sciences
+- [x] **Primaire : les classes de 1ère à 6ème année ne s'affichent pas.**
+      *La donnée était juste partout — `shared/seed/catalog.json`, les deux
+      copies clientes, la base en ligne — et le site les affichait. Seul le
+      mobile recopie le catalogue dans SQLite, et il ne recommence que si
+      `DatabaseSeeder.seedVersion` change. Les six classes sont entrées dans
+      l'asset le 11/10 ; la version est restée à `7`. L'APK s'installant
+      par-dessus le précédent, aucun téléphone de test n'a jamais relu le
+      catalogue. Version portée à `8`, et trois épreuves tiennent désormais
+      le verrou : l'empreinte de ce que le seed recopie doit correspondre à
+      la version, la liste des parties suivies doit couvrir tout ce que le
+      seeder lit, et une installation périmée doit se réparer au lancement
+      suivant. La suite ne pouvait pas le voir : chaque test partait d'une
+      base vide, donc le verrou de version ne se déclenchait jamais.*
+      *Au passage : le palier `PRIMAIRE` déclarait encore `hasClasses:
+      false`. Personne ne le lisait pour décider — c'est pourquoi le mensonge
+      a tenu — et l'épreuve qui le gardait comparait le drapeau à lui-même.
+      Elle le compare maintenant à `levels`, c'est-à-dire à ce que
+      l'utilisateur voit.*
+- [x] **Lycée : l'écran des séries** après le choix de la classe — sciences
       sociales, mathématiques, expérimentales. Vu par l'élève, le parent et
       le professeur ; le professeur en choisit **jusqu'à trois**.
-- [ ] **« Quels jours donnez-vous des cours ? »** : tous les jours affichés
+      *L'élève et le parent l'avaient depuis le 11/10 ; le professeur, non —
+      il déclarait ses classes et ses matières, et rien ne disait s'il
+      enseignait les maths en sciences mathématiques ou l'économie en
+      sciences sociales. Écran ajouté à son parcours, en question multiple :
+      il en enseigne une, deux ou les trois. Sa condition porte sur
+      `level_ids`, une liste, et les deux clients affichent déjà un écran dès
+      qu'un élément correspond — donc un professeur de 10ème **et** de
+      Terminale le voit.*
+      *« Jusqu'à trois » n'a pas de mordant aujourd'hui : il n'existe que
+      trois séries. Le plafond est quand même écrit dans le parcours et tenu
+      par les deux clients, et une épreuve le compare au nombre de séries du
+      programme national — le jour où une quatrième arrive, c'est elle qui
+      l'apprend. Le message « 3 choix au maximum » ne s'affiche que si le
+      plafond retire vraiment quelque chose : sinon il n'apparaîtrait qu'une
+      fois les trois cochées, pour annoncer une limite que l'écran ne peut
+      pas dépasser.*
+      *Vérifié à l'écran : le parcours professeur mène bien à « Quelles
+      séries de lycée enseignez-vous ? », les trois séries s'y cochent, et
+      abaissé à deux pour l'épreuve, le plafond grise la troisième et
+      s'annonce.*
+- [x] **« Quels jours donnez-vous des cours ? »** : tous les jours affichés
       d'emblée, des champs libres pour les heures, une option « 8 h – 18 h ».
       **Supprimer la seconde page** « quels jours, exactement ? ».
+      *C'est le parcours de l'**établissement**, pas celui du professeur. La
+      question se posait en deux temps : un motif de semaine
+      (`MON_FRI`, `MON_SAT`, « Autre ») dans une déroulante, puis une seconde
+      page qui ne s'ouvrait que sur « Autre » — c'est-à-dire sur la réponse
+      qu'une école guinéenne donne le plus souvent. Un seul écran désormais,
+      avec un nouveau type de champ `days`, et le raccourci se place tout
+      seul juste au-dessus du premier champ qu'il remplit : groupé en tête,
+      « 8 h – 18 h » se lisait comme un huitième jour.*
+      *Le détour coûtait une traduction : `signup_completion` dépliait les
+      motifs, donc les connaissait à deux endroits — un motif ajouté au
+      parcours et pas là-bas donnait une semaine **vide** dans l'offre
+      d'emploi, sans erreur. La colonne reçoit maintenant la réponse telle
+      quelle. Le dépliage reste comme repli pour les inscriptions d'avant le
+      22/10 encore dans la file de synchronisation, et la tolérance est
+      inscrite, datée et motivée dans `signup_answer_keys_test.dart`.*
+      **Au passage, un défaut qui n'avait rien à voir et bloquait tout** :
+      `FormField` du site ne lisait **que** `optionsSource`, jamais les
+      options écrites dans le parcours. La déroulante « Rythme de la
+      semaine » n'en avait aucune — elle était obligatoire et vide, donc
+      **un établissement ne pouvait pas finir son inscription sur le site**.
+      Le mobile les lisait depuis le début : les deux clients ne proposaient
+      pas le même écran. Corrigé, et gardé des deux côtés — la donnée (tout
+      champ qui attend une liste en déclare une) et le rendu.
+      *Vérifié à l'écran : sept jours d'emblée, « 8 h – 18 h » écrit 08:00 et
+      18:00 dans les deux champs, et l'écran suivant est « À quelle distance
+      au maximum ? » — la seconde page a bien disparu.*
 - [ ] **« Je suis en direct lundi, mardi… »**, et le nombre de séances par
       semaine.
 - [ ] **Établissements : un intervalle de prix par heure**, au lieu d'un
       prix unique.
-- [ ] **Les mots** : « Cours à domicile » → « Cours à domicile et vidéo » ;
+- [x] **Les mots** : « Cours à domicile » → « Cours à domicile et vidéo » ;
       « Embauche » → « Recruter » ; « Ajouter un professeur » → « Recruter un
       professeur ».
+      *Les deux premiers vivent sur la bascule d'accueil, écrite en dur dans
+      les deux clients — exactement la forme que prend une dérive : renommer
+      d'un côté laisse l'autre dire l'ancien mot, et rien ne le signale. Une
+      épreuve compare désormais les deux sources.*
+      ***Un endroit garde « Cours à domicile » tout court, et c'est
+      délibéré*** : le service `HOME` que le professeur déclare, décrit par
+      « Vous vous déplacez chez l'élève ». Un cours vidéo ne se déplace nulle
+      part ; y coller « et vidéo » ferait cocher un déplacement à qui ne vend
+      que des enregistrements, et la description en dessous le contredirait
+      dans la même phrase. La raison est écrite dans l'épreuve.
 - [ ] **Vérification** : créer un compte élève en primaire, un en lycée, et
       un compte professeur — chacun de bout en bout.
 

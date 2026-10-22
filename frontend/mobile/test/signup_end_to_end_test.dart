@@ -90,6 +90,15 @@ void main() {
         case StepType.form:
           for (final field in step.fields) {
             if (!field.required) continue;
+            // Un champ de cases cochées rend une **liste**, et c'est tout
+            // l'écart qu'il faut imiter : lui écrire la valeur seule — ce
+            // que faisait la branche suivante, les sept jours portant leurs
+            // options — donnait une chaîne là où l'écran produit une liste,
+            // et le contrôle levait au lieu de refuser.
+            if (field.type == FieldType.days) {
+              answers[field.id] = [field.options.first.value];
+              continue;
+            }
             // Un champ qui porte ses propres options est une liste
             // déroulante : y écrire « Valeur work_days » n'est pas une
             // réponse qu'on puisse donner à l'écran, et le code qui la relit

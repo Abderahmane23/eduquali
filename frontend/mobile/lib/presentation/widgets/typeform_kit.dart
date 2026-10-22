@@ -193,11 +193,21 @@ class SelectableTag extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.enabled = true,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Une etiquette qu'on ne peut plus cocher — le plafond d'une liste est
+  /// atteint.
+  ///
+  /// Elle reste affichee et lisible plutot que retiree : une option qui
+  /// disparait se cherche, une option grisee se comprend. Et c'est la seule
+  /// facon de rendre un plafond visible avant le geste, au lieu d'un
+  /// appui qui ne fait rien.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +215,7 @@ class SelectableTag extends StatelessWidget {
       color: selected ? AppColors.primary : AppColors.surfaceMuted,
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(AppRadius.pill),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -222,7 +232,11 @@ class SelectableTag extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: selected ? Colors.white : AppColors.textPrimary,
+              color: selected
+                  ? Colors.white
+                  : enabled
+                  ? AppColors.textPrimary
+                  : AppColors.ligne,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),

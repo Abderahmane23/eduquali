@@ -34,7 +34,8 @@ import { useSession } from '../app/session'
  * --- La promesse, et pourquoi elle est formulée ainsi --------------------
  *
  * Le titre s'arrête sur « pour » : la phrase se termine dans la boîte juste
- * en dessous, où l'on choisit entre « Cours à domicile » et « Embauche ». Le
+ * en dessous, où l'on choisit entre « Cours à domicile et vidéo » et
+ * « Recruter ». Le
  * premier geste devient la fin de la phrase, et il n'y a donc rien à lire
  * avant d'agir.
  *
@@ -86,8 +87,9 @@ export function Landing() {
                 Le slogan, entier.
 
                 Le titre s'arrêtait sur « pour », et la phrase devait se
-                terminer dans la boîte juste en dessous — « Cours à domicile »
-                ou « Embauche ». Le procédé est joli et il ne tient pas : sur
+                terminer dans la boîte juste en dessous — « Cours à domicile
+                et vidéo » ou « Recruter ». Le procédé est joli et il ne tient
+                pas : sur
                 un téléphone, la boîte est à cent quarante points plus bas,
                 dans une carte blanche, et « pour » seul en fin de ligne se
                 lit comme une phrase coupée.
@@ -121,7 +123,7 @@ export function Landing() {
               >
                 <SegmentedToggle
                   label="Ce que vous cherchez"
-                  labels={['Cours à domicile', 'Embauche']}
+                  labels={['Cours à domicile et vidéo', 'Recruter']}
                   selected={mode}
                   onSelect={setMode}
                 />

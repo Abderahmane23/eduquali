@@ -27,6 +27,15 @@ export type FieldType =
   | 'combo'
   | 'month'
   /**
+   * Les sept jours de la semaine, coches d'un bloc.
+   *
+   * Un champ et non un ecran : l'etablissement dit ses jours ET ses heures
+   * d'un seul coup d'oeil. La version precedente posait un motif de semaine
+   * dans une deroulante et renvoyait a une seconde page pour « Autre » —
+   * c'est-a-dire pour la reponse la plus frequente.
+   */
+  | 'days'
+  /**
    * Saisi masque, avec un oeil pour reveler.
    *
    * Pose le 02/10. Sans SMS, le mot de passe est la seule chose qui distingue
@@ -82,13 +91,49 @@ export interface Plan {
   recommended?: boolean
 }
 
+/**
+ * Un raccourci qui remplit plusieurs champs d'un ecran `form`.
+ *
+ * « 8 h – 18 h » ecrit `08:00` et `18:00` d'un geste. Les champs restent
+ * libres : le raccourci ne les ferme pas, il evite de les taper dans le cas
+ * courant. Une deroulante de rythmes faisait l'inverse — elle fermait le
+ * choix, et renvoyait a une seconde page des qu'on en sortait.
+ */
+export interface Preset {
+  label: string
+  /** Identifiant de champ -> valeur a ecrire. */
+  values: Record<string, string>
+}
+
 export interface Field {
   id: string
   type: FieldType
   label: string
   required?: boolean
+  /**
+   * Nombre minimal de valeurs cochees, pour un champ `days`.
+   *
+   * Porte par le champ et non par l'ecran : un ecran `form` en contient
+   * plusieurs, et `minSelected` au niveau de l'ecran voudrait dire « le
+   * total », ce qui n'a aucun sens quand les champs ne sont pas des listes.
+   */
+  minSelected?: number
   autofocus?: boolean
   allowCustom?: boolean
+  /**
+   * Options ecrites directement dans le parcours.
+   *
+   * Pour une liste courte et fixe — les sept jours de la semaine — qui n'a
+   * pas besoin d'une source nommee dans le code. Une source reste preferable
+   * des que la liste vient du referentiel, et les deux ne se melangent pas :
+   * une liste qui vient de deux endroits finit par en contredire un.
+   *
+   * Le champ existait dans les parcours et dans le client mobile depuis le
+   * debut ; il manquait ici. Un champ `form` qui ne portait que des options
+   * ecrites rendait donc une liste **vide** sur le site, et le bouton
+   * « Continuer » restait gris sans qu'un mot l'explique.
+   */
+  options?: Option[]
   optionsSource?: string
   /**
    * Restreint la liste en fonction d'une reponse deja donnee — c'est ce qui
@@ -159,6 +204,8 @@ export interface Step {
   image?: Illustration
   fieldId?: string
   fields?: Field[]
+  /** Raccourcis proposes au-dessus des champs. Absents la plupart du temps. */
+  presets?: Preset[]
   options?: Option[]
   highlights?: Highlight[]
   plans?: Plan[]
@@ -182,6 +229,13 @@ export interface Step {
   /** Texte d'invite du champ de recherche. */
   searchHint?: string
   minSelected?: number
+  /**
+   * Plafond d'une liste multiple. Absent veut dire sans plafond.
+   *
+   * Pose le 22/10 sur les series de lycee d'un professeur : il en enseigne
+   * une, deux ou les trois, et il n'y en a pas de quatrieme.
+   */
+  maxSelected?: number
   min?: number
   max?: number
   step?: number
@@ -344,6 +398,28 @@ export function loadStages(): Promise<Stage[]> {
 /** Les ecrans, a plat, dans l'ordre de parcours. */
 export const flatSteps = (spec: FlowSpec): Step[] =>
   spec.sections.flatMap((section) => section.steps)
+
+/**
+ * Coche ou decoche une valeur, en tenant le plafond de la liste.
+ *
+ * `max` a `0` veut dire sans plafond. La regle vit ici et non dans le
+ * composant pour deux raisons : les deux chemins de saisie — la nappe
+ * d'etiquettes et le champ a taper — doivent decider pareil, et une regle
+ * dans un composant React ne s'eprouve qu'en le rendant.
+ *
+ * Decocher n'est jamais refuse. Un plafond qui interdirait aussi le retrait
+ * figerait la reponse : il faudrait revenir a l'ecran precedent pour
+ * corriger trois cases cochees.
+ */
+export function toggleCapped(
+  selected: string[],
+  value: string,
+  max = 0,
+): string[] {
+  if (selected.includes(value)) return selected.filter((v) => v !== value)
+  if (max > 0 && selected.length >= max) return selected
+  return [...selected, value]
+}
 
 /** Les options retenues pour cette etape, filtre applique. */
 export function filterOptions(
@@ -509,6 +585,14 @@ export function canContinue(step: Step, answers: Answers): boolean {
           // Verifie meme sur un champ facultatif : rempli a moitie, il serait
           // refuse par le serveur apres que le compte a ete cree.
           if (value.trim() !== '' && value.length < field.minLength) return false
+        }
+        // Un champ de cases cochees : c'est le nombre qui compte, pas le
+        // fait d'etre non nul. Une liste vide n'est pas `null` — sans cette
+        // ligne, un etablissement passerait l'ecran sans avoir designe un
+        // seul jour, et l'offre partirait avec une semaine vide.
+        if (field.type === 'days') {
+          const coches = Array.isArray(value) ? value : []
+          return coches.length >= (field.minSelected ?? (field.required ? 1 : 0))
         }
         if (!field.required) return true
         return typeof value === 'string' ? value.trim() !== '' : value != null

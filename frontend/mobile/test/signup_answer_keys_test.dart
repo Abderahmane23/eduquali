@@ -103,7 +103,24 @@ void main() {
   // La carte reste là, et avec elle le contrôle du dessous : c'est elle qui
   // force à écrire la raison le jour où l'on choisira de lire une clé sans la
   // demander.
-  const toleres = <String, String>{};
+  const toleres = <String, String>{
+    // Lue par `_workDays`, et plus écrite par aucun parcours depuis le 22/10 :
+    // « Quels jours donnez-vous des cours ? » pose désormais les sept jours
+    // d'un bloc, et la seconde page « Quels jours, exactement ? » — qui ne
+    // s'ouvrait que sur « Autre » — a disparu.
+    //
+    // La lecture reste, et c'est délibéré : une inscription commencée avant
+    // ce jour et rejouée depuis la file de synchronisation porte encore
+    // l'ancienne forme. Sans ce repli, elle écrirait `MON_FRI` **comme s'il
+    // s'agissait d'un jour**, et l'offre d'emploi annoncerait une semaine
+    // d'un seul jour dont aucun lecteur ne reconnaîtrait le code.
+    //
+    // À retirer quand la file ne peut plus contenir d'inscription d'avant le
+    // 22/10 — c'est-à-dire quand tous les appareils de test auront synchronisé
+    // au moins une fois après la mise à jour.
+    'work_days_custom':
+        'repli des inscriptions d’avant le 22/10, encore dans la file',
+  };
 
   test('aucune clé n’est lue sans qu’un parcours l’écrive', () {
     final lues = luesParLeCode();

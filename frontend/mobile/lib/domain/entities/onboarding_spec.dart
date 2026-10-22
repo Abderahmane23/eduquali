@@ -102,6 +102,14 @@ enum FieldType {
   phone,
   dropdown,
   combo,
+
+  /// Les sept jours de la semaine, coches d'un bloc.
+  ///
+  /// Un champ et non un ecran : l'etablissement dit ses jours ET ses heures
+  /// d'un seul coup d'oeil. La version precedente posait un motif de semaine
+  /// dans une deroulante et renvoyait a une seconde page pour « Autre » —
+  /// c'est-a-dire pour la reponse la plus frequente.
+  days,
   month,
 
   /// Saisi masque, avec un oeil pour reveler.
@@ -117,6 +125,7 @@ enum FieldType {
     'phone' => FieldType.phone,
     'dropdown' => FieldType.dropdown,
     'combo' => FieldType.combo,
+    'days' => FieldType.days,
     'month' => FieldType.month,
     'password' => FieldType.password,
     _ => FieldType.text,
@@ -301,6 +310,7 @@ class OnboardingField {
     this.nullableLabel,
     this.hint,
     this.minLength,
+    this.minSelected = 0,
   });
 
   final String id;
@@ -316,6 +326,13 @@ class OnboardingField {
   /// desactive tant qu'elle n'est pas atteinte — plutot qu'un refus apres
   /// l'envoi, quand le compte est deja cree.
   final int? minLength;
+
+  /// Nombre minimal de valeurs cochees, pour un champ `days`.
+  ///
+  /// Porte par le champ et non par l'ecran : un ecran `form` en contient
+  /// plusieurs, et `minSelected` au niveau de l'ecran voudrait dire « le
+  /// total », ce qui n'a aucun sens quand les champs ne sont pas des listes.
+  final int minSelected;
 
   /// Autorise une valeur libre en plus de la liste (établissement absent).
   final bool allowCustom;
@@ -370,6 +387,7 @@ class OnboardingField {
         nullableLabel: json['nullableLabel'] as String?,
         hint: json['hint'] as String?,
         minLength: json['minLength'] as int?,
+        minSelected: json['minSelected'] as int? ?? 0,
       );
 }
 
@@ -457,6 +475,31 @@ class ShowIf {
   }
 }
 
+/// Un raccourci qui remplit plusieurs champs d'un ecran `form`.
+///
+/// « 8 h – 18 h » ecrit `08:00` et `18:00` d'un geste. Les champs restent
+/// libres : le raccourci ne les ferme pas, il evite de les taper dans le cas
+/// courant. Une deroulante de rythmes faisait l'inverse — elle fermait le
+/// choix, et renvoyait a une seconde page des qu'on en sortait.
+class OnboardingPreset {
+  const OnboardingPreset({required this.label, required this.values});
+
+  final String label;
+
+  /// Identifiant de champ -> valeur a ecrire.
+  final Map<String, String> values;
+
+  factory OnboardingPreset.fromJson(Map<String, dynamic> json) =>
+      OnboardingPreset(
+        label: json['label'] as String? ?? '',
+        values: {
+          for (final e in (json['values'] as Map<String, dynamic>? ?? const {})
+              .entries)
+            e.key: e.value.toString(),
+        },
+      );
+}
+
 /// Un écran du parcours.
 class OnboardingStep {
   const OnboardingStep({
@@ -468,6 +511,7 @@ class OnboardingStep {
     this.showIf,
     this.fieldId,
     this.fields = const [],
+    this.presets = const [],
     this.options = const [],
     this.highlights = const [],
     this.plans = const [],
@@ -482,6 +526,7 @@ class OnboardingStep {
     this.required = false,
     this.optional = false,
     this.minSelected = 0,
+    this.maxSelected = 0,
     this.min = 0,
     this.max = 100,
     this.stepSize = 1,
@@ -510,6 +555,10 @@ class OnboardingStep {
   final String? fieldId;
 
   final List<OnboardingField> fields;
+
+  /// Raccourcis proposes au-dessus des champs. Vides la plupart du temps.
+  final List<OnboardingPreset> presets;
+
   final List<OnboardingOption> options;
   final List<OnboardingHighlight> highlights;
   final List<OnboardingPlan> plans;
@@ -573,6 +622,14 @@ class OnboardingStep {
   final bool optional;
   final int minSelected;
 
+  /// Plafond d'une liste multiple. `0` veut dire sans plafond.
+  ///
+  /// Zero et non `null` : un plafond absent et un plafond de zero ne veulent
+  /// pas dire la meme chose, et un champ nullable obligerait chaque lecture a
+  /// choisir laquelle des deux il entend. Un plafond de zero n'a de toute
+  /// facon aucun sens — il interdirait de repondre.
+  final int maxSelected;
+
   final double min;
   final double max;
   final double stepSize;
@@ -598,6 +655,10 @@ class OnboardingStep {
         ? null
         : ShowIf.fromJson(json['showIf'] as Map<String, dynamic>),
     fieldId: json['fieldId'] as String?,
+    presets: [
+      for (final p in (json['presets'] as List<dynamic>? ?? const []))
+        OnboardingPreset.fromJson(p as Map<String, dynamic>),
+    ],
     fields: [
       for (final f in (json['fields'] as List<dynamic>? ?? const []))
         OnboardingField.fromJson(f as Map<String, dynamic>),
@@ -635,6 +696,7 @@ class OnboardingStep {
     required: json['required'] as bool? ?? false,
     optional: json['optional'] as bool? ?? false,
     minSelected: json['minSelected'] as int? ?? 0,
+    maxSelected: json['maxSelected'] as int? ?? 0,
     min: (json['min'] as num? ?? 0).toDouble(),
     max: (json['max'] as num? ?? 100).toDouble(),
     stepSize: (json['step'] as num? ?? 1).toDouble(),

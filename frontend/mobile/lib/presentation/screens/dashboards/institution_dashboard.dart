@@ -189,7 +189,9 @@ class InstitutionDashboard extends ConsumerWidget {
                     message:
                         'Aucun professeur sous contrat. Publiez une offre ou '
                         'parcourez les profils disponibles.',
-                    actionLabel: 'Ajouter un professeur',
+                    // « Recruter » dit le geste ; « Ajouter » decrivait
+                    // une ligne de plus dans une liste.
+                    actionLabel: 'Recruter un professeur',
                     onAction: () => context.push(Routes.institutionSearch),
                   )
                 else
