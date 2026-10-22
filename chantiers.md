@@ -214,8 +214,35 @@ mêmes fichiers.*
       part ; y coller « et vidéo » ferait cocher un déplacement à qui ne vend
       que des enregistrements, et la description en dessous le contredirait
       dans la même phrase. La raison est écrite dans l'épreuve.
-- [ ] **Vérification** : créer un compte élève en primaire, un en lycée, et
+- [x] **Vérification** : créer un compte élève en primaire, un en lycée, et
       un compte professeur — chacun de bout en bout.
+      *Les trois vont au bout et arrivent sur leur accueil : primaire en 8
+      écrans, lycée en 9, professeur en 13. Le lycée compte exactement un
+      écran de plus que le primaire — la série — ce qui est le seul écart
+      attendu entre les deux.*
+      ***Ce que cette vérification ne prouve pas*** : elle tourne sur les
+      données de démonstration, le bandeau le dit à l'écran. Elle montre que
+      les parcours se terminent et que les écrans sont justes ; elle ne
+      montre **pas** que le serveur accepte les nouveaux champs. Pour cela il
+      faut les trois migrations posées et le Worker redéployé — voir ci-
+      dessous.
+
+### Ce qui attend une main — avant que le lot 3 s'essaie
+
+- [ ] **Trois migrations à appliquer**, dans l'ordre :
+      `0037_fonctions_fermees.sql` (en attente depuis le 21/10),
+      `0038_directs_du_professeur.sql`, `0039_tarif_en_intervalle.sql`.
+      Sans elles, les colonnes n'existent pas : la file de synchronisation
+      pousse des champs que la base refuse, et le refus ne remonte à aucun
+      écran.
+- [ ] **Redéployer le Worker** (`wrangler deploy --env production` dans
+      `backend/`) : il sélectionne et accepte désormais `hourly_rate_max`.
+      Un Worker en retard rendrait les offres **sans leur plafond**, donc en
+      prix unique — exactement l'état d'avant, et rien ne le dirait.
+- [ ] **Reconstruire l'APK** avec ses trois `--dart-define`
+      (`ACALIA_API`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`) — reste du lot 1.
+      Le schéma local passe à la v27 : la mise à jour ajoute les colonnes
+      sans réécrire de table.
 
 ## Lot 3 — La vie d'un cours
 
