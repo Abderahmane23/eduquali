@@ -74,22 +74,58 @@ void main() {
     });
   });
 
-  group('« Passer » ne survit que sur le dépôt', () {
-    test('le dépôt du CV et du diplôme se passe', () {
-      // Un candidat n'a pas toujours son diplôme sous la main ; le lui
-      // réclamer avant de l'inscrire le ferait abandonner.
-      expect(step('documents').optional, isTrue);
+  group('« Passer » se mérite, écran par écran', () {
+    /*
+     * Les seuls écrans qu'un professeur peut passer, et pourquoi.
+     *
+     * La règle était « aucun sauf le dépôt ». Elle visait juste — une étape
+     * qu'on passe finit vide, et un profil vide ne se vend pas — mais elle
+     * comparait un identifiant, pas une raison. Le jour où un écran mérite
+     * vraiment d'être passé, elle ne laisse le choix qu'entre la contourner
+     * et l'affaiblir, et les deux se font d'une ligne sans rien expliquer.
+     *
+     * La liste porte donc la raison. Y inscrire un écran demande d'écrire
+     * pourquoi son absence de réponse **dit quelque chose** plutôt que de
+     * perdre quelque chose — c'est la question à laquelle il faut savoir
+     * répondre, et une ligne de code ne la pose pas.
+     */
+    const passables = <String, String>{
+      'documents':
+          'un candidat n’a pas toujours son diplôme sous la main ; le lui '
+          'réclamer avant de l’inscrire le ferait abandonner',
+      'live_days':
+          'passer cet écran est une réponse, et non une réponse perdue : un '
+          'professeur qui ne tient aucun direct n’a rien à y dire, et sa '
+          'fiche se tait au lieu d’annoncer « 0 séance par semaine ». Les '
+          'autres écrans n’ont pas cette propriété — personne n’enseigne '
+          '« aucune matière »',
+    };
+
+    test('les écrans passables sont ceux qu’on a déclarés', () {
+      final declares = passables.keys.toSet();
+      final reels = {
+        for (final s in steps)
+          if (s.optional) s.id,
+      };
+
+      expect(
+        reels.difference(declares),
+        isEmpty,
+        reason:
+            'ces écrans se passent sans raison écrite, et finiront vides. '
+            'Inscrivez-les dans « passables » avec ce que leur silence dit.',
+      );
+      expect(
+        declares.difference(reels),
+        isEmpty,
+        reason:
+            'ces écrans ne se passent plus : retirez leur ligne, sinon la '
+            'liste survit à sa raison d’être',
+      );
     });
 
-    test('aucune autre étape ne se passe', () {
-      for (final s in steps) {
-        if (s.id == 'documents') continue;
-        expect(
-          s.optional,
-          isFalse,
-          reason: '« ${s.title} » se passe encore, et finira vide',
-        );
-      }
+    test('le dépôt du CV et du diplôme se passe', () {
+      expect(step('documents').optional, isTrue);
     });
   });
 

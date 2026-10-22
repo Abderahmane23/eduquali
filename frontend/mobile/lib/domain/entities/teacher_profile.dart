@@ -165,6 +165,8 @@ class TeacherProfile {
     this.bio,
     this.preferredInstitutionTypes = const [],
     this.boostedUntil,
+    this.liveDays = const [],
+    this.liveSessionsPerWeek,
   });
 
   final String teacherId;
@@ -191,6 +193,15 @@ class TeacherProfile {
   final ReputationStats reputation;
   final List<InstitutionType> preferredInstitutionTypes;
   final DateTime? boostedUntil;
+
+  /// Les jours où il est en direct — codes de jours, l'étape `live_days`.
+  final List<String> liveDays;
+
+  /// Le nombre de séances en direct par semaine, ou `null`.
+  ///
+  /// `null` et non zéro : l'étape est facultative, et « je n'ai pas
+  /// répondu » ne se dit pas comme « je ne fais aucun direct ».
+  final int? liveSessionsPerWeek;
 
   String get fullName => '$firstName $lastName'.trim();
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_enums.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/teacher_profile.dart';
+import '../../../domain/usecases/direct_rules.dart';
 import '../../../domain/usecases/subscription_rules.dart';
 import '../../../domain/usecases/first_message.dart';
 import '../../../domain/usecases/tutoring_rules.dart';
@@ -241,6 +242,37 @@ class _Body extends ConsumerWidget {
                         ),
                       ],
                     ),
+
+                    // Ses directs, en une phrase, tout en haut.
+                    //
+                    // C'est la raison pour laquelle une famille suit un
+                    // professeur plutôt qu'un autre, et elle ne figurait nulle
+                    // part : il fallait demander, ou revenir au hasard.
+                    //
+                    // Rien n'est affiché quand il n'y a rien à dire —
+                    // l'étape est facultative, et un titre suivi de blanc
+                    // vaut moins que pas de titre.
+                    if (DirectRules.phrase(
+                      profile.liveDays,
+                      profile.liveSessionsPerWeek,
+                    )
+                        case final directs?) ...[
+                      const Gap(AppSpacing.md),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.podcasts_outlined,
+                            size: 18,
+                            color: AppColors.crayon,
+                          ),
+                          const Gap(AppSpacing.sm),
+                          Expanded(
+                            child: Text(directs, style: text.bodyMedium),
+                          ),
+                        ],
+                      ),
+                    ],
 
                     // Le score de confiance sur 100 a ete retire : que fait une
                     // directrice avec « 72 » ? C'est un composite qui cache ce

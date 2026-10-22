@@ -87,7 +87,15 @@ const _ajoutsApresV19 = <String, List<String>>{
   // v21 — joindre l'établissement qui a employé le professeur.
   'teacher_experiences': ['contact_phone', 'contact_email'],
   // v24 — les réponses d'inscription qui n'avaient pas de destination.
-  'teachers': ['tutoring_hours', 'work_hours', 'service_types', 'mobility'],
+  // v26 — les directs d'un professeur : quels jours, combien de séances.
+  'teachers': [
+    'tutoring_hours',
+    'work_hours',
+    'service_types',
+    'mobility',
+    'live_days',
+    'live_sessions_per_week',
+  ],
   'institutions': [
     'manager_role',
     'needed_subject_ids',

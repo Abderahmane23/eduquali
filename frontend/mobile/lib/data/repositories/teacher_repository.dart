@@ -140,6 +140,11 @@ class TeacherRepository {
           if (code.isNotEmpty) InstitutionType.fromCode(code),
       ],
       boostedUntil: teacher.boostedUntil,
+      liveDays: [
+        for (final code in teacher.liveDays.split(','))
+          if (code.isNotEmpty) code,
+      ],
+      liveSessionsPerWeek: teacher.liveSessionsPerWeek,
     );
   }
 
@@ -491,6 +496,8 @@ class TeacherRepository {
     String? mobility,
     Map<String, dynamic> tutoringHours = const {},
     Map<String, dynamic> workHours = const {},
+    List<String> liveDays = const [],
+    int? liveSessionsPerWeek,
   }) async {
     if (subjectIds.isNotEmpty) {
       await setSubjects(teacherId, subjectIds);
@@ -515,7 +522,9 @@ class TeacherRepository {
         serviceTypes.isNotEmpty ||
         mobility != null ||
         tutoringHours.isNotEmpty ||
-        workHours.isNotEmpty;
+        workHours.isNotEmpty ||
+        liveDays.isNotEmpty ||
+        liveSessionsPerWeek != null;
     if (!aQuelqueChose) return;
 
     final tutoringJson = jsonEncode(tutoringHours);
@@ -531,6 +540,8 @@ class TeacherRepository {
         workHours: Value(workJson),
         tutoringDays: Value(jours.join(',')),
         tutoringSlots: Value(creneaux.join(',')),
+        liveDays: Value(liveDays.join(',')),
+        liveSessionsPerWeek: Value(liveSessionsPerWeek),
         updatedAt: Value(DateTime.now()),
         dirty: const Value(true),
       ),
@@ -547,6 +558,11 @@ class TeacherRepository {
         'work_hours': workJson,
         'tutoring_days': jours.join(','),
         'tutoring_slots': creneaux.join(','),
+        // Les noms exacts des colonnes : le serveur n'accepte d'une charge
+        // utile que les cles qui correspondent a une colonne autorisee, et
+        // ecarte en silence celles dont il ne reste rien.
+        'live_days': liveDays.join(','),
+        'live_sessions_per_week': ?liveSessionsPerWeek,
       },
     );
   }

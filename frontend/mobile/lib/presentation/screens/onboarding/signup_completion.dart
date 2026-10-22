@@ -150,6 +150,14 @@ class SignupCompletion {
           mobility: answers['mobility'] as String?,
           tutoringHours: _hours(answers['home_availability']),
           workHours: _hours(answers['availability']),
+          liveDays: _codes(answers['live_days']),
+          // L'étape est facultative : passée, la réponse est absente et la
+          // colonne reste `null`. C'est bien « non répondu » et non « aucun
+          // direct » — une fiche qui annoncerait « 0 séance par semaine »
+          // serait pire qu'une fiche qui n'en parle pas.
+          liveSessionsPerWeek: int.tryParse(
+            (answers['live_sessions_per_week'] ?? '').toString(),
+          ),
         );
   }
 

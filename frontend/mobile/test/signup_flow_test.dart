@@ -606,4 +606,69 @@ void main() {
       }
     });
   });
+
+  group('Les directs du professeur', () {
+    /*
+     * Un professeur annonçait ses cours en direct nulle part. Une famille
+     * qui ouvrait sa fiche voyait ses matières, ses classes, son tarif — et
+     * rien sur les séances qu'il tient chaque semaine, qui sont pourtant la
+     * raison pour laquelle elle le suivrait.
+     *
+     * Un seul écran, comme pour les jours d'un établissement : la leçon de
+     * `work_days` est fraîche — une seconde page qui ne s'ouvre que dans un
+     * cas est une page qu'on n'atteint pas.
+     */
+    final spec = load('teacher_onboarding');
+
+    OnboardingStep ecran() =>
+        spec.steps.firstWhere((s) => s.id == 'live_days');
+
+    test('les jours et le nombre tiennent sur un seul écran', () {
+      final champs = ecran().fields.map((f) => f.id).toList();
+      expect(champs, ['live_days', 'live_sessions_per_week']);
+      expect(
+        ecran().fields.first.type,
+        FieldType.days,
+        reason: 'les sept jours doivent s’afficher d’emblée',
+      );
+    });
+
+    test('l’écran est facultatif', () {
+      // Un professeur qui ne fait que du présentiel doit pouvoir passer.
+      // Obligatoire, l'écran l'arrêterait net sur une question qui ne le
+      // concerne pas — et c'est l'inscription entière qui s'arrête.
+      expect(ecran().optional, isTrue);
+    });
+
+    test('le nombre de séances est borné à la semaine', () {
+      // Au-delà d'une séance par jour, la semaine n'est plus ce qu'on
+      // décrit. La borne est aussi posée en base : une contrainte dans
+      // l'écran ne protège que l'écran, et la file de synchronisation écrit
+      // la même colonne sans le traverser.
+      final valeurs = ecran().fields.last.options.map((o) => o.value);
+      expect(valeurs, ['1', '2', '3', '4', '5', '6', '7']);
+
+      final sql = File(
+        '../../backend/supabase/migrations/0038_directs_du_professeur.sql',
+      ).readAsStringSync();
+      expect(sql, contains('between 1 and 7'));
+    });
+
+    test('« 1 séance » reste au singulier dans la liste', () {
+      final premier = ecran().fields.last.options.first;
+      expect(premier.label, '1 séance');
+      expect(ecran().fields.last.options[1].label, '2 séances');
+    });
+
+    test('l’écran vient après les disponibilités', () {
+      // On vient de parler d'emploi du temps : on reste dedans. Posé avant,
+      // il demanderait des jours de direct à quelqu'un qui n'a pas encore
+      // dit quand il travaille.
+      final ids = spec.steps.map((s) => s.id).toList();
+      expect(
+        ids.indexOf('live_days'),
+        greaterThan(ids.indexOf('home_availability')),
+      );
+    });
+  });
 }

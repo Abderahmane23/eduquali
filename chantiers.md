@@ -139,8 +139,34 @@ mêmes fichiers.*
       *Vérifié à l'écran : sept jours d'emblée, « 8 h – 18 h » écrit 08:00 et
       18:00 dans les deux champs, et l'écran suivant est « À quelle distance
       au maximum ? » — la seconde page a bien disparu.*
-- [ ] **« Je suis en direct lundi, mardi… »**, et le nombre de séances par
+- [x] **« Je suis en direct lundi, mardi… »**, et le nombre de séances par
       semaine.
+      *La phrase est à la première personne : c'est une ligne de fiche, pas
+      une question. Les deux existent désormais — l'écran « Quels jours
+      êtes-vous en direct ? » dans le parcours professeur, et la phrase en
+      haut de sa fiche publique, juste sous sa disponibilité. C'est la raison
+      pour laquelle une famille suit un professeur plutôt qu'un autre, et
+      elle ne figurait nulle part : il fallait demander, ou revenir au
+      hasard.*
+      *La phrase est une fonction pure (`DirectRules.phrase`), éprouvée sur
+      ses quinze cas : un jour sans virgule, deux avec « et », l'ordre de la
+      semaine et non celui des clics, « 1 séance » au singulier, et un code
+      inconnu ignoré plutôt qu'affiché. Écrite dans le widget, elle ne
+      s'éprouverait qu'en rendant l'écran — et une virgule en trop ne lève
+      pas d'erreur, elle se lit mal.*
+      *L'écran est **facultatif**, ce qui rompt une garde délibérée : « aucun
+      écran ne se passe sauf le dépôt ». La garde comparait un identifiant,
+      pas une raison ; elle porte maintenant une liste motivée. Celle de
+      `live_days` : son silence **dit quelque chose** — ce professeur ne
+      tient aucun direct, et sa fiche se tait au lieu d'annoncer « 0 séance
+      par semaine ». Aucun autre écran n'a cette propriété ; personne
+      n'enseigne « aucune matière ».*
+      ***Migration `0038_directs_du_professeur.sql` à appliquer*** : deux
+      colonnes sur `teachers`, additives, plus une borne de 1 à 7 posée en
+      base et pas seulement dans l'écran — la file de synchronisation écrit
+      la même colonne sans le traverser.
+      *Vérifié à l'écran, des deux côtés : le site et le mobile rendent les
+      sept jours, la liste des séances et le bouton « Passer ».*
 - [ ] **Établissements : un intervalle de prix par heure**, au lieu d'un
       prix unique.
 - [x] **Les mots** : « Cours à domicile » → « Cours à domicile et vidéo » ;

@@ -1394,6 +1394,28 @@ class $TeachersTable extends Teachers
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _liveDaysMeta = const VerificationMeta(
+    'liveDays',
+  );
+  @override
+  late final GeneratedColumn<String> liveDays = GeneratedColumn<String>(
+    'live_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _liveSessionsPerWeekMeta =
+      const VerificationMeta('liveSessionsPerWeek');
+  @override
+  late final GeneratedColumn<int> liveSessionsPerWeek = GeneratedColumn<int>(
+    'live_sessions_per_week',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _serviceTypesMeta = const VerificationMeta(
     'serviceTypes',
   );
@@ -1465,6 +1487,8 @@ class $TeachersTable extends Teachers
     tutoringSlots,
     tutoringHours,
     workHours,
+    liveDays,
+    liveSessionsPerWeek,
     serviceTypes,
     mobility,
     boostedUntil,
@@ -1651,6 +1675,21 @@ class $TeachersTable extends Teachers
         workHours.isAcceptableOrUnknown(data['work_hours']!, _workHoursMeta),
       );
     }
+    if (data.containsKey('live_days')) {
+      context.handle(
+        _liveDaysMeta,
+        liveDays.isAcceptableOrUnknown(data['live_days']!, _liveDaysMeta),
+      );
+    }
+    if (data.containsKey('live_sessions_per_week')) {
+      context.handle(
+        _liveSessionsPerWeekMeta,
+        liveSessionsPerWeek.isAcceptableOrUnknown(
+          data['live_sessions_per_week']!,
+          _liveSessionsPerWeekMeta,
+        ),
+      );
+    }
     if (data.containsKey('service_types')) {
       context.handle(
         _serviceTypesMeta,
@@ -1785,6 +1824,14 @@ class $TeachersTable extends Teachers
         DriftSqlType.string,
         data['${effectivePrefix}work_hours'],
       )!,
+      liveDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}live_days'],
+      )!,
+      liveSessionsPerWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}live_sessions_per_week'],
+      ),
       serviceTypes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}service_types'],
@@ -1877,6 +1924,22 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
   /// sont pas les mêmes.
   final String workHours;
 
+  /// Les jours où il est en direct — l'étape `live_days`.
+  ///
+  /// Des codes de jours séparés par des virgules, et rien d'autre. Même forme
+  /// que [tutoringDays], et pour la même raison : un motif de semaine qu'il
+  /// faudrait déplier ailleurs se traduirait à deux endroits, et le jour où
+  /// l'un des deux oublie un motif, la semaine arrive **vide** sans erreur.
+  /// C'est exactement ce qui est arrivé aux jours d'un établissement.
+  final String liveDays;
+
+  /// Le nombre de séances en direct par semaine, ou `null`.
+  ///
+  /// `null` et non zéro : « je n'ai pas répondu » et « je ne fais aucun
+  /// direct » ne se disent pas pareil, et une fiche qui annonce « 0 séance
+  /// par semaine » est pire qu'une fiche qui n'en parle pas.
+  final int? liveSessionsPerWeek;
+
   /// Ce qu'il cherche : `HOME`, `FULL_TIME`, ou les deux, séparés par une
   /// virgule — l'étape `service_types`.
   ///
@@ -1923,6 +1986,8 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
     required this.tutoringSlots,
     required this.tutoringHours,
     required this.workHours,
+    required this.liveDays,
+    this.liveSessionsPerWeek,
     required this.serviceTypes,
     this.mobility,
     this.boostedUntil,
@@ -1970,6 +2035,10 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
     map['tutoring_slots'] = Variable<String>(tutoringSlots);
     map['tutoring_hours'] = Variable<String>(tutoringHours);
     map['work_hours'] = Variable<String>(workHours);
+    map['live_days'] = Variable<String>(liveDays);
+    if (!nullToAbsent || liveSessionsPerWeek != null) {
+      map['live_sessions_per_week'] = Variable<int>(liveSessionsPerWeek);
+    }
     map['service_types'] = Variable<String>(serviceTypes);
     if (!nullToAbsent || mobility != null) {
       map['mobility'] = Variable<String>(mobility);
@@ -2016,6 +2085,10 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
       tutoringSlots: Value(tutoringSlots),
       tutoringHours: Value(tutoringHours),
       workHours: Value(workHours),
+      liveDays: Value(liveDays),
+      liveSessionsPerWeek: liveSessionsPerWeek == null && nullToAbsent
+          ? const Value.absent()
+          : Value(liveSessionsPerWeek),
       serviceTypes: Value(serviceTypes),
       mobility: mobility == null && nullToAbsent
           ? const Value.absent()
@@ -2060,6 +2133,10 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
       tutoringSlots: serializer.fromJson<String>(json['tutoringSlots']),
       tutoringHours: serializer.fromJson<String>(json['tutoringHours']),
       workHours: serializer.fromJson<String>(json['workHours']),
+      liveDays: serializer.fromJson<String>(json['liveDays']),
+      liveSessionsPerWeek: serializer.fromJson<int?>(
+        json['liveSessionsPerWeek'],
+      ),
       serviceTypes: serializer.fromJson<String>(json['serviceTypes']),
       mobility: serializer.fromJson<String?>(json['mobility']),
       boostedUntil: serializer.fromJson<DateTime?>(json['boostedUntil']),
@@ -2097,6 +2174,8 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
       'tutoringSlots': serializer.toJson<String>(tutoringSlots),
       'tutoringHours': serializer.toJson<String>(tutoringHours),
       'workHours': serializer.toJson<String>(workHours),
+      'liveDays': serializer.toJson<String>(liveDays),
+      'liveSessionsPerWeek': serializer.toJson<int?>(liveSessionsPerWeek),
       'serviceTypes': serializer.toJson<String>(serviceTypes),
       'mobility': serializer.toJson<String?>(mobility),
       'boostedUntil': serializer.toJson<DateTime?>(boostedUntil),
@@ -2128,6 +2207,8 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
     String? tutoringSlots,
     String? tutoringHours,
     String? workHours,
+    String? liveDays,
+    Value<int?> liveSessionsPerWeek = const Value.absent(),
     String? serviceTypes,
     Value<String?> mobility = const Value.absent(),
     Value<DateTime?> boostedUntil = const Value.absent(),
@@ -2160,6 +2241,10 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
     tutoringSlots: tutoringSlots ?? this.tutoringSlots,
     tutoringHours: tutoringHours ?? this.tutoringHours,
     workHours: workHours ?? this.workHours,
+    liveDays: liveDays ?? this.liveDays,
+    liveSessionsPerWeek: liveSessionsPerWeek.present
+        ? liveSessionsPerWeek.value
+        : this.liveSessionsPerWeek,
     serviceTypes: serviceTypes ?? this.serviceTypes,
     mobility: mobility.present ? mobility.value : this.mobility,
     boostedUntil: boostedUntil.present ? boostedUntil.value : this.boostedUntil,
@@ -2210,6 +2295,10 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
           ? data.tutoringHours.value
           : this.tutoringHours,
       workHours: data.workHours.present ? data.workHours.value : this.workHours,
+      liveDays: data.liveDays.present ? data.liveDays.value : this.liveDays,
+      liveSessionsPerWeek: data.liveSessionsPerWeek.present
+          ? data.liveSessionsPerWeek.value
+          : this.liveSessionsPerWeek,
       serviceTypes: data.serviceTypes.present
           ? data.serviceTypes.value
           : this.serviceTypes,
@@ -2249,6 +2338,8 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
           ..write('tutoringSlots: $tutoringSlots, ')
           ..write('tutoringHours: $tutoringHours, ')
           ..write('workHours: $workHours, ')
+          ..write('liveDays: $liveDays, ')
+          ..write('liveSessionsPerWeek: $liveSessionsPerWeek, ')
           ..write('serviceTypes: $serviceTypes, ')
           ..write('mobility: $mobility, ')
           ..write('boostedUntil: $boostedUntil, ')
@@ -2282,6 +2373,8 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
     tutoringSlots,
     tutoringHours,
     workHours,
+    liveDays,
+    liveSessionsPerWeek,
     serviceTypes,
     mobility,
     boostedUntil,
@@ -2314,6 +2407,8 @@ class TeacherRow extends DataClass implements Insertable<TeacherRow> {
           other.tutoringSlots == this.tutoringSlots &&
           other.tutoringHours == this.tutoringHours &&
           other.workHours == this.workHours &&
+          other.liveDays == this.liveDays &&
+          other.liveSessionsPerWeek == this.liveSessionsPerWeek &&
           other.serviceTypes == this.serviceTypes &&
           other.mobility == this.mobility &&
           other.boostedUntil == this.boostedUntil &&
@@ -2344,6 +2439,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
   final Value<String> tutoringSlots;
   final Value<String> tutoringHours;
   final Value<String> workHours;
+  final Value<String> liveDays;
+  final Value<int?> liveSessionsPerWeek;
   final Value<String> serviceTypes;
   final Value<String?> mobility;
   final Value<DateTime?> boostedUntil;
@@ -2373,6 +2470,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
     this.tutoringSlots = const Value.absent(),
     this.tutoringHours = const Value.absent(),
     this.workHours = const Value.absent(),
+    this.liveDays = const Value.absent(),
+    this.liveSessionsPerWeek = const Value.absent(),
     this.serviceTypes = const Value.absent(),
     this.mobility = const Value.absent(),
     this.boostedUntil = const Value.absent(),
@@ -2403,6 +2502,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
     this.tutoringSlots = const Value.absent(),
     this.tutoringHours = const Value.absent(),
     this.workHours = const Value.absent(),
+    this.liveDays = const Value.absent(),
+    this.liveSessionsPerWeek = const Value.absent(),
     this.serviceTypes = const Value.absent(),
     this.mobility = const Value.absent(),
     this.boostedUntil = const Value.absent(),
@@ -2434,6 +2535,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
     Expression<String>? tutoringSlots,
     Expression<String>? tutoringHours,
     Expression<String>? workHours,
+    Expression<String>? liveDays,
+    Expression<int>? liveSessionsPerWeek,
     Expression<String>? serviceTypes,
     Expression<String>? mobility,
     Expression<DateTime>? boostedUntil,
@@ -2466,6 +2569,9 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
       if (tutoringSlots != null) 'tutoring_slots': tutoringSlots,
       if (tutoringHours != null) 'tutoring_hours': tutoringHours,
       if (workHours != null) 'work_hours': workHours,
+      if (liveDays != null) 'live_days': liveDays,
+      if (liveSessionsPerWeek != null)
+        'live_sessions_per_week': liveSessionsPerWeek,
       if (serviceTypes != null) 'service_types': serviceTypes,
       if (mobility != null) 'mobility': mobility,
       if (boostedUntil != null) 'boosted_until': boostedUntil,
@@ -2498,6 +2604,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
     Value<String>? tutoringSlots,
     Value<String>? tutoringHours,
     Value<String>? workHours,
+    Value<String>? liveDays,
+    Value<int?>? liveSessionsPerWeek,
     Value<String>? serviceTypes,
     Value<String?>? mobility,
     Value<DateTime?>? boostedUntil,
@@ -2530,6 +2638,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
       tutoringSlots: tutoringSlots ?? this.tutoringSlots,
       tutoringHours: tutoringHours ?? this.tutoringHours,
       workHours: workHours ?? this.workHours,
+      liveDays: liveDays ?? this.liveDays,
+      liveSessionsPerWeek: liveSessionsPerWeek ?? this.liveSessionsPerWeek,
       serviceTypes: serviceTypes ?? this.serviceTypes,
       mobility: mobility ?? this.mobility,
       boostedUntil: boostedUntil ?? this.boostedUntil,
@@ -2614,6 +2724,12 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
     if (workHours.present) {
       map['work_hours'] = Variable<String>(workHours.value);
     }
+    if (liveDays.present) {
+      map['live_days'] = Variable<String>(liveDays.value);
+    }
+    if (liveSessionsPerWeek.present) {
+      map['live_sessions_per_week'] = Variable<int>(liveSessionsPerWeek.value);
+    }
     if (serviceTypes.present) {
       map['service_types'] = Variable<String>(serviceTypes.value);
     }
@@ -2658,6 +2774,8 @@ class TeachersCompanion extends UpdateCompanion<TeacherRow> {
           ..write('tutoringSlots: $tutoringSlots, ')
           ..write('tutoringHours: $tutoringHours, ')
           ..write('workHours: $workHours, ')
+          ..write('liveDays: $liveDays, ')
+          ..write('liveSessionsPerWeek: $liveSessionsPerWeek, ')
           ..write('serviceTypes: $serviceTypes, ')
           ..write('mobility: $mobility, ')
           ..write('boostedUntil: $boostedUntil, ')
@@ -40269,6 +40387,8 @@ typedef $$TeachersTableCreateCompanionBuilder =
       Value<String> tutoringSlots,
       Value<String> tutoringHours,
       Value<String> workHours,
+      Value<String> liveDays,
+      Value<int?> liveSessionsPerWeek,
       Value<String> serviceTypes,
       Value<String?> mobility,
       Value<DateTime?> boostedUntil,
@@ -40300,6 +40420,8 @@ typedef $$TeachersTableUpdateCompanionBuilder =
       Value<String> tutoringSlots,
       Value<String> tutoringHours,
       Value<String> workHours,
+      Value<String> liveDays,
+      Value<int?> liveSessionsPerWeek,
       Value<String> serviceTypes,
       Value<String?> mobility,
       Value<DateTime?> boostedUntil,
@@ -40774,6 +40896,16 @@ class $$TeachersTableFilterComposer
 
   ColumnFilters<String> get workHours => $composableBuilder(
     column: $table.workHours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get liveDays => $composableBuilder(
+    column: $table.liveDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get liveSessionsPerWeek => $composableBuilder(
+    column: $table.liveSessionsPerWeek,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -41366,6 +41498,16 @@ class $$TeachersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get liveDays => $composableBuilder(
+    column: $table.liveDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get liveSessionsPerWeek => $composableBuilder(
+    column: $table.liveSessionsPerWeek,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get serviceTypes => $composableBuilder(
     column: $table.serviceTypes,
     builder: (column) => ColumnOrderings(column),
@@ -41504,6 +41646,14 @@ class $$TeachersTableAnnotationComposer
 
   GeneratedColumn<String> get workHours =>
       $composableBuilder(column: $table.workHours, builder: (column) => column);
+
+  GeneratedColumn<String> get liveDays =>
+      $composableBuilder(column: $table.liveDays, builder: (column) => column);
+
+  GeneratedColumn<int> get liveSessionsPerWeek => $composableBuilder(
+    column: $table.liveSessionsPerWeek,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get serviceTypes => $composableBuilder(
     column: $table.serviceTypes,
@@ -42044,6 +42194,8 @@ class $$TeachersTableTableManager
                 Value<String> tutoringSlots = const Value.absent(),
                 Value<String> tutoringHours = const Value.absent(),
                 Value<String> workHours = const Value.absent(),
+                Value<String> liveDays = const Value.absent(),
+                Value<int?> liveSessionsPerWeek = const Value.absent(),
                 Value<String> serviceTypes = const Value.absent(),
                 Value<String?> mobility = const Value.absent(),
                 Value<DateTime?> boostedUntil = const Value.absent(),
@@ -42073,6 +42225,8 @@ class $$TeachersTableTableManager
                 tutoringSlots: tutoringSlots,
                 tutoringHours: tutoringHours,
                 workHours: workHours,
+                liveDays: liveDays,
+                liveSessionsPerWeek: liveSessionsPerWeek,
                 serviceTypes: serviceTypes,
                 mobility: mobility,
                 boostedUntil: boostedUntil,
@@ -42104,6 +42258,8 @@ class $$TeachersTableTableManager
                 Value<String> tutoringSlots = const Value.absent(),
                 Value<String> tutoringHours = const Value.absent(),
                 Value<String> workHours = const Value.absent(),
+                Value<String> liveDays = const Value.absent(),
+                Value<int?> liveSessionsPerWeek = const Value.absent(),
                 Value<String> serviceTypes = const Value.absent(),
                 Value<String?> mobility = const Value.absent(),
                 Value<DateTime?> boostedUntil = const Value.absent(),
@@ -42133,6 +42289,8 @@ class $$TeachersTableTableManager
                 tutoringSlots: tutoringSlots,
                 tutoringHours: tutoringHours,
                 workHours: workHours,
+                liveDays: liveDays,
+                liveSessionsPerWeek: liveSessionsPerWeek,
                 serviceTypes: serviceTypes,
                 mobility: mobility,
                 boostedUntil: boostedUntil,

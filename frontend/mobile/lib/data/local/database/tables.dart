@@ -124,6 +124,22 @@ class Teachers extends Table with SyncableTable {
   /// sont pas les mêmes.
   TextColumn get workHours => text().withDefault(const Constant('{}'))();
 
+  /// Les jours où il est en direct — l'étape `live_days`.
+  ///
+  /// Des codes de jours séparés par des virgules, et rien d'autre. Même forme
+  /// que [tutoringDays], et pour la même raison : un motif de semaine qu'il
+  /// faudrait déplier ailleurs se traduirait à deux endroits, et le jour où
+  /// l'un des deux oublie un motif, la semaine arrive **vide** sans erreur.
+  /// C'est exactement ce qui est arrivé aux jours d'un établissement.
+  TextColumn get liveDays => text().withDefault(const Constant(''))();
+
+  /// Le nombre de séances en direct par semaine, ou `null`.
+  ///
+  /// `null` et non zéro : « je n'ai pas répondu » et « je ne fais aucun
+  /// direct » ne se disent pas pareil, et une fiche qui annonce « 0 séance
+  /// par semaine » est pire qu'une fiche qui n'en parle pas.
+  IntColumn get liveSessionsPerWeek => integer().nullable()();
+
   /// Ce qu'il cherche : `HOME`, `FULL_TIME`, ou les deux, séparés par une
   /// virgule — l'étape `service_types`.
   ///

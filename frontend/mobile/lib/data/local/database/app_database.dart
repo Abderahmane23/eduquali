@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -288,6 +288,20 @@ class AppDatabase extends _$AppDatabase {
       if (from < 25) {
         await m.createTable(chatGroups);
         await m.createTable(chatMessages);
+      }
+      // v26 — les directs d'un professeur (22/10).
+      //
+      // Deux colonnes facultatives sur une table en place, donc `addColumn` :
+      // aucune reecriture, aucun risque sur les lignes existantes. C'est la
+      // seule operation sure sur une base qui contient deja des donnees, et
+      // c'est ce que la v21 avait deja retenu de la v20.
+      //
+      // Un professeur deja inscrit garde une fiche sans directs — il n'a
+      // jamais pu repondre a la question. `liveSessionsPerWeek` reste `null`
+      // chez lui, ce qui est bien « non repondu » et non « aucun direct ».
+      if (from < 26) {
+        await m.addColumn(teachers, teachers.liveDays);
+        await m.addColumn(teachers, teachers.liveSessionsPerWeek);
       }
       await _createIndexes();
     },
