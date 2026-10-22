@@ -52,6 +52,15 @@ export interface RefItem {
    * paliers que personne ne confond. C'est `cycle` que `optionsFilter` compare.
    */
   cycle?: string
+  /**
+   * En-tete de cycle (« Lycee »), et non une classe.
+   *
+   * Une cible valable pour une certification ou une offre d'emploi, qui
+   * visent bien un cycle entier — mais rien a faire dans la liste des
+   * classes : un professeur de lycee qui voit « Lycee » a cote de « 11eme
+   * annee » ne sait pas lequel cocher.
+   */
+  grouping?: boolean
 }
 
 export interface Certification {

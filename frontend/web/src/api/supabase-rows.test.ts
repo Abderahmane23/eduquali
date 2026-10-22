@@ -309,4 +309,19 @@ describe('Session', () => {
   it('ramene un role inconnu sur le moins engageant', () => {
     expect(toSession({ id: 'u3', role: 'SUPERVISEUR' }, {}).role).toBe('TEACHER')
   })
+
+  it('un en-tête de cycle se reconnaît, une matière n’en est pas un', () => {
+    /*
+     * Le maillon qui manquait le 22/10. La route rendait `grouping`, la
+     * requête le demandait, le résolveur l'écartait — et ce mapper, entre
+     * les deux, le laissait tomber. Chaque étape semblait juste, et
+     * « Primaire » restait proposé comme une classe à côté de « 3ème année ».
+     */
+    expect(toRefItem({ id: 'lvl_primaire', name: 'Primaire', grouping: true }).grouping).toBe(true)
+    expect(toRefItem({ id: 'lvl_1', name: '1ère année', grouping: false }).grouping).toBeUndefined()
+
+    // Une matière n'a pas ce champ : `undefined` ne doit pas se lire comme
+    // « c'est un en-tête », sinon les vingt-quatre matières disparaîtraient.
+    expect(toRefItem({ id: 'sub_math', name: 'Mathématiques' }).grouping).toBeUndefined()
+  })
 })

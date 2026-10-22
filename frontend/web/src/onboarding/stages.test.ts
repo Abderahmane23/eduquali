@@ -338,3 +338,83 @@ describe('les parcours parent et étudiant', () => {
     expect(type!.options?.length).toBeGreaterThanOrEqual(5)
   })
 })
+
+describe('les en-têtes de cycle ne sont pas des classes', () => {
+  /*
+   * Découvert le 22/10 en lisant les deux listes côte à côte.
+   *
+   * « Primaire », « Collège » et « Lycée » sont des **paliers**. Ce sont des
+   * cibles valables pour une certification (« Mathématiques — Lycée ») ou
+   * une offre d'emploi, qui visent bien un cycle entier ; ils n'ont rien à
+   * faire dans « En quelle classe ? ». Un parent qui voit « Primaire » à
+   * côté de « 3ème année » ne sait pas lequel cocher.
+   *
+   * L'application mobile les écarte depuis toujours — `catalog.levels()`
+   * filtre sur `grouping`. Le site ne le pouvait pas : la route `/levels`
+   * ne rendait pas la colonne. Il proposait donc **sept** classes au
+   * primaire là où l'application en propose six, et la septième s'appelait
+   * « Primaire ».
+   *
+   * Personne ne s'en est plaint : une option de trop ressemble à une
+   * option. C'est en comptant les deux listes qu'elle se voit.
+   */
+  it('le référentiel marque bien les cinq en-têtes', () => {
+    const entetes = (catalogue.levels as { id: string; grouping: boolean }[])
+      .filter((l) => l.grouping)
+      .map((l) => l.id)
+    expect(entetes.sort()).toEqual([
+      'lvl_college',
+      'lvl_diplome',
+      'lvl_lycee',
+      'lvl_primaire',
+    ])
+  })
+
+  it('le site les écarte de la liste des classes', () => {
+    // La moitié « rendu ». Le référentiel peut être parfait et l'écran
+    // proposer quand même « Primaire ».
+    const rendu = readFileSync('src/onboarding/OnboardingFlow.tsx', 'utf-8')
+    expect(
+      rendu,
+      'le résolveur `levels` doit écarter les en-têtes de cycle, sinon ' +
+        '« Primaire » s’affiche comme une classe',
+    ).toContain('.filter((l) => !l.grouping)')
+  })
+
+  it('la colonne voyage jusqu’au client', () => {
+    /*
+     * Les trois chemins par lesquels une classe arrive au site : le Worker,
+     * Supabase en direct, et la démonstration. Un seul qui oublie
+     * `grouping` remet l'option — et c'est sur la démonstration qu'on
+     * regarde les écrans, donc c'est elle qui mentirait le plus souvent.
+     */
+    const worker = readFileSync('../../backend/api/[[...route]].ts', 'utf-8')
+    expect(worker).toContain("'id, name, code, category, cycle, grouping'")
+
+    const supabase = readFileSync('src/api/supabase.ts', 'utf-8')
+    expect(supabase).toContain("'id, name, code, category, cycle, grouping'")
+
+    const mock = readFileSync('src/api/mock.ts', 'utf-8')
+    expect(mock).toContain('grouping: l.grouping')
+  })
+
+  it('chaque palier garde au moins une vraie classe', () => {
+    // Écarter les en-têtes ne doit pas vider une liste : un palier qui
+    // n'aurait que son en-tête se retrouverait sans aucune option, et
+    // l'inscription s'arrêterait là sans un mot.
+    const vraies = (
+      catalogue.levels as { cycle: string; grouping: boolean }[]
+    ).filter((l) => !l.grouping)
+
+    for (const palier of catalogue.stages as {
+      id: string
+      hasClasses: boolean
+    }[]) {
+      if (!palier.hasClasses) continue
+      expect(
+        vraies.filter((l) => l.cycle === palier.id).length,
+        `le palier ${palier.id} n’a plus aucune classe une fois son en-tête écarté`,
+      ).toBeGreaterThan(0)
+    }
+  })
+})

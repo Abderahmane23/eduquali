@@ -504,7 +504,10 @@ export class SupabaseApi implements VeriprofApi {
     const rows = await this.rows(() =>
       this.db
         .from('levels')
-        .select('id, name, code, category, cycle')
+        // `grouping` : « Primaire », « College » et « Lycee » sont des
+        // en-tetes de cycle, pas des classes. Sans la colonne, le parcours
+        // ne peut pas les ecarter et les propose comme des classes.
+        .select('id, name, code, category, cycle, grouping')
         .eq('active', true)
         .order('sort_order'),
     )

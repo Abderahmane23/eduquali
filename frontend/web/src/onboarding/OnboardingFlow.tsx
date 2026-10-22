@@ -1286,7 +1286,23 @@ async function resolveOptions(source?: string): Promise<Option[]> {
     case 'subjects':
       return (await api.subjects()).map((s) => ({ value: s.id, label: s.name }))
     case 'levels':
-      return (await api.levels()).map((l) => ({
+      return (await api.levels())
+        /*
+         * Les en-tetes de cycle ecartes, depuis le 22/10.
+         *
+         * « Primaire », « College » et « Lycee » sont des paliers, pas des
+         * classes. L'application mobile les ecarte depuis toujours, en
+         * lisant `grouping` dans sa base locale ; ici la route ne rendait
+         * pas la colonne, donc le site proposait SEPT classes au primaire
+         * la ou l'application en propose six — et la septieme s'appelait
+         * « Primaire ».
+         *
+         * Personne ne s'en plaignait : une option de trop ressemble a une
+         * option. C'est en lisant les deux listes cote a cote qu'elle se
+         * voit.
+         */
+        .filter((l) => !l.grouping)
+        .map((l) => ({
         value: l.id,
         label: l.name,
         /*
@@ -1307,8 +1323,8 @@ async function resolveOptions(source?: string): Promise<Option[]> {
          * proposer « Master 2 ». L'application mobile, elle, posait bien
          * `groups: l.cycles` depuis le debut : les deux clients avaient diverge.
          */
-        groups: l.cycle ? [l.cycle] : [],
-      }))
+          groups: l.cycle ? [l.cycle] : [],
+        }))
     case 'stages': {
       // L'identifiant d'un palier EST la valeur de `cycle` d'un niveau : le
       // filtre de l'etape suivante apparie donc sans table de correspondance.

@@ -285,9 +285,18 @@ app.get('/levels', async (c) => {
   // `category` n'en distingue que trois — elle met college et lycee dans le meme
   // « SECONDARY ». Sans le cycle, un enseignant de primaire se voit proposer
   // « Master 2 ».
+  //
+  // `grouping` aussi, depuis le 22/10. « Primaire », « College » et
+  // « Lycee » sont des EN-TETES de cycle, pas des classes : un professeur de
+  // lycee qui voit « Lycee » a cote de « 11eme annee » ne sait pas lequel
+  // cocher, et un parent non plus. Le client mobile les ecarte depuis
+  // toujours, en lisant la colonne dans sa base locale ; le site ne le
+  // pouvait pas, faute que cette route lui dise lesquels le sont. Il
+  // proposait donc sept classes au primaire la ou l'application en propose
+  // six, et la septieme n'est pas une classe.
   const { data, error } = await asUser(tokenOf(c))
     .from('levels')
-    .select('id, name, code, category, cycle')
+    .select('id, name, code, category, cycle, grouping')
     .eq('active', true)
     .order('sort_order')
   if (error) throw error

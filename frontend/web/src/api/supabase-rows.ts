@@ -148,6 +148,19 @@ export const toRefItem = (row: Row): RefItem => ({
   code: maybeText(row, 'code'),
   category: maybeText(row, 'category'),
   cycle: maybeText(row, 'cycle'),
+  /*
+   * `grouping` : « Primaire », « College » et « Lycee » sont des en-tetes de
+   * cycle, pas des classes.
+   *
+   * Ce mapper est le maillon qui manquait le 22/10. La route les rendait, la
+   * requete les demandait, le resolveur les ecartait — et entre les deux,
+   * cette fonction les laissait tomber. Chaque etape semblait juste, et
+   * « Primaire » restait propose comme une classe.
+   *
+   * `true` seulement si la ligne le dit : une matiere n'a pas ce champ, et
+   * `undefined` ne doit pas se lire comme « c'est un en-tete ».
+   */
+  grouping: row.grouping === true ? true : undefined,
 })
 
 // --- Etablissement --------------------------------------------------------

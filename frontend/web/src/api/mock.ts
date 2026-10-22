@@ -61,6 +61,8 @@ interface RawCatalog {
     category: string
     /** Le palier : PRIMAIRE | COLLEGE | LYCEE | SUPERIEUR | DIPLOME. */
     cycle: string
+    /** En-tete de cycle (« Lycee »), et non une classe a cocher. */
+    grouping?: boolean
   }[]
   tests: { id: string; subjectId: string; levelId: string; bank: string }[]
   institutions: {
@@ -223,6 +225,10 @@ export class MockApi implements VeriprofApi {
       code: l.code,
       category: l.category,
       cycle: l.cycle,
+      // En-tete de cycle : « Primaire » n'est pas une classe. Sans ce
+      // champ, la demonstration proposerait une option de plus que la vraie
+      // base — et c'est sur la demonstration qu'on regarde les ecrans.
+      grouping: l.grouping,
     }))
   }
 
