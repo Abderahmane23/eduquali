@@ -109,6 +109,14 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
   final List<_Chapitre> _chapitres = [_Chapitre()];
 
   String? _subjectId;
+
+  /// Les classes auxquelles le cours s'adresse.
+  ///
+  /// Posées le 22/10. La colonne existait, `create()` les acceptait, et
+  /// l'écran ne les demandait pas : **tout** cours partait sans classe. Le
+  /// catalogue ne pouvait donc rien filtrer, et une famille de 6ème se
+  /// voyait proposer un cours de Terminale.
+  final Set<String> _levelIds = {};
   bool _busy = false;
   String? _error;
 
@@ -153,6 +161,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final subjects = ref.watch(subjectsProvider).valueOrNull ?? const [];
+    final niveaux = ref.watch(levelsProvider).valueOrNull ?? const [];
 
     return Scaffold(
       appBar: AppBar(
@@ -209,6 +218,36 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     emptyMessage: 'Aucune matière ne correspond',
                     onToggle: (id) => setState(
                       () => _subjectId = _subjectId == id ? null : id,
+                    ),
+                  ),
+
+                  const Gap(AppSpacing.lg),
+                  Text('Classes', style: text.titleSmall),
+                  const Gap(4),
+                  Text(
+                    'Celles à qui ce cours s’adresse. Il n’apparaîtra qu’à '
+                    'elles dans le catalogue.',
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const Gap(AppSpacing.sm),
+                  TypeAheadTags(
+                    options: [
+                      for (final niveau in niveaux)
+                        PickerOption(value: niveau.id, label: niveau.name),
+                    ],
+                    // Plusieurs, contrairement à la matière : le même cours
+                    // de proportionnalité sert la 8ème et la 9ème, et
+                    // obliger à le publier deux fois ferait deux cours à
+                    // tenir à jour.
+                    selected: _levelIds.toList(),
+                    hint: 'Tapez une classe…',
+                    emptyMessage: 'Aucune classe ne correspond',
+                    onToggle: (id) => setState(
+                      () => _levelIds.contains(id)
+                          ? _levelIds.remove(id)
+                          : _levelIds.add(id),
                     ),
                   ),
 
@@ -437,6 +476,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
             price: _amount,
             description: _description.text,
             subjectId: _subjectId,
+            levelIds: _levelIds.toList(),
             // La liste plate reste celle du cours comme objet de vente : elle
             // dit « ce cours contient des vidéos ». Le découpage en chapitres
             // est écrit juste après.

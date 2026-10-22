@@ -8,7 +8,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/remote/live_api.dart';
+import '../../../domain/usecases/dossier_professeur.dart';
 import '../../providers/core_providers.dart';
+import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
@@ -39,6 +41,21 @@ class TeacherLivePage extends ConsumerStatefulWidget {
 }
 
 class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
+  /// Ce qui retient encore ce professeur, ou `null` s'il peut publier.
+  ///
+  /// La regle vit dans `DossierProfesseur` : plusieurs chemins menent a la
+  /// publication, et une porte ecrite a chaque porte s'ouvre differemment a
+  /// la troisieme.
+  ///
+  /// Tant que le profil charge, on ne dit rien : annoncer « il vous manque
+  /// votre identite » a quelqu'un qui l'a deposee, le temps d'une requete,
+  /// est un mensonge court mais un mensonge.
+  String? _pourquoiPasEncore(WidgetRef ref) {
+    final profil = ref.watch(currentTeacherProfileProvider).valueOrNull;
+    if (profil == null) return null;
+    return DossierProfesseur.pourquoiPasEncore(profil);
+  }
+
   TeacherSession? _choisie;
   Roster? _classe;
   String? _erreur;
@@ -253,14 +270,40 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                   ],
 
                   const Gap(AppSpacing.lg),
-                  // Publier un cours : la porte qui manquait. Sans elle, un
-                  // professeur ne pouvait pas creer son propre cours, et la
-                  // grille restait vide faute d'offre.
-                  OutlinedButton.icon(
-                    onPressed: () => context.push(Routes.publishCourse),
-                    icon: const Icon(Icons.add_circle_outline),
-                    label: const Text('Publier un nouveau cours'),
-                  ),
+                  /*
+                   * Publier un cours : la porte qui manquait. Sans elle, un
+                   * professeur ne pouvait pas creer son propre cours, et la
+                   * grille restait vide faute d'offre.
+                   *
+                   * Depuis le 22/10, elle est tenue. Un direct met un adulte
+                   * face a des enfants, seul, pendant une heure : c'est la
+                   * seule chose que fait ce produit qu'on ne peut pas
+                   * reprendre apres coup.
+                   *
+                   * Le bouton reste **actif** et visible. Desactive, il
+                   * laisserait chercher — et ce qu'un professeur doit faire
+                   * est precisement ce qu'un bouton gris ne dit pas. Il mene
+                   * au depot des pieces, avec la phrase qui nomme celle qui
+                   * manque.
+                   */
+                  if (_pourquoiPasEncore(ref) case final raison?) ...[
+                    InfoBanner(
+                      message: raison,
+                      tone: StatusTone.warning,
+                      icon: Icons.verified_user_outlined,
+                    ),
+                    const Gap(AppSpacing.sm),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(Routes.teacherIdentityFlow),
+                      icon: const Icon(Icons.badge_outlined),
+                      label: const Text('Compléter mon dossier'),
+                    ),
+                  ] else
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(Routes.publishCourse),
+                      icon: const Icon(Icons.add_circle_outline),
+                      label: const Text('Publier un nouveau cours'),
+                    ),
                   const Gap(AppSpacing.sm),
                   OutlinedButton.icon(
                     onPressed: _ouvrirRepertoire,
