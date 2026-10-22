@@ -227,22 +227,43 @@ mêmes fichiers.*
       faut les trois migrations posées et le Worker redéployé — voir ci-
       dessous.
 
-### Ce qui attend une main — avant que le lot 3 s'essaie
+### Ce qui est en ligne — bilan du 22/10
 
-- [ ] **Trois migrations à appliquer**, dans l'ordre :
-      `0037_fonctions_fermees.sql` (en attente depuis le 21/10),
-      `0038_directs_du_professeur.sql`, `0039_tarif_en_intervalle.sql`.
-      Sans elles, les colonnes n'existent pas : la file de synchronisation
-      pousse des champs que la base refuse, et le refus ne remonte à aucun
-      écran.
-- [ ] **Redéployer le Worker** (`wrangler deploy --env production` dans
-      `backend/`) : il sélectionne et accepte désormais `hourly_rate_max`.
-      Un Worker en retard rendrait les offres **sans leur plafond**, donc en
-      prix unique — exactement l'état d'avant, et rien ne le dirait.
-- [ ] **Reconstruire l'APK** avec ses trois `--dart-define`
-      (`ACALIA_API`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`) — reste du lot 1.
-      Le schéma local passe à la v27 : la mise à jour ajoute les colonnes
-      sans réécrire de table.
+- [x] **Les quatre migrations sont posées** (0023, 0037, 0038, 0039), et
+      vérifiées une par une plutôt que supposées :
+      `usage_compte`, `ai_messages_du_jour` et `crediter_points` rendent
+      désormais **401** à la clé publique là où les deux premières rendaient
+      200 et un chiffre ; les quatre colonnes existent ; et les deux bornes
+      mordent — 0, 8 et 40 séances refusées, un plafond sous le plancher
+      refusé (23514), la ligne intacte après coup.
+      *`crediter_points` a été sondée avec un montant de **zéro**, qui sort
+      de la fonction avant tout crédit. La note du 18/10 disait qu'une sonde
+      qui crédite n'est pas une sonde — celle-ci n'en est pas une.*
+- [x] **Le Worker est déployé.** Il a d'abord **cassé l'annuaire** : il
+      nommait `hourly_rate_max` dans sa liste de colonnes, et PostgREST
+      refuse le SELECT entier pour une colonne inconnue. Déployé avant la
+      migration, il rendait 500 sur l'onglet principal de quatre profils sur
+      cinq. Les deux routes lisent `*` désormais : le Worker et les
+      migrations se déploient séparément, donc aucun des deux ne doit
+      dépendre de l'autre.
+- [x] **Le site est déployé** — et il ne l'était pas : le bundle en ligne
+      datait d'avant tout ce lot. Un morceau manquant rendait `index.html`
+      avec un **200**, ce qui ressemble à un fichier servi.
+- [x] **L'APK 1.18.0 est construit**, signé avec la clé de publication, et
+      ses trois `--dart-define` sont vérifiés **dans le binaire** et non
+      seulement sur la ligne de commande.
+
+#### Ce qui reste à faire à la main
+
+- [ ] **Installer l'APK 1.18.0 par-dessus l'ancien, sur un téléphone réglé
+      en sombre.** C'est la seule vérification que rien ici ne peut faire :
+      les deux défauts signalés — classes du primaire absentes, fonds noirs —
+      étaient **mobiles seulement**, et tiennent l'un à la version du seed,
+      l'autre à une ligne de `app.dart`. Les deux sont gardés par des
+      épreuves, mais la preuve est sur l'appareil.
+      *Ce qu'il faut regarder : « Où en est votre enfant ? » → « Écolier » →
+      la classe doit proposer **six** années. Et un champ de saisie doit
+      rester blanc à encre sombre.*
 
 ## Lot 3 — La vie d'un cours
 
@@ -332,11 +353,12 @@ réponse.
 
 Ce qui ne dépend pas de moi, ou ne concerne pas l'application.
 
-- [ ] **`video` et `recording` n'ont pas leurs secrets sur le Worker** :
-      aucun cours enregistré ne peut être déposé ni lu. C'est ce qui empêche
-      la vérification du lot 3 — à poser avant d'y arriver.
-- [ ] **`payments` non configuré** : aucune formule payante ne peut être
-      encaissée. Les règles sont écrites et éprouvées ; rien ne transige.
+- [x] **`video`, `recording` et `live` ont leurs secrets.** Vérifié le 22/10
+      sur `/health` : les trois répondent `configured`. La vérification du
+      lot 3 n'est donc plus bloquée.
+- [x] **`payments` est configuré**, en **bac à sable**. Une famille ne peut
+      donc toujours rien régler pour de vrai — mais le chemin complet
+      s'éprouve, ce qui était l'obstacle.
 - [ ] **La présentation** : capture de la page principale sur la couverture.
 
 ---
