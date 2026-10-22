@@ -10,6 +10,8 @@
 #   wrangler secret put DJOMY_BASE_URL
 #   wrangler secret put DJOMY_CLIENT_ID
 #   wrangler secret put DJOMY_CLIENT_SECRET
+#   wrangler secret put RESEND_API_KEY
+#   wrangler secret put MAIL_FROM
 #   wrangler secret put DJOMY_WEBHOOK_SECRET
 #   wrangler secret put DJOMY_COUNTRY
 #   wrangler secret put LIVEKIT_URL

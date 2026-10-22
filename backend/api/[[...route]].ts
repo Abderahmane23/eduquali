@@ -17,6 +17,12 @@ import {
   purchaseStatusFor,
   toDjomyPhone,
 } from './_lib/djomy'
+import {
+  envoyerCourriel,
+  gabaritIdentifiants,
+  gabaritInvitationSms,
+} from './_lib/courriel'
+import { numeroNational } from './_lib/numero'
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { R2 } from './_lib/r2'
@@ -5091,6 +5097,366 @@ app.post('/contests/:id/close', async (c) => {
   return c.json({ awarded: ecritures.length, alreadyClosed: false })
 })
 
+// --- L'ecole, ses professeurs, ses eleves (22/10) ----------------------------
+//
+// Une seule chaine : l'ecole inscrit un professeur, qui inscrit ses eleves,
+// et le groupe de discussion nait de la.
+//
+// Tout passe par la cle de service, pour la meme raison que les groupes :
+// `institution_teachers` et `teacher_students` n'ont aucune politique
+// d'ecriture. Un client qui pourrait y inserer choisirait ses propres eleves,
+// et c'est de ces lignes que se deduit l'appartenance au groupe.
+
+/** L'identifiant etablissement de l'appelant, ou null. */
+async function institutionIdOf(userId: string): Promise<string | null> {
+  const { data } = await asService()
+    .from('institutions')
+    .select('id, name')
+    .eq('owner_id', userId)
+    .maybeSingle()
+  return (data?.id as string) ?? null
+}
+
+/**
+ * Un mot de passe provisoire lisible au telephone.
+ *
+ * Pas de `l`, `I`, `1`, `O`, `0` : il sera dicte de vive voix ou recopie
+ * depuis un ecran, souvent par quelqu'un qui tape lentement. Huit caracteres
+ * tires de `crypto` — assez pour qu'on ne le devine pas, assez court pour
+ * qu'on le retape sans se tromper.
+ */
+function motDePasseProvisoire(): string {
+  const lettres = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  const octets = crypto.getRandomValues(new Uint8Array(8))
+  return [...octets].map((o) => lettres[o % lettres.length]).join('')
+}
+
+const nouveauProfesseurSchema = z.object({
+  firstName: z.string().min(1).max(80),
+  lastName: z.string().min(1).max(80),
+  // Le numero national a neuf chiffres, la meme forme que partout ailleurs.
+  phone: z.string().min(9).max(20),
+  email: z.string().email().max(160).optional(),
+})
+
+/**
+ * L'ecole inscrit un de ses professeurs.
+ *
+ * --- Pourquoi le compte est cree ici ------------------------------------
+ *
+ * Ailleurs dans ce produit, un compte se cree depuis le client, avec le
+ * consentement de la personne. Ici la personne n'est pas la : c'est son
+ * directeur qui la saisit, et elle recevra ses identifiants. Le compte doit
+ * donc naitre cote serveur, avec la cle de service.
+ *
+ * Le mot de passe provisoire part a l'ecole **dans la reponse**, en plus du
+ * courriel. Ce n'est pas une negligence : beaucoup de professeurs guineens
+ * n'ont pas d'adresse courriel, et ceux qui en ont une la consultent
+ * rarement. Un ecran qui dirait « identifiants envoyes » laisserait un
+ * directeur devant un professeur qui ne recevra rien.
+ */
+app.post('/institution/teachers', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  }
+
+  const corps = nouveauProfesseurSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const { firstName, lastName, phone, email } = corps.data
+
+  const numero = numeroNational(phone)
+  if (!numero) return c.json({ error: 'Numero invalide.' }, 400)
+
+  const service = asService()
+
+  // Deja inscrit ? On le rattache plutot que de refuser : un professeur peut
+  // enseigner dans deux ecoles, et une deuxieme tentative doit rattacher, pas
+  // creer un doublon de compte.
+  const { data: existant } = await service
+    .from('profiles')
+    .select('id, role')
+    .eq('phone', numero)
+    .maybeSingle()
+
+  let teacherId: string | null = null
+  let motDePasse: string | null = null
+
+  if (existant) {
+    if (existant.role !== 'TEACHER') {
+      return c.json(
+        { error: 'Ce numero appartient deja a un compte qui n’est pas professeur.' },
+        409,
+      )
+    }
+    teacherId = await teacherIdOf(existant.id as string)
+    if (!teacherId) return c.json({ error: 'Compte professeur introuvable.' }, 409)
+  } else {
+    motDePasse = motDePasseProvisoire()
+    const adresse = email ?? `${numero}@telephone.eduquali.gn`
+
+    const { data: compte, error: erreurCompte } =
+      await service.auth.admin.createUser({
+        email: adresse,
+        password: motDePasse,
+        email_confirm: true,
+        user_metadata: { first_name: firstName, last_name: lastName },
+      })
+    if (erreurCompte || !compte?.user) {
+      console.error('[ecole] compte non cree', erreurCompte)
+      return c.json({ error: 'Compte non cree.' }, 500)
+    }
+
+    const { error: erreurProfil } = await service.from('profiles').insert({
+      id: compte.user.id,
+      role: 'TEACHER',
+      phone: numero,
+      email: email ?? null,
+      first_name: firstName,
+      last_name: lastName,
+    })
+    if (erreurProfil) {
+      console.error('[ecole] profil non cree', erreurProfil)
+      return c.json({ error: 'Compte non cree.' }, 500)
+    }
+
+    const { data: prof, error: erreurProf } = await service
+      .from('teachers')
+      .insert({ user_id: compte.user.id })
+      .select('id')
+      .single()
+    if (erreurProf || !prof) {
+      console.error('[ecole] fiche professeur non creee', erreurProf)
+      return c.json({ error: 'Compte non cree.' }, 500)
+    }
+    teacherId = prof.id as string
+  }
+
+  // Le rattachement. `23505` : il etait deja chez nous, ce qui n'est pas une
+  // anomalie — le directeur a pu appuyer deux fois.
+  const { error: erreurLien } = await service
+    .from('institution_teachers')
+    .insert({
+      institution_id: institutionId,
+      teacher_id: teacherId,
+      added_by: userId,
+    })
+  if (erreurLien && erreurLien.code !== '23505') {
+    console.error('[ecole] rattachement impossible', erreurLien)
+    return c.json({ error: 'Rattachement impossible.' }, 500)
+  }
+
+  // Le groupe de sa classe, des maintenant : il doit exister avant le
+  // premier eleve, sinon le premier ajout decide s'il nait.
+  await assurerGroupe('CLASSE', teacherId, `Classe de ${firstName} ${lastName}`)
+
+  // Le courriel, s'il y a une adresse et une cle. Son echec ne fait pas
+  // echouer la creation : le professeur existe, et c'est cela qui compte.
+  let courriel: 'parti' | 'non-envoye' = 'non-envoye'
+  if (email && motDePasse) {
+    const { data: ecole } = await service
+      .from('institutions')
+      .select('name')
+      .eq('id', institutionId)
+      .maybeSingle()
+    const gabarit = gabaritIdentifiants({
+      prenom: firstName,
+      ecole: (ecole?.name as string) ?? 'Votre etablissement',
+      identifiant: numero,
+      motDePasse,
+    })
+    const envoi = await envoyerCourriel({
+      a: email,
+      sujet: gabarit.sujet,
+      html: gabarit.html,
+      texte: gabarit.texte,
+    })
+    courriel = envoi.parti ? 'parti' : 'non-envoye'
+  }
+
+  return c.json({
+    teacherId,
+    identifiant: numero,
+    // `null` quand le compte existait deja : on ne reinvente pas le mot de
+    // passe de quelqu'un parce qu'une deuxieme ecole l'embauche.
+    motDePasse,
+    courriel,
+  })
+})
+
+/** Les professeurs de l'etablissement. */
+app.get('/institution/teachers', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const { data, error } = await asUser(tokenOf(c))
+    .from('institution_teachers')
+    .select(
+      'id, created_at, status, teachers ( id, headline, profiles ( first_name, last_name, phone ) )',
+    )
+    .eq('status', 'ACTIVE')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('[ecole] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  return c.json({
+    teachers: lignes.map((ligne) => {
+      const prof = ligne.teachers as Record<string, unknown> | null
+      const profil = prof?.profiles as Record<string, unknown> | null
+      return {
+        id: prof?.id ?? null,
+        firstName: profil?.first_name ?? '',
+        lastName: profil?.last_name ?? '',
+        phone: profil?.phone ?? '',
+        headline: prof?.headline ?? null,
+        since: ligne.created_at,
+      }
+    }),
+  })
+})
+
+const nouvelEleveSchema = z.object({
+  name: z.string().min(1).max(120),
+  phone: z.string().min(9).max(20),
+})
+
+/**
+ * Ajoute un eleve a la classe d'un professeur.
+ *
+ * Deux appelants, et c'est voulu : le professeur lui-meme, et l'ecole qui
+ * l'emploie. `added_by` garde lequel — la difference compte le jour ou l'on
+ * se demande qui a mis cet enfant dans cette classe.
+ *
+ * L'eleve n'a souvent pas encore de compte : on garde son nom et son numero,
+ * et la ligne passe a `ACTIVE` le jour ou quelqu'un s'inscrit avec ce
+ * numero. C'est l'etat `INVITED`, et c'est le cas courant en Guinee.
+ */
+app.post('/teachers/:id/students', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = c.req.param('id')
+  const service = asService()
+
+  // Le professeur lui-meme, ou l'ecole qui l'emploie. Rien d'autre : la
+  // porte d'une liste d'enfants.
+  const sien = (await teacherIdOf(userId)) === teacherId
+  let autorise = sien
+  if (!autorise) {
+    const institutionId = await institutionIdOf(userId)
+    if (institutionId) {
+      const { data } = await service
+        .from('institution_teachers')
+        .select('id')
+        .eq('institution_id', institutionId)
+        .eq('teacher_id', teacherId)
+        .eq('status', 'ACTIVE')
+        .maybeSingle()
+      autorise = data != null
+    }
+  }
+  if (!autorise) return c.json({ error: 'Classe inaccessible.' }, 403)
+
+  const corps = nouvelEleveSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const numero = numeroNational(corps.data.phone)
+  if (!numero) return c.json({ error: 'Numero invalide.' }, 400)
+
+  // Le compte existe peut-etre deja : on le rattache tout de suite plutot
+  // que d'attendre qu'il s'inscrive.
+  const { data: profil } = await service
+    .from('profiles')
+    .select('id')
+    .eq('phone', numero)
+    .maybeSingle()
+
+  const { data: ligne, error } = await service
+    .from('teacher_students')
+    .insert({
+      teacher_id: teacherId,
+      student_name: corps.data.name.trim(),
+      student_phone: numero,
+      student_user_id: profil?.id ?? null,
+      added_by: userId,
+      status: profil ? 'ACTIVE' : 'INVITED',
+    })
+    .select('id, status')
+    .single()
+
+  if (error) {
+    // `23505` : il est deja dans cette classe. Le dire plutot que de rendre
+    // 500 — le professeur a appuye deux fois, ce n'est pas une panne.
+    if (error.code === '23505') {
+      return c.json({ error: 'Cet eleve est deja dans votre classe.' }, 409)
+    }
+    console.error('[classe] eleve non ajoute', error)
+    return c.json({ error: 'Eleve non ajoute.' }, 500)
+  }
+
+  // Le groupe, si personne ne l'a encore ouvert. Rejouable sans risque.
+  const { data: prof } = await service
+    .from('teachers')
+    .select('profiles ( first_name, last_name )')
+    .eq('id', teacherId)
+    .maybeSingle()
+  const p = (prof?.profiles ?? null) as Record<string, unknown> | null
+  const nom = `${p?.first_name ?? ''} ${p?.last_name ?? ''}`.trim()
+  await assurerGroupe('CLASSE', teacherId, nom ? `Classe de ${nom}` : 'Ma classe')
+
+  return c.json({
+    id: ligne.id,
+    status: ligne.status,
+    // Le gabarit d'invitation, rendu tel quel. Aucun operateur n'est
+    // raccorde : c'est a l'ecran de proposer de l'envoyer, et a la personne
+    // de choisir par quoi.
+    sms: gabaritInvitationSms({
+      prenom: corps.data.name.trim().split(' ')[0],
+      professeur: nom || 'Votre professeur',
+    }),
+  })
+})
+
+/** Les eleves d'une classe. */
+app.get('/teachers/:id/students', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const { data, error } = await asUser(tokenOf(c))
+    .from('teacher_students')
+    .select('id, student_name, student_phone, student_user_id, status, created_at')
+    .eq('teacher_id', c.req.param('id'))
+    .neq('status', 'ENDED')
+    .order('student_name')
+
+  if (error) {
+    console.error('[classe] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  return c.json({
+    students: (data ?? []).map((e) => ({
+      id: e.id,
+      name: e.student_name,
+      phone: e.student_phone,
+      inscrit: e.student_user_id != null,
+      status: e.status,
+      since: e.created_at,
+    })),
+  })
+})
+
 // --- Le professeur et sa classe ---------------------------------------------
 
 /** L'identifiant professeur de l'appelant, ou null. */
@@ -5480,7 +5846,7 @@ app.get('/live/teacher/contacts', async (c) => {
  * demander si c'est le premier — ce qui evite d'avoir a le savoir.
  */
 async function assurerGroupe(
-  kind: 'COURSE' | 'CONTRACT',
+  kind: 'COURSE' | 'CONTRACT' | 'CLASSE',
   sourceId: string,
   name: string,
 ): Promise<void> {
