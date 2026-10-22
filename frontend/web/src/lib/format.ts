@@ -25,6 +25,43 @@ export function salaryRange(
   return money((min ?? max)!)
 }
 
+/**
+ * Le tarif horaire d'une offre de cours a domicile, tel qu'il s'affiche.
+ *
+ * --- Pourquoi un intervalle ---------------------------------------------
+ *
+ * Jusqu'au 22/10 une offre portait **un** prix. En Guinee le tarif se
+ * negocie — cette page l'ecrit elle-meme : « Les tarifs affiches sont un
+ * point de depart : on negocie toujours avec les parents. » Un nombre unique
+ * disait donc le contraire de ce que tout le monde fait, et chaque famille
+ * devait ecrire pour savoir si c'etait discutable.
+ *
+ * --- Pourquoi ici, et eprouve contre une fixture partagee ----------------
+ *
+ * La meme regle existe cote mobile dans `core/utils/tarif.dart`. Les deux
+ * sont eprouvees contre `shared/tarifs/intervalles.json` : une formule
+ * ecrite deux fois diverge deux fois, et c'est exactement ce qui est arrive
+ * a l'heure, affichee « 17 h 00 » ici et « 17:00 » dans l'application pour
+ * la meme seance.
+ *
+ * Rend `null` quand il n'y a rien d'affichable : pas de plancher, un
+ * plancher a zero — une heure gratuite se dit en toutes lettres, pas avec un
+ * zero dans une grille de tarifs — ou un plafond **sous** le plancher. Ce
+ * dernier cas n'est pas corrige en silence en inversant les deux bornes :
+ * inverser ferait annoncer un tarif que le professeur n'a jamais ecrit.
+ */
+export function hourlyRange(
+  min: number | null | undefined,
+  max: number | null | undefined,
+): string | null {
+  if (min == null || min <= 0) return null
+  if (max != null && max < min) return null
+  if (max == null || max === min) return `${money(min)} / h`
+  // L'unite n'est ecrite qu'une fois : « 50 000 GNF – 80 000 GNF » repete
+  // une unite qui n'a pas change entre les deux nombres.
+  return `${number.format(min)} – ${money(max)} / h`
+}
+
 export const formatDate = (iso: string): string => longDate.format(new Date(iso))
 
 export const publishedOn = (iso: string): string =>

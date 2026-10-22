@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/constants/app_enums.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/tarif.dart';
 import '../../../data/repositories/tutoring_repository.dart';
 import '../../../domain/usecases/first_message.dart';
 import '../../providers/core_providers.dart';
@@ -27,6 +28,16 @@ Future<String?> showBookTutoringSheet(
   showDragHandle: true,
   builder: (_) => _BookSheet(offer: offer),
 );
+
+/// « Mathématiques avec Fatoumata Diallo · 50 000 – 80 000 GNF / h »
+///
+/// Le tarif ne s'ajoute que s'il y en a un : « · » suivi de rien se lit
+/// comme une information qui n'a pas chargé.
+String _entete(TutoringOffer offer) {
+  final debut = '${offer.subjectName} avec ${offer.teacherName}';
+  final tarif = Tarif.horaire(offer.hourlyRate, offer.hourlyRateMax);
+  return tarif == null ? debut : '$debut · $tarif';
+}
 
 class _BookSheet extends ConsumerStatefulWidget {
   const _BookSheet({required this.offer});
@@ -147,8 +158,7 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
               Text('Réserver des cours', style: text.titleLarge),
               const SizedBox(height: 4),
               Text(
-                '${offer.subjectName} avec ${offer.teacherName}'
-                '${offer.hourlyRate == null ? '' : ' · ${Fmt.money(offer.hourlyRate!)} / h'}',
+                _entete(offer),
                 style: text.bodyMedium,
               ),
 

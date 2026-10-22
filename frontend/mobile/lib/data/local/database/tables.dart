@@ -929,7 +929,20 @@ class TutoringServices extends Table with SyncableTable {
 
   /// Lieu du cours : domicile de l'élève, chez l'enseignant, ou en ligne.
   TextColumn get mode => text().withDefault(const Constant('AT_STUDENT'))();
+  /// Le **plancher** du tarif horaire. Seul, il vaut prix unique.
   IntColumn get hourlyRate => integer().nullable()();
+
+  /// Le plafond, ou `null` pour un prix unique.
+  ///
+  /// En Guinée le tarif se négocie — le site l'écrit lui-même sur la page des
+  /// répétiteurs. Un nombre unique disait le contraire de ce que tout le
+  /// monde fait : le professeur devait choisir entre afficher son plancher,
+  /// et paraître bon marché à qui pouvait payer plus, ou son plafond, et
+  /// n'être jamais contacté.
+  ///
+  /// Jamais sous [hourlyRate] : la base le refuse, et la saisie aussi.
+  IntColumn get hourlyRateMax => integer().nullable()();
+
   TextColumn get city => text().nullable()();
 
   /// Quartiers desservis, séparés par des virgules.

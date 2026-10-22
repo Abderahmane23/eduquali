@@ -167,8 +167,40 @@ mêmes fichiers.*
       la même colonne sans le traverser.
       *Vérifié à l'écran, des deux côtés : le site et le mobile rendent les
       sept jours, la liste des séances et le bouton « Passer ».*
-- [ ] **Établissements : un intervalle de prix par heure**, au lieu d'un
+- [x] **Établissements : un intervalle de prix par heure**, au lieu d'un
       prix unique.
+      *Trois prix pouvaient être visés ; c'est **le tarif du professeur** qui
+      devient un intervalle — le seul prix unique qui existait. La
+      rémunération d'un poste était déjà une fourchette.*
+      *En Guinée le tarif se négocie — le site l'écrit lui-même sur la page
+      des répétiteurs. Un nombre unique disait donc le contraire de ce que
+      tout le monde fait : le professeur devait choisir entre afficher son
+      plancher, et paraître bon marché à qui pouvait payer plus, ou son
+      plafond, et n'être jamais contacté. Le maximum reste facultatif :
+      laissé vide, l'offre annonce un prix unique.*
+      *`hourly_rate` reste et devient le plancher ; `hourly_rate_max`
+      s'ajoute. Pas de renommage — réécrire une table en place est la seule
+      opération que ce dépôt s'interdit depuis la v20 du schéma mobile. La
+      borne « jamais sous le plancher » est posée **trois fois** : dans la
+      saisie, dans le Worker, et en base — la file de synchronisation écrit
+      la même colonne sans traverser les deux premières. Et elle n'inverse
+      jamais les bornes en silence : inverser ferait annoncer un tarif que le
+      professeur n'a jamais écrit.*
+      *La mise en forme est une règle unique par client, éprouvée des deux
+      côtés contre `shared/tarifs/intervalles.json` — fixture **générée**,
+      jamais tapée : le séparateur est une espace fine insécable (U+202F) et
+      le tiret un demi-cadratin, deux caractères qu'on remplace par leurs
+      sosies sans le voir.*
+      ***Ce que seule l'image a montré*** : le tarif vivait dans le coin du
+      titre, où la rangée lui donnait la largeur qu'il demandait. L'intervalle
+      ne tient pas sur 360 points — « Mathématiques » se coupait en
+      « Mathématiq / ues », et au maximum de la grille la carte entière se
+      brisait, le nom du professeur compris. Toutes les épreuves passaient :
+      un texte qui passe à la ligne ne lève pas d'exception. Le tarif a sa
+      propre ligne désormais, et une épreuve compare la hauteur du titre
+      avec et sans intervalle — un repère qui se calibre tout seul, donc qui
+      survit à un changement de typographie.
+      ***Migration `0039_tarif_en_intervalle.sql` à appliquer.***
 - [x] **Les mots** : « Cours à domicile » → « Cours à domicile et vidéo » ;
       « Embauche » → « Recruter » ; « Ajouter un professeur » → « Recruter un
       professeur ».

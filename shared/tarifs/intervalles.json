@@ -1,0 +1,62 @@
+{
+  "_lire": "Comment un tarif horaire s'ecrit a l'ecran. Les DEUX clients lisent ce fichier dans leurs epreuves : frontend/web/src/api/tarif.test.ts et frontend/mobile/test/tarif_test.dart. C'est la seule facon de garantir que les deux formules disent la meme chose. Un professeur qui voit un intervalle sur son telephone et un prix unique sur le site ne sait plus ce que les familles lisent, et il n'a aucun moyen de le decouvrir.",
+  "_pourquoi": "Jusqu'au 22/10 une offre de cours a domicile portait UN prix. En Guinee le tarif se negocie : le site l'ecrit lui-meme sur la page des repetiteurs — « Les tarifs affiches sont un point de depart : on negocie toujours avec les parents. » Un nombre unique disait donc le contraire de ce que tout le monde fait, et chaque famille devait demander pour savoir si c'etait discutable. L'intervalle dit la verite du marche, et il le dit avant le premier message.",
+  "_forme": "`min` est le plancher. `max` est facultatif : absent, ou egal au plancher, l'offre annonce un prix unique — ce qui reste une reponse valable pour qui ne negocie pas.",
+  "_caracteres": "Le separateur des milliers est une espace FINE INSECABLE (U+202F) et non une espace ordinaire : c'est ce que produit NumberFormat.decimalPattern('fr'), et c'est ce qui empeche « 50 000 » de se couper en fin de ligne. Le tiret est un demi-cadratin (U+2013), comme dans Fmt.salaryRange. Ces caracteres sont invisibles a la lecture : cette fixture est GENEREE, jamais tapee a la main.",
+  "cas": [
+    {
+      "_lire": "Un intervalle ordinaire.",
+      "min": 50000,
+      "max": 80000,
+      "attendu": "50 000 – 80 000 GNF / h"
+    },
+    {
+      "_lire": "Sans plafond : un prix unique, et pas d'intervalle ouvert. « A partir de 50 000 » promettrait une negociation sans borne.",
+      "min": 50000,
+      "max": null,
+      "attendu": "50 000 GNF / h"
+    },
+    {
+      "_lire": "Plancher et plafond egaux : un prix unique. « 50 000 - 50 000 » se lit comme une erreur de saisie.",
+      "min": 50000,
+      "max": 50000,
+      "attendu": "50 000 GNF / h"
+    },
+    {
+      "_lire": "Un plafond SOUS le plancher est une saisie fautive. On ne la corrige pas en silence en inversant les deux : on n'affiche rien, et la saisie la refuse en amont. Inverser ferait annoncer un tarif que le professeur n'a jamais ecrit.",
+      "min": 80000,
+      "max": 50000,
+      "attendu": null
+    },
+    {
+      "_lire": "Aucun tarif : l'offre n'en annonce pas. Zero n'est pas un prix.",
+      "min": null,
+      "max": null,
+      "attendu": null
+    },
+    {
+      "_lire": "Un plancher a zero ne s'affiche pas : une heure gratuite se dit en toutes lettres, pas avec un zero dans une grille de tarifs.",
+      "min": 0,
+      "max": 80000,
+      "attendu": null
+    },
+    {
+      "_lire": "Les milliers se groupent des quatre chiffres.",
+      "min": 7500,
+      "max": 12000,
+      "attendu": "7 500 – 12 000 GNF / h"
+    },
+    {
+      "_lire": "Un million se groupe deux fois.",
+      "min": 1000000,
+      "max": 1500000,
+      "attendu": "1 000 000 – 1 500 000 GNF / h"
+    },
+    {
+      "_lire": "Sous mille, aucun groupement.",
+      "min": 500,
+      "max": 900,
+      "attendu": "500 – 900 GNF / h"
+    }
+  ]
+}

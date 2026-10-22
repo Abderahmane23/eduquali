@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -302,6 +302,18 @@ class AppDatabase extends _$AppDatabase {
       if (from < 26) {
         await m.addColumn(teachers, teachers.liveDays);
         await m.addColumn(teachers, teachers.liveSessionsPerWeek);
+      }
+      // v27 — le tarif d'une offre devient un intervalle (22/10).
+      //
+      // Une colonne facultative de plus, donc `addColumn` : `hourly_rate`
+      // reste et devient le plancher. Renommer reecrirait la table, ce que
+      // la v20 a appris a ne plus faire.
+      //
+      // Une offre deja publiee garde son prix unique — c'est ce que veut
+      // dire un plafond absent, et c'est une reponse valable pour qui ne
+      // negocie pas. Rien a rattraper.
+      if (from < 27) {
+        await m.addColumn(tutoringServices, tutoringServices.hourlyRateMax);
       }
       await _createIndexes();
     },

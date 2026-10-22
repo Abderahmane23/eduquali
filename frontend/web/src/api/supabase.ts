@@ -1474,7 +1474,7 @@ export class SupabaseApi implements VeriprofApi {
       this.db
         .from('tutoring_services')
         .select(
-          `id, teacher_id, mode, hourly_rate, city, districts,
+          `id, teacher_id, mode, hourly_rate, hourly_rate_max, city, districts,
            availability_note, description, level_ids,
            subjects ( id, name, code )`,
         )
@@ -1501,6 +1501,10 @@ export class SupabaseApi implements VeriprofApi {
             : ('AT_STUDENT' as const),
         hourlyRate:
           typeof row.hourly_rate === 'number' ? row.hourly_rate : undefined,
+        hourlyRateMax:
+          typeof row.hourly_rate_max === 'number'
+            ? row.hourly_rate_max
+            : undefined,
         city: maybeText(row, 'city'),
         districts: Array.isArray(row.districts)
           ? (row.districts as unknown[]).map((v) => String(v))

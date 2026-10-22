@@ -6582,12 +6582,33 @@ const offreDomicileSchema = z.object({
   // 1 000 a 5 000 000 GNF : en dessous c'est un zero oublie, au-dessus c'en
   // est un de trop. Entre les deux, c'est au professeur de decider.
   hourlyRate: z.number().int().min(1_000).max(5_000_000).optional(),
+  // Le plafond, facultatif : absent, l'offre annonce un prix unique.
+  hourlyRateMax: z.number().int().min(1_000).max(5_000_000).optional(),
   city: z.string().max(80).optional(),
   districts: z.array(z.string().min(1).max(80)).max(12).default([]),
   availabilityNote: z.string().max(400).optional(),
   description: z.string().max(1500).optional(),
   active: z.boolean().default(true),
 })
+  /*
+   * Le plafond n'est jamais sous le plancher.
+   *
+   * La base le refuse aussi, et c'est voulu — la file de synchronisation
+   * ecrit la meme colonne sans traverser cette route. Mais une contrainte
+   * Postgres rend un message qui ne parle pas francais, et il arrive apres
+   * que l'offre a ete envoyee. Ici, le refus est lisible.
+   *
+   * On n'inverse pas les deux bornes en silence : inverser ferait annoncer
+   * un tarif que le professeur n'a jamais ecrit, et c'est la famille qui
+   * lirait le mauvais nombre.
+   */
+  .refine(
+    (o) =>
+      o.hourlyRateMax === undefined
+      || o.hourlyRate === undefined
+      || o.hourlyRateMax >= o.hourlyRate,
+    { message: 'Le tarif maximum ne peut pas etre sous le minimum.' },
+  )
 
 /**
  * Les offres a domicile, publiques.
@@ -6607,7 +6628,8 @@ app.get('/tutoring/offers', async (c) => {
   let requete = asService()
     .from('tutoring_services')
     .select(
-      'id, teacher_id, subject_id, level_ids, mode, hourly_rate, city, '
+      'id, teacher_id, subject_id, level_ids, mode, hourly_rate, '
+        + 'hourly_rate_max, city, '
         + 'districts, availability_note, description, '
         + 'subjects ( id, name ), '
         + 'teachers!inner ( id, headline, city, years_experience, '
@@ -6653,6 +6675,7 @@ app.get('/tutoring/offers', async (c) => {
         levelIds: offre.level_ids ?? [],
         mode: offre.mode,
         hourlyRate: offre.hourly_rate,
+        hourlyRateMax: offre.hourly_rate_max,
         city: offre.city,
         districts: offre.districts ?? [],
         availabilityNote: offre.availability_note,
@@ -6673,7 +6696,8 @@ app.get('/tutoring/services/mine', async (c) => {
   const { data, error } = await asService()
     .from('tutoring_services')
     .select(
-      'id, subject_id, level_ids, mode, hourly_rate, city, districts, '
+      'id, subject_id, level_ids, mode, hourly_rate, hourly_rate_max, '
+        + 'city, districts, '
         + 'availability_note, description, active, created_at, '
         + 'subjects ( id, name )',
     )
@@ -6698,6 +6722,7 @@ app.get('/tutoring/services/mine', async (c) => {
         levelIds: offre.level_ids ?? [],
         mode: offre.mode,
         hourlyRate: offre.hourly_rate,
+        hourlyRateMax: offre.hourly_rate_max,
         city: offre.city,
         districts: offre.districts ?? [],
         availabilityNote: offre.availability_note,
@@ -6751,6 +6776,11 @@ app.post('/tutoring/services', async (c) => {
       level_ids: o.levelIds,
       mode: o.mode,
       hourly_rate: o.hourlyRate ?? null,
+      // Le plafond : absent, l'offre annonce un prix unique. La base refuse
+      // un plafond sous le plancher — la contrainte est la et pas seulement
+      // dans l'ecran, parce que la file de synchronisation ecrit la meme
+      // colonne sans le traverser.
+      hourly_rate_max: o.hourlyRateMax ?? null,
       city: ville ?? null,
       districts: o.districts,
       availability_note: o.availabilityNote ?? null,
@@ -6784,6 +6814,8 @@ app.patch('/tutoring/services/:id', async (c) => {
     .object({
       active: z.boolean().optional(),
       hourlyRate: z.number().int().min(1_000).max(5_000_000).optional(),
+      hourlyRateMax: z.number().int().min(1_000).max(5_000_000).nullable()
+        .optional(),
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -6794,6 +6826,12 @@ app.patch('/tutoring/services/:id', async (c) => {
   if (corps.data.active !== undefined) modification.active = corps.data.active
   if (corps.data.hourlyRate !== undefined) {
     modification.hourly_rate = corps.data.hourlyRate
+  }
+  // `null` est une valeur, et non une absence : c'est ainsi qu'un professeur
+  // revient d'un intervalle a un prix unique. `undefined` laisse la colonne
+  // telle quelle.
+  if (corps.data.hourlyRateMax !== undefined) {
+    modification.hourly_rate_max = corps.data.hourlyRateMax
   }
 
   const { data, error } = await asService()

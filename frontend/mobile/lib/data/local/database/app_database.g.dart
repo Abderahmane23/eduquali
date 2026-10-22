@@ -17623,6 +17623,17 @@ class $TutoringServicesTable extends TutoringServices
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _hourlyRateMaxMeta = const VerificationMeta(
+    'hourlyRateMax',
+  );
+  @override
+  late final GeneratedColumn<int> hourlyRateMax = GeneratedColumn<int>(
+    'hourly_rate_max',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _cityMeta = const VerificationMeta('city');
   @override
   late final GeneratedColumn<String> city = GeneratedColumn<String>(
@@ -17692,6 +17703,7 @@ class $TutoringServicesTable extends TutoringServices
     levelIds,
     mode,
     hourlyRate,
+    hourlyRateMax,
     city,
     districts,
     availabilityNote,
@@ -17777,6 +17789,15 @@ class $TutoringServicesTable extends TutoringServices
       context.handle(
         _hourlyRateMeta,
         hourlyRate.isAcceptableOrUnknown(data['hourly_rate']!, _hourlyRateMeta),
+      );
+    }
+    if (data.containsKey('hourly_rate_max')) {
+      context.handle(
+        _hourlyRateMaxMeta,
+        hourlyRateMax.isAcceptableOrUnknown(
+          data['hourly_rate_max']!,
+          _hourlyRateMaxMeta,
+        ),
       );
     }
     if (data.containsKey('city')) {
@@ -17868,6 +17889,10 @@ class $TutoringServicesTable extends TutoringServices
         DriftSqlType.int,
         data['${effectivePrefix}hourly_rate'],
       ),
+      hourlyRateMax: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hourly_rate_max'],
+      ),
       city: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}city'],
@@ -17913,7 +17938,20 @@ class TutoringServiceRow extends DataClass
 
   /// Lieu du cours : domicile de l'élève, chez l'enseignant, ou en ligne.
   final String mode;
+
+  /// Le **plancher** du tarif horaire. Seul, il vaut prix unique.
   final int? hourlyRate;
+
+  /// Le plafond, ou `null` pour un prix unique.
+  ///
+  /// En Guinée le tarif se négocie — le site l'écrit lui-même sur la page des
+  /// répétiteurs. Un nombre unique disait le contraire de ce que tout le
+  /// monde fait : le professeur devait choisir entre afficher son plancher,
+  /// et paraître bon marché à qui pouvait payer plus, ou son plafond, et
+  /// n'être jamais contacté.
+  ///
+  /// Jamais sous [hourlyRate] : la base le refuse, et la saisie aussi.
+  final int? hourlyRateMax;
   final String? city;
 
   /// Quartiers desservis, séparés par des virgules.
@@ -17935,6 +17973,7 @@ class TutoringServiceRow extends DataClass
     required this.levelIds,
     required this.mode,
     this.hourlyRate,
+    this.hourlyRateMax,
     this.city,
     required this.districts,
     this.availabilityNote,
@@ -17958,6 +17997,9 @@ class TutoringServiceRow extends DataClass
     map['mode'] = Variable<String>(mode);
     if (!nullToAbsent || hourlyRate != null) {
       map['hourly_rate'] = Variable<int>(hourlyRate);
+    }
+    if (!nullToAbsent || hourlyRateMax != null) {
+      map['hourly_rate_max'] = Variable<int>(hourlyRateMax);
     }
     if (!nullToAbsent || city != null) {
       map['city'] = Variable<String>(city);
@@ -17990,6 +18032,9 @@ class TutoringServiceRow extends DataClass
       hourlyRate: hourlyRate == null && nullToAbsent
           ? const Value.absent()
           : Value(hourlyRate),
+      hourlyRateMax: hourlyRateMax == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hourlyRateMax),
       city: city == null && nullToAbsent ? const Value.absent() : Value(city),
       districts: Value(districts),
       availabilityNote: availabilityNote == null && nullToAbsent
@@ -18019,6 +18064,7 @@ class TutoringServiceRow extends DataClass
       levelIds: serializer.fromJson<String>(json['levelIds']),
       mode: serializer.fromJson<String>(json['mode']),
       hourlyRate: serializer.fromJson<int?>(json['hourlyRate']),
+      hourlyRateMax: serializer.fromJson<int?>(json['hourlyRateMax']),
       city: serializer.fromJson<String?>(json['city']),
       districts: serializer.fromJson<String>(json['districts']),
       availabilityNote: serializer.fromJson<String?>(json['availabilityNote']),
@@ -18041,6 +18087,7 @@ class TutoringServiceRow extends DataClass
       'levelIds': serializer.toJson<String>(levelIds),
       'mode': serializer.toJson<String>(mode),
       'hourlyRate': serializer.toJson<int?>(hourlyRate),
+      'hourlyRateMax': serializer.toJson<int?>(hourlyRateMax),
       'city': serializer.toJson<String?>(city),
       'districts': serializer.toJson<String>(districts),
       'availabilityNote': serializer.toJson<String?>(availabilityNote),
@@ -18061,6 +18108,7 @@ class TutoringServiceRow extends DataClass
     String? levelIds,
     String? mode,
     Value<int?> hourlyRate = const Value.absent(),
+    Value<int?> hourlyRateMax = const Value.absent(),
     Value<String?> city = const Value.absent(),
     String? districts,
     Value<String?> availabilityNote = const Value.absent(),
@@ -18078,6 +18126,9 @@ class TutoringServiceRow extends DataClass
     levelIds: levelIds ?? this.levelIds,
     mode: mode ?? this.mode,
     hourlyRate: hourlyRate.present ? hourlyRate.value : this.hourlyRate,
+    hourlyRateMax: hourlyRateMax.present
+        ? hourlyRateMax.value
+        : this.hourlyRateMax,
     city: city.present ? city.value : this.city,
     districts: districts ?? this.districts,
     availabilityNote: availabilityNote.present
@@ -18101,6 +18152,9 @@ class TutoringServiceRow extends DataClass
       hourlyRate: data.hourlyRate.present
           ? data.hourlyRate.value
           : this.hourlyRate,
+      hourlyRateMax: data.hourlyRateMax.present
+          ? data.hourlyRateMax.value
+          : this.hourlyRateMax,
       city: data.city.present ? data.city.value : this.city,
       districts: data.districts.present ? data.districts.value : this.districts,
       availabilityNote: data.availabilityNote.present
@@ -18127,6 +18181,7 @@ class TutoringServiceRow extends DataClass
           ..write('levelIds: $levelIds, ')
           ..write('mode: $mode, ')
           ..write('hourlyRate: $hourlyRate, ')
+          ..write('hourlyRateMax: $hourlyRateMax, ')
           ..write('city: $city, ')
           ..write('districts: $districts, ')
           ..write('availabilityNote: $availabilityNote, ')
@@ -18149,6 +18204,7 @@ class TutoringServiceRow extends DataClass
     levelIds,
     mode,
     hourlyRate,
+    hourlyRateMax,
     city,
     districts,
     availabilityNote,
@@ -18170,6 +18226,7 @@ class TutoringServiceRow extends DataClass
           other.levelIds == this.levelIds &&
           other.mode == this.mode &&
           other.hourlyRate == this.hourlyRate &&
+          other.hourlyRateMax == this.hourlyRateMax &&
           other.city == this.city &&
           other.districts == this.districts &&
           other.availabilityNote == this.availabilityNote &&
@@ -18189,6 +18246,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
   final Value<String> levelIds;
   final Value<String> mode;
   final Value<int?> hourlyRate;
+  final Value<int?> hourlyRateMax;
   final Value<String?> city;
   final Value<String> districts;
   final Value<String?> availabilityNote;
@@ -18207,6 +18265,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
     this.levelIds = const Value.absent(),
     this.mode = const Value.absent(),
     this.hourlyRate = const Value.absent(),
+    this.hourlyRateMax = const Value.absent(),
     this.city = const Value.absent(),
     this.districts = const Value.absent(),
     this.availabilityNote = const Value.absent(),
@@ -18226,6 +18285,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
     this.levelIds = const Value.absent(),
     this.mode = const Value.absent(),
     this.hourlyRate = const Value.absent(),
+    this.hourlyRateMax = const Value.absent(),
     this.city = const Value.absent(),
     this.districts = const Value.absent(),
     this.availabilityNote = const Value.absent(),
@@ -18247,6 +18307,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
     Expression<String>? levelIds,
     Expression<String>? mode,
     Expression<int>? hourlyRate,
+    Expression<int>? hourlyRateMax,
     Expression<String>? city,
     Expression<String>? districts,
     Expression<String>? availabilityNote,
@@ -18266,6 +18327,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
       if (levelIds != null) 'level_ids': levelIds,
       if (mode != null) 'mode': mode,
       if (hourlyRate != null) 'hourly_rate': hourlyRate,
+      if (hourlyRateMax != null) 'hourly_rate_max': hourlyRateMax,
       if (city != null) 'city': city,
       if (districts != null) 'districts': districts,
       if (availabilityNote != null) 'availability_note': availabilityNote,
@@ -18287,6 +18349,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
     Value<String>? levelIds,
     Value<String>? mode,
     Value<int?>? hourlyRate,
+    Value<int?>? hourlyRateMax,
     Value<String?>? city,
     Value<String>? districts,
     Value<String?>? availabilityNote,
@@ -18306,6 +18369,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
       levelIds: levelIds ?? this.levelIds,
       mode: mode ?? this.mode,
       hourlyRate: hourlyRate ?? this.hourlyRate,
+      hourlyRateMax: hourlyRateMax ?? this.hourlyRateMax,
       city: city ?? this.city,
       districts: districts ?? this.districts,
       availabilityNote: availabilityNote ?? this.availabilityNote,
@@ -18351,6 +18415,9 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
     if (hourlyRate.present) {
       map['hourly_rate'] = Variable<int>(hourlyRate.value);
     }
+    if (hourlyRateMax.present) {
+      map['hourly_rate_max'] = Variable<int>(hourlyRateMax.value);
+    }
     if (city.present) {
       map['city'] = Variable<String>(city.value);
     }
@@ -18386,6 +18453,7 @@ class TutoringServicesCompanion extends UpdateCompanion<TutoringServiceRow> {
           ..write('levelIds: $levelIds, ')
           ..write('mode: $mode, ')
           ..write('hourlyRate: $hourlyRate, ')
+          ..write('hourlyRateMax: $hourlyRateMax, ')
           ..write('city: $city, ')
           ..write('districts: $districts, ')
           ..write('availabilityNote: $availabilityNote, ')
@@ -56271,6 +56339,7 @@ typedef $$TutoringServicesTableCreateCompanionBuilder =
       Value<String> levelIds,
       Value<String> mode,
       Value<int?> hourlyRate,
+      Value<int?> hourlyRateMax,
       Value<String?> city,
       Value<String> districts,
       Value<String?> availabilityNote,
@@ -56291,6 +56360,7 @@ typedef $$TutoringServicesTableUpdateCompanionBuilder =
       Value<String> levelIds,
       Value<String> mode,
       Value<int?> hourlyRate,
+      Value<int?> hourlyRateMax,
       Value<String?> city,
       Value<String> districts,
       Value<String?> availabilityNote,
@@ -56418,6 +56488,11 @@ class $$TutoringServicesTableFilterComposer
 
   ColumnFilters<int> get hourlyRate => $composableBuilder(
     column: $table.hourlyRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hourlyRateMax => $composableBuilder(
+    column: $table.hourlyRateMax,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -56572,6 +56647,11 @@ class $$TutoringServicesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get hourlyRateMax => $composableBuilder(
+    column: $table.hourlyRateMax,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get city => $composableBuilder(
     column: $table.city,
     builder: (column) => ColumnOrderings(column),
@@ -56679,6 +56759,11 @@ class $$TutoringServicesTableAnnotationComposer
 
   GeneratedColumn<int> get hourlyRate => $composableBuilder(
     column: $table.hourlyRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get hourlyRateMax => $composableBuilder(
+    column: $table.hourlyRateMax,
     builder: (column) => column,
   );
 
@@ -56818,6 +56903,7 @@ class $$TutoringServicesTableTableManager
                 Value<String> levelIds = const Value.absent(),
                 Value<String> mode = const Value.absent(),
                 Value<int?> hourlyRate = const Value.absent(),
+                Value<int?> hourlyRateMax = const Value.absent(),
                 Value<String?> city = const Value.absent(),
                 Value<String> districts = const Value.absent(),
                 Value<String?> availabilityNote = const Value.absent(),
@@ -56836,6 +56922,7 @@ class $$TutoringServicesTableTableManager
                 levelIds: levelIds,
                 mode: mode,
                 hourlyRate: hourlyRate,
+                hourlyRateMax: hourlyRateMax,
                 city: city,
                 districts: districts,
                 availabilityNote: availabilityNote,
@@ -56856,6 +56943,7 @@ class $$TutoringServicesTableTableManager
                 Value<String> levelIds = const Value.absent(),
                 Value<String> mode = const Value.absent(),
                 Value<int?> hourlyRate = const Value.absent(),
+                Value<int?> hourlyRateMax = const Value.absent(),
                 Value<String?> city = const Value.absent(),
                 Value<String> districts = const Value.absent(),
                 Value<String?> availabilityNote = const Value.absent(),
@@ -56874,6 +56962,7 @@ class $$TutoringServicesTableTableManager
                 levelIds: levelIds,
                 mode: mode,
                 hourlyRate: hourlyRate,
+                hourlyRateMax: hourlyRateMax,
                 city: city,
                 districts: districts,
                 availabilityNote: availabilityNote,

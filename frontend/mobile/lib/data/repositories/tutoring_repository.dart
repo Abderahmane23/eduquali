@@ -20,6 +20,7 @@ class TutoringOffer {
     required this.mode,
     required this.active,
     this.hourlyRate,
+    this.hourlyRateMax,
     this.city,
     this.districts = const [],
     this.availabilityNote,
@@ -34,7 +35,11 @@ class TutoringOffer {
   final List<String> levelNames;
   final TutoringMode mode;
   final bool active;
+  /// Le plancher du tarif horaire. Seul, il vaut prix unique.
   final int? hourlyRate;
+
+  /// Le plafond, ou `null` pour un prix unique.
+  final int? hourlyRateMax;
   final String? city;
   final List<String> districts;
   final String? availabilityNote;
@@ -165,6 +170,7 @@ class TutoringRepository {
     required List<String> levelIds,
     required TutoringMode mode,
     required int hourlyRate,
+    int? hourlyRateMax,
     required String city,
     List<String> districts = const [],
     String? availabilityNote,
@@ -175,6 +181,14 @@ class TutoringRepository {
     }
     if (hourlyRate <= 0) {
       throw const TutoringException('Indiquez un tarif horaire.');
+    }
+    // Un plafond sous le plancher n'est pas corrige en silence en inversant
+    // les deux bornes : inverser ferait annoncer un tarif que le professeur
+    // n'a jamais ecrit, et c'est la famille qui lirait le mauvais nombre.
+    if (hourlyRateMax != null && hourlyRateMax < hourlyRate) {
+      throw const TutoringException(
+        'Le tarif maximum ne peut pas etre sous le minimum.',
+      );
     }
 
     // Sans disponibilité, l'offre serait invisible pour ce qui compte le
@@ -199,6 +213,7 @@ class TutoringRepository {
             levelIds: Value(levelIds.join(',')),
             mode: Value(mode.code),
             hourlyRate: Value(hourlyRate),
+            hourlyRateMax: Value(hourlyRateMax),
             city: Value(city),
             districts: Value(districts.join(',')),
             availabilityNote: Value(_clean(availabilityNote)),
@@ -217,6 +232,7 @@ class TutoringRepository {
         'levelIds': levelIds,
         'mode': mode.code,
         'hourlyRate': hourlyRate,
+        'hourlyRateMax': ?hourlyRateMax,
         'city': city,
         'districts': districts,
       },
@@ -507,6 +523,7 @@ class TutoringRepository {
       mode: TutoringMode.fromCode(row.read<String>('mode')),
       active: row.read<bool>('active'),
       hourlyRate: row.readNullable<int>('hourly_rate'),
+      hourlyRateMax: row.readNullable<int>('hourly_rate_max'),
       city: row.readNullable<String>('city'),
       districts: [
         for (final d in districts.split(','))

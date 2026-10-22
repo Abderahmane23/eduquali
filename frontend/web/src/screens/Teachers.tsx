@@ -16,7 +16,7 @@ import {
   Select,
   Skeleton,
 } from '../components/ui'
-import { availabilityLabel, experienceLabel, money } from '../lib/format'
+import { availabilityLabel, experienceLabel, hourlyRange } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -386,8 +386,10 @@ function TutoringOffers({ teacherId }: { teacherId: string }) {
           <div className="stack stack--tight">
             <div className="row row--between">
               <strong className="small">{offre.subject.name}</strong>
-              {offre.hourlyRate ? (
-                <Chip tone="accent">{money(offre.hourlyRate)} / h</Chip>
+              {hourlyRange(offre.hourlyRate, offre.hourlyRateMax) ? (
+                <Chip tone="accent">
+                  {hourlyRange(offre.hourlyRate, offre.hourlyRateMax)}
+                </Chip>
               ) : null}
             </div>
 

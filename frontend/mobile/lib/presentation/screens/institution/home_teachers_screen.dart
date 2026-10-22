@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/formatters.dart';
+import '../../../core/utils/tarif.dart';
 import '../../providers/feature_providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -50,7 +50,11 @@ class HomeTeachersScreen extends ConsumerWidget {
                     label: offer.teacherName,
                     columns: [
                       offer.subjectName,
-                      Fmt.money(offer.hourlyRate ?? 0),
+                      // `?? 0` annoncait « 0 GNF » a une offre sans
+                      // tarif : un zero dans une grille de tarifs se lit
+                      // comme la gratuite.
+                      Tarif.horaire(offer.hourlyRate, offer.hourlyRateMax) ??
+                          '—',
                     ],
                     onTap: () => context.push('/teachers/${offer.teacherId}'),
                   ),

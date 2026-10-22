@@ -384,7 +384,16 @@ export interface TutoringOffer {
   levels: RefItem[]
   /** AT_STUDENT (chez l'eleve), AT_TEACHER (chez le professeur), ONLINE. */
   mode: 'AT_STUDENT' | 'AT_TEACHER' | 'ONLINE'
+  /** Le plancher du tarif horaire. Seul, il vaut prix unique. */
   hourlyRate?: number
+  /**
+   * Le plafond, ou absent pour un prix unique.
+   *
+   * En Guinee le tarif se negocie — cette application l'ecrit elle-meme sur
+   * la page des repetiteurs. Un nombre unique disait le contraire de ce que
+   * tout le monde fait.
+   */
+  hourlyRateMax?: number
   city?: string
   /** Quartiers desservis — ce qui decide si un professeur peut venir. */
   districts: string[]

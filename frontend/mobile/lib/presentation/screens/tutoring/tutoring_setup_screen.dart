@@ -46,13 +46,26 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
 
   // Étape 4 — dans quelles conditions.
   final _rate = TextEditingController();
+  final _rateMax = TextEditingController();
   final _city = TextEditingController();
   final _note = TextEditingController();
   TutoringMode _mode = TutoringMode.atStudent;
 
+  /// Le plafond saisi est-il sous le plancher ?
+  ///
+  /// Vide, il ne l'est pas : un maximum absent veut dire prix unique, et
+  /// non un maximum de zero.
+  bool get _plafondSousLePlancher {
+    final max = int.tryParse(_rateMax.text.trim());
+    final min = int.tryParse(_rate.text.trim());
+    return max != null && min != null && max < min;
+  }
+
+
   @override
   void dispose() {
     _rate.dispose();
+    _rateMax.dispose();
     _city.dispose();
     _note.dispose();
     super.dispose();
@@ -74,6 +87,10 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
     _ =>
       (int.tryParse(_rate.text.trim()) ?? 0) <= 0
           ? 'Indiquez votre tarif horaire.'
+          // Dit avant l'envoi, et non apres : a ce moment-la l'offre serait
+          // refusee par la base avec un message qui ne parle pas francais.
+          : _plafondSousLePlancher
+          ? 'Le tarif maximum ne peut pas etre sous le minimum.'
           : _city.text.trim().isEmpty
           ? 'Indiquez votre ville.'
           : null,
@@ -248,14 +265,43 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
     _ => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          controller: _rate,
-          keyboardType: TextInputType.number,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'Tarif horaire',
-            suffixText: 'GNF',
-          ),
+        // Un intervalle, et non un prix.
+        //
+        // En Guinee le tarif se negocie — cette application l'ecrit
+        // elle-meme plus bas : « Le tarif et la zone s'affichent avant qu'on
+        // vous contacte. » Un nombre unique obligeait le professeur a
+        // choisir entre afficher son plancher, et paraitre bon marche a qui
+        // pouvait payer plus, ou son plafond, et n'etre jamais contacte.
+        //
+        // Le maximum reste facultatif : laisse vide, l'offre annonce un prix
+        // unique, ce qui est une reponse valable pour qui ne negocie pas.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _rate,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Tarif horaire, de',
+                  suffixText: 'GNF',
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: TextField(
+                controller: _rateMax,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'a (facultatif)',
+                  suffixText: 'GNF',
+                ),
+              ),
+            ),
+          ],
         ),
         const Gap(AppSpacing.md),
         TextField(
@@ -321,6 +367,7 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
         levelIds: _levelIds.toList(),
         mode: _mode,
         hourlyRate: int.parse(_rate.text.trim()),
+        hourlyRateMax: int.tryParse(_rateMax.text.trim()),
         city: _city.text.trim(),
         description: _note.text.trim().isEmpty ? null : _note.text.trim(),
       );

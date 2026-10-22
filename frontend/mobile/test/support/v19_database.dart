@@ -107,6 +107,8 @@ const _ajoutsApresV19 = <String, List<String>>{
     'max_distance',
   ],
   'users': ['pending_plan'],
+  // v27 — le tarif d'une offre devient un intervalle.
+  'tutoring_services': ['hourly_rate_max'],
 };
 
 /// Les tables créées après la v19.

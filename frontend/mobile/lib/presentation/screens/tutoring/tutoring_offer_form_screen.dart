@@ -25,6 +25,7 @@ class TutoringOfferFormScreen extends ConsumerStatefulWidget {
 
 class _FormState extends ConsumerState<TutoringOfferFormScreen> {
   final _rate = TextEditingController();
+  final _rateMax = TextEditingController();
   final _districts = TextEditingController();
   final _availability = TextEditingController();
   final _description = TextEditingController();
@@ -39,6 +40,7 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
   @override
   void dispose() {
     _rate.dispose();
+    _rateMax.dispose();
     _districts.dispose();
     _availability.dispose();
     _description.dispose();
@@ -111,15 +113,39 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
               onSelectionChanged: (s) => setState(() => _mode = s.first),
             ),
 
+            // Un intervalle, et non un prix : en Guinee le tarif se
+            // negocie, et un nombre unique disait le contraire de ce que
+            // tout le monde fait. Le maximum reste facultatif.
             _Label('Tarif', text),
-            TextField(
-              controller: _rate,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                hintText: '50000',
-                suffixText: 'GNF / heure',
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _rate,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'De',
+                      hintText: '50000',
+                      suffixText: 'GNF / h',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: TextField(
+                    controller: _rateMax,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'a (facultatif)',
+                      hintText: '80000',
+                      suffixText: 'GNF / h',
+                    ),
+                  ),
+                ),
+              ],
             ),
 
             if (_mode != TutoringMode.online) ...[
@@ -187,6 +213,7 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
   Future<void> _publish() async {
     final teacherId = ref.read(currentTeacherIdProvider);
     final rate = int.tryParse(_rate.text);
+    final rateMax = int.tryParse(_rateMax.text);
 
     final missing = [
       if (_subjectId == null) 'la matière',
@@ -196,6 +223,14 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
     ];
     if (teacherId == null || missing.isNotEmpty) {
       setState(() => _error = 'Il manque ${missing.join(', ')}.');
+      return;
+    }
+    // Dit ici, et non apres l'envoi : a ce moment-la l'offre serait refusee
+    // par la base avec un message qui ne parle pas francais.
+    if (rateMax != null && rateMax < rate!) {
+      setState(
+        () => _error = 'Le tarif maximum ne peut pas être sous le minimum.',
+      );
       return;
     }
 
@@ -212,6 +247,7 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
             levelIds: _levelIds.toList(),
             mode: _mode,
             hourlyRate: rate!,
+            hourlyRateMax: rateMax,
             city: _city ?? '',
             districts: [
               for (final d in _districts.text.split(','))

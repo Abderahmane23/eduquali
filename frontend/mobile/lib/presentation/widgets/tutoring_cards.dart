@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/tarif.dart';
 import '../../data/repositories/tutoring_repository.dart';
 import '../../domain/usecases/tutoring_rules.dart';
 import 'common.dart';
@@ -76,22 +77,37 @@ class TutoringOfferCard extends StatelessWidget {
                 ),
               ),
               ?trailing,
-              if (trailing == null && offer.hourlyRate != null)
-                Text(
-                  '${Fmt.money(offer.hourlyRate!)} / h',
-                  style: text.titleSmall?.copyWith(color: AppColors.primary),
-                ),
             ],
           ),
           const Gap(AppSpacing.md),
+
+          /*
+           * Le tarif sur sa propre ligne, et non dans le coin du titre.
+           *
+           * Il y etait tant qu'il valait un nombre : « 50 000 GNF / h » tient
+           * a cote de « Mathematiques » sur 360 points, la largeur du plus
+           * etroit des telephones que l'APK rencontre.
+           *
+           * L'intervalle ne tient pas. La rangee donne au tarif la largeur
+           * qu'il demande et laisse le reste au titre : rendu le 22/10,
+           * « Mathematiques » se coupait en « Mathematiq / ues », et avec
+           * « 1 000 000 - 5 000 000 GNF / h » la carte entiere se brisait,
+           * le nom du professeur compris. Aucune epreuve ne le voyait — une
+           * carte cassee se rend sans lever.
+           *
+           * Elargir le titre n'aurait fait que deplacer la coupure sur le
+           * tarif, et un prix tronque est pire qu'un prix absent.
+           */
+          if (Tarif.horaire(offer.hourlyRate, offer.hourlyRateMax)
+              case final tarif?)
+            _Line(
+              icon: Icons.payments_outlined,
+              label: tarif,
+              tone: AppColors.primary,
+            ),
           _Line(icon: tutoringModeIcon(offer.mode), label: where),
           if (offer.availabilityNote != null)
             _Line(icon: Icons.schedule, label: offer.availabilityNote!),
-          if (trailing != null && offer.hourlyRate != null)
-            _Line(
-              icon: Icons.payments_outlined,
-              label: '${Fmt.money(offer.hourlyRate!)} de l’heure',
-            ),
           if (offer.description != null) ...[
             const Gap(AppSpacing.sm),
             Text(offer.description!, style: text.bodyMedium),
@@ -252,10 +268,14 @@ class TutoringRequestCard extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.icon, required this.label});
+  const _Line({required this.icon, required this.label, this.tone});
 
   final IconData icon;
   final String label;
+
+  /// Appuie la ligne, pour le tarif. Les autres restent en gris : trois
+  /// lignes accentuees ne sont plus une accentuation.
+  final Color? tone;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -263,10 +283,18 @@ class _Line extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: AppColors.textTertiary),
+        Icon(icon, size: 16, color: tone ?? AppColors.textTertiary),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          child: Text(
+            label,
+            style: tone == null
+                ? Theme.of(context).textTheme.bodySmall
+                : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: tone,
+                    fontWeight: FontWeight.w600,
+                  ),
+          ),
         ),
       ],
     ),
