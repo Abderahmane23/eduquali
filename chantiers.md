@@ -270,10 +270,22 @@ mêmes fichiers.*
 *De la création à la lecture. Le plus gros lot, et celui qui porte deux des
 questions ouvertes.*
 
-- [ ] **La création demande le nom, les chapitres, les classes.**
+- [x] **La création demande le nom, les chapitres, les classes.**
+      *`video_courses.levelIds` existait, `create()` les acceptait, et
+      l'écran ne les a jamais demandées : **tout** cours partait sans classe.
+      Le catalogue ne pouvait rien filtrer, et une famille de 6ème se voyait
+      proposer un cours de Terminale.*
 - [ ] **Retirer « lien de l'exercice »** une fois le cours ajouté.
-- [ ] **Seuls les professeurs vérifiés lancent un cours vidéo.** Sans dossier
+- [x] **Seuls les professeurs vérifiés lancent un cours vidéo.** Sans dossier
       complet, « Lancer un cours » ouvre le dépôt des pièces.
+      *La règle vit à part (`DossierProfesseur`) : plusieurs chemins mènent à
+      la publication, et une porte écrite à chaque porte s'ouvre
+      différemment à la troisième. On exige l'identité **et** le diplôme
+      **vérifiés** — pas « déposés » : déposer est gratuit et instantané,
+      donc accepter « en attente » reviendrait à n'avoir aucune règle.*
+      *Le bouton reste actif : désactivé, il laisserait chercher, et ce
+      qu'un professeur doit faire est précisément ce qu'un bouton gris ne dit
+      pas.*
 - [ ] **Direct public 15 min, puis rediffusion privée** réservée aux
       inscrits.
 - [x] **L'en-tête annonce le cours** — titre, puis durée — et non le nom du
@@ -297,7 +309,13 @@ questions ouvertes.*
       Reste l'écran lui-même : aujourd'hui la retenue s'**affiche** avant la
       publication, mais rien ne se signe.*
 - [ ] **La bande-annonce automatique** depuis la première vidéo.
-      *Tranché : les **15 premières secondes**.*
+      *Tranché : les **15 premières secondes**, et la règle est écrite
+      (`BandeAnnonce`) avec ses bords — une vidéo plus courte s'arrête à sa
+      propre fin, une vidéo de moins de deux secondes n'en donne pas.*
+      ***Ce qui manque est côté serveur*** : `course_items` est fermée aux
+      non-acheteurs depuis la migration 0010, donc une famille qui n'a pas
+      acheté ne peut **rien** lire du cours. L'extrait demande une route qui
+      serve ces quinze secondes sans ouvrir le reste.
 - [ ] **Vérification** : déposer une vidéo d'exemple, lancer un direct de
       bout en bout, relire l'enregistrement.
 
