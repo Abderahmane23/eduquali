@@ -23,9 +23,14 @@ import '../../widgets/type_ahead.dart';
 /// le lira, et la saisir autrement obligerait à deviner le découpage après
 /// coup.
 ///
-/// La commission de 20 % est affichée **avant** la publication, avec ce qui
-/// reste au professeur : découvrir la retenue au moment du premier virement
-/// est la meilleure façon de perdre quelqu'un.
+/// La commission est affichée **avant** la publication, avec ce qui reste au
+/// professeur : découvrir la retenue au moment du premier virement est la
+/// meilleure façon de perdre quelqu'un.
+///
+/// Le taux n'est pas écrit ici — il vient de `AppConstants`, et une épreuve
+/// le compare à `shared/formules/formules.json`. Il valait 20 % jusqu'au
+/// 22/10 ; l'écrire en toutes lettres dans un commentaire est ce qui l'a
+/// laissé mentir pendant que la valeur bougeait.
 class CourseFormPage extends ConsumerStatefulWidget {
   const CourseFormPage({super.key});
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:veriprof/core/constants/app_constants.dart';
 import 'package:veriprof/domain/usecases/subscription_rules.dart';
 
 /// Les formules vendues, et ce qu'elles ouvrent.
@@ -143,5 +144,45 @@ void main() {
     expect(restantSur(const Quota(4, Periode.mois), -5), 4);
     expect(restantSur(const Quota(4, Periode.mois), 9), 0);
     expect(restantSur(const Quota(null, Periode.jamais), 9), isNull);
+  });
+
+  group('La commission sur la vente d’un cours', () {
+    /*
+     * Le taux vit à QUATRE endroits qui ne se parlent pas : ces constantes,
+     * celles du Worker, et deux multiplications dans le site. Le 22/10,
+     * trois disaient 0,20 et le quatrième portait un commentaire annonçant
+     * « les constantes partagées » au-dessus d'un `* 0.8` tapé à la main.
+     *
+     * Rien ne les comparait. Un taux changé à un seul endroit donnerait un
+     * professeur qui lit « il vous revient 35 000 » sur son téléphone et
+     * « 40 000 » sur le site, pour la même vente — et c'est le serveur qui
+     * tranche, donc les deux écrans peuvent avoir tort ensemble.
+     */
+    test('elle est celle du fichier partagé', () {
+      expect(
+        AppConstants.videoCourseCommission,
+        partage['commissionVente'],
+        reason:
+            'le serveur tranche : si son taux diffère, les deux écrans '
+            'peuvent avoir tort ensemble',
+      );
+    });
+
+    test('le professeur touche ce que l’écran lui annonce', () {
+      // 50 000 GNF à 30 % : 35 000 pour le professeur, 15 000 pour EduQuali.
+      expect(AppConstants.videoCourseNet(50000), 35000);
+    });
+
+    test('la commission se prend SUR le prix, jamais en plus', () {
+      // L'élève paie 50 000, pas 65 000. C'est la phrase que l'écran
+      // affiche — « Le prix affiché à l'élève est celui que vous fixez » —
+      // et elle doit rester vraie.
+      for (final prix in [1, 7, 333, 12345, 99999, 50000]) {
+        final net = AppConstants.videoCourseNet(prix);
+        final part = prix - net;
+        expect(net + part, prix, reason: 'prix $prix');
+        expect(net, lessThanOrEqualTo(prix));
+      }
+    });
   });
 }

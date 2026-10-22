@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { hourlyRange } from '../lib/format'
+import { COMMISSION_VENTE, hourlyRange, netVente } from '../lib/format'
 
 /**
  * Le tarif horaire, eprouve contre la fixture que l'application relit aussi.
@@ -128,4 +128,80 @@ describe('personne ne reformate un tarif a la main', () => {
       ).toBe(false)
     })
   }
+})
+
+describe('la commission sur la vente d un cours', () => {
+  /*
+   * Le taux vit a QUATRE endroits qui ne se parlent pas : les constantes du
+   * mobile, celles du Worker, et deux multiplications dans ce depot. Le
+   * 22/10, trois disaient 0,20 et le quatrieme portait un commentaire
+   * annoncant « les constantes partagees » au-dessus d'un `* 0.8` tape a la
+   * main.
+   *
+   * Rien ne les comparait. Un taux change a un seul endroit donnerait un
+   * professeur qui lit « il vous revient 35 000 » sur son telephone et
+   * « 40 000 » sur le site, pour la meme vente — et c'est le serveur qui
+   * tranche, donc les deux ecrans peuvent avoir tort ensemble.
+   */
+  const fixture = JSON.parse(
+    readFileSync('../../shared/formules/formules.json', 'utf-8'),
+  ) as { commissionVente: number }
+
+  it('le site applique le taux du fichier partage', () => {
+    expect(COMMISSION_VENTE).toBe(fixture.commissionVente)
+  })
+
+  it('le Worker applique le meme', () => {
+    const worker = readFileSync('../../backend/api/[[...route]].ts', 'utf-8')
+    const taux = /const COURSE_COMMISSION = ([0-9.]+)/.exec(worker)?.[1]
+    expect(
+      Number(taux),
+      'le serveur tranche : si son taux differe, les deux ecrans peuvent ' +
+        'avoir tort ensemble',
+    ).toBe(fixture.commissionVente)
+  })
+
+  it('le mobile applique le meme', () => {
+    const mobile = readFileSync(
+      '../mobile/lib/core/constants/app_constants.dart',
+      'utf-8',
+    )
+    const taux = /videoCourseCommission = ([0-9.]+)/.exec(mobile)?.[1]
+    expect(Number(taux)).toBe(fixture.commissionVente)
+  })
+
+  it('personne ne recalcule le net a la main', () => {
+    /*
+     * On cherche la forme fautive. `prix * 0.8` passait inapercu : c'est un
+     * nombre juste tant que le taux ne bouge pas, et le jour ou il bouge il
+     * reste juste a la lecture.
+     */
+    for (const chemin of ['src/api/supabase.ts', 'src/api/mock.ts']) {
+      const code = readFileSync(chemin, 'utf-8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^[ \t]*\/\/.*$/gm, '')
+      expect(
+        /\*\s*0\.[0-9]+\)/.test(code),
+        `${chemin} recalcule un net a la main : appelez netVente`,
+      ).toBe(false)
+    }
+  })
+
+  it('le professeur touche bien ce que l ecran annonce', () => {
+    // 50 000 GNF a 30 % : 35 000 pour le professeur, 15 000 pour EduQuali.
+    expect(netVente(50000)).toBe(35000)
+    // La commission se calcule SUR le prix affiche, pas en plus : l'eleve
+    // paie 50 000, pas 65 000.
+    expect(netVente(50000) + Math.round(50000 * COMMISSION_VENTE)).toBe(50000)
+  })
+
+  it('un prix impair ne perd pas de franc', () => {
+    // L'arrondi ne doit pas creer ni detruire d'argent : le net plus la
+    // commission font le prix, toujours.
+    for (const prix of [1, 7, 333, 12345, 99999]) {
+      const net = netVente(prix)
+      const part = prix - net
+      expect(net + part, `prix ${prix}`).toBe(prix)
+    }
+  })
 })

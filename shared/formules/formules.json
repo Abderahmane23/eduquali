@@ -1,8 +1,11 @@
 {
   "_lire": "Les formules vendues, et ce qu'elles ouvrent. Les DEUX clients et le serveur lisent ce fichier dans leurs epreuves : backend/api/_lib/formules.test.ts et frontend/mobile/test/formules_test.dart. C'est la seule facon de garantir qu'un prix change ici se retrouve partout — un ecran qui annonce 100 000 GNF pendant que le serveur en demande 50 000 est pire qu'un ecran sans prix.",
   "_essai": "L'essai n'est pas un code de formule : c'est l'etat d'un compte FREE de moins de sept jours. Tout est ouvert sauf l'assistant, qui garde son plafond parce que chaque question part chez un fournisseur facture au jeton.",
+  "_commission": "La part retenue sur la vente d'un cours video. Elle vit a QUATRE endroits qui ne se parlent pas : les constantes du mobile, celles du Worker, et deux multiplications ecrites en dur dans le site. Le 22/10, trois disaient 0,20 et le quatrieme portait un commentaire annoncant « les constantes partagees » au-dessus d'un 0,8 tape a la main. Les epreuves des deux clients et du serveur comparent desormais leur valeur a celle-ci.",
+  "_commissionPourquoi30": "Le contrat annoncait deux prix pour le meme geste : « 30 % de commission » et « paiement unique de 100 000 GNF ». Tranche le 22/10 pour la commission : un professeur guineen ne peut pas avancer 100 000 GNF — deux mois d'abonnement Decouverte — avant sa premiere vente. Un cours qui ne se vend pas ne coute donc rien a personne. Le taux passe de 0,20 a 0,30 ; les achats deja faits gardent la leur, figee a l'achat.",
   "joursEssai": 7,
   "assistantParJour": 3,
+  "commissionVente": 0.3,
   "formules": [
     {
       "code": "FREE",

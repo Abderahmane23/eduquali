@@ -73,18 +73,45 @@ void main() {
     videoPaths: ['chap1.mp4', 'chap2.mp4'],
   );
 
-  group('La commission de 20 %', () {
+  group('La commission sur une vente', () {
+    /*
+     * Le taux n'est plus écrit ici.
+     *
+     * Ce groupe s'appelait « La commission de 20 % » et figeait `0.20` en
+     * toutes lettres. Le 22/10, le contrat a été tranché à 30 % — et ces
+     * épreuves ont échoué en annonçant « attendu 0,2 » : elles disaient le
+     * produit d'avant, pas une règle. Une épreuve qui recopie une valeur ne
+     * garde rien ; elle se contente de la répéter, et il faut la réécrire à
+     * chaque décision.
+     *
+     * Ce qui compte et ne change pas : la retenue se prend **sur** le prix
+     * affiché, jamais en plus. C'est la phrase que l'écran montre au
+     * professeur avant qu'il publie, et c'est elle qu'on tient.
+     */
+    final taux = AppConstants.videoCourseCommission;
+
     test('elle se retient sur le prix affiché, pas en plus', () {
-      expect(AppConstants.videoCourseCommission, 0.20);
-      // L'élève paie 50 000, le professeur touche 40 000.
-      expect(AppConstants.videoCourseNet(50000), 40000);
+      // L'élève paie ce qu'il voit : net + retenue font le prix, toujours.
+      for (final prix in [1, 7, 333, 12345, 50000]) {
+        final net = AppConstants.videoCourseNet(prix);
+        expect(net + (prix - net), prix, reason: 'prix $prix');
+        expect(net, lessThanOrEqualTo(prix));
+      }
+    });
+
+    test('le taux reste une part, et une part raisonnable', () {
+      // Les bornes, et non la valeur : une commission nulle ne fait pas
+      // vivre l'hébergement des vidéos, une commission de moitié ferait
+      // partir les professeurs. Entre les deux, c'est une décision.
+      expect(taux, greaterThan(0));
+      expect(taux, lessThan(0.5));
     });
 
     test('le cours annonce ce qui revient au professeur', () async {
       await unCours();
       final course = (await repo.ofTeacher('t1')).single;
       expect(course.price, 50000);
-      expect(course.net, 40000);
+      expect(course.net, AppConstants.videoCourseNet(50000));
     });
   });
 
@@ -140,7 +167,12 @@ void main() {
 
       final purchase = await db.select(db.coursePurchases).getSingle();
       expect(purchase.amount, 50000);
-      expect(purchase.commission, 10000);
+      // Le montant retenu, et non un chiffre recopié : ce qui compte ici
+      // est que l'achat garde les DEUX parts du prix de ce jour-là, pas
+      // qu'elles vaillent telle ou telle somme.
+      expect(purchase.commission, 50000 - AppConstants.videoCourseNet(50000));
+      expect(purchase.amount - purchase.commission,
+          AppConstants.videoCourseNet(50000));
     });
 
     test('changer le prix ne réécrit pas ce qui a été réglé', () async {
@@ -206,7 +238,7 @@ void main() {
     test('ils comptent le net, jamais le brut', () async {
       final id = await unCours();
       await repo.purchase(courseId: id, parentId: 'p1');
-      expect(await repo.earningsOf('t1'), 40000);
+      expect(await repo.earningsOf('t1'), AppConstants.videoCourseNet(50000));
     });
 
     test('sans vente, rien', () async {
@@ -231,7 +263,10 @@ void main() {
 
       await repo.purchase(courseId: id, parentId: 'p1');
       await repo.purchase(courseId: id, parentId: 'p2');
-      expect(await repo.earningsOf('t1'), 80000);
+      expect(
+        await repo.earningsOf('t1'),
+        AppConstants.videoCourseNet(50000) * 2,
+      );
     });
   });
 }

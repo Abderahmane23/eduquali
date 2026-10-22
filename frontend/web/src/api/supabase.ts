@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { messageConnexion, messageInscription } from './auth-erreurs'
 import { ApiError, type RegisterInput, type VeriprofApi } from './client'
+import { netVente } from '../lib/format'
 import { scoreMatch } from './matching'
 import { adresseDuCompte } from './numero'
 import {
@@ -1643,9 +1644,10 @@ export class SupabaseApi implements VeriprofApi {
           : undefined,
         levels: niveaux.filter((l) => ids.includes(l.id)),
         price: prix,
-        // La commission est celle des constantes partagees : 20 %, calculee
-        // sur le prix affiche et non en plus.
-        net: Math.round(prix * 0.8),
+        // La commission vient de `lib/format`, qu'une epreuve compare au
+        // fichier partage. Elle etait ecrite ici en dur — `prix * 0.8` —
+        // sous un commentaire annoncant deja « les constantes partagees ».
+        net: netVente(prix),
         chapterCount: agrege.chapitres,
         videoCount: agrege.videos,
         totalSeconds: agrege.duree,

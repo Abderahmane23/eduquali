@@ -3023,7 +3023,18 @@ const purchaseSchema = z.object({
 })
 
 /** La part retenue par la plateforme, identique aux deux clients. */
-const COURSE_COMMISSION = 0.2
+/**
+ * La part retenue sur la vente d'un cours video.
+ *
+ * 0,30 depuis le 22/10, contre 0,20 auparavant : le contrat annoncait deux
+ * prix pour le meme geste, et c'est la commission qui a ete retenue plutot
+ * que le paiement unique de 100 000 GNF — un professeur guineen ne peut pas
+ * avancer deux mois d'abonnement avant sa premiere vente.
+ *
+ * La meme valeur vit dans le mobile et dans le site, et `formules.json` la
+ * tient : les epreuves des trois la comparent a celle du fichier partage.
+ */
+const COURSE_COMMISSION = 0.3
 
 app.post('/purchases', async (c) => {
   const parsed = purchaseSchema.safeParse(await c.req.json().catch(() => ({})))

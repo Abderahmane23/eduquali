@@ -2,6 +2,32 @@
 
 const CURRENCY = 'GNF'
 
+/**
+ * La part retenue sur la vente d'un cours video.
+ *
+ * 0,30 depuis le 22/10, contre 0,20 auparavant : le contrat annoncait deux
+ * prix pour le meme geste — « 30 % de commission » et « paiement unique de
+ * 100 000 GNF » — et c'est la commission qui a ete retenue. Un professeur
+ * guineen ne peut pas avancer deux mois d'abonnement avant sa premiere
+ * vente.
+ *
+ * Elle etait ecrite DEUX fois dans ce depot, en dur, sous la forme
+ * `prix * 0.8` — dont une fois sous un commentaire annoncant « les
+ * constantes partagees ». Les deux endroits appellent `netVente`
+ * desormais, et une epreuve compare ce taux a
+ * `shared/formules/formules.json`, que lisent aussi le mobile et le Worker.
+ */
+export const COMMISSION_VENTE = 0.3
+
+/**
+ * Ce que touche le professeur sur un cours vendu.
+ *
+ * La commission se calcule sur le prix affiche, pas en plus : l'eleve paie
+ * ce qu'il voit, et le professeur sait ce qui lui revient.
+ */
+export const netVente = (prix: number): number =>
+  Math.round(prix * (1 - COMMISSION_VENTE))
+
 const number = new Intl.NumberFormat('fr-FR')
 const longDate = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',

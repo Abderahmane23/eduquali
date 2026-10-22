@@ -1,5 +1,6 @@
 import type { RegisterInput, VeriprofApi } from './client'
 import { ApiError } from './client'
+import { netVente } from '../lib/format'
 import { scoreMatch } from './matching'
 import type {
   Application,
@@ -656,7 +657,7 @@ export class MockApi implements VeriprofApi {
           subject: subjects.find((s) => s.id === raw.subjectId),
           levels: levels.filter((l) => raw.levelIds.includes(l.id)),
           price: raw.price,
-          net: Math.round(raw.price * 0.8),
+          net: netVente(raw.price),
           chapterCount: raw.chapters.length,
           videoCount: videos.length,
           totalSeconds: videos.reduce(

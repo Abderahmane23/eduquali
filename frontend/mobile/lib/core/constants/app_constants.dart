@@ -128,11 +128,24 @@ abstract final class AppConstants {
   /// evite qu'il derive d'un ecran a l'autre.
   static const int promotionReach = 3000;
 
-  /// Commission retenue sur la vente d'un cours video (21/09).
+  /// Commission retenue sur la vente d'un cours video.
   ///
   /// Elle se calcule sur le prix affiche, pas en plus : l'eleve paie ce
   /// qu'il voit, et le professeur sait ce qui lui revient.
-  static const double videoCourseCommission = 0.20;
+  ///
+  /// **0,30 depuis le 22/10**, contre 0,20 auparavant. Le contrat annoncait
+  /// deux prix pour le meme geste — « 30 % de commission » et « paiement
+  /// unique de 100 000 GNF ». C'est la commission qui a ete retenue : un
+  /// professeur guineen ne peut pas avancer 100 000 GNF, soit deux mois
+  /// d'abonnement Decouverte, avant sa premiere vente. Un cours qui ne se
+  /// vend pas ne coute donc rien a personne.
+  ///
+  /// Les achats deja faits gardent la leur : elle est figee a l'instant de
+  /// l'achat, dans `course_purchases.commission`.
+  ///
+  /// La meme valeur vit dans le Worker et dans le site. Elle est tenue par
+  /// `shared/formules/formules.json`, que les epreuves des trois comparent.
+  static const double videoCourseCommission = 0.30;
 
   /// Ce que touche le professeur sur un cours vendu.
   static int videoCourseNet(int price) =>
