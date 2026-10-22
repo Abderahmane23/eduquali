@@ -7,6 +7,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../data/repositories/course_content_repository.dart';
+import '../../../data/repositories/video_courses_repository.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
@@ -226,7 +227,11 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         onFullscreen: _basculerLePleinEcran,
         fullscreen: false,
       ),
-      _SousLaVideo(chapitre: _chapitre, element: _element),
+      _SousLaVideo(
+        cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
+        chapitre: _chapitre,
+        element: _element,
+      ),
       const Divider(height: 1, color: AppColors.border),
       Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -269,7 +274,11 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
               onFullscreen: _basculerLePleinEcran,
               fullscreen: false,
             ),
-            _SousLaVideo(chapitre: _chapitre, element: _element),
+            _SousLaVideo(
+        cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
+        chapitre: _chapitre,
+        element: _element,
+      ),
             if (_element != null) _Commentaires(item: _element!),
           ],
         ),
@@ -408,9 +417,27 @@ class _Commande extends StatelessWidget {
 }
 
 /// Le titre de la vidéo et la description du chapitre.
+/// Ce qu'on lit sous la vidéo : le cours, sa durée, puis le chapitre.
+///
+/// --- Pourquoi cet ordre ---------------------------------------------------
+///
+/// Il annonçait le titre de l'élément, et jusqu'au 22/10 cet élément portait
+/// le **nom du fichier** : choisir une vidéo posait `title: fichier.name`,
+/// donc l'écran d'un cours payé s'ouvrait sur
+/// « VID_20260912_143052.mp4 ». Un nom de fichier dit ce qu'un appareil a
+/// enregistré, pas ce qu'on va apprendre.
+///
+/// Le cours d'abord — c'est ce qu'on a acheté et ce qu'on cherchait — puis
+/// la durée, qui décide si on a le temps maintenant. Le chapitre vient
+/// ensuite : il situe, il n'identifie pas.
 class _SousLaVideo extends StatelessWidget {
-  const _SousLaVideo({required this.chapitre, required this.element});
+  const _SousLaVideo({
+    required this.cours,
+    required this.chapitre,
+    required this.element,
+  });
 
+  final VideoCourseItem? cours;
   final CourseChapter? chapitre;
   final CourseItem? element;
 
@@ -430,7 +457,7 @@ class _SousLaVideo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            element?.title ?? ch.title,
+            cours?.title ?? ch.title,
             style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
@@ -438,7 +465,20 @@ class _SousLaVideo extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          MetaText('Chapitre ${ch.position + 1} · ${ch.title}'),
+          MetaText(
+            [
+              // La durée en second, parce qu'elle décide si on a le temps
+              // maintenant. Absente quand on ne la connaît pas : « 0 min »
+              // serait une information fausse.
+              if (element?.durationSeconds case final d?) dureeLisible(d),
+              'Chapitre ${ch.position + 1} · ${ch.title}',
+              // Le titre de l'élément vient en dernier, et seulement s'il
+              // dit quelque chose de plus que son rang.
+              if ((element?.title ?? '').isNotEmpty &&
+                  element!.title != ch.title)
+                element!.title,
+            ].join(' · '),
+          ),
 
           // La description du chapitre, sous la vidéo : demandée le 02/10, et
           // c'est le bon endroit — on la lit en regardant, pas dans un
@@ -573,11 +613,18 @@ class _Sommaire extends StatelessWidget {
     ],
   );
 
-  static String _duree(int secondes) {
-    final m = secondes ~/ 60;
-    final s = secondes % 60;
-    return '$m min ${s.toString().padLeft(2, '0')}';
-  }
+  static String _duree(int secondes) => dureeLisible(secondes);
+}
+
+/// « 7 min 30 » — la durée d'une vidéo, telle qu'on la lit.
+///
+/// Hors des deux classes qui s'en servent : le sommaire l'affichait déjà,
+/// l'en-tête la montre maintenant, et deux copies d'une même mise en forme
+/// finissent par dire deux choses.
+String dureeLisible(int secondes) {
+  final m = secondes ~/ 60;
+  final s = secondes % 60;
+  return '$m min ${s.toString().padLeft(2, '0')}';
 }
 
 /// Les commentaires sous la vidéo.

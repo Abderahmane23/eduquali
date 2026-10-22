@@ -40,9 +40,23 @@ class CourseFormPage extends ConsumerStatefulWidget {
 
 /// Un fichier ou un lien posé dans un chapitre, avant publication.
 class _Element {
-  _Element({required this.kind, required this.title, this.path, this.url});
+  _Element({
+    required this.kind,
+    required this.title,
+    this.path,
+    this.url,
+    this.fichier,
+  });
 
   final CourseItemKind kind;
+
+  /// Ce que l'élève lira. **Jamais le nom du fichier.**
+  ///
+  /// Il l'était jusqu'au 22/10 : choisir une vidéo posait
+  /// `title: fichier.name`, et le lecteur affichait donc
+  /// « VID_20260912_143052.mp4 » en tête de l'écran d'un cours payé. Un nom
+  /// de fichier dit ce qu'un appareil a enregistré, pas ce qu'on va
+  /// apprendre.
   String title;
 
   /// Le fichier sur l'appareil — nul pour un lien.
@@ -50,6 +64,12 @@ class _Element {
 
   /// L'adresse, pour un lien.
   final String? url;
+
+  /// Le nom du fichier choisi, gardé pour le professeur seul.
+  ///
+  /// Il le voit sous le titre pendant qu'il construit son cours — c'est ce
+  /// qui lui dit quelle vidéo il vient de poser. L'élève ne le voit jamais.
+  final String? fichier;
 }
 
 /// Un chapitre en cours de saisie.
@@ -293,6 +313,21 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
     setState(() => _chapitres.removeAt(index).dispose());
   }
 
+  /// « Vidéo 2 », « Document 1 » — le rang dans son chapitre.
+  ///
+  /// La même forme que celle qu'emploie la reprise des anciens cours
+  /// (`_materialiserLesAnciensChemins`), pour qu'un cours d'avant et un
+  /// cours d'aujourd'hui se lisent pareil.
+  static String _titreParDefaut(_Chapitre chapitre, CourseItemKind kind) {
+    final mot = switch (kind) {
+      CourseItemKind.video => 'Vidéo',
+      CourseItemKind.document => 'Document',
+      CourseItemKind.link => 'Lien',
+    };
+    final deja = chapitre.elements.where((e) => e.kind == kind).length;
+    return '$mot ${deja + 1}';
+  }
+
   /// Choisit une vidéo ou une ressource et la pose dans le chapitre.
   Future<void> _ajouterFichier(_Chapitre chapitre, CourseItemKind kind) async {
     final pipeline = ref.read(documentPipelineProvider);
@@ -303,7 +338,15 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
       if (fichier == null || !mounted) return;
       setState(
         () => chapitre.elements.add(
-          _Element(kind: kind, title: fichier.name, path: fichier.path),
+          _Element(
+            kind: kind,
+            // Un rang, et non le nom du fichier. Le professeur le renomme
+            // d'un geste ; l'élève, lui, ne verra jamais
+            // « VID_20260912_143052.mp4 » en tête d'un cours qu'il a payé.
+            title: _titreParDefaut(chapitre, kind),
+            path: fichier.path,
+            fichier: fichier.name,
+          ),
         ),
       );
     } on MediaTooLarge catch (refus) {
@@ -604,11 +647,26 @@ class _LigneElement extends StatelessWidget {
         Icon(icone, size: 20, color: couleur),
         const SizedBox(width: AppSpacing.md),
         Expanded(
-          child: Text(
-            element.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                element.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodyMedium,
+              ),
+              // Le nom du fichier, pour le professeur seul : c'est ce qui
+              // lui dit quelle vidéo il vient de poser. Il ne part pas avec
+              // le cours.
+              if ((element.fichier ?? '').isNotEmpty)
+                Text(
+                  element.fichier!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: AppColors.textTertiary),
+                ),
+            ],
           ),
         ),
         IconButton(
