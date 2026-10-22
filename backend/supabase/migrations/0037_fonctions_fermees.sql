@@ -69,45 +69,77 @@
 -- ensuite.** `remplacer_competences` (migration 0029) le faisait déjà ; j'ai
 -- écrit 0034 sans suivre ce précédent.
 
--- Les deux dont l'ouverture est constatée.
-revoke all on function usage_compte(uuid, text, timestamptz) from public;
-revoke all on function usage_compte(uuid, text, timestamptz) from anon;
-revoke all on function usage_compte(uuid, text, timestamptz) from authenticated;
-grant execute on function usage_compte(uuid, text, timestamptz) to service_role;
+-- --- Pourquoi une boucle, et non sept blocs de `revoke` --------------------
+--
+-- Premier passage, le 22/10 : la migration s'est arrêtée sur
+--
+--     ERROR: 42883: function crediter_points(uuid, integer, text, text)
+--     does not exist
+--
+-- `crediter_points` est créée par la migration 0023, qui n'est pas posée sur
+-- cette base. Un `revoke` sur une fonction absente est une **erreur**, pas un
+-- avertissement : il interrompt le fichier entier. Les deux fermetures qui
+-- comptent vraiment — `usage_compte` et `ai_messages_du_jour`, dont
+-- l'ouverture a été constatée depuis le navigateur — se trouvaient en tête et
+-- n'ont donc jamais été appliquées. Une migration qui échoue à mi-course
+-- laisse exactement ce qu'elle venait fermer.
+--
+-- La liste reste **explicite**, et c'est essentiel : les aides de RLS citées
+-- plus haut doivent rester ouvertes, donc on ne peut pas boucler sur toutes
+-- les fonctions `security definer`. On boucle sur ces sept-là, et seulement
+-- elles.
+--
+-- `to_regprocedure` rend `NULL` pour une signature inconnue au lieu de lever.
+-- Une fonction absente est signalée et passée : le jour où 0023 sera posée,
+-- `crediter_points` naîtra ouverte à PUBLIC — c'est le défaut même que cette
+-- migration corrige — et il faudra rejouer ce fichier. Il est écrit pour
+-- pouvoir l'être autant de fois qu'il le faut.
 
-revoke all on function ai_messages_du_jour(uuid) from public;
-revoke all on function ai_messages_du_jour(uuid) from anon;
-revoke all on function ai_messages_du_jour(uuid) from authenticated;
-grant execute on function ai_messages_du_jour(uuid) to service_role;
+do $$
+declare
+  cible text;
+  trouvee oid;
+  absentes text[] := '{}';
+  signatures text[] := array[
+    -- Les deux dont l'ouverture est constatée depuis le navigateur.
+    'usage_compte(uuid, text, timestamptz)',
+    'ai_messages_du_jour(uuid)',
+    -- Les cinq fermées par précaution : aucune n'est appelée depuis un
+    -- client.
+    'crediter_points(uuid, integer, text, text)',
+    'offrir_points(uuid, integer)',
+    'purge_audit_events(integer)',
+    'draw_raffle(text)',
+    'redeem_shop_item(text)'
+  ];
+begin
+  foreach cible in array signatures loop
+    trouvee := to_regprocedure(cible);
 
--- Les cinq fermées par précaution : aucune n'est appelée depuis un client.
-revoke all on function crediter_points(uuid, integer, text, text) from public;
-revoke all on function crediter_points(uuid, integer, text, text) from anon;
-revoke all on function crediter_points(uuid, integer, text, text)
-  from authenticated;
-grant execute on function crediter_points(uuid, integer, text, text)
-  to service_role;
+    if trouvee is null then
+      absentes := absentes || cible;
+      continue;
+    end if;
 
-revoke all on function offrir_points(uuid, integer) from public;
-revoke all on function offrir_points(uuid, integer) from anon;
-revoke all on function offrir_points(uuid, integer) from authenticated;
-grant execute on function offrir_points(uuid, integer) to service_role;
+    -- `revoke` d'abord, `grant` ensuite : c'est la règle que 0034 n'avait
+    -- pas suivie, et toute la raison de ce fichier.
+    execute format('revoke all on function %s from public', cible);
+    execute format('revoke all on function %s from anon', cible);
+    execute format('revoke all on function %s from authenticated', cible);
+    execute format('grant execute on function %s to service_role', cible);
+  end loop;
 
-revoke all on function purge_audit_events(integer) from public;
-revoke all on function purge_audit_events(integer) from anon;
-revoke all on function purge_audit_events(integer) from authenticated;
-grant execute on function purge_audit_events(integer) to service_role;
+  if array_length(absentes, 1) is not null then
+    raise notice 'Fonctions absentes de cette base, non fermees : %. Elles naitront ouvertes a PUBLIC le jour ou leur migration sera posee : rejouez ce fichier apres.', array_to_string(absentes, ', ');
+  end if;
+end $$;
 
-revoke all on function draw_raffle(text) from public;
-revoke all on function draw_raffle(text) from anon;
-revoke all on function draw_raffle(text) from authenticated;
-grant execute on function draw_raffle(text) to service_role;
-
-revoke all on function redeem_shop_item(text) from public;
-revoke all on function redeem_shop_item(text) from anon;
-revoke all on function redeem_shop_item(text) from authenticated;
-grant execute on function redeem_shop_item(text) to service_role;
-
-comment on function usage_compte is
-  'Le nombre de gestes consommés depuis une date. Réservée à la clé de '
-  'service : `qui` est un simple argument, et la fonction passe outre RLS.';
+-- Le commentaire ne porte que sur une fonction dont la présence est établie :
+-- `usage_compte` vient de 0034, et c'est sa réponse à la clé publique qui a
+-- déclenché cette migration.
+do $$
+begin
+  if to_regprocedure('usage_compte(uuid, text, timestamptz)') is not null then
+    execute $c$comment on function usage_compte is 'Le nombre de gestes consommes depuis une date. Reservee a la cle de service : qui est un simple argument, et la fonction passe outre RLS.'$c$;
+  end if;
+end $$;

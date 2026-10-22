@@ -6627,11 +6627,24 @@ app.get('/tutoring/offers', async (c) => {
 
   let requete = asService()
     .from('tutoring_services')
+      /*
+       * `*` et non la liste des colonnes, depuis le 22/10.
+       *
+       * Une colonne ajoutee par migration ne doit pas pouvoir casser cette
+       * route **avant** que la migration soit posee. Nommer
+       * `hourly_rate_max` dans la liste a fait exactement cela : PostgREST
+       * refuse le SELECT entier pour une colonne inconnue, le Worker a rendu
+       * 500, et l'annuaire des cours a domicile — l'onglet principal d'une
+       * famille, d'un eleve, d'une ecole et d'un visiteur — s'est vide d'un
+       * coup.
+       *
+       * Le Worker et les migrations se deploient separement, et dans
+       * n'importe quel ordre. `*` rend ce qui existe : avant la migration le
+       * plafond est absent, ce qui veut dire « prix unique », et c'est
+       * exactement ce qu'il faut afficher.
+       */
     .select(
-      'id, teacher_id, subject_id, level_ids, mode, hourly_rate, '
-        + 'hourly_rate_max, city, '
-        + 'districts, availability_note, description, '
-        + 'subjects ( id, name ), '
+      '*, subjects ( id, name ), '
         + 'teachers!inner ( id, headline, city, years_experience, '
         + 'profiles!inner ( first_name, last_name, suspended ) )',
     )
@@ -6695,12 +6708,23 @@ app.get('/tutoring/services/mine', async (c) => {
 
   const { data, error } = await asService()
     .from('tutoring_services')
-    .select(
-      'id, subject_id, level_ids, mode, hourly_rate, hourly_rate_max, '
-        + 'city, districts, '
-        + 'availability_note, description, active, created_at, '
-        + 'subjects ( id, name )',
-    )
+      /*
+       * `*` et non la liste des colonnes, depuis le 22/10.
+       *
+       * Une colonne ajoutee par migration ne doit pas pouvoir casser cette
+       * route **avant** que la migration soit posee. Nommer
+       * `hourly_rate_max` dans la liste a fait exactement cela : PostgREST
+       * refuse le SELECT entier pour une colonne inconnue, le Worker a rendu
+       * 500, et l'annuaire des cours a domicile — l'onglet principal d'une
+       * famille, d'un eleve, d'une ecole et d'un visiteur — s'est vide d'un
+       * coup.
+       *
+       * Le Worker et les migrations se deploient separement, et dans
+       * n'importe quel ordre. `*` rend ce qui existe : avant la migration le
+       * plafond est absent, ce qui veut dire « prix unique », et c'est
+       * exactement ce qu'il faut afficher.
+       */
+    .select('*, subjects ( id, name )')
     .eq('teacher_id', teacherId)
     .order('created_at', { ascending: false })
 
@@ -6780,7 +6804,13 @@ app.post('/tutoring/services', async (c) => {
       // un plafond sous le plancher — la contrainte est la et pas seulement
       // dans l'ecran, parce que la file de synchronisation ecrit la meme
       // colonne sans le traverser.
-      hourly_rate_max: o.hourlyRateMax ?? null,
+      //
+      // La cle n'est posee que s'il y a un plafond : avant la migration, la
+      // colonne n'existe pas, et l'envoyer a `null` ferait refuser toute la
+      // publication. Un professeur ne pourrait plus publier d'offre du tout.
+      ...(o.hourlyRateMax === undefined
+        ? {}
+        : { hourly_rate_max: o.hourlyRateMax }),
       city: ville ?? null,
       districts: o.districts,
       availability_note: o.availabilityNote ?? null,
