@@ -276,15 +276,28 @@ questions ouvertes.*
       complet, « Lancer un cours » ouvre le dépôt des pièces.
 - [ ] **Direct public 15 min, puis rediffusion privée** réservée aux
       inscrits.
-- [ ] **L'en-tête annonce le cours** — titre, puis durée — et non le nom du
+- [x] **L'en-tête annonce le cours** — titre, puis durée — et non le nom du
       fichier. Puis la description, puis les ressources.
-- [ ] **Les ressources se consultent sans se télécharger.** *(question 4)*
+      *La cause était à l'autre bout : choisir une vidéo posait
+      `title: fichier.name`, donc l'écran d'un cours **payé** s'ouvrait sur
+      « VID_20260912_143052.mp4 ». Les deux bouts sont repris — un rang
+      lisible est proposé à la saisie, et le nom du fichier reste affiché
+      sous le titre pour le professeur seul, parce que c'est la seule chose
+      qui lui dit quelle vidéo il vient de poser.*
+- [ ] **Les ressources se consultent sans se télécharger.**
+      *Tranché : décourager la copie facile — pas de bouton, une adresse qui
+      expire, une visionneuse sans impression. On n'empêche pas la photo, et
+      on ne prétend pas le faire.*
 - [ ] **Les messages quittent l'écran du cours** pour l'onglet Messages, dans
       la conversation avec ce professeur ou cet élève.
 - [ ] **Le contrat accepté ou refusé** pour rendre une vidéo publique.
-      *(question 2 — le prix n'est pas tranché)*
+      *Le prix est tranché : **30 % de commission**. Le taux est posé
+      partout et gardé — il valait 20 % et vivait à quatre endroits
+      indépendants, dont deux multiplications écrites en dur dans le site.
+      Reste l'écran lui-même : aujourd'hui la retenue s'**affiche** avant la
+      publication, mais rien ne se signe.*
 - [ ] **La bande-annonce automatique** depuis la première vidéo.
-      *(question 1 — on ne sait pas où couper)*
+      *Tranché : les **15 premières secondes**.*
 - [ ] **Vérification** : déposer une vidéo d'exemple, lancer un direct de
       bout en bout, relire l'enregistrement.
 
@@ -320,7 +333,26 @@ le groupe de discussion naît de là.*
 
 ---
 
-## Les questions qui bloquent
+## Les questions, tranchées le 22/10
+
+1. **La bande-annonce** : les **15 premières secondes** de la première vidéo.
+   Le professeur sait donc exactement ce qui sera vu, et peut le soigner —
+   ce qu'un extrait pris au milieu ne permet pas.
+2. **Rendre une vidéo publique** : **30 % de commission**, et non le paiement
+   unique de 100 000 GNF. Un professeur guinéen ne peut pas avancer deux mois
+   d'abonnement avant sa première vente ; un cours qui ne se vend pas ne
+   coûte donc rien à personne. *(Fait : le taux était à 20 % et vivait à
+   quatre endroits qui ne se parlaient pas.)*
+3. **« Consultable mais pas téléchargeable »** : décourager la copie facile —
+   pas de bouton, une adresse qui expire, une visionneuse sans impression.
+   On n'empêche pas la photo d'un document affiché, et on ne prétend pas le
+   faire.
+4. **Le super-administrateur** : *(toujours ouverte)* des nombres, ou des
+   listes ? La seconde lecture ouvre des données personnelles d'enfants à un
+   écran de plus.
+5. *(à préciser)* Un message du 18/10 disait « rename », sans dire quoi.
+
+## Les questions qui bloquaient
 
 Ni la bande-annonce ni l'écran de consentement ne peuvent s'écrire sans
 réponse.
