@@ -364,8 +364,11 @@ le groupe de discussion naît de là.*
       porter un domaine **vérifié** chez Resend : `onboarding@resend.dev`
       n'écrit qu'au titulaire du compte, donc il marche en test et se tait en
       production — le pire des deux.
-- [ ] **Les écrans côté site** : le lot est fait sur mobile, pas sur le web.
-      Un directeur qui ouvre eduquali.com ne trouvera pas « Recruter ».*
+- [x] **Les écrans côté site.** Faits et déployés : « Recruter un
+      professeur » depuis la fiche de l'établissement, et la classe avec ses
+      élèves. Mêmes mots, même ordre, même règle d'affichage que sur le
+      téléphone — un directeur qui passe de l'un à l'autre ne doit pas avoir
+      à réapprendre.*
 
 ## Lot 5 — Parcourir, et surveiller
 

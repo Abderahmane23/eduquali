@@ -435,6 +435,71 @@ export const prof = {
 }
 
 /* ===========================================================================
+ * L'ecole, ses professeurs, ses eleves
+ * ===========================================================================
+ *
+ * Tout passe par le serveur, et sans repli local : `institution_teachers` et
+ * `teacher_students` n'ont aucune politique d'ecriture, parce que c'est de
+ * ces lignes que se deduit l'appartenance a un groupe d'enfants.
+ */
+
+export interface ProfesseurCree {
+  teacherId: string
+  identifiant: string
+  /** `null` quand le compte existait deja : on ne reinvente pas le mot de
+   *  passe de quelqu'un parce qu'une deuxieme ecole l'embauche. */
+  motDePasse: string | null
+  courriel: 'parti' | 'non-envoye'
+}
+
+export interface ProfesseurDeLEcole {
+  id: string
+  firstName: string
+  lastName: string
+  phone: string
+  headline: string | null
+  since: string
+}
+
+export interface EleveDeLaClasse {
+  id: string
+  name: string
+  phone: string | null
+  inscrit: boolean
+  status: 'INVITED' | 'ACTIVE' | 'ENDED'
+  since: string
+}
+
+export const classe = {
+  /** L'ecole inscrit un de ses professeurs. */
+  inscrireProfesseur: (donnees: {
+    firstName: string
+    lastName: string
+    phone: string
+    email?: string
+  }) =>
+    appel<ProfesseurCree>('/institution/teachers', {
+      method: 'POST',
+      body: donnees,
+    }),
+
+  professeurs: () =>
+    appel<{ teachers: ProfesseurDeLEcole[] }>('/institution/teachers'),
+
+  /** Deux appelants : le professeur lui-meme, et l'ecole qui l'emploie. */
+  ajouterEleve: (teacherId: string, donnees: { name: string; phone: string }) =>
+    appel<{ id: string; status: string; sms: string }>(
+      `/teachers/${encodeURIComponent(teacherId)}/students`,
+      { method: 'POST', body: donnees },
+    ),
+
+  eleves: (teacherId: string) =>
+    appel<{ students: EleveDeLaClasse[] }>(
+      `/teachers/${encodeURIComponent(teacherId)}/students`,
+    ),
+}
+
+/* ===========================================================================
  * La création d'un cours vidéo
  * ===========================================================================*/
 

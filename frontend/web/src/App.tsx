@@ -96,6 +96,13 @@ const Messages = lazy(() =>
 const Roster = lazy(() =>
   import('./screens/Roster').then((m) => ({ default: m.Roster })),
 )
+// L'ecole, ses professeurs, ses eleves (lot 4).
+const Recruter = lazy(() =>
+  import('./screens/Recruter').then((m) => ({ default: m.Recruter })),
+)
+const Classe = lazy(() =>
+  import('./screens/Classe').then((m) => ({ default: m.Classe })),
+)
 const Dossier = lazy(() =>
   import('./screens/Dossier').then((m) => ({ default: m.Dossier })),
 )
@@ -370,6 +377,14 @@ export default function App() {
               <Route
                 path="/direct/:id/inscrits"
                 element={<Guard><Roster /></Guard>}
+              />
+              <Route
+                path="/recruter"
+                element={<Guard><Recruter /></Guard>}
+              />
+              <Route
+                path="/classe/:id"
+                element={<Guard><Classe /></Guard>}
               />
               <Route
                 path="/profil/dossier"

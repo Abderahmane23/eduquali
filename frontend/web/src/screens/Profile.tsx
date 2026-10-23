@@ -96,6 +96,13 @@ function InstitutionProfile() {
           </>
         )}
 
+        {/* La porte du lot 4. Elle manquait entierement sur le site : un
+            directeur ne pouvait inscrire ses professeurs que depuis le
+            telephone, et rien ne le disait — il cherchait. */}
+        <Link className="btn btn--primary" to="/recruter">
+          Recruter un professeur
+        </Link>
+
         <SignOut />
       </div>
     </>
