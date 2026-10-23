@@ -192,7 +192,11 @@ class InstitutionDashboard extends ConsumerWidget {
                     // « Recruter » dit le geste ; « Ajouter » decrivait
                     // une ligne de plus dans une liste.
                     actionLabel: 'Recruter un professeur',
-                    onAction: () => context.push(Routes.institutionSearch),
+                    // Vers l'inscription directe, et non vers la recherche.
+                    // Chercher sert a trouver quelqu'un qu'on ne connait
+                    // pas ; une ecole qui recrute a deja son professeur en
+                    // face d'elle, et c'est le cas courant en Guinee.
+                    onAction: () => context.push(Routes.recruterProfesseur),
                   )
                 else
                   for (final contract in contracts)

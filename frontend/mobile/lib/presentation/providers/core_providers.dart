@@ -14,6 +14,7 @@ import '../../core/storage/document_pipeline.dart';
 import '../../data/local/database/app_database.dart';
 import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
+import '../../data/remote/classe_api.dart';
 import '../../data/remote/live_api.dart';
 import '../../data/remote/promotions_api.dart';
 import '../../data/remote/points_api.dart';
@@ -107,6 +108,28 @@ final promotionsApiProvider = Provider<PromotionsApi>(
 final chatApiProvider = Provider<ChatApi>(
   (ref) => ChatApi(ref.watch(dioProvider)),
 );
+
+/// L'ecole, ses professeurs, ses eleves.
+///
+/// Serveur uniquement, et sans file de rattrapage : `institution_teachers`
+/// et `teacher_students` n'ont aucune politique d'ecriture, parce que c'est
+/// de ces lignes que se deduit l'appartenance a un groupe d'enfants. Une
+/// file qui creerait des comptes professeur depuis un telephone deconnecte
+/// est exactement ce qu'on ne veut pas.
+final classeApiProvider = Provider<ClasseApi>(
+  (ref) => ClasseApi(ref.watch(dioProvider)),
+);
+
+/// Les professeurs de l'etablissement connecte.
+final professeursDeLEcoleProvider = FutureProvider(
+  (ref) => ref.watch(classeApiProvider).professeurs(),
+);
+
+/// Les eleves d'une classe.
+final elevesDeLaClasseProvider = FutureProvider.family<
+  List<EleveDeLaClasse>,
+  String
+>((ref, teacherId) => ref.watch(classeApiProvider).eleves(teacherId));
 
 /// Points de fidelite et concours.
 ///

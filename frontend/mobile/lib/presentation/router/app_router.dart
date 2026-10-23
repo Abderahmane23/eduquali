@@ -12,6 +12,8 @@ import '../screens/auth/otp_screen.dart';
 import '../screens/assistant/assistant_screen.dart';
 import '../screens/auth/splash_screen.dart';
 import '../screens/institution/institution_shell.dart';
+import '../screens/institution/classe_page.dart';
+import '../screens/institution/recruter_professeur_page.dart';
 import '../screens/kyc/kyc_flow_screen.dart';
 import '../screens/onboarding/onboarding_flow_screen.dart';
 import '../screens/messages/messages_screen.dart';
@@ -264,6 +266,14 @@ abstract final class Routes {
 
   static const institutionHome = '/institution';
   static const institutionSearch = '/institution/search';
+
+  /// L'ecole inscrit un de ses professeurs (22/10).
+  static const recruterProfesseur = '/institution/recruter';
+
+  /// La classe d'un professeur : ses eleves, et ceux qui restent a inviter.
+  /// Deux appelants, un seul ecran — le professeur et l'ecole qui l'emploie
+  /// y voient la meme liste.
+  static String classe(String teacherId) => '/classe/$teacherId';
   static const institutionJobs = '/institution/jobs';
 
   /// Les chiffres de la mise en avant. Un onglet et non une page enfouie :
@@ -654,6 +664,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: Routes.institutionSearch,
             builder: (_, _) => const TeacherSearchScreen(),
+          ),
+          GoRoute(
+            path: Routes.recruterProfesseur,
+            builder: (_, _) => const RecruterProfesseurPage(),
+          ),
+          GoRoute(
+            path: '/classe/:teacherId',
+            builder: (_, etat) => ClassePage(
+              teacherId: etat.pathParameters['teacherId']!,
+              nomDuProfesseur: etat.uri.queryParameters['nom'],
+            ),
           ),
           GoRoute(
             path: Routes.institutionJobs,

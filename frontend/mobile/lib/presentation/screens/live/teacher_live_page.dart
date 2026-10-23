@@ -305,6 +305,19 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                       label: const Text('Publier un nouveau cours'),
                     ),
                   const Gap(AppSpacing.sm),
+                  // Sa classe : les eleves qu'il suit entre deux seances.
+                  // Elle n'existait nulle part — un professeur ne pouvait
+                  // joindre que les familles inscrites a une seance, donc
+                  // jamais entre deux.
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final id = ref.read(currentTeacherIdProvider);
+                      if (id != null) context.push(Routes.classe(id));
+                    },
+                    icon: const Icon(Icons.groups_outlined),
+                    label: const Text('Ma classe'),
+                  ),
+                  const Gap(AppSpacing.sm),
                   OutlinedButton.icon(
                     onPressed: _ouvrirRepertoire,
                     icon: const Icon(Icons.contacts_outlined),

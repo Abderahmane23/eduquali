@@ -324,15 +324,48 @@ questions ouvertes.*
 *Une seule chaîne : l'école inscrit un professeur, qui inscrit ses élèves, et
 le groupe de discussion naît de là.*
 
-- [ ] **Une école ajoute un de ses professeurs** — un bouton, une page. Le
+- [x] **Une école ajoute un de ses professeurs** — un bouton, une page. Le
       professeur reçoit ses identifiants **par courriel**.
-- [ ] **Une école ajoute des élèves à un professeur**, par numéro et par nom.
-- [ ] **Un professeur ajoute aussi ses propres élèves.**
-- [ ] **Il les invite** par SMS (gabarit, non branché) ou par courriel.
-- [ ] **Le groupe de discussion se crée tout seul** entre le professeur et
+      *« Recruter un professeur » menait à la **recherche**. Chercher sert à
+      trouver quelqu'un qu'on ne connaît pas ; une école qui recrute a déjà
+      son professeur en face d'elle, et c'est le cas courant en Guinée.*
+      *Le serveur crée des comptes pour la première fois — ailleurs c'est le
+      client, avec le consentement de la personne. L'écran montre le mot de
+      passe **toujours**, même quand le courriel est parti : beaucoup de
+      professeurs guinéens n'ont pas d'adresse, et un écran qui dirait
+      « identifiants envoyés » laisserait un directeur devant quelqu'un qui
+      ne recevra rien — sans rattrapage, puisque le mot de passe n'existe
+      qu'une fois.*
+- [x] **Une école ajoute des élèves à un professeur**, par numéro et par nom.
+- [x] **Un professeur ajoute aussi ses propres élèves.**
+      *Le même écran pour les deux : c'est la même liste, et la différence
+      n'est pas dans ce qu'on voit — elle est dans `added_by`, que le
+      serveur garde.*
+- [x] **Il les invite** par SMS (gabarit, non branché) ou par courriel.
+      *Le gabarit tient dans 160 caractères — au-delà, l'opérateur facture
+      deux messages et les coupe parfois au mauvais endroit — et il nomme le
+      **professeur**, parce qu'un élève guinéen ne connaît pas « EduQuali »
+      mais le reconnaît, lui. L'écran dit qu'aucun SMS ne part : c'est écrit
+      plutôt que caché derrière un bouton qui ne ferait rien.*
+- [x] **Le groupe de discussion se crée tout seul** entre le professeur et
       ses élèves.
+      *Il s'ouvre dès l'inscription du professeur, avant le premier élève —
+      sinon c'est le premier ajout qui déciderait s'il naît. Rejouable sans
+      risque : la contrainte d'unicité fait que le second appel ne fait
+      rien.*
 - [ ] **Vérification** : une école crée un professeur, qui ajoute deux
       élèves ; le groupe existe, et les trois peuvent s'y écrire.
+      *Elle attend la migration `0040` et les deux secrets Resend.*
+
+#### Ce que le lot 4 attend
+
+- [ ] **Migration `0040_ecole_professeurs_eleves.sql`.**
+- [ ] **`RESEND_API_KEY` et `MAIL_FROM`** sur le Worker. `MAIL_FROM` doit
+      porter un domaine **vérifié** chez Resend : `onboarding@resend.dev`
+      n'écrit qu'au titulaire du compte, donc il marche en test et se tait en
+      production — le pire des deux.
+- [ ] **Les écrans côté site** : le lot est fait sur mobile, pas sur le web.
+      Un directeur qui ouvre eduquali.com ne trouvera pas « Recruter ».*
 
 ## Lot 5 — Parcourir, et surveiller
 
