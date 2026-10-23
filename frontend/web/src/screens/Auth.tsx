@@ -123,7 +123,7 @@ export function Landing() {
               >
                 <SegmentedToggle
                   label="Ce que vous cherchez"
-                  labels={['Cours à domicile et vidéo', 'Recruter']}
+                  labels={['À domicile et vidéo', 'Recruter']}
                   selected={mode}
                   onSelect={setMode}
                 />

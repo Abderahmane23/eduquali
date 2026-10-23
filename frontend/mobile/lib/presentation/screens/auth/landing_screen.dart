@@ -80,21 +80,38 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                       children: [
                         Row(
                           children: [
-                            const AppLogo.wordmarkLight(width: 120),
+                            // 96 et non 120 : a 360 points, le logo plus
+                            // les deux portes debordaient de 26 px. Un
+                            // debordement ne leve pas — il coupe le bouton
+                            // de droite, et c'est « Inscription ».
+                            const AppLogo.wordmarkLight(width: 96),
                             const Spacer(),
-                            // Une seule porte en haut, et c'est celle du
-                            // professeur : la page entière parle à qui
-                            // cherche un professeur, donc celui qui *est*
-                            // professeur doit pouvoir sortir de ce discours
-                            // tout de suite.
-                            //
-                            // Elle mène à la connexion, pas à l'inscription :
-                            // un professeur qui appuie ici a presque toujours
-                            // déjà un compte, et celui qui n'en a pas trouve
-                            // « Créer un compte » sur l'écran d'arrivée.
+                            /*
+                             * Les deux portes du compte, en haut a droite.
+                             *
+                             * Il y avait la « Espace professeur », seule. Ce
+                             * n'etait pas une porte de plus : elle menait
+                             * deja a la connexion, qui monte ici. Un
+                             * professeur passe donc par « Connexion », comme
+                             * tout le monde — et il n'a plus a se demander
+                             * laquelle des deux le concerne.
+                             *
+                             * « Inscription » est en plein et « Connexion »
+                             * en contour : l'inverse d'avant. C'est
+                             * l'inscription qu'on pousse a un visiteur ; qui
+                             * a deja un compte cherche la connexion et la
+                             * trouve, pleine ou non.
+                             */
                             _HeaderButton(
-                              label: 'Espace professeur',
+                              label: 'Connexion',
+                              plein: false,
                               onTap: () => context.push(Routes.login),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            _HeaderButton(
+                              label: 'Inscription',
+                              plein: true,
+                              onTap: () => context.push(Routes.signup),
                             ),
                           ],
                         ),
@@ -130,29 +147,11 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                           ),
                         ),
 
-                        // Les deux portes du compte, en bas, décollées du
-                        // bord : sur le bleu elles se lisent comme des
-                        // boutons, pas comme du texte posé sur le fond.
-                        const Gap(AppSpacing.xl),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _AccountButton(
-                                label: 'Connexion',
-                                filled: true,
-                                onTap: () => context.push(Routes.login),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: _AccountButton(
-                                label: 'Inscription',
-                                filled: false,
-                                onTap: () => context.push(Routes.signup),
-                              ),
-                            ),
-                          ],
-                        ),
+                        // Les deux portes du compte sont montees en haut a
+                        // droite. Elles occupaient ici toute la largeur et
+                        // deux hauteurs de bouton, pour un geste qu'on fait
+                        // une fois : la place va au titre et a la recherche,
+                        // qui sont la raison de cet ecran.
                       ],
                     ),
                   ),
@@ -193,7 +192,12 @@ class _ActionBox extends StatelessWidget {
           //
           // « Recruter » et non « Embauche » : l'un se fait, l'autre se
           // subit. Un onglet porte un geste, pas un nom de service.
-          labels: const ['Cours à domicile et vidéo', 'Recruter'],
+          // « À domicile » et non « Cours à domicile » : dans une bascule a
+          // deux onglets dont l'autre est « Recruter », le mot « cours »
+          // est deja dit par la page. Rendu a 360 points, le libelle long
+          // se coupait en « Cours a domicile … » — et ce qui disparaissait
+          // etait « et video », c'est-a-dire tout l'objet du renommage.
+          labels: const ['À domicile et vidéo', 'Recruter'],
           selected: mode,
           onSelected: onMode,
         ),
@@ -236,21 +240,31 @@ class _ActionBox extends StatelessWidget {
   );
 }
 
-/// Connexion et Inscription, posées sur le bleu.
+/// Une porte du compte, dans l'en-tete, sur le degrade.
 ///
-/// Le plein est blanc, le contour est blanc : sur ce bleu, les deux passent
-/// 8:1. Un bouton teinté dans le bleu de la page se serait lu comme un
-/// élément de décor, et personne n'aurait su qu'il se touche.
-class _AccountButton extends StatelessWidget {
-  const _AccountButton({
+/// --- Pourquoi 44 et pas moins -------------------------------------------
+///
+/// Il a ete demande de les faire « plus petits ». Celui-ci mesurait
+/// `touchTarget - 8`, soit **40 px** — deja sous le plancher de 44 du
+/// critere WCAG 2.5.5, et sous les 48 que la charte s'est choisis.
+///
+/// Les rapetissant, on les **agrandit** donc. Ce n'est pas une desobeissance :
+/// sous 44, un pouce rate la cible environ une fois sur cinq, et ce qu'on
+/// rate ici est la connexion. Le gain de place vient de la largeur — deux
+/// boutons compacts a droite au lieu de deux pleines largeurs en bas — pas
+/// de la hauteur.
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({
     required this.label,
-    required this.filled,
     required this.onTap,
+    this.plein = false,
   });
 
   final String label;
-  final bool filled;
   final VoidCallback onTap;
+
+  /// Plein pour l'inscription, contour pour la connexion.
+  final bool plein;
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -258,52 +272,25 @@ class _AccountButton extends StatelessWidget {
     haptic: true,
     borderRadius: BorderRadius.circular(AppRadius.pill),
     child: Container(
-      height: AppSpacing.touchTarget + 4,
+      // 44 : le plancher WCAG, et le minimum sous lequel on ne descend pas.
+      height: 44,
+      // Serre horizontalement, jamais verticalement : c'est la largeur
+      // qui manque sur un telephone etroit, pas la hauteur.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: filled ? Colors.white : Colors.transparent,
+        color: plein ? Colors.white : AppColors.onHeroSurface,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: Colors.white, width: filled ? 0 : 1.6),
+        border: Border.all(
+          color: plein ? Colors.white : AppColors.onHeroBorder,
+        ),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: filled ? AppColors.primary : Colors.white,
-        ),
-      ),
-    ),
-  );
-}
-
-/// Un bouton plein dans l'en-tete, sur le degrade.
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    haptic: true,
-    borderRadius: BorderRadius.circular(AppRadius.pill),
-    child: Container(
-      height: AppSpacing.touchTarget - 8,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.onHeroSurface,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.onHeroBorder),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: plein ? AppColors.primary : Colors.white,
         ),
       ),
     ),

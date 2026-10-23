@@ -339,19 +339,48 @@ void main() {
       expect(regles.contains('cost'), isFalse);
     });
 
-    test('« Espace professeur » ouvre la connexion', () {
+    test('les deux portes du compte sont en haut, et mènent où il faut', () {
+      /*
+       * « Espace professeur » a disparu le 23/10, et cette épreuve le suit.
+       *
+       * Ce n'était pas une porte de plus : elle menait déjà à la connexion,
+       * qui est montée à sa place. Un professeur passe donc par
+       * « Connexion », comme tout le monde — et il n'a plus à se demander
+       * laquelle des deux le concerne.
+       *
+       * Ce qui compte et ne change pas : les deux portes existent, en haut,
+       * et chacune mène à la sienne. Une inscription qui ouvrirait la
+       * connexion renverrait un visiteur sans compte vers un formulaire
+       * qu'il ne peut pas remplir.
+       */
+      // Les commentaires retirés : celui qui explique ce retrait nomme
+      // forcément « Espace professeur », et une garde qui échoue sur sa
+      // propre justification apprend à ne plus écrire la justification.
       final landing = File(
         'lib/presentation/screens/auth/landing_screen.dart',
       ).readAsStringSync();
-      final bouton = landing.indexOf("label: 'Espace professeur'");
-      expect(bouton, greaterThan(0));
-      final suite = landing.substring(bouton, bouton + 200);
-      expect(suite.contains('Routes.login'), isTrue);
+      final code = landing
+          .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
+          .replaceAll(RegExp(r'^[ 	]*//.*$', multiLine: true), '');
+
       expect(
-        suite.contains('Routes.signup'),
+        code.contains('Espace professeur'),
         isFalse,
-        reason: 'un professeur qui appuie ici a presque toujours un compte',
+        reason: 'la porte en double est revenue',
       );
+
+      for (final (libelle, route) in [
+        ('Connexion', 'Routes.login'),
+        ('Inscription', 'Routes.signup'),
+      ]) {
+        final bouton = code.indexOf("label: '$libelle'");
+        expect(bouton, greaterThan(0), reason: '« $libelle » a disparu');
+        expect(
+          code.substring(bouton, bouton + 200).contains(route),
+          isTrue,
+          reason: '« $libelle » ne mène pas à $route',
+        );
+      }
     });
   });
 

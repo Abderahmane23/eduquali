@@ -513,7 +513,18 @@ describe('les mots de la bascule d accueil', () => {
    * derive : renommer d'un cote laisse l'autre dire l'ancien mot, et rien
    * ne le signale.
    */
-  const MOTS = ['Cours à domicile et vidéo', 'Recruter']
+  /*
+   * « À domicile et vidéo », et non « Cours à domicile et vidéo ».
+   *
+   * Le libellé long a tenu une journée. Rendu à 360 points — le plus étroit
+   * des téléphones que l'APK rencontre — la bascule le coupait en « Cours à
+   * domicile … », et ce qui disparaissait était « et vidéo » : tout l'objet
+   * du renommage.
+   *
+   * Dans une bascule à deux onglets dont l'autre est « Recruter », le mot
+   * « cours » est déjà dit par la page.
+   */
+  const MOTS = ['À domicile et vidéo', 'Recruter']
 
   /*
    * Les commentaires retires avant comparaison.
@@ -552,6 +563,11 @@ describe('les mots de la bascule d accueil', () => {
       expect(
         /Cours à domicile['»"]/.test(source),
         `${nom} dit encore « Cours à domicile » tout court`,
+      ).toBe(false)
+      // Et pas le libellé long non plus : il se coupe à 360 points.
+      expect(
+        source.includes('Cours à domicile et vidéo'),
+        `${nom} porte le libellé long, qui se coupe sur un téléphone étroit`,
       ).toBe(false)
     }
   })

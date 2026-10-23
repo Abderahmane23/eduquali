@@ -1422,16 +1422,33 @@ class SegmentedToggle extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                     boxShadow: i == selected ? AppShadows.card : null,
                   ),
-                  child: Text(
-                    labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: i == selected
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
+                  /*
+                   * Le libelle retrecit plutot que de se couper.
+                   *
+                   * Il se coupait : « Cours a domicile et video » devenait
+                   * « Cours a domicile … » sur un telephone de 360 points,
+                   * et ce qui disparaissait etait precisement ce qu'on
+                   * venait d'ajouter. Une bascule a deux onglets n'a que
+                   * deux mots a dire — les tronquer revient a n'en dire
+                   * qu'un.
+                   *
+                   * `scaleDown` ne grossit jamais : un libelle court garde
+                   * sa taille, un libelle long se serre, et aucun ne se
+                   * perd. Le plancher vient de `TextScaler` du systeme, que
+                   * `app.dart` borne deja.
+                   */
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: i == selected
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
