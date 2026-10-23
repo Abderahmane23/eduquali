@@ -65,7 +65,7 @@ class FilDExtraitsSection extends ConsumerWidget {
                 forme: FormeVignette.debout,
                 titre: cours.title,
                 matiere: cours.subjectName,
-                couverture: couvertureDe(cours.row.coverPath),
+                couverture: couvertureDe(cours.coverPath),
                 // Le fil s'ouvre SUR ce cours, et non au début : on a touché
                 // celui-là.
                 onTap: () => context.push(Routes.filCourt(depart: cours.id)),

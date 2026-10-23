@@ -71,7 +71,7 @@ class LandingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogue = ref.watch(videoCatalogProvider).valueOrNull ?? const [];
     final duCatalogue = couverturesAffichables([
-      for (final cours in catalogue) cours.row.coverPath,
+      for (final cours in catalogue) cours.coverPath,
     ]);
     final images = duCatalogue.length >= FondCouvertures.minimum
         ? duCatalogue

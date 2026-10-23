@@ -18,6 +18,7 @@ import '../../data/repositories/payment_methods_repository.dart';
 import '../../data/repositories/promotions_repository.dart';
 import '../../data/repositories/conversations_repository.dart';
 import '../../data/repositories/stats_repository.dart';
+import '../../data/remote/catalogue_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/repositories/video_courses_repository.dart';
 import '../../data/repositories/tutoring_sessions_repository.dart';
@@ -257,12 +258,39 @@ final videoCourseProvider = FutureProvider.family<VideoCourseItem?, String>((
   return null;
 });
 
+/// La vitrine des cours en vente.
+///
+/// --- Pourquoi le serveur, depuis le 23/10 ---------------------------------
+///
+/// Elle lisait `published()` sur la base locale. Or cette table ne recoit
+/// jamais rien du serveur : la descente de la synchronisation est un bouchon
+/// — `sync_events` n'est ecrit par personne — et `video_courses` n'est pas
+/// dans le `WRITABLE`, donc rien ne remonte non plus.
+///
+/// Un cours publie depuis le site n'arrivait donc **jamais** sur un
+/// telephone, et l'inverse non plus. Les seuls cours qu'une famille voyait
+/// etaient ceux du jeu de demonstration embarque. Rien ne le signalait : la
+/// liste avait l'air complete.
+///
+/// Hors ligne, la liste est vide, et c'est l'ecran qui dit quoi. Une vitrine
+/// n'est pas ce qu'on consulte dans un taxi — les seances, les contrats et
+/// les preuves de presence le sont, et eux restent locaux.
+///
+/// Voir `lib/data/SOURCES.md`.
 final videoCatalogProvider = FutureProvider<List<VideoCourseItem>>((ref) async {
-  final parentId = ref.watch(currentSessionProvider)?.parentId;
-  return ref
-      .watch(videoCoursesRepositoryProvider)
-      .published(parentId: parentId);
+  final vitrine = await ref.watch(catalogueApiProvider).vitrine();
+  return [for (final cours in vitrine) VideoCourseItem.distante(cours)];
 });
+
+/// La fiche d'un cours : la vitrine, plus le programme annonce.
+///
+/// Le programme vient du serveur par la cle de service, **titres et durees
+/// seulement**. Les deux clients le lisaient a travers RLS et affichaient
+/// donc « le professeur n'a pas encore publie le programme » a qui n'avait
+/// pas paye — ce qui est faux, et fait renoncer.
+final ficheDeCoursProvider = FutureProvider.family<FicheDeCours?, String>(
+  (ref, courseId) => ref.watch(catalogueApiProvider).fiche(courseId),
+);
 
 /// Ce que le professeur a gagne sur ses cours, commission deduite.
 final teacherVideoEarningsProvider = FutureProvider<int>((ref) async {
@@ -559,11 +587,8 @@ final recommendedCoursesProvider = FutureProvider<List<VideoCourseItem>>((
   return recommendedCourses(
     catalogue,
     taste: taste,
-    subjectOf: (c) => c.row.subjectId,
-    levelsOf: (c) => [
-      for (final id in c.row.levelIds.split(','))
-        if (id.trim().isNotEmpty) id.trim(),
-    ],
+    subjectOf: (c) => c.subjectId,
+    levelsOf: (c) => c.levelIds,
   );
 });
 
@@ -599,20 +624,17 @@ final sortedCatalogProvider = FutureProvider<List<VideoCourseItem>>((
     selon: (c) => Classable(
       pertinence: courseAffinity(
         taste: taste,
-        subjectId: c.row.subjectId,
-        levelIds: [
-          for (final id in c.row.levelIds.split(','))
-            if (id.trim().isNotEmpty) id.trim(),
-        ],
+        subjectId: c.subjectId,
+        levelIds: c.levelIds,
       ),
       // Les vues du serveur quand on les a, celles de la base locale
       // sinon. La table ne se synchronise pas, donc les locales valent zero
       // tant que la lecture groupee n'a pas repondu — et un classement par
       // des zeros retombe sur les ventes et la fenetre, ce qui est le bon
       // repli.
-      vues: compteurs[c.id]?.vues ?? c.row.viewCount,
-      ventes: c.row.purchaseCount,
-      creeLe: c.row.createdAt,
+      vues: compteurs[c.id]?.vues ?? c.viewCount,
+      ventes: c.purchaseCount,
+      creeLe: c.createdAt,
     ),
     // La page du catalogue, celle que `Pagination` decoupe : la part
     // reservee aux nouveautes doit se calculer sur les places qui existent

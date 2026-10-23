@@ -208,7 +208,10 @@ void main() {
     test('le compteur de ventes suit', () async {
       final id = await unCours();
       await repo.purchase(courseId: id, parentId: 'p1');
-      expect((await repo.ofTeacher('t1')).single.row.purchaseCount, 1);
+      // `purchaseCount` et non `row.purchaseCount` : la ligne Drift est
+      // desormais nulle sur un cours de la vitrine, et l'atelier d'un
+      // professeur lit le meme champ que lui.
+      expect((await repo.ofTeacher('t1')).single.purchaseCount, 1);
     });
   });
 

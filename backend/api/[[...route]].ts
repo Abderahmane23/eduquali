@@ -8475,6 +8475,245 @@ app.get('/courses/mine', async (c) => {
   })
 })
 
+// --- La vitrine des cours video --------------------------------------------
+//
+// --- Pourquoi ces deux routes existent -------------------------------------
+//
+// Le telephone lisait son catalogue dans sa base locale, que **rien** ne
+// remplit depuis le serveur : `sync_events` n'est ecrit par aucun declencheur
+// ni par aucune route, donc `GET /sync/pull` rend toujours une liste vide. Et
+// `video_courses` n'est pas dans le `WRITABLE`, donc rien ne remonte non plus.
+//
+// Les deux catalogues etaient donc disjoints : un cours publie depuis le site
+// n'arrivait jamais sur un telephone, et l'inverse non plus. Rien ne le
+// signalait — chaque cote montrait une liste, et elle avait l'air complete.
+//
+// Tranche le 23/10 : le catalogue passe par HTTP, comme les directs, le chat,
+// les compteurs et les promotions. La base locale garde ce qui doit marcher
+// hors ligne — les seances, les preuves de presence, les brouillons — et non
+// une vitrine qu'on ne peut de toute facon pas regarder sans reseau.
+//
+// --- Pourquoi `/detail` et non `/courses/:id` ------------------------------
+//
+// `GET /courses/:id` attraperait `/courses/mine` et `/courses/counters`, qui
+// existent deja : Hono prend la premiere route qui correspond. Il faudrait
+// donc la declarer apres elles, et toute route a deux segments ajoutee plus
+// tard devrait y penser. Le depot connait ce piege — le routeur du telephone
+// porte le meme commentaire pour `/cours/nouveau`.
+//
+// Trois segments, aucune ambiguite, et le nom dit ce que c'est.
+
+/** La vitrine : les cours en vente, pour tout le monde. */
+app.get('/courses', async (c) => {
+  const service = asService()
+  const matiere = c.req.query('subject')
+
+  let requete = service
+    .from('video_courses')
+    .select(
+      'id, teacher_id, title, description, subject_id, level_ids, price, '
+        + 'cover_path, purchase_count, view_count, like_count, share_count, '
+        + 'comment_count, trailer_status, created_at, '
+        + 'subjects ( id, name, code ), '
+        + 'teachers ( id, profiles ( first_name, last_name ) )',
+    )
+    .eq('status', 'PUBLISHED')
+    .order('created_at', { ascending: false })
+    // Cent : un catalogue guineen n'en comptera pas mille avant longtemps, et
+    // la page qui les affiche en montre dix. Sans borne, la route grossirait
+    // avec le catalogue sans que personne ne s'en apercoive.
+    .limit(100)
+
+  if (matiere) requete = requete.eq('subject_id', matiere)
+
+  const { data, error } = await requete
+  if (error) {
+    console.error('[vitrine] lecture impossible', error)
+    return c.json({ error: 'Le catalogue est indisponible.' }, 500)
+  }
+
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  const achetes = await coursAchetesPar(
+    c.get('userId'),
+    lignes.map((cours) => cours.id as string),
+  )
+
+  return c.json({
+    courses: lignes.map((cours) => ficheCourte(cours, achetes)),
+  })
+})
+
+/**
+ * La fiche d'un cours : de quoi decider de l'acheter.
+ *
+ * --- Pourquoi le programme est visible sans avoir paye --------------------
+ *
+ * `course_chapters` et `course_items` sont fermees aux non-acheteurs par RLS
+ * (migration 0010), et c'est juste : ce sont les videos.
+ *
+ * Le site, lui, a deja la reponse : la vue `course_item_titles` de cette meme
+ * migration n'expose que l'identifiant, le chapitre, le genre, le titre, la
+ * duree et le rang, pour les cours en vente, et elle est accordee a `anon`.
+ * `courseProgramme` la lit, et `courses.test.ts` verifie qu'elle ne touche
+ * jamais la table.
+ *
+ * Le telephone ne peut pas s'en servir : il n'a aucun chemin de lecture
+ * Supabase pour les cours — son catalogue passe par ce Worker, decide le
+ * 23/10. D'ou cette route, qui rend **la meme chose que la vue** : les titres
+ * et les durees, et **jamais** une source lisible. Ni `provider_video_id`, ni
+ * chemin de fichier, ni adresse signee. On montre la table des matieres, pas
+ * le livre.
+ *
+ * Deux chemins pour un meme contenu, donc, et c'est assume : ils rendent les
+ * memes colonnes, et deux epreuves le verifient de chaque cote. Ce qui
+ * n'etait PAS assume, c'est que le telephone n'ait aucune fiche — il ouvrait
+ * le lecteur, qui annonce « ce cours n'a pas encore de chapitre » a qui n'a
+ * pas achete. Le cours est complet ; c'est le visiteur qui n'a pas le droit
+ * de le lire, et il en conclut que le cours est vide.
+ */
+app.get('/courses/:id/detail', async (c) => {
+  const service = asService()
+  const { data: cours } = await service
+    .from('video_courses')
+    .select(
+      'id, teacher_id, title, description, subject_id, level_ids, price, '
+        + 'cover_path, status, purchase_count, view_count, like_count, '
+        + 'share_count, comment_count, trailer_status, created_at, '
+        + 'subjects ( id, name, code ), '
+        + 'teachers ( id, profiles ( first_name, last_name ) )',
+    )
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  // Le type que Supabase deduit d'un `select` a relations imbriquees ne
+  // porte pas `status` : on passe par la forme brute, qui est celle que la
+  // suite emploie de toute facon.
+  const ligne = cours as unknown as Record<string, unknown> | null
+  if (!ligne || ligne.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+  const achetes = await coursAchetesPar(c.get('userId'), [ligne.id as string])
+
+  const { data: chapitres } = await service
+    .from('course_chapters')
+    .select('id, title, description, position')
+    .eq('course_id', ligne.id as string)
+    .order('position', { ascending: true })
+
+  const ids = (chapitres ?? []).map((chapitre) => chapitre.id as string)
+  const { data: elementsLus } = await service
+    .from('course_items')
+    // Les colonnes sont choisies une par une, et c'est le coeur de cette
+    // route : `provider_video_id` et `storage_path` ne doivent JAMAIS en
+    // sortir. Un `select('*')` ici donnerait le cours entier a qui ne l'a
+    // pas achete.
+    .select('id, chapter_id, kind, title, position, duration_seconds')
+    .in('chapter_id', ids)
+    .order('position', { ascending: true })
+
+  const elements = (elementsLus ?? []) as unknown as Record<string, unknown>[]
+
+  return c.json({
+    ...ficheCourte(ligne, achetes),
+    chapters: (chapitres ?? []).map((chapitre) => ({
+      id: chapitre.id,
+      title: chapitre.title,
+      description: chapitre.description,
+      position: chapitre.position,
+      items: elements
+        .filter((element) => element.chapter_id === chapitre.id)
+        .map((element) => ({
+          id: element.id,
+          kind: element.kind,
+          title: element.title,
+          position: element.position,
+          durationSeconds: element.duration_seconds,
+        })),
+    })),
+  })
+})
+
+/**
+ * Lesquels de ces cours l'appelant a-t-il achetes ?
+ *
+ * Vide sans compte, et c'est le bon defaut : la vitrine se lit sans se
+ * connecter, et personne n'a rien achete.
+ */
+async function coursAchetesPar(
+  userId: string | undefined,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (!userId || ids.length === 0) return new Set()
+
+  const service = asService()
+  const { data: parent } = await service
+    .from('parents')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (!parent) return new Set()
+
+  const { data } = await service
+    .from('course_purchases')
+    .select('course_id')
+    .eq('parent_id', parent.id as string)
+    .in('course_id', [...ids])
+
+  return new Set((data ?? []).map((achat) => achat.course_id as string))
+}
+
+/** Un cours tel que la vitrine le decrit, sans son contenu lisible. */
+function ficheCourte(
+  cours: Record<string, unknown>,
+  achetes: Set<string>,
+): Record<string, unknown> {
+  const matiere = cours.subjects as Record<string, unknown> | null
+  const prof = one<Record<string, unknown>>(
+    cours.teachers as Record<string, unknown>,
+  )
+  const identite = prof
+    ? one<Record<string, unknown>>(prof.profiles as Record<string, unknown>)
+    : undefined
+
+  const nombre = (valeur: unknown): number =>
+    typeof valeur === 'number' ? valeur : 0
+
+  const prix = nombre(cours.price)
+
+  return {
+    id: cours.id,
+    title: cours.title,
+    description: cours.description ?? null,
+    teacherId: cours.teacher_id,
+    teacherName: identite
+      ? `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim()
+      : '',
+    subject: matiere
+      ? { id: matiere.id, name: matiere.name, code: matiere.code }
+      : null,
+    // `level_ids` est une chaine separee par des virgules sur cette table :
+    // elle precede la convention actuelle.
+    levelIds: String(cours.level_ids ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter((v) => v !== ''),
+    price: prix,
+    // Ce qui revient au professeur. Calcule ici, avec le taux du serveur, et
+    // non par le client : trois endroits l'ecrivaient a la main, et deux
+    // disaient autre chose.
+    net: Math.round(prix * (1 - COURSE_COMMISSION)),
+    coverPath: cours.cover_path ?? null,
+    sales: nombre(cours.purchase_count),
+    views: nombre(cours.view_count),
+    likes: nombre(cours.like_count),
+    shares: nombre(cours.share_count),
+    comments: nombre(cours.comment_count),
+    trailerReady: cours.trailer_status === 'READY',
+    createdAt: cours.created_at,
+    purchased: achetes.has(cours.id as string),
+  }
+}
+
 /** Creer un cours video, en brouillon, avec ses chapitres. */
 app.post('/courses', async (c) => {
   const userId = c.get('userId')

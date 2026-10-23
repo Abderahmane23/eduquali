@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_enums.dart';
 import '../local/database/app_database.dart';
+import '../remote/catalogue_api.dart';
 import '../sync/sync_engine.dart';
 
 /// Où en est un cours vidéo.
@@ -28,29 +29,127 @@ class VideoCourseException implements Exception {
   String toString() => message;
 }
 
-/// Un cours vidéo prêt à afficher.
+/// Un cours vidéo prêt à afficher, d'où qu'il vienne.
+///
+/// --- Pourquoi il ne porte plus seulement une ligne Drift ------------------
+///
+/// Il enveloppait une `VideoCourseRow` et exposait `row` à toute la couche
+/// d'affichage, qui lisait `row.purchaseCount`, `row.coverPath`,
+/// `row.createdAt`. C'était commode tant qu'il n'existait qu'une source.
+///
+/// Depuis le 23/10 il y en a deux, et elles ne se mélangent pas :
+///
+///   * **la vitrine** vient du serveur (`/courses`), parce que la copie
+///     locale ne recevait jamais rien de lui — voir `lib/data/SOURCES.md` ;
+///   * **l'atelier** d'un professeur reste local : il construit son cours sur
+///     plusieurs jours, et ses vidéos sont des fichiers de cet appareil.
+///
+/// Les champs sont donc explicites, et [row] n'existe que pour la seconde.
+/// Un écran qui lisait `row.x` lit maintenant `x`, et il marche des deux
+/// côtés.
 class VideoCourseItem {
   const VideoCourseItem({
-    required this.row,
+    required this.id,
+    required this.title,
+    required this.price,
+    required this.net,
+    required this.status,
     required this.teacherName,
+    required this.createdAt,
+    this.description,
+    this.subjectId,
     this.subjectName,
+    this.levelIds = const [],
+    this.coverPath,
+    this.videoCount = 0,
+    this.purchaseCount = 0,
+    this.viewCount = 0,
     this.purchased = false,
+    this.trailerReady = false,
+    this.row,
   });
 
-  final VideoCourseRow row;
-  final String teacherName;
-  final String? subjectName;
+  /// Depuis la base locale : l'atelier d'un professeur.
+  factory VideoCourseItem.locale({
+    required VideoCourseRow row,
+    required String teacherName,
+    String? subjectName,
+    bool purchased = false,
+  }) {
+    final videos = [
+      for (final chemin in row.videoPaths.split(','))
+        if (chemin.trim().isNotEmpty) chemin.trim(),
+    ];
+    return VideoCourseItem(
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      price: row.price,
+      net: AppConstants.videoCourseNet(row.price),
+      status: VideoCourseStatus.fromCode(row.status),
+      teacherName: teacherName,
+      subjectId: row.subjectId,
+      subjectName: subjectName,
+      levelIds: [
+        for (final l in row.levelIds.split(','))
+          if (l.trim().isNotEmpty) l.trim(),
+      ],
+      coverPath: row.coverPath,
+      videoCount: videos.length,
+      purchaseCount: row.purchaseCount,
+      viewCount: row.viewCount,
+      createdAt: row.createdAt,
+      purchased: purchased,
+      row: row,
+    );
+  }
 
-  /// Vrai quand l'élève qui regarde l'a déjà acheté.
-  final bool purchased;
+  /// Depuis le serveur : la vitrine.
+  ///
+  /// `videoCount` vaut zéro ici, et c'est exact : la liste de la vitrine ne
+  /// porte pas le programme. Un écran qui veut le nombre de vidéos ouvre la
+  /// fiche, qui le rend — plutôt que d'afficher un zéro qui ressemble à un
+  /// cours vide.
+  factory VideoCourseItem.distante(
+    CoursEnVitrine cours, {
+    int videoCount = 0,
+  }) => VideoCourseItem(
+    id: cours.id,
+    title: cours.titre,
+    description: cours.description,
+    price: cours.prix,
+    net: cours.net,
+    // Le serveur ne rend que les cours en vente : il n'y a pas d'autre état
+    // possible dans une vitrine.
+    status: VideoCourseStatus.published,
+    teacherName: cours.professeur,
+    subjectId: cours.matiereId,
+    subjectName: cours.matiere,
+    levelIds: cours.classeIds,
+    coverPath: cours.couverture,
+    videoCount: videoCount,
+    purchaseCount: cours.ventes,
+    viewCount: cours.vues,
+    createdAt: cours.creeLe,
+    purchased: cours.achete,
+    trailerReady: cours.extraitPret,
+  );
 
-  String get id => row.id;
-  String get title => row.title;
-  int get price => row.price;
-  VideoCourseStatus get status => VideoCourseStatus.fromCode(row.status);
+  final String id;
+  final String title;
+  final String? description;
+  final int price;
 
   /// Ce que touche le professeur, commission déduite.
-  int get net => AppConstants.videoCourseNet(row.price);
+  ///
+  /// Calculé par le serveur sur un cours distant, par `AppConstants` sur un
+  /// cours local — et une épreuve compare les deux taux au fichier partagé.
+  final int net;
+
+  final VideoCourseStatus status;
+  final String teacherName;
+  final String? subjectId;
+  final String? subjectName;
 
   /// Les classes auxquelles le cours s'adresse.
   ///
@@ -58,14 +157,35 @@ class VideoCourseItem {
   /// demandait pas. Un cours sans classe n'est ecarte par aucun filtre —
   /// mieux vaut le montrer a tout le monde que de le faire disparaitre du
   /// catalogue de son auteur.
-  List<String> get levelIds => [
-    for (final l in row.levelIds.split(','))
-      if (l.trim().isNotEmpty) l.trim(),
-  ];
+  final List<String> levelIds;
 
+  final String? coverPath;
+
+  /// Combien de vidéos il contient. Zéro quand la source ne le dit pas.
+  final int videoCount;
+
+  final int purchaseCount;
+  final int viewCount;
+  final DateTime createdAt;
+
+  /// Vrai quand l'élève qui regarde l'a déjà acheté.
+  final bool purchased;
+
+  /// Vrai quand la bande-annonce est découpée et lisible. Toujours faux sur
+  /// un cours local : l'état vit sur le serveur.
+  final bool trailerReady;
+
+  /// La ligne locale, **seulement** pour un cours de l'atelier.
+  ///
+  /// Nulle sur un cours de la vitrine. C'est ce qui empêche un écran de
+  /// chercher un chemin de fichier dans un cours qui n'en a pas sur cet
+  /// appareil.
+  final VideoCourseRow? row;
+
+  /// Les fichiers vidéo posés sur cet appareil. Vide pour la vitrine.
   List<String> get videos => [
-    for (final p in row.videoPaths.split(','))
-      if (p.trim().isNotEmpty) p.trim(),
+    for (final chemin in (row?.videoPaths ?? '').split(','))
+      if (chemin.trim().isNotEmpty) chemin.trim(),
   ];
 }
 
@@ -125,7 +245,7 @@ class VideoCoursesRepository {
 
     return [
       for (final row in rows)
-        VideoCourseItem(
+        VideoCourseItem.locale(
           row: VideoCourseRow(
             id: row.read<String>('id'),
             teacherId: row.read<String>('teacher_id'),

@@ -298,8 +298,8 @@ class _ExtraitState extends ConsumerState<_Extrait> {
             // Les questions vivent sous la vidéo du cours, avec le champ
             // pour en poser une. Ici on ouvre le cours : poser une question
             // sur un extrait de quinze secondes n'aurait pas de réponse.
-            onQuestions: () => context.push(Routes.coursePlayer(widget.cours.id)),
-            onPartager: () => context.push(Routes.coursePlayer(widget.cours.id)),
+            onQuestions: () => context.push(Routes.courseDetail(widget.cours.id)),
+            onPartager: () => context.push(Routes.courseDetail(widget.cours.id)),
             onSon: widget.onSon,
           ),
         ),
@@ -341,7 +341,7 @@ class _ExtraitState extends ConsumerState<_Extrait> {
                 height: AppSpacing.touchTarget,
                 child: FilledButton(
                   onPressed: () =>
-                      context.push(Routes.coursePlayer(widget.cours.id)),
+                      context.push(Routes.courseDetail(widget.cours.id)),
                   style: FilledButton.styleFrom(
                     shape: const StadiumBorder(),
                     backgroundColor: Colors.white,

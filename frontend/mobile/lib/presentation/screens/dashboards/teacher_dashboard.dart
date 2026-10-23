@@ -44,7 +44,7 @@ class TeacherDashboard extends ConsumerWidget {
         ?? const <VideoCourseItem>[];
     final ventes = mesCours.fold<int>(
       0,
-      (total, c) => total + c.row.purchaseCount,
+      (total, c) => total + c.purchaseCount,
     );
     final gains = ref.watch(teacherVideoEarningsProvider).valueOrNull ?? 0;
     final payments = ref.watch(teacherPaymentsProvider).valueOrNull ?? const [];

@@ -58,6 +58,7 @@ import '../screens/billing/payment_methods_page.dart';
 import '../screens/shared/contact_screen.dart';
 import '../screens/catalog/catalog_page.dart';
 import '../screens/catalog/course_form_page.dart';
+import '../screens/catalog/course_detail_page.dart';
 import '../screens/catalog/course_player_page.dart';
 import '../screens/catalog/fil_court_page.dart';
 import '../screens/live/live_grid_page.dart';
@@ -167,7 +168,19 @@ abstract final class Routes {
   static const teacherLive = '/direct/animer';
 
   /// Le lecteur d'un cours : chapitres, videos, commentaires (02/10).
-  static String coursePlayer(String id) => '/cours/$id';
+  /// La fiche d'un cours : prix, programme, bande-annonce.
+  ///
+  /// C'est la que menent le catalogue, l'accueil et le fil. Le telephone n'en
+  /// avait pas : `/cours/<id>` ouvrait directement le lecteur, et un visiteur
+  /// qui n'avait pas achete y lisait « ce cours n'a pas encore de chapitre ».
+  /// C'etait faux, et cela le faisait renoncer.
+  ///
+  /// Le site a la meme paire — `/cours/:id` et `/cours/:id/lecture` — depuis
+  /// le debut.
+  static String courseDetail(String id) => '/cours/$id';
+
+  /// Le lecteur, pour qui a achete. La fiche y mene.
+  static String coursePlayer(String id) => '/cours/$id/lecture';
 
   /// Configuration d'une promotion d'etablissement (note du 21/09).
   static const promotionNew = '/promotion/nouvelle';
@@ -489,6 +502,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       // aurait capture « nouveau » comme identifiant de cours.
       GoRoute(
         path: '/cours/:courseId',
+        builder: (_, state) =>
+            CourseDetailPage(courseId: state.pathParameters['courseId']!),
+      ),
+      GoRoute(
+        path: '/cours/:courseId/lecture',
         builder: (_, state) =>
             CoursePlayerPage(courseId: state.pathParameters['courseId']!),
       ),

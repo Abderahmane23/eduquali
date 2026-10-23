@@ -311,7 +311,7 @@ class _PourSonNiveau extends ConsumerWidget {
             ),
             title: item.title,
             subtitle: item.subjectName,
-            onTap: () => context.push(Routes.coursePlayer(item.id)),
+            onTap: () => context.push(Routes.courseDetail(item.id)),
           ),
       ],
     );

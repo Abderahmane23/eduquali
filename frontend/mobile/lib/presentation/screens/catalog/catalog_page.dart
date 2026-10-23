@@ -296,10 +296,10 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         content: Text(
           '${Fmt.money(course.price)} — il vous revient '
           '${Fmt.money(course.net)}.\n'
-          '${course.videos.length} vidéo'
-          '${course.videos.length > 1 ? "s" : ""}, '
-          '${course.row.purchaseCount} vente'
-          '${course.row.purchaseCount > 1 ? "s" : ""}.',
+          '${course.videoCount} vidéo'
+          '${course.videoCount > 1 ? "s" : ""}, '
+          '${course.purchaseCount} vente'
+          '${course.purchaseCount > 1 ? "s" : ""}.',
         ),
         actions: [
           TextButton(
@@ -343,8 +343,8 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         title: Text(course.title),
         content: Text(
           'Par ${course.teacherName}\n'
-          '${course.videos.length} vidéo'
-          '${course.videos.length > 1 ? "s" : ""}\n\n'
+          '${course.videoCount} vidéo'
+          '${course.videoCount > 1 ? "s" : ""}\n\n'
           '${Fmt.money(course.price)}',
         ),
         actions: [
@@ -439,14 +439,14 @@ class _CourseCard extends StatelessWidget {
       ],
       meta: [
         MetaText(
-          '${course.videos.length} vidéo'
-          '${course.videos.length > 1 ? "s" : ""}',
+          '${course.videoCount} vidéo'
+          '${course.videoCount > 1 ? "s" : ""}',
           icon: Icons.play_circle_outline,
         ),
         if (teacherSide)
           MetaText(
-            '${course.row.purchaseCount} vendu'
-            '${course.row.purchaseCount > 1 ? "s" : ""}',
+            '${course.purchaseCount} vendu'
+            '${course.purchaseCount > 1 ? "s" : ""}',
           ),
         if (owned)
           const MetaText('Vous l’avez')

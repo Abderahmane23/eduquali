@@ -16,6 +16,7 @@ import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
 import '../../data/remote/classe_api.dart';
 import '../../data/remote/bandes_annonces_api.dart';
+import '../../data/remote/catalogue_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/remote/live_api.dart';
 import '../../data/remote/promotions_api.dart';
@@ -141,6 +142,19 @@ final compteursApiProvider = Provider<CompteursApi>(
 /// pourquoi.
 final bandesAnnoncesApiProvider = Provider<BandesAnnoncesApi>(
   (ref) => BandesAnnoncesApi(ref.watch(dioProvider)),
+);
+
+/// La vitrine des cours video.
+///
+/// Serveur, et c'est la correction du 23/10 : la copie locale de
+/// `video_courses` ne recevait JAMAIS rien du serveur — la descente de la
+/// synchronisation est un bouchon, et la table n'est pas poussable. Les deux
+/// catalogues etaient disjoints, et chacun avait l'air complet.
+///
+/// Voir `lib/data/SOURCES.md` pour la regle, et `sources_test.dart` qui la
+/// garde.
+final catalogueApiProvider = Provider<CatalogueApi>(
+  (ref) => CatalogueApi(ref.watch(dioProvider)),
 );
 
 /// Les compteurs d'un cours, relus a l'ouverture du lecteur.
