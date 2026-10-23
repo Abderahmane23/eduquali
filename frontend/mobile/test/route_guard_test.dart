@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:veriprof/core/constants/app_enums.dart';
 import 'package:veriprof/presentation/router/app_router.dart';
@@ -107,24 +109,51 @@ void main() {
     });
   });
 
-  group('On regarde avant d’ouvrir un compte', () {
-    // L'ecran d'entree et les resultats de recherche vivent sans session :
-    // reclamer un numero de telephone a quelqu'un qui ne sait pas encore ce
-    // que l'application contient, c'est demander avant d'avoir montre.
-    //
-    // Ce qu'ils exposent est ce qu'un professeur publie de lui-meme. Les
-    // coordonnees restent masquees jusqu'au recrutement (§30) — si un jour
-    // un de ces ecrans en affiche, ce test ne le verra pas : c'est le
-    // masquage lui-meme qui doit tenir, pas la liste des chemins publics.
-    for (final path in [Routes.landing, Routes.discover]) {
+  group('La porte est fermee, et quatre chemins restent ouverts', () {
+    /*
+     * Jusqu'au 23/10 ce groupe s'appelait « On regarde avant d'ouvrir un
+     * compte », et il verifiait que `/recherche` etait publique : reclamer un
+     * numero a quelqu'un qui ne sait pas encore ce que l'application
+     * contient, c'etait demander avant d'avoir montre.
+     *
+     * La decision du 23/10 ferme la porte. Un compte est demande a
+     * l'arrivee, et le gratuit remplace la flanerie. `/recherche` n'existe
+     * plus — ni la route, ni l'ecran — parce qu'un chemin public sans entree
+     * est un lien profond que personne ne surveille.
+     *
+     * Ce que ce groupe garde maintenant : que la fermeture n'a ferme que
+     * cela. L'arrivee, la connexion, l'inscription et la reinitialisation du
+     * mot de passe doivent rester ouvertes, sans quoi personne ne peut plus
+     * se creer de compte du tout.
+     */
+    for (final path in [
+      Routes.landing,
+      Routes.login,
+      Routes.signup,
+      Routes.passwordReset,
+    ]) {
       test('$path s’ouvre sans session', () {
         expect(publicPaths, contains(path));
       });
     }
 
+    test('la recherche publique a bien disparu', () {
+      // Le chemin lui-meme n'existe plus dans `Routes` : ce que cette
+      // epreuve peut verifier, c'est qu'aucun chemin public ne le reintroduit
+      // sans que personne ne s'en apercoive.
+      expect(
+        publicPaths.where((p) => p.contains('recherche')),
+        isEmpty,
+        reason:
+            'un chemin de recherche publique est revenu : si c’est voulu, '
+            'il lui faut une entree sur l’arrivee, sinon c’est un lien '
+            'profond que rien ne surveille',
+      );
+    });
+
     test('l’espace d’un role reste ferme sans session', () {
-      // Le complement du test precedent : ouvrir deux chemins ne doit pas
-      // avoir ouvert le reste.
+      // Le complement : ouvrir quatre chemins ne doit pas avoir ouvert le
+      // reste.
       for (final path in [
         Routes.teacherHome,
         Routes.parentHome,
@@ -136,10 +165,37 @@ void main() {
       }
     });
 
-    test('une session ouverte peut quand meme parcourir la recherche', () {
-      // Les autres ecrans publics renvoient chez soi ; celui-la non : un
-      // parent connecte a les memes raisons de parcourir la liste.
-      expect(redirection(path: Routes.discover, role: UserRole.parent), isNull);
+    test('plus aucune exception de redirection', () {
+      /*
+       * L'exception existait pour la recherche : un compte deja ouvert avait
+       * les memes raisons de parcourir la liste, donc le routeur le laissait
+       * sur `/recherche` au lieu de le renvoyer chez lui.
+       *
+       * Elle n'a plus d'objet. Lue sur le source du routeur et non par
+       * `redirection` ci-dessus, qui ne modelise que `belongsToOtherSpace` —
+       * la redirection complete vit dans une fermeture que ce fichier
+       * n'execute pas.
+       */
+      final routeur = File(
+        'lib/presentation/router/app_router.dart',
+      ).readAsStringSync();
+      final code = routeur
+          .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
+          .replaceAll(RegExp(r'^\s*//.*\$', multiLine: true), '');
+
+      final garde = RegExp(
+        r'publicPaths\.contains\(path\)([\s\S]{0,200}?)\{',
+      ).firstMatch(code);
+      expect(garde, isNotNull, reason: 'la garde des chemins publics a bouge');
+      expect(
+        garde!.group(1),
+        isNot(contains('discover')),
+        reason:
+            'une exception pour la recherche est revenue : un compte ouvert '
+            'resterait sur un ecran qui lui demande d’en creer un',
+      );
+      // Le seul cas restant est l'ecran de demarrage, qui decide ou envoyer.
+      expect(garde.group(1), contains('Routes.splash'));
     });
   });
 }

@@ -537,7 +537,7 @@ maquettes sont de vous ; les écarts que j'ai proposés sont acceptés.*
       plateforme, et le presse-papiers est déjà le geste de cette
       application pour un lien. À revoir si le partage devient un chemin
       d'acquisition mesuré.
-- [ ] **5. L'arrivée façon Netflix.** Un fond de couvertures floutées — 3 à
+- [x] **5. L'arrivée façon Netflix.** Un fond de couvertures floutées — 3 à
       6, servies en très basse définition, parce que le flou cache la
       compression et qu'une grille de quinze vignettes coûte 1,2 Mo à chaque
       ouverture, sur des données qui se paient au mégaoctet. La feuille monte
@@ -547,6 +547,43 @@ maquettes sont de vous ; les écarts que j'ai proposés sont acceptés.*
       qu'on vient y chercher. Ici, une animation avant le contenu se lit
       comme une application qui rame — c'est un faux temps d'attente ajouté
       à un vrai.
+
+      *Fait le 23/10.* La recherche publique quitte l'arrivée, et
+      `DiscoverScreen` part avec elle plutôt que de rester sans entrée : une
+      route publique qu'aucun écran n'ouvre est un lien profond que personne
+      ne surveille. La phrase « le compte n'est réclamé qu'au moment de
+      contacter quelqu'un » disparaît des deux côtés où elle était écrite.
+
+      Le site, lui, **reste ouvert**, et pour sa propre raison : c'est par lui
+      qu'on trouve le produit, et une page que personne ne peut lire n'est
+      indexée par personne. L'application n'est installée que par quelqu'un
+      qui a déjà décidé ; la question n'y est pas la même.
+
+      La mosaïque décode à 96 points de large puis floute à 24 de sigma —
+      indiscernable du plein format une fois flouté, et les images sont
+      déjà dans l'APK : **ce fond ne coûte pas un octet de données**. Le
+      voile est un aplat transparent mesuré (80 %, soit 5,4:1 pour du blanc
+      sur une couverture blanche) et non un dégradé, qui tiendrait le
+      contraste en bas et le perdrait en haut, là où le logo se pose.
+
+      La promesse du compte gratuit est **composée à partir des quotas**, pas
+      écrite : une phrase tapée à la main annoncerait un cours par mois en en
+      accordant zéro.
+
+      *Deux défauts trouvés en mesurant le rendu*, et le second est le plus
+      instructif. Le logo posé dans un `FittedBox` était peint sur 15 points
+      de haut à 320 — sous le plancher de 18 de la charte — et l'assertion
+      qu'`AppLogo` porte déjà sur ce plancher était **désarmée par
+      l'enveloppe**, parce qu'elle juge la largeur demandée. L'épreuve ne le
+      voyait pas non plus : `getSize` rend la taille de mise en page, qui
+      restait 96 × 22. Il a fallu `getRect`.
+
+      *Et une correction de portée générale* : `test/flutter_test_config.dart`
+      charge désormais les vraies polices. Sans lui, `flutter test` dessine
+      chaque caractère comme un carré d'un cadratin — « Connexion » y mesure
+      128 points au lieu de 68. **Toutes** les mesures de texte du dépôt
+      étaient fausses de près du double, dans les deux sens : une disposition
+      correcte pouvait échouer, et une marge mesurée ne prouvait rien.
 - [ ] **6. Le fil de bandes-annonces.** Vignette **verticale** pour les
       courts, **horizontale** pour les longs : la forme suffit, aucune
       étiquette.

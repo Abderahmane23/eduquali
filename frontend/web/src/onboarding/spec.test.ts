@@ -544,11 +544,35 @@ describe('les mots de la bascule d accueil', () => {
     '../mobile/lib/presentation/screens/auth/landing_screen.dart',
   )
 
-  it('les deux clients portent les memes mots', () => {
+  /*
+   * La bascule a quitte le telephone le 23/10.
+   *
+   * La porte de l'application se ferme : un compte est demande a l'arrivee,
+   * et le gratuit remplace la flanerie. Le champ de recherche et sa bascule
+   * partent avec la promesse qu'ils servaient.
+   *
+   * Le site, lui, la garde — et pour sa propre raison : c'est par lui qu'on
+   * trouve le produit, et une page que personne ne peut lire n'est indexee
+   * par personne.
+   *
+   * Cette epreuve comparait donc deux endroits, et il n'en reste qu'un. Ce
+   * qu'elle garde encore vaut la peine : les mots du site, et l'interdit des
+   * anciens **des deux cotes** — parce que c'est l'application qui disait
+   * « Embauche », et qu'elle pourrait le redire ailleurs.
+   */
+  it('le site porte les mots choisis', () => {
     for (const mot of MOTS) {
       expect(site, `le site ne dit pas « ${mot} »`).toContain(mot)
-      expect(mobile, `le mobile ne dit pas « ${mot} »`).toContain(mot)
     }
+  })
+
+  it('le telephone n’a plus de bascule a l’arrivee', () => {
+    expect(
+      mobile.includes('SegmentedToggle'),
+      'une bascule est revenue sur l’arrivee du telephone : si la porte se ' +
+        'rouvre, c’est une decision a ecrire, et les deux clients doivent ' +
+        'alors redire les memes mots',
+    ).toBe(false)
   })
 
   it('les anciens mots ont disparu des deux cotes', () => {

@@ -38,15 +38,36 @@ void main() {
       );
     });
 
-    test('l’écran d’action mène à la recherche, au compte et à la '
-        'connexion', () {
+    test('l’arrivée mène au compte, et nulle part ailleurs', () {
       final landing = File(
         'lib/presentation/screens/auth/landing_screen.dart',
       ).readAsStringSync();
-      // Les trois sorties : chercher sans compte, en créer un, revenir.
-      expect(landing.contains('Routes.discoverFor'), isTrue);
-      expect(landing.contains('Routes.signup'), isTrue);
-      expect(landing.contains('Routes.login'), isTrue);
+      // Les commentaires racontent ce qui a été retiré : les chercher
+      // dedans ferait lever cette épreuve sur sa propre justification.
+      final code = landing
+          .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
+          .replaceAll(RegExp(r'^\s*///?.*\$', multiLine: true), '');
+
+      // Les deux sorties : créer un compte, ou revenir au sien.
+      expect(code.contains('Routes.signup'), isTrue);
+      expect(code.contains('Routes.login'), isTrue);
+
+      /*
+       * Et plus la recherche. La porte se ferme depuis le 23/10 : un compte
+       * est demandé à l'arrivée, et le gratuit remplace la flânerie.
+       *
+       * Cette épreuve disait l'inverse il y a une heure, et elle avait
+       * raison alors. Elle est là pour qu'un retour en arrière soit une
+       * décision écrite et non un bouton remis par habitude.
+       */
+      expect(
+        code.contains('discover'),
+        isFalse,
+        reason:
+            'la recherche publique est revenue sur l’arrivée : la porte '
+            'ne se ferme plus, et la promesse retirée redevient vraie à '
+            'moitié',
+      );
     });
   });
 

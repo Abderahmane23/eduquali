@@ -173,6 +173,55 @@ const Map<Ressource, Quota> quotasEssai = {
   Ressource.cours: Quota(null, Periode.jamais),
 };
 
+/// Comment une periode se dit a quelqu'un.
+///
+/// `Periode.quinzaine` se lisait « quinzaine » nulle part : l'enumeration
+/// existait depuis le 18/10 sans qu'aucun ecran n'ait a l'ecrire. L'ecran
+/// d'arrivee l'ecrit, et il vaut mieux une traduction qu'une phrase tapee a
+/// la main a cote d'un nombre lu dans les regles.
+String periodeEnMots(Periode periode) => switch (periode) {
+  Periode.jour => 'par jour',
+  Periode.quinzaine => 'tous les quinze jours',
+  Periode.mois => 'par mois',
+  Periode.jamais => 'sans limite',
+};
+
+/// Ce que le compte gratuit donne, dit avec ses propres nombres.
+///
+/// --- Pourquoi composee et non ecrite --------------------------------------
+///
+/// C'est une promesse faite a l'arrivee, avant tout compte, sur le seul ecran
+/// que voit quelqu'un qui vient de recevoir l'APK par Bluetooth. Une phrase
+/// tapee a la main y survivrait a un changement de quota, et le produit
+/// annoncerait « un cours par mois » en en accordant zero.
+///
+/// Elle parle de l'essai d'abord, parce que c'est ce qu'un compte neuf obtient
+/// vraiment : sept jours tout ouvert. Annoncer le quota du gratuit a quelqu'un
+/// qui va recevoir l'essai serait exact et sous-vendrait de sept jours.
+String promesseDuGratuit() {
+  final gratuit = quotasDe(SubscriptionPlan.free);
+  final cours = gratuit[Ressource.cours];
+  final direct = gratuit[Ressource.direct];
+
+  final apres = [
+    if (cours?.max case final n?)
+      '$n cours vidéo ${periodeEnMots(cours!.periode)}',
+    if (direct?.max case final n?)
+      '$n cours en direct ${periodeEnMots(direct!.periode)}',
+  ].join(', et ');
+
+  /*
+   * `joursEssai` et non « sept » écrit en lettres : le nombre vit dans
+   * `formules.json`, et une phrase qui l'épelle survivrait à son changement.
+   *
+   * Courte, et raccourcie après l'avoir rendue : la première version faisait
+   * quatre lignes de texte secondaire sur la feuille d'arrivée, et poussait
+   * l'action plus bas que la mi-hauteur. « sans rien payer » disait deux fois
+   * ce que « gratuit » dit une.
+   */
+  return '$joursEssai jours tout ouvert. Ensuite, gratuit : $apres.';
+}
+
 /// Les quotas d'une formule.
 Map<Ressource, Quota> quotasDe(SubscriptionPlan plan) => switch (plan) {
   SubscriptionPlan.free => _quotasGratuit,

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_enums.dart';
 import '../providers/core_providers.dart';
 import '../providers/session_providers.dart';
-import '../screens/auth/discover_screen.dart';
 import '../screens/auth/landing_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/otp_screen.dart';
@@ -223,20 +222,19 @@ abstract final class Routes {
 
   static const landing = '/decouvrir';
 
-  /// Les resultats, publics eux aussi. La requete voyage en parametre pour
-  /// qu'un lien partage rouvre la meme recherche.
-  static const discover = '/recherche';
-
-  /// [home] vrai cherche des repetiteurs a domicile, faux des professeurs a
-  /// recruter. Les deux listent des professeurs, mais pas pour la meme
-  /// chose.
-  static String discoverFor(String query, {bool home = true}) {
-    final parametres = {
-      if (query.isNotEmpty) 'q': query,
-      'mode': home ? 'domicile' : 'embauche',
-    };
-    return Uri(path: discover, queryParameters: parametres).toString();
-  }
+  // --- La recherche publique a quitte le routeur (23/10) -----------------
+  //
+  // `/recherche` et `discoverFor(query)` servaient l'ecran de resultats
+  // ouvert a tous : on cherchait « maths », on voyait des professeurs, et le
+  // compte n'etait reclame qu'au moment d'en contacter un.
+  //
+  // La porte se ferme. Un compte est demande a l'arrivee, et le gratuit le
+  // remplace. Le chemin part avec l'ecran plutot que de rester dans
+  // `publicPaths` : une route publique sans entree est un lien profond que
+  // personne ne surveille.
+  //
+  // Pour la rouvrir : ce bloc, l'entree de `publicPaths`, la `GoRoute`, et
+  // un bouton sur l'arrivee. Rien d'autre n'en dependait.
 
   static const parentOnboarding = '/onboarding/parent';
 
@@ -301,7 +299,6 @@ abstract final class Routes {
 const publicPaths = {
   Routes.splash,
   Routes.landing,
-  Routes.discover,
   Routes.login,
   Routes.signup,
   Routes.passwordReset,
@@ -334,13 +331,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(path: Routes.landing, builder: (_, _) => const LandingScreen()),
-      GoRoute(
-        path: Routes.discover,
-        builder: (_, state) => DiscoverScreen(
-          query: state.uri.queryParameters['q'] ?? '',
-          home: state.uri.queryParameters['mode'] != 'embauche',
-        ),
-      ),
       GoRoute(
         path: Routes.presentation,
         builder: (_, _) => const PresentationScreen(),
@@ -792,11 +782,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           : Routes.teacherHome;
 
       // Une session ouverte ne doit pas rester sur les ecrans d'accueil.
-      // La recherche publique fait exception : un compte deja ouvert peut
-      // tres bien vouloir parcourir la meme liste.
-      if (publicPaths.contains(path) &&
-          path != Routes.splash &&
-          path != Routes.discover) {
+      //
+      // La recherche publique en faisait exception — un compte deja ouvert
+      // pouvait vouloir parcourir la meme liste. Elle n'existe plus, et il
+      // ne reste donc qu'un seul cas : l'ecran de demarrage, qui decide
+      // justement ou envoyer.
+      if (publicPaths.contains(path) && path != Routes.splash) {
         return home;
       }
 

@@ -105,7 +105,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.heroStart,
+      // `marqueViolette` et non `heroStart`, qui porte le `Deprecated` de
+      // la charte depuis qu'il n'y a plus de degrade. Meme valeur, et un
+      // avertissement de moins.
+      backgroundColor: AppColors.marqueViolette,
       body: Column(
         children: [
           const _Brand(),

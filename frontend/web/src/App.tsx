@@ -292,12 +292,22 @@ export default function App() {
               />
 
               {/*
-                Publiques. L'accueil promet deja que « le compte n'est
-                reclame qu'au moment de contacter quelqu'un » : derriere une
-                authentification, ces listes demandaient de s'inscrire pour
-                savoir s'il y avait une raison de s'inscrire. C'est ce que
-                fait le telephone depuis le debut (`publicPaths`), et RLS
-                l'autorise cote serveur depuis la migration 0009.
+                Publiques. Derriere une authentification, ces listes
+                demandaient de s'inscrire pour savoir s'il y avait une raison
+                de s'inscrire. RLS l'autorise cote serveur depuis la
+                migration 0009.
+
+                Cette justification citait l'application : « l'accueil promet
+                deja que le compte n'est reclame qu'au moment de contacter
+                quelqu'un ». Ce n'est plus vrai depuis le 23/10 — la porte du
+                telephone se ferme, et le gratuit remplace la flanerie.
+
+                Le site reste ouvert, et pour sa propre raison : c'est par lui
+                qu'on trouve le produit. Une page que personne ne peut lire
+                n'est indexee par personne et ne se partage pas, et un lien
+                vers une liste vide ne convainc rien. L'application, elle,
+                n'est installee que par quelqu'un qui a deja decide — la
+                question n'y est pas la meme.
 
                 Ce qu'elles ne montrent pas, et ne doivent jamais montrer :
                 le telephone, le courriel et les documents. Ils ne circulent

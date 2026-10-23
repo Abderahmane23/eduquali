@@ -214,6 +214,32 @@ abstract final class AppColors {
   static const Color onHeroBorder = Color(0x57FFFFFF);
   static const Color onHeroMuted = Color(0xD1FFFFFF);
 
+  /// Le voile posé sur les couvertures floutées de l'écran d'arrivée.
+  ///
+  /// **Où il va** : par-dessus une photo, et nulle part ailleurs. Jamais sur
+  /// un aplat — il n'y aurait rien à voiler — et jamais sous du texte de
+  /// corps.
+  ///
+  /// **Pourquoi un aplat transparent et non un dégradé** : la charte n'en
+  /// laisse aucun. Un dégradé est d'ailleurs la mauvaise réponse ici : il
+  /// garantit le contraste en bas et le perd en haut, donc le logo blanc
+  /// tombe sur la zone claire d'une couverture claire. Un voile uniforme
+  /// tient partout.
+  ///
+  /// **Pourquoi 0xCC, soit 80 %** : calculé contre le pire cas, qui est une
+  /// couverture blanche. Le blanc posé dessus y garde **5,4:1**, et 11,0:1
+  /// sur une couverture sombre. À 70 % il tombe à 4,2:1 — sous le plancher
+  /// de 4,5 du texte de corps. Le flou aide à la lisibilité mais ne se
+  /// mesure pas ; l'opacité, si, et c'est elle qu'une épreuve vérifie.
+  ///
+  /// Plus opaque serait plus sûr et montrerait moins : à 92 % il faudrait
+  /// pour atteindre les 7:1 visés en plein soleil, et les couvertures ne se
+  /// devineraient plus. L'écran d'arrivée s'en sort parce qu'**aucun texte
+  /// de corps n'est posé sur la photo** : la moitié haute ne porte que le
+  /// logo et les deux portes du compte, qui ont leur propre fond, et tout ce
+  /// qui se lit vit sur la feuille en bas.
+  static const Color voileSurPhoto = Color(0xCC3A2FC9);
+
   @Deprecated('Charte EduQuali : utiliser `feuille`.')
   static const Color background = feuille;
 
