@@ -39,6 +39,7 @@ import 'package:veriprof/presentation/screens/dashboards/student_dashboard.dart'
 import 'package:veriprof/presentation/screens/tutoring/book_tutoring_sheet.dart';
 import 'package:veriprof/presentation/screens/live/live_grid_page.dart';
 import 'package:veriprof/presentation/screens/live/presence_proof_page.dart';
+import 'package:veriprof/presentation/screens/dashboards/teacher_dashboard.dart';
 import 'package:veriprof/presentation/theme/app_theme.dart';
 
 /// Les captures de l'application, pour la présentation.
@@ -191,6 +192,39 @@ void main() {
     plan: 'MASTER',
     planRenewsAt: DateTime(2027, 1, 31),
   );
+
+  /// Le professeur, pour l'accueil qui porte ses chiffres de cours.
+  AuthSession professeur() => AuthSession(
+    userId: 'u_prof_captures',
+    role: UserRole.teacher,
+    phone: '620000102',
+    firstName: 'Mamadou',
+    lastName: 'Barry',
+    plan: 'PRO',
+    planRenewsAt: DateTime(2027, 1, 31),
+  );
+
+  testWidgets('l’accueil du professeur', (tester) async {
+    /*
+     * Le bandeau et l'ordre de la page, repris le 23/10.
+     *
+     * Il annoncait « Cours donnes », « Eleves actifs », « Vues du profil »
+     * et « GNF recus » : trois chiffres d'audience sur quatre. Et les offres
+     * d'emploi ouvraient la page, juste sous son nom — ce qui disait, a
+     * chaque ouverture, que ce qui compte est ailleurs.
+     */
+    await _poser(
+      tester,
+      taille: const Size(390, 1400),
+      overrides: [
+        ...socle(),
+        currentSessionProvider.overrideWithValue(professeur()),
+      ],
+      ecran: const TeacherDashboard(),
+    );
+
+    await _enregistrer(tester, 'accueil-professeur.png');
+  });
 
   testWidgets('l’accueil', (tester) async {
     await _poser(

@@ -387,9 +387,20 @@ le groupe de discussion naît de là.*
       laisse l'écran sur une page qui n'existe plus. Elle annonce
       « 11–20 sur 34 » et non « page 2 sur 4 » : le premier dit si l'on a
       déjà vu ce cours, le second non.*
-- [ ] **L'accueil du professeur** : retirer le bandeau de statistiques du
+- [x] **L'accueil du professeur** : retirer le bandeau de statistiques du
       haut, y mettre les chiffres des cours, descendre « Offres pour vous »
       en bas de page.
+      *Le bandeau annonçait « Cours donnés », « Élèves actifs », « Vues du
+      profil » et « GNF reçus » — **trois chiffres d'audience sur quatre**.
+      Ce n'est pas ce qu'on ouvre son application pour savoir : c'est ce
+      qu'on consulte une fois par mois, et une vanité les autres jours. Il
+      porte maintenant ce qu'il a publié, ce qui s'est vendu, et ce qui lui
+      revient — trois chiffres qui appellent une suite.*
+      *Les offres d'emploi ouvraient la page, juste sous son nom. Un
+      professeur qui ouvre le matin vient voir sa classe du jour, pas
+      chercher un autre employeur : les mettre en tête disait, à chaque
+      ouverture, que ce qui compte est ailleurs. Elles restent, après ce
+      qu'il est venu faire.*
 - [ ] **Un compte super-administrateur** : les totaux par catégorie —
       élèves, professeurs, établissements — et les liens vers les groupes et
       les vidéos. *(question 3 — des nombres, ou des listes ?)*

@@ -9,6 +9,7 @@ import '../../../data/repositories/stats_repository.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
+import '../../../data/repositories/video_courses_repository.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
@@ -32,7 +33,20 @@ class TeacherDashboard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentTeacherProfileProvider).valueOrNull;
+    // L'audience reste lue : elle sert plus bas dans la page. Ce qui change
+    // est le BANDEAU, qui portait trois chiffres d'audience sur quatre.
     final stats = ref.watch(teacherMetricsProvider).valueOrNull;
+
+    // Les chiffres de ses cours : ce qu'il a publie, ce qui s'est vendu, ce
+    // qui lui revient. C'est ce qu'un professeur ouvre son application pour
+    // savoir — son audience, il la consulte une fois par mois.
+    final mesCours = ref.watch(teacherVideoCoursesProvider).valueOrNull
+        ?? const <VideoCourseItem>[];
+    final ventes = mesCours.fold<int>(
+      0,
+      (total, c) => total + c.row.purchaseCount,
+    );
+    final gains = ref.watch(teacherVideoEarningsProvider).valueOrNull ?? 0;
     final payments = ref.watch(teacherPaymentsProvider).valueOrNull ?? const [];
     final week = ref.watch(teacherWeeklyIncomeProvider).valueOrNull;
 
@@ -77,52 +91,32 @@ class TeacherDashboard extends ConsumerWidget {
                 onPressed: () => context.push(Routes.notifications),
               ),
             ],
-            bottom: stats == null
-                ? null
-                : HeroStatStrip(
-                    items: [
-                      (value: '${stats.lessonsGiven}', label: 'Cours donnés'),
-                      (
-                        value: '${stats.activeStudents}',
-                        label: 'Élèves actifs',
-                      ),
-                      (value: '${stats.profileViews}', label: 'Vues du profil'),
-                      (
-                        value: Fmt.compactMoney(stats.monthlyIncome),
-                        label: 'GNF reçus',
-                      ),
-                    ],
-                  ),
-          ),
-
-          if (offres.isNotEmpty)
-            KitCarousel(
-              title: 'Offres pour vous',
-              actionLabel: 'Voir tout',
-              onAction: () => context.go(Routes.teacherOffers),
-              children: [
-                for (final o in offres)
-                  TeacherMiniCard(
-                    name: o.title,
-                    subtitle: o.institution.name,
-                    city: o.city,
-                    onTap: () => context.push('/teacher/jobs/${o.id}'),
-                  ),
-              ],
-            )
-          else
-            KitCarousel(
-              title: 'Établissements de Guinée',
-              children: [
-                for (final e in ecoles)
-                  TeacherMiniCard(
-                    name: e.name,
-                    subtitle: e.type.label,
-                    city: e.city,
-                    onTap: () => context.push('/etablissements/${e.id}'),
-                  ),
+            /*
+             * Les chiffres de ses COURS, et non ceux de son profil.
+             *
+             * Le bandeau annonçait « Cours donnés », « Élèves actifs »,
+             * « Vues du profil » et « GNF reçus ». Trois des quatre
+             * mesuraient son audience : combien de gens l'ont regardé. Ce
+             * n'est pas ce qu'on ouvre son application pour savoir — c'est
+             * ce qu'on consulte une fois par mois, et c'est une vanité les
+             * autres jours.
+             *
+             * Ce qu'un professeur veut voir en ouvrant : ce qu'il a publié,
+             * ce qui s'est vendu, et ce qui lui revient. Trois chiffres qui
+             * portent une suite — publier un cours de plus, en vendre un de
+             * plus.
+             */
+            bottom: HeroStatStrip(
+              items: [
+                (value: '${mesCours.length}', label: 'Cours publiés'),
+                (value: '$ventes', label: 'Ventes'),
+                (
+                  value: Fmt.compactMoney(gains),
+                  label: 'GNF gagnés',
+                ),
               ],
             ),
+          ),
 
           // Le geste principal du professeur, avant tout le reste : la
           // carte ouvre la classe du jour — qui a paye, qui est entre, qui
@@ -308,6 +302,46 @@ class TeacherDashboard extends ConsumerWidget {
                 ),
             ],
           ),
+
+          /*
+           * Les offres d'emploi, en bas.
+           *
+           * Elles ouvraient la page, juste sous son nom. Un professeur qui
+           * ouvre son application le matin vient voir sa classe du jour —
+           * pas chercher un autre employeur. Les mettre en tête disait, à
+           * chaque ouverture, que ce qui compte est ailleurs.
+           *
+           * Elles restent, parce qu'elles servent : simplement après ce
+           * qu'il est venu faire.
+           */
+          if (offres.isNotEmpty)
+            KitCarousel(
+              title: 'Offres pour vous',
+              actionLabel: 'Voir tout',
+              onAction: () => context.go(Routes.teacherOffers),
+              children: [
+                for (final o in offres)
+                  TeacherMiniCard(
+                    name: o.title,
+                    subtitle: o.institution.name,
+                    city: o.city,
+                    onTap: () => context.push('/teacher/jobs/${o.id}'),
+                  ),
+              ],
+            )
+          else
+            KitCarousel(
+              title: 'Établissements de Guinée',
+              children: [
+                for (final e in ecoles)
+                  TeacherMiniCard(
+                    name: e.name,
+                    subtitle: e.type.label,
+                    city: e.city,
+                    onTap: () => context.push('/etablissements/${e.id}'),
+                  ),
+              ],
+            ),
         ],
       ),
     );
