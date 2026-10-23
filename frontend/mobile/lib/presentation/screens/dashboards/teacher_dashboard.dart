@@ -322,7 +322,7 @@ class TeacherDashboard extends ConsumerWidget {
                     name: e.name,
                     subtitle: e.type.label,
                     city: e.city,
-                    onTap: () => context.push('/etablissements/${e.id}'),
+                    onTap: () => context.push(Routes.institutionFor(e.id)),
                   ),
               ],
             ),

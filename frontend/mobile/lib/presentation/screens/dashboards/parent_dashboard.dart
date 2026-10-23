@@ -12,6 +12,7 @@ import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../live/live_presence_strip.dart';
+import '../catalog/fil_extraits_section.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
 import '../../widgets/kit.dart';
@@ -118,6 +119,10 @@ class ParentDashboard extends ConsumerWidget {
           // Le serveur decide qui en voit une : payer, c'est ne plus en voir.
           const PromotionSlot(),
           const WeeklyStudyCard(),
+          // Le fil d'extraits : quinze secondes par cours, vignettes
+          // debout. La rangee disparait quand aucun cours n'a d'extrait,
+          // plutot que d'afficher un titre au-dessus du vide.
+          const FilDExtraitsSection(),
 
           // Cinq professeurs, en tête : c'est ce qu'une famille vient
           // chercher, et le lui montrer évite d'avoir à ouvrir la recherche
@@ -306,7 +311,7 @@ class _PourSonNiveau extends ConsumerWidget {
             ),
             title: item.title,
             subtitle: item.subjectName,
-            onTap: () => context.push('/catalogue/${item.id}'),
+            onTap: () => context.push(Routes.coursePlayer(item.id)),
           ),
       ],
     );

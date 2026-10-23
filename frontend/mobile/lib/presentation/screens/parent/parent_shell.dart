@@ -182,7 +182,7 @@ class _SchoolCard extends StatelessWidget {
     final origin = institution.originLine;
 
     return InkWell(
-      onTap: () => context.push('/parent/etablissement/${institution.id}'),
+      onTap: () => context.push(Routes.institutionFor(institution.id)),
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: AppCard(
         child: Column(

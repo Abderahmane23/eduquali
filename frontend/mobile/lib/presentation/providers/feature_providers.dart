@@ -18,6 +18,7 @@ import '../../data/repositories/payment_methods_repository.dart';
 import '../../data/repositories/promotions_repository.dart';
 import '../../data/repositories/conversations_repository.dart';
 import '../../data/repositories/stats_repository.dart';
+import '../../data/remote/compteurs_api.dart';
 import '../../data/repositories/video_courses_repository.dart';
 import '../../data/repositories/tutoring_sessions_repository.dart';
 import '../../core/curriculum/stages.dart';
@@ -591,6 +592,7 @@ final sortedCatalogProvider = FutureProvider<List<VideoCourseItem>>((
 ) async {
   final catalogue = await ref.watch(videoCatalogProvider.future);
   final taste = await ref.watch(learnerTasteProvider.future);
+  final compteurs = await ref.watch(compteursDuCatalogueProvider.future);
 
   return classer(
     catalogue,
@@ -603,7 +605,12 @@ final sortedCatalogProvider = FutureProvider<List<VideoCourseItem>>((
             if (id.trim().isNotEmpty) id.trim(),
         ],
       ),
-      vues: c.row.viewCount,
+      // Les vues du serveur quand on les a, celles de la base locale
+      // sinon. La table ne se synchronise pas, donc les locales valent zero
+      // tant que la lecture groupee n'a pas repondu — et un classement par
+      // des zeros retombe sur les ventes et la fenetre, ce qui est le bon
+      // repli.
+      vues: compteurs[c.id]?.vues ?? c.row.viewCount,
       ventes: c.row.purchaseCount,
       creeLe: c.row.createdAt,
     ),
@@ -612,6 +619,34 @@ final sortedCatalogProvider = FutureProvider<List<VideoCourseItem>>((
     // vraiment, pas sur un nombre choisi ici.
     parPage: Pagination.parPage,
   );
+});
+
+/// Les compteurs du catalogue, lus en un appel.
+///
+/// Vide hors ligne ou sans serveur. Le classement retombe alors sur les
+/// ventes locales et la fenetre de sept jours, qui ne dependent pas du
+/// reseau — et c'est le bon repli : un catalogue non classe vaut mieux qu'un
+/// catalogue classe par des zeros.
+final compteursDuCatalogueProvider =
+    FutureProvider<Map<String, CompteursDuCours>>((ref) async {
+      final catalogue = await ref.watch(videoCatalogProvider.future);
+      if (catalogue.isEmpty) return const {};
+      return ref
+          .watch(compteursApiProvider)
+          .lot([for (final c in catalogue) c.id]);
+    });
+
+/// Les cours qui ont un extrait pret, pour le fil.
+///
+/// Classes comme le catalogue : la rangee du fil montre ce qu'on montrerait
+/// de toute facon, dans l'ordre ou on le montrerait.
+final filDExtraitsProvider = FutureProvider<List<VideoCourseItem>>((ref) async {
+  final classes = await ref.watch(sortedCatalogProvider.future);
+  final compteurs = await ref.watch(compteursDuCatalogueProvider.future);
+  return [
+    for (final cours in classes)
+      if (compteurs[cours.id]?.extraitPret ?? false) cours,
+  ];
 });
 
 /// Le cycle de l'apprenant retenu : `PRIMAIRE`, `COLLEGE`, `LYCEE`…

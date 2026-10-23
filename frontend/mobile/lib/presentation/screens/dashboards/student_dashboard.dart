@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
+import '../catalog/fil_extraits_section.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
 import '../../widgets/kit.dart';
@@ -79,6 +80,10 @@ class StudentDashboard extends ConsumerWidget {
           const LiveNowSection(),
           const LivePresenceStrip(),
           const WeeklyStudyCard(),
+          // Le fil d'extraits : quinze secondes par cours, vignettes
+          // debout. La rangee disparait quand aucun cours n'a d'extrait,
+          // plutot que d'afficher un titre au-dessus du vide.
+          const FilDExtraitsSection(),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -197,7 +202,7 @@ class _MesCours extends ConsumerWidget {
               ),
               title: item.title,
               subtitle: item.subjectName,
-              onTap: () => context.push('/catalogue/${item.id}'),
+              onTap: () => context.push(Routes.coursePlayer(item.id)),
             ),
       ],
     );
@@ -237,7 +242,7 @@ class _PourVotreNiveau extends ConsumerWidget {
             ),
             title: item.title,
             subtitle: item.subjectName,
-            onTap: () => context.push('/catalogue/${item.id}'),
+            onTap: () => context.push(Routes.coursePlayer(item.id)),
           ),
       ],
     );

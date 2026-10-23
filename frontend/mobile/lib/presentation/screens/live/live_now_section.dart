@@ -142,7 +142,7 @@ class _LiveNowSectionState extends ConsumerState<LiveNowSection> {
               fin: seance.endsAt,
               enDirect: seance.status == 'LIVE',
               action: 'Rejoindre',
-              onAction: () => context.push('/live/${seance.sessionId}'),
+              onAction: () => context.push(Routes.liveRoom(seance.sessionId)),
             ),
           for (final seance in aDecouvrir)
             _CarteDirect(

@@ -59,6 +59,7 @@ import '../screens/shared/contact_screen.dart';
 import '../screens/catalog/catalog_page.dart';
 import '../screens/catalog/course_form_page.dart';
 import '../screens/catalog/course_player_page.dart';
+import '../screens/catalog/fil_court_page.dart';
 import '../screens/live/live_grid_page.dart';
 import '../screens/live/live_room_page.dart';
 import '../screens/chat/chat_groups_page.dart';
@@ -261,6 +262,27 @@ abstract final class Routes {
   /// action rapide, parce qu'un parent ouvre l'application pour savoir quand
   /// son enfant a cours, pas pour parcourir un annuaire.
   static const parentSchools = '/parent/ecoles';
+
+  /// Le fil de bandes-annonces, en plein ecran.
+  ///
+  /// `?depart=` dit sur quel cours ouvrir : on a touche une vignette, et
+  /// c'est celle-la qu'on veut voir. Un parametre de requete et non de
+  /// chemin, parce qu'il est facultatif — `/fil` seul est une adresse
+  /// valable, qui commence au premier.
+  static const filCourtPath = '/fil';
+
+  static String filCourt({String? depart}) => depart == null || depart.isEmpty
+      ? filCourtPath
+      : Uri(path: filCourtPath, queryParameters: {'depart': depart}).toString();
+
+  /// La fiche publique d'un etablissement.
+  ///
+  /// Hors des espaces de role, comme `/teachers/:id` : une ecole se regarde
+  /// depuis l'accueil d'un professeur comme depuis celui d'une famille.
+  static const institutionDetail = '/etablissements/:id';
+
+  /// Son adresse, pour un etablissement donne.
+  static String institutionFor(String id) => '/etablissements/$id';
 
   static const institutionHome = '/institution';
   static const institutionSearch = '/institution/search';
@@ -471,6 +493,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             CoursePlayerPage(courseId: state.pathParameters['courseId']!),
       ),
       GoRoute(path: Routes.live, builder: (_, _) => const LiveGridPage()),
+      // Le fil de bandes-annonces. Hors des espaces de role : une famille et
+      // un professeur le lisent de la meme facon, comme la fiche d'un
+      // professeur ou celle d'une ecole.
+      GoRoute(
+        path: Routes.filCourtPath,
+        builder: (_, etat) =>
+            FilCourtPage(depart: etat.uri.queryParameters['depart']),
+      ),
       // Avant les motifs dynamiques, pour la meme raison que
       // `/cours/nouveau` ci-dessus : go_router prend la premiere route qui
       // correspond, et « animer » n'est pas un identifiant de seance.
@@ -719,18 +749,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/notifications',
         builder: (_, _) => const NotificationsScreen(),
       ),
+      /*
+       * La fiche d'un etablissement, ouverte a tous (23/10).
+       *
+       * Elle vivait imbriquee sous `/parent`, donc accessible au seul espace
+       * famille. Un professeur qui touchait une ecole sur son accueil
+       * poussait `/etablissements/<id>` — un chemin qu'aucune route ne
+       * declarait. `go_router` ne trouvait rien, la redirection le renvoyait
+       * chez lui, et son accueil se reaffichait : toucher ne faisait RIEN,
+       * sans message.
+       *
+       * Elle rejoint `/teachers/:id`, qui est deja hors des espaces de role
+       * pour la meme raison : une fiche publique n'appartient a personne.
+       */
+      GoRoute(
+        path: Routes.institutionDetail,
+        builder: (_, state) => InstitutionDetailScreen(
+          institutionId: state.pathParameters['id']!,
+        ),
+      ),
       // --- Espace parent (§55-bis) ---------------------------------------
       GoRoute(
         path: Routes.parentHome,
         builder: (_, _) => const ParentShell(),
-        routes: [
-          GoRoute(
-            path: 'etablissement/:id',
-            builder: (_, state) => InstitutionDetailScreen(
-              institutionId: state.pathParameters['id']!,
-            ),
-          ),
-        ],
       ),
       GoRoute(
         path: Routes.parentTeachers,

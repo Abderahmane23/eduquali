@@ -584,14 +584,56 @@ maquettes sont de vous ; les écarts que j'ai proposés sont acceptés.*
       128 points au lieu de 68. **Toutes** les mesures de texte du dépôt
       étaient fausses de près du double, dans les deux sens : une disposition
       correcte pouvait échouer, et une marge mesurée ne prouvait rien.
-- [ ] **6. Le fil de bandes-annonces.** Vignette **verticale** pour les
+- [x] **6. Le fil de bandes-annonces.** Vignette **verticale** pour les
       courts, **horizontale** pour les longs : la forme suffit, aucune
       étiquette.
-- [ ] **Une seule place publicitaire sur l'accueil**, et non deux comme sur
+
+      *Fait le 23/10.* Les extraits existants servent de « shorts », comme
+      décidé : ni nouveau format, ni découpage de plus à payer. Une rangée
+      de vignettes debout sur les deux accueils de famille, et un fil
+      vertical plein écran qui **démarre muet** avec la colonne latérale du
+      lot 4.
+
+      *Le fil ne compte aucune vue*, et c'est une décision : un extrait dure
+      quinze secondes mais tourne en boucle, donc un téléphone posé sur une
+      table en fabriquerait une toutes les trente secondes — payées 10 GNF
+      l'unité au lot 6. Les j'aime et les partages, eux, comptent : ce sont
+      des gestes.
+
+      *Une lecture groupée a dû être ajoutée* : `video_courses` n'est pas
+      dans le `WRITABLE` du serveur, donc sa copie locale ne vient **jamais**
+      de lui. Les compteurs posés dans la base du téléphone au lot 4
+      restaient à zéro, et le classement du catalogue — qui les lit —
+      était aveugle sans que rien ne le dise. `GET /courses/counters?ids=…`
+      rend les quatre nombres et l'état de l'extrait pour toute une rangée.
+
+      *Trois liens morts trouvés en chemin*, par une garde écrite pour le
+      premier :
+
+      - `/catalogue/<id>` sur les deux accueils de famille — toucher un
+        cours ne faisait **rien** ;
+      - `/live/<id>` sur « Rejoindre » d'un cours en direct, alors que la
+        route est `/direct/<id>/salle` — le bouton qu'une famille presse
+        quand la classe commence ;
+      - `/etablissements/<id>` sur l'accueil d'un professeur, une fiche qui
+        vivait imbriquée sous `/parent` et lui était donc fermée.
+
+      Aucun ne levait : `go_router` ne trouve pas la route, la redirection
+      renvoie chez soi, l'écran se réaffiche. `chemins_declares_test.dart`
+      compare désormais tout chemin poussé aux motifs du routeur, et interdit
+      les chemins relatifs — qu'il ne sait pas composer, et sur lesquels il
+      criait au faux lien.
+- [x] **Une seule place publicitaire sur l'accueil**, et non deux comme sur
       les maquettes. Ce produit vend des cours à des familles qui comptent
       leurs francs ; deux bandeaux dans un écran disent qu'on vend de
       l'attention. Et une place rare vaut plus cher qu'une place commune —
       y compris pour vous, qui la facturez 500 000 GNF au lot 6.
+
+      *Vérifié le 23/10, et rien à changer* : le code n'en avait déjà qu'une
+      par accueil, et `PromotionSlot` n'affiche que la première promotion
+      servie. Les deux places étaient sur la maquette, pas dans le produit.
+      Trois épreuves le gardent, parce que la maquette reste dans le dossier
+      et sera relue.
 
 ---
 

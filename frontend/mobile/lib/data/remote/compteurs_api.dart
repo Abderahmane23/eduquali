@@ -33,6 +33,36 @@ class CompteursApi {
     return corps == null ? null : Compteurs.fromJson(corps);
   }
 
+  /// Les compteurs de plusieurs cours, et leurs extraits, en un appel.
+  ///
+  /// --- Pourquoi groupé ---------------------------------------------------
+  ///
+  /// `video_courses` ne se synchronise pas : la table n'est pas dans le
+  /// `WRITABLE` du serveur, et la copie locale du téléphone ne vient jamais
+  /// de lui. Les compteurs de la base locale resteraient donc à zéro pour
+  /// toujours — et le classement du catalogue, qui les lit, serait aveugle
+  /// sans que rien ne le dise.
+  ///
+  /// Un appel par cours serait pire : une rangée de dix vignettes ferait dix
+  /// aller-retours, donc une rangée qui se remplit en vingt secondes.
+  ///
+  /// Rend une carte vide quand le serveur est absent. L'appelant garde alors
+  /// ce qu'il a — des zéros et aucun extrait — et le classement retombe sur
+  /// les ventes locales et la fenêtre de sept jours, qui, elles, ne
+  /// dépendent pas du réseau.
+  Future<Map<String, CompteursDuCours>> lot(Iterable<String> courseIds) async {
+    final ids = courseIds.take(50).toList();
+    if (ids.isEmpty) return const {};
+
+    final corps = await _get('/courses/counters?ids=${ids.join(',')}');
+    final liste = corps?['courses'] as List<dynamic>? ?? const [];
+    return {
+      for (final brut in liste)
+        if (brut is Map<String, dynamic> && brut['id'] is String)
+          brut['id'] as String: CompteursDuCours.fromJson(brut),
+    };
+  }
+
   /// Signale une vue. À appeler **une fois**, au franchissement du seuil.
   ///
   /// Rend vrai quand elle a été comptée. Faux veut dire « trop court » ou
@@ -127,4 +157,44 @@ class Compteurs {
     questions: questions,
     aime: aime ?? this.aime,
   );
+}
+
+/// Les compteurs d'un cours dans une lecture groupée, et son extrait.
+///
+/// Distinct de [Compteurs] : celui-ci ne porte pas `aime`, parce que la
+/// lecture groupée ne demande pas de compte — elle lit la vitrine. Mélanger
+/// les deux donnerait un `aime` toujours faux qu'un écran finirait par
+/// croire, et un cœur vide sur un cours qu'on a aimé.
+class CompteursDuCours {
+  const CompteursDuCours({
+    this.vues = 0,
+    this.jaime = 0,
+    this.partages = 0,
+    this.questions = 0,
+    this.extraitPret = false,
+  });
+
+  factory CompteursDuCours.fromJson(Map<String, dynamic> json) {
+    int n(String cle) => json[cle] is int ? json[cle] as int : 0;
+    return CompteursDuCours(
+      vues: n('vues'),
+      jaime: n('jaime'),
+      partages: n('partages'),
+      questions: n('questions'),
+      extraitPret: json['extraitPret'] == true,
+    );
+  }
+
+  final int vues;
+  final int jaime;
+  final int partages;
+  final int questions;
+
+  /// Vrai quand l'extrait est découpé et lisible.
+  ///
+  /// Un booléen et non l'état brut : `TRANSFERRING`, `READY` et `FAILED` ne
+  /// posent qu'une question — y a-t-il quelque chose à jouer. Un écran qui
+  /// comparerait les trois chaînes en oublierait une, et montrerait une
+  /// vignette pour un extrait en cours de découpage.
+  final bool extraitPret;
 }

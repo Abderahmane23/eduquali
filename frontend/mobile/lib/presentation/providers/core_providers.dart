@@ -15,6 +15,7 @@ import '../../data/local/database/app_database.dart';
 import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
 import '../../data/remote/classe_api.dart';
+import '../../data/remote/bandes_annonces_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/remote/live_api.dart';
 import '../../data/remote/promotions_api.dart';
@@ -130,6 +131,16 @@ final classeApiProvider = Provider<ClasseApi>(
 /// paie 10 000 GNF pour mille vues.
 final compteursApiProvider = Provider<CompteursApi>(
   (ref) => CompteursApi(ref.watch(dioProvider)),
+);
+
+/// Les bandes-annonces : quinze secondes du debut d'un cours.
+///
+/// Serveur uniquement, et sans rattrapage hors ligne : l'adresse de lecture
+/// est signee pour quelques minutes. La garder pour plus tard donnerait une
+/// adresse expiree, c'est-a-dire un lecteur qui ne demarre pas sans dire
+/// pourquoi.
+final bandesAnnoncesApiProvider = Provider<BandesAnnoncesApi>(
+  (ref) => BandesAnnoncesApi(ref.watch(dioProvider)),
 );
 
 /// Les compteurs d'un cours, relus a l'ouverture du lecteur.

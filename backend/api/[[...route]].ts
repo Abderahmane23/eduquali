@@ -2578,6 +2578,72 @@ app.post('/courses/:id/view', async (c) => {
 })
 
 /**
+ * Les compteurs de plusieurs cours, et leurs extraits, en un appel.
+ *
+ * --- Pourquoi une lecture groupee ----------------------------------------
+ *
+ * Le telephone ne synchronise PAS `video_courses` : cette table n'est pas
+ * dans le `WRITABLE` de `sync.ts`, et sa copie locale ne vient donc jamais du
+ * serveur. Les compteurs ajoutes a la base locale resteraient a zero pour
+ * toujours, et le classement du catalogue — qui les lit — serait aveugle sans
+ * que rien ne le dise.
+ *
+ * Un appel par cours serait pire : une rangee de dix vignettes ferait dix
+ * aller-retours sur une connexion guineenne, donc une rangee qui se remplit
+ * en vingt secondes.
+ *
+ * --- Pourquoi `trailerReady` est ici -------------------------------------
+ *
+ * Le fil de bandes-annonces doit savoir QUELS cours en ont une. L'etat vit
+ * sur `video_courses` (migration 0041) et ne se synchronise pas davantage. Le
+ * demander avec les compteurs evite une seconde liste a tenir.
+ *
+ * On rend un booleen et non `trailer_status` : l'etat brut inviterait le
+ * client a traiter `TRANSFERRING` et `FAILED` differemment, alors qu'il n'y a
+ * qu'une question — y a-t-il quelque chose a jouer.
+ */
+app.get('/courses/counters', async (c) => {
+  const brut = c.req.query('ids') ?? ''
+  const ids = brut
+    .split(',')
+    .map((v) => v.trim())
+    .filter((v) => v !== '')
+    // Cinquante : une rangee en montre dix, un catalogue entier en charge
+    // une page. Au-dela, c'est une extraction, et elle passerait par un
+    // autre chemin que celui du catalogue.
+    .slice(0, 50)
+
+  if (ids.length === 0) return c.json({ courses: [] })
+
+  const { data, error } = await asService()
+    .from('video_courses')
+    .select(
+      'id, view_count, like_count, share_count, comment_count, trailer_status',
+    )
+    .eq('status', 'PUBLISHED')
+    .in('id', ids)
+
+  if (error) {
+    console.error('[compteurs] lecture groupee impossible', error)
+    return c.json({ error: 'Les compteurs sont indisponibles.' }, 500)
+  }
+
+  const nombre = (valeur: unknown): number =>
+    typeof valeur === 'number' ? valeur : 0
+
+  return c.json({
+    courses: (data ?? []).map((ligne) => ({
+      id: ligne.id,
+      vues: nombre(ligne.view_count),
+      jaime: nombre(ligne.like_count),
+      partages: nombre(ligne.share_count),
+      questions: nombre(ligne.comment_count),
+      extraitPret: ligne.trailer_status === 'READY',
+    })),
+  })
+})
+
+/**
  * Pose ou retire un j'aime, et rend l'etat obtenu.
  *
  * Une bascule, et non deux routes : l'ecran a un seul bouton, et deux routes

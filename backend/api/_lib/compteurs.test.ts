@@ -110,6 +110,74 @@ describe('une vue par personne et par jour', () => {
   })
 })
 
+describe('la lecture groupee', () => {
+  const route = code.slice(
+    code.indexOf("app.get('/courses/counters'"),
+    code.indexOf("app.post('/courses/:id/like'"),
+  )
+
+  it('elle existe, et avant la route du j’aime', () => {
+    assert.ok(route.length > 0, 'la lecture groupee a disparu')
+  })
+
+  it('elle borne le nombre d’identifiants', () => {
+    /*
+     * Sans borne, `?ids=` avec dix mille identifiants ferait un `IN` de dix
+     * mille elements avec la cle de service, depuis le navigateur, sans
+     * compte. Ce n'est pas une fuite — les totaux sont la vitrine — mais
+     * c'est une facon de faire travailler la base gratuitement.
+     */
+    assert.match(route, /\.slice\(0, 50\)/)
+  })
+
+  it('elle ne rend que les cours en vente', () => {
+    // Un brouillon n'a pas de vitrine : ses compteurs ne regardent que son
+    // auteur, et cette route ne demande aucun compte.
+    assert.match(route, /\.eq\('status', 'PUBLISHED'\)/)
+  })
+
+  it('elle rend un booleen, et non l’etat brut de l’extrait', () => {
+    /*
+     * `trailer_status` vaut TRANSFERRING, READY ou FAILED. Le rendre
+     * inviterait le client a traiter les trois differemment, alors qu'il n'y
+     * a qu'une question : y a-t-il quelque chose a jouer.
+     *
+     * Et un client qui compare des chaines finirait par en oublier une — un
+     * fil qui affiche une vignette pour un extrait en cours de decoupage
+     * donne un lecteur qui ne demarre pas.
+     */
+    assert.match(route, /extraitPret: \w+\.trailer_status === 'READY'/)
+    assert.doesNotMatch(
+      route,
+      /trailer_status:/,
+      'l’etat brut sort de la route : le client va le comparer a la main',
+    )
+  })
+
+  it('le telephone demande bien les compteurs, faute de synchronisation', () => {
+    /*
+     * `video_courses` n'est PAS dans le `WRITABLE` de `sync.ts` : la copie
+     * locale du telephone ne vient jamais du serveur. Les compteurs ajoutes a
+     * sa base resteraient a zero pour toujours, et le classement du catalogue
+     * — qui les lit — serait aveugle sans que rien ne le dise.
+     *
+     * Cette epreuve tient les deux faits ensemble : tant que la table n'est
+     * pas synchronisee, la lecture groupee est le seul chemin. Le jour ou
+     * elle le sera, cette epreuve levera et il faudra choisir.
+     */
+    const sync = readFileSync(
+      new URL('./sync.ts', import.meta.url),
+      'utf-8',
+    )
+    assert.doesNotMatch(
+      sync,
+      /table: 'video_courses'/,
+      'video_courses se synchronise desormais : la lecture groupee fait ' +
+        'peut-etre double emploi, et les deux sources peuvent differer',
+    )
+  })
+})
+
 describe('un j’aime ne se double pas', () => {
   it('l’unicite est la cle primaire de la table', () => {
     assert.match(sql, /primary key \(course_id, user_id\)/)
