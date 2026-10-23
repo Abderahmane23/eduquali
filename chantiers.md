@@ -441,6 +441,82 @@ le groupe de discussion naît de là.*
 
 ---
 
+## Lot 7 — L'expérience mobile *(plan accepté le 23/10)*
+
+*Inspiré de Netflix pour l'arrivée, de YouTube pour le défilement. Les
+maquettes sont de vous ; les écarts que j'ai proposés sont acceptés.*
+
+### Les trois décisions prises avec le plan
+
+1. **La porte se ferme, comme Netflix.** Un compte est demandé à l'arrivée.
+   Le **gratuit existe et fonctionne**, simplement limité — c'est lui qui
+   remplace la flânerie d'aujourd'hui.
+   ***Ce que cela change ailleurs*** : le produit promet aujourd'hui, en
+   toutes lettres dans le code et sur l'accueil, que « le compte n'est
+   réclamé qu'au moment de contacter quelqu'un ». Cette phrase devient
+   fausse et doit partir — une promesse qu'on ne tient plus coûte plus cher
+   qu'une promesse qu'on n'a jamais faite.
+2. **Une vue vaut au moins 30 secondes de lecture, une par personne et par
+   jour.** En dessous, un fil qui défile fabrique des vues qu'on paierait
+   sans que personne ait regardé. C'est la définition qui manquait au lot 6
+   (« 1 000 vues = 10 000 GNF »).
+3. **Les « Shorts » réutilisent les bandes-annonces.** Elles existent déjà,
+   durent quinze secondes et sont servies aux non-acheteurs : il n'y a donc
+   ni nouveau type de contenu ni découpage de plus à payer.
+
+### Dans l'ordre où je les prends
+
+- [ ] **1. L'en-tête de l'accueil.** Retirer « Espace professeur » — il mène
+      à la connexion, qui va monter à côté. Monter **Connexion** et
+      **Inscription** en haut à droite, plus petits : **44 px au minimum**,
+      jamais moins, parce qu'en dessous on rate la cible une fois sur cinq —
+      et ici on raterait la connexion. « Inscription » en plein et
+      « Connexion » en contour, l'inverse d'aujourd'hui : c'est l'inscription
+      qu'on pousse à un visiteur.
+- [ ] **2. L'inscription à un champ.** « Prêt à regarder ? », le numéro,
+      « Continuer », et « Besoin d'aide ? » dessous. Aujourd'hui : prénom,
+      nom, numéro et mot de passe sur un écran. Le reste se demande après,
+      quand le compte existe.
+- [ ] **3. Le bandeau constant, et la carte qui dépasse.** Un en-tête qui ne
+      bouge pas d'un écran à l'autre — aujourd'hui chacun a le sien. Les
+      rangées laissent voir **15 % de la carte suivante** : on ne fait pas
+      défiler une rangée dont on ne voit pas qu'elle continue. Matière en
+      puces, classe en déroulante — vingt-deux classes en rangée en
+      cacheraient la moitié.
+- [ ] **4. La colonne latérale du lecteur, et les compteurs.** J'aime,
+      Questions, Partager avec leurs nombres, et le son. **Le fil démarre
+      muet** : une vidéo qui se lance avec le son dans un taxi, c'est
+      l'application qu'on referme.
+      *En base* : `view_count`, `like_count`, `share_count`,
+      `comment_count` sur `video_courses`, plus `course_views` et
+      `course_likes` — l'unicité d'un j'aime se tient par un index, pas par
+      une convention.
+      *Dans le classement* : la popularité en **second rang seulement**,
+      après la pertinence, et une **fenêtre de sept jours** où un cours neuf
+      entre en première page sans compteurs. Sans elle, votre propre réserve
+      du lot 6 devient vraie mécaniquement : le premier est vu parce qu'il
+      est premier.
+- [ ] **5. L'arrivée façon Netflix.** Un fond de couvertures floutées — 3 à
+      6, servies en très basse définition, parce que le flou cache la
+      compression et qu'une grille de quinze vignettes coûte 1,2 Mo à chaque
+      ouverture, sur des données qui se paient au mégaoctet. La feuille monte
+      à mi-hauteur et laisse voir le catalogue derrière : on sait ce qu'on
+      rate.
+      *Sans le gif de chargement* : Netflix peut faire attendre, on sait ce
+      qu'on vient y chercher. Ici, une animation avant le contenu se lit
+      comme une application qui rame — c'est un faux temps d'attente ajouté
+      à un vrai.
+- [ ] **6. Le fil de bandes-annonces.** Vignette **verticale** pour les
+      courts, **horizontale** pour les longs : la forme suffit, aucune
+      étiquette.
+- [ ] **Une seule place publicitaire sur l'accueil**, et non deux comme sur
+      les maquettes. Ce produit vend des cours à des familles qui comptent
+      leurs francs ; deux bandeaux dans un écran disent qu'on vend de
+      l'attention. Et une place rare vaut plus cher qu'une place commune —
+      y compris pour vous, qui la facturez 500 000 GNF au lot 6.
+
+---
+
 ## Lot 6 — Le modèle économique *(reçu le 23/10, rien n'est fait)*
 
 *Noté tel que demandé, sans rien exécuter. Trois de ces lignes **remplacent**
@@ -518,10 +594,9 @@ chose, ce qui est exactement la panne que `shared/formules/formules.json` a
    `formules.json`). Le lot 6 les met derrière un abonnement dédié ou une
    licence d'école — une notion qui n'existe nulle part dans le schéma.
 
-*Une quatrième chose est à préciser : « 1 000 vues = 10 000 GNF » compte des
-vues de **quoi** — la bande-annonce, ou le cours ? Et qu'est-ce qu'une vue :
-l'ouverture, ou une durée minimale ? Sans cette définition, le compteur se
-fabrique tout seul, et ce qu'il compte décide de ce que l'on paie.*
+*Une quatrième chose était à préciser, et elle l'a été le 23/10 : **une vue
+vaut au moins 30 secondes de lecture, une par personne et par jour**. Reste
+à dire de **quoi** on compte les vues — la bande-annonce, ou le cours.*
 
 ---
 
