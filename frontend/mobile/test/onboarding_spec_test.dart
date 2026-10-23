@@ -83,16 +83,23 @@ void main() {
       expect(spec.steps.length, greaterThan(8));
     });
 
-    test('le parcours etablissement commence par qui inscrit', () {
+    test('le parcours etablissement demande qui inscrit', () {
+      /*
+       * L'etape ne vient plus en PREMIER depuis le 23/10 : le numero et le
+       * mot de passe la precedent, parce qu'un compte se fait de ces deux
+       * choses et que le reste est du profil.
+       *
+       * Ce qui compte et ne change pas : la fonction de la personne est
+       * demandee, et elle est obligatoire — elle engage une responsabilite.
+       */
       final spec = load('institution_onboarding');
-
       expect(spec.audience, 'INSTITUTION');
-      expect(spec.steps.first.type, StepType.form);
-      // La fonction de la personne engage une responsabilite : elle est
-      // obligatoire.
-      final role = spec.steps.first.fields.firstWhere(
-        (f) => f.id == 'manager_role',
+
+      final identite = spec.steps.firstWhere(
+        (s) => s.id == 'institution_identity',
       );
+      expect(identite.type, StepType.form);
+      final role = identite.fields.firstWhere((f) => f.id == 'manager_role');
       expect(role.required, isTrue);
       expect(role.optionsSource, 'institution_roles');
     });

@@ -76,6 +76,9 @@ void main() {
     for (final (nom, parcours, etape) in [
       ('ecole-jours', 'institution_onboarding', 'work_days'),
       ('prof-directs', 'teacher_onboarding', 'live_days'),
+      // Le premier ecran de l'inscription, depuis le 23/10 : un seul champ.
+      ('inscription-numero', 'parent_onboarding', 'phone'),
+      ('inscription-mdp', 'parent_onboarding', 'password'),
     ]) {
       final spec = lire(parcours);
       final step = spec.steps.firstWhere((s) => s.id == etape);

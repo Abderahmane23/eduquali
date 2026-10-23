@@ -55,10 +55,31 @@ void main() {
   });
 
   group('Ce que la note ajoute', () {
-    test('« Sélectionnez vos services » arrive en deuxième', () {
-      expect(steps[1].id, 'services');
+    test('« Sélectionnez vos services » arrive avant tout le reste du métier', () {
+      /*
+       * Elle était en deuxième position. Depuis le 23/10, le numéro et le
+       * mot de passe ouvrent le parcours : un compte se fait de ces deux
+       * choses, et tout le reste est du profil.
+       *
+       * Ce qui compte n'était pas le rang mais l'ordre : cette réponse
+       * décide de ce qu'on demande ensuite — cycles, classes, matières,
+       * disponibilités. Posée après elles, elle rendrait caduques les
+       * réponses déjà données.
+       */
+      final ids = steps.map((s) => s.id).toList();
+      expect(ids, contains('services'));
+
+      for (final apres in ['cycles', 'levels', 'subjects', 'availability']) {
+        if (!ids.contains(apres)) continue;
+        expect(
+          ids.indexOf('services'),
+          lessThan(ids.indexOf(apres)),
+          reason: '« $apres » est demandé avant de savoir ce qu’il propose',
+        );
+      }
+
       expect(
-        steps[1].options.map((o) => o.value),
+        step('services').options.map((o) => o.value),
         containsAll(['HOME', 'FULL_TIME']),
       );
     });

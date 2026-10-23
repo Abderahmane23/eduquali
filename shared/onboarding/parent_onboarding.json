@@ -10,6 +10,38 @@
       "label": "Vous",
       "steps": [
         {
+          "id": "phone",
+          "type": "form",
+          "title": "Prêt à commencer ?",
+          "body": "Votre numéro, et c'est tout pour l'instant.",
+          "fields": [
+            {
+              "id": "phone",
+              "type": "phone",
+              "label": "Téléphone",
+              "required": true,
+              "autofocus": true
+            }
+          ]
+        },
+        {
+          "id": "password",
+          "type": "form",
+          "title": "Choisissez votre mot de passe",
+          "body": "C'est le même compte sur le site et dans l'application : vous vous connecterez avec ce numéro et ce mot de passe des deux côtés.",
+          "fields": [
+            {
+              "id": "password",
+              "type": "password",
+              "label": "Mot de passe",
+              "hint": "Huit caractères au minimum.",
+              "minLength": 8,
+              "required": true,
+              "autofocus": true
+            }
+          ]
+        },
+        {
           "id": "identity",
           "type": "form",
           "title": "Comment vous appelez-vous ?",
@@ -67,29 +99,6 @@
               "type": "text",
               "label": "Quartier",
               "required": true
-            }
-          ]
-        },
-        {
-          "id": "credentials",
-          "type": "form",
-          "title": "Votre numéro et votre mot de passe",
-          "body": "Il protege votre compte. C'est le meme compte sur le site et dans l'application : vous vous connecterez avec ce numero et ce mot de passe des deux cotes.",
-          "fields": [
-            {
-              "id": "phone",
-              "type": "phone",
-              "label": "Téléphone",
-              "required": true
-            },
-            {
-              "id": "password",
-              "type": "password",
-              "label": "Mot de passe",
-              "hint": "Huit caracteres au minimum.",
-              "minLength": 8,
-              "required": true,
-              "autofocus": true
             }
           ]
         },

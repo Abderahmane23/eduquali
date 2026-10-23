@@ -95,8 +95,13 @@ void main() {
      * provoquée côté mobile le jour de sa création : `forRole` rendait
      * `null`, l'écran retournait en silence.
      */
+    //
+    // La destination a changé une seconde fois le 23/10 : le parcours
+    // s'ouvre désormais sur le numéro, seul. « Comment vous appelez-vous ? »
+    // vient après — un compte se fait d'un numéro et d'un mot de passe, le
+    // nom est du profil.
     expect(
-      find.text('Comment vous appelez-vous ?'),
+      find.text('Prêt à commencer ?'),
       findsOneWidget,
       reason: 'le choix du profil ne mène nulle part',
     );

@@ -212,17 +212,33 @@ describe('les parcours parent et étudiant', () => {
       (s: { steps: Array<Record<string, unknown>> }) => s.steps,
     )
 
-  it('demandent l’école, le quartier et la commune dès la deuxième page', () => {
+  it('demandent l’école, le quartier et la commune tôt', () => {
+    /*
+     * C'était « dès la deuxième page ». Depuis le 23/10, le numéro et le mot
+     * de passe ouvrent le parcours : un compte se fait de ces deux choses, et
+     * tout le reste est du profil.
+     *
+     * Ce qui compte n'était pas le rang mais la précocité — le quartier
+     * décide si un professeur peut venir à pied, et une famille qui le donne
+     * à la neuvième page a déjà vu neuf écrans qui ne la concernaient
+     * peut-être pas. On garde donc la borne, sans figer le numéro.
+     */
     for (const [nom, prefixe] of [
       ['student_onboarding', ''],
       ['parent_onboarding', 'child_'],
     ] as const) {
       const liste = etapes(nom)
-      const seconde = liste[1] as {
+      const rang = liste.findIndex((e) => e.id === `${prefixe}school`)
+      expect(rang, `${nom} : l’école n’est plus demandée`).toBeGreaterThan(-1)
+      expect(
+        rang,
+        `${nom} : l’école arrive trop tard dans le parcours`,
+      ).toBeLessThanOrEqual(4)
+
+      const seconde = liste[rang] as {
         id: string
         fields: Array<{ id: string; required?: boolean }>
       }
-      expect(seconde.id).toBe(`${prefixe}school`)
       const champs = seconde.fields.map((f) => f.id)
       expect(champs).toContain(`${prefixe}institution`)
       expect(champs).toContain('city')

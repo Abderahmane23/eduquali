@@ -176,10 +176,18 @@ void main() {
         final parcours = File(
           'assets/onboarding/${profil}_onboarding.json',
         ).readAsStringSync();
+        // L'etape s'appelle « password » depuis le 23/10 : « credentials »
+        // portait le numero ET le mot de passe, et ils ont ete separes pour
+        // que l'inscription commence par un seul champ.
         expect(
           parcours,
-          contains('"id": "credentials"'),
+          contains('"id": "password"'),
           reason: '$profil : aucune etape de mot de passe',
+        );
+        expect(
+          parcours,
+          contains('"id": "phone"'),
+          reason: '$profil : aucune etape de numero',
         );
         expect(parcours, contains('"type": "password"'));
         expect(parcours, contains('"minLength": 8'));
