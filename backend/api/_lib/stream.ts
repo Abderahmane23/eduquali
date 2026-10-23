@@ -184,6 +184,49 @@ export class CloudflareStream {
   }
 
   /**
+   * Decoupe un extrait d'une video deja deposee.
+   *
+   * --- Pourquoi un vrai decoupage, et pas un lecteur qui s'arrete --------
+   *
+   * La bande-annonce est servie a qui n'a PAS achete. Un lecteur qui
+   * s'arrete a quinze secondes se contourne en avancant la barre — et ce
+   * qu'on y gagne n'est pas une capture d'ecran, c'est le cours entier,
+   * gratuitement.
+   *
+   * Cloudflare rend donc un nouvel asset, qui ne contient materiellement
+   * que l'extrait. Il se stocke et se facture comme une video de quinze
+   * secondes, soit un quart de minute par cours.
+   *
+   * L'extrait nait `requireSignedURLs` comme son original : une
+   * bande-annonce publique n'est pas une adresse publique, c'est une adresse
+   * qu'on signe pour quelques minutes a qui regarde la fiche.
+   */
+  async createClip(input: {
+    videoId: string
+    startSeconds: number
+    endSeconds: number
+    name: string
+  }): Promise<string> {
+    const resultat = await this.call('/clip', {
+      method: 'POST',
+      body: {
+        clippedFromVideoUID: input.videoId,
+        startTimeSeconds: Math.max(0, Math.floor(input.startSeconds)),
+        endTimeSeconds: Math.max(1, Math.ceil(input.endSeconds)),
+        meta: { name: input.name },
+        requireSignedURLs: true,
+      },
+    })
+    const id = resultat[CHAMPS.videoId]
+    if (typeof id !== 'string' || id === '') {
+      throw new StreamError(
+        'Cloudflare Stream a répondu sans identifiant pour l’extrait.',
+      )
+    }
+    return id
+  }
+
+  /**
    * Où en est le traitement.
    *
    * Trois états seulement sortent d'ici, parce que le schéma n'en connaît pas

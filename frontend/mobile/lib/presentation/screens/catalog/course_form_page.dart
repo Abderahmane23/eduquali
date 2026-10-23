@@ -459,9 +459,96 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
     );
   }
 
+  /// Le contrat, avant la mise en vente.
+  ///
+  /// --- Pourquoi une porte, et pas un encadré de plus ---------------------
+  ///
+  /// La retenue s'affichait déjà sous le prix. La lire et l'accepter ne sont
+  /// pas le même geste : un encadré se traverse du regard, et c'est
+  /// précisément ce qu'on fait d'un encadré qui parle d'argent avant un
+  /// bouton qu'on veut atteindre.
+  ///
+  /// Un professeur qui découvre la retenue au premier virement a raison de
+  /// se sentir trompé — et il n'aura pas tort, puisque rien ne lui aura
+  /// demandé son accord.
+  ///
+  /// --- Pourquoi « Plus tard » et non « Annuler » -------------------------
+  ///
+  /// Refuser ne doit pas perdre le cours. Tout est saisi, les chapitres sont
+  /// là : la feuille se ferme, le formulaire reste, et il publie quand il
+  /// veut. « Annuler » laisserait croire qu'on jette.
+  Future<bool> _contratAccepte() async {
+    final part = (AppConstants.videoCourseCommission * 100).round();
+    final net = AppConstants.videoCourseNet(_amount);
+
+    final accepte = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (feuille) => Padding(
+        padding: AppSpacing.page,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Mettre ce cours en vente',
+              style: Theme.of(feuille).textTheme.titleLarge,
+            ),
+            const Gap(AppSpacing.md),
+            Text(
+              'Vous ne payez rien pour publier. Sur chaque vente, EduQuali '
+              'retient $part % — hébergement des vidéos et encaissement.',
+            ),
+            const Gap(AppSpacing.md),
+            AppCard(
+              color: AppColors.infoSurface,
+              borderColor: AppColors.infoSurface,
+              child: Text(
+                'Sur ${Fmt.money(_amount)}, il vous revient '
+                '${Fmt.money(net)}.',
+                style: Theme.of(feuille).textTheme.titleSmall,
+              ),
+            ),
+            const Gap(AppSpacing.md),
+            const MetaText(
+              'Le prix affiché à l’élève est celui que vous fixez. Vous '
+              'pouvez retirer votre cours de la vente à tout moment ; les '
+              'élèves qui l’ont déjà acheté le gardent.',
+            ),
+            const Gap(AppSpacing.lg),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(feuille, true),
+                child: const Text('J’accepte et je publie'),
+              ),
+            ),
+            const Gap(AppSpacing.sm),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                // Refuser ne perd rien : le formulaire reste tel quel.
+                onPressed: () => Navigator.pop(feuille, false),
+                child: const Text('Plus tard'),
+              ),
+            ),
+            const Gap(AppSpacing.lg),
+          ],
+        ),
+      ),
+    );
+    return accepte == true;
+  }
+
   Future<void> _publish() async {
     final teacherId = ref.read(currentTeacherIdProvider);
     if (teacherId == null) return;
+
+    // Le contrat d'abord. Un refus laisse le formulaire intact.
+    if (!await _contratAccepte()) return;
+    if (!mounted) return;
 
     setState(() {
       _busy = true;

@@ -302,20 +302,35 @@ questions ouvertes.*
       on ne prétend pas le faire.*
 - [ ] **Les messages quittent l'écran du cours** pour l'onglet Messages, dans
       la conversation avec ce professeur ou cet élève.
-- [ ] **Le contrat accepté ou refusé** pour rendre une vidéo publique.
-      *Le prix est tranché : **30 % de commission**. Le taux est posé
-      partout et gardé — il valait 20 % et vivait à quatre endroits
-      indépendants, dont deux multiplications écrites en dur dans le site.
-      Reste l'écran lui-même : aujourd'hui la retenue s'**affiche** avant la
-      publication, mais rien ne se signe.*
-- [ ] **La bande-annonce automatique** depuis la première vidéo.
-      *Tranché : les **15 premières secondes**, et la règle est écrite
-      (`BandeAnnonce`) avec ses bords — une vidéo plus courte s'arrête à sa
-      propre fin, une vidéo de moins de deux secondes n'en donne pas.*
-      ***Ce qui manque est côté serveur*** : `course_items` est fermée aux
-      non-acheteurs depuis la migration 0010, donc une famille qui n'a pas
-      acheté ne peut **rien** lire du cours. L'extrait demande une route qui
-      serve ces quinze secondes sans ouvrir le reste.
+- [x] **Le contrat accepté ou refusé** pour rendre une vidéo publique.
+      *La retenue s'affichait déjà sous le prix, dans un encadré. Lire et
+      accepter ne sont pas le même geste : un encadré se traverse du regard,
+      et c'est ce qu'on fait d'un encadré qui parle d'argent juste au-dessus
+      du bouton qu'on veut atteindre. Un professeur qui découvre la retenue
+      au premier virement a raison de se sentir trompé — rien ne lui aura
+      demandé son accord.*
+      *Refuser dit « Plus tard » et non « Annuler » : tout est saisi, les
+      chapitres sont là, et la feuille se ferme sans rien perdre.*
+      ***Attention — le lot 6 remplace ce modèle*** par un paiement à la
+      vue. Voir « Ce que le lot 6 remplace ».*
+- [x] **La bande-annonce automatique** depuis la première vidéo — côté
+      serveur. *Les **15 premières secondes**, et un **vrai découpage** :
+      Cloudflare rend un asset qui ne contient matériellement que
+      l'extrait.*
+      *Un lecteur qui s'arrêterait à quinze secondes se contourne en
+      avançant la barre — et ce qu'on y gagnerait n'est pas une capture
+      d'écran, c'est **le cours entier, gratuitement**. C'est ce qui sépare
+      cette décision de celle des ressources, où décourager suffit.*
+      *La route de lecture est **publique**, parce que c'est tout l'intérêt :
+      `course_items` est fermée aux non-acheteurs, donc une famille ne peut
+      rien lire du cours — pas même de quoi décider de l'acheter. Publique
+      ne veut pas dire ouverte : l'adresse est signée dix minutes.*
+      *L'état se constate à la lecture : Cloudflare ne nous rappelle pas, et
+      sans cela un extrait préparé resterait « en cours » pour toujours — la
+      fiche ne montrerait jamais rien, sans qu'une erreur soit écrite nulle
+      part.*
+      ***Reste l'écran*** : la fiche d'un cours non acheté doit l'afficher.
+      *Et la migration `0041`.*
 - [ ] **Vérification** : déposer une vidéo d'exemple, lancer un direct de
       bout en bout, relire l'enregistrement.
 
@@ -423,6 +438,90 @@ le groupe de discussion naît de là.*
       base, un compte et un catalogue trié seraient beaucoup de montage pour
       éprouver deux soustractions. Ce qui casse vraiment est dans la règle,
       et les vingt épreuves le tiennent — dont le filtre posé en page 4.*
+
+---
+
+## Lot 6 — Le modèle économique *(reçu le 23/10, rien n'est fait)*
+
+*Noté tel que demandé, sans rien exécuter. Trois de ces lignes **remplacent**
+des décisions déjà en place et déjà codées : elles sont signalées plus bas,
+parce qu'un changement de prix qu'on applique à moitié est pire que pas de
+changement.*
+
+### Le catalogue
+
+- [ ] **Les vidéos se rangent : les publiques d'abord, les privées ensuite**,
+      verrouillées, sous un **flou léger**. La notion de public / privé est à
+      introduire **en base** et à rendre visible **sur les deux clients**.
+
+### La publicité
+
+- [ ] **De la publicité partout** — une place ouverte à tout annonceur.
+
+### Les comptes élève
+
+- [ ] **Gratuit** : toutes les bandes-annonces des cours publics, et
+      l'assistant jusqu'à **3 messages par jour**.
+- [ ] **200 000 GNF** : assistant Pro, jusqu'à **5 cours**.
+- [ ] **450 000 GNF** : sans limite.
+
+### Les cours en direct
+
+- [ ] **Payés par un nouvel abonnement** — ou, pour un professeur rattaché à
+      une école, **par une licence que l'école contracte**.
+
+### Les écoles
+
+- [ ] **500 000 GNF** : ajouter professeurs et élèves, créer des groupes — ou
+      les laisser se créer — avec discussion et échange de fichiers, partager
+      des événements, tenir des **directs privés** et leur **enregistrement**
+      pour ses élèves.
+- [ ] **990 000 GNF** : les mêmes, plus **une publicité diffusée 5 jours**.
+- [ ] **500 000 GNF** pour une publicité supplémentaire.
+
+### La rémunération des cours publics
+
+- [ ] **Payés au professeur à la vue** : **1 000 vues = 10 000 GNF**.
+      *Note reçue avec la demande : favoriser son propre catalogue, gains
+      agressifs au début puis ralentir ou diversifier. Et la réserve, posée
+      par vous-même : **seuls les dix premiers gagneront vraiment** dès que
+      les acteurs se multiplieront.*
+
+---
+
+## Ce que le lot 6 remplace — à trancher avant d'écrire une ligne
+
+Ces trois points ne s'ajoutent pas : ils **écrasent** du code déjà écrit,
+déployé et éprouvé. Les appliquer à moitié laisserait deux prix pour une même
+chose, ce qui est exactement la panne que `shared/formules/formules.json` a
+été créé pour empêcher.
+
+1. **Les prix des formules changent de tout au tout.**
+   Aujourd'hui, et en ligne : `FREE` 0, `PRO` **50 000**, `MASTER`
+   **200 000** GNF. Le lot 6 demande **200 000** et **450 000** pour l'élève.
+   *Questions ouvertes :* est-ce que `PRO` à 50 000 disparaît, ou devient
+   autre chose ? Et ces prix valent-ils pour le **professeur** aussi, dont
+   les formules portent les mêmes codes ?
+
+2. **La rémunération des cours bascule d'un modèle à l'autre.**
+   Il y a deux jours, la question « 30 % de commission ou 100 000 GNF » a été
+   tranchée pour la **commission**, et les 30 % sont posés dans les trois
+   clients, gardés par une épreuve, et **déjà appliqués aux achats faits**.
+   Le paiement **à la vue** est un troisième modèle, incompatible avec les
+   deux : il ne se prélève sur rien, il se **verse**.
+   *Questions ouvertes :* la vente de cours disparaît-elle au profit de la
+   vue ? Si les deux coexistent, qu'est-ce qui décide ? Et que deviennent les
+   achats déjà faits, dont la commission est figée ?
+
+3. **Les directs changent de porte.**
+   Ils sont aujourd'hui ouverts par la formule du compte (quotas dans
+   `formules.json`). Le lot 6 les met derrière un abonnement dédié ou une
+   licence d'école — une notion qui n'existe nulle part dans le schéma.
+
+*Une quatrième chose est à préciser : « 1 000 vues = 10 000 GNF » compte des
+vues de **quoi** — la bande-annonce, ou le cours ? Et qu'est-ce qu'une vue :
+l'ouverture, ou une durée minimale ? Sans cette définition, le compteur se
+fabrique tout seul, et ce qu'il compte décide de ce que l'on paie.*
 
 ---
 

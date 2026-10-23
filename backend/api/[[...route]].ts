@@ -2290,6 +2290,157 @@ app.get('/videos/:itemId/url', async (c) => {
   return c.json({ ...lecture, url: lecture.hls })
 })
 
+// --- La bande-annonce d'un cours (23/10) -------------------------------------
+//
+// « Coupe 15 secondes en debut au lieu et a la fin » se lisait de trois
+// facons. Tranche : les quinze PREMIERES secondes de la premiere video.
+//
+// Le debut, et non un passage choisi plus loin, pour une raison qui tient au
+// professeur plus qu'a l'eleve : il SAIT ce qui sera vu, et peut le soigner.
+// Un extrait pris a 0:15 tombe sur ce qu'il n'a pas prepare, et il decouvre
+// sa propre vitrine apres l'avoir publiee.
+
+/** Ou l'extrait commence et s'arrete. La meme regle que le client. */
+const EXTRAIT = { debut: 0, duree: 15 } as const
+
+/**
+ * Demande le decoupage de l'extrait d'un cours.
+ *
+ * Reserve a son professeur. Rejouable : un extrait deja `READY` n'est pas
+ * redecoupe — le second appel coute un asset de plus chez Cloudflare, et
+ * personne ne saurait lequel des deux la fiche montre.
+ */
+app.post('/courses/:id/trailer', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const service = asService()
+  const { data: cours } = await service
+    .from('video_courses')
+    .select('id, title, teacher_id, trailer_status')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  if (!cours || cours.teacher_id !== teacherId) {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+  if (cours.trailer_status === 'READY') {
+    return c.json({ status: 'READY' })
+  }
+
+  // La premiere video du cours, dans l'ordre ou l'eleve les lira.
+  const { data: premiere } = await service
+    .from('course_items')
+    .select('provider_video_id, provider_status, course_chapters!inner ( course_id, position )')
+    .eq('course_chapters.course_id', cours.id)
+    .eq('kind', 'VIDEO')
+    .order('position', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+
+  const source = premiere?.provider_video_id as string | undefined
+  if (!source) {
+    return c.json({ error: 'Ce cours n’a pas encore de video deposee.' }, 409)
+  }
+  if (premiere?.provider_status && premiere.provider_status !== 'READY') {
+    // Decouper une video en transcodage rend un extrait noir. On attend.
+    return c.json({ error: 'La premiere video est en preparation.' }, 409)
+  }
+
+  let extraitId: string
+  try {
+    extraitId = await video.createClip({
+      videoId: source,
+      startSeconds: EXTRAIT.debut,
+      endSeconds: EXTRAIT.debut + EXTRAIT.duree,
+      name: `Extrait — ${cours.title}`,
+    })
+  } catch (souci) {
+    console.error('[extrait] decoupage impossible', souci)
+    await service
+      .from('video_courses')
+      .update({ trailer_status: 'FAILED' })
+      .eq('id', cours.id)
+    return c.json({ error: 'L’extrait n’a pas pu etre prepare.' }, 502)
+  }
+
+  await service
+    .from('video_courses')
+    .update({ trailer_video_id: extraitId, trailer_status: 'TRANSFERRING' })
+    .eq('id', cours.id)
+
+  return c.json({ status: 'TRANSFERRING' })
+})
+
+/**
+ * L'adresse de lecture de la bande-annonce.
+ *
+ * **Publique** : c'est tout l'interet. `course_items` est fermee aux
+ * non-acheteurs depuis la migration 0010, donc une famille qui n'a pas
+ * achete ne peut rien lire du cours — pas meme de quoi decider de l'acheter.
+ *
+ * Publique ne veut pas dire ouverte : l'adresse est signee pour quelques
+ * minutes. Une bande-annonce publique n'est pas une adresse publique.
+ */
+app.get('/courses/:id/trailer', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  // Cle de service, et c'est sur : on ne lit que deux colonnes d'une fiche
+  // deja publique, et on ne rend l'adresse que si l'extrait est PRET.
+  const { data: cours } = await asService()
+    .from('video_courses')
+    .select('trailer_video_id, trailer_status, status')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  if (!cours || cours.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+  const extraitId = cours.trailer_video_id as string | null
+  let etat = cours.trailer_status as string | null
+
+  /*
+   * L'etat se constate a la lecture, comme pour une rediffusion.
+   *
+   * Le decoupage est asynchrone et Cloudflare ne nous rappelle pas. Sans
+   * cette verification, un extrait prepare resterait `PENDING` pour
+   * toujours — et la fiche ne montrerait jamais de bande-annonce, sans que
+   * rien ne le signale. C'est exactement la forme que prennent les pannes
+   * de ce projet : un etat qui n'avance pas, et un ecran qui a l'air
+   * normal.
+   */
+  if (extraitId && etat === 'TRANSFERRING') {
+    const constate = await video.videoState(extraitId).catch(() => null)
+    if (constate && constate !== etat) {
+      etat = constate
+      await asService()
+        .from('video_courses')
+        .update({ trailer_status: etat })
+        .eq('id', c.req.param('id'))
+    }
+  }
+
+  if (etat !== 'READY' || !extraitId) {
+    // 204 et non 404 : le cours existe, il n'a simplement pas d'extrait. La
+    // fiche n'affiche alors rien, plutot qu'un lecteur qui ne demarre pas.
+    return c.body(null, 204)
+  }
+
+  // Quelques minutes : le temps de regarder quinze secondes, et pas le temps
+  // de poser l'adresse ailleurs.
+  const lecture = await video.playbackUrls(extraitId, { ttlSeconds: 600 })
+  return c.json({ ...lecture, url: lecture.hls, dureeSecondes: EXTRAIT.duree })
+})
+
 // --- Cours en direct : generation des seances -------------------------------
 //
 // Un cours recurrent ne porte que ses creneaux ; ce sont ses occurrences qu'on
