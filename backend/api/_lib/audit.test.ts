@@ -144,3 +144,23 @@ describe('writeEvent — le journal ne casse pas la production', () => {
     assert.equal((recu as { path: string }).path, '/applications')
   })
 })
+
+describe('la supervision', () => {
+  it('une liste nominative laisse une trace, un comptage non', () => {
+  /*
+   * La supervision rend des listes nominatives — des enfants, leurs
+   * classes, leurs ecoles. C'est l'ecran ou l'on regarde des personnes, et
+   * il faut pouvoir dire qui l'a fait.
+   *
+   * Les totaux en sont exclus, et c'est delibere : compter n'est pas
+   * consulter, un ecran de supervision se rafraichit, et une trace qui se
+   * remplit a chaque coup d'oeil noie celles qui comptent. Une preuve qu'on
+   * n'arrive plus a lire n'est plus une preuve.
+   */
+    assert.equal(isAuditable('GET', '/supervision/eleves'), true)
+    assert.equal(isAuditable('GET', '/supervision/professeurs'), true)
+    assert.equal(isAuditable('GET', '/supervision/groupes'), true)
+
+    assert.equal(isAuditable('GET', '/supervision/totaux'), false)
+  })
+})

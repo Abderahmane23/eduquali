@@ -103,6 +103,11 @@ const Recruter = lazy(() =>
 const Classe = lazy(() =>
   import('./screens/Classe').then((m) => ({ default: m.Classe })),
 )
+// La supervision (lot 5). Reservee a `ADMIN`, verifie a chaque appel cote
+// serveur : le garde du routeur n'est qu'un confort, pas une protection.
+const Supervision = lazy(() =>
+  import('./screens/Supervision').then((m) => ({ default: m.Supervision })),
+)
 const Dossier = lazy(() =>
   import('./screens/Dossier').then((m) => ({ default: m.Dossier })),
 )
@@ -385,6 +390,10 @@ export default function App() {
               <Route
                 path="/classe/:id"
                 element={<Guard><Classe /></Guard>}
+              />
+              <Route
+                path="/supervision"
+                element={<Guard><Supervision /></Guard>}
               />
               <Route
                 path="/profil/dossier"

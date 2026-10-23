@@ -401,9 +401,22 @@ le groupe de discussion naît de là.*
       chercher un autre employeur : les mettre en tête disait, à chaque
       ouverture, que ce qui compte est ailleurs. Elles restent, après ce
       qu'il est venu faire.*
-- [ ] **Un compte super-administrateur** : les totaux par catégorie —
+- [x] **Un compte super-administrateur** : les totaux par catégorie —
       élèves, professeurs, établissements — et les liens vers les groupes et
-      les vidéos. *(question 3 — des nombres, ou des listes ?)*
+      les vidéos.
+      *Tranché : **nombres ET listes**. Un signalement ne se traite pas avec
+      un total — il faut pouvoir retrouver la personne dont on parle.*
+      *Ce choix ouvre des données personnelles d'enfants à un écran de plus.
+      Il est donc tenu par **trois** choses et pas par une : le rôle `ADMIN`
+      vérifié à chaque appel sous la clé de service — il est hors de portée
+      d'un client, il ne se pose qu'en SQL ; la **journalisation** de chaque
+      liste ouverte, qui, quand, laquelle ; et dix par page, parce qu'une
+      liste qui s'affiche d'un coup s'exporte d'un coup.*
+      *Les totaux ne sont **pas** journalisés : compter n'est pas consulter,
+      l'écran se rafraîchit, et une trace qui se remplit à chaque coup d'œil
+      noie celles qui comptent. L'écran le dit à qui ouvre une liste —
+      savoir qu'on laisse une trace change ce qu'on ouvre.*
+      *Vérifié en ligne : les deux routes rendent **403** sans jeton.*
 - [x] **Vérification** : filtrer le catalogue sur une classe et une matière,
       et voir la pagination tenir au-delà de dix cours.
       *Faite sur la règle plutôt que sur l'écran : trente-quatre cours en

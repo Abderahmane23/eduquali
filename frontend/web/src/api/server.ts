@@ -470,6 +470,33 @@ export interface EleveDeLaClasse {
   since: string
 }
 
+/* ===========================================================================
+ * La supervision
+ * ===========================================================================*/
+
+export interface TotalSupervision {
+  libelle: string
+  /** `-1` quand le comptage a echoue : « 0 eleve » ressemble a une
+   *  plateforme vide, et c'est la pire des reponses. */
+  total: number
+}
+
+export const supervision = {
+  /** Compter n'est pas consulter : cette route n'est pas journalisee. */
+  totaux: () =>
+    appel<{ totaux: Record<string, TotalSupervision> }>('/supervision/totaux'),
+
+  /** Une liste nominative. **Journalisee** : qui, quand, laquelle. */
+  liste: (nom: string, page = 1) =>
+    appel<{
+      liste: string
+      page: number
+      parPage: number
+      total: number
+      lignes: Record<string, unknown>[]
+    }>(`/supervision/${encodeURIComponent(nom)}?page=${page}`),
+}
+
 export const classe = {
   /** L'ecole inscrit un de ses professeurs. */
   inscrireProfesseur: (donnees: {

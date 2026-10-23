@@ -8685,6 +8685,142 @@ app.get('/live/sessions/:id/presence', async (c) => {
  * d'argent est une donnee personnelle.
  */
 
+/* ===========================================================================
+ * La supervision (23/10)
+ * ===========================================================================
+ *
+ * « Les totaux par categorie — eleves, professeurs, etablissements — et les
+ * liens vers les groupes et les videos. »
+ *
+ * --- Nombres ET listes, et ce que cela coute ------------------------------
+ *
+ * La question a ete posee : des nombres, ou des listes ? Les listes ont ete
+ * choisies, parce qu'un signalement ne se traite pas avec un total — il faut
+ * pouvoir retrouver la personne dont on parle.
+ *
+ * Ce choix ouvre des donnees personnelles d'enfants a un ecran de plus. Il
+ * est donc tenu par trois choses, et pas par une :
+ *
+ *   1. `ADMIN` verifie a chaque appel, sous la cle de service. Le role est
+ *      hors de portee d'un client : il ne se pose qu'en SQL.
+ *   2. La lecture d'une liste NOMINATIVE est journalisee — qui, quand,
+ *      laquelle. Les totaux ne le sont pas : compter n'est pas consulter.
+ *   3. Les listes sont bornees et paginees. Une route qui rend tout d'un
+ *      coup est une route qui s'exporte d'un coup.
+ */
+
+/** Ce qu'on compte, et d'ou. */
+const CATEGORIES = {
+  eleves: { table: 'children', libelle: 'Eleves' },
+  familles: { table: 'parents', libelle: 'Familles' },
+  professeurs: { table: 'teachers', libelle: 'Professeurs' },
+  etablissements: { table: 'institutions', libelle: 'Etablissements' },
+  groupes: { table: 'chat_groups', libelle: 'Groupes' },
+  cours: { table: 'video_courses', libelle: 'Cours video' },
+  directs: { table: 'live_sessions', libelle: 'Seances en direct' },
+} as const
+
+/**
+ * Les totaux par categorie.
+ *
+ * Compter n'est pas consulter : cette route n'est pas journalisee, et c'est
+ * delibere. Un ecran de supervision se rafraichit, et une trace d'audit qui
+ * se remplit a chaque coup d'oeil noie celles qui comptent.
+ */
+app.get('/supervision/totaux', async (c) => {
+  const admin = await operateurOf(c.get('userId'))
+  if (!admin) return c.json({ error: 'Reserve a l’administration.' }, 403)
+
+  const service = asService()
+  const totaux: Record<string, { libelle: string; total: number }> = {}
+
+  for (const [clef, def] of Object.entries(CATEGORIES)) {
+    const { count, error } = await service
+      .from(def.table)
+      .select('*', { count: 'exact', head: true })
+    if (error) {
+      console.error('[supervision] comptage impossible', def.table, error)
+      // Un total manquant est dit, pas remplace par zero : « 0 eleve »
+      // ressemble a une plateforme vide, et c'est la pire des reponses.
+      totaux[clef] = { libelle: def.libelle, total: -1 }
+      continue
+    }
+    totaux[clef] = { libelle: def.libelle, total: count ?? 0 }
+  }
+
+  return c.json({ totaux })
+})
+
+/** Les listes qu'on peut ouvrir, et les colonnes qu'elles rendent. */
+const LISTES = {
+  eleves: {
+    table: 'children',
+    colonnes: 'id, first_name, level_id, school_name, created_at',
+    tri: 'created_at',
+  },
+  professeurs: {
+    table: 'teachers',
+    colonnes: 'id, headline, city, created_at, profiles ( first_name, last_name, phone )',
+    tri: 'created_at',
+  },
+  etablissements: {
+    table: 'institutions',
+    colonnes: 'id, name, type, city, verified, created_at',
+    tri: 'created_at',
+  },
+  groupes: {
+    table: 'chat_groups',
+    colonnes: 'id, kind, name, last_at',
+    tri: 'created_at',
+  },
+  cours: {
+    table: 'video_courses',
+    colonnes: 'id, title, price, status, purchase_count, created_at',
+    tri: 'created_at',
+  },
+} as const
+
+/** Dix par page, comme le catalogue. Au-dela, une liste s'exporte. */
+const PAR_PAGE = 10
+
+/**
+ * Une liste nominative.
+ *
+ * **Journalisee**, contrairement aux totaux : c'est ici qu'on regarde des
+ * personnes, et il faut pouvoir dire qui l'a fait. La trace porte la liste
+ * et la page, pas les lignes — recopier des noms dans un journal d'audit
+ * reviendrait a les stocker deux fois.
+ */
+app.get('/supervision/:liste', async (c) => {
+  const admin = await operateurOf(c.get('userId'))
+  if (!admin) return c.json({ error: 'Reserve a l’administration.' }, 403)
+
+  const nom = c.req.param('liste') as keyof typeof LISTES
+  const def = LISTES[nom]
+  if (!def) return c.json({ error: 'Liste inconnue.' }, 404)
+
+  const page = Math.max(1, Number(c.req.query('page') ?? '1') || 1)
+  const debut = (page - 1) * PAR_PAGE
+
+  const service = asService()
+  const { data, count, error } = await service
+    .from(def.table)
+    .select(def.colonnes, { count: 'exact' })
+    .order(def.tri, { ascending: false })
+    .range(debut, debut + PAR_PAGE - 1)
+
+  if (error) {
+    console.error('[supervision] lecture impossible', nom, error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  // La trace est ecrite par le middleware d'audit, qui couvre `/supervision`
+  // depuis le 23/10. L'ecrire ici en plus la doublerait — et deux traces
+  // d'une meme consultation se lisent comme deux consultations.
+
+  return c.json({ liste: nom, page, parPage: PAR_PAGE, total: count ?? 0, lignes: data ?? [] })
+})
+
 /** Le compte est-il de la maison ? Rend son identifiant, ou `null`. */
 async function operateurOf(userId: string | undefined): Promise<string | null> {
   if (!userId) return null

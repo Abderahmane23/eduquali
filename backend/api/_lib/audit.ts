@@ -148,6 +148,18 @@ export function isAuditable(method: string, path: string): boolean {
    * seule partie du produit qui rend un numero de telephone complet, et une
    * consultation doit y laisser la meme trace qu'une decision.
    */
+  /*
+   * La supervision rend des LISTES nominatives — des enfants, leurs
+   * classes, leurs ecoles. C'est l'ecran ou l'on regarde des personnes, et
+   * il faut pouvoir dire qui l'a fait.
+   *
+   * `/supervision/totaux` en est exclu : compter n'est pas consulter, un
+   * ecran de supervision se rafraichit, et une trace qui se remplit a
+   * chaque coup d'oeil noie celles qui comptent.
+   */
+  if (path === '/supervision/totaux') return false
+  if (path.startsWith('/supervision')) return true
+
   return path.startsWith('/teachers') || path.startsWith('/operations')
 }
 
