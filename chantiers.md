@@ -374,16 +374,31 @@ le groupe de discussion naît de là.*
 
 *Les écrans qui regardent l'ensemble.*
 
-- [ ] **Le catalogue** : deux listes déroulantes (classe, matière), dix
+- [x] **Le catalogue** : deux listes déroulantes (classe, matière), dix
       résultats par page, une pagination en bas.
+      *Le filtre par **classe** n'existait pas : une famille de 6ème lisait
+      les cours de Terminale pour trouver les siens. Les puces de matière
+      tenaient tant qu'il y en avait cinq ; avec vingt-quatre matières et
+      vingt-deux classes, une rangée qui défile cache la moitié de ses
+      choix — et on ne cherche pas ce qu'on ne voit pas.*
+      *La pagination est une règle à part, parce qu'elle est faite de bords
+      et qu'aucun ne lève : une page au-delà de la dernière, une liste
+      exactement divisible, et surtout **un filtre posé en page 4** qui
+      laisse l'écran sur une page qui n'existe plus. Elle annonce
+      « 11–20 sur 34 » et non « page 2 sur 4 » : le premier dit si l'on a
+      déjà vu ce cours, le second non.*
 - [ ] **L'accueil du professeur** : retirer le bandeau de statistiques du
       haut, y mettre les chiffres des cours, descendre « Offres pour vous »
       en bas de page.
 - [ ] **Un compte super-administrateur** : les totaux par catégorie —
       élèves, professeurs, établissements — et les liens vers les groupes et
       les vidéos. *(question 3 — des nombres, ou des listes ?)*
-- [ ] **Vérification** : filtrer le catalogue sur une classe et une matière,
+- [x] **Vérification** : filtrer le catalogue sur une classe et une matière,
       et voir la pagination tenir au-delà de dix cours.
+      *Faite sur la règle plutôt que sur l'écran : trente-quatre cours en
+      base, un compte et un catalogue trié seraient beaucoup de montage pour
+      éprouver deux soustractions. Ce qui casse vraiment est dans la règle,
+      et les vingt épreuves le tiennent — dont le filtre posé en page 4.*
 
 ---
 

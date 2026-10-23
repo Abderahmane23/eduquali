@@ -9,6 +9,7 @@ import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
+import '../../../domain/usecases/pagination.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
@@ -37,14 +38,33 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
   String _query = '';
   String? _subject;
 
+  /// La classe choisie. Elle manquait : on ne pouvait filtrer que par
+  /// matière, donc une famille de 6ème lisait les cours de Terminale pour
+  /// trouver les siens.
+  String? _levelId;
+
+  /// La page lue. Remise à 1 quand un filtre change — pas par la règle de
+  /// pagination, qui garde la dernière page valide, mais ici : changer de
+  /// filtre est une nouvelle recherche, et on en lit le début.
+  int _page = 1;
+
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
   }
 
+  /// Remet la lecture au début : un filtre qui change est une nouvelle
+  /// recherche.
+  void _filtrer(void Function() changement) =>
+      setState(() {
+        changement();
+        _page = 1;
+      });
+
   bool _matches(VideoCourseItem course) {
     if (_subject != null && course.subjectName != _subject) return false;
+    if (_levelId != null && !course.levelIds.contains(_levelId)) return false;
     if (_query.isEmpty) return true;
     final q = _query.toLowerCase();
     return course.title.toLowerCase().contains(q) ||
@@ -63,6 +83,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
     final catalog = teacher
         ? ref.watch(teacherVideoCoursesProvider)
         : ref.watch(sortedCatalogProvider);
+    final tousLesNiveaux = ref.watch(levelsProvider).valueOrNull ?? const [];
 
     return RefreshIndicator(
       onRefresh: () async => refreshVideoCourses(ref),
@@ -77,6 +98,17 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         data: (all) {
           // Les matières présentes, et elles seules : une puce « Chimie »
           // sans un seul cours de chimie ne mène qu'à une page vide.
+          // Les classes présentes dans le catalogue, et elles seules : une
+          // entrée « Terminale » sans un seul cours de Terminale ne mène
+          // qu'à une page vide. Même règle que les matières.
+          final idsPresents = <String>{
+            for (final c in all) ...c.levelIds,
+          };
+          final niveaux = [
+            for (final n in tousLesNiveaux)
+              if (idsPresents.contains(n.id)) n,
+          ];
+
           final subjects = <String>{
             for (final c in all)
               if (c.subjectName != null) c.subjectName!,
@@ -118,21 +150,45 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                 ),
               ),
 
-              if (subjects.isNotEmpty) ...[
-                const Gap(AppSpacing.lg),
-                FilterChipsRow(
-                  selected: _subject == null
-                      ? 0
-                      : subjects.indexOf(_subject!) + 1,
-                  onSelected: (i) => setState(
-                    () => _subject = i == 0 ? null : subjects[i - 1],
-                  ),
-                  items: [
-                    (label: 'Tous', icon: null),
-                    for (final s in subjects) (label: s, icon: null),
+              // Deux déroulantes plutôt qu'une rangée de puces.
+              //
+              // Les puces ne portaient que la matière, et elles tenaient
+              // tant qu'il y en avait cinq. Avec vingt-quatre matières et
+              // vingt-deux classes, une rangée qui défile horizontalement
+              // cache la moitié de ses choix — on ne cherche pas ce qu'on
+              // ne voit pas.
+              const Gap(AppSpacing.lg),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _Deroulante(
+                        etiquette: 'Classe',
+                        valeur: _levelId,
+                        choix: [
+                          for (final n in niveaux)
+                            (valeur: n.id, libelle: n.name),
+                        ],
+                        onChange: (v) => _filtrer(() => _levelId = v),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: _Deroulante(
+                        etiquette: 'Matière',
+                        valeur: _subject,
+                        choix: [
+                          for (final m in subjects) (valeur: m, libelle: m),
+                        ],
+                        onChange: (v) => _filtrer(() => _subject = v),
+                      ),
+                    ),
                   ],
                 ),
-              ],
+              ),
               const Gap(AppSpacing.xl),
 
               Padding(
@@ -189,20 +245,31 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                         icon: Icons.search_off,
                         message: 'Rien ne correspond à cette recherche.',
                         actionLabel: 'Tout afficher',
-                        onAction: () => setState(() {
+                        onAction: () => _filtrer(() {
                           _subject = null;
+                          _levelId = null;
                           _query = '';
                           _search.clear();
                         }),
                       )
-                    else
-                      for (final course in rest)
+                    else ...[
+                      for (final course in Pagination.tranche(rest, _page))
                         _CourseCard(
                           course: course,
                           owned: false,
                           teacherSide: teacher,
                           onTap: () => teacher ? _manage(course) : _buy(course),
                         ),
+                      // La pagination en bas, et seulement quand il y a
+                      // plus d'une page : des flèches grises sous dix
+                      // résultats se lisent comme une panne.
+                      if (Pagination.pages(rest.length) > 1)
+                        _Pagination(
+                          page: Pagination.pageValide(_page, rest.length),
+                          total: rest.length,
+                          onPage: (p) => setState(() => _page = p),
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -388,6 +455,106 @@ class _CourseCard extends StatelessWidget {
         else
           MoneyText(Fmt.money(course.price)),
       ],
+    );
+  }
+}
+
+/// Une liste déroulante de filtre, avec « Toutes » en tête.
+///
+/// Déroulante et non rangée de puces : les puces tenaient tant qu'il y avait
+/// cinq matières. Avec vingt-quatre matières et vingt-deux classes, une
+/// rangée qui défile horizontalement cache la moitié de ses choix — et on ne
+/// cherche pas ce qu'on ne voit pas.
+class _Deroulante extends StatelessWidget {
+  const _Deroulante({
+    required this.etiquette,
+    required this.valeur,
+    required this.choix,
+    required this.onChange,
+  });
+
+  final String etiquette;
+  final String? valeur;
+  final List<({String valeur, String libelle})> choix;
+  final ValueChanged<String?> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    // Une valeur qui n'est plus dans la liste — la classe choisie, puis un
+    // filtre de matière qui la fait disparaître — ferait lever le menu.
+    final connue = choix.any((c) => c.valeur == valeur);
+
+    return DropdownButtonFormField<String?>(
+      initialValue: connue ? valeur : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: etiquette,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+      ),
+      items: [
+        // « Toutes » plutôt qu'une absence de choix : un champ vide se lit
+        // comme une question à laquelle on n'a pas répondu.
+        const DropdownMenuItem<String?>(value: null, child: Text('Toutes')),
+        for (final c in choix)
+          DropdownMenuItem<String?>(
+            value: c.valeur,
+            child: Text(c.libelle, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: onChange,
+    );
+  }
+}
+
+/// La pagination, en bas de la liste.
+///
+/// Elle annonce les bornes et non le numéro de page : « page 2 sur 4 » ne
+/// dit pas si l'on a déjà vu ce cours, « 11–20 sur 34 » le dit.
+class _Pagination extends StatelessWidget {
+  const _Pagination({
+    required this.page,
+    required this.total,
+    required this.onPage,
+  });
+
+  final int page;
+  final int total;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = Pagination.pages(total);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            // Désactivé plutôt que masqué : un bouton qui disparaît déplace
+            // celui d'à côté, et on appuie sur le mauvais.
+            onPressed: page > 1 ? () => onPage(page - 1) : null,
+            icon: const Icon(Icons.chevron_left),
+            tooltip: 'Page précédente',
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Text(
+              Pagination.reperes(page, total) ?? '',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          IconButton(
+            onPressed: page < pages ? () => onPage(page + 1) : null,
+            icon: const Icon(Icons.chevron_right),
+            tooltip: 'Page suivante',
+          ),
+        ],
+      ),
     );
   }
 }

@@ -52,6 +52,17 @@ class VideoCourseItem {
   /// Ce que touche le professeur, commission déduite.
   int get net => AppConstants.videoCourseNet(row.price);
 
+  /// Les classes auxquelles le cours s'adresse.
+  ///
+  /// Vide pour un cours publie avant le 22/10 : l'ecran de creation ne les
+  /// demandait pas. Un cours sans classe n'est ecarte par aucun filtre —
+  /// mieux vaut le montrer a tout le monde que de le faire disparaitre du
+  /// catalogue de son auteur.
+  List<String> get levelIds => [
+    for (final l in row.levelIds.split(','))
+      if (l.trim().isNotEmpty) l.trim(),
+  ];
+
   List<String> get videos => [
     for (final p in row.videoPaths.split(','))
       if (p.trim().isNotEmpty) p.trim(),
