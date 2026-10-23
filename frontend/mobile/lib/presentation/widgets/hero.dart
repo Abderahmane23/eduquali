@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../providers/session_providers.dart';
+import '../router/app_router.dart';
 import '../theme/app_theme.dart';
 import 'interactions.dart';
 
@@ -12,7 +16,26 @@ import 'interactions.dart';
 /// Il ne couvre que les cinq onglets de chaque role et la connexion. Une page
 /// de formulaire garde une barre compacte : deux cents pixels de degrade
 /// au-dessus de « Ajouter un diplome » mangent l'ecran sans rien apprendre.
-class GradientHero extends StatelessWidget {
+///
+/// --- Le coin de droite ne bouge pas ----------------------------------------
+///
+/// La cloche n'est plus passee par l'ecran : l'en-tete la pose lui-meme, au
+/// bord droit, sur tout onglet.
+///
+/// Elle etait sur quatre des huit onglets des trois roles — les trois accueils
+/// et rien d'autre. Le catalogue, les discussions, le calendrier, les offres,
+/// les messages et la promotion n'en avaient aucune : on apprenait ou vivent
+/// les notifications sur l'accueil, et de n'importe quel autre onglet il
+/// fallait y revenir pour les atteindre. Sur les profils, le meme coin portait
+/// le crayon ou la sortie — donc le geste appris ouvrait une deconnexion.
+///
+/// Elle vient en dernier, donc tout a droite : sa position ne depend pas du
+/// nombre d'actions propres a la page. Les quatre accueils la construisaient
+/// a la main, a l'identique, quatre fois.
+///
+/// Une page de detail — celle qui porte [onBack] — ne l'a pas. On y lit une
+/// offre ou un contrat ; la cloche y proposerait de partir.
+class GradientHero extends ConsumerWidget {
   const GradientHero({
     super.key,
     this.eyebrow,
@@ -43,9 +66,13 @@ class GradientHero extends StatelessWidget {
   /// part ou revenir.
   final VoidCallback? onBack;
 
+  /// Vrai sur un onglet : c'est ce qui decide de la cloche.
+  bool get _estUnOnglet => onBack == null;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final grand = eyebrow != null;
+    final nonLues = _estUnOnglet ? ref.watch(unreadNotificationsProvider) : 0;
 
     return Container(
       width: double.infinity,
@@ -124,6 +151,17 @@ class GradientHero extends StatelessWidget {
                         for (final action in actions) ...[
                           const SizedBox(width: AppSpacing.sm),
                           action,
+                        ],
+                        if (_estUnOnglet) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          HeroIconButton(
+                            icon: Icons.notifications_none,
+                            tooltip: nonLues == 0
+                                ? 'Notifications'
+                                : '$nonLues notification(s) non lue(s)',
+                            badge: nonLues > 0,
+                            onPressed: () => context.push(Routes.notifications),
+                          ),
                         ],
                       ],
                     ),

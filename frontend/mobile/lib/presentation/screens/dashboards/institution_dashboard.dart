@@ -44,7 +44,6 @@ class InstitutionDashboard extends ConsumerWidget {
             .take(5)
             .toList();
 
-    final nonLues = ref.watch(unreadNotificationsProvider);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -57,19 +56,6 @@ class InstitutionDashboard extends ConsumerWidget {
           GradientHero(
             eyebrow: 'Bonjour',
             title: name == null || name.isEmpty ? 'Établissement' : name,
-            actions: [
-              HeroIconButton(
-                icon: Icons.notifications_none,
-                tooltip: nonLues == 0
-                    ? 'Notifications'
-                    : '$nonLues notification(s) non lue(s)',
-                // La pastille existait dans le composant sans etre branchee :
-                // la cloche etait donc muette, et une demande de cours
-                // arrivait sans que personne ne le sache.
-                badge: nonLues > 0,
-                onPressed: () => context.push(Routes.notifications),
-              ),
-            ],
             bottom: stats == null
                 ? null
                 : HeroStatStrip(

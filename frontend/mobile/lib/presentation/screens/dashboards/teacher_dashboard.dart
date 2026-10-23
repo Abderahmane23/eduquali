@@ -63,7 +63,6 @@ class TeacherDashboard extends ConsumerWidget {
               .take(5)
               .toList();
 
-    final nonLues = ref.watch(unreadNotificationsProvider);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -76,21 +75,6 @@ class TeacherDashboard extends ConsumerWidget {
           GradientHero(
             eyebrow: 'Bonjour',
             title: profile?.firstName ?? 'Professeur',
-            actions: [
-              // Une cloche qui ouvrait « Paiements », et dont la pastille
-              // suivait les sommes a venir : elle promettait des nouvelles et
-              // menait a une facture. Elle ouvre maintenant les
-              // notifications, comme sur les deux autres accueils, et compte
-              // ce qui n'a pas ete lu.
-              HeroIconButton(
-                icon: Icons.notifications_none,
-                tooltip: nonLues == 0
-                    ? 'Notifications'
-                    : '$nonLues notification(s) non lue(s)',
-                badge: nonLues > 0,
-                onPressed: () => context.push(Routes.notifications),
-              ),
-            ],
             /*
              * Les chiffres de ses COURS, et non ceux de son profil.
              *

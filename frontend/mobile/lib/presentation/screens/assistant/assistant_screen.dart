@@ -10,6 +10,7 @@ import '../../../core/constants/app_enums.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/hero.dart';
 import '../billing/subscription_sheet.dart';
 import 'assistant_controller.dart';
 import 'assistant_messages.dart';
@@ -102,29 +103,31 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Assistant'),
-        actions: [
-          // La formule en cours, a la place du solde de credits. Elle dit
-          // en un mot ce qui est ouvert ; « Basic » se touche pour voir ce
-          // que l'abonnement ajoute.
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.md),
-            child: ActionChip(
-              avatar: Icon(
-                plan == SubscriptionPlan.free
-                    ? Icons.lock_outline
-                    : Icons.workspace_premium_outlined,
-                size: 16,
-              ),
-              label: Text(plan.label),
-              onPressed: plan == SubscriptionPlan.free ? _ouvert : null,
-            ),
-          ),
-        ],
-      ),
       body: Column(
         children: [
+          // L'en-tete de l'onglet, comme les cinq autres. Une barre blanche
+          // a la place du bandeau violet faisait de l'assistant un ecran
+          // d'ailleurs, et son coin droit ne portait pas la cloche.
+          GradientHero(
+            title: 'Assistant',
+            actions: [
+              // La formule en cours, a la place du solde de credits. Elle dit
+              // en un mot ce qui est ouvert ; « Basic » se touche pour voir ce
+              // que l'abonnement ajoute.
+              //
+              // Elle se touche sur toutes les formules, et non sur la seule
+              // gratuite : savoir ce que la sienne donne est utile quand on
+              // la paie, et une pastille morte sur trois formules sur quatre
+              // ne s'explique pas.
+              HeroPillButton(
+                icon: plan == SubscriptionPlan.free
+                    ? Icons.lock_outline
+                    : Icons.workspace_premium_outlined,
+                label: plan.label,
+                onPressed: _ouvert,
+              ),
+            ],
+          ),
           Expanded(
             child: state.isEmpty
                 ? _Welcome(onCreateCourse: _createCourse)

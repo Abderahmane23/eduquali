@@ -198,33 +198,13 @@ void main() {
     });
   });
 
-  group('La cloche de l’accueil', () {
-    test('ouvre les notifications sur les trois accueils', () {
-      // Celle du professeur ouvrait « Paiements » et sa pastille suivait les
-      // sommes à venir : elle promettait des nouvelles et menait à une
-      // facture.
-      for (final chemin in [
-        'lib/presentation/screens/dashboards/teacher_dashboard.dart',
-        'lib/presentation/screens/dashboards/parent_dashboard.dart',
-        'lib/presentation/screens/dashboards/institution_dashboard.dart',
-      ]) {
-        final source = File(chemin).readAsStringSync();
-        final cloche = source.indexOf('Icons.notifications_none');
-        expect(cloche, greaterThan(0), reason: chemin);
-
-        // La fenetre couvre l'appel entier, commentaire compris.
-        final bloc = source.substring(cloche, cloche + 800);
-        expect(
-          bloc,
-          contains('Routes.notifications'),
-          reason: '$chemin : la cloche doit ouvrir les notifications',
-        );
-        expect(
-          bloc,
-          contains('badge: nonLues > 0'),
-          reason: '$chemin : la pastille doit suivre ce qui n’est pas lu',
-        );
-      }
-    });
-  });
+  // --- La cloche --------------------------------------------------------
+  //
+  // Une epreuve cherchait ici `Routes.notifications` et `badge: nonLues > 0`
+  // dans les trois fichiers d'accueil. Elle gardait un emplacement, et elle
+  // a leve le jour ou la cloche a quitte ces fichiers pour l'en-tete commun
+  // — alors qu'elle etait toujours la, sur trois onglets de plus qu'avant.
+  //
+  // Le geste est garde par `bandeau_constant_test.dart`, sur tous les
+  // onglets des trois roles et non sur trois fichiers nommes.
 }

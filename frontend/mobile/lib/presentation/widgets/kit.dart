@@ -1842,7 +1842,7 @@ class KitCarousel extends StatelessWidget {
     this.onAction,
     required this.children,
     this.height = 150,
-    this.itemWidth = 230,
+    this.itemWidth,
   });
 
   final String title;
@@ -1850,7 +1850,39 @@ class KitCarousel extends StatelessWidget {
   final VoidCallback? onAction;
   final List<Widget> children;
   final double height;
-  final double itemWidth;
+
+  /// Largeur d'une carte. Laissee nulle, elle suit l'ecran.
+  ///
+  /// --- Pourquoi une fraction, et non 230 ---------------------------------
+  ///
+  /// Elle valait 230, quelle que soit la largeur du telephone. Le resultat
+  /// n'etait pas le meme d'un appareil a l'autre : sur 360 points la carte
+  /// suivante se montrait sur 37 % d'elle-meme, sur 412 sur 60 %. Trop peu,
+  /// on ne voit pas que la rangee continue ; trop, on croit lire deux
+  /// cartes cote a cote et on ne fait defiler ni l'une ni l'autre.
+  ///
+  /// Une fraction tient la meme promesse partout : la carte suivante
+  /// depasse d'un cinquieme, assez pour qu'on sache qu'elle est la.
+  final double? itemWidth;
+
+  /// Quatre cinquiemes de la place, pour qu'un cinquieme de la suivante
+  /// reste visible.
+  double _largeur(BuildContext context) {
+    if (itemWidth case final fixe?) return fixe;
+    final dispo =
+        MediaQuery.sizeOf(context).width - AppSpacing.lg * 2 - AppSpacing.md;
+    /*
+     * Bornee a 420 : sur une tablette, une carte de 600 points de large ne
+     * se lit plus comme une carte, elle se lit comme une page.
+     *
+     * 420 et non 340, parce qu'une borne trop basse se declenche sur des
+     * TELEPHONES : a 340, un appareil de 412 points etait deja bride, et la
+     * carte y occupait une part de l'ecran differente de celle d'un 360 —
+     * c'est-a-dire exactement le defaut qu'on venait de corriger. L'epreuve
+     * ne le voyait pas, son seuil etant trop large pour distinguer les deux.
+     */
+    return dispo.clamp(200, 420) * 0.8 + AppSpacing.md * 0.2;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1870,11 +1902,14 @@ class KitCarousel extends StatelessWidget {
           height: height,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            // `clipBehavior` par defaut : la carte qui depasse est coupee
+            // par le bord de l'ecran, ce qui est precisement l'effet
+            // voulu — elle doit sembler continuer dehors.
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             itemCount: children.length,
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
             itemBuilder: (_, i) =>
-                SizedBox(width: itemWidth, child: children[i]),
+                SizedBox(width: _largeur(context), child: children[i]),
           ),
         ),
       ],

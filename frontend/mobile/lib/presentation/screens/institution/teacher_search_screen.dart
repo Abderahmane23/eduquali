@@ -8,6 +8,7 @@ import '../../../domain/entities/job_models.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/hero.dart';
 import '../../widgets/interactions.dart';
 import '../../widgets/common.dart';
 
@@ -29,9 +30,12 @@ class TeacherSearchScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Rechercher un enseignant')),
       body: Column(
         children: [
+          // « Rechercher un enseignant » disait ce que la page fait ; le
+          // titre de l'onglet dit ou l'on est, et le panneau juste dessous
+          // dit deja qu'on y cherche.
+          const GradientHero(title: 'Enseignants'),
           // Panneau de recherche, resserré le 26/09.
           //
           // Il prenait la moitié haute de l'écran : trois lignes de menus,

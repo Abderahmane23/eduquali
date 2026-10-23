@@ -74,7 +74,6 @@ class ParentDashboard extends ConsumerWidget {
     bool hasTeacher(String childId) =>
         contracts.any((c) => c.row.childId == childId && c.isActive);
 
-    final nonLues = ref.watch(unreadNotificationsProvider);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -88,19 +87,6 @@ class ParentDashboard extends ConsumerWidget {
           GradientHero(
             eyebrow: 'Bonjour',
             title: name == null || name.isEmpty ? 'Bienvenue' : name,
-            actions: [
-              HeroIconButton(
-                icon: Icons.notifications_none,
-                tooltip: nonLues == 0
-                    ? 'Notifications'
-                    : '$nonLues notification(s) non lue(s)',
-                // La pastille existait dans le composant sans etre branchee :
-                // la cloche etait donc muette, et une demande de cours
-                // arrivait sans que personne ne le sache.
-                badge: nonLues > 0,
-                onPressed: () => context.push(Routes.notifications),
-              ),
-            ],
             bottom: stats == null
                 ? null
                 : HeroStatStrip(

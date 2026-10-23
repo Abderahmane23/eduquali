@@ -50,7 +50,6 @@ class StudentDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(currentSessionProvider);
     final nom = session?.displayName;
-    final nonLues = ref.watch(unreadNotificationsProvider);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -71,14 +70,6 @@ class StudentDashboard extends ConsumerWidget {
               // parce qu'on le consulte plus souvent qu'on ne lit ses
               // notifications.
               const _SoldePastille(),
-              HeroIconButton(
-                icon: Icons.notifications_none,
-                tooltip: nonLues == 0
-                    ? 'Notifications'
-                    : '$nonLues notification(s) non lue(s)',
-                badge: nonLues > 0,
-                onPressed: () => context.push(Routes.notifications),
-              ),
             ],
           ),
 
