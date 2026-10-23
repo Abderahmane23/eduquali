@@ -138,6 +138,11 @@ class VideoCoursesRepository {
             coverPath: row.read<String?>('cover_path'),
             status: row.read<String>('status'),
             purchaseCount: row.read<int>('purchase_count'),
+            // Le SELECT prend `c.*` : les compteurs arrivent avec la ligne.
+            viewCount: row.read<int>('view_count'),
+            likeCount: row.read<int>('like_count'),
+            shareCount: row.read<int>('share_count'),
+            commentCount: row.read<int>('comment_count'),
             createdAt: row.read<DateTime>('created_at'),
             updatedAt: row.read<DateTime>('updated_at'),
             version: row.read<int>('version'),

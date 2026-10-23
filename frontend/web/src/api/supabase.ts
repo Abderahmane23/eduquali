@@ -6,6 +6,7 @@ import { scoreMatch } from './matching'
 import { adresseDuCompte } from './numero'
 import {
   maybeText,
+  number as nombre,
   nested,
   text,
   toApplication,
@@ -1529,10 +1530,24 @@ export class SupabaseApi implements VeriprofApi {
    */
   async videoCourses(query: { subjectId?: string } = {}): Promise<VideoCourse[]> {
     const rows = await this.rows(() => {
+      /*
+       * `*` et non la liste des colonnes, depuis le 23/10.
+       *
+       * Les compteurs de la migration 0042 — `view_count`, `created_at` —
+       * sont lus plus bas. Les nommer ici casserait la vitrine ENTIERE le
+       * temps que la migration soit posee : PostgREST refuse le SELECT
+       * complet pour une colonne inconnue, et rend 500. C'est arrive le
+       * 22/10 sur `/tutoring/offers`, en production, pour exactement cette
+       * raison — un Worker deploye avant sa migration.
+       *
+       * Avec `*`, une colonne absente rend une valeur manquante que la
+       * lecture plus bas traite comme zero. La vitrine marche avant la
+       * migration, et mieux apres.
+       */
       let request = this.db
         .from('video_courses')
         .select(
-          `id, teacher_id, title, description, level_ids, price,
+          `*,
            subjects ( id, name, code ),
            teachers ( id, profiles ( first_name, last_name ) )`,
         )
@@ -1652,6 +1667,12 @@ export class SupabaseApi implements VeriprofApi {
         videoCount: agrege.videos,
         totalSeconds: agrege.duree,
         sales: venduFois.get(id) ?? 0,
+        // Zero quand la colonne n'existe pas encore : voir le `*` du select.
+        views: nombre(row, 'view_count'),
+        likes: nombre(row, 'like_count'),
+        shares: nombre(row, 'share_count'),
+        comments: nombre(row, 'comment_count'),
+        createdAt: maybeText(row, 'created_at') ?? new Date(0).toISOString(),
       }
     })
   }

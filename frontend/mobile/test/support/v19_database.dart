@@ -109,6 +109,14 @@ const _ajoutsApresV19 = <String, List<String>>{
   'users': ['pending_plan'],
   // v27 — le tarif d'une offre devient un intervalle.
   'tutoring_services': ['hourly_rate_max'],
+  // v28 — les compteurs d'une vidéo. Sans `created_at` : le mixin
+  // `SyncableTable` le pose depuis la v1.
+  'video_courses': [
+    'view_count',
+    'like_count',
+    'share_count',
+    'comment_count',
+  ],
 };
 
 /// Les tables créées après la v19.

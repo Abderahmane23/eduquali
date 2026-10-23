@@ -119,6 +119,40 @@ describe('isAuditable — ce qui merite une ligne', () => {
   it('ignore la lecture du referentiel', () => {
     assert.equal(isAuditable('GET', '/subjects'), false)
   })
+
+  it('ignore la vue d’une video, et elle seule', () => {
+    /*
+     * Le client appelle `/courses/:id/view` a intervalles reguliers pendant
+     * la lecture. Journalise, cela ferait une ligne toutes les trente
+     * secondes et par spectateur — et un journal qui se remplit a ce rythme
+     * noie les lignes qui comptent. C'est le raisonnement de
+     * `/supervision/totaux`, applique a un appel bien plus frequent.
+     */
+    assert.equal(isAuditable('POST', '/courses/c1/view'), false)
+
+    /*
+     * Le j'aime et le partage restent journalises : ce sont des gestes, ils
+     * sont rares, et ils nourrissent le classement — donc l'argent du lot 6.
+     * Une contestation sur un paiement doit pouvoir se lire.
+     */
+    assert.equal(isAuditable('POST', '/courses/c1/like'), true)
+    assert.equal(isAuditable('POST', '/courses/c1/share'), true)
+  })
+
+  it('l’exemption ne s’etend pas a ce qui ressemble a une vue', () => {
+    /*
+     * Un motif ecrit `/courses/` + `view` sans bornes aurait exempte
+     * `/courses/c1/views/purge` ou `/courses/preview`. L'exemption est la
+     * seule ouverture dans « toute mutation est journalisee » : elle doit
+     * tenir sur une route exacte, pas sur une ressemblance.
+     */
+    assert.equal(isAuditable('POST', '/courses/c1/view/reset'), true)
+    assert.equal(isAuditable('POST', '/courses/c1/views'), true)
+    assert.equal(isAuditable('POST', '/courses/preview'), true)
+    // Et seulement en POST : un GET sur cette route n'existe pas, mais s'il
+    // naissait un jour il ne naitrait pas exempte.
+    assert.equal(isAuditable('DELETE', '/courses/c1/view'), true)
+  })
 })
 
 describe('writeEvent — le journal ne casse pas la production', () => {

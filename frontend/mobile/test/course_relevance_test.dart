@@ -18,42 +18,57 @@ void main() {
     List<({String id, String subject, List<String> levels})> l,
   ) => [for (final c in l) c.id];
 
-  List<({String id, String subject, List<String> levels})> trier(
+  int affinite(
     LearnerTaste taste,
-  ) => coursesByAffinity(
-    cours,
+    ({String id, String subject, List<String> levels}) c,
+  ) => courseAffinity(
     taste: taste,
-    subjectOf: (c) => c.subject,
-    levelsOf: (c) => c.levels,
+    subjectId: c.subject,
+    levelIds: c.levels,
   );
 
-  group('le classement par affinité', () {
+  ({String id, String subject, List<String> levels}) parId(String id) =>
+      cours.firstWhere((c) => c.id == id);
+
+  group('le score d’affinité', () {
+    /*
+     * Le tri, lui, a quitté ce fichier : il vit dans `classement.dart`, avec
+     * la fenêtre de sept jours et la popularité en second rang, et ses
+     * épreuves sont dans `classement_test.dart`. Ici, le seul score — c'est
+     * lui que `classer` prend comme pertinence.
+     */
     test('la matière pèse plus que le niveau', () {
       // « Maths en 7ème » reste des maths ; « histoire en 12ème » est la
       // bonne classe dans une matière qu'on ne suit pas.
       final taste = LearnerTaste(levelId: 'lvl_12', subjectIds: {'math'});
-      expect(ids(trier(taste)).first, 'maths_12');
-      expect(ids(trier(taste))[1], 'maths_7');
+      expect(affinite(taste, parId('maths_7')), 2);
+      expect(affinite(taste, parId('hist_12')), 1);
+      expect(
+        affinite(taste, parId('maths_7')),
+        greaterThan(affinite(taste, parId('hist_12'))),
+      );
     });
 
-    test('rien de déclaré laisse l’ordre du catalogue intact', () {
-      expect(ids(trier(const LearnerTaste())), ids(cours));
-    });
-
-    test('aucun cours ne disparaît', () {
+    test('les deux ensemble valent plus que chacun', () {
       final taste = LearnerTaste(levelId: 'lvl_12', subjectIds: {'math'});
-      // Le catalogue se réordonne, il ne rétrécit pas : un cours d'une autre
-      // classe sert à réviser l'année passée.
-      expect(trier(taste), hasLength(cours.length));
+      expect(affinite(taste, parId('maths_12')), 3);
     });
 
-    test('à score égal, l’ordre d’origine est conservé', () {
-      // `sort` de Dart n'est pas stable : sans position de départ, deux cours
-      // sans rapport avec l'apprenant pouvaient s'échanger à chaque ouverture.
-      final taste = LearnerTaste(levelId: 'lvl_l1', subjectIds: {'chim'});
-      final ordre = ids(trier(taste));
-      expect(ordre.first, 'chim_l1');
-      expect(ordre.sublist(1), ['maths_12', 'maths_7', 'hist_12']);
+    test('rien de déclaré ne préfère rien', () {
+      // Le score est nul partout, donc `classer` ne fait qu'un paquet et
+      // retombe sur la popularité et la fenêtre. C'est le bon défaut : on ne
+      // sait rien de cet apprenant, on ne prétend pas savoir.
+      for (final c in cours) {
+        expect(affinite(const LearnerTaste(), c), 0);
+      }
+    });
+
+    test('aucun rapport vaut zéro, et non une pénalité', () {
+      // Zéro et non -1 : un cours sans rapport descend, il ne disparaît pas.
+      // Un catalogue qui rétrécit en silence fait croire qu'il n'y a que
+      // trois cours.
+      final taste = LearnerTaste(levelId: 'lvl_12', subjectIds: {'math'});
+      expect(affinite(taste, parId('chim_l1')), 0);
     });
   });
 

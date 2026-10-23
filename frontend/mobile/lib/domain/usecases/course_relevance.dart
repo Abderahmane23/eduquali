@@ -46,41 +46,19 @@ int courseAffinity({
   return score;
 }
 
-/// Les cours réordonnés : ce qui correspond d'abord, le reste ensuite.
-///
-/// Stable à l'intérieur de chaque score : l'ordre d'origine du catalogue est
-/// déjà choisi (nouveautés, ventes), et le bousculer sans raison ferait sauter
-/// les cartes d'une ouverture à l'autre.
-List<T> coursesByAffinity<T>(
-  Iterable<T> courses, {
-  required LearnerTaste taste,
-  required String? Function(T course) subjectOf,
-  required List<String> Function(T course) levelsOf,
-}) {
-  final liste = [...courses];
-  if (taste.isEmpty) return liste;
-
-  final scores = <T, int>{
-    for (final course in liste)
-      course: courseAffinity(
-        taste: taste,
-        subjectId: subjectOf(course),
-        levelIds: levelsOf(course),
-      ),
-  };
-
-  // `sort` de Dart n'est pas stable ; on trie donc sur (score, position).
-  final positions = <T, int>{
-    for (var i = 0; i < liste.length; i++) liste[i]: i,
-  };
-  liste.sort((a, b) {
-    final parScore = (scores[b] ?? 0).compareTo(scores[a] ?? 0);
-    return parScore != 0
-        ? parScore
-        : (positions[a] ?? 0).compareTo(positions[b] ?? 0);
-  });
-  return liste;
-}
+// --- Le tri par affinite a quitte ce fichier (23/10) ---------------------
+//
+// `coursesByAffinity` triait sur l'affinite et gardait l'ordre du catalogue a
+// score egal. Son commentaire annoncait « l'ordre d'origine est deja choisi
+// (nouveautes, ventes) » — et seules les nouveautes y etaient.
+//
+// Depuis le lot 6, une vue vaut 10 000 GNF pour mille : l'ordre a score egal
+// est devenu une decision, avec sa fenetre de sept jours pour les cours
+// neufs. Elle vit dans `classement.dart`, avec sa jumelle TypeScript, et
+// prend `courseAffinity` ci-dessus comme pertinence.
+//
+// Deux fonctions de tri auraient coexiste, dont une sans appelant. La
+// prochaine personne aurait pris la mauvaise.
 
 /// Les cours à mettre en avant sur l'accueil, et seulement eux.
 ///
@@ -95,20 +73,37 @@ List<T> recommendedCourses<T>(
   int max = 4,
 }) {
   if (taste.isEmpty) return const [];
-  final retenus = [
-    for (final course in courses)
-      if (courseAffinity(
-            taste: taste,
-            subjectId: subjectOf(course),
-            levelIds: levelsOf(course),
-          ) >
-          0)
-        course,
-  ];
-  return coursesByAffinity(
-    retenus,
-    taste: taste,
-    subjectOf: subjectOf,
-    levelsOf: levelsOf,
-  ).take(max).toList();
+
+  final scores = <T, int>{};
+  for (final course in courses) {
+    final score = courseAffinity(
+      taste: taste,
+      subjectId: subjectOf(course),
+      levelIds: levelsOf(course),
+    );
+    if (score > 0) scores[course] = score;
+  }
+
+  /*
+   * Le tri par affinite, et lui seul.
+   *
+   * Pas `classer` : cette bande ne montre que quatre cours, tous choisis
+   * parce qu'ils correspondent. Y faire entrer la popularite et la fenetre de
+   * sept jours mettrait un cours neuf sans rapport devant un cours de la
+   * matiere suivie — ce que la section promet exactement de ne pas faire.
+   *
+   * `sort` de Dart n'est pas stable : on trie donc sur (score, position), ou
+   * deux cours de meme score s'echangeraient a chaque ouverture.
+   */
+  final retenus = scores.keys.toList();
+  final positions = <T, int>{
+    for (var i = 0; i < retenus.length; i++) retenus[i]: i,
+  };
+  retenus.sort((a, b) {
+    final parScore = (scores[b] ?? 0).compareTo(scores[a] ?? 0);
+    return parScore != 0
+        ? parScore
+        : (positions[a] ?? 0).compareTo(positions[b] ?? 0);
+  });
+  return retenus.take(max).toList();
 }

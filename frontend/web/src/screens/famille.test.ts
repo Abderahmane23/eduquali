@@ -18,13 +18,23 @@ import { describe, expect, it } from 'vitest'
 const presence = readFileSync('src/screens/Presence.tsx', 'utf-8')
 const famille = readFileSync('src/screens/Famille.tsx', 'utf-8')
 
-/** Le source sans ses commentaires : la prose explique les règles, elle ne
- *  les enfreint pas. Sans ce nettoyage, chaque test échouerait sur le
- *  commentaire qui dit pourquoi il existe. */
+/** Le source sans ses commentaires ni ses imports.
+ *
+ *  La prose explique les règles, elle ne les enfreint pas : sans ce
+ *  nettoyage, chaque test échouerait sur le commentaire qui dit pourquoi il
+ *  existe.
+ *
+ *  Les imports ont été ajoutés le 23/10, pour la même raison d'un cran plus
+ *  loin : `import { classer } from '../lib/classement'` a fait lever
+ *  l'interdit du mot « classement ». Un chemin de module n'est pas du texte
+ *  d'écran — et l'interdit porte sur ce qu'une famille lit, pas sur le nom
+ *  d'un fichier. Celui-ci range des cours par pertinence ; l'interdit vise
+ *  le classement des ÉLÈVES, que ce produit ne promet pas. */
 function code(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/^import[\s\S]*?from\s+'[^']*'$/gm, '')
 }
 
 const codePresence = code(presence)

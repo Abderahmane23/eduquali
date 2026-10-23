@@ -48,7 +48,12 @@ export const maybeText = (row: Row, key: string): string | undefined => {
   return typeof value === 'string' && value !== '' ? value : undefined
 }
 
-const number = (row: Row, key: string, fallback = 0): number => {
+/**
+ * Exporte pour la meme raison que `maybeText` : `supabase.ts` lit lui aussi
+ * des lignes brutes, et un compteur absent — une colonne que la migration
+ * n'a pas encore posee — doit y valoir zero et non `NaN`.
+ */
+export const number = (row: Row, key: string, fallback = 0): number => {
   const value = row[key]
   return typeof value === 'number' ? value : fallback
 }

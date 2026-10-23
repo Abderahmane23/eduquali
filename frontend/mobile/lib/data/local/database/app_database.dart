@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -314,6 +314,26 @@ class AppDatabase extends _$AppDatabase {
       // negocie pas. Rien a rattraper.
       if (from < 27) {
         await m.addColumn(tutoringServices, tutoringServices.hourlyRateMax);
+      }
+      // v28 — les compteurs d'une video (23/10).
+      //
+      // Quatre colonnes facultatives, toutes a zero : un cours deja
+      // telecharge les prend a zero et la synchronisation les remplit. Rien
+      // a rattraper, et rien a reecrire.
+      //
+      // `created_at`, dont le classement a besoin, n'est PAS la : le mixin
+      // `SyncableTable` le pose sur toutes les tables depuis toujours, et la
+      // requete du catalogue l'ordonne deja dessus. L'ajouter ici l'aurait
+      // declare deux fois, nullable d'un cote et non nul de l'autre.
+      if (from < 28) {
+        for (final column in [
+          videoCourses.viewCount,
+          videoCourses.likeCount,
+          videoCourses.shareCount,
+          videoCourses.commentCount,
+        ]) {
+          await m.addColumn(videoCourses, column);
+        }
       }
       await _createIndexes();
     },

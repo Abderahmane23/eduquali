@@ -15,6 +15,7 @@ import '../../data/local/database/app_database.dart';
 import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
 import '../../data/remote/classe_api.dart';
+import '../../data/remote/compteurs_api.dart';
 import '../../data/remote/live_api.dart';
 import '../../data/remote/promotions_api.dart';
 import '../../data/remote/points_api.dart';
@@ -118,6 +119,27 @@ final chatApiProvider = Provider<ChatApi>(
 /// est exactement ce qu'on ne veut pas.
 final classeApiProvider = Provider<ClasseApi>(
   (ref) => ClasseApi(ref.watch(dioProvider)),
+);
+
+/// Les compteurs d'une video : vues, j'aime, partages, questions.
+///
+/// Serveur uniquement, pour la meme raison : `course_views` et
+/// `course_likes` n'ont aucune politique d'ecriture. Une vue vaut au moins
+/// trente secondes, et c'est le serveur qui le verifie — un client qui
+/// insererait lui-meme choisirait son propre nombre de secondes, et le lot 6
+/// paie 10 000 GNF pour mille vues.
+final compteursApiProvider = Provider<CompteursApi>(
+  (ref) => CompteursApi(ref.watch(dioProvider)),
+);
+
+/// Les compteurs d'un cours, relus a l'ouverture du lecteur.
+///
+/// Nul quand la lecture a echoue — hors ligne, ou serveur absent. La colonne
+/// laterale montre alors les nombres de la base locale, qui sont ceux de la
+/// derniere synchronisation : un chiffre un peu vieux vaut mieux qu'un
+/// gabarit vide a la place d'un bouton.
+final compteursProvider = FutureProvider.family<Compteurs?, String>(
+  (ref, courseId) => ref.watch(compteursApiProvider).lire(courseId),
 );
 
 /// Les professeurs de l'etablissement connecte.

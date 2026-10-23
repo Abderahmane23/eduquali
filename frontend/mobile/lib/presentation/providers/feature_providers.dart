@@ -21,6 +21,8 @@ import '../../data/repositories/stats_repository.dart';
 import '../../data/repositories/video_courses_repository.dart';
 import '../../data/repositories/tutoring_sessions_repository.dart';
 import '../../core/curriculum/stages.dart';
+import '../../domain/usecases/classement.dart';
+import '../../domain/usecases/pagination.dart';
 import '../../domain/usecases/course_relevance.dart';
 import '../../domain/usecases/cycle_match.dart';
 import '../../domain/usecases/tutoring_rules.dart';
@@ -569,19 +571,46 @@ final recommendedCoursesProvider = FutureProvider<List<VideoCourseItem>>((
 /// Un tri et non un filtre : un cours d'une autre classe sert a reviser
 /// l'annee passee, et un catalogue qui retrecit en silence fait croire qu'il
 /// n'y a que trois cours.
+///
+/// --- Ce qui tranche a affinite egale, depuis le 23/10 --------------------
+///
+/// `coursesByAffinity` gardait l'ordre du catalogue — la date, et rien
+/// d'autre. Son propre commentaire annoncait « l'ordre d'origine est deja
+/// choisi (nouveautes, ventes) », et seules les nouveautes y etaient.
+///
+/// Les vues valent de l'argent depuis le lot 6 : 10 000 GNF pour mille. Le
+/// classement les prend donc en compte, mais en **second rang seulement**, et
+/// avec une fenetre de sept jours pour les cours neufs. Sans elle, un cours
+/// neuf entre a zero derriere tout le monde et n'a aucune facon d'obtenir sa
+/// premiere vue — et la popularite se nourrit d'elle-meme.
+///
+/// L'affinite du depot sert de pertinence : elle vaut 0 a 3 — la matiere
+/// compte double du niveau — et c'est exactement ce que `classer` attend.
 final sortedCatalogProvider = FutureProvider<List<VideoCourseItem>>((
   ref,
 ) async {
   final catalogue = await ref.watch(videoCatalogProvider.future);
   final taste = await ref.watch(learnerTasteProvider.future);
-  return coursesByAffinity(
+
+  return classer(
     catalogue,
-    taste: taste,
-    subjectOf: (c) => c.row.subjectId,
-    levelsOf: (c) => [
-      for (final id in c.row.levelIds.split(','))
-        if (id.trim().isNotEmpty) id.trim(),
-    ],
+    selon: (c) => Classable(
+      pertinence: courseAffinity(
+        taste: taste,
+        subjectId: c.row.subjectId,
+        levelIds: [
+          for (final id in c.row.levelIds.split(','))
+            if (id.trim().isNotEmpty) id.trim(),
+        ],
+      ),
+      vues: c.row.viewCount,
+      ventes: c.row.purchaseCount,
+      creeLe: c.row.createdAt,
+    ),
+    // La page du catalogue, celle que `Pagination` decoupe : la part
+    // reservee aux nouveautes doit se calculer sur les places qui existent
+    // vraiment, pas sur un nombre choisi ici.
+    parPage: Pagination.parPage,
   );
 });
 

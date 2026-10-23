@@ -443,6 +443,32 @@ export interface VideoCourse {
    * parce qu'il est cru.
    */
   sales: number
+
+  /**
+   * Les compteurs de la migration 0042.
+   *
+   * Une vue vaut au moins trente secondes de lecture, une par personne et par
+   * jour : en dessous, un fil qui defile fabriquerait des vues qu'on paierait
+   * sans que personne ait regarde. Le lot 6 paie 10 000 GNF pour 1 000 vues,
+   * et c'est cette definition qui manquait a la promesse.
+   *
+   * Zero quand la migration n'est pas encore posee : la vitrine se lit avec
+   * `select('*')` justement pour que l'absence d'une colonne ne casse rien.
+   */
+  views: number
+  likes: number
+  shares: number
+  /** Les questions de tous les chapitres du cours. */
+  comments: number
+
+  /**
+   * La date de creation, en ISO.
+   *
+   * Elle sert au classement, et a lui seul : un cours de moins de sept jours
+   * entre en premiere page sans compteurs, sinon il n'a aucune facon
+   * d'obtenir sa premiere vue.
+   */
+  createdAt: string
 }
 
 /** Un element du sommaire : une video, un document, un lien. */

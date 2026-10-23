@@ -6,12 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/constants/app_constants.dart';
+import '../../../data/remote/compteurs_api.dart';
 import '../../../data/repositories/course_content_repository.dart';
+import '../../../domain/usecases/vue_comptee.dart';
 import '../../../data/repositories/video_courses_repository.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/colonne_laterale.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 
@@ -55,14 +59,59 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   VideoPlayerController? _lecteur;
   bool _pleinEcran = false;
 
+  /// Les compteurs affichés par la colonne latérale.
+  ///
+  /// Tenus ici plutôt que relus du serveur après chaque geste : un j'aime
+  /// doit se voir au doigt, pas au retour du réseau. Le serveur tranche
+  /// quand sa réponse arrive, et c'est elle qui est gardée.
+  Compteurs _compteurs = const Compteurs();
+
+  /// Le son est coupé.
+  ///
+  /// Faux ici : on a ouvert ce cours exprès, et une vidéo achetée qui démarre
+  /// muette se lit comme une vidéo cassée. C'est le **fil** qui démarre muet
+  /// — une vidéo qui se lance seule avec le son dans un taxi, c'est
+  /// l'application qu'on referme.
+  bool _muet = false;
+
+  /// Le compteur de la vue en cours : trente secondes réellement passées.
+  final _vue = VueComptee();
+
+  /// La section des questions, pour que le bouton de la colonne y mène.
+  final _ancreQuestions = GlobalKey();
+
   @override
   void initState() {
     super.initState();
     _charger();
+    _lireLesCompteurs();
+  }
+
+  Future<void> _lireLesCompteurs() async {
+    final lus = await ref.read(compteursApiProvider).lire(widget.courseId);
+    // Nul = hors ligne, ou serveur absent. On garde ce qu'on a : la colonne
+    // montre des zéros plutôt qu'un gabarit vide à la place des boutons.
+    if (lus != null && mounted) setState(() => _compteurs = lus);
+  }
+
+  /// Le battement du lecteur : c'est lui qui décide d'une vue.
+  ///
+  /// `VueComptee` ne rend vrai qu'une fois, au franchissement du seuil. Rien
+  /// à tenir ici — et surtout pas un registre de ce qui a déjà été signalé,
+  /// qui est exactement ce qui dérive.
+  void _battement() {
+    final lecteur = _lecteur;
+    if (lecteur == null || !lecteur.value.isInitialized) return;
+    if (!_vue.battement(lecteur.value.position)) return;
+
+    ref
+        .read(compteursApiProvider)
+        .signalerVue(widget.courseId, secondes: _vue.cumul.inSeconds);
   }
 
   @override
   void dispose() {
+    _lecteur?.removeListener(_battement);
     _lecteur?.dispose();
     // Le plein écran change l'orientation et masque les barres du système :
     // quitter l'écran sans les rendre laisserait le reste de l'application
@@ -126,7 +175,10 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     final source = element.source;
     if (source == null) return;
 
+    _lecteur?.removeListener(_battement);
     await _lecteur?.dispose();
+    // Une autre vidéo, une autre vue : le cumul repart de zéro.
+    _vue.repartir();
     final lecteur = source.startsWith('http')
         ? VideoPlayerController.networkUrl(Uri.parse(source))
         : VideoPlayerController.file(File(source));
@@ -140,6 +192,8 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     try {
       await lecteur.initialize();
       if (!mounted) return;
+      lecteur.addListener(_battement);
+      await lecteur.setVolume(_muet ? 0 : 1);
       setState(() {});
       await lecteur.play();
     } catch (erreur) {
@@ -152,6 +206,98 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text('Lecture impossible : $erreur')));
     }
+  }
+
+  /// Pose ou retire le j'aime.
+  ///
+  /// L'écran change d'abord, le serveur tranche ensuite. Un cœur qui attend
+  /// le réseau pour se remplir, sur une connexion guinéenne, se lit comme un
+  /// bouton mort — et on tape trois fois.
+  Future<void> _basculerJaime() async {
+    final avant = _compteurs;
+    setState(
+      () => _compteurs = avant.copyWith(
+        aime: !avant.aime,
+        jaime: avant.aime
+            ? (avant.jaime > 0 ? avant.jaime - 1 : 0)
+            : avant.jaime + 1,
+      ),
+    );
+
+    final obtenu = await ref
+        .read(compteursApiProvider)
+        .basculerJaime(widget.courseId);
+    if (!mounted) return;
+    if (obtenu == null) {
+      // L'appel n'a pas abouti : on remet ce qui était affiché, plutôt que de
+      // garder un cœur plein que la base ne connaît pas.
+      setState(() => _compteurs = avant);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(content: Text('Votre j’aime n’est pas parti.')),
+        );
+      return;
+    }
+    setState(
+      () => _compteurs = _compteurs.copyWith(
+        aime: obtenu.aime,
+        jaime: obtenu.jaime,
+      ),
+    );
+  }
+
+  /// Fait descendre jusqu'aux questions.
+  ///
+  /// Et non ouvrir une feuille : les questions vivent déjà sous la vidéo,
+  /// avec le champ pour en poser une. Une feuille par-dessus montrerait les
+  /// mêmes commentaires à un deuxième endroit, et il faudrait tenir les deux.
+  Future<void> _allerAuxQuestions() async {
+    final cible = _ancreQuestions.currentContext;
+    if (cible == null) return;
+    await Scrollable.ensureVisible(
+      cible,
+      duration: const Duration(milliseconds: 250),
+      alignment: 0.1,
+    );
+  }
+
+  /// Copie le lien du cours, et compte le partage.
+  ///
+  /// Le presse-papiers et non une feuille de partage système : `share_plus`
+  /// ajouterait une dépendance de plateforme pour un geste que cette
+  /// application fait déjà au presse-papiers — c'est ce que fait un lien de
+  /// ressource, et la fiche d'un établissement. À revoir le jour où le
+  /// partage devient un chemin d'acquisition mesuré.
+  Future<void> _partager() async {
+    final cours = ref.read(videoCourseProvider(widget.courseId)).valueOrNull;
+    final lien = AppConstants.lienDuCours(widget.courseId);
+    await Clipboard.setData(
+      ClipboardData(
+        text: cours == null
+            ? lien
+            : '${cours.title} — un cours sur EduQuali : $lien',
+      ),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(content: Text('Lien copié. Collez-le pour l’envoyer.')),
+      );
+
+    // Le compteur monte après la copie : c'est la copie qui est le partage.
+    // Compter avant donnerait un partage de plus à chaque échec du réseau.
+    final total = await ref.read(compteursApiProvider).partager(widget.courseId);
+    if (total != null && mounted) {
+      setState(() => _compteurs = _compteurs.copyWith(partages: total));
+    }
+  }
+
+  /// Coupe ou rétablit le son.
+  Future<void> _basculerLeSon() async {
+    setState(() => _muet = !_muet);
+    await _lecteur?.setVolume(_muet ? 0 : 1);
   }
 
   void _basculerLePleinEcran() {
@@ -183,6 +329,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
             controller: _lecteur,
             onFullscreen: _basculerLePleinEcran,
             fullscreen: true,
+            colonne: _colonne(),
           ),
         ),
       );
@@ -218,6 +365,24 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     );
   }
 
+  /// La colonne latérale, telle que les trois montages la posent.
+  ///
+  /// Le nombre de questions vient des compteurs du serveur et non de la liste
+  /// chargée : la liste ne couvre que le chapitre en cours de lecture, et
+  /// « 3 » sous l'icône voudrait alors dire trois choses différentes selon
+  /// l'endroit où l'on est dans le cours.
+  Widget _colonne() => ColonneLaterale(
+    jaime: _compteurs.jaime,
+    aime: _compteurs.aime,
+    questions: _compteurs.questions,
+    partages: _compteurs.partages,
+    muet: _muet,
+    onJaime: _basculerJaime,
+    onQuestions: _allerAuxQuestions,
+    onPartager: _partager,
+    onSon: _basculerLeSon,
+  );
+
   /// Téléphone debout : la vidéo d'abord, le sommaire dessous.
   Widget _uneColonne() => ListView(
     padding: EdgeInsets.zero,
@@ -226,6 +391,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         controller: _lecteur,
         onFullscreen: _basculerLePleinEcran,
         fullscreen: false,
+        colonne: _colonne(),
       ),
       _SousLaVideo(
         cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
@@ -242,7 +408,8 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
           onRessource: _ouvrirLaRessource,
         ),
       ),
-      if (_element != null) _Commentaires(item: _element!),
+      if (_element != null)
+        _Commentaires(key: _ancreQuestions, item: _element!),
     ],
   );
 
@@ -273,6 +440,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
               controller: _lecteur,
               onFullscreen: _basculerLePleinEcran,
               fullscreen: false,
+              colonne: _colonne(),
             ),
             _SousLaVideo(
         cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
@@ -293,26 +461,47 @@ class _Video extends StatelessWidget {
     required this.controller,
     required this.onFullscreen,
     required this.fullscreen,
+    required this.colonne,
   });
 
   final VideoPlayerController? controller;
   final VoidCallback onFullscreen;
   final bool fullscreen;
 
+  /// La [ColonneLaterale], posée dans l'image à droite.
+  ///
+  /// Passée plutôt que construite ici : ses quatre gestes touchent l'état du
+  /// lecteur — le son, le défilement jusqu'aux questions — et ils vivent donc
+  /// dans l'écran. Ce composant-ci ne sait que la poser.
+  final Widget colonne;
+
   @override
   Widget build(BuildContext context) {
     final lecteur = controller;
     if (lecteur == null || !lecteur.value.isInitialized) {
-      return const AspectRatio(
+      // La colonne est déjà là, et c'est voulu : apparue après la vidéo, elle
+      // sauterait à l'œil au moment où l'on commence à regarder — et le son
+      // ne se couperait pas avant la première seconde.
+      return AspectRatio(
         aspectRatio: 16 / 9,
         child: ColoredBox(
           color: Colors.black,
-          child: Center(
-            child: Icon(
-              Icons.play_circle_outline,
-              size: 48,
-              color: Colors.white54,
-            ),
+          child: Stack(
+            children: [
+              const Center(
+                child: Icon(
+                  Icons.play_circle_outline,
+                  size: 48,
+                  color: Colors.white54,
+                ),
+              ),
+              Positioned(
+                right: AppSpacing.xs,
+                top: 0,
+                bottom: AppSpacing.lg,
+                child: Center(child: colonne),
+              ),
+            ],
           ),
         ),
       );
@@ -355,6 +544,16 @@ class _Video extends StatelessWidget {
                   backgroundColor: Colors.white12,
                 ),
               ),
+            ),
+
+            // À droite, dans l'image : le pouce d'une main droite y arrive
+            // sans lâcher le téléphone, et la vidéo garde toute sa hauteur.
+            // Le bas est laissé à la barre de lecture.
+            Positioned(
+              right: AppSpacing.xs,
+              top: 0,
+              bottom: AppSpacing.lg,
+              child: Center(child: colonne),
             ),
 
             ValueListenableBuilder(
@@ -629,7 +828,7 @@ String dureeLisible(int secondes) {
 
 /// Les commentaires sous la vidéo.
 class _Commentaires extends ConsumerStatefulWidget {
-  const _Commentaires({required this.item});
+  const _Commentaires({super.key, required this.item});
 
   final CourseItem item;
 

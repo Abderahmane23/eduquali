@@ -1190,6 +1190,16 @@ class VideoCourses extends Table with SyncableTable {
   TextColumn get status => text().withDefault(const Constant('DRAFT'))();
   IntColumn get purchaseCount => integer().withDefault(const Constant(0))();
 
+  /// Les vues comptees : au moins trente secondes, une par personne et par
+  /// jour. Le lot 6 paie 10 000 GNF pour mille d'entre elles, donc ce
+  /// nombre est une unite de compte et non un indicateur.
+  IntColumn get viewCount => integer().withDefault(const Constant(0))();
+  IntColumn get likeCount => integer().withDefault(const Constant(0))();
+  IntColumn get shareCount => integer().withDefault(const Constant(0))();
+
+  /// Les questions de tous les chapitres du cours.
+  IntColumn get commentCount => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

@@ -1,0 +1,19 @@
+{
+  "_lire": "L'ordre dans lequel les cours video apparaissent. Les DEUX clients lisent ce fichier dans leurs epreuves : frontend/web/src/lib/classement.test.ts et frontend/mobile/test/classement_test.dart. Un classement qui differe entre le site et l'application ferait deux produits, et c'est le meme catalogue.",
+
+  "_pourquoiPasLesVues": "Le lot 6 paie 10 000 GNF pour 1 000 vues. Classer par vues rend alors la reserve du lot 6 vraie mecaniquement : le premier est vu parce qu'il est premier, donc il reste premier, donc il est paye. Un classement qui se nourrit de lui-meme n'est pas un classement, c'est une rente.",
+
+  "_pourquoiLaPertinence": "La pertinence passe avant la popularite : la matiere et la classe de l'eleve. Un cours de terminale tres vu n'aide pas un enfant de CE1, et le lui montrer en tete apprend que l'accueil ne sait pas a qui il parle. Le score de pertinence n'est pas une colonne — il depend de qui regarde — donc il est fourni par l'appelant et ce fichier ne porte que ce qui suit.",
+
+  "_pertinenceDifferente": "Consequence assumee : les deux clients calculent leur pertinence differemment. Le mobile a `courseAffinity` (0 a 3 : la matiere compte double du niveau), le site n'a que « la classe d'un enfant suivi, oui ou non » (0 ou 1). Ce n'est pas un oubli — le site ne tient pas de `LearnerTaste` — et ce n'est pas ce que ce fichier garde. Ce qui doit etre identique, c'est la REGLE qui suit la pertinence : la fenetre, la part reservee, l'ordre des anciens. Un visiteur qui passe du telephone au site peut voir un autre premier cours ; il ne doit pas voir une nouveaute enterree d'un cote et en tete de l'autre.",
+
+  "_pourquoiLaFenetre": "Sans elle, un cours neuf n'a aucune facon d'obtenir sa premiere vue : il entre a zero derriere tous les autres, et il y reste. La fenetre lui reserve des places en premiere page le temps d'etre vu ou ignore pour de bon.",
+
+  "fenetreJours": 7,
+  "_fenetreJours": "Sept jours, comme l'essai d'un compte. Ce n'est pas une coincidence qu'on garde par hasard : les deux repondent a la meme question — combien de temps laisse-t-on a quelque chose de neuf avant de le juger sur ses chiffres.",
+
+  "partNeufs": 0.25,
+  "_partNeufs": "Un quart de la premiere page, arrondi en bas, et au moins une place. Sur une page de huit : deux places. La moitie aurait fait de l'accueil une liste de nouveautes, ou la popularite ne dirait plus rien ; une seule place, sur une page de vingt, serait une politesse sans effet.",
+
+  "_ordreDesAnciens": "A pertinence egale et hors fenetre : les vues d'abord, les ventes ensuite, le plus recent en dernier recours. Les ventes tranchent les ex-aequo parce qu'un achat est un jugement plus couteux qu'une vue — mille vues et zero vente disent quelque chose que mille vues seules ne disent pas."
+}

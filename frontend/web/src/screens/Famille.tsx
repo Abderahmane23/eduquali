@@ -12,6 +12,7 @@ import {
   gnf,
 } from '../components/kit'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
+import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
 
@@ -112,6 +113,16 @@ const MOIS = [
  * Tant qu'aucune séance n'est prise, l'écran pose la seule question utile —
  * trouver un professeur.
  */
+/**
+ * Combien de cours la rangee de l'accueil montre.
+ *
+ * Nomme parce qu'il sert deux fois : ce qu'on affiche, et le nombre de
+ * places sur lequel la part reservee aux nouveautes se calcule. Les deux
+ * doivent etre le meme, sinon la fenetre de sept jours reserve des places
+ * dans une page qui n'existe pas.
+ */
+const PAR_PAGE = 8
+
 export function AccueilFamille() {
   const { session } = useSession()
   const navigate = useNavigate()
@@ -129,6 +140,12 @@ export function AccueilFamille() {
    */
   const directs = useAsync(() => api.liveSessions({ days: 1 }), [])
   const catalogue = useAsync(() => api.videoCourses(), [])
+  // Les enfants suivis, pour la pertinence du classement. Leur absence
+  // n'est pas une panne : elle vaut « aucune classe privilegiee ».
+  const enfants = useAsync(
+    () => (session ? api.children() : Promise.resolve([])),
+    [session?.userId],
+  )
 
   const maintenant = Date.now()
   const seances = useMemo(
@@ -164,15 +181,57 @@ export function AccueilFamille() {
       .slice(0, 8)
   }, [directs.data, maintenant])
 
-  const populaires = useMemo(() => {
-    const liste = [...(catalogue.data ?? [])]
-    liste.sort((a, b) => b.sales - a.sales)
-    return liste.slice(0, 8)
-  }, [catalogue.data])
+  /*
+   * Les cours, dans l'ordre.
+   *
+   * C'etait `liste.sort((a, b) => b.sales - a.sales)`. Une ligne, et rien de
+   * faux dedans — tant que les vues ne valaient rien. Le lot 6 paie 10 000 GNF
+   * pour 1 000 vues : a partir de la, un classement par popularite se nourrit
+   * de lui-meme, et un cours neuf entre a zero derriere tout le monde pour
+   * toujours.
+   *
+   * La regle vit dans `lib/classement`, avec sa jumelle Dart, et les deux
+   * epreuves lisent `shared/classement/regles.json`.
+   *
+   * La pertinence, ici, c'est la classe des enfants suivis. Elle n'est pas
+   * une colonne : elle depend de qui regarde. Une famille sans enfant
+   * enregistre — un compte eleve, par exemple — donne zero partout, et le
+   * classement retombe sur la popularite et la fenetre. C'est le bon defaut :
+   * on ne sait rien de lui, donc on ne pretend pas savoir.
+   */
+  const niveauxSuivis = useMemo(() => {
+    const ids = new Set<string>()
+    for (const enfant of enfants.data ?? []) {
+      if (enfant.levelId) ids.add(enfant.levelId)
+    }
+    return ids
+  }, [enfants.data])
 
-  // Un classement de zeros n'est pas un classement : tant que personne n'a
-  // achete, la section annonce ce qu'elle est vraiment.
-  const classementReel = populaires.some((cours) => cours.sales > 0)
+  const populaires = useMemo(
+    () =>
+      classer(
+        (catalogue.data ?? []).map((cours) => ({
+          ...cours,
+          pertinence: cours.levels.some((n) => niveauxSuivis.has(n.id)) ? 1 : 0,
+          vues: cours.views,
+          ventes: cours.sales,
+          creeLe: cours.createdAt,
+        })),
+        { parPage: PAR_PAGE },
+      ).slice(0, PAR_PAGE),
+    [catalogue.data, niveauxSuivis],
+  )
+
+  /*
+   * Un classement de zeros n'est pas un classement : tant que personne n'a
+   * regarde ni achete, la section annonce ce qu'elle est vraiment.
+   *
+   * Les vues comptent desormais, et les ventes aussi : un cours vu cent fois
+   * sans etre achete est bien « suivi ». L'un ou l'autre suffit.
+   */
+  const classementReel = populaires.some(
+    (cours) => cours.views > 0 || cours.sales > 0,
+  )
 
   if (etat.loading) {
     return (

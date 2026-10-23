@@ -31514,6 +31514,54 @@ class $VideoCoursesTable extends VideoCourses
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _viewCountMeta = const VerificationMeta(
+    'viewCount',
+  );
+  @override
+  late final GeneratedColumn<int> viewCount = GeneratedColumn<int>(
+    'view_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _likeCountMeta = const VerificationMeta(
+    'likeCount',
+  );
+  @override
+  late final GeneratedColumn<int> likeCount = GeneratedColumn<int>(
+    'like_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _shareCountMeta = const VerificationMeta(
+    'shareCount',
+  );
+  @override
+  late final GeneratedColumn<int> shareCount = GeneratedColumn<int>(
+    'share_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _commentCountMeta = const VerificationMeta(
+    'commentCount',
+  );
+  @override
+  late final GeneratedColumn<int> commentCount = GeneratedColumn<int>(
+    'comment_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     createdAt,
@@ -31532,6 +31580,10 @@ class $VideoCoursesTable extends VideoCourses
     coverPath,
     status,
     purchaseCount,
+    viewCount,
+    likeCount,
+    shareCount,
+    commentCount,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -31650,6 +31702,33 @@ class $VideoCoursesTable extends VideoCourses
         ),
       );
     }
+    if (data.containsKey('view_count')) {
+      context.handle(
+        _viewCountMeta,
+        viewCount.isAcceptableOrUnknown(data['view_count']!, _viewCountMeta),
+      );
+    }
+    if (data.containsKey('like_count')) {
+      context.handle(
+        _likeCountMeta,
+        likeCount.isAcceptableOrUnknown(data['like_count']!, _likeCountMeta),
+      );
+    }
+    if (data.containsKey('share_count')) {
+      context.handle(
+        _shareCountMeta,
+        shareCount.isAcceptableOrUnknown(data['share_count']!, _shareCountMeta),
+      );
+    }
+    if (data.containsKey('comment_count')) {
+      context.handle(
+        _commentCountMeta,
+        commentCount.isAcceptableOrUnknown(
+          data['comment_count']!,
+          _commentCountMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -31723,6 +31802,22 @@ class $VideoCoursesTable extends VideoCourses
         DriftSqlType.int,
         data['${effectivePrefix}purchase_count'],
       )!,
+      viewCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}view_count'],
+      )!,
+      likeCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}like_count'],
+      )!,
+      shareCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}share_count'],
+      )!,
+      commentCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}comment_count'],
+      )!,
     );
   }
 
@@ -31758,6 +31853,16 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
   /// DRAFT (brouillon), PUBLISHED (en vente), HIDDEN (retire).
   final String status;
   final int purchaseCount;
+
+  /// Les vues comptees : au moins trente secondes, une par personne et par
+  /// jour. Le lot 6 paie 10 000 GNF pour mille d'entre elles, donc ce
+  /// nombre est une unite de compte et non un indicateur.
+  final int viewCount;
+  final int likeCount;
+  final int shareCount;
+
+  /// Les questions de tous les chapitres du cours.
+  final int commentCount;
   const VideoCourseRow({
     required this.createdAt,
     required this.updatedAt,
@@ -31775,6 +31880,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
     this.coverPath,
     required this.status,
     required this.purchaseCount,
+    required this.viewCount,
+    required this.likeCount,
+    required this.shareCount,
+    required this.commentCount,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -31803,6 +31912,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
     }
     map['status'] = Variable<String>(status);
     map['purchase_count'] = Variable<int>(purchaseCount);
+    map['view_count'] = Variable<int>(viewCount);
+    map['like_count'] = Variable<int>(likeCount);
+    map['share_count'] = Variable<int>(shareCount);
+    map['comment_count'] = Variable<int>(commentCount);
     return map;
   }
 
@@ -31832,6 +31945,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
           : Value(coverPath),
       status: Value(status),
       purchaseCount: Value(purchaseCount),
+      viewCount: Value(viewCount),
+      likeCount: Value(likeCount),
+      shareCount: Value(shareCount),
+      commentCount: Value(commentCount),
     );
   }
 
@@ -31857,6 +31974,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
       coverPath: serializer.fromJson<String?>(json['coverPath']),
       status: serializer.fromJson<String>(json['status']),
       purchaseCount: serializer.fromJson<int>(json['purchaseCount']),
+      viewCount: serializer.fromJson<int>(json['viewCount']),
+      likeCount: serializer.fromJson<int>(json['likeCount']),
+      shareCount: serializer.fromJson<int>(json['shareCount']),
+      commentCount: serializer.fromJson<int>(json['commentCount']),
     );
   }
   @override
@@ -31879,6 +32000,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
       'coverPath': serializer.toJson<String?>(coverPath),
       'status': serializer.toJson<String>(status),
       'purchaseCount': serializer.toJson<int>(purchaseCount),
+      'viewCount': serializer.toJson<int>(viewCount),
+      'likeCount': serializer.toJson<int>(likeCount),
+      'shareCount': serializer.toJson<int>(shareCount),
+      'commentCount': serializer.toJson<int>(commentCount),
     };
   }
 
@@ -31899,6 +32024,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
     Value<String?> coverPath = const Value.absent(),
     String? status,
     int? purchaseCount,
+    int? viewCount,
+    int? likeCount,
+    int? shareCount,
+    int? commentCount,
   }) => VideoCourseRow(
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -31916,6 +32045,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
     coverPath: coverPath.present ? coverPath.value : this.coverPath,
     status: status ?? this.status,
     purchaseCount: purchaseCount ?? this.purchaseCount,
+    viewCount: viewCount ?? this.viewCount,
+    likeCount: likeCount ?? this.likeCount,
+    shareCount: shareCount ?? this.shareCount,
+    commentCount: commentCount ?? this.commentCount,
   );
   VideoCourseRow copyWithCompanion(VideoCoursesCompanion data) {
     return VideoCourseRow(
@@ -31941,6 +32074,14 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
       purchaseCount: data.purchaseCount.present
           ? data.purchaseCount.value
           : this.purchaseCount,
+      viewCount: data.viewCount.present ? data.viewCount.value : this.viewCount,
+      likeCount: data.likeCount.present ? data.likeCount.value : this.likeCount,
+      shareCount: data.shareCount.present
+          ? data.shareCount.value
+          : this.shareCount,
+      commentCount: data.commentCount.present
+          ? data.commentCount.value
+          : this.commentCount,
     );
   }
 
@@ -31962,7 +32103,11 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
           ..write('videoPaths: $videoPaths, ')
           ..write('coverPath: $coverPath, ')
           ..write('status: $status, ')
-          ..write('purchaseCount: $purchaseCount')
+          ..write('purchaseCount: $purchaseCount, ')
+          ..write('viewCount: $viewCount, ')
+          ..write('likeCount: $likeCount, ')
+          ..write('shareCount: $shareCount, ')
+          ..write('commentCount: $commentCount')
           ..write(')'))
         .toString();
   }
@@ -31985,6 +32130,10 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
     coverPath,
     status,
     purchaseCount,
+    viewCount,
+    likeCount,
+    shareCount,
+    commentCount,
   );
   @override
   bool operator ==(Object other) =>
@@ -32005,7 +32154,11 @@ class VideoCourseRow extends DataClass implements Insertable<VideoCourseRow> {
           other.videoPaths == this.videoPaths &&
           other.coverPath == this.coverPath &&
           other.status == this.status &&
-          other.purchaseCount == this.purchaseCount);
+          other.purchaseCount == this.purchaseCount &&
+          other.viewCount == this.viewCount &&
+          other.likeCount == this.likeCount &&
+          other.shareCount == this.shareCount &&
+          other.commentCount == this.commentCount);
 }
 
 class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
@@ -32025,6 +32178,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
   final Value<String?> coverPath;
   final Value<String> status;
   final Value<int> purchaseCount;
+  final Value<int> viewCount;
+  final Value<int> likeCount;
+  final Value<int> shareCount;
+  final Value<int> commentCount;
   final Value<int> rowid;
   const VideoCoursesCompanion({
     this.createdAt = const Value.absent(),
@@ -32043,6 +32200,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
     this.coverPath = const Value.absent(),
     this.status = const Value.absent(),
     this.purchaseCount = const Value.absent(),
+    this.viewCount = const Value.absent(),
+    this.likeCount = const Value.absent(),
+    this.shareCount = const Value.absent(),
+    this.commentCount = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VideoCoursesCompanion.insert({
@@ -32062,6 +32223,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
     this.coverPath = const Value.absent(),
     this.status = const Value.absent(),
     this.purchaseCount = const Value.absent(),
+    this.viewCount = const Value.absent(),
+    this.likeCount = const Value.absent(),
+    this.shareCount = const Value.absent(),
+    this.commentCount = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        teacherId = Value(teacherId),
@@ -32083,6 +32248,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
     Expression<String>? coverPath,
     Expression<String>? status,
     Expression<int>? purchaseCount,
+    Expression<int>? viewCount,
+    Expression<int>? likeCount,
+    Expression<int>? shareCount,
+    Expression<int>? commentCount,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -32102,6 +32271,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
       if (coverPath != null) 'cover_path': coverPath,
       if (status != null) 'status': status,
       if (purchaseCount != null) 'purchase_count': purchaseCount,
+      if (viewCount != null) 'view_count': viewCount,
+      if (likeCount != null) 'like_count': likeCount,
+      if (shareCount != null) 'share_count': shareCount,
+      if (commentCount != null) 'comment_count': commentCount,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -32123,6 +32296,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
     Value<String?>? coverPath,
     Value<String>? status,
     Value<int>? purchaseCount,
+    Value<int>? viewCount,
+    Value<int>? likeCount,
+    Value<int>? shareCount,
+    Value<int>? commentCount,
     Value<int>? rowid,
   }) {
     return VideoCoursesCompanion(
@@ -32142,6 +32319,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
       coverPath: coverPath ?? this.coverPath,
       status: status ?? this.status,
       purchaseCount: purchaseCount ?? this.purchaseCount,
+      viewCount: viewCount ?? this.viewCount,
+      likeCount: likeCount ?? this.likeCount,
+      shareCount: shareCount ?? this.shareCount,
+      commentCount: commentCount ?? this.commentCount,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -32197,6 +32378,18 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
     if (purchaseCount.present) {
       map['purchase_count'] = Variable<int>(purchaseCount.value);
     }
+    if (viewCount.present) {
+      map['view_count'] = Variable<int>(viewCount.value);
+    }
+    if (likeCount.present) {
+      map['like_count'] = Variable<int>(likeCount.value);
+    }
+    if (shareCount.present) {
+      map['share_count'] = Variable<int>(shareCount.value);
+    }
+    if (commentCount.present) {
+      map['comment_count'] = Variable<int>(commentCount.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -32222,6 +32415,10 @@ class VideoCoursesCompanion extends UpdateCompanion<VideoCourseRow> {
           ..write('coverPath: $coverPath, ')
           ..write('status: $status, ')
           ..write('purchaseCount: $purchaseCount, ')
+          ..write('viewCount: $viewCount, ')
+          ..write('likeCount: $likeCount, ')
+          ..write('shareCount: $shareCount, ')
+          ..write('commentCount: $commentCount, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -66706,6 +66903,10 @@ typedef $$VideoCoursesTableCreateCompanionBuilder =
       Value<String?> coverPath,
       Value<String> status,
       Value<int> purchaseCount,
+      Value<int> viewCount,
+      Value<int> likeCount,
+      Value<int> shareCount,
+      Value<int> commentCount,
       Value<int> rowid,
     });
 typedef $$VideoCoursesTableUpdateCompanionBuilder =
@@ -66726,6 +66927,10 @@ typedef $$VideoCoursesTableUpdateCompanionBuilder =
       Value<String?> coverPath,
       Value<String> status,
       Value<int> purchaseCount,
+      Value<int> viewCount,
+      Value<int> likeCount,
+      Value<int> shareCount,
+      Value<int> commentCount,
       Value<int> rowid,
     });
 
@@ -66882,6 +67087,26 @@ class $$VideoCoursesTableFilterComposer
 
   ColumnFilters<int> get purchaseCount => $composableBuilder(
     column: $table.purchaseCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get viewCount => $composableBuilder(
+    column: $table.viewCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get likeCount => $composableBuilder(
+    column: $table.likeCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shareCount => $composableBuilder(
+    column: $table.shareCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get commentCount => $composableBuilder(
+    column: $table.commentCount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -67061,6 +67286,26 @@ class $$VideoCoursesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get viewCount => $composableBuilder(
+    column: $table.viewCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get likeCount => $composableBuilder(
+    column: $table.likeCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shareCount => $composableBuilder(
+    column: $table.shareCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get commentCount => $composableBuilder(
+    column: $table.commentCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TeachersTableOrderingComposer get teacherId {
     final $$TeachersTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -67162,6 +67407,22 @@ class $$VideoCoursesTableAnnotationComposer
 
   GeneratedColumn<int> get purchaseCount => $composableBuilder(
     column: $table.purchaseCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get viewCount =>
+      $composableBuilder(column: $table.viewCount, builder: (column) => column);
+
+  GeneratedColumn<int> get likeCount =>
+      $composableBuilder(column: $table.likeCount, builder: (column) => column);
+
+  GeneratedColumn<int> get shareCount => $composableBuilder(
+    column: $table.shareCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get commentCount => $composableBuilder(
+    column: $table.commentCount,
     builder: (column) => column,
   );
 
@@ -67311,6 +67572,10 @@ class $$VideoCoursesTableTableManager
                 Value<String?> coverPath = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> purchaseCount = const Value.absent(),
+                Value<int> viewCount = const Value.absent(),
+                Value<int> likeCount = const Value.absent(),
+                Value<int> shareCount = const Value.absent(),
+                Value<int> commentCount = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VideoCoursesCompanion(
                 createdAt: createdAt,
@@ -67329,6 +67594,10 @@ class $$VideoCoursesTableTableManager
                 coverPath: coverPath,
                 status: status,
                 purchaseCount: purchaseCount,
+                viewCount: viewCount,
+                likeCount: likeCount,
+                shareCount: shareCount,
+                commentCount: commentCount,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -67349,6 +67618,10 @@ class $$VideoCoursesTableTableManager
                 Value<String?> coverPath = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> purchaseCount = const Value.absent(),
+                Value<int> viewCount = const Value.absent(),
+                Value<int> likeCount = const Value.absent(),
+                Value<int> shareCount = const Value.absent(),
+                Value<int> commentCount = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VideoCoursesCompanion.insert(
                 createdAt: createdAt,
@@ -67367,6 +67640,10 @@ class $$VideoCoursesTableTableManager
                 coverPath: coverPath,
                 status: status,
                 purchaseCount: purchaseCount,
+                viewCount: viewCount,
+                likeCount: likeCount,
+                shareCount: shareCount,
+                commentCount: commentCount,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

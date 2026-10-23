@@ -2441,6 +2441,234 @@ app.get('/courses/:id/trailer', async (c) => {
   return c.json({ ...lecture, url: lecture.hls, dureeSecondes: EXTRAIT.duree })
 })
 
+// --- Les compteurs d'une video ---------------------------------------------
+//
+// --- Ce qu'une vue vaut ----------------------------------------------------
+//
+// Le lot 6 paie 10 000 GNF pour 1 000 vues. Cette phrase n'avait aucune
+// definition : ni table, ni colonne, ni regle. Un fil qui defile aurait
+// fabrique une vue par vignette traversee, donc des francs payes pour des
+// videos que personne n'a regardees.
+//
+// La decision du 23/10 : **au moins trente secondes, une vue par personne et
+// par jour**. Les trente secondes sont une contrainte de colonne, l'unicite
+// est la cle primaire de `course_views` (migration 0042). Ni l'une ni l'autre
+// n'est une convention qu'un appel oublie peut contourner.
+//
+// --- Ce que cela n'empeche pas, et il faut le dire ------------------------
+//
+// Le serveur ne peut pas verifier que trente secondes ont ete REGARDEES : il
+// n'a que ce que le client lui envoie. Ce qu'il tient, c'est que fabriquer
+// mille vues demande mille comptes, un par jour chacun — et que chaque compte
+// laisse un numero verifie derriere lui.
+//
+// C'est la borne reelle, et c'est celle sur laquelle l'argent du lot 6
+// repose. Elle vaut d'etre ecrite ici plutot que supposee le jour d'un
+// desaccord sur un paiement.
+
+/** Le seuil d'une vue, en secondes. La meme regle que le client. */
+const VUE_SECONDES = 30
+
+/**
+ * Les compteurs d'un cours, et si l'appelant l'a aime.
+ *
+ * Une seule route pour les cinq nombres plutot que deux lectures cote client
+ * — l'une sur `video_courses`, l'autre sur `course_likes`. Deux lectures
+ * veulent dire deux etats a tenir, et un ecran qui montre le coeur plein
+ * pendant que le compteur dit zero.
+ *
+ * Lisible sans compte : les totaux sont la vitrine. `aime` vaut alors `false`
+ * — personne n'aime quand personne n'est connecte, et c'est le bon defaut
+ * pour dessiner un coeur vide.
+ */
+app.get('/courses/:id/counters', async (c) => {
+  const service = asService()
+  const coursId = c.req.param('id')
+
+  const { data: cours } = await service
+    .from('video_courses')
+    .select('view_count, like_count, share_count, comment_count, status')
+    .eq('id', coursId)
+    .maybeSingle()
+
+  if (!cours || cours.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+
+  // Declare avant la lecture du compte : une epreuve du depot veut que la
+  // ligne qui suit `const userId = …` decide tout de suite de son absence,
+  // et elle a raison — lire `userId` puis interroger la base avec rendrait
+  // « cours introuvable » a qui n'est pas connecte.
+  let aime = false
+  const userId = c.get('userId')
+  if (userId) {
+    const { data: sien } = await service
+      .from('course_likes')
+      .select('course_id')
+      .eq('course_id', coursId)
+      .eq('user_id', userId)
+      .maybeSingle()
+    aime = sien != null
+  }
+
+  const nombre = (valeur: unknown): number =>
+    typeof valeur === 'number' ? valeur : 0
+
+  return c.json({
+    vues: nombre(cours.view_count),
+    jaime: nombre(cours.like_count),
+    partages: nombre(cours.share_count),
+    questions: nombre(cours.comment_count),
+    aime,
+  })
+})
+
+/**
+ * Compte une vue.
+ *
+ * Rejouable sans effet : la deuxieme lecture du meme jour par la meme
+ * personne rend `comptee: false` et ne touche a rien. C'est voulu — le
+ * client rappelle a chaque lecture plutot que de tenir un registre de ce
+ * qu'il a deja signale, et un registre cote client est exactement ce qui
+ * derive.
+ */
+app.post('/courses/:id/view', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = await c.req
+    .json<{ secondes?: unknown }>()
+    .catch(() => ({}) as { secondes?: unknown })
+  const secondes =
+    typeof corps.secondes === 'number' ? Math.floor(corps.secondes) : 0
+
+  if (secondes < VUE_SECONDES) {
+    // 200 et non 400 : ce n'est pas une erreur d'appel, c'est une lecture
+    // trop courte. Le client appelle a intervalles reguliers et n'a rien a
+    // reparer quand la reponse dit « pas encore ».
+    return c.json({ comptee: false, raison: 'trop-court' })
+  }
+
+  const service = asService()
+  const { data: cours } = await service
+    .from('video_courses')
+    .select('id, status')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  if (!cours || cours.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+
+  const { error } = await service
+    .from('course_views')
+    .insert({ course_id: cours.id, viewer_id: userId, seconds: secondes })
+
+  if (error) {
+    // 23505 : violation d'unicite, donc la vue du jour est deja comptee.
+    // C'est le cas NORMAL d'un deuxieme appel, pas un incident.
+    if (error.code === '23505') {
+      return c.json({ comptee: false, raison: 'deja-vue-aujourd-hui' })
+    }
+    console.error('[vue] insertion impossible', error)
+    return c.json({ error: 'La vue n’a pas pu etre comptee.' }, 500)
+  }
+
+  return c.json({ comptee: true })
+})
+
+/**
+ * Pose ou retire un j'aime, et rend l'etat obtenu.
+ *
+ * Une bascule, et non deux routes : l'ecran a un seul bouton, et deux routes
+ * laisseraient au client le soin de savoir laquelle appeler — donc de tenir
+ * un etat qui peut differer de la base. Ici c'est la base qui tranche, et la
+ * reponse dit ce qu'il faut dessiner.
+ */
+app.post('/courses/:id/like', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const service = asService()
+  const coursId = c.req.param('id')
+  const { data: cours } = await service
+    .from('video_courses')
+    .select('id, status')
+    .eq('id', coursId)
+    .maybeSingle()
+
+  if (!cours || cours.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+
+  const { data: deja } = await service
+    .from('course_likes')
+    .select('course_id')
+    .eq('course_id', coursId)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (deja) {
+    await service
+      .from('course_likes')
+      .delete()
+      .eq('course_id', coursId)
+      .eq('user_id', userId)
+  } else {
+    const { error } = await service
+      .from('course_likes')
+      .insert({ course_id: coursId, user_id: userId })
+    // Deux tapotements rapides arrivent : le second trouve la ligne posee
+    // par le premier. On rend l'etat, pas une erreur.
+    if (error && error.code !== '23505') {
+      console.error('[j aime] insertion impossible', error)
+      return c.json({ error: 'Le j’aime n’a pas pu etre pose.' }, 500)
+    }
+  }
+
+  // Le compteur est tenu par declencheur : on le relit plutot que de le
+  // deviner, sinon l'ecran afficherait un nombre que la base n'a pas.
+  const { data: relu } = await service
+    .from('video_courses')
+    .select('like_count')
+    .eq('id', coursId)
+    .maybeSingle()
+
+  return c.json({
+    aime: !deja,
+    jaime: typeof relu?.like_count === 'number' ? relu.like_count : 0,
+  })
+})
+
+/**
+ * Compte un partage.
+ *
+ * Le seul compteur sans table : un partage quitte l'application, il n'y a
+ * rien a dedupliquer contre, et consigner qui partage quoi a qui serait une
+ * surveillance sans contrepartie. Il monte donc, et il ne descend jamais.
+ *
+ * L'increment est atomique en base — `share_count = share_count + 1` par
+ * fonction — et non un lire-puis-ecrire : deux partages simultanes n'en
+ * compteraient qu'un.
+ */
+app.post('/courses/:id/share', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const service = asService()
+  const { data, error } = await service.rpc('compter_partage', {
+    cours: c.req.param('id'),
+  })
+
+  if (error) {
+    console.error('[partage] increment impossible', error)
+    return c.json({ error: 'Le partage n’a pas pu etre compte.' }, 500)
+  }
+  if (data == null) return c.json({ error: 'Cours introuvable.' }, 404)
+
+  return c.json({ partages: data })
+})
+
 // --- Cours en direct : generation des seances -------------------------------
 //
 // Un cours recurrent ne porte que ses creneaux ; ce sont ses occurrences qu'on

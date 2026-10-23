@@ -36,6 +36,28 @@ abstract final class AppConstants {
   /// Vrai quand un serveur a ete configure a la compilation.
   static bool get hasBackend => apiBaseUrl.isNotEmpty;
 
+  /// Adresse du site, pour les liens qu'on partage :
+  ///
+  /// ```
+  /// flutter build apk --dart-define=EDUQUALI_SITE=https://…
+  /// ```
+  ///
+  /// **Non vide par defaut, contrairement a l'API.** Un lien partage n'est
+  /// pas un appel : l'application n'y touche jamais, elle le recopie dans le
+  /// presse-papiers pour qu'il parte par WhatsApp. Une adresse par defaut ne
+  /// fait donc attendre personne — et l'absence d'adresse, elle, ferait
+  /// partager un cours sans dire ou le voir.
+  ///
+  /// `/cours/:id` est servi hors de la garde du site : la fiche d'un cours en
+  /// vente se lit sans compte, c'est la vitrine.
+  static const String siteUrl = String.fromEnvironment(
+    'EDUQUALI_SITE',
+    defaultValue: 'https://eduquali.pages.dev',
+  );
+
+  /// L'adresse publique de la fiche d'un cours.
+  static String lienDuCours(String courseId) => '$siteUrl/cours/$courseId';
+
   /// Projet Supabase, fixe a la compilation :
   ///
   /// ```

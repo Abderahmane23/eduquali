@@ -664,9 +664,22 @@ export class MockApi implements VeriprofApi {
             (total, v) => total + (v.durationSeconds ?? 0),
             0,
           ),
-          // Le catalogue simule n'a pas d'acheteurs : zero vente, et le
-          // classement par ventes garde alors l'ordre du fichier.
+          /*
+           * Le catalogue simule n'a ni acheteur ni spectateur : tout a zero.
+           *
+           * Et c'est ce qui le rend utile ici. A compteurs egaux, le
+           * classement retombe sur la date de creation — donc sur l'ordre du
+           * fichier — et la demonstration montre la vitrine telle qu'elle est
+           * ecrite, sans qu'un faux chiffre decide de l'ordre.
+           */
           sales: 0,
+          views: 0,
+          likes: 0,
+          shares: 0,
+          comments: 0,
+          // Le fichier de demonstration ne date pas ses cours : l'epoque,
+          // donc jamais « neuf », donc l'ordre du fichier.
+          createdAt: new Date(0).toISOString(),
         }
       })
   }

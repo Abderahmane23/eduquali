@@ -466,24 +466,36 @@ maquettes sont de vous ; les écarts que j'ai proposés sont acceptés.*
 
 ### Dans l'ordre où je les prends
 
-- [ ] **1. L'en-tête de l'accueil.** Retirer « Espace professeur » — il mène
+- [x] **1. L'en-tête de l'accueil.** Retirer « Espace professeur » — il mène
       à la connexion, qui va monter à côté. Monter **Connexion** et
       **Inscription** en haut à droite, plus petits : **44 px au minimum**,
       jamais moins, parce qu'en dessous on rate la cible une fois sur cinq —
       et ici on raterait la connexion. « Inscription » en plein et
       « Connexion » en contour, l'inverse d'aujourd'hui : c'est l'inscription
       qu'on pousse à un visiteur.
-- [ ] **2. L'inscription à un champ.** « Prêt à regarder ? », le numéro,
+- [x] **2. L'inscription à un champ.** « Prêt à regarder ? », le numéro,
       « Continuer », et « Besoin d'aide ? » dessous. Aujourd'hui : prénom,
       nom, numéro et mot de passe sur un écran. Le reste se demande après,
       quand le compte existe.
-- [ ] **3. Le bandeau constant, et la carte qui dépasse.** Un en-tête qui ne
+- [x] **3. Le bandeau constant, et la carte qui dépasse.** Un en-tête qui ne
       bouge pas d'un écran à l'autre — aujourd'hui chacun a le sien. Les
       rangées laissent voir **15 % de la carte suivante** : on ne fait pas
       défiler une rangée dont on ne voit pas qu'elle continue. Matière en
       puces, classe en déroulante — vingt-deux classes en rangée en
       cacheraient la moitié.
-- [ ] **4. La colonne latérale du lecteur, et les compteurs.** J'aime,
+
+      *Fait le 23/10.* Le défaut mesuré : la cloche était sur quatre des
+      onglets des trois rôles — les trois accueils — et sur les deux profils
+      le même coin portait la sortie, donc le geste appris déconnectait.
+      L'en-tête la pose lui-même, en dernier donc toujours au même pixel.
+      Quatre onglets étaient restés sur une barre blanche, et 835 lignes de
+      tableaux de bord que le routeur n'ouvre jamais portaient les anciennes
+      barres — retirées. La carte dépasse désormais d'une *part* de l'écran et
+      non de 230 points fixes.
+
+      *Reste* : les puces de matière et la déroulante de classe sont faites
+      depuis le lot 5 ; rien d'autre.
+- [x] **4. La colonne latérale du lecteur, et les compteurs.** J'aime,
       Questions, Partager avec leurs nombres, et le son. **Le fil démarre
       muet** : une vidéo qui se lance avec le son dans un taxi, c'est
       l'application qu'on referme.
@@ -496,6 +508,35 @@ maquettes sont de vous ; les écarts que j'ai proposés sont acceptés.*
       entre en première page sans compteurs. Sans elle, votre propre réserve
       du lot 6 devient vraie mécaniquement : le premier est vu parce qu'il
       est premier.
+
+      *Fait le 23/10.* Migration **0042** (à poser) : les quatre compteurs,
+      `course_views` dont la clé primaire `(cours, personne, jour)` **est**
+      la règle d'unicité, `course_likes`, et `check (seconds >= 30)` — la
+      définition d'une vue vit dans le schéma, pas dans un `if`. Trois
+      déclencheurs tiennent les compteurs depuis leur source : un cours
+      supprimé ou un compte fermé part en cascade sans qu'aucun appel ne
+      passe, et un compteur trop grand se lit comme un succès.
+
+      Côté téléphone, `VueComptee` cumule le temps **réellement** passé : un
+      saut en avant n'ajoute qu'un battement, sinon une vue se fabriquait en
+      tirant la barre. Un seul appel par lecture — sept cents requêtes pour
+      une heure de cours se paieraient au mégaoctet.
+
+      Le classement vit dans `shared/classement/regles.json` et ses deux
+      jumelles (`lib/classement.ts`, `classement.dart`), chacune vérifiée
+      contre le fichier **et** contre l'autre client.
+
+      *À noter* : ce que cela n'empêche pas. Le serveur ne peut pas vérifier
+      que trente secondes ont été **regardées** — il n'a que ce que le client
+      envoie. Ce qu'il tient : fabriquer mille vues demande mille comptes, un
+      par jour chacun, chacun avec son numéro vérifié. C'est la borne réelle
+      sur laquelle l'argent du lot 6 repose.
+
+      *Reste* : le partage copie le lien au presse-papiers plutôt qu'ouvrir
+      la feuille système — `share_plus` ajouterait une dépendance de
+      plateforme, et le presse-papiers est déjà le geste de cette
+      application pour un lien. À revoir si le partage devient un chemin
+      d'acquisition mesuré.
 - [ ] **5. L'arrivée façon Netflix.** Un fond de couvertures floutées — 3 à
       6, servies en très basse définition, parce que le flou cache la
       compression et qu'une grille de quinze vignettes coûte 1,2 Mo à chaque

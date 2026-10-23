@@ -138,6 +138,26 @@ export function toRow(entry: AuditEntry): AuditRow {
  */
 export function isAuditable(method: string, path: string): boolean {
   if (path === '/health') return false
+
+  /*
+   * La vue d'une video n'est pas une decision.
+   *
+   * Le client appelle `/courses/:id/view` a intervalles reguliers pendant la
+   * lecture, et la plupart de ces appels ne comptent rien — ils disent « pas
+   * encore trente secondes » ou « deja vue aujourd'hui ». Les journaliser
+   * ferait une ligne d'audit toutes les trente secondes et par spectateur,
+   * et un journal qui se remplit a ce rythme noie les lignes qui comptent.
+   *
+   * C'est le meme raisonnement que `/supervision/totaux` plus bas, pour la
+   * meme raison : une trace qui se remplit a chaque coup d'oeil ne prouve
+   * plus rien.
+   *
+   * Le j'aime et le partage, eux, restent journalises : ce sont des gestes,
+   * ils sont rares, et ils nourrissent le classement — donc l'argent du lot
+   * 6. Une contestation sur un paiement doit pouvoir se lire.
+   */
+  if (method === 'POST' && /^\/courses\/[^/]+\/view$/.test(path)) return false
+
   // Toute mutation, et les lectures de donnees personnelles.
   if (method !== 'GET' && method !== 'HEAD') return true
   /*

@@ -87,8 +87,8 @@ describe('les variables de contexte', () => {
   })
 })
 
-describe('les routes qui exigent un compte', () => {
-  it('le disent toutes de la meme facon', () => {
+describe('les routes qui lisent un compte', () => {
+  it('chacune decide tout de suite de son absence', () => {
     // Une route qui lit `userId` sans le verifier traiterait `undefined` comme un
     // identifiant et interrogerait la base avec. Postgres ne rendrait rien, et le
     // symptome serait « seance introuvable » au lieu de « connectez-vous ».
@@ -110,10 +110,26 @@ describe('les routes qui exigent un compte', () => {
     for (const [index, ligne] of lignes.entries()) {
       if (!/const userId = c\.get\('userId'\)/.test(ligne)) continue
       gardes += 1
+      /*
+       * Deux formes acceptees, et c'est la nuance du 23/10.
+       *
+       *   `if (!userId) return 401` — la route exige un compte ;
+       *   `if (userId) { … }`       — elle en tient compte s'il y en a un.
+       *
+       * `GET /courses/:id/counters` est de la seconde espece : les totaux
+       * d'un cours sont la vitrine et se lisent sans compte, et `aime` vaut
+       * alors faux — le bon defaut pour dessiner un coeur vide. Exiger un
+       * compte y cacherait le nombre de vues a un visiteur, c'est-a-dire a
+       * celui qu'on veut convaincre.
+       *
+       * Ce que la regle refuse n'a pas change : lire `userId` puis
+       * interroger la base avec, sans avoir decide de son absence.
+       */
       assert.match(
         lignes[index + 1] ?? '',
-        /if \(!userId\)/,
-        `ligne ${index + 1} : « userId » est lie sans etre verifie juste apres`,
+        /^\s*if \(!?userId\)/,
+        `ligne ${index + 1} : « userId » est lie sans que la ligne suivante ` +
+          'decide de son absence',
       )
     }
     assert.ok(gardes >= 7, `attendu au moins sept routes gardees, vu ${gardes}`)
