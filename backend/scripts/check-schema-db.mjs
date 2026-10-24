@@ -247,6 +247,19 @@ const DEFINER_ASSUME = {
   test_questions_public:
     'projection de colonnes (0001) : l’énoncé sans la réponse, servi pendant le ' +
     'test',
+  // Les deux suivantes manquaient : le contrôle les signalait à chaque
+  // exécution depuis les migrations 0033 et 0036, et leur raison était déjà
+  // écrite dans ces fichiers. Un avertissement qu'on lit sans rien faire finit
+  // par couvrir celui qui compte.
+  ecoles_connues:
+    'agrégat sans auteur (0033) : des noms d’écoles déjà saisis, pour les ' +
+    'proposer à la famille suivante. Rien ne dit qui les a saisis, et c’est ' +
+    'ce qui permet de compter des lignes que l’appelant ne peut pas lire',
+  video_courses_ventes:
+    'agrégat sans acheteur (0036) : « ce cours a été acheté 12 fois », et ' +
+    'rien sur qui l’a acheté. `course_purchases` est fermée par RLS, donc un ' +
+    'visiteur qui compterait lui-même obtiendrait zéro partout et le ' +
+    'classement serait silencieusement vide',
 }
 
 const definerInattendues = vues
