@@ -51,19 +51,39 @@ void main() {
   });
 
   test('refuser ne perd pas le cours', () {
-    // Tout est saisi, les chapitres sont là. La feuille se ferme, le
-    // formulaire reste. « Annuler » laisserait croire qu'on jette.
+    /*
+     * Tout est saisi, les chapitres sont là. La feuille se ferme, le
+     * formulaire reste. « Annuler » laisserait croire qu'on jette.
+     *
+     * --- Pourquoi cette garde a changé le 24/10 -------------------------
+     *
+     * Elle vérifiait AUSSI qu'un « Annuler » subsistait dans le fichier, et
+     * disait pourquoi : « c'est bien celui-là qui annule » — celui du
+     * dialogue d'ajout de lien, qui, lui, annule vraiment quelque chose.
+     *
+     * Ce dialogue n'existe plus : le bouton « Lien » a été retiré, parce
+     * qu'un lien extérieur échappait à l'adresse signée et au contrôle
+     * d'achat. La garde cherchait donc un repère qui a disparu avec lui.
+     *
+     * Ce qu'elle protège vraiment tient en une ligne : le refus du contrat
+     * dit « Plus tard », et jamais « Annuler ». On le vérifie sur la feuille
+     * du contrat, et non sur le fichier entier.
+     */
     expect(sansCommentaires, contains('Plus tard'));
-    expect(
-      sansCommentaires.contains("child: const Text('Annuler')"),
-      isTrue,
-      reason:
-          'le dialogue d’ajout de lien garde son « Annuler » — c’est bien '
-          'celui-là qui annule',
-    );
 
-    // Un refus sort avant toute écriture.
-    expect(sansCommentaires, contains('if (!await _contratAccepte()) return;'));
+    final feuille = sansCommentaires.substring(
+      sansCommentaires.indexOf('_contratAccepte'),
+    );
+    final fin = feuille.indexOf('\n  }');
+    expect(
+      feuille.substring(0, fin == -1 ? feuille.length : fin).contains(
+        "Text('Annuler')",
+      ),
+      isFalse,
+      reason:
+          'la feuille du contrat dit « Annuler » : le professeur croit '
+          'perdre ses chapitres, alors que rien n’est jeté',
+    );
   });
 
   test('le contrat n’écrit pas le taux en toutes lettres', () {

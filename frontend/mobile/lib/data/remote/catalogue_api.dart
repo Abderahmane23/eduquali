@@ -52,6 +52,34 @@ class CatalogueApi {
     return corps == null ? null : FicheDeCours.fromJson(corps);
   }
 
+  /// L'adresse d'une ressource : un exercice, un corrigé, un document.
+  ///
+  /// --- Ce qu'elle change par rapport à avant -----------------------------
+  ///
+  /// La ressource s'ouvrait depuis un **chemin local** : le fichier était
+  /// déjà sur le téléphone, et il y restait. Rien n'expirait, rien ne
+  /// vérifiait l'achat au moment de l'ouverture.
+  ///
+  /// Elle vient maintenant d'une adresse signée **cinq minutes**, et le
+  /// serveur vérifie que le cours a été acheté. Ce qui est décourage, c'est
+  /// la copie facile — partager cette adresse dans un groupe ne sert à
+  /// personne, elle est morte avant d'arriver.
+  ///
+  /// Ce qu'on n'empêche pas, et qu'on ne prétend pas empêcher : la photo
+  /// d'écran, et le fichier que le lecteur du téléphone garde pour lui.
+  Future<AdresseDeRessource?> ressource(String itemId) async {
+    final corps = await _get('/courses/items/$itemId/resource');
+    final url = corps?['url'];
+    if (url is! String || url.isEmpty) return null;
+    return AdresseDeRessource(
+      url: url,
+      genre: corps?['kind'] as String? ?? 'DOCUMENT',
+      secondes: corps?['expiresInSeconds'] is int
+          ? corps!['expiresInSeconds'] as int
+          : 0,
+    );
+  }
+
   Future<Map<String, dynamic>?> _get(
     String chemin, {
     Map<String, dynamic>? parametres,
@@ -255,4 +283,25 @@ class ElementAnnonce {
 
   /// Nulle quand le fournisseur n'a pas encore rendu la durée.
   final int? secondes;
+}
+
+/// L'adresse d'une ressource, et ce qu'elle vaut.
+class AdresseDeRessource {
+  const AdresseDeRessource({
+    required this.url,
+    required this.genre,
+    required this.secondes,
+  });
+
+  final String url;
+
+  /// `DOCUMENT` ou `LINK`. Une vidéo ne passe pas par là : elle a son propre
+  /// chemin, signé par l'hébergeur.
+  final String genre;
+
+  /// Combien de temps elle reste valable. Zéro pour un lien, qui ne se signe
+  /// pas — le professeur l'a choisi public.
+  final int secondes;
+
+  bool get estUnLien => genre == 'LINK';
 }

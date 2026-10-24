@@ -479,7 +479,31 @@ void main() {
       expect(formulaire, contains('Titre du chapitre'));
       expect(formulaire, contains("const Text('Vidéo')"));
       expect(formulaire, contains("const Text('Ressource')"));
-      expect(formulaire, contains("const Text('Lien')"));
+
+      /*
+       * Et plus « Lien », retiré le 24/10.
+       *
+       * Il était le trou de la politique des ressources : un document déposé
+       * est servi par une adresse signée cinq minutes après vérification de
+       * l'achat, un lien est rendu tel quel. Un professeur qui collait un
+       * lien Drive contournait toute la règle.
+       *
+       * Cette garde demandait sa présence. Elle demande maintenant son
+       * absence — pour que le remettre soit une décision, et non un bouton
+       * rajouté en croyant corriger un oubli.
+       */
+      expect(
+        formulaire.contains("const Text('Lien')"),
+        isFalse,
+        reason:
+            'le bouton « Lien » est revenu : un lien exterieur échappe à '
+            'l’adresse signée et au contrôle d’achat',
+      );
+      expect(
+        formulaire.contains('_ajouterLien'),
+        isFalse,
+        reason: 'la chaîne du lien est revenue',
+      );
     });
 
     test('refuse de publier un chapitre vide ou sans titre', () {
@@ -502,7 +526,31 @@ void main() {
     test('ouvre les ressources au lieu de les afficher sans suite', () {
       // Une ligne qui ne fait rien au clic se lit comme une panne.
       expect(lecteur, contains('onRessource'));
-      expect(lecteur, contains('OpenFilex.open'));
+
+      /*
+       * Et plus `OpenFilex.open`, depuis le 24/10.
+       *
+       * Il remettait au téléphone un fichier **déjà présent** : rien
+       * n'expirait, et l'achat n'était pas vérifié à l'ouverture — un cours
+       * remboursé restait lisible pour toujours.
+       *
+       * La ressource vient maintenant d'une adresse signée cinq minutes, que
+       * le serveur ne donne qu'après avoir vérifié l'achat. Ce que la garde
+       * protège n'a pas changé — la ligne doit faire quelque chose au clic —
+       * mais ce qu'elle fait, oui.
+       */
+      expect(
+        lecteur.contains('OpenFilex'),
+        isFalse,
+        reason:
+            'le lecteur ouvre un fichier local : il est déjà sur le '
+            'téléphone, et il y reste',
+      );
+      expect(
+        lecteur.contains('.ressource('),
+        isTrue,
+        reason: 'la ressource doit venir du serveur, par une adresse qui expire',
+      );
       // Sans `url_launcher`, copier le lien reste le geste le plus court.
       expect(lecteur, contains('Clipboard.setData'));
     });

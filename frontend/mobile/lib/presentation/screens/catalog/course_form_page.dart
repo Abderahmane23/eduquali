@@ -44,7 +44,6 @@ class _Element {
     required this.kind,
     required this.title,
     this.path,
-    this.url,
     this.fichier,
   });
 
@@ -62,8 +61,10 @@ class _Element {
   /// Le fichier sur l'appareil — nul pour un lien.
   final String? path;
 
-  /// L'adresse, pour un lien.
-  final String? url;
+  // L'adresse d'un lien vivait ici. Le bouton qui la posait est parti le
+  // 24/10 — voir la rangee des boutons d'un chapitre — et plus rien ne la
+  // remplissait. Un champ toujours nul se lit comme un champ qu'on a oublie
+  // de brancher, et quelqu'un finit par le rebrancher.
 
   /// Le nom du fichier choisi, gardé pour le professeur seul.
   ///
@@ -282,7 +283,6 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                           _chapitres[i],
                           CourseItemKind.document,
                         ),
-                        onLien: () => _ajouterLien(_chapitres[i]),
                         onRetirer: (element) => setState(
                           () => _chapitres[i].elements.remove(element),
                         ),
@@ -400,64 +400,6 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
   ///
   /// Un professeur dont la vidéo est déjà sur Internet n'a pas à la
   /// retélécharger pour la redéposer, sur une connexion qui se paie au mégaoctet.
-  Future<void> _ajouterLien(_Chapitre chapitre) async {
-    final titre = TextEditingController();
-    final adresse = TextEditingController();
-    final ajoute = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Ajouter un lien'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titre,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Intitulé',
-                hintText: 'Exercices du chapitre 1',
-              ),
-            ),
-            const Gap(AppSpacing.md),
-            TextField(
-              controller: adresse,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Adresse',
-                hintText: 'https://…',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Ajouter'),
-          ),
-        ],
-      ),
-    );
-
-    final url = adresse.text.trim();
-    final intitule = titre.text.trim();
-    titre.dispose();
-    adresse.dispose();
-    if (ajoute != true || url.isEmpty || !mounted) return;
-
-    setState(
-      () => chapitre.elements.add(
-        _Element(
-          kind: CourseItemKind.link,
-          title: intitule.isEmpty ? url : intitule,
-          url: url,
-        ),
-      ),
-    );
-  }
 
   /// Le contrat, avant la mise en vente.
   ///
@@ -570,7 +512,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
             videoPaths: [
               for (final chapitre in _chapitres)
                 for (final video in chapitre.videos)
-                  video.path ?? video.url ?? '',
+                  video.path ?? '',
             ].where((c) => c.isNotEmpty).toList(),
           );
 
@@ -589,7 +531,6 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                         kind: element.kind,
                         title: element.title,
                         localPath: element.path,
-                        remoteUrl: element.url,
                       ),
                   ],
                 ),
@@ -620,7 +561,6 @@ class _CarteChapitre extends StatelessWidget {
     required this.rang,
     required this.onVideo,
     required this.onRessource,
-    required this.onLien,
     required this.onRetirer,
     required this.onChange,
     this.onSupprimer,
@@ -630,7 +570,6 @@ class _CarteChapitre extends StatelessWidget {
   final int rang;
   final VoidCallback onVideo;
   final VoidCallback onRessource;
-  final VoidCallback onLien;
   final ValueChanged<_Element> onRetirer;
   final VoidCallback onChange;
   final VoidCallback? onSupprimer;
@@ -727,11 +666,26 @@ class _CarteChapitre extends StatelessWidget {
                   icon: const Icon(Icons.description_outlined, size: 18),
                   label: const Text('Ressource'),
                 ),
-                OutlinedButton.icon(
-                  onPressed: onLien,
-                  icon: const Icon(Icons.link, size: 18),
-                  label: const Text('Lien'),
-                ),
+                /*
+                 * Le bouton « Lien » a ete retire le 24/10.
+                 *
+                 * Il ajoutait une adresse exterieure a un chapitre, et c'etait
+                 * le trou de la politique des ressources : un document depose
+                 * est servi par une adresse signee cinq minutes, apres
+                 * verification de l'achat ; un lien est rendu tel quel, parce
+                 * qu'il n'y a rien a signer. Un professeur qui collait un lien
+                 * Drive contournait donc toute la regle, et l'eleve pouvait le
+                 * partager a volonte.
+                 *
+                 * Ce qu'on perd est reel : une activite GeoGebra, une page de
+                 * reference. Le jour ou cela manquera, la reponse sera un
+                 * element « lien » qui passe par le serveur comme les autres —
+                 * pas ce bouton-ci.
+                 *
+                 * Les liens deja poses continuent de s'ouvrir : la route les
+                 * sert, et un cours vendu ne doit pas perdre une ressource
+                 * parce qu'on a change d'avis sur le formulaire.
+                 */
                 if (onSupprimer != null)
                   TextButton.icon(
                     onPressed: onSupprimer,

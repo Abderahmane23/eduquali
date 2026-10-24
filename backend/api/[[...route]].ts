@@ -2466,6 +2466,15 @@ app.get('/courses/:id/trailer', async (c) => {
 // repose. Elle vaut d'etre ecrite ici plutot que supposee le jour d'un
 // desaccord sur un paiement.
 
+/**
+ * Combien de temps l'adresse d'une ressource reste valable.
+ *
+ * Cinq minutes : assez pour ouvrir un PDF de deux mega sur une connexion
+ * guineenne, trop peu pour qu'une adresse partagee dans un groupe serve a
+ * quelqu'un d'autre.
+ */
+const RESSOURCE_SECONDES = 300
+
 /** Le seuil d'une vue, en secondes. La meme regle que le client. */
 const VUE_SECONDES = 30
 
@@ -8942,6 +8951,136 @@ app.post('/courses/items', async (c) => {
  * valable une heure — le temps du transcodage. On garde l'identifiant rendu ;
  * c'est lui que `/videos/:itemId/url` signera plus tard pour la lecture.
  */
+/**
+ * L'adresse d'une ressource : un exercice, un corrige, un document.
+ *
+ * --- La decision, et ce qu'elle ne pretend pas ---------------------------
+ *
+ * « Les ressources se consultent sans se telecharger. » Tranche : **decourager
+ * la copie facile**, et rien de plus. Pas de bouton de telechargement, une
+ * adresse qui expire, et on n'empeche ni la photo d'ecran ni le fichier garde
+ * par le lecteur du telephone — on ne pretend pas le faire.
+ *
+ * C'est ce qui separe cette decision de celle de la bande-annonce. Un lecteur
+ * video qui s'arreterait a quinze secondes se contourne en avancant la barre,
+ * et ce qu'on y gagnerait serait le cours entier : il fallait donc un vrai
+ * decoupage. Ici, ce qu'on gagnerait en forcant la copie est **un exercice
+ * qu'on a paye** — et on l'a paye.
+ *
+ * --- Pourquoi cinq minutes -----------------------------------------------
+ *
+ * Assez pour ouvrir un PDF de deux mega sur une connexion guineenne, trop peu
+ * pour qu'une adresse partagee dans un groupe serve a quelqu'un d'autre. Dix
+ * minutes servent au depot, parce qu'un envoi est plus long qu'une lecture ;
+ * une heure sert a l'ingestion video, qui est une machine qui parle a une
+ * machine.
+ *
+ * --- Qui a le droit ------------------------------------------------------
+ *
+ * Celui qui a achete le cours, et son auteur. Verifie ici, par la cle de
+ * service — `has_bought_course` existe en base mais cette route ne passe pas
+ * par RLS, et un `if` dans un client ne garde rien.
+ */
+app.get('/courses/items/:id/resource', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  if (!documents) {
+    return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
+  }
+
+  const service = asService()
+  const { data: lu } = await service
+    .from('course_items')
+    .select(
+      'id, kind, local_path, remote_url, '
+        + 'course_chapters!inner ( course_id, '
+        + 'video_courses!inner ( id, teacher_id, status ) )',
+    )
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  if (!lu) return c.json({ error: 'Ressource introuvable.' }, 404)
+  const element = lu as unknown as Record<string, unknown>
+
+  const chapitre = one<Record<string, unknown>>(
+    element.course_chapters as Record<string, unknown>,
+  )
+  const cours = chapitre
+    ? one<Record<string, unknown>>(
+        chapitre.video_courses as Record<string, unknown>,
+      )
+    : undefined
+  if (!cours) return c.json({ error: 'Ressource introuvable.' }, 404)
+
+  // Une video ne passe pas par ici : elle a son propre chemin, signe par
+  // Cloudflare Stream. Servir son fichier d'origine donnerait le master.
+  if (element.kind === 'VIDEO') {
+    return c.json(
+      { error: 'Une video ne se lit pas par cette adresse.' },
+      409,
+    )
+  }
+
+  /*
+   * Un lien n'est pas un fichier : il n'y a rien a signer, et le rendre tel
+   * quel est la seule chose a faire. Le professeur l'a choisi public.
+   */
+  if (element.kind === 'LINK') {
+    const adresse = element.remote_url as string | null
+    if (!adresse) return c.json({ error: 'Ce lien est vide.' }, 409)
+    return c.json({ url: adresse, kind: 'LINK' })
+  }
+
+  const teacherId = await teacherIdOf(userId)
+  const estLAuteur = teacherId != null && teacherId === cours.teacher_id
+
+  if (!estLAuteur) {
+    if (cours.status !== 'PUBLISHED') {
+      return c.json({ error: 'Ressource introuvable.' }, 404)
+    }
+    const { data: parent } = await service
+      .from('parents')
+      .select('id')
+      .eq('user_id', userId)
+      .maybeSingle()
+    const { data: achat } = parent
+      ? await service
+          .from('course_purchases')
+          .select('course_id')
+          .eq('course_id', cours.id as string)
+          .eq('parent_id', parent.id as string)
+          .maybeSingle()
+      : { data: null }
+
+    if (!achat) {
+      // 403 et non 404 : la ressource existe, et le dire est utile — c'est
+      // une raison d'acheter. Un 404 laisserait croire a une panne.
+      return c.json(
+        { error: 'Ce document fait partie du cours. Achetez-le pour l’ouvrir.' },
+        403,
+      )
+    }
+  }
+
+  const cle = element.local_path as string | null
+  if (!cle) {
+    return c.json({ error: 'Le professeur n’a pas encore depose ce fichier.' }, 409)
+  }
+
+  const url = await documents.presign({
+    method: 'GET',
+    key: cle,
+    expiresInSeconds: RESSOURCE_SECONDES,
+  })
+
+  return c.json({
+    url,
+    kind: element.kind,
+    expiresInSeconds: RESSOURCE_SECONDES,
+  })
+})
+
 app.post('/courses/items/:id/uploaded', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)

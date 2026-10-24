@@ -123,6 +123,63 @@ class ConversationsRepository {
     return id;
   }
 
+  /// Ouvre le fil direct entre une famille et un professeur.
+  ///
+  /// --- Pourquoi sans demande derriere -------------------------------------
+  ///
+  /// `openForRequest` suppose une demande de cours a domicile. Une famille qui
+  /// a achete un cours video n'en a aucune : elle a paye un enregistrement, et
+  /// elle veut ecrire a celui qui l'a fait.
+  ///
+  /// C'est la decision du lot 3 — les messages quittent l'ecran du cours pour
+  /// l'onglet Messages. Les **Questions** restent sous la video : publiques,
+  /// rattachees au chapitre, et utiles au prochain eleve qui bute au meme
+  /// endroit. Ce qui part, c'est le fil a deux, qui n'a rien a faire au milieu
+  /// d'un cours et que personne ne retrouve ensuite.
+  ///
+  /// Idempotente, comme sa jumelle : un second appel rend le fil existant.
+  /// Deux fils entre les memes parties couperaient la conversation en deux, et
+  /// la moitie des messages deviendrait invisible.
+  Future<String> openForTeacher({
+    required String teacherId,
+    required String parentId,
+  }) async {
+    /*
+     * On cherche le fil **sans demande** : une famille peut avoir un fil lie a
+     * une demande de cours a domicile avec le meme professeur, et ce n'est pas
+     * celui-la. Les melanger ferait arriver une question sur une video au
+     * milieu d'une negociation de tarif.
+     */
+    final existant =
+        await (_db.select(_db.conversations)..where(
+              (t) =>
+                  t.teacherId.equals(teacherId) &
+                  t.parentId.equals(parentId) &
+                  t.requestId.isNull(),
+            ))
+            .getSingleOrNull();
+    if (existant != null) return existant.id;
+
+    final id = _uuid.v4();
+    await _db
+        .into(_db.conversations)
+        .insert(
+          ConversationsCompanion.insert(
+            id: id,
+            teacherId: teacherId,
+            parentId: Value(parentId),
+            dirty: const Value(true),
+          ),
+        );
+    await _sync.enqueue(
+      entity: 'conversation',
+      entityId: id,
+      operation: SyncOperation.create,
+      payload: {'teacherId': teacherId, 'parentId': parentId},
+    );
+    return id;
+  }
+
   /// Ouvre le fil direct entre un etablissement et un professeur.
   ///
   /// Sans offre d'emploi derriere : un directeur qui tombe sur une fiche veut

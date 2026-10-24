@@ -50,6 +50,7 @@ class VideoCourseException implements Exception {
 class VideoCourseItem {
   const VideoCourseItem({
     required this.id,
+    required this.teacherId,
     required this.title,
     required this.price,
     required this.net,
@@ -82,6 +83,7 @@ class VideoCourseItem {
     ];
     return VideoCourseItem(
       id: row.id,
+      teacherId: row.teacherId,
       title: row.title,
       description: row.description,
       price: row.price,
@@ -115,6 +117,7 @@ class VideoCourseItem {
     int videoCount = 0,
   }) => VideoCourseItem(
     id: cours.id,
+    teacherId: cours.professeurId,
     title: cours.titre,
     description: cours.description,
     price: cours.prix,
@@ -136,6 +139,13 @@ class VideoCourseItem {
   );
 
   final String id;
+
+  /// L'auteur du cours.
+  ///
+  /// Sert à ouvrir le fil avec lui depuis le lecteur : les messages quittent
+  /// l'écran du cours pour l'onglet Messages, et il faut savoir à qui écrire.
+  final String teacherId;
+
   final String title;
   final String? description;
   final int price;

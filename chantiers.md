@@ -275,7 +275,18 @@ questions ouvertes.*
       l'écran ne les a jamais demandées : **tout** cours partait sans classe.
       Le catalogue ne pouvait rien filtrer, et une famille de 6ème se voyait
       proposer un cours de Terminale.*
-- [ ] **Retirer « lien de l'exercice »** une fois le cours ajouté.
+- [x] **Retirer « lien de l'exercice »** une fois le cours ajouté.
+      *Fait le 24/10, et pour une raison qui n'était pas celle de la note :
+      le lien était **le trou de la politique des ressources**. Un document
+      déposé est servi par une adresse signée cinq minutes après
+      vérification de l'achat ; un lien est rendu tel quel, parce qu'il n'y a
+      rien à signer. Un professeur qui collait un lien Drive contournait donc
+      toute la règle, et l'élève pouvait le partager à volonté.*
+      *Ce qu'on perd est réel : une activité GeoGebra, une page de
+      référence. Le jour où cela manquera, la réponse sera un élément
+      « lien » qui passe par le serveur comme les autres. Les liens déjà
+      posés continuent de s'ouvrir : un cours vendu ne perd pas une
+      ressource parce qu'on a changé d'avis sur le formulaire.*
 - [x] **Seuls les professeurs vérifiés lancent un cours vidéo.** Sans dossier
       complet, « Lancer un cours » ouvre le dépôt des pièces.
       *La règle vit à part (`DossierProfesseur`) : plusieurs chemins mènent à
@@ -296,12 +307,39 @@ questions ouvertes.*
       lisible est proposé à la saisie, et le nom du fichier reste affiché
       sous le titre pour le professeur seul, parce que c'est la seule chose
       qui lui dit quelle vidéo il vient de poser.*
-- [ ] **Les ressources se consultent sans se télécharger.**
+- [x] **Les ressources se consultent sans se télécharger.**
       *Tranché : décourager la copie facile — pas de bouton, une adresse qui
       expire, une visionneuse sans impression. On n'empêche pas la photo, et
       on ne prétend pas le faire.*
-- [ ] **Les messages quittent l'écran du cours** pour l'onglet Messages, dans
+
+      *Fait le 24/10.* La ressource s'ouvrait depuis un **chemin local** : le
+      fichier était déjà sur le téléphone, il y restait, et l'achat n'était
+      pas vérifié à l'ouverture — un cours remboursé restait lisible. Elle
+      passe par `GET /courses/items/:id/resource`, qui vérifie l'achat et
+      signe pour **cinq minutes** : assez pour ouvrir un PDF de deux mégas sur
+      une connexion guinéenne, trop peu pour qu'une adresse partagée dans un
+      groupe serve à quelqu'un d'autre.
+
+      *Sans visionneuse, et c'est le choix que vous avez fait* : aucune
+      dépendance ajoutée. L'adresse part au presse-papiers avec sa durée
+      annoncée, et le navigateur la remet au lecteur du téléphone — la
+      convention de ce dépôt, qui n'a pas `url_launcher`.
+
+      *À revoir si cela gêne* : une ouverture en un geste demande
+      `url_launcher`, qui ne pèse presque rien. Dites-le et c'est une
+      ligne.
+- [x] **Les messages quittent l'écran du cours** pour l'onglet Messages, dans
       la conversation avec ce professeur ou cet élève.
+      *Fait le 24/10.* Tranché avec vous : les **Questions** et le **fil à
+      deux** ne sont pas la même chose. Les Questions restent sous la vidéo
+      — publiques, rattachées au chapitre, utiles au prochain élève qui bute
+      au même endroit, et la même question posée trente fois en privé
+      recevrait trente réponses. Le lecteur ne garde donc qu'une **porte** :
+      « Écrire au professeur », qui ouvre le fil dans l'onglet Messages.*
+      *`openForTeacher` est idempotente et cherche le fil **sans demande**
+      derrière : une famille peut avoir un fil de cours à domicile avec le
+      même professeur, et une question sur une vidéo au milieu d'une
+      négociation de tarif n'a pas de sens.*
 - [x] **Le contrat accepté ou refusé** pour rendre une vidéo publique.
       *La retenue s'affichait déjà sous le prix, dans un encadré. Lire et
       accepter ne sont pas le même geste : un encadré se traverse du regard,
@@ -329,8 +367,14 @@ questions ouvertes.*
       sans cela un extrait préparé resterait « en cours » pour toujours — la
       fiche ne montrerait jamais rien, sans qu'une erreur soit écrite nulle
       part.*
-      ***Reste l'écran*** : la fiche d'un cours non acheté doit l'afficher.
-      *Et la migration `0041`.*
+      ***L'écran est fait le 24/10*** : le téléphone n'avait pas de fiche du
+      tout — `/cours/<id>` ouvrait le lecteur, qui annonce « ce cours n'a pas
+      encore de chapitre » à qui n'a pas acheté. La fiche montre la table des
+      matières, le prix dans le bouton, et l'extrait. *Il ne démarre pas
+      seul* : les données se paient au mégaoctet, et quinze secondes lancées
+      à chaque ouverture coûtent de l'argent à quelqu'un qui n'a rien acheté.
+      *Le site, lui, avait sa fiche depuis le début.*
+      *Reste la migration `0041`.*
 - [ ] **Vérification** : déposer une vidéo d'exemple, lancer un direct de
       bout en bout, relire l'enregistrement.
 

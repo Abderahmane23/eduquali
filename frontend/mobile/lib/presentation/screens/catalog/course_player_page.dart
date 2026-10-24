@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -77,6 +77,12 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   /// Le compteur de la vue en cours : trente secondes réellement passées.
   final _vue = VueComptee();
 
+  /// Vrai quand il y a quelqu'un à qui écrire : un compte famille, et un
+  /// cours dont on connaît l'auteur.
+  bool get _peutEcrire =>
+      ref.read(currentSessionProvider)?.parentId != null &&
+      ref.read(videoCourseProvider(widget.courseId)).valueOrNull != null;
+
   /// La section des questions, pour que le bouton de la colonne y mène.
   final _ancreQuestions = GlobalKey();
 
@@ -137,36 +143,95 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     if (video != null) await _ouvrir(premier!, video);
   }
 
+  /// Ouvre le fil avec le professeur, dans l'onglet Messages.
+  ///
+  /// --- Pourquoi le fil part, et pourquoi les Questions restent -----------
+  ///
+  /// Décision du lot 3 : les messages quittent l'écran du cours.
+  ///
+  /// Les deux ne sont pas la même chose, et c'est ce qui a été tranché. Les
+  /// **Questions** restent sous la vidéo : publiques, rattachées au chapitre,
+  /// et utiles au prochain élève qui bute au même endroit — « pourquoi -b/2a
+  /// à 7:30 ? » se pose une fois et se lit cent fois. Le **fil à deux**, lui,
+  /// n'a rien à faire au milieu d'un cours : on l'ouvre une fois, on y répond
+  /// deux jours plus tard, et personne ne le retrouve dans un lecteur vidéo.
+  ///
+  /// Il va donc là où vivent tous les autres fils, et le lecteur n'en garde
+  /// qu'une porte.
+  Future<void> _ecrireAuProfesseur() async {
+    final cours = ref.read(videoCourseProvider(widget.courseId)).valueOrNull;
+    final parentId = ref.read(currentSessionProvider)?.parentId;
+
+    // Sans compte famille, il n'y a pas de fil à ouvrir. Le bouton n'est
+    // affiché que dans le cas contraire ; ceci garde le geste si l'état
+    // change entre l'affichage et le doigt.
+    if (cours == null || parentId == null) return;
+
+    final filId = await ref
+        .read(conversationsRepositoryProvider)
+        .openForTeacher(teacherId: cours.teacherId, parentId: parentId);
+    if (!mounted) return;
+    await context.push('/messages/$filId');
+  }
+
   /// Ouvre un exercice, un corrigé ou un lien.
   ///
-  /// Un fichier passe par l'application du téléphone — un lecteur PDF fait ce
-  /// travail mieux qu'un écran écrit ici. Un lien est copié : sans
-  /// `url_launcher`, le coller dans le navigateur reste le geste le plus
-  /// court, et c'est déjà ce que fait la fiche d'un établissement.
+  /// --- Ce qui a changé le 24/10 -----------------------------------------
+  ///
+  /// La ressource s'ouvrait depuis un **chemin local** : le fichier était
+  /// déjà sur le téléphone, et il y restait pour toujours. Rien n'expirait,
+  /// et rien ne vérifiait l'achat au moment de l'ouverture.
+  ///
+  /// Elle passe maintenant par le serveur, qui vérifie l'achat et rend une
+  /// adresse signée **cinq minutes**. Ce qui est découragé, c'est la copie
+  /// facile : partager cette adresse dans un groupe ne sert à personne.
+  ///
+  /// **Aucun bouton de téléchargement**, et il n'y en a jamais eu : une
+  /// épreuve garde cela, parce qu'il est exactement le genre de bouton qu'on
+  /// ajoute en croyant rendre service.
+  ///
+  /// --- Pourquoi le presse-papiers, et non une ouverture directe ---------
+  ///
+  /// Parce que ce dépôt n'a pas `url_launcher`, et que c'est déjà sa
+  /// convention : la fiche d'un établissement copie son site, et ce lecteur
+  /// copiait déjà les liens. L'adresse est collée dans le navigateur, qui la
+  /// remet au lecteur PDF du téléphone.
+  ///
+  /// La durée est **annoncée** : une adresse qu'on colle trois minutes plus
+  /// tard a pu mourir, et l'apprendre après coup se lit comme une panne.
   Future<void> _ouvrirLaRessource(CourseItem element) async {
-    final source = element.source;
-    if (source == null) return;
+    final adresse = await ref.read(catalogueApiProvider).ressource(element.id);
+    if (!mounted) return;
 
-    if (element.kind == CourseItemKind.link || source.startsWith('http')) {
-      await Clipboard.setData(ClipboardData(text: source));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lien copié. Collez-le dans votre navigateur.'),
-        ),
-      );
+    if (adresse == null) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Ce document n’a pas pu être ouvert. Vérifiez votre connexion.',
+            ),
+          ),
+        );
       return;
     }
 
-    final resultat = await OpenFilex.open(source);
-    if (!mounted || resultat.type == ResultType.done) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Aucune application ne peut ouvrir ce fichier sur cet appareil.',
+    await Clipboard.setData(ClipboardData(text: adresse.url));
+    if (!mounted) return;
+
+    final minutes = adresse.secondes ~/ 60;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            adresse.estUnLien
+                ? 'Lien copié. Collez-le dans votre navigateur.'
+                : 'Adresse copiée, valable $minutes minutes. Collez-la dans '
+                      'votre navigateur pour ouvrir le document.',
+          ),
         ),
-      ),
-    );
+      );
   }
 
   /// Ouvre une vidéo. Le lecteur précédent est libéré avant, pas après : deux
@@ -288,7 +353,9 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
 
     // Le compteur monte après la copie : c'est la copie qui est le partage.
     // Compter avant donnerait un partage de plus à chaque échec du réseau.
-    final total = await ref.read(compteursApiProvider).partager(widget.courseId);
+    final total = await ref
+        .read(compteursApiProvider)
+        .partager(widget.courseId);
     if (total != null && mounted) {
       setState(() => _compteurs = _compteurs.copyWith(partages: total));
     }
@@ -397,6 +464,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
         chapitre: _chapitre,
         element: _element,
+        onEcrire: _peutEcrire ? _ecrireAuProfesseur : null,
       ),
       const Divider(height: 1, color: AppColors.border),
       Padding(
@@ -443,10 +511,13 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
               colonne: _colonne(),
             ),
             _SousLaVideo(
-        cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
-        chapitre: _chapitre,
-        element: _element,
-      ),
+              cours: ref
+                  .watch(videoCourseProvider(widget.courseId))
+                  .valueOrNull,
+              chapitre: _chapitre,
+              element: _element,
+              onEcrire: _peutEcrire ? _ecrireAuProfesseur : null,
+            ),
             if (_element != null) _Commentaires(item: _element!),
           ],
         ),
@@ -634,11 +705,16 @@ class _SousLaVideo extends StatelessWidget {
     required this.cours,
     required this.chapitre,
     required this.element,
+    this.onEcrire,
   });
 
   final VideoCourseItem? cours;
   final CourseChapter? chapitre;
   final CourseItem? element;
+
+  /// Ouvrir le fil avec le professeur. Nul quand il n'y a personne à qui
+  /// écrire — un professeur qui relit son propre cours.
+  final VoidCallback? onEcrire;
 
   @override
   Widget build(BuildContext context) {
@@ -690,6 +766,30 @@ class _SousLaVideo extends StatelessWidget {
                 fontSize: 15,
                 height: 1.5,
                 color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+
+          /*
+           * La porte vers le fil à deux, et rien de plus.
+           *
+           * Un champ de saisie ici aurait ouvert une conversation que
+           * personne ne retrouve : on écrit en regardant une vidéo, le
+           * professeur répond deux jours plus tard, et le fil n'existe que
+           * dans cet écran-là. Il vit maintenant dans l'onglet Messages, avec
+           * les autres.
+           *
+           * Nul pour un professeur qui relit son propre cours : il n'a
+           * personne à qui écrire.
+           */
+          if (onEcrire != null) ...[
+            const Gap(AppSpacing.md),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onEcrire,
+                icon: const Icon(Icons.forum_outlined, size: 18),
+                label: const Text('Écrire au professeur'),
               ),
             ),
           ],

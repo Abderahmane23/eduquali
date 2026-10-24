@@ -81,15 +81,25 @@ void main() {
   });
 
   test('la durée se met en forme à un seul endroit', () {
-    // Elle était écrite dans le sommaire ; l'en-tête l'affiche maintenant
-    // aussi. Deux copies d'une même mise en forme finissent par dire deux
-    // choses — « 7 min 30 » ici, « 7:30 » là.
+    /*
+     * Elle était écrite dans le sommaire ; l'en-tête l'affiche aussi. Deux
+     * copies d'une même mise en forme finissent par dire deux choses —
+     * « 7 min 30 » ici, « 7:30 » là.
+     *
+     * Elle cherchait `secondes ~/ 60`, et c'était trop large : la validité
+     * d'une adresse de ressource se dit aussi en minutes, et ce n'est pas une
+     * durée de vidéo. La garde a levé le 24/10 sur un calcul parfaitement
+     * légitime.
+     *
+     * On cherche donc la **mise en forme** elle-même, qui est ce que la règle
+     * protège : une seule fabrique de « 7 min 30 ».
+     */
     final code = sansCommentaires(lecteur);
     expect(code, contains('String dureeLisible('));
     expect(
-      RegExp(r'secondes ~/ 60').allMatches(code).length,
+      RegExp(r' min ').allMatches(code).length,
       1,
-      reason: 'la durée se calcule à deux endroits',
+      reason: 'la durée se met en forme à deux endroits',
     );
   });
 }
