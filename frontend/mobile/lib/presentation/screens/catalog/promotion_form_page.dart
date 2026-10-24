@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../data/repositories/promotions_repository.dart';
+import '../../../data/remote/promotions_api.dart';
+import '../../../domain/usecases/promotion_valide.dart';
 import '../../../domain/usecases/subscription_rules.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
@@ -189,25 +192,60 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
     );
   }
 
+  /// Dépose les images, puis met la promotion en ligne.
+  ///
+  /// --- Ce qui a changé le 24/10 -----------------------------------------
+  ///
+  /// Cet écran appelait `PromotionsRepository.publish`, qui écrivait **en
+  /// local** et nulle part ailleurs : `promotions` n'est pas synchronisée, et
+  /// le Worker n'avait aucune route de publication.
+  ///
+  /// La formule était vérifiée, la ligne écrite, le message « votre promotion
+  /// est en ligne » affiché — et aucune famille ne voyait jamais rien. Une
+  /// fonction payante qui ne faisait rien.
+  ///
+  /// --- Pourquoi les images partent d'abord ------------------------------
+  ///
+  /// Le serveur n'accepte que des **clés** de son propre stockage, jamais une
+  /// adresse extérieure : un lien vers ailleurs sortirait du dépôt fermé, et
+  /// rien ne le signerait. Chaque image obtient donc une adresse de dépôt
+  /// valable dix minutes, et le téléphone envoie directement — une image de
+  /// deux mégas qui traverserait le Worker coûterait du calcul facturé pour
+  /// rien.
   Future<void> _publish() async {
     final session = ref.read(currentSessionProvider);
-    final institutionId = session?.institutionId;
-    if (session == null || institutionId == null) return;
+    if (session == null || session.institutionId == null) return;
+
+    /*
+     * Refuse ici ce que le serveur refuserait de toute facon.
+     *
+     * Pas pour le securiser — c'est lui l'autorite — mais parce qu'un
+     * aller-retour pour apprendre qu'on a oublie le titre, sur une connexion
+     * guineenne, c'est dix secondes devant un ecran qui tourne. Et le refus
+     * arriverait **apres** l'envoi des images, qui est le moment le plus
+     * couteux.
+     */
+    final refus = pourquoiPasEnLigne(
+      titre: _title.text,
+      images: _media,
+      message: _message.text,
+    );
+    if (refus != null) {
+      setState(() => _error = refus);
+      return;
+    }
 
     setState(() {
       _busy = true;
       _error = null;
     });
+
+    final api = ref.read(promotionsApiProvider);
     try {
-      await ref
-          .read(promotionsRepositoryProvider)
-          .publish(
-            institutionId: institutionId,
-            ownerId: session.userId,
-            title: _title.text,
-            message: _message.text,
-            mediaPaths: _media,
-          );
+      final cles = await _deposerLesImages(api);
+      if (cles == null) return;
+
+      await api.publier(titre: _title.text, cles: cles, message: _message.text);
       refreshPromotions(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -217,14 +255,23 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       // phrase « en ligne » ne dit pas ce que la promotion rapporte, et
       // c'est la seule question qui reste.
       context.go(Routes.institutionPromotions);
-    } on PromotionNeedsPlan catch (refus) {
-      // Un refus qui se rattrape : on propose la formule plutot que
+    } on PromotionApiException catch (erreur) {
+      /*
+       * Un seul `catch`, et le tri dedans : Dart n'a pas de garde `when` sur
+       * une clause `on` — c'est du C#, et l'analyseur le dit clairement.
+       */
+      if (!erreur.formuleRequise) {
+        setState(() => _error = erreur.message);
+        return;
+      }
+
+      // Un refus qui se rattrape : on propose la formule plutôt que
       // d'afficher une phrase et de laisser la personne devant un
       // formulaire rempli. S'abonner relance la mise en ligne toute seule.
       if (!mounted) return;
       final souscrit = await showSubscriptionSheet(
         context,
-        required: refus.required,
+        required: SubscriptionPlan.master,
         because:
             'La mise en avant fait partie de la formule Master : votre '
             'établissement apparaît auprès des familles qui cherchent une '
@@ -232,12 +279,66 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       );
       if (souscrit && mounted) {
         setState(() => _busy = false);
-        return _publish();
+        await _publish();
       }
-    } on PromotionException catch (error) {
-      setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Les clés des images déposées, ou `null` si l'une a échoué.
+  ///
+  /// Tout ou rien : une promotion avec deux images sur trois n'est pas celle
+  /// que l'école a composée, et la publier à moitié serait pire que de ne
+  /// rien publier.
+  Future<List<String>?> _deposerLesImages(PromotionsApi api) async {
+    final cles = <String>[];
+
+    for (final chemin in _media) {
+      final fichier = File(chemin);
+      if (!fichier.existsSync()) {
+        setState(
+          () => _error = 'Une des images a disparu du téléphone. Reprenez-la.',
+        );
+        return null;
+      }
+
+      final adresse = await api.adresseDImage(
+        contentType: _typeDe(chemin),
+        sizeBytes: await fichier.length(),
+      );
+      if (adresse == null) {
+        setState(
+          () => _error =
+              'Le dépôt des images n’a pas répondu. Vérifiez votre '
+              'connexion et réessayez.',
+        );
+        return null;
+      }
+
+      final envoye = await api.envoyerFichier(
+        fichier: fichier,
+        url: adresse.uploadUrl,
+        contentType: _typeDe(chemin),
+      );
+      if (!envoye) {
+        setState(() => _error = 'L’envoi d’une image a échoué. Réessayez.');
+        return null;
+      }
+      cles.add(adresse.key);
+    }
+
+    return cles;
+  }
+
+  /// Le type d'une image, d'après son extension.
+  ///
+  /// Le serveur n'en accepte que trois, et il refuse le reste avec un 422 :
+  /// deviner ici évite un aller-retour pour un fichier qu'on sait refusé.
+  static String _typeDe(String chemin) {
+    final bas = chemin.toLowerCase();
+    if (bas.endsWith('.png')) return 'image/png';
+    if (bas.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
   }
 }

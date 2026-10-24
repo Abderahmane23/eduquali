@@ -1,190 +1,162 @@
-import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:veriprof/core/constants/app_constants.dart';
-import 'package:veriprof/core/network/network_status_service.dart';
-import 'package:veriprof/data/local/database/app_database.dart';
-import 'package:veriprof/data/remote/sync_api.dart';
-import 'package:veriprof/data/repositories/promotions_repository.dart';
-import 'package:veriprof/data/sync/sync_engine.dart';
-import 'package:veriprof/domain/usecases/subscription_rules.dart';
+import 'package:veriprof/domain/usecases/promotion_valide.dart';
 
-/// Les promotions d'établissement, demandées le 21/09.
+/// La mise en avant d'un établissement.
 ///
-/// Elles coûtaient 50 crédits ; depuis le 25/09 elles font partie de la
-/// formule Master, avec le reste du produit. La règle est vérifiée dans le
-/// dépôt et non seulement à l'écran : un contrôle qui ne vit que dans un
-/// bouton se contourne dès qu'un second appelant arrive, et c'est cette
-/// règle qui décide de ce qui se vend.
+/// --- Pourquoi ce fichier a été réécrit le 24/10 -------------------------
+///
+/// Il éprouvait `PromotionsRepository.publish`, qui écrivait **en local** et
+/// nulle part ailleurs : `promotions` n'est pas synchronisée, et le Worker
+/// n'avait aucune route de publication. Une école qui publiait depuis son
+/// téléphone voyait la formule vérifiée, la ligne écrite, le compteur
+/// « Affichages » à zéro — et aucune famille ne voyait jamais rien.
+///
+/// Une fonction **payante** qui ne faisait rien, et douze épreuves qui la
+/// gardaient avec soin.
+///
+/// Les règles n'ont pas changé ; leur place, oui :
+///
+///   * **la formule** est jugée par le serveur, qui est l'autorité — l'APK se
+///     décompile en quelques minutes. Gardée par
+///     `backend/api/_lib/promotions.test.ts` ;
+///   * **ce que la promotion doit porter** reste ici, en fonction pure, parce
+///     que refuser tout de suite évite un aller-retour — et un refus qui
+///     arriverait après l'envoi des images coûterait le moment le plus cher ;
+///   * **le flux d'une famille** est une requête du serveur, gardée là-bas
+///     aussi.
 void main() {
-  late AppDatabase db;
-  late PromotionsRepository repo;
-
-  setUp(() async {
-    db = AppDatabase.forTesting(NativeDatabase.memory());
-    repo = PromotionsRepository(
-      db,
-      SyncEngine(
-        database: db,
-        network: NetworkStatusService(),
-        api: SyncApi(Dio()),
-        deviceId: 'test',
-      ),
-    );
-
-    await db
-        .into(db.users)
-        .insert(
-          UsersCompanion.insert(
-            id: 'u_i',
-            role: 'INSTITUTION',
-            phone: '+224610000001',
-          ),
-        );
-    await db
-        .into(db.institutions)
-        .insert(
-          InstitutionsCompanion.insert(
-            id: 'i1',
-            name: 'Lycée Excellence',
-            type: 'SCHOOL',
-            city: 'Conakry',
-            userId: const Value('u_i'),
-          ),
-        );
-  });
-
-  tearDown(() => db.close());
-
-  /// Abonne le compte, avec une échéance à venir sauf indication contraire.
-  Future<void> abonner(SubscriptionPlan plan, {DateTime? renewsAt}) =>
-      (db.update(db.users)..where((t) => t.id.equals('u_i'))).write(
-        UsersCompanion(
-          plan: Value(plan.code),
-          planRenewsAt: Value(
-            renewsAt ?? DateTime.now().add(const Duration(days: 20)),
-          ),
-        ),
-      );
-
-  Future<String> unePromo() => repo.publish(
-    institutionId: 'i1',
-    ownerId: 'u_i',
-    title: 'Inscriptions ouvertes',
-    mediaPaths: ['cour.jpg', 'visite.mp4'],
-  );
-
-  group('Qui peut se mettre en avant', () {
-    test('l’audience annoncée n’a pas bougé', () {
-      expect(AppConstants.promotionReach, 3000);
-    });
-
-    test('sans abonnement, rien ne se met en ligne', () async {
-      expect(unePromo, throwsA(isA<PromotionNeedsPlan>()));
-      expect(await repo.ofInstitution('i1'), isEmpty);
-    });
-
-    test('Pro ne suffit pas : la mise en avant est dans Master', () async {
-      // Le contrôle passe par `covers`, donc par le barème, et non par une
-      // comparaison écrite ici. Déplacer la fonction d'une formule à
-      // l'autre ne doit toucher que `subscription_rules.dart`.
-      await abonner(SubscriptionPlan.pro);
-      expect(unePromo, throwsA(isA<PromotionNeedsPlan>()));
-      expect(await repo.ofInstitution('i1'), isEmpty);
-    });
-
-    test('le refus nomme la formule à prendre', () async {
-      // L'écran a besoin de la formule, pas d'une phrase : reconnaître le
-      // cas au texte du message aurait tenu jusqu'à la première
-      // reformulation.
-      await abonner(SubscriptionPlan.pro);
-      try {
-        await unePromo();
-        fail('la promotion est passée sans la formule');
-      } on PromotionNeedsPlan catch (refus) {
-        expect(refus.required, SubscriptionPlan.master);
-        expect(refus.required, PaidFeature.promotion.requires);
-      }
-    });
-
-    test('un abonnement Master expiré ne l’ouvre plus', () async {
-      // Le mois payé est fini : le compte redevient Basic. Sans cette
-      // vérification, un abonnement souscrit une fois ouvrirait la mise en
-      // avant pour toujours.
-      await abonner(
-        SubscriptionPlan.master,
-        renewsAt: DateTime.now().subtract(const Duration(days: 1)),
-      );
-      expect(unePromo, throwsA(isA<PromotionNeedsPlan>()));
-    });
-
-    test('avec Master, elle part en ligne avec ses dates', () async {
-      await abonner(SubscriptionPlan.master);
-      await unePromo();
-
-      final promo = (await repo.ofInstitution('i1')).single;
-      expect(promo.isActive, isTrue);
-      expect(promo.media, ['cour.jpg', 'visite.mp4']);
-      expect(promo.institutionName, 'Lycée Excellence');
-      expect(promo.row.startsAt, isNotNull);
-      expect(promo.row.endsAt, isNotNull);
-    });
-  });
-
-  group('Ce qui reste refusé', () {
-    setUp(() => abonner(SubscriptionPlan.master));
-
-    test('sans image ni vidéo, elle est refusée', () async {
-      // Une mise en avant pour une ligne de texte : il n'y aurait rien à
-      // montrer aux familles.
+  group('Ce qu’une promotion doit porter', () {
+    test('un titre, sinon rien ne part', () {
       expect(
-        () => repo.publish(
-          institutionId: 'i1',
-          ownerId: 'u_i',
-          title: 'Sans média',
-          mediaPaths: const [],
-        ),
-        throwsA(isA<PromotionException>()),
+        pourquoiPasEnLigne(titre: '', images: ['a.jpg']),
+        'Donnez un titre à votre promotion.',
       );
-      expect(await repo.ofInstitution('i1'), isEmpty);
+      expect(
+        pourquoiPasEnLigne(titre: '   ', images: ['a.jpg']),
+        isNotNull,
+        reason: 'trois espaces ne sont pas un titre',
+      );
     });
 
-    test('sans titre, elle est refusée', () async {
+    test('au moins une image', () {
+      /*
+       * Sans image ni vidéo, il n'y a rien à montrer : la promotion coûterait
+       * une mise en avant pour une ligne de texte.
+       */
       expect(
-        () => repo.publish(
-          institutionId: 'i1',
-          ownerId: 'u_i',
-          title: '  ',
-          mediaPaths: ['a.jpg'],
-        ),
-        throwsA(isA<PromotionException>()),
+        pourquoiPasEnLigne(titre: 'Portes ouvertes', images: const []),
+        'Ajoutez au moins une image ou vidéo.',
       );
-      expect(await repo.ofInstitution('i1'), isEmpty);
+    });
+
+    test('et avec les deux, elle part', () {
+      expect(
+        pourquoiPasEnLigne(titre: 'Portes ouvertes', images: ['a.jpg']),
+        isNull,
+      );
+    });
+
+    test('les bornes sont dites avant l’envoi, pas après', () {
+      /*
+       * Le serveur refuse un titre de plus de cent vingt caractères par un
+       * 422. Le dire ici évite d'envoyer quatre images pour apprendre ensuite
+       * que le titre est trop long — et l'envoi est le moment le plus coûteux
+       * de toute l'opération.
+       */
+      expect(
+        pourquoiPasEnLigne(titre: 'a' * (titreMax + 1), images: ['a.jpg']),
+        contains('$titreMax'),
+      );
+      expect(
+        pourquoiPasEnLigne(
+          titre: 'Portes ouvertes',
+          images: ['a', 'b', 'c', 'd', 'e'],
+        ),
+        contains('maximum'),
+      );
+      expect(
+        pourquoiPasEnLigne(
+          titre: 'Portes ouvertes',
+          images: ['a.jpg'],
+          message: 'm' * (messageMax + 1),
+        ),
+        contains('$messageMax'),
+      );
+    });
+
+    test('les bornes sont celles du serveur', () {
+      /*
+       * Deux copies, et c'est assumé : le serveur les écrit dans un schéma
+       * Zod, le téléphone dans des constantes. Ce qui ne l'est pas, c'est
+       * qu'elles diffèrent — un plafond plus généreux ici ferait envoyer des
+       * images avant d'apprendre le refus.
+       */
+      final worker = File(
+        '../../backend/api/[[...route]].ts',
+      ).readAsStringSync().replaceAll('\r\n', '\n');
+      final schema = worker.substring(
+        worker.indexOf('const promotionSchema = z.object({'),
+      );
+      final fin = schema.indexOf('})');
+      final bloc = schema.substring(0, fin == -1 ? schema.length : fin);
+
+      expect(bloc, contains('max($titreMax)'));
+      expect(bloc, contains('max($messageMax)'));
+      expect(bloc, contains('max($imagesMax)'));
+      expect(bloc, contains('min($joursMin)'));
+      expect(bloc, contains('max($joursMax)'));
     });
   });
 
-  group('Sa vie ensuite', () {
-    setUp(() => abonner(SubscriptionPlan.master));
+  group('Ce que l’écran ne fait plus lui-même', () {
+    final ecran = File(
+      'lib/presentation/screens/catalog/promotion_form_page.dart',
+    ).readAsStringSync().replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
 
-    test('les familles ne voient que ce qui est en ligne', () async {
-      final id = await unePromo();
-      expect(await repo.active(), hasLength(1));
-
-      await repo.end(id);
-      expect(await repo.active(), isEmpty);
-      // L'établissement, lui, garde la trace de ce qu'il a publié.
-      expect(await repo.ofInstitution('i1'), hasLength(1));
+    test('il publie au serveur, et non dans la base locale', () {
+      /*
+       * Le défaut corrigé : l'écran appelait le dépôt, qui écrivait en local.
+       * Rien ne remontait, et le message « votre promotion est en ligne »
+       * était faux.
+       */
+      expect(ecran.contains('api.publier('), isTrue);
+      expect(
+        ecran.contains('promotionsRepositoryProvider'),
+        isFalse,
+        reason:
+            'l’écran écrit de nouveau en local : la promotion n’arrivera '
+            'jamais au serveur, et aucune famille ne la verra',
+      );
     });
 
-    test(
-      'les affichages se comptent — c’est ce que la mise en avant fait',
-      () async {
-        final id = await unePromo();
-        await repo.countView(id);
-        await repo.countView(id);
-        expect((await repo.ofInstitution('i1')).single.row.views, 2);
-      },
-    );
+    test('il dépose les images avant de publier', () {
+      /*
+       * Le serveur n'accepte que des **clés** de son propre stockage, jamais
+       * une adresse extérieure : un lien vers ailleurs sortirait du dépôt
+       * fermé, et rien ne le signerait.
+       */
+      expect(ecran.contains('adresseDImage('), isTrue);
+      expect(ecran.contains('envoyerFichier('), isTrue);
+    });
+
+    test('tout ou rien sur les images', () {
+      /*
+       * Une promotion avec deux images sur trois n'est pas celle que l'école
+       * a composée. La publier à moitié serait pire que de ne rien publier.
+       */
+      expect(ecran.contains('return null;'), isTrue);
+      expect(ecran.contains('if (cles == null) return;'), isTrue);
+    });
+
+    test('le refus de formule propose la formule', () {
+      // Signalé le 25/09 : la page montrait la feuille d'achat de crédits
+      // alors que le produit était passé aux trois formules. Le mécanisme a
+      // changé — le serveur rend 402 — mais la règle non.
+      expect(ecran.contains('showSubscriptionSheet'), isTrue);
+      expect(ecran.contains('formuleRequise'), isTrue);
+      expect(ecran.contains('showCreditsSheet'), isFalse);
+    });
   });
 }

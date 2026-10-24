@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_enums.dart';
 import '../../domain/usecases/subscription_rules.dart';
@@ -60,6 +59,16 @@ class PromotionItem {
   ];
 }
 
+// --- Ce que la publication a emporte avec elle (24/10) -------------------
+//
+// `_uuid` et `_planOf` ne servaient qu'a `publish()`. L'identifiant est
+// desormais tire par le serveur, et la formule est jugee par lui : c'est
+// l'autorite, et l'APK se decompile en quelques minutes.
+//
+// Le controle local gardait son utilite — refuser sans aller-retour — mais il
+// vivait ici pour une ecriture qui n'existe plus. Le remettre demanderait de
+// repondre a « que fait-on quand les deux ne sont pas d'accord ? ».
+
 /// Les promotions d'établissement.
 ///
 /// Un établissement est montré aux familles qui cherchent une école. C'était
@@ -70,7 +79,6 @@ class PromotionsRepository {
 
   final AppDatabase _db;
   final SyncEngine _sync;
-  static const _uuid = Uuid();
 
   Future<List<PromotionItem>> ofInstitution(String institutionId) =>
       _read('p.institution_id = ?1', institutionId);
@@ -119,64 +127,26 @@ class PromotionsRepository {
     ];
   }
 
-  /// Crée la promotion et la met en ligne.
-  ///
-  /// La formule est vérifiée ici, et pas seulement par l'écran : un contrôle
-  /// qui ne vit que dans un bouton se contourne dès qu'un second appelant
-  /// arrive, et c'est la règle qui décide de ce qui se vend.
-  Future<String> publish({
-    required String institutionId,
-    required String ownerId,
-    required String title,
-    String? message,
-    List<String> mediaPaths = const [],
-    int durationDays = 30,
-  }) async {
-    if (title.trim().isEmpty) {
-      throw const PromotionException('Donnez un titre à votre promotion.');
-    }
-    // Sans image ni vidéo, il n'y a rien à montrer : la promotion coûterait
-    // une mise en avant pour une ligne de texte.
-    if (mediaPaths.isEmpty) {
-      throw const PromotionException('Ajoutez au moins une image ou vidéo.');
-    }
-
-    final requis = PaidFeature.promotion.requires;
-    if (!(await _planOf(ownerId)).covers(requis)) {
-      throw PromotionNeedsPlan(requis);
-    }
-
-    final id = _uuid.v4();
-    final now = DateTime.now();
-
-    await _db
-        .into(_db.promotions)
-        .insert(
-          PromotionsCompanion.insert(
-            id: id,
-            institutionId: institutionId,
-            title: title.trim(),
-            message: Value(message?.trim()),
-            mediaPaths: Value(mediaPaths.join(',')),
-            status: Value(PromotionStatus.active.code),
-            startsAt: Value(now),
-            endsAt: Value(now.add(Duration(days: durationDays))),
-            dirty: const Value(true),
-          ),
-        );
-
-    await _sync.enqueue(
-      entity: 'promotion',
-      entityId: id,
-      operation: SyncOperation.create,
-      payload: {
-        'institutionId': institutionId,
-        'title': title.trim(),
-        'mediaPaths': mediaPaths,
-      },
-    );
-    return id;
-  }
+  // --- La publication a quitte ce depot (24/10) --------------------------
+  //
+  // `publish()` ecrivait ici, en local, et nulle part ailleurs. `promotions`
+  // n'est pas dans le `WRITABLE` du serveur, et le Worker n'avait aucune route
+  // de publication : une ecole qui publiait depuis son telephone voyait la
+  // formule verifiee, la ligne ecrite, le compteur « Affichages » a zero — et
+  // aucune famille ne voyait jamais rien.
+  //
+  // Une fonction **payante** qui ne faisait rien. Trouvee par l'epreuve de
+  // `SOURCES.md`, qui demande une raison ecrite a chaque depot local.
+  //
+  // Elle vit maintenant dans `PromotionsApi.publier`, et la regle de
+  // `SOURCES.md` est respectee : une promotion est servie par le serveur, qui
+  // compte ses affichages. Il n'y a aucune raison d'en garder une copie ici —
+  // c'est cette copie qui a produit la divergence.
+  //
+  // La validation locale, elle, reste utile : refuser un titre vide sans
+  // aller-retour est une politesse, pas une regle. La regle est au serveur.
+  //
+  // Voir `lib/data/SOURCES.md`.
 
   Future<void> end(String promotionId) async {
     await (_db.update(
@@ -198,24 +168,4 @@ class PromotionsRepository {
   }
 
   /// Un affichage de plus. C'est ce que l'établissement a acheté.
-  Future<void> countView(String promotionId) async {
-    await _db.customStatement(
-      'UPDATE promotions SET views = views + 1 WHERE id = ?1',
-      [promotionId],
-    );
-  }
-
-  /// La formule du compte, expiration comprise : un abonnement échu ne doit
-  /// pas continuer d'ouvrir ce qu'il ouvrait.
-  Future<SubscriptionPlan> _planOf(String ownerId) async {
-    final row = await (_db.select(
-      _db.users,
-    )..where((t) => t.id.equals(ownerId))).getSingleOrNull();
-    if (row == null) return SubscriptionPlan.free;
-    return effectivePlan(
-      SubscriptionPlan.fromCode(row.plan),
-      row.planRenewsAt,
-      DateTime.now(),
-    );
-  }
 }

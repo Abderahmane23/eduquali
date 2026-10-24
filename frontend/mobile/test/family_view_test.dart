@@ -312,7 +312,16 @@ void main() {
       expect(promotion.contains('showCreditsSheet'), isFalse);
       expect(promotion.contains('PromotionNeedsCredits'), isFalse);
       expect(promotion.contains('showSubscriptionSheet'), isTrue);
-      expect(promotion.contains('PromotionNeedsPlan'), isTrue);
+      /*
+       * `formuleRequise` et non `PromotionNeedsPlan` : depuis le 24/10, c'est
+       * le **serveur** qui refuse, par un 402 — l'APK se decompile en
+       * quelques minutes, et une regle de formule qui ne vit que dans un
+       * client n'est pas une regle.
+       *
+       * Ce que cette garde protege n'a pas change : le refus propose la
+       * formule, et jamais des credits.
+       */
+      expect(promotion.contains('formuleRequise'), isTrue);
     });
 
     test('le système de crédits n’existe plus nulle part', () {

@@ -15,10 +15,10 @@ import '../../data/repositories/tutoring_repository.dart';
 import '../../data/repositories/contracts_repository.dart';
 import '../../data/repositories/course_content_repository.dart';
 import '../../data/repositories/payment_methods_repository.dart';
-import '../../data/repositories/promotions_repository.dart';
 import '../../data/repositories/conversations_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../data/remote/catalogue_api.dart';
+import '../../data/remote/promotions_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/repositories/video_courses_repository.dart';
 import '../../data/repositories/tutoring_sessions_repository.dart';
@@ -195,24 +195,31 @@ final paymentMethodsProvider = FutureProvider<List<PaymentMethodItem>>((
 
 // --- Promotions d'etablissement (note du 21/09).
 
-/// Les promotions de l'etablissement connecte.
-final institutionPromotionsProvider = FutureProvider<List<PromotionItem>>((
-  ref,
-) async {
-  final id = ref.watch(currentSessionProvider)?.institutionId;
-  if (id == null) return const [];
-  return ref.watch(promotionsRepositoryProvider).ofInstitution(id);
-});
-
-/// Les promotions en ligne, vues par les familles.
-final activePromotionsProvider = FutureProvider<List<PromotionItem>>(
-  (ref) async => ref.watch(promotionsRepositoryProvider).active(),
+/// Les promotions de l'etablissement connecte, et leurs affichages.
+///
+/// --- Pourquoi du serveur, depuis le 24/10 --------------------------------
+///
+/// Elles venaient de la base locale, et « Affichages » y restait a **zero
+/// pour toujours** : c'est le serveur qui compte une vue par personne et par
+/// jour, et cette table ne recoit jamais rien de lui.
+///
+/// « Affichages » est ce qu'une ecole achete. Un chiffre qui ne bouge pas vaut
+/// moins qu'aucun chiffre : il dit que personne ne regarde.
+///
+/// Et la publication elle-meme n'arrivait jamais au serveur — voir
+/// `PromotionsApi.publier` et `lib/data/SOURCES.md`.
+final institutionPromotionsProvider = FutureProvider<List<MaPromotion>>(
+  (ref) => ref.watch(promotionsApiProvider).miennes(),
 );
 
+/// Apres une publication ou un arret : la liste de l'etablissement se relit.
+///
+/// Le flux d'une famille vit dans `promotion_slot.dart`, a cote du composant
+/// qui le lit. On ne l'invalide pas d'ici : une ecole qui publie n'a pas le
+/// flux d'une famille a l'ecran, et l'importer pour cela creerait une
+/// dependance a l'envers.
 void refreshPromotions(WidgetRef ref) {
-  ref
-    ..invalidate(institutionPromotionsProvider)
-    ..invalidate(activePromotionsProvider);
+  ref.invalidate(institutionPromotionsProvider);
 }
 
 // --- Catalogue de cours video (note du 21/09).
@@ -653,9 +660,9 @@ final compteursDuCatalogueProvider =
     FutureProvider<Map<String, CompteursDuCours>>((ref) async {
       final catalogue = await ref.watch(videoCatalogProvider.future);
       if (catalogue.isEmpty) return const {};
-      return ref
-          .watch(compteursApiProvider)
-          .lot([for (final c in catalogue) c.id]);
+      return ref.watch(compteursApiProvider).lot([
+        for (final c in catalogue) c.id,
+      ]);
     });
 
 /// Les cours qui ont un extrait pret, pour le fil.

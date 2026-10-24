@@ -29,8 +29,10 @@ import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
   formuleEffective,
+  FORMULES,
   joursDEssaiRestants,
   verdict,
+  type CodeFormule,
   type Ressource,
 } from './_lib/formules'
 import { CloudflareStream } from './_lib/stream'
@@ -6527,6 +6529,260 @@ async function assurerGroupe(
  *     d'abord, pour etaler la diffusion). Dans le client, chaque ecran la
  *     recopierait.
  */
+// --- Publier une promotion ------------------------------------------------
+//
+// --- Le defaut que ces routes corrigent -----------------------------------
+//
+// `promotions_repository.publish()` ecrivait **en local**, et nulle part
+// ailleurs. `promotions` n'est pas dans le `WRITABLE` de `sync.ts`, et il n'y
+// avait aucune route de publication : le Worker n'exposait que
+// `/promotions/feed` et `/promotions/:id/view`.
+//
+// Une ecole qui publiait sa mise en avant depuis son telephone voyait donc :
+// la formule verifiee, l'identifiant tire, la ligne ecrite, le compteur
+// « Affichages » a zero. Et aucune famille ne voyait jamais rien.
+//
+// C'est une fonction **payante** — elle demande la formule MASTER — qui ne
+// faisait rien. Trouvee le 23/10 par l'epreuve de `SOURCES.md`, qui demande
+// une raison ecrite a chaque depot local.
+//
+// --- Pourquoi la formule est jugee ici -----------------------------------
+//
+// Le depot mobile la verifiait deja, et ce controle reste utile : il evite un
+// aller-retour pour dire non. Mais c'est le serveur qui tranche — l'APK
+// circule par Bluetooth et se decompile en quelques minutes.
+
+/** La formule qui ouvre la mise en avant. */
+const FORMULE_PROMOTION: CodeFormule = 'MASTER'
+
+/**
+ * Une adresse pour deposer l'image d'une promotion.
+ *
+ * Le meme mecanisme que les pieces d'un professeur : une adresse signee dix
+ * minutes, et le client envoie directement a R2. Le Worker ne voit jamais les
+ * octets — une image de deux mega qui traverserait un Worker coute du temps
+ * de calcul facture pour rien.
+ */
+app.post('/promotions/media', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  if (!documents) {
+    return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
+  }
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  }
+
+  const corps = await c.req
+    .json<{ contentType?: unknown; sizeBytes?: unknown }>()
+    .catch(() => ({}) as { contentType?: unknown; sizeBytes?: unknown })
+
+  const TYPES: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }
+  const type = String(corps.contentType ?? '')
+  const extension = TYPES[type]
+  if (!extension) {
+    return c.json(
+      { error: 'Une image JPEG, PNG ou WebP est attendue.' },
+      422,
+    )
+  }
+
+  const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
+  // Cinq mega : une photo de telephone passe largement, et au-dela l'envoi
+  // n'aboutira pas sur une connexion guineenne.
+  if (taille <= 0 || taille > 5 * 1024 * 1024) {
+    return c.json({ error: 'L’image doit peser moins de 5 Mo.' }, 422)
+  }
+
+  const cle = `promotions/${institutionId}/${Date.now()}.${extension}`
+  const url = await documents.presign({
+    method: 'PUT',
+    key: cle,
+    expiresInSeconds: 600,
+  })
+
+  return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
+const promotionSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  message: z.string().trim().max(400).optional(),
+  // Les cles rendues par `/promotions/media`. On ne prend pas d'URL : une
+  // adresse exterieure sortirait du depot ferme, et rien ne la signerait.
+  mediaKeys: z.array(z.string().trim().min(1)).min(1).max(4),
+  durationDays: z.number().int().min(7).max(90).optional(),
+})
+
+/**
+ * Met une promotion en ligne.
+ *
+ * Elle part **ACTIVE** : une ecole qui remplit ce formulaire veut etre vue, et
+ * un brouillon de plus a confirmer est une etape qui ne sert personne. Elle
+ * s'arrete d'elle-meme a `ends_at`, et `/promotions/feed` ne lit que les
+ * actives.
+ */
+app.post('/promotions', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  }
+
+  const service = asService()
+  const { data: profil } = await service
+    .from('profiles')
+    .select('plan, plan_renews_at, created_at')
+    .eq('id', userId)
+    .maybeSingle()
+
+  /*
+   * La formule effective, essai **et** echeance comprises : un compte de
+   * moins de sept jours a tout ouvert, et un abonnement expire retombe au
+   * gratuit.
+   *
+   * Juger sur `plan` seul refuserait la mise en avant pendant l'essai —
+   * exactement quand une ecole essaie le produit — et l'accorderait apres
+   * l'echeance, ce qui est l'erreur qui coute.
+   */
+  const formule = formuleEffective({
+    plan: (profil?.plan as string | undefined) ?? 'FREE',
+    renouvelleLe: profil?.plan_renews_at
+      ? new Date(profil.plan_renews_at as string)
+      : null,
+    creeLe: new Date(String(profil?.created_at ?? Date.now())),
+    maintenant: new Date(),
+  })
+
+  if (formule.code !== FORMULE_PROMOTION) {
+    return c.json(
+      {
+        error:
+          'La mise en avant fait partie de la formule '
+          + `${FORMULES[FORMULE_PROMOTION].nom}.`,
+        requires: FORMULE_PROMOTION,
+      },
+      402,
+    )
+  }
+
+  const recu = promotionSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!recu.success) {
+    return c.json(
+      { error: 'Donnez un titre et au moins une image.', details: recu.error.issues },
+      422,
+    )
+  }
+
+  const jours = recu.data.durationDays ?? 30
+  const maintenant = new Date()
+  const fin = new Date(maintenant.getTime() + jours * 24 * 3600 * 1000)
+
+  const { data: ligne, error } = await service
+    .from('promotions')
+    .insert({
+      id: crypto.randomUUID(),
+      institution_id: institutionId,
+      title: recu.data.title,
+      message: recu.data.message ?? null,
+      // La table garde une chaine separee par des virgules : elle precede la
+      // convention actuelle, comme `video_courses.level_ids`.
+      media_paths: recu.data.mediaKeys.join(','),
+      status: 'ACTIVE',
+      starts_at: maintenant.toISOString(),
+      ends_at: fin.toISOString(),
+    })
+    .select('id, status, starts_at, ends_at')
+    .single()
+
+  if (error || !ligne) {
+    console.error('[promotions] publication impossible', error)
+    return c.json({ error: 'La mise en avant n’a pas pu etre publiee.' }, 500)
+  }
+
+  return c.json(ligne, 201)
+})
+
+/**
+ * Les promotions de l'etablissement connecte, et leurs affichages.
+ *
+ * « Affichages » est ce qu'une ecole achete : le chiffre doit venir du
+ * serveur, qui le compte. Le telephone l'affichait depuis sa base locale, ou
+ * il restait a zero pour toujours.
+ */
+app.get('/promotions/mine', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ promotions: [] })
+
+  const { data, error } = await asService()
+    .from('promotions')
+    .select('id, title, message, media_paths, status, starts_at, ends_at, views')
+    .eq('institution_id', institutionId)
+    .order('created_at', { ascending: false })
+    .limit(50)
+
+  if (error) {
+    console.error('[promotions] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  return c.json({
+    promotions: (data ?? []).map((p) => ({
+      id: p.id,
+      title: p.title,
+      message: p.message,
+      images: String(p.media_paths ?? '')
+        .split(',')
+        .filter((cle) => cle !== ''),
+      status: p.status,
+      startsAt: p.starts_at,
+      endsAt: p.ends_at,
+      views: typeof p.views === 'number' ? p.views : 0,
+    })),
+  })
+})
+
+/** Arrete une promotion avant son terme. */
+app.post('/promotions/:id/end', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  }
+
+  const service = asService()
+  const { data, error } = await service
+    .from('promotions')
+    .update({ status: 'ENDED', ends_at: new Date().toISOString() })
+    // Les deux conditions : la promotion, ET son proprietaire. Sans la
+    // seconde, une ecole arreterait la mise en avant d'une autre.
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .select('id')
+    .maybeSingle()
+
+  if (error) {
+    console.error('[promotions] arret impossible', error)
+    return c.json({ error: 'Arret impossible.' }, 500)
+  }
+  if (!data) return c.json({ error: 'Promotion introuvable.' }, 404)
+
+  return c.json({ id: data.id, status: 'ENDED' })
+})
+
 app.get('/promotions/feed', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)

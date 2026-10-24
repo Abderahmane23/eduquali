@@ -44,6 +44,7 @@ fichier.
 
 | Domaine | Module | Pourquoi le serveur |
 |---|---|---|
+| Mise en avant d'une école | `promotions_api` | fonction payante : le serveur juge la formule, sert le flux et compte les affichages |
 | Cours en direct | `live_api.dart` | la grille change d'heure en heure |
 | Discussions | `chat_api.dart` | un message sans réseau n'est pas un message |
 | Compteurs, j'aime, partages | `compteurs_api.dart` | le serveur seul peut tenir « une vue par personne et par jour » |
@@ -73,7 +74,7 @@ fichier.
 | Concours et tests | `test_repository` | un test commencé doit pouvoir finir | **non** |
 | Notifications | `notification_repository` | déjà reçues, lisibles sans réseau | **non** |
 | Moyens de paiement | `payment_methods_repository` | seuls les quatre derniers chiffres, et rien de plus | **non** |
-| Promotions d'une école | `promotions_repository` | *voir ci-dessous* | **non** |
+| Promotions d'une école, en lecture | `promotions_repository` | relues hors ligne ; l'écriture est partie au serveur le 24/10 | — |
 | Référentiel | `catalog_repository` | matières, classes, villes : ça ne change pas | — |
 
 ## Deux paires qui se ressemblent et n'en sont pas
@@ -86,21 +87,26 @@ discussions lit les deux, et c'est voulu : ce sont deux objets, pas deux
 copies. Mais le mot « message » désigne les deux, et c'est la zone à
 surveiller.
 
-**`promotions_repository` et `promotions_api` sont les deux côtés d'un même
-objet**, et c'est là que ça casse.
+**`promotions_repository` et `promotions_api` étaient les deux côtés d'un
+même objet, et c'est là que ça cassait.** *Corrigé le 24/10.*
 
-Le dépôt local sert l'**écriture** — une école qui publie sa mise en avant.
-Le module réseau sert la **lecture** — la famille à qui le serveur décide de
-montrer une annonce.
+Le dépôt local servait l'**écriture** — une école qui publie sa mise en
+avant — et le module réseau la **lecture**. Entre les deux, rien :
+`promotions` n'est pas dans le `WRITABLE`, et le Worker n'avait aucune route
+de publication. Une école qui publiait depuis son téléphone payait, et aucune
+famille ne voyait jamais rien.
 
-Entre les deux, rien. `promotions` n'est pas dans le `WRITABLE`, et le Worker
-n'a aucune route de publication : il n'expose que `/promotions/feed` et
-`/promotions/:id/view`. **Une école qui publie depuis son téléphone paie, et
-aucune famille ne verra jamais rien.** La formule est vérifiée, l'identifiant
-est tiré, la ligne est écrite — en local, pour toujours.
+La publication a quitté le dépôt : `POST /promotions` juge la formule, et
+`POST /promotions/media` rend une adresse signée pour chaque image. La liste
+de l'établissement vient de `GET /promotions/mine`, parce que
+« Affichages » est ce qu'une école achète et que le serveur seul le compte —
+en local, il restait à zéro pour toujours.
 
-C'est le même défaut que celui du catalogue, sur une fonction payante. Il
-n'est pas corrigé ici : il est mesuré, écrit, et il attend sa décision.
+Ce qui reste dans le dépôt : la **lecture** des promotions d'un
+établissement, hors ligne, et rien d'autre. La validation du formulaire est
+devenue une fonction pure (`promotion_valide.dart`) : refuser un titre vide
+sans aller-retour est une politesse, pas une règle — et un refus qui
+arriverait après l'envoi des images coûterait le moment le plus cher.
 
 ## La zone grise, et comment on la tranche
 

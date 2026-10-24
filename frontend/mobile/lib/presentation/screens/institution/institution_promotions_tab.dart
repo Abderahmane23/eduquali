@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/repositories/promotions_repository.dart';
 import '../../providers/core_providers.dart';
+import '../../../data/remote/promotions_api.dart';
 import '../../providers/feature_providers.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
@@ -33,13 +33,13 @@ class InstitutionPromotionsTab extends ConsumerWidget {
 
     final enLigne = [
       for (final p in promotions)
-        if (p.isActive) p,
+        if (p.enLigne) p,
     ];
     final terminees = [
       for (final p in promotions)
-        if (!p.isActive) p,
+        if (!p.enLigne) p,
     ];
-    final vues = promotions.fold<int>(0, (n, p) => n + p.row.views);
+    final vues = promotions.fold<int>(0, (n, p) => n + p.affichages);
 
     return RefreshIndicator(
       onRefresh: () async => refreshPromotions(ref),
@@ -118,14 +118,14 @@ class InstitutionPromotionsTab extends ConsumerWidget {
 class _PromotionCard extends ConsumerWidget {
   const _PromotionCard({required this.promotion});
 
-  final PromotionItem promotion;
+  final MaPromotion promotion;
 
   /// Les jours qu'il reste. Nul quand la promotion est terminée ou n'a pas
   /// de fin : afficher « 0 jour » sur une promotion terminée se lit comme
   /// « elle finit aujourd'hui ».
   int? get _joursRestants {
-    final fin = promotion.row.endsAt;
-    if (!promotion.isActive || fin == null) return null;
+    final fin = promotion.finLe;
+    if (!promotion.enLigne || fin == null) return null;
     final reste = fin.difference(DateTime.now()).inDays;
     return reste < 0 ? 0 : reste;
   }
@@ -145,7 +145,7 @@ class _PromotionCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    promotion.title,
+                    promotion.titre,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -157,8 +157,12 @@ class _PromotionCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 StatusPill(
-                  label: promotion.status.label,
-                  tone: promotion.isActive
+                  // Le serveur rend `ACTIVE` ou `ENDED` : deux etats, et le
+                  // mot que l'ecole lit vit ici. L'enumeration locale portait
+                  // aussi `DRAFT`, qui n'existe plus — une promotion part en
+                  // ligne, ou elle n'est pas publiee.
+                  label: promotion.enLigne ? 'En ligne' : 'Terminée',
+                  tone: promotion.enLigne
                       ? StatusTone.success
                       : StatusTone.neutral,
                 ),
@@ -168,7 +172,7 @@ class _PromotionCard extends ConsumerWidget {
             const Gap(AppSpacing.md),
             StatRow(
               tiles: [
-                StatTile(value: '${promotion.row.views}', label: 'Affichages'),
+                StatTile(value: '${promotion.affichages}', label: 'Affichages'),
                 StatTile(
                   value: reste == null ? '—' : '$reste j',
                   label: 'Jours restants',
@@ -176,7 +180,7 @@ class _PromotionCard extends ConsumerWidget {
               ],
             ),
 
-            if (promotion.isActive) ...[
+            if (promotion.enLigne) ...[
               const Gap(AppSpacing.sm),
               Align(
                 alignment: Alignment.centerRight,
