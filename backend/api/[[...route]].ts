@@ -2300,8 +2300,23 @@ app.get('/videos/:itemId/url', async (c) => {
 // Un extrait pris a 0:15 tombe sur ce qu'il n'a pas prepare, et il decouvre
 // sa propre vitrine apres l'avoir publiee.
 
-/** Ou l'extrait commence et s'arrete. La meme regle que le client. */
-const EXTRAIT = { debut: 0, duree: 15 } as const
+/**
+ * Les deux extraits gratuits du produit, cote a cote pour qu'on ne les
+ * confonde pas.
+ *
+ *   * `EXTRAIT_COURS`  : quinze **secondes** du debut d'un cours video. La
+ *     bande-annonce, qui sert de vignette et de « short ».
+ *   * `EXTRAIT_DIRECT` : quinze **minutes** du debut de l'enregistrement
+ *     d'une seance. Ce qu'un visiteur voit d'un cours en direct avant
+ *     d'acheter une place.
+ *
+ * Quinze dans les deux cas, et deux unites differentes : c'est exactement le
+ * genre de paire qu'on finit par melanger. Un extrait de cours de quinze
+ * minutes donnerait le cours ; un apercu de direct de quinze secondes ne
+ * montrerait rien.
+ */
+const EXTRAIT_COURS = { debut: 0, duree: 15 } as const
+const EXTRAIT_DIRECT = { debut: 0, duree: 15 * 60 } as const
 
 /**
  * Demande le decoupage de l'extrait d'un cours.
@@ -2358,8 +2373,8 @@ app.post('/courses/:id/trailer', async (c) => {
   try {
     extraitId = await video.createClip({
       videoId: source,
-      startSeconds: EXTRAIT.debut,
-      endSeconds: EXTRAIT.debut + EXTRAIT.duree,
+      startSeconds: EXTRAIT_COURS.debut,
+      endSeconds: EXTRAIT_COURS.debut + EXTRAIT_COURS.duree,
       name: `Extrait — ${cours.title}`,
     })
   } catch (souci) {
@@ -2438,7 +2453,7 @@ app.get('/courses/:id/trailer', async (c) => {
   // Quelques minutes : le temps de regarder quinze secondes, et pas le temps
   // de poser l'adresse ailleurs.
   const lecture = await video.playbackUrls(extraitId, { ttlSeconds: 600 })
-  return c.json({ ...lecture, url: lecture.hls, dureeSecondes: EXTRAIT.duree })
+  return c.json({ ...lecture, url: lecture.hls, dureeSecondes: EXTRAIT_COURS.duree })
 })
 
 // --- Les compteurs d'une video ---------------------------------------------
@@ -2742,6 +2757,186 @@ app.post('/courses/:id/share', async (c) => {
   if (data == null) return c.json({ error: 'Cours introuvable.' }, 404)
 
   return c.json({ partages: data })
+})
+
+/**
+ * Les quinze premieres minutes d'une seance, en public.
+ *
+ * --- Ce qu'on a decide, et ce qu'on a refuse ------------------------------
+ *
+ * Le lot 3 demandait « direct public 15 min ». Lu au pied de la lettre, cela
+ * fait entrer un compte gratuit DANS la salle pendant un quart d'heure — avec
+ * les prenoms des eleves inscrits a l'ecran, et leur fil de questions.
+ *
+ * Refuse le 23/10. Ce sont les quinze premieres minutes de
+ * l'**enregistrement** qui deviennent publiques, apres la seance : personne
+ * d'inconnu n'est jamais dans la salle, et ce qu'un visiteur voit est ce que
+ * le professeur a enseigne.
+ *
+ * --- Pourquoi le decoupage se demande a la lecture ------------------------
+ *
+ * Pas de cron, et c'est le precedent de la bande-annonce : Cloudflare ne nous
+ * rappelle pas. Un etat qui n'avance pas est la forme de panne que ce projet
+ * produit le plus souvent — un apercu « en cours » pour toujours, et une
+ * fiche qui ne montre jamais rien.
+ *
+ * La premiere lecture publique demande le decoupage ; les suivantes
+ * constatent l'etat. Une seance que personne ne regarde ne coute donc aucun
+ * asset chez Cloudflare, ce qui est le bon defaut : la plupart n'en auront
+ * jamais besoin.
+ *
+ * **Publique ne veut pas dire ouverte** : l'adresse est signee quelques
+ * minutes, comme celle de la bande-annonce.
+ */
+app.get('/live/sessions/:id/preview', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const sessionId = c.req.param('id')
+  const service = asService()
+  const { data: seance } = await service
+    .from('live_sessions')
+    .select(
+      'id, status, recording_video_id, recording_status, '
+        + 'preview_video_id, preview_status, '
+        + 'live_courses!inner ( id, title, status )',
+    )
+    .eq('id', sessionId)
+    .maybeSingle()
+
+  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  const ligne = seance as unknown as Record<string, unknown>
+
+  const cours = one<Record<string, unknown>>(
+    ligne.live_courses as Record<string, unknown>,
+  )
+  // Un cours en brouillon n'a pas de vitrine : son apercu non plus.
+  if (!cours || cours.status !== 'PUBLISHED') {
+    return c.json({ error: 'Seance introuvable.' }, 404)
+  }
+
+  const enregistrement = ligne.recording_video_id as string | null
+  if (!enregistrement || ligne.recording_status !== 'READY') {
+    /*
+     * 204 et non 404 : la seance existe, elle n'a simplement pas encore
+     * d'enregistrement pret. La fiche n'affiche alors rien, plutot qu'un
+     * lecteur qui ne demarre pas.
+     */
+    return c.body(null, 204)
+  }
+
+  let apercu = ligne.preview_video_id as string | null
+  let etat = ligne.preview_status as string | null
+
+  if (!apercu) {
+    try {
+      apercu = await video.createClip({
+        videoId: enregistrement,
+        startSeconds: EXTRAIT_DIRECT.debut,
+        endSeconds: EXTRAIT_DIRECT.debut + EXTRAIT_DIRECT.duree,
+        name: `Apercu — ${String(cours.title ?? 'Cours en direct')}`,
+      })
+      etat = 'TRANSFERRING'
+    } catch (souci) {
+      console.error('[apercu] decoupage impossible', souci)
+      await service
+        .from('live_sessions')
+        .update({ preview_status: 'FAILED' })
+        .eq('id', sessionId)
+      // 204 : le visiteur n'a rien a faire de notre echec de decoupage, et la
+      // fiche sait ne rien montrer. L'incident part dans les logs.
+      return c.body(null, 204)
+    }
+
+    await service
+      .from('live_sessions')
+      .update({ preview_video_id: apercu, preview_status: etat })
+      .eq('id', sessionId)
+  } else if (etat === 'TRANSFERRING') {
+    const constate = await video.videoState(apercu).catch(() => null)
+    if (constate && constate !== etat) {
+      etat = constate
+      await service
+        .from('live_sessions')
+        .update({ preview_status: etat })
+        .eq('id', sessionId)
+    }
+  }
+
+  if (etat !== 'READY' || !apercu) return c.body(null, 204)
+
+  // Quelques minutes : le temps de regarder un quart d'heure, et pas le temps
+  // de poser l'adresse ailleurs.
+  const lecture = await video.playbackUrls(apercu, { ttlSeconds: 1800 })
+  return c.json({
+    ...lecture,
+    url: lecture.hls,
+    dureeSecondes: EXTRAIT_DIRECT.duree,
+  })
+})
+
+/**
+ * L'apercu d'un cours en direct : la derniere seance qui en a un.
+ *
+ * --- Pourquoi au niveau du cours ------------------------------------------
+ *
+ * `/live/sessions/:id/preview` est la primitive, et elle est juste : un
+ * apercu est le decoupage d'UN enregistrement.
+ *
+ * Mais ce n'est pas la question que se pose un visiteur. Il regarde la
+ * grille, voit « Maths 3e, mardi 18 h, 25 000 GNF », et veut savoir a quoi
+ * ressemble ce cours — pas a quoi ressemblait la seance du 12 octobre. La
+ * seance qu'il s'apprete a reserver n'a d'ailleurs aucun enregistrement :
+ * elle n'a pas eu lieu.
+ *
+ * Cette route cherche donc la **derniere seance terminee** du cours dont
+ * l'enregistrement est pret, et redirige la question vers elle.
+ *
+ * --- Pourquoi une recherche et non une colonne sur le cours --------------
+ *
+ * On pourrait garder `preview_video_id` sur `live_courses`. Ce serait une
+ * troisieme copie du meme etat, a tenir a jour quand une seance plus recente
+ * arrive — et celle qu'on oublierait montrerait un extrait de l'an dernier.
+ * Une recherche sur un index coute moins cher qu'un etat qui derive.
+ */
+app.get('/live/courses/:id/preview', async (c) => {
+  const service = asService()
+  const coursId = c.req.param('id')
+
+  const { data: cours } = await service
+    .from('live_courses')
+    .select('id, status')
+    .eq('id', coursId)
+    .maybeSingle()
+
+  // Un brouillon n'a pas de vitrine : son apercu non plus.
+  if (!cours || cours.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cours introuvable.' }, 404)
+  }
+
+  const { data: seance } = await service
+    .from('live_sessions')
+    .select('id')
+    .eq('live_course_id', coursId)
+    .eq('status', 'DONE')
+    .eq('recording_status', 'READY')
+    .order('starts_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  /*
+   * 204 et non 404 : le cours existe, il n'a simplement pas encore de seance
+   * enregistree. C'est le cas de tout cours qui vient d'etre publie, et la
+   * fiche n'affiche alors rien plutot qu'un bouton qui ne mene nulle part.
+   */
+  if (!seance) return c.body(null, 204)
+
+  // On rend l'identifiant de la seance, et non son extrait : le client
+  // appelle ensuite la primitive, qui decoupe a la demande et constate
+  // l'etat. Dupliquer ici cette mecanique en ferait une seconde copie a
+  // tenir.
+  return c.json({ sessionId: seance.id })
 })
 
 // --- Cours en direct : generation des seances -------------------------------

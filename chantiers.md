@@ -297,8 +297,27 @@ questions ouvertes.*
       *Le bouton reste actif : désactivé, il laisserait chercher, et ce
       qu'un professeur doit faire est précisément ce qu'un bouton gris ne dit
       pas.*
-- [ ] **Direct public 15 min, puis rediffusion privée** réservée aux
+- [x] **Direct public 15 min, puis rediffusion privée** réservée aux
       inscrits.
+      *Fait le 24/10, et pas comme la ligne le dit.* Lue au pied de la
+      lettre, elle fait entrer un compte gratuit **dans la salle** pendant un
+      quart d'heure — avec les prénoms des élèves inscrits à l'écran et leur
+      fil de questions. Refusé : ce sont les quinze premières minutes de
+      l'**enregistrement** qui deviennent publiques, après la séance.
+      Personne d'inconnu n'est jamais dans la salle, et ce qu'un visiteur voit
+      est ce que le professeur a enseigné.
+      *Un vrai découpage, comme la bande-annonce* : un lecteur qui
+      s'arrêterait à quinze minutes se contourne en avançant la barre, et ce
+      qu'on y gagnerait est la séance entière. Migration `0043` (à poser).
+      *Le bouton vit sur la grille des directs*, pas sur une fiche de séance :
+      c'est là qu'on décide, et la séance qu'on s'apprête à réserver n'a
+      aucun enregistrement — elle n'a pas eu lieu. L'extrait vient de la
+      dernière séance terminée du même cours, et **l'écran le dit**.
+      *Rien ne se charge avant le doigt* : dix séances à l'écran et quinze
+      minutes de vidéo chacune se paieraient au mégaoctet.
+      *Le découpage se demande à la première lecture*, sans cron : Cloudflare
+      ne rappelle pas, et une séance que personne ne regarde ne coûte aucun
+      asset.
 - [x] **L'en-tête annonce le cours** — titre, puis durée — et non le nom du
       fichier. Puis la description, puis les ressources.
       *La cause était à l'autre bout : choisir une vidéo posait

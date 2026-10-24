@@ -159,6 +159,63 @@ class LiveApi {
     return SessionReplay.fromJson(reponse);
   }
 
+  /// L'apercu public d'un cours en direct : ses quinze premieres minutes.
+  ///
+  /// --- Pourquoi deux appels ---------------------------------------------
+  ///
+  /// Le premier demande au serveur **quelle** seance a un enregistrement
+  /// pret — ce n'est pas celle qu'on s'apprete a reserver, qui n'a pas eu
+  /// lieu. Le second demande l'extrait de cette seance, que le serveur
+  /// decoupe a la premiere demande et dont il constate l'etat ensuite.
+  ///
+  /// Nul quand il n'y a rien a montrer : un cours qui vient d'etre publie n'a
+  /// aucune seance enregistree, et c'est le cas normal. L'ecran n'affiche
+  /// alors pas de bouton, plutot qu'un bouton qui ne mene nulle part.
+  ///
+  /// N'echoue jamais : un apercu manquant n'est pas une raison de casser la
+  /// grille des directs.
+  Future<ApercuDuDirect?> apercuDuCours(String courseId) async {
+    final quelle = await _peutEchouer(
+      () => _dio.get<Map<String, dynamic>>(
+        '/live/courses/${Uri.encodeComponent(courseId)}/preview',
+      ),
+    );
+    final sessionId = quelle?['sessionId'];
+    if (sessionId is! String || sessionId.isEmpty) return null;
+
+    final extrait = await _peutEchouer(
+      () => _dio.get<Map<String, dynamic>>(
+        '/live/sessions/${Uri.encodeComponent(sessionId)}/preview',
+      ),
+    );
+    final url = extrait?['url'];
+    if (url is! String || url.isEmpty) return null;
+
+    return ApercuDuDirect(
+      sessionId: sessionId,
+      url: url,
+      secondes: extrait?['dureeSecondes'] is int
+          ? extrait!['dureeSecondes'] as int
+          : 15 * 60,
+    );
+  }
+
+  /// Comme [_appel], mais rend `null` au lieu de lever.
+  ///
+  /// Pour les lectures dont l'absence est un cas normal : un apercu qui
+  /// n'existe pas encore, un extrait en cours de decoupage. Le serveur rend
+  /// alors 204, sans corps.
+  Future<Map<String, dynamic>?> _peutEchouer(
+    Future<Response<Map<String, dynamic>>> Function() envoi,
+  ) async {
+    try {
+      final reponse = await envoi();
+      return reponse.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// La preuve de presence d'une seance.
   ///
   /// Reservee a la famille qui detient la place et au professeur du cours :
@@ -629,4 +686,24 @@ class MyCourse {
   final String? levelName;
 
   bool get published => status == 'PUBLISHED';
+}
+
+/// L'apercu public d'un cours en direct.
+class ApercuDuDirect {
+  const ApercuDuDirect({
+    required this.sessionId,
+    required this.url,
+    required this.secondes,
+  });
+
+  /// La seance dont il est tire. Montree a l'ecran : « extrait du cours du
+  /// 12 octobre » dit ce qu'on regarde, et un extrait sans date laisse croire
+  /// qu'il vient de la seance qu'on s'apprete a reserver.
+  final String sessionId;
+
+  /// L'adresse HLS, signee pour une demi-heure.
+  final String url;
+
+  /// Sa duree : quinze minutes, sauf si la seance a ete plus courte.
+  final int secondes;
 }

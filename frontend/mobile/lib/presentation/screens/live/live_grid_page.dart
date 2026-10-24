@@ -13,6 +13,7 @@ import '../../router/app_router.dart';
 import '../../providers/session_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../theme/app_theme.dart';
+import 'apercu_du_direct.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 import '../../widgets/marque.dart';
@@ -355,6 +356,25 @@ class _SeanceCard extends StatelessWidget {
                 ),
               ),
             ],
+
+            /*
+             * L'aperçu : les quinze premières minutes d'une séance passée de
+             * ce cours.
+             *
+             * C'est la réponse au « direct public 15 min » du lot 3, sans
+             * faire entrer d'inconnu dans une salle d'enfants. Il est ici
+             * plutôt que sur la fiche d'une séance parce que c'est ici qu'on
+             * décide : on lit « Maths 3e, mardi 18 h, 25 000 GNF », et on
+             * veut savoir à quoi ressemble ce cours.
+             *
+             * Rien ne se charge avant le doigt : dix séances à l'écran et
+             * quinze minutes de vidéo chacune se paieraient au mégaoctet.
+             */
+            const Gap(AppSpacing.espace2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ApercuDuDirectBouton(courseId: seance.courseId),
+            ),
           ],
         ),
       ),
