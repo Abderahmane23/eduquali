@@ -68,6 +68,27 @@ const FACULTATIFS = [
   'DJOMY_CLIENT_SECRET',
   'DJOMY_WEBHOOK_SECRET',
   'DJOMY_COUNTRY',
+  /*
+   * Ajoutes le 24/10, apres avoir constate que le Worker les lisait et que ce
+   * script ne les posait pas.
+   *
+   * `RESEND_API_KEY` et `MAIL_FROM` sont arrives avec les identifiants envoyes
+   * a un professeur recrute par son ecole (lot 4, `_lib/courriel.ts`). Sans
+   * eux, `envoyerCourriel` ne leve pas — il rend un echec, et l'ecran montre
+   * le mot de passe provisoire a l'ecran plutot que de le laisser partir. Le
+   * produit marche donc, en moins bien, et rien ne dit pourquoi.
+   *
+   * `R2_DOCUMENTS_BUCKET` est un depot a part pour les pieces et les images.
+   * Absent, elles vont dans celui des enregistrements, qui est prive et signe
+   * de la meme facon — c'est un rangement, pas une permission.
+   *
+   * Ces trois-la sont exactement ce que ce fichier existe pour eviter : une
+   * cle que le serveur attend, qu'on a dans `.env`, et que personne ne pousse.
+   * `api/_lib/secrets.test.ts` compare desormais les deux listes.
+   */
+  'RESEND_API_KEY',
+  'MAIL_FROM',
+  'R2_DOCUMENTS_BUCKET',
 ]
 
 if (!existsSync(env)) {
