@@ -1,7 +1,7 @@
 name: veriprof
 description: Plateforme de recrutement, verification et mise en relation des enseignants.
 publish_to: 'none'
-version: 1.25.0+36
+version: 1.25.1+37
 
 environment:
   sdk: ^3.12.0

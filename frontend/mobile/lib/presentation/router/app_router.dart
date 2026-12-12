@@ -504,31 +504,14 @@ bool belongsToOtherSpace({required String path, required UserRole role}) {
   return false;
 }
 
-/// Les chemins atteignables alors que l'essentiel n'est pas repondu.
-///
-/// La liste est courte exprès : chaque entree est une porte dans un
-/// barrage, et une porte de trop le vide de son sens.
-///
-///   * l'ecran essentiel lui-meme, sinon la redirection boucle ;
-///   * le pop-up et la completion, qui sont la suite du meme parcours ;
-///   * le profil, ou l'on lit son numero et change son mot de passe ;
-///   * l'abonnement : on ne bloque jamais un paiement.
-///
-/// La deconnexion n'y figure pas parce qu'elle n'est pas un chemin : c'est
-/// un bouton du profil, qui est dans la liste.
-bool _passeLeBarrage(String path) =>
-    // La suite du meme parcours.
-    path == Routes.essentiel ||
-    path == Routes.comptePret ||
-    path == Routes.completerLeProfil ||
-    // Le profil des trois roles : on y lit son numero et on y change
-    // son mot de passe.
-    path.startsWith(Routes.teacherProfile) ||
-    path.startsWith(Routes.eleveProfile) ||
-    path.startsWith(Routes.institutionProfile) ||
-    // On ne bloque jamais un paiement.
-    path.startsWith(Routes.paymentMethods) ||
-    path.startsWith(Routes.payments);
+/*
+ * `_passeLeBarrage` est partie avec le barrage, le 12/12.
+ *
+ * Elle listait les chemins atteignables alors que l'essentiel n'etait pas
+ * repondu — l'ecran essentiel, le pop-up, le profil, l'abonnement. Une
+ * liste de portes sans barrage est un reste qu'on finit par recabler sans
+ * s'en apercevoir.
+ */
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -1206,31 +1189,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       /*
-       * --- Le barrage de l'essentiel (08/12) ---------------------------
+       * --- Le barrage de l'essentiel a ete retire (12/12) ---------------
        *
-       * Tant que les ecrans essentiels ne sont pas repondus, on y retourne.
+       * Il renvoyait a `Routes.essentiel` a CHAQUE navigation tant que
+       * `essentielRepondu` valait faux. Signale par le proprietaire :
+       * « l'APK me bloque encore sur les questions d'inscription, que ce
+       * soit avec le compte de demonstration ou avec un vrai compte ».
        *
-       * Sans ce barrage, l'ecran essentiel n'etait qu'un passage : quelqu'un
-       * qui fermait l'application dessus arrivait ensuite sur un produit
-       * vide — liste d'offres vide pour un professeur, catalogue non filtre
-       * pour un eleve — sans rien qui lui dise pourquoi.
+       * --- Ce qu'il faisait reellement ---------------------------------
        *
-       * `essentielRepondu` est **deduit** de ce qui existe (une matiere
-       * declaree, une classe renseignee) et non lu dans un drapeau : un
-       * drapeau pose a l'inscription resterait vrai apres qu'un professeur a
-       * supprime sa derniere matiere.
+       * `essentielRepondu` est **deduit** de ce qui existe — une matiere
+       * declaree, une classe renseignee — et non lu dans un drapeau. Pour
+       * tout compte cree AVANT que ces ecrans existent, et pour les comptes
+       * de demonstration qui ne declarent ni matiere ni classe, il valait
+       * donc faux et le resterait : a chaque ouverture, le questionnaire.
        *
-       * --- Ce qui reste atteignable, et pourquoi ------------------------
+       * Et il n'y avait pas de sortie. Le pop-up « Plus tard » navigue vers
+       * l'accueil ; ce barrage le reprenait au vol et le renvoyait au
+       * questionnaire. Les deux sorties menaient au meme endroit.
        *
-       * Un barrage total enfermerait quelqu'un dehors de son propre compte.
-       * Trois portes restent ouvertes : la deconnexion, parce qu'un compte
-       * dont on ne veut plus doit se quitter ; le profil, parce qu'on y lit
-       * son numero et qu'on y change son mot de passe ; l'abonnement, parce
-       * qu'on ne bloque jamais un paiement.
+       * --- Ce qu'on perd, et ce qui le remplace -------------------------
+       *
+       * Il protegeait d'un vrai defaut : un professeur sans matiere
+       * declaree est introuvable dans toute recherche, et son onglet
+       * d'offres reste vide. Ce qui le remplace est moins : les ecrans
+       * essentiels restent dans le parcours d'inscription, et
+       * `Routes.completerLeProfil` reste atteignable depuis le profil.
+       *
+       * Un produit vide qu'on peut quitter vaut mieux qu'un produit complet
+       * ou l'on est enferme. Le meme retrait a ete fait sur le site.
        */
-      if (!session.essentielRepondu && !_passeLeBarrage(path)) {
-        return Routes.essentiel;
-      }
 
       // Chaque role reste dans son espace.
       return belongsToOtherSpace(path: path, role: session.role) ? home : null;

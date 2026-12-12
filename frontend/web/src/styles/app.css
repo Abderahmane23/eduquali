@@ -739,7 +739,22 @@
 .navlinks {
   flex: 1;
   min-width: 0;
-  display: flex;
+  /* --- Cachee sur telephone depuis le 12/12 ------------------------
+   *
+   * « Pas de menu en topbar » : sur telephone la navigation est la barre
+   * basse. Les deux ensemble donneraient deux navigations pour les memes
+   * destinations, et celle du haut est justement celle qui defile — on y
+   * voit trois onglets sur huit.
+   *
+   * Cachee PAR DEFAUT et rendue des 600 px, et non l'inverse : la charte
+   * n'a que quatre paliers, tous en `min-width`, et `responsive.test.ts`
+   * refuse une `max-width`. Ecrire pour le telephone d'abord est aussi ce
+   * qui evite qu'une regle de bureau deborde sur un petit ecran.
+   *
+   * `overflow-x`, `scroll-snap-type` et `min-width: 0` restent : entre 600
+   * et 840 px la rangee peut encore defiler, et `responsive.test.ts` les
+   * exige. */
+  display: none;
   align-items: stretch;
   gap: var(--espace-1);
   overflow-x: auto;
@@ -4909,4 +4924,121 @@ h2,
 .accueil__capture {
   max-width: 260px;
   margin-inline: auto;
+}
+
+/* =====================================================================
+   La barre basse, sur telephone (12/12)
+   =====================================================================
+
+   Elle y etait jusqu'au 08/11, et elle est remontee en en-tete pour eviter
+   deux mises en page. Le prix s'est vu a l'usage : en haut, sur un
+   telephone, c'est une rangee qui DEFILE horizontalement. On voit trois
+   onglets sur huit, les cinq autres se devinent, et le pouce doit remonter
+   en haut de l'ecran.
+
+   En bas, les cinq destinations sont visibles d'un coup, a l'endroit que le
+   pouce atteint sans lacher le telephone.
+
+   --- L'etat actif ne tient pas a la couleur seule --------------------
+
+   L'onglet courant porte le trait du surligneur AU-DESSUS de l'icone, et
+   son mot passe en gras. La couleur appuie, elle ne porte rien toute
+   seule — lisible en plein soleil, et pour qui distingue mal deux teintes.
+   ===================================================================== */
+
+.barre-basse {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--feuille);
+  border-top: 1px solid var(--filet);
+  /* L'encoche des telephones recents : sans cela, la derniere rangee de
+     mots passe sous la barre de geste du systeme. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.barre-basse__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  /* 56 px : la hauteur d'une cible confortable au pouce, au-dessus du
+     minimum de 44 px de la charte. */
+  min-height: 56px;
+  padding: var(--espace-2) 2px;
+  color: var(--crayon);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.barre-basse__mot {
+  font-size: var(--t-annotation);
+  line-height: 1.1;
+  /* Un mot qui ne tient pas se coupe proprement plutot que de pousser ses
+     voisins : « À domicile » sur un ecran de 320 px. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le trait du surligneur, au-dessus de l'onglet courant. Invisible au
+   repos : c'est lui qui porte l'etat, pas la teinte du mot. */
+.barre-basse__trait {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: transparent;
+}
+
+/* L'etat actif se lit sur `aria-current`, comme le rail du haut, et non
+   sur la classe que `NavLink` ajoute. Une seule convention dans la feuille,
+   et surtout : l'attribut est ce qu'un lecteur d'ecran annonce. Le style et
+   l'annonce ne peuvent donc pas diverger. */
+.barre-basse__item:has([aria-current='page']) {
+  color: var(--violette);
+}
+
+.barre-basse__item:has([aria-current='page']) .barre-basse__trait {
+  background: var(--surligneur);
+}
+
+.barre-basse__item:has([aria-current='page']) .barre-basse__mot {
+  font-weight: 700;
+}
+
+.barre-basse__item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
+/* Le contenu ne passe pas sous la barre. */
+.shell:has(.barre-basse) main {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Des 600 px : le rail reprend la navigation, la barre basse s'efface, et
+   la rangee du haut redevient visible. Une seule navigation a la fois. */
+@media (min-width: 600px) {
+  .navlinks {
+    display: flex;
+  }
+
+  .barre-basse {
+    display: none;
+  }
+
+  .shell:has(.barre-basse) main {
+    padding-bottom: 0;
+  }
 }

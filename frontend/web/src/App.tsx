@@ -338,6 +338,11 @@ export default function App() {
    */
   const visiteur = !session
 
+  /** Les destinations du role, partagees par le rail et la barre basse. */
+  const onglets: readonly Onglet[] = session
+    ? (TABS_BY_ROLE[session.role] ?? TABS_BY_ROLE.TEACHER)
+    : PUBLIC_TABS
+
   return (
     <div
       className={[
@@ -696,6 +701,19 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
       </main>
+
+      {/*
+        La barre basse, apres le contenu dans le DOM comme a l'ecran.
+
+        Elle ne parait que sur telephone (la CSS la cache des 600 px, ou le
+        rail prend le relais) et seulement pour un compte ouvert : un
+        visiteur n'a pas de destinations, il a deux boutons.
+
+        Ni dans le parcours d'inscription ni sur un ecran de lecture : on y
+        repond a une question ou on y regarde une video, et les deux portent
+        deja leur propre sortie.
+      */}
+      {visiteur || isFlow || isFocus ? null : <BarreBasse tabs={onglets} />}
     </div>
   )
 }
@@ -951,6 +969,13 @@ function SignupRoute({ presetRole }: { presetRole?: Role }) {
  * tableau de bord, ses élèves, ses messages, puis ce qui se gère plus
  * rarement — le dossier, les revenus.
  */
+/** Une destination de la navigation : son chemin, son mot, son icone. */
+type Onglet = {
+  readonly to: string
+  readonly label: string
+  readonly icon: React.ComponentProps<typeof Icon>['name']
+}
+
 const TABS_BY_ROLE = {
   TEACHER: [
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
@@ -1104,6 +1129,81 @@ const PUBLIC_TABS = [
  * Le bouton de compte est hors du défilement, à droite : il doit rester
  * atteignable même quand les onglets ont débordé.
  */
+/**
+ * La barre basse, sur téléphone (12/12).
+ *
+ * --- Pourquoi elle revient en bas --------------------------------------
+ *
+ * Elle y était jusqu'au 08/11, et elle est remontée en en-tête pour éviter
+ * deux mises en page. Le prix s'est vu à l'usage : en haut, sur un
+ * téléphone, c'est une rangée qui **défile horizontalement**. On ne voit
+ * que trois onglets sur huit, les cinq autres se devinent, et le pouce doit
+ * remonter en haut de l'écran pour les atteindre.
+ *
+ * En bas, les cinq destinations sont visibles d'un coup, à l'endroit que le
+ * pouce atteint sans lâcher le téléphone. C'est la forme attendue d'une
+ * application sur mobile, et c'est pour cela qu'on la reconnaît.
+ *
+ * --- Cinq entrées, et la cinquième est le compte -----------------------
+ *
+ * Un professeur a **huit** destinations. À huit, chaque cible fait 45 px
+ * sur un écran de 360 : on tape à côté. On en montre donc quatre, plus le
+ * compte — et le reste vit dans le profil, qui est une page, pas une
+ * cachette : on y arrive par une entrée nommée, visible, toujours au même
+ * endroit.
+ *
+ * --- L'état actif ne se dit pas par la couleur seule -------------------
+ *
+ * L'onglet courant porte le trait du surligneur **au-dessus** de l'icône,
+ * et son libellé passe en gras. La couleur appuie, elle ne porte rien
+ * toute seule : c'est la règle de la charte, et c'est ce qui le rend
+ * lisible en plein soleil comme pour quelqu'un qui distingue mal deux
+ * teintes.
+ */
+function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
+  /*
+   * Quatre destinations, puis le compte. Pas de menu « Plus » : il
+   * cacherait trois pages derrière un mot qui ne dit pas lesquelles.
+   */
+  const visibles = tabs.slice(0, 4)
+
+  return (
+    <nav className="barre-basse" aria-label="Navigation principale">
+      {visibles.map((tab) => (
+        <NavLink key={tab.to} to={tab.to} className="barre-basse__item">
+          {({ isActive }) => (
+            <>
+              <span className="barre-basse__trait" aria-hidden="true" />
+              <Icon name={tab.icon} size={22} />
+              <span
+                className="barre-basse__mot"
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {tab.label}
+              </span>
+            </>
+          )}
+        </NavLink>
+      ))}
+
+      <NavLink to="/profil" className="barre-basse__item">
+        {({ isActive }) => (
+          <>
+            <span className="barre-basse__trait" aria-hidden="true" />
+            <Icon name="user" size={22} />
+            <span
+              className="barre-basse__mot"
+              aria-current={isActive ? 'page' : undefined}
+            >
+              Compte
+            </span>
+          </>
+        )}
+      </NavLink>
+    </nav>
+  )
+}
+
 /**
  * L'en-tête d'un visiteur : l'enseigne, et les deux gestes.
  *
