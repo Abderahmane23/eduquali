@@ -47,21 +47,21 @@ import { Affiche } from '../components/kit'
 /** Les trois écrans qui montrent que le produit existe. */
 const APERCUS = [
   {
-    image: '/apercus/bande-direct.png',
+    image: '/apercus/ecran-direct.png',
     alt: 'Écran de l’application : les prochaines séances en direct',
     titre: 'Le cours a lieu en direct',
     phrase:
-      'Quinze places, pas une de plus. On lève la main pour parler, et le professeur reprend avant de continuer.',
+      'Quinze places par séance, pas une de plus. L’élève lève la main pour parler, et le professeur reprend avant de continuer.',
   },
   {
-    image: '/apercus/bande-preuve.png',
+    image: '/apercus/ecran-preuve.png',
     alt: 'Écran de l’application : les minutes de présence d’une élève',
     titre: 'La présence se compte, elle ne se déclare pas',
     phrase:
       'Les minutes suivies, l’heure d’arrivée, les réponses aux points de contrôle toutes les quinze minutes.',
   },
   {
-    image: '/apercus/bande-cours.png',
+    image: '/apercus/ecran-cours.png',
     alt: 'Écran de l’application : des cours vidéo en vente',
     titre: 'Les cours enregistrés se vendent',
     phrase:
@@ -72,24 +72,24 @@ const APERCUS = [
 /** Les quatre publics, une carte chacun. Un titre, une phrase. */
 const PUBLICS = [
   {
-    pour: 'Tu es élève',
+    pour: 'Vous êtes élève',
     phrase:
-      'Suis le cours depuis chez toi, et rattrape sur l’enregistrement si le courant coupe.',
+      'Le cours se suit depuis chez vous, et se rattrape sur l’enregistrement si le courant coupe.',
   },
   {
-    pour: 'Tu es professeur',
+    pour: 'Vous êtes professeur',
     phrase:
-      'Donne tes cours en direct, vends tes vidéos, et reçois sur Orange Money ou MTN MoMo.',
+      'Vos cours en direct, vos vidéos vendues au prix que vous fixez, et le paiement sur Orange Money ou MTN MoMo.',
   },
   {
-    pour: 'Tu diriges une école',
+    pour: 'Vous dirigez une école',
     phrase:
-      'Monte tes classes, suis la présence de chaque élève, et montre-la aux familles.',
+      'Vos classes montées en ligne, la présence de chaque élève suivie, et montrée aux familles.',
   },
   {
-    pour: 'Tu tiens un cabinet de formation',
+    pour: 'Vous tenez un cabinet de formation',
     phrase:
-      'Tes classes, tes séances et tes annonces au même endroit. Le premier mois est offert.',
+      'Vos classes, vos séances et vos annonces au même endroit. Le premier mois est offert.',
   },
 ]
 
@@ -110,15 +110,25 @@ export function Accueil() {
               Un seul mot surligné, et c'est « réussir » : des deux
               promesses, c'est celle qu'on achète. « Apprendre » est le moyen.
             */}
+            {/*
+              Le titre dit CE QUE LE PRODUIT FAIT, et ce que le lecteur y
+              gagne. Il disait « Tout pour apprendre. Tout pour réussir. » —
+              une promesse qu'un concurrent signerait telle quelle, et qui
+              ne dit pas de quoi il s'agit.
+
+              Celui-ci nomme les deux choses que personne d'autre ne fait
+              ici : le cours a vraiment lieu, et la présence est mesurée.
+              Un seul segment surligné, comme partout dans la charte.
+            */}
             <Affiche
-              before="Tout pour apprendre. Tout pour "
-              accented="réussir"
+              before="Des cours en direct, suivis "
+              accented="à la minute près"
               after="."
             />
             <p className="accueil__promesse">
-              Des cours en direct avec un professeur, des vidéos à revoir
-              autant de fois qu’il faut, et la présence de chaque élève
-              comptée par EduQuali.
+              Quinze places par séance, un professeur qui répond, et des
+              minutes de présence comptées par EduQuali — pas déclarées par
+              l’élève.
             </p>
 
             {/*
@@ -128,12 +138,21 @@ export function Accueil() {
               prépare. « Me connecter » est pour ceux qui reviennent, et il
               n'a pas à peser autant.
             */}
+            {/*
+              Du blanc sur le violette, et non le bouton violette.
+
+              `btn--primary` porte le fond violette : pose sur le bandeau,
+              il disparaissait dans son propre fond — seul son contour se
+              devinait. Sur un fond de marque, le bouton principal
+              s'inverse ; c'est la regle, et c'est aussi la seule facon de
+              garder le contraste.
+            */}
             <div className="accueil__actions">
-              <Link className="btn btn--primary btn--grand" to="/inscription">
+              <Link className="btn btn--inverse btn--grand" to="/inscription">
                 Créer un compte
               </Link>
-              <Link className="btn btn--ghost btn--grand" to="/connexion">
-                Me connecter
+              <Link className="btn btn--contour btn--grand" to="/connexion">
+                Se connecter
               </Link>
             </div>
 
@@ -149,7 +168,7 @@ export function Accueil() {
 
       {/* --- I : l'intérêt, en captures --------------------------------- */}
       <section className="accueil__section">
-        <h2 className="accueil__titre">Ce que tu fais avec EduQuali</h2>
+        <h2 className="accueil__titre">Ce que fait EduQuali</h2>
         <div className="accueil__apercus">
           {APERCUS.map((apercu) => (
             <article className="accueil__apercu" key={apercu.titre}>
@@ -170,7 +189,7 @@ export function Accueil() {
 
       {/* --- D : le désir, un public par carte -------------------------- */}
       <section className="accueil__section accueil__section--pale">
-        <h2 className="accueil__titre">Dans quel cas es-tu ?</h2>
+        <h2 className="accueil__titre">Dans quel cas êtes-vous&nbsp;?</h2>
         <div className="accueil__publics">
           {PUBLICS.map((cas) => (
             <article className="accueil__public" key={cas.pour}>
@@ -184,19 +203,19 @@ export function Accueil() {
       {/* --- A : l'action, et c'est la même qu'en haut ------------------ */}
       <section className="accueil__final">
         <div className="accueil__final-inner stack">
-          <h2>Commence aujourd’hui.</h2>
+          <h2>Ouvrez votre compte aujourd’hui.</h2>
           <p>
-            Crée ton compte en trois champs : ton nom, ton numéro, et ce que
-            tu viens faire.
+            Trois champs suffisent&nbsp;: votre nom, votre numéro, et ce que
+            vous venez faire.
           </p>
           <div className="accueil__actions">
-            <Link className="btn btn--primary btn--grand" to="/inscription">
+            <Link className="btn btn--inverse btn--grand" to="/inscription">
               Créer un compte
             </Link>
           </div>
           <p className="accueil__rassure">
-            Tu as déjà un compte&nbsp;? <Link to="/connexion">Connecte-toi</Link>
-            .
+            Vous avez déjà un compte&nbsp;?{' '}
+            <Link to="/connexion">Se connecter</Link>.
           </p>
         </div>
       </section>

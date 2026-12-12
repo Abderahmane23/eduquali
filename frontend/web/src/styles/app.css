@@ -4859,3 +4859,54 @@ h2,
   color: var(--crayon);
   font-size: var(--t-annotation);
 }
+
+/* --- Les boutons sur un fond de marque (12/12) ------------------------
+ *
+ * `btn--primary` porte le fond violette. Pose sur le bandeau de l'accueil,
+ * qui est violette lui aussi, il disparaissait dans son propre fond : seul
+ * son contour se devinait, et le geste principal de la page etait le moins
+ * visible de l'ecran.
+ *
+ * Sur un fond de marque, le bouton principal s'inverse — du blanc plein,
+ * le mot en violette. C'est le contraste maximal disponible, et c'est ce
+ * que fait toute interface qui pose une action sur sa propre couleur.
+ */
+.btn--inverse {
+  background: #ffffff;
+  color: var(--violette);
+  border: 0;
+  font-weight: 700;
+}
+
+.btn--inverse:hover:not(:disabled) {
+  background: var(--papier);
+}
+
+/* Le second geste : un contour blanc, pas un aplat. Deux boutons pleins
+   cote a cote ne disent plus lequel est le principal. */
+.btn--contour {
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  font-weight: 600;
+}
+
+.btn--contour:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* --- Les captures sont des ecrans entiers (12/12) ---------------------
+ *
+ * C'etaient des bandes recadrees sur un detail. Un ecran entier montre que
+ * le produit existe — on reconnait un telephone, pas une illustration —
+ * et c'est ce qu'on vient verifier sur une page d'accueil.
+ *
+ * La largeur est bornee parce qu'un ecran de telephone est trois fois plus
+ * haut que large : a pleine colonne, une seule capture ferait defiler
+ * l'ecran entier avant la suivante.
+ */
+.accueil__capture {
+  max-width: 260px;
+  margin-inline: auto;
+}
