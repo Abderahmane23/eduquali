@@ -554,9 +554,33 @@ describe('les mots de la bascule d accueil', () => {
    * anciens **des deux cotes** — parce que c'est l'application qui disait
    * « Embauche », et qu'elle pourrait le redire ailleurs.
    */
-  it('le site porte les mots choisis', () => {
+  it('LE SITE N’A PLUS DE BASCULE NON PLUS', () => {
+    /*
+     * --- La bascule a quitte le site le 12/12 ---------------------------
+     *
+     * Elle a quitte le telephone le 23/10 ; le site l'a gardee trois
+     * semaines de plus, pour une raison qui tenait : c'est par lui qu'on
+     * trouve le produit, et une page que personne ne peut lire n'est
+     * indexee par personne.
+     *
+     * Le proprietaire a tranche le 12/12 : « je veux juste la landing
+     * page ». Ce qui remplace la bascule n'est pas rien — le pied de la
+     * page d'accueil porte les memes destinations en liens de texte, donc
+     * elles restent trouvables et indexables. Ce qui disparait, c'est un
+     * champ de recherche propose a quelqu'un qui n'a pas encore de compte,
+     * avant le seul geste que la page prepare.
+     *
+     * Les mots, eux, restent interdits par l'epreuve suivante : s'ils
+     * reviennent quelque part, c'est une decision a ecrire.
+     */
+    expect(
+      site.includes('SegmentedToggle'),
+      'une bascule est revenue sur l’accueil du site : si la porte se ' +
+        'rouvre, c’est une decision a ecrire',
+    ).toBe(false)
+
     for (const mot of MOTS) {
-      expect(site, `le site ne dit pas « ${mot} »`).toContain(mot)
+      expect(site, `le site dit encore « ${mot} »`).not.toContain(mot)
     }
   })
 

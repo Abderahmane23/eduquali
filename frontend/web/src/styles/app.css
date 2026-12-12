@@ -3756,12 +3756,28 @@ h2,
     display: none;
   }
 
-  /* La bande de section retrouve ses bords : elle traverse la fenetre, pas
-     seulement la colonne de contenu. `100vw` et non `100%` — la colonne est
-     centree, donc le decalage se calcule depuis son milieu. */
+  /* --- La bande deborde de l'ecran depuis la barre laterale (12/12) ----
+   *
+   * La regle etait `margin-inline: calc(50% - 50vw)`, et elle supposait que
+   * la colonne de contenu est **centree dans la fenetre**. Elle l'etait,
+   * jusqu'au 08/11 : depuis, `.shell` porte une marge interieure gauche de
+   * 256 px pour la barre, et le centre de la colonne est donc a
+   * `50vw + barre/2`, pas a `50vw`.
+   *
+   * Ce que cela donnait, signale par le proprietaire : la bande tirait de la
+   * meme quantite des deux cotes, donc elle passait SOUS la barre a gauche
+   * et depassait la fenetre a droite — de la moitie de la largeur de la
+   * barre, soit 128 px. La page gagnait une barre de defilement horizontale,
+   * et les cartes posees dans la bande sortaient de l'ecran.
+   *
+   * La correction compte la moitie de la barre dans les deux calculs. Elle
+   * suit le repli : `--largeur-nav` vaut 80 px quand la barre est repliee.
+   */
   .band {
-    margin-inline: calc(50% - 50vw);
-    padding-inline: calc(50vw - 50% + var(--gouttiere));
+    margin-inline: calc(50% - 50vw + var(--largeur-nav) / 2);
+    padding-inline: calc(
+      50vw - var(--largeur-nav) / 2 - 50% + var(--gouttiere)
+    );
   }
 }
 
@@ -4251,6 +4267,89 @@ h2,
     justify-content: flex-start;
     padding: 0 var(--espace-3);
   }
+
+  /* --- La barre se replie (12/12) -------------------------------------
+   *
+   * Elle etait « jamais repliee » : 256 px, et aucun moyen de les
+   * reprendre. Repliee, elle redevient le rail de 80 px qui existe deja
+   * entre 600 et 840 px — memes icones, memes destinations, le libelle
+   * passe en info-bulle.
+   *
+   * **Aucune destination n'est cachee**, et c'est ce qui distingue ce repli
+   * d'un menu « Plus » : les cinq entrees restent les cinq entrees.
+   *
+   * Les regles ci-dessous annulent exactement celles que la barre large
+   * vient de poser. Rien de neuf n'est dessine. */
+  /* L'ossature porte la classe, parce que `.topbar` est DANS `.shell` et
+     non a cote : aucun selecteur frere ne pourrait faire bouger la marge. */
+  .shell--repliee {
+    padding-left: var(--largeur-rail);
+  }
+
+  .topbar--repliee {
+    width: var(--largeur-rail);
+  }
+
+  .topbar--repliee .navlinks__item > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .topbar--repliee .navlinks__item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* L'enseigne garde son signe et perd son mot : « EduQuali » ne tient pas
+     dans 80 px, et le couper serait pire que l'enlever. */
+  .topbar--repliee .topbar__brand {
+    font-size: 0;
+    justify-content: center;
+  }
+
+  .topbar--repliee .topbar__marque {
+    font-size: initial;
+  }
+}
+
+/* Le bouton qui plie.
+ *
+ * Cache sous 840 px : la barre y est deja un rail, et un bouton qui
+ * replierait un rail ne laisserait plus rien. Il n'est donc pas « absent
+ * sur telephone » par oubli — il n'y aurait rien a replier. */
+.topbar__plier {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .topbar__plier {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: var(--espace-2);
+    border: 0;
+    border-radius: var(--rayon-bouton);
+    background: transparent;
+    color: var(--crayon);
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  .topbar__plier:hover {
+    background: var(--violette-pale);
+    color: var(--violette);
+  }
+
+  .topbar__plier:focus-visible {
+    outline: 2px solid var(--violette);
+    outline-offset: 2px;
+  }
 }
 
 /* --- L'etat de la verification d'un numero (09/11) ---------------------
@@ -4344,4 +4443,419 @@ h2,
    montants cales a gauche ne se comparent pas d'un coup d'oeil. */
 .tableau td {
   font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================================
+   La page d'accueil publique (12/12)
+   =====================================================================
+
+   Elle remplace un degrade plein ecran avec une boite de recherche, qui ne
+   parlait qu'a une personne : celle qui cherche un professeur a domicile.
+   Le produit fait quatre choses pour quatre publics, et aucune n'etait
+   dite.
+
+   L'ordre est AIDA : la promesse et deux boutons, ce que l'application fait
+   en captures, le public auquel on appartient, puis le meme bouton qu'en
+   haut.
+
+   --- Ce qui n'est pas ici, et pourquoi -------------------------------
+
+   Aucune largeur fixe, aucun `px` sur un conteneur. Les trois grilles sont
+   en `auto-fit` avec un `minmax` : elles passent de trois colonnes a une
+   sans qu'aucun seuil soit ecrit, et surtout **aucune carte ne peut sortir
+   de l'ecran** — c'est le defaut signale sur les autres pages.
+   ===================================================================== */
+
+/* La place que prend la navigation, lue par tout ce qui doit deborder de
+   la colonne de contenu sans deborder de l'ecran. Zero par defaut : sous
+   600 px il n'y a pas de barre laterale. */
+:root {
+  --largeur-nav: 0px;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --largeur-nav: var(--largeur-rail);
+  }
+}
+
+@media (min-width: 840px) {
+  :root {
+    --largeur-nav: var(--largeur-barre-laterale);
+  }
+
+  /* Repliee, la barre redevient le rail : ce qui deborde doit le savoir. */
+  .shell--repliee {
+    --largeur-nav: var(--largeur-rail);
+  }
+}
+
+.accueil {
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- L'attention ---------------------------------------------------- */
+
+.accueil__hero {
+  background: var(--violette);
+  color: #ffffff;
+  padding: var(--espace-8) var(--espace-4);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Le cercle pale, comme sur le bandeau du flyer : il donne de la
+   profondeur sans ombre portee, que la charte refuse. */
+.accueil__hero::after {
+  content: '';
+  position: absolute;
+  right: -10%;
+  top: -40%;
+  width: min(60vw, 520px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+
+.accueil__hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 68ch;
+  margin: 0 auto;
+}
+
+.accueil__promesse {
+  font-size: var(--t-corps);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 52ch;
+}
+
+.accueil__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  margin-top: var(--espace-4);
+}
+
+/* `flex-wrap` plus haut, et une largeur minimale ici : sur un telephone
+   etroit les deux boutons passent l'un sous l'autre au lieu de se
+   comprimer en deux colonnes illisibles. */
+.btn--grand {
+  min-width: 14ch;
+  padding: var(--espace-3) var(--espace-5);
+  font-size: var(--t-bouton);
+}
+
+.accueil__rassure {
+  margin-top: var(--espace-3);
+  font-size: var(--t-secondaire);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* --- Les sections --------------------------------------------------- */
+
+.accueil__section {
+  padding: var(--espace-8) var(--espace-4);
+}
+
+.accueil__section--pale {
+  background: var(--papier);
+}
+
+.accueil__titre {
+  font-size: var(--t-titre-ecran);
+  text-align: center;
+  margin: 0 auto var(--espace-6);
+  max-width: 24ch;
+}
+
+/* --- L'interet : les captures --------------------------------------- */
+
+.accueil__apercus,
+.accueil__publics {
+  display: grid;
+  /* `auto-fit` + `minmax` : trois colonnes, puis deux, puis une, sans
+     qu'aucun seuil ne soit ecrit — et le `1fr` du haut empeche une carte
+     de depasser sa colonne, donc de sortir de l'ecran. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--espace-5);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.accueil__apercu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+/* La capture prend la largeur de sa carte et garde ses proportions. Une
+   largeur en pixels la ferait deborder sur un telephone. */
+.accueil__capture {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--rayon-carte);
+  box-shadow: var(--ombre-repos);
+  margin-bottom: var(--espace-2);
+}
+
+.accueil__apercu h3 {
+  font-size: var(--t-titre-carte);
+  margin: 0;
+}
+
+.accueil__apercu p {
+  font-size: var(--t-secondaire);
+  color: var(--crayon);
+  margin: 0;
+}
+
+/* --- Le desir : un public par carte --------------------------------- */
+
+.accueil__public {
+  background: var(--feuille);
+  border-radius: var(--rayon-carte);
+  padding: var(--espace-5);
+  box-shadow: var(--ombre-repos);
+  min-width: 0;
+}
+
+.accueil__public h3 {
+  font-size: var(--t-titre-carte);
+  margin: 0 0 var(--espace-2);
+}
+
+.accueil__public p {
+  font-size: var(--t-corps);
+  color: var(--crayon);
+  margin: 0;
+}
+
+/* --- L'action -------------------------------------------------------- */
+
+.accueil__final {
+  background: var(--violette);
+  color: #ffffff;
+  padding: var(--espace-8) var(--espace-4);
+}
+
+.accueil__final-inner {
+  max-width: 56ch;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.accueil__final h2 {
+  font-size: var(--t-titre-ecran);
+  margin: 0;
+}
+
+.accueil__final p {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.accueil__final .accueil__actions {
+  justify-content: center;
+}
+
+/* Le lien sur fond violette est blanc et souligne. PAS le surligneur : la
+   charte en fait un FOND, jamais une couleur de texte, et `charte.test.ts`
+   le refuse. */
+.accueil__final a {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+@media (min-width: 840px) {
+  .accueil__hero {
+    padding: var(--espace-9) var(--espace-6);
+  }
+
+  .accueil__section,
+  .accueil__final {
+    padding: var(--espace-9) var(--espace-6);
+  }
+}
+
+/* =====================================================================
+   La page de connexion (12/12)
+   =====================================================================
+
+   C'etait un formulaire pose dans la colonne du site. Rien n'etait faux, et
+   rien ne ressemblait a ce qu'on reconnait : une carte centree, l'enseigne
+   au-dessus, la porte vers l'inscription en bas.
+
+   Cette forme dit « cette page ne fait qu'une chose ». C'est ce qu'on
+   attend d'une connexion, et le reconnaitre fait gagner les deux secondes
+   ou l'on cherche le champ.
+   ===================================================================== */
+
+.auth {
+  display: flex;
+  justify-content: center;
+  padding: var(--espace-6) var(--espace-4) var(--espace-8);
+}
+
+.auth__carte {
+  width: 100%;
+  /* `min(100%, 42ch)` et non `42ch` : sur un telephone etroit, une largeur
+     fixe deborde — c'est exactement le defaut signale sur les cartes. */
+  max-width: min(100%, 42ch);
+  background: var(--feuille);
+  border-radius: var(--rayon-feuille);
+  box-shadow: var(--ombre-feuille);
+  padding: var(--espace-6);
+}
+
+.auth__enseigne {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  color: var(--encre);
+}
+
+.auth__titre {
+  font-size: var(--t-titre-ecran);
+  text-align: center;
+  margin: 0;
+}
+
+.auth__pied {
+  text-align: center;
+  font-size: var(--t-secondaire);
+  color: var(--crayon);
+  margin: 0;
+}
+
+/* =====================================================================
+   L'en-tete d'un visiteur (12/12)
+   =====================================================================
+
+   Il remplace les quatre onglets publics. Ceux-ci proposaient quatre
+   chemins a quelqu'un qui n'en avait choisi aucun, et poussaient hors de
+   l'ecran le seul geste que la page prepare : creer un compte. Sur un
+   telephone ils defilaient horizontalement — on ne voyait ni le troisieme
+   onglet, ni le bouton de compte.
+
+   --- Ecrit pour le telephone, puis elargi ----------------------------
+
+   Les regles ci-dessous sont celles d'un ecran de 320 px. Le `@media` plus
+   bas ne fait qu'AJOUTER de l'air. C'est l'ordre inverse de ce que faisait
+   la barre d'onglets, et c'est la raison pour laquelle elle debordait.
+   ===================================================================== */
+
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* `wrap` : sur un telephone etroit, les boutons passent sous l'enseigne
+     plutot que de la comprimer jusqu'a l'illisible. */
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  padding: var(--espace-3) var(--gouttiere);
+  background: var(--feuille);
+  border-bottom: 1px solid var(--filet);
+}
+
+.entete__marque {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-weight: 700;
+  font-size: var(--t-corps-fort);
+  color: var(--encre);
+  text-decoration: none;
+  /* `min-width: 0` et le mot qui se coupe : sur un ecran de 320 px, c'est
+     l'enseigne qui cede la place, jamais les deux boutons. Aucun palier
+     n'est ecrit pour cela — la charte n'en a que quatre, et 380 px n'en
+     est pas un. */
+  min-width: 0;
+  overflow: hidden;
+}
+
+.entete__marque span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entete__marque img {
+  flex: 0 0 auto;
+}
+
+.entete__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  /* Les deux boutons gardent leurs mots : c'est l'enseigne qui cede la
+     place, pas eux. */
+  flex: 0 0 auto;
+}
+
+.entete__actions .btn {
+  padding: var(--espace-2) var(--espace-3);
+  font-size: var(--t-secondaire);
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .entete {
+    padding: var(--espace-3) var(--espace-5);
+  }
+
+  .entete__actions .btn {
+    padding: var(--espace-2) var(--espace-4);
+    font-size: var(--t-bouton);
+  }
+}
+
+/* Un visiteur n'a pas de barre laterale : l'ossature ne lui reserve donc
+   aucune place. Sans cette regle, la page d'accueil serait decalee de
+   256 px a droite sur un ordinateur, avec du vide a gauche. */
+.shell--public {
+  padding-left: 0;
+  /* Et rien ne doit compenser une barre qui n'est pas la : sans cette
+     ligne, `.band` se decalerait de 128 px sur la page d'accueil. */
+  --largeur-nav: 0px;
+}
+
+/* Le pied de la page d'accueil : les destinations publiques en liens de
+   texte, la ou elles se rangent sur un site professionnel. Elles ont quitte
+   le haut — quatre onglets proposes a qui n'a choisi aucun chemin — mais
+   elles restent atteignables et indexables. */
+.accueil__pied {
+  padding: var(--espace-6) var(--gouttiere);
+  background: var(--papier);
+  border-top: 1px solid var(--filet);
+  text-align: center;
+}
+
+.accueil__pied nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-3) var(--espace-5);
+  margin-bottom: var(--espace-4);
+}
+
+.accueil__pied a {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.accueil__pied p {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-annotation);
 }

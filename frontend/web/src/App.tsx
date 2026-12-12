@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import {
   Link,
   NavLink,
@@ -26,7 +26,8 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PresenceBanner } from './components/PresenceBanner'
 import { Icon } from './components/ui'
-import { Landing, Login } from './screens/Auth'
+import { Login } from './screens/Auth'
+import { Accueil } from './screens/Accueil'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
 
@@ -287,8 +288,67 @@ export default function App() {
     location.pathname.endsWith(fin),
   )
 
+  /*
+   * --- La barre latérale se replie (12/12) ------------------------------
+   *
+   * L'état vit ICI et non dans `TopBar`, parce que c'est l'ossature qui
+   * doit reprendre la place : `.topbar` est **dans** `.shell`, pas à côté,
+   * donc aucun sélecteur frère ne peut faire bouger la marge. Lever l'état
+   * d'un cran coûte un `prop` et évite de dépendre de `:has()`.
+   *
+   * Le choix est gardé dans le navigateur : quelqu'un qui replie veut de la
+   * place, pas la reprendre à chaque page. `localStorage` peut lever en
+   * navigation privée, d'où le `try`.
+   */
+  const [repliee, setRepliee] = useState(() => {
+    try {
+      return localStorage.getItem('barre-repliee') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const basculer = () => {
+    setRepliee((avant) => {
+      const apres = !avant
+      try {
+        localStorage.setItem('barre-repliee', apres ? '1' : '0')
+      } catch {
+        // Le pli ne se retient pas, il fonctionne quand même.
+      }
+      return apres
+    })
+  }
+
+  /*
+   * --- Un visiteur n'a pas d'onglets (12/12) ----------------------------
+   *
+   * La barre portait quatre onglets publics — Professeurs, À domicile,
+   * Direct, Cours — a quelqu'un qui n'a pas de compte. Demande du
+   * proprietaire : « je veux juste la landing page ».
+   *
+   * Ce n'est pas qu'une question de gout. Ces quatre onglets proposent
+   * quatre chemins a quelqu'un qui n'en a encore choisi aucun, et ils
+   * poussent hors de l'ecran le seul geste que la page prepare : creer un
+   * compte. Un visiteur voit donc l'enseigne et deux boutons, rien d'autre.
+   *
+   * Les routes restent servies : `/professeurs` et `/cours` sont publiques
+   * et un lien partage doit continuer de s'ouvrir. On cesse seulement de
+   * les mettre en avant.
+   */
+  const visiteur = !session
+
   return (
-    <div className={isFocus ? 'shell shell--plein' : 'shell'}>
+    <div
+      className={[
+        'shell',
+        isFocus ? 'shell--plein' : '',
+        visiteur ? 'shell--public' : '',
+        !visiteur && repliee ? 'shell--repliee' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
@@ -297,7 +357,11 @@ export default function App() {
           l'ecran. Elle etait derniere et remontait par `order: -1` : l'ordre
           de tabulation ne suivait donc pas l'ordre visuel, et un visiteur au
           clavier traversait toute la page avant d'atteindre la navigation. */}
-      {isFlow || isFocus ? null : <TopBar />}
+      {isFlow || isFocus ? null : visiteur ? (
+        <EnTetePublic />
+      ) : (
+        <TopBar repliee={repliee} onPlier={basculer} />
+      )}
 
       {/*
         La mise en garde vit dans l'ossature, et non sur l'accueil seul.
@@ -337,7 +401,7 @@ export default function App() {
                     // quelqu'un qui a deja paye.
                     <Navigate to={accueilDe(session.role)} replace />
                   ) : (
-                    <Landing />
+                    <Accueil />
                   )
                 }
               />
@@ -691,24 +755,6 @@ function NotFound() {
   )
 }
 
-/**
- * Les chemins atteignables alors que l'essentiel n'est pas répondu.
- *
- * La liste est courte exprès : chaque entrée est une porte dans un barrage,
- * et une porte de trop le vide de son sens.
- *
- *   * l'écran essentiel lui-même, sinon la redirection boucle ;
- *   * le pop-up et la complétion, qui sont la suite du même parcours ;
- *   * le profil, où l'on lit son numéro, change son mot de passe et se
- *     déconnecte — un compte dont on ne veut plus doit se quitter.
- */
-const PASSE_LE_BARRAGE = [
-  '/profil/essentiel',
-  '/profil/compte-pret',
-  '/profil/completer',
-  '/profil',
-]
-
 function Guard({ children }: { children: React.ReactNode }) {
   const { session } = useSession()
   const location = useLocation()
@@ -719,28 +765,36 @@ function Guard({ children }: { children: React.ReactNode }) {
   }
 
   /*
-   * --- Le barrage de l'essentiel (08/12) -------------------------------
+   * --- Le barrage de l'essentiel a été retiré (12/12) -------------------
    *
-   * Tant que les écrans essentiels ne sont pas répondus, on y retourne.
+   * Il renvoyait à `/profil/essentiel` à **chaque navigation** tant que
+   * `essentielRepondu` valait faux. Décision du propriétaire : le
+   * questionnaire ne se présente qu'une fois, à la création du compte, et
+   * jamais après.
    *
-   * Sans lui, l'écran essentiel n'était qu'un passage : quelqu'un qui
-   * fermait l’onglet dessus revenait sur un produit vide — liste d’offres
-   * vide pour un professeur, catalogue non filtré pour un élève — sans rien
-   * qui lui dise pourquoi.
+   * --- Ce que le barrage faisait réellement -----------------------------
    *
-   * `essentielRepondu` est **déduit** de ce qui existe et non lu dans un
-   * drapeau : un drapeau posé à l’inscription resterait vrai après qu’un
-   * professeur a supprimé sa dernière matière.
+   * `essentielRepondu` est déduit de ce qui existe — les matières d'un
+   * professeur, la classe d'un élève — et non lu dans un drapeau. Pour tous
+   * les comptes créés **avant** que ces écrans existent, il valait donc faux
+   * et le resterait pour toujours : à chaque connexion, le questionnaire.
    *
-   * Le `!== false` compte : le champ est facultatif, et une session
-   * construite sans lui ne doit pas barrer la route. Un barrage posé par
-   * erreur enferme quelqu’un dehors de son propre compte.
+   * Et le pop-up n'en sortait pas non plus. Son bouton « Plus tard »
+   * navigue vers l'accueil ; le barrage le reprenait au vol et le renvoyait
+   * au questionnaire. Les deux sorties menaient au même endroit, et le
+   * compte était clos.
+   *
+   * --- Ce qu'on perd, et ce qui le remplace -----------------------------
+   *
+   * Le barrage protégeait d'un vrai défaut : un professeur sans matière
+   * déclarée est introuvable dans toute recherche, et son onglet d'offres
+   * reste vide. Ce qui le remplace n'est pas rien, mais c'est moins :
+   * l'invitation à l'inscription, et `/profil/completer` qui reste
+   * atteignable depuis le profil, volontairement.
+   *
+   * Un produit vide qu'on peut quitter vaut mieux qu'un produit complet où
+   * l'on est enfermé.
    */
-  const barre =
-    session.essentielRepondu === false
-    && !PASSE_LE_BARRAGE.some((p) => location.pathname.startsWith(p))
-
-  if (barre) return <Navigate to="/profil/essentiel" replace />
 
   return <>{children}</>
 }
@@ -1050,15 +1104,87 @@ const PUBLIC_TABS = [
  * Le bouton de compte est hors du défilement, à droite : il doit rester
  * atteignable même quand les onglets ont débordé.
  */
-function TopBar() {
+/**
+ * L'en-tête d'un visiteur : l'enseigne, et les deux gestes.
+ *
+ * --- Pourquoi il remplace les onglets ----------------------------------
+ *
+ * Les quatre onglets publics proposaient quatre chemins à quelqu'un qui
+ * n'en avait choisi aucun, et poussaient hors de l'écran le seul geste que
+ * la page prépare. Sur un téléphone, ils défilaient horizontalement : on ne
+ * voyait ni le troisième onglet, ni le bouton de compte.
+ *
+ * Deux gestes, et un seul principal. « Créer un compte » d'abord : c'est ce
+ * que la page prépare. « Me connecter » est pour ceux qui reviennent, et
+ * n'a pas à peser autant.
+ *
+ * Il tient sur un téléphone de 320 px sans rien cacher : l'enseigne se
+ * réduit à son signe, et les deux boutons gardent leurs mots.
+ */
+function EnTetePublic() {
+  return (
+    <header className="entete">
+      <Link to="/" className="entete__marque">
+        <img src="/favicon.svg" alt="" width={28} height={28} />
+        <span>EduQuali</span>
+      </Link>
+
+      <nav className="entete__actions" aria-label="Compte">
+        <Link className="btn btn--ghost" to="/connexion">
+          Me connecter
+        </Link>
+        <Link className="btn btn--primary" to="/inscription">
+          Créer un compte
+        </Link>
+      </nav>
+    </header>
+  )
+}
+
+/**
+ * La barre, repliable depuis le 12/12.
+ *
+ * Elle était « jamais repliée » : 256 px de large, et aucun moyen de les
+ * reprendre. Repliée, elle redevient le rail de 80 px qui existe déjà entre
+ * 600 et 840 px — mêmes icônes, mêmes destinations, le libellé passe en
+ * info-bulle. **Aucune destination n'est cachée**, et c'est ce qui distingue
+ * ce repli d'un menu « Plus ».
+ */
+function TopBar({
+  repliee,
+  onPlier,
+}: {
+  repliee: boolean
+  onPlier: () => void
+}) {
   const { session } = useSession()
   const tabs = session
     ? (TABS_BY_ROLE[session.role] ?? TABS_BY_ROLE.TEACHER)
     : PUBLIC_TABS
 
   return (
-    <header className="topbar">
+    <header className={`topbar${repliee ? ' topbar--repliee' : ''}`}>
       <div className="topbar__inner">
+        {/*
+          Le bouton ne paraît qu'à partir de 840 px (la CSS le cache en
+          dessous) : sous ce seuil la barre est déjà un rail, et un bouton
+          qui replierait un rail ne laisserait plus rien.
+
+          Le libellé dit ce que le geste FERA, pas l'état courant — l'état
+          se voit, la barre est large ou elle ne l'est pas.
+        */}
+        <button
+          type="button"
+          className="topbar__plier"
+          onClick={onPlier}
+          aria-expanded={!repliee}
+          aria-label={
+            repliee ? 'Déplier le menu' : 'Replier le menu'
+          }
+          title={repliee ? 'Déplier le menu' : 'Replier le menu'}
+        >
+          <span aria-hidden="true">☰</span>
+        </button>
         <Link to="/" className="topbar__brand">
           {/*
             L'icone de la charte, servie telle quelle.

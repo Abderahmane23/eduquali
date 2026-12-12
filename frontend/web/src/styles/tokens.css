@@ -319,6 +319,40 @@
   }
 }
 
+/* =====================================================================
+   La boite se mesure bords compris (12/12)
+   =====================================================================
+
+   Cette declaration n'existait NULLE PART, et c'est la cause de fond du
+   « site pas du tout responsive ».
+
+   Sans elle, le navigateur applique `content-box` : une `width: 100%` ou
+   une `max-width` ne compte **que le contenu**, et la marge interieure
+   s'ajoute par-dessus. Tout element qui porte une gouttiere est donc plus
+   large que son parent — et comme la gouttiere est partout dans cette
+   feuille, la page entiere depasse la fenetre des que l'ecran est etroit.
+
+   --- Pourquoi ca ne se voyait pas en la relisant --------------------
+
+   Chaque regle est juste prise seule. `padding: var(--espace-5)
+   var(--gouttiere)` sur une colonne a `width: 100%` se lit comme
+   « la colonne, avec ses marges » — ce qui est ce qu'on voulait dire, et
+   ce que `border-box` fait. C'est le defaut par defaut du navigateur qui
+   surprend, pas le code.
+
+   --- Ce que ca change ----------------------------------------------
+
+   Tout, et dans le bon sens : chaque `width` et chaque `max-width` veut
+   desormais dire ce que son auteur croyait qu'elle disait. C'est la base
+   de toutes les reinitialisations CSS depuis quinze ans.
+   ===================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   color-scheme: light;
 }

@@ -2,31 +2,39 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Le barrage de l'essentiel, et ses portes.
+ * Le questionnaire ne se présente qu'une fois, à la création du compte.
  *
- * Demande du propriétaire du 08/12 : que l'écran essentiel soit un vrai
- * barrage et non seulement un passage. Quelqu'un qui fermait l'onglet dessus
- * revenait sur un produit vide — liste d'offres vide pour un professeur,
- * catalogue non filtré pour un élève — sans rien qui lui dise pourquoi.
+ * --- Ce que ce fichier tenait avant, et pourquoi il a changé -------------
  *
- * --- Les deux façons de se tromper ici ---------------------------------
+ * Il tenait un **barrage** : tant que `essentielRepondu` valait faux, toute
+ * navigation renvoyait à `/profil/essentiel`. Demande du 08/12, retirée le
+ * 12/12 par le propriétaire — « le formulaire d'onboarding bloque tout, il
+ * ne devrait se présenter qu'une seule fois et lors de la création de
+ * compte, jamais après ».
  *
- * Elles sont symétriques, et la seconde est la pire.
+ * Le barrage faisait exactement ce qu'il promettait, et c'était le problème.
+ * `essentielRepondu` est déduit de ce qui existe — les matières d'un
+ * professeur, la classe d'un élève — et non lu dans un drapeau. Pour tous
+ * les comptes créés **avant** que ces écrans existent, il valait donc faux
+ * et le resterait : à chaque connexion, le questionnaire.
  *
- *   * **Pas assez de barrage** : l'écran se saute, et on retombe sur le
- *     produit vide. C'est l'état qu'on quitte.
- *   * **Trop de barrage** : quelqu'un se retrouve enfermé dehors de son
- *     propre compte. Il ne peut plus se déconnecter ni lire son numéro. Il
- *     ferme l'onglet et ne revient pas.
+ * Et le pop-up n'en sortait pas. Son « Plus tard » navigue vers l'accueil ;
+ * le barrage le reprenait au vol et le renvoyait au questionnaire. Les deux
+ * sorties menaient au même endroit.
  *
- * Ce fichier tient les deux bords.
+ * --- Ce que ce fichier tient maintenant ---------------------------------
+ *
+ * Que la porte reste ouverte. Un barrage qui revient par mégarde — un
+ * `Navigate` ajouté dans `Guard`, une condition sur `essentielRepondu` —
+ * enfermerait de nouveau tout le monde, et ne lèverait rien : l'application
+ * marcherait, elle ne mènerait simplement nulle part.
  */
 const sansCommentaires = (chemin: string) =>
   readFileSync(chemin, 'utf-8')
     /*
-     * Sinon deux de ces épreuves seraient vertes en lisant leur propre
-     * justification : les commentaires du barrage nomment `essentielRepondu`,
-     * `/profil/essentiel` et les portes.
+     * Sinon ces épreuves seraient rouges en lisant la justification du
+     * retrait : les commentaires de `Guard` nomment `essentielRepondu` et
+     * `/profil/essentiel` pour expliquer ce qui a été enlevé.
      */
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
@@ -34,96 +42,74 @@ const sansCommentaires = (chemin: string) =>
 
 const app = sansCommentaires('src/App.tsx')
 
-describe('LE BARRAGE EXISTE', () => {
-  it('Guard renvoie à l’écran essentiel', () => {
-    expect(
-      app,
-      'l’écran essentiel n’est plus qu’un passage : quelqu’un qui ferme '
-        + 'l’onglet revient sur un produit vide',
-    ).toContain('session.essentielRepondu === false')
-    expect(app).toContain('<Navigate to="/profil/essentiel" replace />')
+/** Le corps de `Guard`, sans le reste du fichier. */
+function corpsDuGarde(): string {
+  const debut = app.indexOf('function Guard(')
+  expect(debut, 'Guard a disparu de App.tsx').toBeGreaterThan(-1)
+  const suite = app.indexOf('\nfunction ', debut + 1)
+  return app.slice(debut, suite === -1 ? undefined : suite)
+}
+
+describe('LE QUESTIONNAIRE NE BARRE PLUS LA ROUTE', () => {
+  it('Guard ne renvoie nulle part à cause de l’essentiel', () => {
+    /*
+     * La seule redirection qui reste est celle de la session absente : sans
+     * compte, on va se connecter. C'est une porte, pas un barrage — elle
+     * s'ouvre en se connectant.
+     */
+    const garde = corpsDuGarde()
+    expect(garde).not.toContain('/profil/essentiel')
+    expect(garde).toContain('/connexion')
   })
 
-  it('et il laisse passer quand l’information manque', () => {
+  it('ET IL NE JUGE PLUS SUR `essentielRepondu`', () => {
     /*
-     * `=== false`, et non `!session.essentielRepondu`.
-     *
-     * Le champ est facultatif : une session construite sans lui vaut
-     * `undefined`, et `!undefined` est vrai. Avec la négation simple, tout
-     * compte dont la session ne porte pas ce champ serait barré — y compris
-     * celui d'un administrateur, qui n'a pas de parcours et ne pourrait donc
-     * jamais sortir du barrage.
-     *
-     * Un barrage posé par erreur enferme quelqu'un dehors de son propre
-     * compte. Un barrage manquant le laisse passer, et le pop-up le
-     * rattrape. L'asymétrie est volontaire.
+     * Le champ existe toujours — le pop-up s'en sert pour compter ce qui
+     * reste — mais plus pour décider où quelqu'un a le droit d'aller.
      */
-    expect(
-      app.includes('!session.essentielRepondu'),
-      'la négation simple barre tout compte dont la session ne porte pas le '
-        + 'champ — un administrateur ne sortirait jamais du barrage',
-    ).toBe(false)
+    expect(corpsDuGarde()).not.toContain('essentielRepondu')
   })
 
-  it('ET IL SE JUGE SUR UN FAIT, PAS SUR UN DRAPEAU', () => {
-    /*
-     * Une colonne `essentials_done` aurait suffi, et aurait pu mentir :
-     * posée à vrai le jour de l'inscription, elle resterait vraie après
-     * qu'un professeur a supprimé sa dernière matière — et elle l'enverrait
-     * sur un écran vide en lui disant que tout va bien.
-     */
-    const supabase = sansCommentaires('src/api/supabase.ts')
-    expect(supabase).toContain("from('teacher_subjects')")
-    expect(supabase).toContain("select('level_id')")
-    expect(
-      supabase.includes('essentials_done'),
-      'un drapeau stocké est revenu : il mentira',
-    ).toBe(false)
+  it('et la liste des exceptions a disparu avec lui', () => {
+    // Une liste de portes sans barrage est un reste qu'on finit par
+    // recâbler sans s'en apercevoir.
+    expect(app).not.toContain('PASSE_LE_BARRAGE')
   })
 })
 
-describe('MAIS IL A DES PORTES', () => {
-  /*
-   * L'épreuve qui protège contre moi-même. Un barrage sans porte enferme
-   * quelqu'un dehors de son propre compte, et c'est une panne dont il ne sort
-   * pas : il ne peut ni se déconnecter, ni vérifier qui il est.
-   */
-  const liste = (() => {
-    const debut = app.indexOf('const PASSE_LE_BARRAGE = [')
-    return debut < 0 ? '' : app.slice(debut, app.indexOf(']', debut))
-  })()
-
-  it('l’écran essentiel lui-même, sinon la redirection boucle', () => {
-    // Sans cette porte, `Guard` renvoie à l'écran essentiel depuis l'écran
-    // essentiel : la navigation tourne en rond.
-    expect(liste, 'la liste des portes a disparu').toContain(
-      "'/profil/essentiel'",
-    )
-  })
-
-  it('la suite du même parcours', () => {
-    expect(liste).toContain("'/profil/compte-pret'")
-    expect(liste).toContain("'/profil/completer'")
-  })
-
-  it('ET LE PROFIL, OÙ L’ON SE DÉCONNECTE', () => {
-    expect(
-      liste,
-      'un compte dont on ne veut plus ne peut plus se quitter',
-    ).toContain("'/profil'")
-  })
-
-  it('la liste reste courte', () => {
+describe('MAIS IL SE PRÉSENTE ENCORE À LA CRÉATION', () => {
+  it('l’inscription mène aux écrans essentiels', () => {
     /*
-     * Chaque entrée est une porte dans un barrage, et une porte de trop le
-     * vide de son sens. Quatre aujourd'hui ; au-delà de huit, c'est que le
-     * barrage n'en est plus un et qu'il faut rouvrir la question plutôt
-     * qu'ajouter une ligne.
+     * C'est l'autre bord, et il compte autant. Sans ces écrans à
+     * l'inscription, un professeur s'inscrit sans aucune matière : il est
+     * visible, introuvable dans toute recherche, et son onglet d'offres
+     * reste vide. Trois pannes, aucune erreur.
      */
-    const portes = (liste.match(/'/g) ?? []).length / 2
-    expect(
-      portes,
-      `le barrage a ${portes} portes : ce n’est plus un barrage`,
-    ).toBeLessThanOrEqual(8)
+    expect(app).toContain("'/profil/essentiel'")
+    expect(app).toContain("'/profil/compte-pret'")
+  })
+
+  it('ET IL RESTE ATTEIGNABLE VOLONTAIREMENT', () => {
+    /*
+     * C'est ce qui remplace le barrage : on peut y revenir, on n'y est plus
+     * ramené. La route doit donc exister, sinon « Compléter mon profil »
+     * mène à une page blanche.
+     */
+    expect(app).toContain("path=\"/profil/completer\"")
+  })
+})
+
+describe('LA SORTIE DU POP-UP MÈNE AILLEURS QU’AU QUESTIONNAIRE', () => {
+  it('« Plus tard » va à l’accueil', () => {
+    /*
+     * Le bouton naviguait déjà là ; c'est le barrage qui le reprenait au
+     * vol. Il est parti, mais la ligne doit rester juste — « Plus tard » qui
+     * mène au questionnaire est la boucle qu'on vient de casser.
+     */
+    const popup = app.slice(app.indexOf('function ComptePretRoute('))
+    expect(popup).toContain('onPlusTard={() => navigate(accueil')
+    expect(popup.slice(0, popup.indexOf('onCompleter'))).not.toContain(
+      'essentiel',
+    )
   })
 })

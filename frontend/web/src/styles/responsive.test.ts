@@ -296,11 +296,20 @@ describe('la navigation change de forme', () => {
    */
   it('un seul composant, et il est premier dans le DOM', () => {
     const app = readFileSync('src/App.tsx', 'utf-8')
-    expect(app.match(/<TopBar \/>/g) ?? []).toHaveLength(1)
+    /*
+      * `<TopBar …>` et non `<TopBar />` : la barre reçoit depuis le 12/12
+      * l'état de son repli, que l'ossature porte — c'est elle qui doit
+      * reprendre la place, `.topbar` étant DANS `.shell` et non à côté.
+      *
+      * Ce que l'épreuve tient reste le même : un seul composant. Le
+      * dupliquer en JSX donnerait deux choses à tenir à jour, et l'une
+      * finirait par mentir.
+      */
+    expect(app.match(/<TopBar[\s/]/g) ?? []).toHaveLength(1)
     expect(app, 'la barre basse est restée').not.toContain('className="tabbar"')
 
     // Avant `<main>`, donc avant le contenu : plus besoin d'`order`.
-    const barre = app.indexOf('<TopBar />')
+    const barre = app.indexOf('<TopBar')
     const contenu = app.indexOf('<main id="contenu">')
     expect(barre).toBeGreaterThan(-1)
     expect(contenu).toBeGreaterThan(-1)

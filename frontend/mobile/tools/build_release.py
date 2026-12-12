@@ -200,6 +200,12 @@ def main(argv: list[str]) -> int:
         'flutter',
         'build',
         'apk',
+        # Flutter exige Gradle >= 9.3.1 depuis decembre. Le 9.3.1 est sur
+        # la machine mais re-resout les artefacts Kotlin, et
+        # `plugins.gradle.org` est injoignable d'ici. Le 9.1.0 a tout en
+        # cache et construit cet APK depuis octobre : on desactive la
+        # VERIFICATION, pas une incompatibilite constatee.
+        '--android-skip-build-dependency-validation',
         '--release',
         # x86_64 retire a la demande : aucun telephone vise ne l utilise, et il
         # pesait un tiers du fichier.
