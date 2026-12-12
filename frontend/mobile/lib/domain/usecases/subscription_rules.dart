@@ -225,7 +225,14 @@ class Quota {
 }
 
 /// Sept jours, et ce qu'ils ouvrent.
-const int joursEssai = 7;
+const int joursEssai = 60;
+
+/// Les derniers jours de l'essai, où l'on demande la souscription.
+///
+/// Dix, **une fois par jour**. Un rappel à chaque ouverture se ferme sans se
+/// lire : on apprend à le fermer avant de l'avoir vu. Et un seul rappel la
+/// veille arrive quand la décision ne se prend plus.
+const int joursDeRelance = 10;
 
 /// Trois questions par jour, essai compris.
 ///
@@ -252,12 +259,68 @@ const Map<Ressource, Quota> _quotasIllimite = {
   Ressource.cours: Quota(null, Periode.jamais),
 };
 
-/// L'essai : tout ouvert, sauf l'assistant qui garde son plafond.
+/// L'essai : **tout ouvert**, soixante jours.
+///
+/// --- Ce qui a changé le 12/12 -------------------------------------------
+///
+/// L'assistant gardait son plafond de trois questions par jour, parce que
+/// chaque question part chez un fournisseur facturé au jeton. La décision
+/// du propriétaire est sans exception : « toutes les features doivent être
+/// disponibles sans jamais demander de paiement ».
+///
+/// Une règle qui souffre une exception n'est plus une règle : elle devient
+/// une discussion au support, un compte à la fois, et le premier qui tombe
+/// sur le plafond écrit pour demander pourquoi on lui a promis « tout ».
+///
+/// ⚠ Ce que cela coûte : soixante jours d'assistant sans plafond par compte
+/// créé. La barrière restante est le budget mensuel du serveur, qui est
+/// **global** — il protège la facture, pas le compte.
 const Map<Ressource, Quota> quotasEssai = {
-  Ressource.assistant: Quota(assistantParJour, Periode.jour),
+  Ressource.assistant: Quota(null, Periode.jamais),
   Ressource.direct: Quota(null, Periode.jamais),
   Ressource.cours: Quota(null, Periode.jamais),
 };
+
+/// Faut-il demander la souscription aujourd'hui ?
+///
+/// --- La règle, et ses deux bords ---------------------------------------
+///
+/// Les dix derniers jours de l'essai, **une fois par jour**.
+///
+///   * **pas à chaque ouverture** : un rappel qui revient cinq fois par jour
+///     se ferme sans se lire, et on apprend le geste de le fermer avant même
+///     de l'avoir vu. Il ne vend plus rien, il agace ;
+///   * **pas une seule fois** non plus. Un rappel la veille arrive quand la
+///     décision ne se prend plus : il faut dix jours pour trouver l'argent,
+///     en parler à quelqu'un, aller au kiosque.
+///
+/// [derniereVue] est le jour du dernier rappel, en `AAAA-MM-JJ`, ou nul s'il
+/// n'y en a jamais eu. Une **date** et non un horodatage : « une fois par
+/// jour » se compare par jour, et deux ouvertures à 23 h 59 et 00 h 01 sont
+/// deux jours — c'est ce qu'on veut.
+bool relanceDue({
+  required SubscriptionPlan plan,
+  required DateTime creeLe,
+  required DateTime maintenant,
+  required String? derniereVue,
+}) {
+  // Un compte qui paie n'a rien à souscrire : lui demander de l'argent
+  // serait en redemander à qui vient d'en donner.
+  if (plan != SubscriptionPlan.free) return false;
+
+  final restants = joursDEssaiRestants(creeLe, maintenant);
+
+  // Zéro veut dire « l'essai est fini » : il n'y a plus rien à prolonger, et
+  // l'écran de blocage dit déjà quoi faire. Continuer serait répéter à
+  // quelqu'un qu'il est en retard.
+  if (restants <= 0 || restants > joursDeRelance) return false;
+
+  return derniereVue != jourDe(maintenant);
+}
+
+/// Le jour, en `AAAA-MM-JJ`. C'est la clé du « une fois par jour ».
+String jourDe(DateTime quand) =>
+    quand.toUtc().toIso8601String().substring(0, 10);
 
 /// Comment une periode se dit a quelqu'un.
 ///

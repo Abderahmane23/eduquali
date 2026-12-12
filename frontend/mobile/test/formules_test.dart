@@ -102,31 +102,114 @@ void main() {
     }
   });
 
-  test('l’essai dure sept jours, et garde le plafond de l’assistant', () {
+  test('L’ESSAI OUVRE TOUT, ASSISTANT COMPRIS', () {
+    /*
+     * L'assistant gardait son plafond, parce que chaque question part chez
+     * un fournisseur facturé au jeton. Le propriétaire a tranché le 12/12 :
+     * « toutes les features doivent être disponibles sans jamais demander
+     * de paiement ». Une règle qui souffre une exception n'est plus une
+     * règle — elle devient une discussion au support, un compte à la fois.
+     */
     expect(joursEssai, partage['joursEssai']);
+    expect(joursDeRelance, partage['joursDeRelance']);
     expect(assistantParJour, partage['assistantParJour']);
-    expect(quotasEssai[Ressource.assistant]!.max, partage['assistantParJour']);
-    // Tout le reste est ouvert pendant l'essai.
+
+    expect(quotasEssai[Ressource.assistant]!.max, isNull);
     expect(quotasEssai[Ressource.direct]!.max, isNull);
     expect(quotasEssai[Ressource.cours]!.max, isNull);
+
+    // La relance doit tenir DANS l'essai : plus longue, elle demanderait de
+    // souscrire dès le premier jour.
+    expect(joursDeRelance, lessThan(joursEssai));
+  });
+
+  group('La relance des dix derniers jours', () {
+    final creeLe = DateTime.utc(2026, 1, 1);
+    // Cinq jours avant la fin des soixante.
+    final dedans = DateTime.utc(2026, 2, 25, 10);
+
+    test('elle part une fois, puis plus de la journée', () {
+      /*
+       * Un rappel qui revient à chaque ouverture se ferme sans se lire, et
+       * on apprend le geste de le fermer avant même de l'avoir vu.
+       */
+      expect(
+        relanceDue(
+          plan: SubscriptionPlan.free,
+          creeLe: creeLe,
+          maintenant: dedans,
+          derniereVue: null,
+        ),
+        isTrue,
+      );
+      expect(
+        relanceDue(
+          plan: SubscriptionPlan.free,
+          creeLe: creeLe,
+          maintenant: dedans,
+          derniereVue: jourDe(dedans),
+        ),
+        isFalse,
+      );
+    });
+
+    test('PAS AVANT LES DIX DERNIERS JOURS', () {
+      // « Sans jamais demander de paiement » : cinquante jours sans rien.
+      expect(
+        relanceDue(
+          plan: SubscriptionPlan.free,
+          creeLe: creeLe,
+          maintenant: DateTime.utc(2026, 1, 15),
+          derniereVue: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('ni après la fin, ni à quelqu’un qui paie', () {
+      // Après : il n'y a plus rien à prolonger, et l'écran de blocage dit
+      // déjà quoi faire. Qui paie : on en redemanderait à qui vient d'en
+      // donner.
+      expect(
+        relanceDue(
+          plan: SubscriptionPlan.free,
+          creeLe: creeLe,
+          maintenant: DateTime.utc(2026, 4, 1),
+          derniereVue: null,
+        ),
+        isFalse,
+      );
+      expect(
+        relanceDue(
+          plan: SubscriptionPlan.pro,
+          creeLe: creeLe,
+          maintenant: dedans,
+          derniereVue: null,
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('L’essai', () {
     final inscription = DateTime.utc(2026, 10, 1, 10);
 
-    test('dure sept jours pleins', () {
-      expect(dansLEssai(inscription, DateTime.utc(2026, 10, 7, 23)), isTrue);
-      expect(dansLEssai(inscription, DateTime.utc(2026, 10, 8, 11)), isFalse);
+    test('dure soixante jours pleins', () {
+      expect(dansLEssai(inscription, DateTime.utc(2026, 11, 29, 23)), isTrue);
+      expect(dansLEssai(inscription, DateTime.utc(2026, 11, 30, 11)), isFalse);
     });
 
     test('un jour entame compte pour un jour entier', () {
       // Vingt-cinq heures restantes : deux jours, pas un.
-      expect(joursDEssaiRestants(inscription, DateTime.utc(2026, 10, 7, 9)), 2);
       expect(
-        joursDEssaiRestants(inscription, DateTime.utc(2026, 10, 7, 11)),
+        joursDEssaiRestants(inscription, DateTime.utc(2026, 11, 29, 9)),
+        2,
+      );
+      expect(
+        joursDEssaiRestants(inscription, DateTime.utc(2026, 11, 29, 11)),
         1,
       );
-      expect(joursDEssaiRestants(inscription, DateTime.utc(2026, 10, 20)), 0);
+      expect(joursDEssaiRestants(inscription, DateTime.utc(2026, 12, 20)), 0);
     });
 
     test('s’applique a un compte neuf, et cede ensuite au gratuit', () {
@@ -142,7 +225,7 @@ void main() {
         plan: SubscriptionPlan.free,
         renouvelleLe: null,
         creeLe: inscription,
-        maintenant: DateTime.utc(2026, 10, 20),
+        maintenant: DateTime.utc(2026, 12, 20),
       );
       expect(apres[Ressource.direct]!.max, 1);
       expect(apres[Ressource.cours]!.max, 1);

@@ -546,6 +546,30 @@ export interface TotalSupervision {
   total: number
 }
 
+export interface CompteTrouve {
+  id: string
+  nom: string
+  phone: string | null
+  role: string
+  suspendu: boolean
+  creeLe: string
+}
+
+export interface FicheDeCompte extends CompteTrouve {
+  formule: string
+  formuleFinitLe: string | null
+  /** Un compte peut être élève ET professeur : les deux fiches, pas l'une. */
+  eleve: {
+    id: string
+    niveau: string | null
+    ecole: string | null
+    ville: string | null
+  } | null
+  professeur: { id: string; titre: string | null; ville: string | null } | null
+  achatsPayes: number
+  placesConfirmees: number
+}
+
 export const supervision = {
   /** Compter n'est pas consulter : cette route n'est pas journalisee. */
   totaux: () =>
@@ -560,6 +584,33 @@ export const supervision = {
       total: number
       lignes: Record<string, unknown>[]
     }>(`/supervision/${encodeURIComponent(nom)}?page=${page}`),
+
+  /**
+   * Chercher un compte, par numéro ou par nom.
+   *
+   * Les listes sont chronologiques et paginées à dix : retrouver quelqu'un
+   * dont on parle au téléphone y est impossible passé dix inscriptions.
+   */
+  chercher: (q: string) =>
+    appel<{ comptes: CompteTrouve[] }>(
+      `/supervision/comptes?q=${encodeURIComponent(q)}`,
+    ),
+
+  /** La fiche d'un compte : ce qui est éparpillé, réuni. */
+  compte: (id: string) =>
+    appel<FicheDeCompte>(`/supervision/comptes/${encodeURIComponent(id)}`),
+
+  /**
+   * Suspendre ou réactiver.
+   *
+   * Le motif est obligatoire pour suspendre : une suspension sans raison
+   * écrite est une suspension que personne ne sait lever.
+   */
+  suspendre: (id: string, suspendu: boolean, motif?: string) =>
+    appel<{ id: string; suspendu: boolean }>(
+      `/supervision/comptes/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: { suspendu, motif } },
+    ),
 }
 
 export const classe = {

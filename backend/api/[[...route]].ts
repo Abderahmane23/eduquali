@@ -15080,6 +15080,250 @@ const LISTES = {
 const PAR_PAGE = 10
 
 /**
+ * Chercher un compte, par numero ou par nom.
+ *
+ * --- Pourquoi cette route existe ---------------------------------------
+ *
+ * Les listes de `/supervision/:liste` sont chronologiques et paginees a
+ * dix. Retrouver quelqu'un dont on parle au telephone y est impossible
+ * passe dix inscriptions : on tourne les pages.
+ *
+ * --- Ce qu'elle rend, et ce qu'elle ne rend pas ------------------------
+ *
+ * Le minimum pour reconnaitre une personne et ouvrir sa fiche. Pas son
+ * adresse, pas ses achats, pas ses messages : une recherche se fait les
+ * yeux sur l'ecran, souvent a cote de quelqu'un, et chaque colonne de plus
+ * est une donnee montree a qui regarde par-dessus l'epaule.
+ *
+ * Deux caracteres au minimum. Une recherche a une lettre rend la moitie de
+ * la base, ce qui n'est pas une recherche mais un export.
+ */
+app.get('/supervision/comptes', async (c) => {
+  if (!(await operateurOf(c.get('userId')))) {
+    return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  }
+
+  const q = (c.req.query('q') ?? '').trim()
+  if (q.length < 2) {
+    return c.json({ error: 'Cherche au moins deux caracteres.' }, 400)
+  }
+
+  /*
+   * Un numero se cherche sur les chiffres seuls.
+   *
+   * On tape « 620 12 12 12 » ou « +224620121212 » selon ce qu'on a sous les
+   * yeux ; la colonne, elle, porte neuf chiffres. Sans ce nettoyage, la
+   * recherche la plus frequente — un numero lu a voix haute — ne rendrait
+   * rien, et on conclurait que le compte n'existe pas.
+   */
+  const chiffres = q.replace(/\D/g, '')
+  const motifs = [
+    `first_name.ilike.%${q}%`,
+    `last_name.ilike.%${q}%`,
+  ]
+  if (chiffres.length >= 3) motifs.push(`phone.ilike.%${chiffres}%`)
+
+  const { data, error } = await asService()
+    .from('profiles')
+    .select('id, first_name, last_name, phone, role, suspended, created_at')
+    .or(motifs.join(','))
+    .order('created_at', { ascending: false })
+    .limit(20)
+
+  if (error) {
+    console.error('[supervision] recherche impossible', error.message)
+    return c.json({ error: 'Recherche impossible.' }, 500)
+  }
+
+  /*
+   * `supabase-js` ne sait pas typer le retour d'un `.or()` : il rend une
+   * union avec son type d'erreur, et chaque colonne devient inconnue. Le
+   * cast passe par `unknown` parce que les deux types ne se recouvrent pas
+   * — c'est la meme manoeuvre que pour les selections `!inner`.
+   */
+  const lignes = (data ?? []) as unknown as Array<{
+    id: string
+    first_name: string | null
+    last_name: string | null
+    phone: string | null
+    role: string
+    suspended: boolean | null
+    created_at: string
+  }>
+
+  return c.json({
+    comptes: lignes.map((l) => ({
+      id: l.id,
+      nom: [l.first_name, l.last_name].filter(Boolean).join(' '),
+      phone: l.phone,
+      role: l.role,
+      suspendu: l.suspended === true,
+      creeLe: l.created_at,
+    })),
+  })
+})
+
+/**
+ * La fiche d'un compte : ce qui est eparpille, reuni.
+ *
+ * --- Pourquoi une fiche, et pas cinq listes ----------------------------
+ *
+ * Un compte peut etre eleve ET professeur. Les listes separees ne le
+ * montrent pas : on cherche la personne dans l'une, on ne la trouve pas, et
+ * on conclut qu'elle n'existe pas — alors qu'elle est dans l'autre.
+ */
+app.get('/supervision/comptes/:id', async (c) => {
+  if (!(await operateurOf(c.get('userId')))) {
+    return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  }
+
+  const service = asService()
+  const id = c.req.param('id')
+
+  const { data: brut } = await service
+    .from('profiles')
+    .select(
+      'id, first_name, last_name, phone, role, suspended, plan, '
+        + 'plan_renews_at, created_at',
+    )
+    .eq('id', id)
+    .maybeSingle()
+
+  if (!brut) return c.json({ error: 'Compte introuvable.' }, 404)
+
+  // Meme manoeuvre que la recherche : la selection en chaine concatenee
+  // echappe a l'inference de `supabase-js`.
+  const profil = brut as unknown as {
+    id: string
+    first_name: string | null
+    last_name: string | null
+    phone: string | null
+    role: string
+    suspended: boolean | null
+    plan: string | null
+    plan_renews_at: string | null
+    created_at: string
+  }
+
+  // Les deux fiches, et non l'une ou l'autre : c'est tout l'interet.
+  const [{ data: eleve }, { data: prof }] = await Promise.all([
+    service.from('students').select('id, level_id, school_name, city')
+      .eq('user_id', id).maybeSingle(),
+    service.from('teachers').select('id, headline, city')
+      .eq('user_id', id).maybeSingle(),
+  ])
+
+  // Ce qu'il a paye, et ce a quoi il s'est inscrit. Des COMPTES, pas des
+  // listes : l'operateur a besoin de savoir « est-ce que ce compte a de
+  // l'argent dessus » avant de decider quoi que ce soit.
+  let achats = 0
+  let places = 0
+  if (eleve?.id) {
+    const [{ count: a }, { count: p }] = await Promise.all([
+      service.from('course_purchases').select('id', { count: 'exact', head: true })
+        .eq('student_id', eleve.id as string).eq('status', 'PAID'),
+      service.from('session_enrolments').select('id', { count: 'exact', head: true })
+        .eq('student_id', eleve.id as string).eq('status', 'CONFIRMED'),
+    ])
+    achats = a ?? 0
+    places = p ?? 0
+  }
+
+  return c.json({
+    id: profil.id,
+    nom: [profil.first_name, profil.last_name].filter(Boolean).join(' '),
+    phone: profil.phone,
+    role: profil.role,
+    suspendu: profil.suspended === true,
+    formule: profil.plan ?? 'FREE',
+    formuleFinitLe: profil.plan_renews_at ?? null,
+    creeLe: profil.created_at,
+    eleve: eleve
+      ? { id: eleve.id, niveau: eleve.level_id, ecole: eleve.school_name, ville: eleve.city }
+      : null,
+    professeur: prof
+      ? { id: prof.id, titre: prof.headline, ville: prof.city }
+      : null,
+    achatsPayes: achats,
+    placesConfirmees: places,
+  })
+})
+
+const suspensionSchema = z.object({
+  suspendu: z.boolean(),
+  /**
+   * Le motif, obligatoire pour suspendre.
+   *
+   * Une suspension sans raison ecrite est une suspension que personne ne
+   * sait lever : six mois plus tard, on retrouve un compte ferme et plus
+   * personne ne se rappelle pourquoi. Il part dans le journal d'audit.
+   */
+  motif: z.string().trim().max(500).optional(),
+})
+
+/**
+ * Suspendre ou reactiver un compte.
+ *
+ * --- Pourquoi la cle de service, et pas le jeton de l'operateur --------
+ *
+ * `profiles_guard()` refuse tout changement de `role` ou de `suspended` qui
+ * ne vient pas de `service_role` — meme a un ADMIN, meme depuis l'editeur
+ * SQL. C'est voulu : un GRANT reintroduit par erreur ne suffirait pas a
+ * rouvrir la breche. La porte est ici, derriere la verification du role.
+ */
+app.patch('/supervision/comptes/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+
+  const parsed = suspensionSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!parsed.success) return c.json({ error: 'Demande incomplete.' }, 400)
+  const { suspendu, motif } = parsed.data
+
+  if (suspendu && !(motif ?? '').trim()) {
+    return c.json({ error: 'Dis pourquoi : une suspension sans motif ne se leve pas.' }, 400)
+  }
+
+  const id = c.req.param('id')
+
+  /*
+   * On ne se suspend pas soi-meme.
+   *
+   * Ce n'est pas un cas theorique : la ligne d'a cote dans une liste. Et
+   * l'operateur perdrait l'acces a l'ecran qui permet de lever la
+   * suspension — le compte serait clos pour de bon.
+   */
+  if (id === operateur) {
+    return c.json({ error: 'Un compte ne se suspend pas lui-meme.' }, 409)
+  }
+
+  const service = asService()
+  const { data: avant } = await service
+    .from('profiles')
+    .select('id, role, suspended')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (!avant) return c.json({ error: 'Compte introuvable.' }, 404)
+  if (avant.role === 'ADMIN') {
+    return c.json({ error: 'Un compte d’exploitation ne se suspend pas ici.' }, 409)
+  }
+
+  const { error } = await service
+    .from('profiles')
+    .update({ suspended: suspendu, updated_at: new Date().toISOString() })
+    .eq('id', id)
+
+  if (error) {
+    console.error('[supervision] suspension impossible', error.message)
+    return c.json({ error: 'La modification n’a pas pu etre enregistree.' }, 500)
+  }
+
+  // L'intergiciel d'audit enregistre l'appel, l'appelant et la charge utile
+  // — donc le motif avec. Un second enregistrement ferait deux lignes.
+  return c.json({ id, suspendu })
+})
+
+/**
  * Une liste nominative.
  *
  * **Journalisee**, contrairement aux totaux : c'est ici qu'on regarde des

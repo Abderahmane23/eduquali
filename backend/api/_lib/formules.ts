@@ -77,7 +77,17 @@ const ASSISTANT_PAR_JOUR = 3
 const SANS_LIMITE: Quota = { max: null, periode: 'jamais' }
 
 /** Sept jours, et ce que cela ouvre. */
-export const JOURS_ESSAI = 7
+export const JOURS_ESSAI = 60
+
+/**
+ * Les derniers jours de l'essai, ou l'on demande la souscription.
+ *
+ * Dix. Une fois par jour, et pas plus : un rappel a chaque ouverture se
+ * ferme sans se lire, et on apprend a le fermer avant de l'avoir vu. Pas
+ * moins non plus — un seul rappel la veille arrive quand la decision ne se
+ * prend plus.
+ */
+export const JOURS_DE_RELANCE = 10
 
 /**
  * Le sursis apres l'echeance, avant que les copies gardees sur un
@@ -211,18 +221,36 @@ export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
   },
 }
 
-/** L'essai : tout ouvert, sauf l'assistant qui garde son plafond. */
+/**
+ * L'essai : **tout ouvert**, soixante jours.
+ *
+ * --- Ce qui a change le 12/12 -------------------------------------------
+ *
+ * L'assistant gardait son plafond de trois questions par jour, et les
+ * questions en direct comme les exercices corriges restaient fermes. La
+ * decision du proprietaire est sans exception : « toutes les features
+ * doivent etre disponibles sans jamais demander de paiement ».
+ *
+ * Une regle qui souffre une exception n'est plus une regle : elle devient
+ * une discussion au support, un compte a la fois, et le premier qui tombe
+ * sur le plafond ecrit pour demander pourquoi on lui a promis « tout ».
+ *
+ * ⚠ **Ce que cela coute.** Soixante jours d'assistant sans plafond par
+ * compte cree, et chaque question part chez un fournisseur facture au
+ * jeton. La barriere restante est `AI_MONTHLY_BUDGET_USD`, qui est
+ * globale : elle protege la facture, pas le compte. A surveiller.
+ */
 export const ESSAI: Formule = {
   code: 'FREE',
   nom: 'Essai',
   prixGnf: 0,
   quotas: {
-    assistant: { max: ASSISTANT_PAR_JOUR, periode: 'jour' },
+    assistant: SANS_LIMITE,
     direct: SANS_LIMITE,
     cours: SANS_LIMITE,
   },
-  questionsEnDirect: false,
-  exercicesCorriges: false,
+  questionsEnDirect: true,
+  exercicesCorriges: true,
 }
 
 export function formuleDe(code: string | null | undefined): Formule {
@@ -244,6 +272,68 @@ export function joursDEssaiRestants(creeLe: Date, maintenant: Date): number {
   const reste = fin.getTime() - maintenant.getTime()
   if (reste <= 0) return 0
   return Math.ceil(reste / 86_400_000)
+}
+
+/**
+ * Faut-il demander la souscription aujourd'hui ?
+ *
+ * --- La regle, et ses deux bords ---------------------------------------
+ *
+ * Les dix derniers jours de l'essai, UNE FOIS PAR JOUR.
+ *
+ *   * **pas a chaque ouverture** : un rappel qui revient cinq fois par jour
+ *     se ferme sans se lire, et on apprend le geste de le fermer avant
+ *     meme de l'avoir vu. Il ne vend plus rien, il agace ;
+ *   * **pas une seule fois** non plus. Un rappel la veille arrive quand la
+ *     decision ne se prend plus : il faut dix jours pour trouver l'argent
+ *     d'un abonnement, en parler a quelqu'un, aller au kiosque.
+ *
+ * --- Pourquoi une fonction pure, et pas un `if` dans l'ecran -----------
+ *
+ * Parce qu'elle se trompe sans rien lever. Un rappel qui ne part jamais ne
+ * leve rien — il ne se passe simplement rien, et on decouvre au bout de
+ * deux mois que personne n'a souscrit. Un rappel qui part dix fois par jour
+ * ne leve rien non plus : il marche, trop.
+ *
+ * [derniereVue] est le jour du dernier rappel, en `AAAA-MM-JJ`, ou `null`
+ * s'il n'y en a jamais eu. Une DATE et non un horodatage : « une fois par
+ * jour » se compare par jour, et deux ouvertures a 23 h 59 et 00 h 01 sont
+ * deux jours — c'est ce qu'on veut.
+ */
+export function relanceDue(input: {
+  plan: string | null | undefined
+  renouvelleLe: Date | null
+  creeLe: Date
+  maintenant: Date
+  derniereVue: string | null
+}): boolean {
+  // Un compte qui paie n'a rien a souscrire. C'est le premier bord, et
+  // l'oublier serait demander de l'argent a qui vient d'en donner.
+  const formule = formuleEffective({
+    plan: input.plan ?? 'FREE',
+    renouvelleLe: input.renouvelleLe,
+    creeLe: input.creeLe,
+    maintenant: input.maintenant,
+  })
+  if (formule.code !== 'FREE') return false
+
+  const restants = joursDEssaiRestants(input.creeLe, input.maintenant)
+
+  /*
+   * Zero veut dire « l'essai est fini ».
+   *
+   * On ne relance plus : il n'y a plus rien a prolonger, et l'ecran de
+   * blocage dit deja quoi faire. Continuer serait repeter a quelqu'un qu'il
+   * est en retard.
+   */
+  if (restants <= 0 || restants > JOURS_DE_RELANCE) return false
+
+  return input.derniereVue !== jourDe(input.maintenant)
+}
+
+/** Le jour, en `AAAA-MM-JJ` UTC. C'est la cle du « une fois par jour ». */
+export function jourDe(quand: Date): string {
+  return quand.toISOString().slice(0, 10)
 }
 
 /**

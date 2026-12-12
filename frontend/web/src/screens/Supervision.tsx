@@ -1,15 +1,23 @@
 import { useState } from 'react'
 
-import { serveurDisponible, supervision } from '../api/server'
+import {
+  serveurDisponible,
+  supervision,
+  type CompteTrouve,
+  type FicheDeCompte,
+} from '../api/server'
 import {
   AppBar,
   Banner,
   Button,
   Card,
   EmptyState,
+  Field,
   Skeleton,
+  TextInput,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { formatDate } from '../lib/format'
 
 /**
  * La supervision : les totaux, et les listes derrière.
@@ -69,6 +77,8 @@ export function Supervision() {
     <>
       <AppBar title="Supervision" />
       <div className="screen stack stack--loose">
+        <ChercherUnCompte />
+
         {totaux.loading ? (
           <Skeleton height={64} count={3} />
         ) : totaux.error ? (
@@ -230,5 +240,216 @@ function TableauDeLignes({ lignes }: { lignes: Record<string, unknown>[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+
+/**
+ * Chercher un compte, et agir dessus.
+ *
+ * --- Pourquoi en tête de l'écran ---------------------------------------
+ *
+ * C'est le geste le plus fréquent de cet écran : quelqu'un appelle, donne
+ * un numéro, et il faut le retrouver. Les listes en dessous répondent à
+ * une autre question — « combien y en a-t-il » — qu'on se pose moins
+ * souvent.
+ *
+ * --- Ce qui est montré, et ce qui ne l'est pas -------------------------
+ *
+ * La recherche rend le minimum pour reconnaître quelqu'un. La fiche, elle,
+ * réunit ce qui est éparpillé : un compte peut être élève ET professeur, et
+ * les listes séparées ne le montrent pas — on cherche dans l'une, on ne
+ * trouve pas, on conclut que la personne n'existe pas.
+ */
+function ChercherUnCompte() {
+  const [q, setQ] = useState('')
+  const [resultats, setResultats] = useState<CompteTrouve[]>()
+  const [erreur, setErreur] = useState<string>()
+  const [occupe, setOccupe] = useState(false)
+  const [ouvert, setOuvert] = useState<string>()
+
+  const chercher = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setOccupe(true)
+    setErreur(undefined)
+    setOuvert(undefined)
+    try {
+      const { comptes } = await supervision.chercher(q.trim())
+      setResultats(comptes)
+    } catch (cause) {
+      setResultats(undefined)
+      setErreur(
+        cause instanceof Error ? cause.message : 'Recherche impossible.',
+      )
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <Card>
+      <form className="stack" onSubmit={chercher}>
+        <Field
+          label="Chercher un compte"
+          hint="Un numéro, un prénom ou un nom. Deux caractères au minimum."
+        >
+          <TextInput
+            value={q}
+            maxLength={60}
+            placeholder="620 12 12 12, ou Mariama"
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </Field>
+
+        <Button type="submit" disabled={occupe || q.trim().length < 2}>
+          {occupe ? 'Recherche…' : 'Chercher'}
+        </Button>
+
+        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+
+        {resultats?.length === 0 ? (
+          <Banner tone="neutral">
+            Aucun compte ne correspond. Un numéro se cherche sur ses chiffres,
+            avec ou sans espaces.
+          </Banner>
+        ) : null}
+
+        {resultats?.map((compte) => (
+          <div className="stack stack--tight" key={compte.id}>
+            <button
+              type="button"
+              className="btn btn--quiet"
+              onClick={() =>
+                setOuvert(ouvert === compte.id ? undefined : compte.id)
+              }
+            >
+              <span className="row row--between">
+                <span>
+                  <strong>{compte.nom || 'Sans nom'}</strong>{' '}
+                  <span className="muted small">{compte.phone}</span>
+                </span>
+                <span className="muted small">
+                  {compte.role}
+                  {/* L'état se dit avec un mot : une ligne grise sans
+                      raison se lit comme une panne. */}
+                  {compte.suspendu ? ' · Suspendu' : ''}
+                </span>
+              </span>
+            </button>
+
+            {ouvert === compte.id ? <Fiche id={compte.id} /> : null}
+          </div>
+        ))}
+      </form>
+    </Card>
+  )
+}
+
+/** La fiche d'un compte, et les deux gestes qu'on y fait. */
+function Fiche({ id }: { id: string }) {
+  const [fiche, setFiche] = useState<FicheDeCompte>()
+  const [erreur, setErreur] = useState<string>()
+  const [motif, setMotif] = useState('')
+  const [occupe, setOccupe] = useState(false)
+
+  const charge = useAsync(() => supervision.compte(id), [id])
+  const vue = fiche ?? charge.data
+
+  const basculer = async () => {
+    if (!vue) return
+    setOccupe(true)
+    setErreur(undefined)
+    try {
+      await supervision.suspendre(id, !vue.suspendu, motif.trim() || undefined)
+      setFiche({ ...vue, suspendu: !vue.suspendu })
+      setMotif('')
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error
+          ? cause.message
+          : 'La modification n’a pas pu être enregistrée.',
+      )
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  if (charge.loading) return <Skeleton height={120} />
+  if (!vue) {
+    return <Banner tone="warning">Cette fiche n’a pas pu être lue.</Banner>
+  }
+
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <span className="muted small">
+          Compte créé le {formatDate(vue.creeLe)} · formule {vue.formule}
+          {vue.formuleFinitLe
+            ? ` jusqu’au ${formatDate(vue.formuleFinitLe)}`
+            : ''}
+        </span>
+
+        {/* Les deux fiches, et non l'une ou l'autre : c'est tout l'intérêt
+            de cet écran. */}
+        {vue.eleve ? (
+          <span className="small">
+            Élève · {vue.eleve.niveau ?? 'classe non renseignée'}
+            {vue.eleve.ecole ? ` · ${vue.eleve.ecole}` : ''} ·{' '}
+            {vue.achatsPayes} cours payé{vue.achatsPayes === 1 ? '' : 's'} ·{' '}
+            {vue.placesConfirmees} place
+            {vue.placesConfirmees === 1 ? '' : 's'}
+          </span>
+        ) : null}
+
+        {vue.professeur ? (
+          <span className="small">
+            Professeur · {vue.professeur.titre ?? 'sans titre'}
+            {vue.professeur.ville ? ` · ${vue.professeur.ville}` : ''}
+          </span>
+        ) : null}
+
+        {!vue.eleve && !vue.professeur ? (
+          <span className="muted small">
+            Ce compte n’a ni fiche élève ni fiche professeur.
+          </span>
+        ) : null}
+
+        {/*
+          Le motif n'est demandé que pour suspendre.
+
+          Une suspension sans raison écrite est une suspension que personne
+          ne sait lever : six mois plus tard, on retrouve un compte fermé et
+          plus personne ne se rappelle pourquoi. Le motif part dans le
+          journal d'audit avec l'appel.
+
+          Réactiver n'en demande pas : on rouvre une porte, on ne la ferme
+          pas.
+        */}
+        {!vue.suspendu ? (
+          <Field label="Pourquoi" hint="Écrit dans le journal, obligatoire.">
+            <TextInput
+              value={motif}
+              maxLength={500}
+              placeholder="Signalé par trois familles pour harcèlement."
+              onChange={(e) => setMotif(e.target.value)}
+            />
+          </Field>
+        ) : null}
+
+        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+
+        <Button
+          variant={vue.suspendu ? 'quiet' : 'ghost'}
+          disabled={occupe || (!vue.suspendu && motif.trim().length === 0)}
+          onClick={basculer}
+        >
+          {occupe
+            ? 'Enregistrement…'
+            : vue.suspendu
+              ? 'Réactiver ce compte'
+              : 'Suspendre ce compte'}
+        </Button>
+      </div>
+    </Card>
   )
 }

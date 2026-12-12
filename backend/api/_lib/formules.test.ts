@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import {
   ESSAI,
   FORMULES,
+  JOURS_DE_RELANCE,
   JOURS_ESSAI,
   PRIX_COURS_VIDEO,
   PRIX_SEANCE_DIRECT,
@@ -11,7 +12,9 @@ import {
   debutDePeriode,
   formuleDe,
   formuleEffective,
+  jourDe,
   joursDEssaiRestants,
+  relanceDue,
   verdict,
 } from './formules.ts'
 
@@ -39,6 +42,7 @@ const PARTAGE = JSON.parse(
   readFileSync('../shared/formules/formules.json', 'utf-8'),
 ) as {
   joursEssai: number
+  joursDeRelance: number
   assistantParJour: number
   prix: {
     coursVideo: { minGnf: number; maxGnf: number }
@@ -55,9 +59,24 @@ const PARTAGE = JSON.parse(
 }
 
 describe('Le fichier partage et le code disent la meme chose', () => {
-  it('les sept jours d’essai, et les trois questions par jour', () => {
+  it('les jours d’essai, et les trois questions par jour', () => {
     assert.equal(JOURS_ESSAI, PARTAGE.joursEssai)
-    assert.equal(ESSAI.quotas.assistant.max, PARTAGE.assistantParJour)
+    /*
+     * `assistantParJour` tient le plafond du **gratuit**, pas celui de
+     * l'essai : depuis le 12/12 l'essai n'en a plus. La valeur partagee
+     * reste utile — c'est elle qui s'applique quand les soixante jours sont
+     * passes — mais elle se compare a `FORMULES.FREE`, et non a `ESSAI`.
+     */
+    assert.equal(FORMULES.FREE.quotas.assistant.max, PARTAGE.assistantParJour)
+    assert.equal(ESSAI.quotas.assistant.max, null)
+  })
+
+  it('et la fenetre de relance', () => {
+    assert.equal(JOURS_DE_RELANCE, PARTAGE.joursDeRelance)
+    // Elle doit tenir DANS l'essai : une relance plus longue que l'essai
+    // demanderait de souscrire des le premier jour, ce qui est exactement
+    // ce que « tout est ouvert, sans jamais demander de paiement » refuse.
+    assert.ok(JOURS_DE_RELANCE < JOURS_ESSAI)
   })
 
   it('LES BORNES D’UN PRIX SAISI A LA MAIN', () => {
@@ -124,13 +143,18 @@ describe('Le fichier partage et le code disent la meme chose', () => {
 
 const LE = (iso: string) => new Date(iso)
 
-describe('L’essai de sept jours', () => {
+describe('L’essai de soixante jours', () => {
   const inscription = LE('2026-10-01T10:00:00Z')
 
-  it('dure sept jours pleins', () => {
+  it('dure soixante jours pleins', () => {
+    /*
+     * Sept jusqu'au 12/12. Decision du proprietaire : « toutes les features
+     * doivent etre disponibles sans jamais demander de paiement », et
+     * soixante jours est le temps qu'il a fixe avant de refermer.
+     */
     assert.equal(dansLEssai(inscription, LE('2026-10-01T10:00:01Z')), true)
-    assert.equal(dansLEssai(inscription, LE('2026-10-07T23:00:00Z')), true)
-    assert.equal(dansLEssai(inscription, LE('2026-10-08T10:00:01Z')), false)
+    assert.equal(dansLEssai(inscription, LE('2026-11-29T23:00:00Z')), true)
+    assert.equal(dansLEssai(inscription, LE('2026-11-30T10:00:01Z')), false)
   })
 
   it('annonce ce qu’il en reste', () => {
@@ -144,26 +168,37 @@ describe('L’essai de sept jours', () => {
      * le sens qui l'arrange.
      */
     assert.equal(
-      joursDEssaiRestants(inscription, LE('2026-10-07T09:00:00Z')),
+      joursDEssaiRestants(inscription, LE('2026-11-29T09:00:00Z')),
       2,
     )
     // Vingt-trois heures : un jour.
     assert.equal(
-      joursDEssaiRestants(inscription, LE('2026-10-07T11:00:00Z')),
+      joursDEssaiRestants(inscription, LE('2026-11-29T11:00:00Z')),
       1,
     )
     assert.equal(
-      joursDEssaiRestants(inscription, LE('2026-10-20T00:00:00Z')),
+      joursDEssaiRestants(inscription, LE('2026-12-20T00:00:00Z')),
       0,
     )
   })
 
-  it('ouvre les directs et les cours, mais pas l’assistant', () => {
+  it('OUVRE TOUT, ASSISTANT COMPRIS', () => {
+    /*
+     * L'assistant gardait son plafond de trois questions par jour, parce que
+     * chaque question est facturee au jeton chez le fournisseur.
+     *
+     * Le proprietaire a tranche le 12/12 : « toutes les features doivent
+     * etre disponibles sans jamais demander de paiement ». Une regle qui
+     * souffre une exception n'est plus une regle — elle devient une
+     * discussion au support, un compte a la fois.
+     *
+     * ⚠ Ce que cela coute : soixante jours d'assistant sans plafond par
+     * compte cree. A surveiller sur `AI_MONTHLY_BUDGET_USD`, qui est la
+     * barriere restante.
+     */
     assert.equal(ESSAI.quotas.direct.max, null)
     assert.equal(ESSAI.quotas.cours.max, null)
-    // Trois questions par jour, essai compris : chaque question est facturee
-    // au jeton chez le fournisseur.
-    assert.equal(ESSAI.quotas.assistant.max, 3)
+    assert.equal(ESSAI.quotas.assistant.max, null)
   })
 
   it('s’applique a un compte neuf, meme s’il a demande une formule payante', () => {
@@ -182,7 +217,7 @@ describe('L’essai de sept jours', () => {
       plan: 'FREE',
       renouvelleLe: null,
       creeLe: inscription,
-      maintenant: LE('2026-10-20T10:00:00Z'),
+      maintenant: LE('2026-12-20T10:00:00Z'),
     })
     assert.equal(formule.nom, 'Gratuit')
     assert.equal(formule.quotas.direct.max, 1)
@@ -325,5 +360,80 @@ describe('Un code de formule inconnu', () => {
     assert.equal(formuleDe('PLATINE').code, 'FREE')
     assert.equal(formuleDe(null).code, 'FREE')
     assert.equal(formuleDe(undefined).code, 'FREE')
+  })
+})
+
+
+describe('La relance des dix derniers jours', () => {
+  const creeLe = new Date('2026-01-01T00:00:00.000Z')
+  /** `JOURS_ESSAI` apres la creation, moins cinq jours : on est dedans. */
+  const dansLaFenetre = new Date('2026-02-25T10:00:00.000Z')
+
+  it('elle part une fois, puis plus de la journee', () => {
+    /*
+     * Un rappel qui revient a chaque ouverture se ferme sans se lire, et on
+     * apprend le geste de le fermer avant meme de l'avoir vu.
+     */
+    const base = {
+      plan: 'FREE',
+      renouvelleLe: null,
+      creeLe,
+      maintenant: dansLaFenetre,
+    }
+    assert.equal(relanceDue({ ...base, derniereVue: null }), true)
+    assert.equal(
+      relanceDue({ ...base, derniereVue: jourDe(dansLaFenetre) }),
+      false,
+    )
+    // Le lendemain, elle repart.
+    assert.equal(relanceDue({ ...base, derniereVue: '2026-02-24' }), true)
+  })
+
+  it('PAS AVANT LES DIX DERNIERS JOURS', () => {
+    /*
+     * « Toutes les features disponibles sans jamais demander de paiement » :
+     * pendant cinquante jours, on ne demande rien du tout.
+     */
+    assert.equal(
+      relanceDue({
+        plan: 'FREE',
+        renouvelleLe: null,
+        creeLe,
+        maintenant: new Date('2026-01-15T10:00:00.000Z'),
+        derniereVue: null,
+      }),
+      false,
+    )
+  })
+
+  it('ET PLUS APRES LA FIN DE L’ESSAI', () => {
+    /*
+     * Il n'y a plus rien a prolonger, et l'ecran de blocage dit deja quoi
+     * faire. Continuer serait repeter a quelqu'un qu'il est en retard.
+     */
+    assert.equal(
+      relanceDue({
+        plan: 'FREE',
+        renouvelleLe: null,
+        creeLe,
+        maintenant: new Date('2026-04-01T10:00:00.000Z'),
+        derniereVue: null,
+      }),
+      false,
+    )
+  })
+
+  it('et jamais a quelqu’un qui paie', () => {
+    // Demander de l'argent a qui vient d'en donner.
+    assert.equal(
+      relanceDue({
+        plan: 'PRO',
+        renouvelleLe: new Date('2027-01-01T00:00:00.000Z'),
+        creeLe,
+        maintenant: dansLaFenetre,
+        derniereVue: null,
+      }),
+      false,
+    )
   })
 })

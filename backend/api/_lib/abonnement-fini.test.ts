@@ -68,7 +68,13 @@ describe('la lecture se ferme avec l’abonnement', () => {
      * exactement a qui on veut le montrer.
      */
     assert.match(lecture, /creeLe:/)
-    assert.equal(JOURS_ESSAI, 7)
+    /*
+     * Soixante depuis le 12/12, sept avant. Ce qui est tenu ici n'est pas le
+     * nombre — `formules.test.ts` le compare au fichier partage — mais qu'il
+     * y en ait un : un essai de zero jour fermerait la lecture des la
+     * premiere ouverture, et c'est exactement a qui essaie le produit.
+     */
+    assert.ok(JOURS_ESSAI > 0)
   })
 
   it('LE PROFESSEUR GARDE SES PROPRES COURS', () => {
