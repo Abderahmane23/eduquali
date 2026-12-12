@@ -45,20 +45,13 @@ void main() {
     List<({String nom, Classable quoi})> liste, {
     int parPage = 8,
   }) => noms(
-    classer(
-      liste,
-      selon: (c) => c.quoi,
-      parPage: parPage,
-      maintenant: leJour,
-    ),
+    classer(liste, selon: (c) => c.quoi, parPage: parPage, maintenant: leJour),
   );
 
   group('Les deux nombres viennent du fichier partagé', () {
     final fixture =
         jsonDecode(
-              File(
-                '../../shared/classement/regles.json',
-              ).readAsStringSync(),
+              File('../../shared/classement/regles.json').readAsStringSync(),
             )
             as Map<String, dynamic>;
 
@@ -68,9 +61,7 @@ void main() {
     });
 
     test('le site applique les mêmes', () {
-      final site = File(
-        '../web/src/lib/classement.ts',
-      ).readAsStringSync();
+      final site = File('../web/src/lib/classement.ts').readAsStringSync();
       expect(
         RegExp(r'FENETRE_JOURS = (\d+)').firstMatch(site)?.group(1),
         '${fixture['fenetreJours']}',
@@ -114,10 +105,7 @@ void main() {
     test('à vues égales, les ventes tranchent', () {
       // Un achat est un jugement plus coûteux qu'une vue.
       expect(
-        ordre([
-          cours('vu', vues: 500),
-          cours('vendu', vues: 500, ventes: 4),
-        ]),
+        ordre([cours('vu', vues: 500), cours('vendu', vues: 500, ventes: 4)]),
         ['vendu', 'vu'],
       );
     });
@@ -134,13 +122,16 @@ void main() {
       expect(estNeuf(cours('demain', ageJours: -1).quoi, leJour), isFalse);
     });
 
-    test('deux places sur une page de huit, une seule sur une page de deux', () {
-      expect(placesNeuves(8), 2);
-      expect(placesNeuves(20), 5);
-      // Au moins une : sinon la fenêtre est une politesse sans effet.
-      expect(placesNeuves(2), 1);
-      expect(placesNeuves(1), 1);
-    });
+    test(
+      'deux places sur une page de huit, une seule sur une page de deux',
+      () {
+        expect(placesNeuves(8), 2);
+        expect(placesNeuves(20), 5);
+        // Au moins une : sinon la fenêtre est une politesse sans effet.
+        expect(placesNeuves(2), 1);
+        expect(placesNeuves(1), 1);
+      },
+    );
 
     test('un cours neuf sans compteurs entre en première page', () {
       /*
@@ -174,25 +165,25 @@ void main() {
       );
     });
 
-    test('les places réservées ne se redistribuent pas à chaque pertinence', () {
-      /*
+    test(
+      'les places réservées ne se redistribuent pas à chaque pertinence',
+      () {
+        /*
        * Un accueil de vingt cours sur quatre niveaux de pertinence aurait
        * autrement huit nouveautés dispersées dans la liste, et la pertinence
        * ne se lirait plus.
        */
-      expect(
-        ordre(
-          [
+        expect(
+          ordre([
             cours('pertinent-etabli', pertinence: 2, vues: 900),
             cours('pertinent-neuf', pertinence: 2, ageJours: 1),
             cours('autre-etabli', pertinence: 1, vues: 900),
             cours('autre-neuf', pertinence: 1, ageJours: 1),
-          ],
-          parPage: 4,
-        ),
-        ['pertinent-neuf', 'pertinent-etabli', 'autre-etabli', 'autre-neuf'],
-      );
-    });
+          ], parPage: 4),
+          ['pertinent-neuf', 'pertinent-etabli', 'autre-etabli', 'autre-neuf'],
+        );
+      },
+    );
   });
 
   group('Ce que le classement ne fait pas', () {

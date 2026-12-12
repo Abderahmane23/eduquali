@@ -40,7 +40,7 @@ class _CheckRow extends StatelessWidget {
     return Row(
       children: [
         AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: AppMouvement.courte,
           width: 22,
           height: 22,
           decoration: BoxDecoration(
@@ -96,7 +96,7 @@ class CaptureFrame extends StatelessWidget {
     return AspectRatio(
       aspectRatio: isFace ? 0.78 : 1.5,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+        duration: AppMouvement.courte,
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           borderRadius: radius,
@@ -163,7 +163,7 @@ class CaptureHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final ready = readiness.ready;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: AppMouvement.courte,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,

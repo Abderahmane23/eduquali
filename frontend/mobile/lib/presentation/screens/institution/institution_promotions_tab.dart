@@ -28,8 +28,12 @@ class InstitutionPromotionsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final promotions =
-        ref.watch(institutionPromotionsProvider).valueOrNull ?? const [];
+    // `null` tant que la reponse n'est pas la, et c'est la distinction qui
+    // compte : avec `?? const []`, l'ecran affichait « Aucune promotion »
+    // pendant le chargement, a un etablissement qui en a trois.
+    final reponse = ref.watch(institutionPromotionsProvider).valueOrNull;
+    final promotions = reponse ?? const [];
+    final chargee = reponse != null;
 
     final enLigne = [
       for (final p in promotions)
@@ -48,7 +52,11 @@ class InstitutionPromotionsTab extends ConsumerWidget {
         children: [
           GradientHero(
             title: 'Ma promotion',
-            subtitle: 'Ce que votre mise en avant a rapporté',
+
+            // Le sous-titre « Ce que votre mise en avant a rapporte » est
+            // parti le 25/10. Il annoncait un bilan que le bandeau juste
+            // dessous donne en chiffres : le repeter en mots ne faisait
+            // qu'eloigner les chiffres du haut de l'ecran.
             actions: [
               HeroIconButton(
                 icon: Icons.add,
@@ -77,11 +85,13 @@ class InstitutionPromotionsTab extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (promotions.isEmpty)
+                if (!chargee)
+                  const SizedBox.shrink()
+                else if (promotions.isEmpty)
                   KitEmpty(
                     icon: Icons.campaign_outlined,
                     message:
-                        'Aucune promotion. Une mise en avant place votre '
+                        'Aucune promotion. Une mise en avant place ton '
                         'établissement devant les familles qui cherchent une '
                         'école près de chez elles.',
                     actionLabel: 'Mettre en ligne une promotion',
@@ -203,8 +213,8 @@ class _PromotionCard extends ConsumerWidget {
       builder: (_) => AlertDialog(
         title: const Text('Retirer cette promotion ?'),
         content: const Text(
-          'Elle ne sera plus montrée aux familles. Vous pourrez en mettre '
-          'une autre en ligne quand vous voudrez.',
+          'Elle ne sera plus montrée aux familles. Tu pourras en mettre '
+          'une autre en ligne quand tu voudras.',
         ),
         actions: [
           TextButton(

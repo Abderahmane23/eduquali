@@ -10,9 +10,16 @@ d'élève**.
 | [`backend/`](backend) | L'API et la base de données |
 | [`documentation/`](documentation) | Feuille de route, décisions, déploiement |
 
-Nouveau ici ? Commencez par
-[documentation/ROADMAP.md](documentation/ROADMAP.md) : il dit ce qui reste à
-faire, et seulement cela.
+Nouveau ici ? Dans cet ordre :
+
+1. **[documentation/QUICKSTARTER.md](documentation/QUICKSTARTER.md)** — faire
+   tourner les trois applications, et les cinq pièges qui coûtent le plus.
+2. **[documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md)** — comment
+   c'est bâti, l'arbre annoté fichier par fichier, et ce qui a cassé.
+3. **[chantiers.md](chantiers.md)** — où en est le produit, et ce qui bloque.
+
+[documentation/ROADMAP.md](documentation/ROADMAP.md) dit ce qui reste à faire,
+et seulement cela.
 
 ---
 
@@ -31,6 +38,8 @@ eduquali/
 │   └── supabase/        schéma Postgres, RLS, migrations, jeu de données
 │
 ├── documentation/
+│   ├── QUICKSTARTER.md  faire tourner le tout, pas à pas
+│   ├── ARCHITECTURE.md  l'arbre annoté, les règles, ce qui a cassé
 │   ├── ROADMAP.md       ce qui reste à faire
 │   ├── DECISIONS.md     ce qui a été décidé, et pourquoi
 │   ├── AI_ASSISTANT.md  spécification de l'assistant IA et des crédits

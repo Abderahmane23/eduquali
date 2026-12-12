@@ -76,7 +76,7 @@ describe('anonyme pour la classe, nominatif pour le professeur', () => {
   it('l’écran le dit à l’élève, au lieu de le supposer', () => {
     // La garantie ne vaut que si elle est lue. Sans la phrase, l'élève suppose
     // le contraire — c'est l'hypothèse prudente, et elle fausse la réponse.
-    expect(salle).toContain('Personne dans la classe ne voit votre réponse')
+    expect(salle).toContain('Personne dans la classe ne voit ta réponse')
   })
 
   it('aucune politique ne laisse un élève lire la réponse d’un autre', () => {
@@ -84,8 +84,14 @@ describe('anonyme pour la classe, nominatif pour le professeur', () => {
       migration.indexOf('create policy "reponse : la sienne'),
       migration.indexOf('create policy "reponse : sa place'),
     )
-    // Deux voies seulement : sa propre famille (`my_parent_id`) et le professeur
-    // de la séance (`my_teacher_id`).
+    // Deux voies seulement : son propre compte et le professeur de la
+    // seance (`my_teacher_id`).
+    //
+    // La politique appelle encore `my_parent_id()`, et c'est voulu :
+    // 0064 l'a reduite a un alias de `my_student_id()` plutot que de
+    // reecrire une quarantaine de predicats dont RLS est l'unique
+    // barriere. Le jour ou les politiques sont renommees, c'est ici
+    // que l'epreuve le dira.
     expect(politique).toContain('my_parent_id()')
     expect(politique).toContain('my_teacher_id()')
     expect(politique).toContain('for select')

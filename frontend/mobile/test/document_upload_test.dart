@@ -178,10 +178,42 @@ void main() {
       // créer une ligne qui pointe sur rien.
       expect(completion, contains('fichier.existsSync()'));
 
+      /*
+       * --- L’appel a change d’ecran le 08/12 --------------------------
+       *
+       * Il vivait dans la route d’inscription. Depuis que l’inscription
+       * s’arrete a trois informations, l’etape `upload` du parcours est
+       * posee a la completion — donc c’est la que le rattachement se fait,
+       * sinon il recevrait des reponses vides.
+       *
+       * L’epreuve suit l’appel au lieu de disparaitre avec lui : sa raison
+       * n’a pas bouge. Un diplome choisi et jamais rattache est un dossier
+       * de professeur qui reste incomplet sans que rien le dise.
+       */
+      final completer = File(
+        'lib/presentation/screens/onboarding/completer_screen.dart',
+      ).readAsStringSync();
+      expect(
+        completer,
+        contains('completion.attachDocuments(userId, answers)'),
+        reason:
+            'les fichiers choisis ne sont rattaches nulle part : le '
+            'dossier du professeur restera incomplet en silence',
+      );
+
+      // Et la route d’inscription ne les rattache plus : elle n’a plus les
+      // reponses pour le faire, et un appel qui lit du vide est un appel
+      // qu’on croit utile.
       final routeur = File(
         'lib/presentation/router/app_router.dart',
       ).readAsStringSync();
-      expect(routeur, contains('completion.attachDocuments(userId, answers)'));
+      expect(
+        routeur.contains('completion.attachDocuments'),
+        isFalse,
+        reason:
+            'la route d’inscription rattache des fichiers avec des reponses '
+            'vides',
+      );
     });
   });
 }

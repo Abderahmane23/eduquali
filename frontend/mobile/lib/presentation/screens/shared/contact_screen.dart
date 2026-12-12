@@ -37,15 +37,15 @@ class ContactScreen extends StatelessWidget {
         ),
         children: [
           const Text(
-            'Une question sur votre compte, un paiement, une fiche ? '
-            'Écrivez-nous, nous répondons du lundi au samedi, de 8 h à 20 h.',
+            'Une question sur ton compte, un paiement, une fiche ? '
+            'Écris-nous, nous répondons du lundi au samedi, de 8 h à 20 h.',
             style: TextStyle(
               fontSize: 15,
               height: 1.5,
               color: AppColors.textSecondary,
             ),
           ),
-          const Gap(AppSpacing.xl),
+          const Gap(AppSpacing.section),
 
           const KitSectionTitle(title: 'Nos coordonnées'),
           for (final canal in _Canal.tous)
@@ -94,8 +94,8 @@ class ContactScreen extends StatelessWidget {
           const InfoBanner(
             title: 'Avant d’écrire',
             message:
-                'Donnez le numéro de téléphone de votre compte : c’est lui '
-                'qui nous permet de retrouver votre dossier.',
+                'Donne le numéro de téléphone de ton compte : c’est lui '
+                'qui nous permet de retrouver ton dossier.',
             tone: StatusTone.info,
             icon: Icons.lightbulb_outline,
           ),

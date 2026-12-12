@@ -48,6 +48,7 @@ class LiveSessionSummary {
     required this.teacherId,
     required this.teacherName,
     this.title,
+    this.quizId,
   });
 
   final String id;
@@ -72,6 +73,15 @@ class LiveSessionSummary {
   final String teacherName;
   final String? title;
 
+  /// Le quiz attaché à ce cours, ou nul (30/10).
+  ///
+  /// Porté par le **cours** et non la séance : les séances sont générées
+  /// chaque nuit, et un état recopié dérive — celle créée la nuit où le
+  /// professeur change de quiz porterait l'ancien.
+  final String? quizId;
+
+  bool get aUnQuiz => quizId != null && quizId!.isNotEmpty;
+
   bool get isFull => seatsLeft <= 0;
 
   factory LiveSessionSummary.fromJson(Map<String, dynamic> json) =>
@@ -92,6 +102,7 @@ class LiveSessionSummary {
         teacherId: (json['teacherId'] ?? '').toString(),
         teacherName: (json['teacherName'] ?? '').toString(),
         title: _texte(json['title']),
+        quizId: _texte(json['quizId']),
       );
 }
 
@@ -110,7 +121,7 @@ class MySession {
     required this.status,
     required this.price,
     this.minutesAttended = 0,
-    this.childName,
+    this.studentName,
     this.replay,
     this.subject,
     this.level,
@@ -138,7 +149,7 @@ class MySession {
   final int durationMinutes;
   final String status;
   final int price;
-  final String? childName;
+  final String? studentName;
 
   /// `RECORDING` | `TRANSFERRING` | `READY` | `FAILED`, ou nul s'il n'y en aura
   /// pas. **Jamais l'identifiant de la vidéo** : il ne se lit qu'accompagné
@@ -181,7 +192,7 @@ class MySession {
     minutesAttended: _entier(json['minutesAttended'], 0),
     status: (json['status'] ?? 'PLANNED').toString(),
     price: _entier(json['price'], 0),
-    childName: _texte(json['childName']),
+    studentName: _texte(json['studentName']),
     replay: _texte(json['replay']),
     subject: _ref(json['subject']),
     level: _ref(json['level']),
@@ -203,11 +214,20 @@ class ReplayChapter {
     required this.index,
     required this.label,
     required this.startSeconds,
+    this.answered,
   });
 
   final int index;
   final String label;
   final int startSeconds;
+
+  /// B3 : l'élève a-t-il répondu au point de contrôle de ce module ?
+  ///
+  /// Nul quand la question ne se pose pas : le professeur qui relit sa
+  /// propre séance, ou le dernier module, qui n'a pas de point de contrôle
+  /// après lui. Une case vide ferait alors lire « manqué » là où il n'y
+  /// avait rien à répondre.
+  final bool? answered;
 
   Duration get start => Duration(seconds: startSeconds);
 
@@ -215,6 +235,7 @@ class ReplayChapter {
     index: _entier(json['index'], 0),
     label: (json['label'] ?? '').toString(),
     startSeconds: _entier(json['startSeconds'], 0),
+    answered: json['answered'] as bool?,
   );
 }
 
@@ -278,7 +299,7 @@ class LivePresence {
     required this.id,
     required this.sessionId,
     required this.minutes,
-    this.childName,
+    this.studentName,
     this.subjectName,
     this.courseTitle,
   });
@@ -291,7 +312,7 @@ class LivePresence {
   /// juge si l'abonnement sert.
   final int minutes;
 
-  final String? childName;
+  final String? studentName;
   final String? subjectName;
   final String? courseTitle;
 
@@ -299,7 +320,7 @@ class LivePresence {
     id: (json['id'] ?? '').toString(),
     sessionId: (json['sessionId'] ?? '').toString(),
     minutes: _entier(json['minutes'], 0),
-    childName: _texte(json['childName']),
+    studentName: _texte(json['studentName']),
     subjectName: _texte(json['subjectName']),
     courseTitle: _texte(json['courseTitle']),
   );
@@ -333,7 +354,7 @@ class StudySummary {
   factory StudySummary.fromJson(Map<String, dynamic> json) => StudySummary(
     totalMinutes: _entier(json['totalMinutes'], 0),
     sessions: _entier(json['sessions'], 0),
-    perChild: _lignes(json['perChild'], 'childName'),
+    perChild: _lignes(json['perChild'], 'studentName'),
     perSubject: _lignes(json['perSubject'], 'subjectName'),
   );
 }
@@ -529,7 +550,6 @@ List<StudyLine> _lignes(Object? valeur, String cle) {
       .toList(growable: false);
 }
 
-
 /// La preuve de presence d'une seance.
 ///
 /// « Votre enfant etait la. Vous le voyez. » C'est la promesse faite au
@@ -547,7 +567,7 @@ class PresenceProof {
     required this.minutesAttended,
     required this.checkpointsAnswered,
     required this.checkpointsTotal,
-    this.childName,
+    this.studentName,
     this.joinedAt,
     this.title,
     this.subject,
@@ -564,7 +584,7 @@ class PresenceProof {
     minutesAttended: _entier(json['minutesAttended'], 0),
     checkpointsAnswered: _entier(json['checkpointsAnswered'], 0),
     checkpointsTotal: _entier(json['checkpointsTotal'], 0),
-    childName: json['childName']?.toString(),
+    studentName: json['studentName']?.toString(),
     joinedAt: DateTime.tryParse((json['joinedAt'] ?? '').toString())?.toLocal(),
     title: json['title']?.toString(),
     subject: json['subject']?.toString(),
@@ -584,7 +604,7 @@ class PresenceProof {
   final int checkpointsTotal;
 
   /// Le prenom de l'eleve. Nul pour un compte qui suit pour lui-meme.
-  final String? childName;
+  final String? studentName;
 
   /// L'heure d'entree en salle. **Jamais un retard calcule** : « un retard se
   /// dit avec l'heure d'arrivee », et l'ecran ne la commente pas.

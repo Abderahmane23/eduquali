@@ -108,7 +108,7 @@ describe('entrer dans la salle', () => {
     // marche pas gâche le début du cours — le moment où tout le monde est là.
     expect(ecran).toContain('Preflight')
     expect(ecran).toContain('createLocalTracks')
-    expect(ecran).toContain('Vérifiez avant d’entrer')
+    expect(ecran).toContain('Vérifie avant d’entrer')
   })
 
   it('le mode audio seul est un bouton, pas un réglage caché', () => {

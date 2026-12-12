@@ -163,7 +163,27 @@ void main() {
     });
   });
 
-  group('Les parcours utilisent la cascade', () {
+  group('Les parcours ne demandent plus où l’on habite', () {
+    /*
+     * --- Ce que ce groupe vérifiait, et pourquoi il est retourné ------
+     *
+     * Il exigeait la cascade dans les trois parcours : la région avant la
+     * préfecture, la préfecture effacée quand la région change. C’était
+     * juste tant que l’inscription demandait où l’on habite.
+     *
+     * Le propriétaire a demandé le 07/12 de ne plus demander la ville, le
+     * quartier ni les zones géographiques. Les trois champs sont sortis
+     * des trois parcours, et l’étape « Tu habites où ? » du professeur a
+     * disparu avec eux.
+     *
+     * Le découpage administratif et la cascade restent testés au-dessus :
+     * ce sont des fonctions de l’application, et le rapprochement s’en
+     * sert toujours quand la donnée existe déjà. Ce qui change, c’est
+     * qu’on ne la réclame plus à l’inscription.
+     *
+     * Retourné plutôt que supprimé : un test qu’on enlève laisse revenir
+     * ce qu’il défendait, sans que personne le voie.
+     */
     OnboardingFlowSpec load(String name) => OnboardingFlowSpec.fromJson(
       jsonDecode(File('assets/onboarding/$name.json').readAsStringSync())
           as Map<String, dynamic>,
@@ -172,64 +192,37 @@ void main() {
     for (final name in [
       'teacher_onboarding',
       'institution_onboarding',
-      'parent_onboarding',
+      'student_onboarding',
     ]) {
-      test('$name demande la région avant la préfecture', () {
-        final fields = [for (final step in load(name).steps) ...step.fields];
-        final region = fields.where((f) => f.id == 'region').toList();
-        final city = fields.where((f) => f.id == 'city').toList();
-
-        expect(region, hasLength(1), reason: 'une seule question de région');
-        expect(city, hasLength(1));
-        expect(city.single.optionsSource, 'prefectures');
-        expect(city.single.optionsFilter?.field, 'region');
-
-        // L'ordre compte : la préfecture reste verrouillée tant que la
-        // région n'est pas répondue.
-        expect(
-          fields.indexOf(region.single),
-          lessThan(fields.indexOf(city.single)),
-        );
+      test('$name ne demande ni région, ni ville, ni quartier', () {
+        final ids = [
+          for (final step in load(name).steps)
+            for (final field in step.fields) field.id,
+        ];
+        for (final interdit in ['region', 'city', 'district']) {
+          expect(
+            ids,
+            isNot(contains(interdit)),
+            reason:
+                '\$name demande encore « \$interdit » : le lieu est sorti de '
+                'l’inscription le 07/12',
+          );
+        }
       });
     }
 
-    test('changer de région efface la préfecture déjà choisie', () {
-      // Sans cela, un professeur qui corrige « Conakry » en « Labé » garde
-      // « Ratoma » dans ses réponses : la liste ne l'affiche plus, mais
-      // c'est bien elle qui partirait en base.
-      final step = load(
-        'teacher_onboarding',
-      ).steps.firstWhere((s) => s.fields.any((f) => f.id == 'region'));
-      expect(step.dependentFields('region'), contains('city'));
-
-      // Le pays et le téléphone ne dépendent de rien : les effacer ferait
-      // perdre une saisie sans raison.
-      expect(step.dependentFields('region'), isNot(contains('phone')));
-      expect(step.dependentFields('region'), isNot(contains('country')));
-      expect(step.dependentFields('city'), isEmpty);
-    });
-
-    test('l’écran sait quoi demander d’abord', () {
-      final step = load(
-        'teacher_onboarding',
-      ).steps.firstWhere((s) => s.fields.any((f) => f.id == 'region'));
-      final city = step.fields.firstWhere((f) => f.id == 'city');
-      expect(step.filterLabelFor(city), 'Région');
-    });
-
     test('plus personne ne lit l’ancienne liste de villes', () {
-      // `cities` listait les villes déjà présentes en base : au premier
-      // démarrage elle est vide, et l'inscription se bloquait.
       for (final name in [
         'teacher_onboarding',
         'institution_onboarding',
-        'parent_onboarding',
+        'student_onboarding',
       ]) {
         final sources = [
           for (final step in load(name).steps)
             for (final field in step.fields) field.optionsSource,
         ];
         expect(sources, isNot(contains('cities')), reason: name);
+        expect(sources, isNot(contains('regions')), reason: name);
       }
     });
   });

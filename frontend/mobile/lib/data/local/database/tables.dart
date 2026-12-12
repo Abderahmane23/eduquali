@@ -61,7 +61,8 @@ class Users extends Table with SyncableTable {
 @DataClassName('TeacherRow')
 class Teachers extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get userId => text().references(Users, #id)();
+  TextColumn get userId =>
+      text().references(Users, #id, onDelete: KeyAction.cascade)();
   TextColumn get headline => text().nullable()();
   TextColumn get bio => text().nullable()();
 
@@ -246,7 +247,8 @@ class Filieres extends Table {
 @DataClassName('TeacherSubjectRow')
 class TeacherSubjects extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get subjectId => text().references(Subjects, #id)();
 
   @override
@@ -262,7 +264,8 @@ class TeacherSubjects extends Table with SyncableTable {
 @DataClassName('TeacherLevelRow')
 class TeacherLevels extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get subjectId => text().references(Subjects, #id)();
   TextColumn get levelId => text().references(Levels, #id)();
 
@@ -278,7 +281,8 @@ class TeacherLevels extends Table with SyncableTable {
 @DataClassName('TeacherDocumentRow')
 class TeacherDocuments extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get type => text()();
   TextColumn get localPath => text().nullable()();
   TextColumn get remoteUrl => text().nullable()();
@@ -303,7 +307,8 @@ class TeacherDocuments extends Table with SyncableTable {
 @DataClassName('TeacherDiplomaRow')
 class TeacherDiplomas extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get diplomaType => text()();
   TextColumn get institutionName => text()();
   TextColumn get field => text().nullable()();
@@ -322,7 +327,8 @@ class TeacherDiplomas extends Table with SyncableTable {
 @DataClassName('TeacherExperienceRow')
 class TeacherExperiences extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get institutionName => text()();
   TextColumn get position => text()();
   TextColumn get city => text().nullable()();
@@ -356,7 +362,8 @@ class TeacherExperiences extends Table with SyncableTable {
 @DataClassName('TeacherCertificationRow')
 class TeacherCertifications extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get subjectId => text().references(Subjects, #id)();
   TextColumn get levelId => text().references(Levels, #id)();
   IntColumn get score => integer()();
@@ -478,7 +485,8 @@ class Tests extends Table {
 @DataClassName('TestQuestionRow')
 class TestQuestions extends Table {
   TextColumn get id => text()();
-  TextColumn get testId => text().references(Tests, #id)();
+  TextColumn get testId =>
+      text().references(Tests, #id, onDelete: KeyAction.cascade)();
   TextColumn get statement => text()();
 
   /// Options serialisees : `[{"key":"A","text":"..."}]`.
@@ -497,7 +505,8 @@ class TestQuestions extends Table {
 @DataClassName('TestSessionRow')
 class TestSessions extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get testId => text().references(Tests, #id)();
   TextColumn get status => text().withDefault(const Constant('CREATED'))();
   DateTimeColumn get startedAt => dateTime().nullable()();
@@ -520,7 +529,8 @@ class TestSessions extends Table with SyncableTable {
 @DataClassName('TestAnswerRow')
 class TestAnswers extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get sessionId => text().references(TestSessions, #id)();
+  TextColumn get sessionId =>
+      text().references(TestSessions, #id, onDelete: KeyAction.cascade)();
   TextColumn get questionId => text().references(TestQuestions, #id)();
   TextColumn get answerKey => text().nullable()();
   IntColumn get elapsedSeconds => integer().withDefault(const Constant(0))();
@@ -538,7 +548,8 @@ class TestAnswers extends Table with SyncableTable {
 @DataClassName('JobRow')
 class Jobs extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get institutionId => text().references(Institutions, #id)();
+  TextColumn get institutionId =>
+      text().references(Institutions, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
   TextColumn get subjectId => text().references(Subjects, #id)();
 
@@ -568,8 +579,10 @@ class Jobs extends Table with SyncableTable {
 @DataClassName('JobInvitationRow')
 class JobInvitations extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get jobId => text().references(Jobs, #id)();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get jobId =>
+      text().references(Jobs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get status => text().withDefault(const Constant('SENT'))();
   TextColumn get message => text().nullable()();
 
@@ -585,8 +598,10 @@ class JobInvitations extends Table with SyncableTable {
 @DataClassName('ApplicationRow')
 class Applications extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get jobId => text().references(Jobs, #id)();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get jobId =>
+      text().references(Jobs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get status => text().withDefault(const Constant('SENT'))();
   TextColumn get coverNote => text().nullable()();
 
@@ -611,10 +626,14 @@ class Applications extends Table with SyncableTable {
 @DataClassName('RecruitmentRoomRow')
 class RecruitmentRooms extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get applicationId => text().references(Applications, #id)();
-  TextColumn get jobId => text().references(Jobs, #id)();
-  TextColumn get teacherId => text().references(Teachers, #id)();
-  TextColumn get institutionId => text().references(Institutions, #id)();
+  TextColumn get applicationId =>
+      text().references(Applications, #id, onDelete: KeyAction.cascade)();
+  TextColumn get jobId =>
+      text().references(Jobs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
+  TextColumn get institutionId =>
+      text().references(Institutions, #id, onDelete: KeyAction.cascade)();
   TextColumn get stage => text().withDefault(const Constant('APPLICATION'))();
   TextColumn get internalNotes => text().nullable()();
 
@@ -633,7 +652,8 @@ class RecruitmentRooms extends Table with SyncableTable {
 @DataClassName('ConversationRow')
 class Conversations extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
 
   /// La famille, quand c'est elle qui parle au professeur.
   ///
@@ -641,7 +661,11 @@ class Conversations extends Table with SyncableTable {
   /// professeur, et la table ne savait porter qu'une famille. « Contacter »
   /// depuis une fiche affichait donc un message d'attente, faute de pouvoir
   /// ranger la conversation quelque part.
-  TextColumn get parentId => text().nullable().references(Parents, #id)();
+  TextColumn get studentId => text().nullable().references(
+    Students,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
 
   /// L'etablissement, quand c'est lui qui ecrit.
   ///
@@ -649,13 +673,19 @@ class Conversations extends Table with SyncableTable {
   /// `ConversationsRepository`, pas en base : SQLite sait exprimer un
   /// `CHECK`, mais drift le reecrirait a chaque migration de la table, et un
   /// `CHECK` qu'on reecrit finit par ne plus verifier la meme chose.
-  TextColumn get institutionId =>
-      text().nullable().references(Institutions, #id)();
+  TextColumn get institutionId => text().nullable().references(
+    Institutions,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   /// La demande de cours qui l'a ouverte. Nulle si la conversation a ete
   /// ouverte autrement — par une fiche publique, par exemple.
-  TextColumn get requestId =>
-      text().nullable().references(TutoringRequests, #id)();
+  TextColumn get requestId => text().nullable().references(
+    TutoringRequests,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -669,10 +699,16 @@ class Messages extends Table with SyncableTable {
   ///
   /// Un message appartient soit a un espace de recrutement, soit a une
   /// conversation avec une famille.
-  TextColumn get roomId =>
-      text().nullable().references(RecruitmentRooms, #id)();
-  TextColumn get conversationId =>
-      text().nullable().references(Conversations, #id)();
+  TextColumn get roomId => text().nullable().references(
+    RecruitmentRooms,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get conversationId => text().nullable().references(
+    Conversations,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get senderId => text()();
   TextColumn get senderRole => text()();
   TextColumn get body => text()();
@@ -691,7 +727,8 @@ class Messages extends Table with SyncableTable {
 @DataClassName('InterviewRow')
 class Interviews extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get roomId => text().references(RecruitmentRooms, #id)();
+  TextColumn get roomId =>
+      text().references(RecruitmentRooms, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get scheduledAt => dateTime()();
   TextColumn get mode => text().withDefault(const Constant('ON_SITE'))();
   TextColumn get status => text().withDefault(const Constant('PROPOSED'))();
@@ -708,7 +745,8 @@ class Interviews extends Table with SyncableTable {
 @DataClassName('RecruitmentOfferRow')
 class RecruitmentOffers extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get roomId => text().references(RecruitmentRooms, #id)();
+  TextColumn get roomId =>
+      text().references(RecruitmentRooms, #id, onDelete: KeyAction.cascade)();
   TextColumn get position => text()();
   TextColumn get subjectId => text().nullable()();
   TextColumn get levelIds => text().withDefault(const Constant(''))();
@@ -731,8 +769,10 @@ class RecruitmentOffers extends Table with SyncableTable {
 @DataClassName('ContractRow')
 class Contracts extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get roomId => text().references(RecruitmentRooms, #id)();
-  TextColumn get offerId => text().references(RecruitmentOffers, #id)();
+  TextColumn get roomId =>
+      text().references(RecruitmentRooms, #id, onDelete: KeyAction.cascade)();
+  TextColumn get offerId =>
+      text().references(RecruitmentOffers, #id, onDelete: KeyAction.cascade)();
   TextColumn get reference => text()();
   TextColumn get bodyText => text()();
   TextColumn get pdfPath => text().nullable()();
@@ -750,9 +790,12 @@ class Contracts extends Table with SyncableTable {
 @DataClassName('RecruitmentRow')
 class Recruitments extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get roomId => text().references(RecruitmentRooms, #id)();
-  TextColumn get teacherId => text().references(Teachers, #id)();
-  TextColumn get institutionId => text().references(Institutions, #id)();
+  TextColumn get roomId =>
+      text().references(RecruitmentRooms, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
+  TextColumn get institutionId =>
+      text().references(Institutions, #id, onDelete: KeyAction.cascade)();
   TextColumn get contractId => text().nullable()();
   DateTimeColumn get startDate => dateTime()();
   IntColumn get monthlySalary => integer()();
@@ -775,9 +818,12 @@ class Recruitments extends Table with SyncableTable {
 @DataClassName('TeacherReviewRow')
 class TeacherReviews extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get recruitmentId => text().references(Recruitments, #id)();
-  TextColumn get teacherId => text().references(Teachers, #id)();
-  TextColumn get institutionId => text().references(Institutions, #id)();
+  TextColumn get recruitmentId =>
+      text().references(Recruitments, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
+  TextColumn get institutionId =>
+      text().references(Institutions, #id, onDelete: KeyAction.cascade)();
   IntColumn get milestoneDays => integer()();
   IntColumn get punctuality => integer()();
   IntColumn get pedagogy => integer()();
@@ -864,16 +910,39 @@ class AppMeta extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-// --- Module parent / élève et cours a domicile ---------------------------
+// --- Module élève et cours a domicile ------------------------------------
 
-/// Profil parent : coordonnées et adresse du domicile.
+/// Profil élève : sa scolarité, ses coordonnées et son adresse.
 ///
-/// L'adresse sert a rapprocher le parent des enseignants intervenant dans son
+/// =========================================================================
+/// `Parents` + `Children` ont fusionné ici (30/10)
+/// =========================================================================
+///
+/// Il y avait deux tables : `Parents`, le compte, et `Children`, les enfants
+/// qu'il déclarait. Demande du 30/10 : « aucun parent n'utilisera
+/// l'application, c'est pour les élèves seulement ; c'est directement
+/// l'élève qui a un compte ».
+///
+/// La fusion est exacte, et les données le montraient déjà : côté serveur,
+/// les dix lignes de `parents` se répartissaient en cinq comptes PARENT et
+/// cinq comptes STUDENT — la table était le **compte côté apprenant**, pas
+/// « les parents ». Et les quatre enfants déclarés appartenaient à quatre
+/// comptes différents, un chacun.
+///
+/// Ce qui vient de `Children` : `levelId`, `filiereId`, `schoolName`,
+/// `subjectIds`. Ce qui n'en vient pas : `firstName` et `lastName` — le nom
+/// du titulaire est dans `Users`, et le garder ici en ferait une seconde
+/// source qui divergerait au premier changement de nom.
+///
+/// L'adresse sert a rapprocher l'élève des enseignants intervenant dans son
 /// secteur ; elle n'est jamais exposee publiquement, seul le quartier l'est.
-@DataClassName('ParentRow')
-class Parents extends Table with SyncableTable {
+///
+/// Migration : `0064_leleve_a_son_compte.sql` côté serveur, schéma v32 ici.
+@DataClassName('StudentRow')
+class Students extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get userId => text().references(Users, #id)();
+  TextColumn get userId =>
+      text().references(Users, #id, onDelete: KeyAction.cascade)();
 
   /// Code de la region administrative (voir `Teachers.region`).
   TextColumn get region => text().nullable()();
@@ -887,17 +956,8 @@ class Parents extends Table with SyncableTable {
   TextColumn get landmark => text().nullable()();
   TextColumn get notes => text().nullable()();
 
-  @override
-  Set<Column> get primaryKey => {id};
-}
+  // --- Sa scolarité, qui était celle de la fiche enfant ------------------
 
-/// Enfant rattache a un parent, pour cibler le niveau demande.
-@DataClassName('ChildRow')
-class Children extends Table with SyncableTable {
-  TextColumn get id => text()();
-  TextColumn get parentId => text().references(Parents, #id)();
-  TextColumn get firstName => text()();
-  TextColumn get lastName => text().nullable()();
   TextColumn get levelId => text().nullable().references(Levels, #id)();
 
   /// Profil de lycee, a partir de la 12eme annee. Nul avant : la 11eme est
@@ -905,10 +965,9 @@ class Children extends Table with SyncableTable {
   TextColumn get filiereId => text().nullable().references(Filieres, #id)();
   TextColumn get schoolName => text().nullable()();
 
-  /// Matières où l'enfant a besoin d'aide, séparées par des virgules.
+  /// Matières où l'élève a besoin d'aide, séparées par des virgules.
   /// Sert à proposer les bons professeurs, pas à remplir une fiche.
   TextColumn get subjectIds => text().withDefault(const Constant(''))();
-  TextColumn get notes => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -921,7 +980,8 @@ class Children extends Table with SyncableTable {
 @DataClassName('TutoringServiceRow')
 class TutoringServices extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get subjectId => text().references(Subjects, #id)();
 
   /// Niveaux couverts, séparés par des virgules.
@@ -929,6 +989,7 @@ class TutoringServices extends Table with SyncableTable {
 
   /// Lieu du cours : domicile de l'élève, chez l'enseignant, ou en ligne.
   TextColumn get mode => text().withDefault(const Constant('AT_STUDENT'))();
+
   /// Le **plancher** du tarif horaire. Seul, il vaut prix unique.
   IntColumn get hourlyRate => integer().nullable()();
 
@@ -967,8 +1028,10 @@ class Favourites extends Table with SyncableTable {
   TextColumn get id => text()();
 
   /// Qui met en favori : le compte, quel que soit son role.
-  TextColumn get ownerId => text().references(Users, #id)();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get ownerId =>
+      text().references(Users, #id, onDelete: KeyAction.cascade)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -980,6 +1043,70 @@ class Favourites extends Table with SyncableTable {
   ];
 }
 
+/// Un cours vidéo aimé, sur ce téléphone (08/11).
+///
+/// --- Pourquoi locale, et pas `SyncableTable` ------------------------------
+///
+/// `Favourites`, juste au-dessus, synchronise : un professeur mis de côté se
+/// retrouve sur un autre téléphone. Celle-ci ne le fait pas, et c'est un
+/// choix de calendrier, pas de conception.
+///
+/// Synchroniser demande une table côté serveur, donc une migration. Or
+/// `0064_leleve_a_son_compte.sql` n'est **pas encore appliquée** sur la base
+/// en service — c'est elle qui bloque l'inscription — et empiler une 0065
+/// derrière une migration qui n'est pas passée rend l'ordre d'application
+/// difficile à tenir.
+///
+/// Conséquence à dire franchement : un cœur touché ici ne suit pas le compte
+/// sur un autre appareil, et ne se compte pas côté serveur. Le jour où la
+/// table serveur existe, cette table prend `SyncableTable` et les lignes déjà
+/// posées partent au premier cycle.
+@DataClassName('VideoLikeRow')
+class VideoLikes extends Table {
+  TextColumn get id => text()();
+
+  /// Qui aime : le compte, quel que soit son rôle.
+  ///
+  /// --- Sans `references Users`, et c'est le point important -------------
+  ///
+  /// La première version pointait vers `Users` avec une cascade, comme
+  /// `Favourites` juste au-dessus. Sur un vrai téléphone cela plantait :
+  ///
+  ///     SqliteException(787): FOREIGN KEY constraint failed
+  ///
+  /// `PRAGMA foreign_keys = ON` est posé à l'ouverture, et rien ne garantit
+  /// que le compte connecté ait **déjà** sa ligne dans `users` en local — la
+  /// session vient de Supabase, la table locale se remplit à la
+  /// synchronisation. Toucher le cœur avant ce moment-là levait.
+  ///
+  /// Et la faute était doublement mauvaise : l'appel au serveur part en
+  /// premier, donc le j'aime **était enregistré** pendant que l'écran
+  /// affichait une erreur et éteignait le cœur. Deux mensonges pour un geste.
+  ///
+  /// Cette table est un cache de lecture indexé par compte. L'existence du
+  /// compte n'est pas son affaire, et une contrainte qui refuse d'écrire un
+  /// cache ne protège rien.
+  TextColumn get ownerId => text()();
+
+  /// Le cours vidéo aimé.
+  ///
+  /// Pas de `references` vers `VideoCourses` : le catalogue se vide et se
+  /// recharge à chaque synchronisation, et une clé étrangère effacerait les
+  /// cœurs en cascade à chaque fois. L'identifiant suffit.
+  TextColumn get courseId => text()();
+
+  DateTimeColumn get likedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    // On n'aime pas deux fois le même cours.
+    {ownerId, courseId},
+  ];
+}
+
 /// Cours construit par l'assistant.
 ///
 /// Le JSON du cours est la source ; le fichier Excel est refabriqué à chaque
@@ -988,7 +1115,8 @@ class Favourites extends Table with SyncableTable {
 @DataClassName('AiCourseRow')
 class AiCourses extends Table {
   TextColumn get id => text()();
-  TextColumn get ownerId => text().references(Users, #id)();
+  TextColumn get ownerId =>
+      text().references(Users, #id, onDelete: KeyAction.cascade)();
 
   /// Même identifiant pour toutes les versions d'un cours.
   TextColumn get courseId => text()();
@@ -1014,9 +1142,10 @@ class AiCourses extends Table {
 @DataClassName('TutoringRequestRow')
 class TutoringRequests extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get parentId => text().references(Parents, #id)();
-  TextColumn get serviceId => text().references(TutoringServices, #id)();
-  TextColumn get childId => text().nullable().references(Children, #id)();
+  TextColumn get studentId =>
+      text().references(Students, #id, onDelete: KeyAction.cascade)();
+  TextColumn get serviceId =>
+      text().references(TutoringServices, #id, onDelete: KeyAction.cascade)();
   TextColumn get status => text().withDefault(const Constant('SENT'))();
   TextColumn get message => text().nullable()();
   DateTimeColumn get preferredStart => dateTime().nullable()();
@@ -1087,7 +1216,8 @@ class ChatGroups extends Table with SyncableTable {
 @DataClassName('ChatMessageRow')
 class ChatMessages extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get groupId => text().references(ChatGroups, #id)();
+  TextColumn get groupId =>
+      text().references(ChatGroups, #id, onDelete: KeyAction.cascade)();
 
   /// Le compte, et non la fiche : un professeur et un parent écrivent dans le
   /// même groupe, et l'identifiant de compte est ce qu'ils ont en commun.
@@ -1110,6 +1240,41 @@ class ChatMessages extends Table with SyncableTable {
   /// l'on réécrit le même message trois fois.
   BoolColumn get delivered => boolean().withDefault(const Constant(false))();
 
+  /// L'identifiant que **ce téléphone** a donné au message avant de l'envoyer.
+  ///
+  /// --- Pourquoi il est gardé en local aussi ---------------------------
+  ///
+  /// C'est la clé qui permet de reconnaître, au retour du serveur, que la
+  /// ligne confirmée **est** celle qu'on avait posée en attente. L'écran
+  /// comparait les **textes** : deux « ok » dans la minute, et l'un des deux
+  /// disparaît de la liste alors qu'il est bien parti.
+  ///
+  /// Il rend aussi l'envoi reprenable : un message écrit hors réseau garde
+  /// son identifiant, et le renvoyer dix fois ne crée qu'une ligne côté
+  /// serveur (index unique de la migration 0049).
+  TextColumn get clientId => text().nullable()();
+
+  /// L'exercice joint, s'il y en a un. L'identifiant seul : son contenu vit
+  /// dans `assignments` côté serveur, et le recopier ici en ferait une
+  /// seconde version qui se figerait.
+  TextColumn get assignmentId => text().nullable()();
+
+  /// La séquence que le serveur a donnée à ce message (migration 0050).
+  ///
+  /// --- À quoi elle sert, et pourquoi elle est ICI --------------------
+  ///
+  /// Le maximum des `seq` d'un groupe est le **curseur de lecture** : le
+  /// téléphone le renvoie en `?since=`, et le serveur n'envoie que la suite.
+  /// Un tour sans rien de neuf passe de 14,5 Ko à une vingtaine d'octets.
+  ///
+  /// Gardée dans la base locale, et non dans l'état de l'écran : un curseur
+  /// perdu à la fermeture ferait redemander la conversation entière à chaque
+  /// ouverture, soit exactement le coût qu'on cherchait à supprimer.
+  ///
+  /// `0` pour un message pas encore parti : il n'a pas de séquence, et il ne
+  /// doit pas tirer le curseur vers le haut.
+  IntColumn get seq => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -1117,7 +1282,8 @@ class ChatMessages extends Table with SyncableTable {
 @DataClassName('PaymentMethodRow')
 class PaymentMethods extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get userId => text().references(Users, #id)();
+  TextColumn get userId =>
+      text().references(Users, #id, onDelete: KeyAction.cascade)();
 
   /// ORANGE_MONEY, MTN_MOMO, CARD ou CASH.
   TextColumn get kind => text()();
@@ -1143,7 +1309,8 @@ class PaymentMethods extends Table with SyncableTable {
 @DataClassName('PromotionRow')
 class Promotions extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get institutionId => text().references(Institutions, #id)();
+  TextColumn get institutionId =>
+      text().references(Institutions, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
   TextColumn get message => text().nullable()();
 
@@ -1170,10 +1337,15 @@ class Promotions extends Table with SyncableTable {
 @DataClassName('VideoCourseRow')
 class VideoCourses extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
   TextColumn get description => text().nullable()();
-  TextColumn get subjectId => text().nullable().references(Subjects, #id)();
+  TextColumn get subjectId => text().nullable().references(
+    Subjects,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   /// Classes visees, separees par des virgules.
   TextColumn get levelIds => text().withDefault(const Constant(''))();
@@ -1216,7 +1388,8 @@ class VideoCourses extends Table with SyncableTable {
 @DataClassName('CourseChapterRow')
 class CourseChapters extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get courseId => text().references(VideoCourses, #id)();
+  TextColumn get courseId =>
+      text().references(VideoCourses, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
 
   /// Ce que le chapitre traite, affiche sous la video.
@@ -1271,15 +1444,21 @@ class CourseItems extends Table with SyncableTable {
 @DataClassName('CourseCommentRow')
 class CourseComments extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get itemId => text().references(CourseItems, #id)();
+  TextColumn get itemId =>
+      text().references(CourseItems, #id, onDelete: KeyAction.cascade)();
 
   /// Le compte qui ecrit — eleve, parent ou le professeur lui-meme.
-  TextColumn get authorId => text().references(Users, #id)();
+  TextColumn get authorId =>
+      text().references(Users, #id, onDelete: KeyAction.cascade)();
 
   TextColumn get body => text()();
 
   /// Le commentaire auquel celui-ci repond. Nul pour un commentaire de
   /// premier niveau.
+  ///
+  /// ⚠ Ce `parentId` n'a **rien a voir** avec l'eleve : c'est un noeud pere.
+  /// Le renommage du 30/10 l'avait emporte au passage, et un fil de
+  /// discussion se serait raccroche a des comptes au lieu de commentaires.
   TextColumn get parentId => text().nullable()();
 
   @override
@@ -1290,11 +1469,12 @@ class CourseComments extends Table with SyncableTable {
 @DataClassName('CoursePurchaseRow')
 class CoursePurchases extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get courseId => text().references(VideoCourses, #id)();
+  TextColumn get courseId =>
+      text().references(VideoCourses, #id, onDelete: KeyAction.cascade)();
 
-  /// L'acheteur : un parent ou un etudiant majeur, qui partagent le meme
-  /// espace.
-  TextColumn get parentId => text().references(Parents, #id)();
+  /// L'acheteur, qui est l'eleve lui-meme depuis le 30/10.
+  TextColumn get studentId =>
+      text().references(Students, #id, onDelete: KeyAction.cascade)();
 
   /// Montant paye, fige a l'achat : changer le prix du cours plus tard ne
   /// doit pas reecrire ce qu'un eleve a deja regle.
@@ -1317,21 +1497,32 @@ class CoursePurchases extends Table with SyncableTable {
 /// qui prend un repetiteur. Les distinguer en deux tables obligerait chaque
 /// ecran a poser deux fois la meme question — « qui me paie, et combien ».
 ///
-/// [institutionId] et [parentId] s'excluent : l'un des deux porte le contrat.
+/// [institutionId] et [studentId] s'excluent : l'un des deux porte le contrat.
 @DataClassName('WorkContractRow')
 class WorkContracts extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get teacherId => text().references(Teachers, #id)();
+  TextColumn get teacherId =>
+      text().references(Teachers, #id, onDelete: KeyAction.cascade)();
 
   /// Cote etablissement.
-  TextColumn get institutionId =>
-      text().nullable().references(Institutions, #id)();
+  TextColumn get institutionId => text().nullable().references(
+    Institutions,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
-  /// Cote famille. L'enfant precise pour qui, quand le parent en a plusieurs.
-  TextColumn get parentId => text().nullable().references(Parents, #id)();
-  TextColumn get childId => text().nullable().references(Children, #id)();
+  /// Cote eleve, quand le contrat le concerne.
+  TextColumn get studentId => text().nullable().references(
+    Students,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
-  TextColumn get subjectId => text().nullable().references(Subjects, #id)();
+  TextColumn get subjectId => text().nullable().references(
+    Subjects,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   /// Ce qui s'affiche dans la liste : « Lycee Excellence » ou « Aicha ».
   TextColumn get label => text()();
@@ -1359,7 +1550,8 @@ class WorkContracts extends Table with SyncableTable {
 @DataClassName('ContractPaymentRow')
 class ContractPayments extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get contractId => text().references(WorkContracts, #id)();
+  TextColumn get contractId =>
+      text().references(WorkContracts, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get dueOn => dateTime()();
   IntColumn get amount => integer()();
 
@@ -1374,7 +1566,8 @@ class ContractPayments extends Table with SyncableTable {
 @DataClassName('TutoringSessionRow')
 class TutoringSessions extends Table with SyncableTable {
   TextColumn get id => text()();
-  TextColumn get requestId => text().references(TutoringRequests, #id)();
+  TextColumn get requestId =>
+      text().references(TutoringRequests, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get startsAt => dateTime()();
   IntColumn get durationMinutes => integer().withDefault(const Constant(90))();
 

@@ -68,8 +68,8 @@ class _Body extends StatelessWidget {
         Center(
           child: Text(
             completion.isComplete
-                ? 'Votre profil est complet.'
-                : 'Votre profil est complété a ${completion.rate} %',
+                ? 'Ton profil est complet.'
+                : 'Ton profil est complété a ${completion.rate} %',
             style: text.titleMedium,
           ),
         ),

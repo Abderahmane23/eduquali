@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_enums.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/repositories/video_courses_repository.dart';
+import '../quiz/quiz_catalogue_page.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
@@ -56,11 +57,10 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
 
   /// Remet la lecture au début : un filtre qui change est une nouvelle
   /// recherche.
-  void _filtrer(void Function() changement) =>
-      setState(() {
-        changement();
-        _page = 1;
-      });
+  void _filtrer(void Function() changement) => setState(() {
+    changement();
+    _page = 1;
+  });
 
   bool _matches(VideoCourseItem course) {
     if (_subject != null && course.subjectName != _subject) return false;
@@ -93,7 +93,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Catalogue indisponible',
-          message: 'Réessayez dans un instant.',
+          message: 'Réessaie dans un instant.',
         ),
         data: (all) {
           // Les matières présentes, et elles seules : une puce « Chimie »
@@ -101,9 +101,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
           // Les classes présentes dans le catalogue, et elles seules : une
           // entrée « Terminale » sans un seul cours de Terminale ne mène
           // qu'à une page vide. Même règle que les matières.
-          final idsPresents = <String>{
-            for (final c in all) ...c.levelIds,
-          };
+          final idsPresents = <String>{for (final c in all) ...c.levelIds};
           final niveaux = [
             for (final n in tousLesNiveaux)
               if (idsPresents.contains(n.id)) n,
@@ -133,7 +131,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
               GradientHero(
                 title: 'Catalogue',
                 subtitle: teacher
-                    ? 'Vos cours vidéo en vente'
+                    ? 'Tes cours vidéo en vente'
                     : 'Cours vidéo par nos professeurs',
                 actions: [
                   if (teacher)
@@ -159,9 +157,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
               // ne voit pas.
               const Gap(AppSpacing.lg),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Row(
                   children: [
                     Expanded(
@@ -223,6 +219,21 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                         ),
                       const Gap(AppSpacing.lg),
                     ],
+
+                    /*
+                     * Les quiz gratuits, AVANT les cours payants (30/10).
+                     *
+                     * C'est la section demandee, et sa place n'est pas
+                     * neutre : ce catalogue vend des cours. Une liste
+                     * gratuite placee apres eux ne serait jamais atteinte
+                     * par quelqu'un qui n'a pas d'argent — or c'est
+                     * exactement la personne a qui elle sert.
+                     *
+                     * Elle disparait quand il n'y a aucun quiz, plutot que
+                     * d'afficher un vide au-dessus de ce qu'on est venu
+                     * voir.
+                     */
+                    const _QuizGratuitsSection(),
 
                     KitSectionTitle(
                       title: teacher ? 'Mes cours' : 'Cours disponibles',
@@ -294,7 +305,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
       builder: (dialog) => AlertDialog(
         title: Text(course.title),
         content: Text(
-          '${Fmt.money(course.price)} — il vous revient '
+          '${Fmt.money(course.price)} — il te revient '
           '${Fmt.money(course.net)}.\n'
           '${course.videoCount} vidéo'
           '${course.videoCount > 1 ? "s" : ""}, '
@@ -334,8 +345,30 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
   }
 
   Future<void> _buy(VideoCourseItem course) async {
-    final parentId = ref.read(currentSessionProvider)?.parentId;
-    if (parentId == null) return;
+    /*
+     * --- Un cours reserve ne s'achete pas (26/10) -------------------
+     *
+     * Le serveur le refuserait de toute facon — et c'est lui qui decide.
+     * Mais le laisser essayer voudrait dire : ouvrir Djomy, saisir un numero,
+     * attendre, et recevoir un refus. On le dit avant.
+     *
+     * Et on dit **comment** en sortir. Un refus sans porte de sortie fait
+     * ecrire au support ; celui-la dit a qui s'adresser.
+     */
+    if (course.verrouille) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '« ${course.title} » est réservé aux élèves de '
+            '${course.teacherName}. Demande-lui de toi ajouter à sa classe.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final studentId = ref.read(currentSessionProvider)?.studentId;
+    if (studentId == null) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -365,10 +398,10 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
     try {
       await ref
           .read(videoCoursesRepositoryProvider)
-          .purchase(courseId: course.id, parentId: parentId);
+          .purchase(courseId: course.id, studentId: studentId);
       refreshVideoCourses(ref);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Cours ajouté à vos cours.')),
+        const SnackBar(content: Text('Cours ajouté à tes cours.')),
       );
     } on VideoCourseException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
@@ -380,7 +413,19 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
 class _Earnings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final earnings = ref.watch(teacherVideoEarningsProvider).valueOrNull ?? 0;
+    /*
+     * Les ventes de **cours vidéo**, et elles seules.
+     *
+     * Cette carte vit dans l'atelier d'un professeur, sous sa liste de
+     * cours : le chiffre qu'elle montre doit répondre à « combien mes cours
+     * m'ont rapporté », pas à « combien j'ai gagné en tout ». Les directs et
+     * les contrats n'ont rien à y faire.
+     *
+     * C'est pourquoi elle lit `videos` et non `total` : le total vit sur le
+     * tableau de bord, où il a sa place.
+     */
+    final earnings =
+        ref.watch(revenusDuProfesseurProvider).valueOrNull?.videos ?? 0;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: KitCard(
@@ -427,13 +472,38 @@ class _CourseCard extends StatelessWidget {
 
     return ListItemCard(
       onTap: onTap,
-      leading: const IconTile(icon: Icons.play_arrow_rounded, size: 52),
+      /*
+       * --- Un cadenas, et pas de flou (26/10, lot 6) ------------------
+       *
+       * Demande : les cours prives « verrouilles, sous un flou leger ». Le
+       * flou est un dispositif de **couverture** — il s'applique a une image
+       * dont on devine le sujet sans le voir.
+       *
+       * Cette liste n'a pas d'image : c'est une rangee de texte. Flouter du
+       * texte le rend illisible, et la charte vise 7:1 en plein soleil. On
+       * cacherait donc une information en pretendant la montrer, ce qui est
+       * l'inverse de l'intention : « on voit qu'il existe davantage si l'on
+       * appartient quelque part ».
+       *
+       * Le cadenas dit la meme chose, et se lit au soleil. Le flou reste
+       * pertinent le jour ou cette liste portera des couvertures.
+       */
+      leading: IconTile(
+        icon: course.verrouille ? Icons.lock_outline : Icons.play_arrow_rounded,
+        tone: course.verrouille ? StatusTone.neutral : StatusTone.primary,
+        size: 52,
+      ),
       title: course.title,
       subtitle: teacherSide ? null : course.teacherName,
       chips: [
         if (course.subjectName != null)
           TagChip(label: course.subjectName!, tone: StatusTone.primary),
         if (owned) const TagChip(label: 'Acheté', tone: StatusTone.success),
+        // Le mot choisi : « Reserve » et non « Prive ». « Prive » decrit un
+        // reglage du professeur ; « Reserve » dit a celui qui lit que la
+        // porte existe et qu'elle n'est pas pour lui aujourd'hui.
+        if (course.verrouille)
+          const TagChip(label: 'Réservé', tone: StatusTone.neutral),
         if (teacherSide && retire)
           const TagChip(label: 'Retiré de la vente', tone: StatusTone.neutral),
       ],
@@ -449,7 +519,18 @@ class _CourseCard extends StatelessWidget {
             '${course.purchaseCount > 1 ? "s" : ""}',
           ),
         if (owned)
-          const MetaText('Vous l’avez')
+          const MetaText('Tu l’as')
+        /*
+         * Un prix sur un cours qu'on ne peut pas acheter est une invitation
+         * a essayer, puis un refus. On dit **pourquoi** a la place, et c'est
+         * la seule phrase de cette carte qui mene a quelque chose : se faire
+         * ajouter a la classe du professeur.
+         */
+        else if (course.verrouille)
+          const MetaText(
+            'Réservé aux élèves de ce professeur',
+            icon: Icons.lock_outline,
+          )
         else if (gratuit)
           const MoneyText('Gratuit', tone: StatusTone.success)
         else
@@ -555,6 +636,39 @@ class _Pagination extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// La section « Quiz gratuits » du catalogue (lot 13, 30/10).
+///
+/// Trois au plus, et un lien vers la liste complete : une section de
+/// catalogue annonce, elle n'enumere pas.
+class _QuizGratuitsSection extends ConsumerWidget {
+  const _QuizGratuitsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quizzes = ref.watch(quizCatalogueProvider).valueOrNull ?? const [];
+    if (quizzes.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        KitSectionTitle(
+          title: 'Quiz gratuits',
+          actionLabel: quizzes.length > 3 ? 'Tous les quiz' : null,
+          onAction: quizzes.length > 3
+              ? () => context.push(Routes.quizList)
+              : null,
+        ),
+        for (final quiz in quizzes.take(3))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: QuizCarte(quiz: quiz),
+          ),
+        const Gap(AppSpacing.lg),
+      ],
     );
   }
 }

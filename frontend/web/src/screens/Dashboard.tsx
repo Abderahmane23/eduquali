@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { prof, revenus, serveurDisponible } from '../api/server'
+import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
 import {
   BigButton,
+  Money,
   PageHead,
   RowItem,
   StatStrip,
@@ -56,7 +58,7 @@ export function Dashboard() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Tableau de bord</h1>
         <Banner tone="warning">
-          Cette page lit vos séances et vos revenus sur le serveur EduQuali,
+          Cette page lit tes séances et tes revenus sur le serveur EduQuali,
           qui n’est pas relié à ce site. Les listes publiques restent
           consultables.
         </Banner>
@@ -87,12 +89,7 @@ export function Dashboard() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title={prenom ? `Bonjour ${prenom}` : 'Votre tableau de bord'}
-        lede={
-          liste.length === 0
-            ? 'Vous n’avez pas encore de séance programmée. Publiez un cours : les séances sont créées dans la minute.'
-            : `${liste.length} séance${liste.length > 1 ? 's' : ''} à venir.`
-        }
+        title={prenom ? `Bonjour ${prenom}` : 'Ton tableau de bord'}
         stats={
           argent.data
             ? [
@@ -149,11 +146,10 @@ export function Dashboard() {
       {seances.loading ? (
         <Skeleton height={88} count={2} />
       ) : seances.error ? (
-        <Banner tone="warning">{seances.error}</Banner>
+        <Banner tone="danger">{seances.error}</Banner>
       ) : liste.length === 0 ? (
         <EmptyState
           title="Aucune séance programmée"
-          message="Choisissez une matière, un niveau et un créneau : les séances des quatre prochaines semaines sont créées aussitôt, et votre cours apparaît dans la grille."
         />
       ) : (
         <section className="stack">
@@ -231,41 +227,120 @@ export function Dashboard() {
         <RowItem
           icon="play"
           title="Déposer un cours vidéo"
-          sub="Il se vend sans vous, autant de fois qu’on l’achète"
           onClick={() => navigate('/cours/nouveau')}
+        />
+        {/*
+          « Mes cours », juste après le dépôt (15/11).
+
+          `/cours/mes-cours` existait et **aucune porte n’y menait** : ni
+          onglet, ni lien, ni bouton. Le commentaire qui ferme la barre du
+          professeur dit pourquoi c’est grave — « une route sans aucune
+          porte est une page que personne ne trouvera » — et celle-ci est
+          le seul écran où l’on reprend un cours déjà déposé.
+
+          Un professeur qui déposait une vidéo n’avait donc aucun chemin de
+          retour vers elle : il fallait connaître l’adresse. Même défaut que
+          les brouillons de quiz, et même correction — la porte vit à côté
+          de celle qui crée.
+        */}
+        <RowItem
+          icon="file"
+          tone="neutral"
+          title="Mes cours"
+          onClick={() => navigate('/cours/mes-cours')}
         />
         <RowItem
           icon="pin"
           tone="success"
           title="Proposer des cours à domicile"
-          sub="La ligne la mieux payée : 500 000 à 900 000 GNF par mois"
           onClick={() => navigate('/domicile')}
+        />
+        {/*
+          « Créer un quiz » (lot 13, 30/10).
+
+          Au milieu de la liste, entre le cours vidéo et l'assistant : c'est
+          la troisième chose qu'un professeur *fabrique*, et les trois se
+          lisent ensemble. La placer en dernier l'aurait mise sous
+          « Compléter mon dossier », qui est une corvée administrative — on ne
+          range pas une création là.
+
+          Elle mène à la liste des types et non directement à la saisie : un
+          seul type existe aujourd'hui, mais un bouton qui change de
+          destination le jour où il y en aura deux est un bouton qu'on
+          réapprend.
+        */}
+        <RowItem
+          icon="clipboard"
+          tone="accent"
+          title="Créer un quiz"
+          onClick={() => navigate('/quiz/types')}
+        />
+        <RowItem
+          icon="check"
+          tone="neutral"
+          title="Mes quiz"
+          onClick={() => navigate('/quiz/mes-quiz')}
         />
         <RowItem
           icon="sparkle"
           tone="warning"
           title="Préparer un cours avec l’assistant"
-          sub="Plan, exercices et corrigés sur le programme guinéen"
           onClick={() => navigate('/assistant')}
         />
+        {/*
+          Le pourcentage reste, la phrase part.
+
+          « les pièces vérifiées font la différence » est un argument, et
+          « Pièce d’identité, diplôme, CV » une liste qui vit déjà sur
+          l'écran du dossier. Le taux, lui, est une donnée : c'est la seule
+          chose que cette ligne apprend.
+        */}
         <RowItem
           icon="diploma"
           tone="neutral"
           title="Compléter mon dossier"
           sub={
             fiche.data
-              ? `Profil complété à ${fiche.data.completionRate} % — les pièces vérifiées font la différence`
-              : 'Pièce d’identité, diplôme, CV'
+              ? `Profil complété à ${fiche.data.completionRate} %`
+              : undefined
           }
           onClick={() => navigate('/profil/dossier')}
         />
         </div>
       </section>
 
-      {/* Les chiffres, en dernier : ils s'observent, ils ne se décident pas. */}
+      {/*
+        --- Les revenus ont emménagé ici le 28/10 ------------------------
+
+        L'onglet « Revenus » est supprimé. Cette section portait déjà trois
+        chiffres, mais pas les bons : « direct / vidéo / à retirer »
+        mélangeait **deux questions différentes** dans une même rangée — d'où
+        vient l'argent, et combien on peut en sortir. Les deux premiers
+        chiffres s'additionnent, le troisième non, et une rangée de trois
+        nombres invite à les lire comme une somme.
+
+        Désormais : les **trois sources** dans la rangée — direct, vidéo,
+        contrats — qui, elles, s'additionnent vraiment, et le montant
+        disponible au-dessus, seul, parce que c'est le seul chiffre sur
+        lequel on peut agir.
+
+        Les chiffres restent en dernier dans la colonne : ils s'observent,
+        ils ne se décident pas. Le geste, lui, est au profil.
+      */}
       {argent.data ? (
         <section className="stack">
           <h2 className="section-title">Mes revenus</h2>
+
+          <Card>
+            <div className="stack stack--tight">
+              <span className="muted small">Disponible maintenant</span>
+              <Money amount={argent.data.available} />
+              <span className="faint micro">
+                {gnf(argent.data.earned.total)} gagnés en tout.
+              </span>
+            </div>
+          </Card>
+
           <StatStrip
             plain
             stats={[
@@ -278,23 +353,32 @@ export function Dashboard() {
                 label: 'cours vidéo',
               },
               {
-                value: gnfCourt(argent.data.available),
-                label: 'à retirer',
+                value: gnfCourt(argent.data.earned.contracts),
+                label: 'contrats',
               },
             ]}
           />
-          {/* Le montant exact ici, en toutes lettres : le bandeau donne
-              l'ordre de grandeur, cette ligne donne le chiffre. */}
-          <span className="faint micro">
-            {gnf(argent.data.earned.total)} gagnés en tout.
-          </span>
+
+          {/* Le détail, et non le retrait : le bouton qui sort l'argent vit
+              au profil, à cóté du compte qui le reçoit. Deux portes vers un
+              même geste, c'est une de trop. */}
           <Link className="block-link" to="/revenus">
-            Voir le détail et demander un retrait
+            Le détail et l’historique des retraits
           </Link>
         </section>
       ) : null}
         </aside>
       </div>
+
+      {/*
+        Le bouton (+), demande du 07/12.
+
+        Il ne remplace pas le gros bouton du haut : celui-la est l'action
+        du moment — « entrer dans la salle », quand une seance est
+        ouvrable — et il change selon l’heure. Le (+) est toujours le
+        meme, et il cree.
+      */}
+      <AjoutRapide role={session?.role} />
     </div>
   )
 }

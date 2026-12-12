@@ -76,11 +76,10 @@ export function Schools() {
         {schools.loading ? (
           <Skeleton height={112} />
         ) : schools.error ? (
-          <Banner tone="warning">{schools.error}</Banner>
+          <Banner tone="danger">{schools.error}</Banner>
         ) : (schools.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucun établissement ici"
-            message="Changez de ville ou de type pour élargir la recherche."
             action={
               <Button
                 variant="ghost"
@@ -167,7 +166,7 @@ export function SchoolDetail() {
       <>
         <AppBar title="Établissement" onBack />
         <div className="screen">
-          <Banner tone="warning">{state.error}</Banner>
+          <Banner tone="danger">{state.error}</Banner>
         </div>
       </>
     )
@@ -179,7 +178,6 @@ export function SchoolDetail() {
         <AppBar title="Établissement" onBack />
         <EmptyState
           title="Établissement introuvable"
-          message="Cet établissement n’est plus référencé."
         />
       </>
     )

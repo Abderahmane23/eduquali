@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../router/app_router.dart';
+import '../../providers/session_providers.dart';
+import '../../widgets/ajout_rapide.dart';
 import '../../widgets/kit.dart';
 import '../../widgets/network_banner.dart';
 
@@ -29,11 +31,29 @@ class TeacherShell extends ConsumerWidget {
       active: Icons.work,
       label: 'Offres',
     ),
+    /*
+     * --- « Direct » a pris la place d'« Agenda » le 28/10 ---------------
+     *
+     * Les deux montrent des seances, et c'est ce qui rendait le choix
+     * difficile. Ils ne montrent pas les memes :
+     *
+     *   * l'**agenda** liste les cours a domicile deja vendus — un rendez-vous
+     *     par eleve, qu'on consulte pour savoir ou aller ;
+     *   * le **direct** est la grille des cours en ligne : ses propres seances
+     *     a venir, et celles des autres. C'est la que le professeur ouvre sa
+     *     salle, et c'est de la qu'il vend des places.
+     *
+     * Le second se regarde tous les jours, le premier quand on a un
+     * rendez-vous. L'agenda rejoint donc le profil, d'ou il reste a un doigt.
+     *
+     * La page est celle que le site sert deja sous ce nom : `LiveGridPage`,
+     * avec sa section « Mes seances » en tete.
+     */
     (
-      path: Routes.teacherCalendar,
-      icon: Icons.calendar_month_outlined,
-      active: Icons.calendar_month,
-      label: 'Agenda',
+      path: Routes.teacherDirect,
+      icon: Icons.live_tv_outlined,
+      active: Icons.live_tv,
+      label: 'Direct',
     ),
     // Le catalogue quitte la barre : six onglets etaient deja la limite, et
     // un professeur y va une fois par mois quand il ouvre ses messages tous
@@ -73,6 +93,20 @@ class TeacherShell extends ConsumerWidget {
           Expanded(child: child),
         ],
       ),
+      /*
+       * Le bouton (+), demande du 07/12.
+       *
+       * Pose dans la coquille et non dans le tableau, parce que c’est la
+       * coquille qui porte le `Scaffold` — un `FloatingActionButton` a
+       * besoin de lui pour se placer au-dessus de la barre d’onglets.
+       *
+       * **Sur l’accueil seulement**, et c’est la demande : « sur l’ecran
+       * principal du dashboard ». Sur les six onglets, il recouvrirait
+       * le bouton d’envoi des messages et celui de l’assistant.
+       */
+      floatingActionButton: location == Routes.teacherHome
+          ? AjoutRapide(role: ref.watch(currentSessionProvider)?.role)
+          : null,
       bottomNavigationBar: KitBottomNav(
         currentIndex: _currentIndex,
         onTap: (index) => context.go(_tabs[index].path),
@@ -84,4 +118,3 @@ class TeacherShell extends ConsumerWidget {
     );
   }
 }
-

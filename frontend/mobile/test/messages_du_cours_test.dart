@@ -102,8 +102,7 @@ void main() {
       expect(
         bloc.contains('requestId.isNull()'),
         isTrue,
-        reason:
-            'le fil d’un cours vidéo doit être celui SANS demande derrière',
+        reason: 'le fil d’un cours vidéo doit être celui SANS demande derrière',
       );
     });
   });
@@ -130,20 +129,23 @@ void main() {
       expect(colonne.contains('questions'), isTrue);
     });
 
-    test('le lecteur fait descendre jusqu’à elles, il n’ouvre pas de feuille', () {
-      /*
+    test(
+      'le lecteur fait descendre jusqu’à elles, il n’ouvre pas de feuille',
+      () {
+        /*
        * Une feuille par-dessus montrerait les mêmes commentaires à un
        * deuxième endroit, et il faudrait tenir les deux.
        */
-      expect(lecteur.contains('Scrollable.ensureVisible'), isTrue);
-    });
+        expect(lecteur.contains('Scrollable.ensureVisible'), isTrue);
+      },
+    );
   });
 
   group('Le bouton n’apparaît qu’à qui a quelqu’un à qui écrire', () {
     test('pas à un professeur qui relit son propre cours', () {
       // Il n'a personne à qui écrire. Un bouton grisé ne dirait pas pourquoi.
       expect(lecteur.contains('_peutEcrire'), isTrue);
-      expect(lecteur.contains('parentId != null'), isTrue);
+      expect(lecteur.contains('studentId != null'), isTrue);
     });
   });
 }

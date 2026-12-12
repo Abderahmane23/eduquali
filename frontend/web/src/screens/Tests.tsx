@@ -49,8 +49,7 @@ export function Tests() {
       <AppBar title="Tests de compétence" />
       <div className="screen stack">
         <p className="muted small">
-          Une note au-dessus du seuil ajoute un badge « certifié » à votre
-          fiche. C’est ce que les établissements regardent en premier.
+          Une note au-dessus du seuil ajoute un badge « certifié » à ta fiche. C’est ce que les établissements regardent en premier.
         </p>
 
         {!passable ? (
@@ -62,7 +61,6 @@ export function Tests() {
         ) : (state.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucun test disponible"
-            message="Aucune évaluation n’est ouverte pour le moment."
           />
         ) : (
           <div className="stack grid-cards">
@@ -252,7 +250,7 @@ function Result({ test, result }: { test: string; result: TestResult }) {
               fontSize: '3.5rem',
               fontWeight: 700,
               letterSpacing: '-0.03em',
-              color: result.passed ? 'var(--vert-fonce)' : 'var(--bon-point-fonce)',
+              color: result.passed ? 'var(--vert)' : 'var(--sur-surligneur)',
             }}
           >
             {result.score} %
@@ -265,7 +263,7 @@ function Result({ test, result }: { test: string; result: TestResult }) {
         <Banner tone={result.passed ? 'accent' : 'warning'}>
           {result.passed
             ? `${test} — compétence vérifiée.`
-            : `Il faut ${result.passingScore} % pour valider. Vous pourrez repasser ce test.`}
+            : `Il faut ${result.passingScore} % pour valider. Tu pourras repasser ce test.`}
         </Banner>
 
         <section className="stack stack--tight">

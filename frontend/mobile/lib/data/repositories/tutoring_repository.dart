@@ -35,6 +35,7 @@ class TutoringOffer {
   final List<String> levelNames;
   final TutoringMode mode;
   final bool active;
+
   /// Le plancher du tarif horaire. Seul, il vaut prix unique.
   final int? hourlyRate;
 
@@ -54,8 +55,8 @@ class TutoringRequestItem {
     required this.createdAt,
     required this.offer,
     required this.parentName,
-    this.childName,
-    this.childLevel,
+    this.studentName,
+    this.studentLevel,
     this.parentDistrict,
     this.message,
     this.preferredStart,
@@ -67,8 +68,8 @@ class TutoringRequestItem {
   final DateTime createdAt;
   final TutoringOffer offer;
   final String parentName;
-  final String? childName;
-  final String? childLevel;
+  final String? studentName;
+  final String? studentLevel;
   final String? parentDistrict;
   final String? message;
   final DateTime? preferredStart;
@@ -177,10 +178,10 @@ class TutoringRepository {
     String? description,
   }) async {
     if (levelIds.isEmpty) {
-      throw const TutoringException('Choisissez au moins une classe.');
+      throw const TutoringException('Choisis au moins une classe.');
     }
     if (hourlyRate <= 0) {
-      throw const TutoringException('Indiquez un tarif horaire.');
+      throw const TutoringException('Indique un tarif horaire.');
     }
     // Un plafond sous le plancher n'est pas corrige en silence en inversant
     // les deux bornes : inverser ferait annoncer un tarif que le professeur
@@ -199,7 +200,7 @@ class TutoringRepository {
       slots: availability.slots,
     );
     if (problem != null) {
-      throw TutoringException('Indiquez d’abord vos disponibilités. $problem');
+      throw TutoringException('Indique d’abord tes disponibilités. $problem');
     }
 
     final id = _uuid.v4();
@@ -312,11 +313,10 @@ class TutoringRepository {
 
   // --- Demandes ---------------------------------------------------------
 
-  /// Le parent demande des cours pour un de ses enfants.
+  /// L'eleve demande des cours a domicile.
   Future<String> requestTutoring({
-    required String parentId,
+    required String studentId,
     required String offerId,
-    required String childId,
     String? message,
     DateTime? preferredStart,
   }) async {
@@ -328,16 +328,14 @@ class TutoringRepository {
     final existing =
         await (_db.select(_db.tutoringRequests)..where(
               (t) =>
-                  t.parentId.equals(parentId) &
-                  t.serviceId.equals(offerId) &
-                  t.childId.equals(childId),
+                  t.studentId.equals(studentId) & t.serviceId.equals(offerId),
             ))
             .get();
     if (!canRequestTutoring(
       existing.map((r) => TutoringStatus.fromCode(r.status)),
     )) {
       throw const TutoringException(
-        'Vous avez déjà une demande en cours pour cet enfant.',
+        'Tu as déjà une demande en cours pour cette offre.',
       );
     }
 
@@ -347,9 +345,8 @@ class TutoringRepository {
         .insert(
           TutoringRequestsCompanion.insert(
             id: id,
-            parentId: parentId,
+            studentId: studentId,
             serviceId: offerId,
-            childId: Value(childId),
             status: Value(TutoringStatus.sent.code),
             message: Value(_clean(message)),
             preferredStart: Value(preferredStart),
@@ -365,9 +362,8 @@ class TutoringRepository {
       // toute clé qui n'est pas exactement une colonne autorisée, et refuse la
       // charge dont il ne reste rien. Aucune de ces quatre ne passait.
       payload: {
-        'parent_id': parentId,
+        'student_id': studentId,
         'service_id': offerId,
-        'child_id': childId,
         'preferred_start': preferredStart?.toIso8601String(),
       },
     );
@@ -431,15 +427,15 @@ class TutoringRepository {
   }
 
   /// Demandes envoyées par un parent.
-  Future<List<TutoringRequestItem>> requestsOfParent(String parentId) =>
-      _requests(parentId: parentId);
+  Future<List<TutoringRequestItem>> requestsOfParent(String studentId) =>
+      _requests(studentId: studentId);
 
   /// Demandes reçues par un professeur.
   Future<List<TutoringRequestItem>> requestsOfTeacher(String teacherId) =>
       _requests(teacherId: teacherId);
 
   Future<List<TutoringRequestItem>> _requests({
-    String? parentId,
+    String? studentId,
     String? teacherId,
   }) async {
     final rows = await _db
@@ -452,30 +448,28 @@ class TutoringRepository {
                  tu.first_name AS t_first, tu.last_name AS t_last,
                  pu.first_name AS p_first, pu.last_name AS p_last,
                  p.district AS p_district,
-                 c.first_name AS c_first, c.level_id AS c_level
+                 pu.first_name AS c_first, p.level_id AS c_level
           FROM tutoring_requests r
           JOIN tutoring_services s ON s.id = r.service_id
           JOIN subjects sub ON sub.id = s.subject_id
           JOIN teachers t ON t.id = s.teacher_id
           JOIN users tu ON tu.id = t.user_id
-          JOIN parents p ON p.id = r.parent_id
+          JOIN students p ON p.id = r.student_id
           JOIN users pu ON pu.id = p.user_id
-          LEFT JOIN children c ON c.id = r.child_id
-          WHERE (?1 IS NULL OR r.parent_id = ?1)
+          WHERE (?1 IS NULL OR r.student_id = ?1)
             AND (?2 IS NULL OR s.teacher_id = ?2)
           ORDER BY
             CASE r.status WHEN 'SENT' THEN 0 WHEN 'ACCEPTED' THEN 1 ELSE 2 END,
             r.created_at DESC
           ''',
-          variables: [Variable<String>(parentId), Variable<String>(teacherId)],
+          variables: [Variable<String>(studentId), Variable<String>(teacherId)],
           readsFrom: {
             _db.tutoringRequests,
             _db.tutoringServices,
             _db.subjects,
             _db.teachers,
             _db.users,
-            _db.parents,
-            _db.children,
+            _db.students,
           },
         )
         .get();
@@ -493,8 +487,8 @@ class TutoringRepository {
             row.readNullable<String>('p_last'),
           ),
           parentDistrict: row.readNullable<String>('p_district'),
-          childName: row.readNullable<String>('c_first'),
-          childLevel: levels[row.readNullable<String>('c_level')],
+          studentName: row.readNullable<String>('c_first'),
+          studentLevel: levels[row.readNullable<String>('c_level')],
           message: row.readNullable<String>('r_message'),
           preferredStart: row.readNullable<DateTime>('r_start'),
           respondedAt: row.readNullable<DateTime>('r_responded'),

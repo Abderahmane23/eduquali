@@ -33,7 +33,7 @@ class MessagesPage extends ConsumerWidget {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Messages indisponibles',
-          message: 'Réessayez dans un instant.',
+          message: 'Réessaie dans un instant.',
         ),
         data: (items) {
           final nonLus = items.fold<int>(0, (n, c) => n + c.unread);
@@ -43,7 +43,7 @@ class MessagesPage extends ConsumerWidget {
               GradientHero(
                 title: 'Messages',
                 subtitle: nonLus == 0
-                    ? 'Vos échanges avec les familles et les professeurs'
+                    ? 'Tes échanges avec les familles et les professeurs'
                     : nonLus == 1
                     ? '1 message non lu'
                     : '$nonLus messages non lus',
@@ -184,7 +184,7 @@ class _ConversationState extends ConsumerState<ConversationScreen> {
                     const KitEmpty(
                       icon: Icons.waving_hand_outlined,
                       message:
-                          'Écrivez le premier message. Les numéros et les '
+                          'Écris le premier message. Les numéros et les '
                           'adresses restent masqués tant que rien n’est '
                           'conclu.',
                     )
@@ -216,7 +216,7 @@ class _ConversationState extends ConsumerState<ConversationScreen> {
                         minLines: 1,
                         maxLines: 4,
                         decoration: const InputDecoration(
-                          hintText: 'Votre message…',
+                          hintText: 'Ton message…',
                           helperText:
                               'Numéros et adresses masqués pour l’instant',
                         ),
@@ -258,7 +258,7 @@ class _Bubble extends StatelessWidget {
       decoration: BoxDecoration(
         color: mine ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: mine ? null : AppShadows.card,
+        boxShadow: mine ? null : AppShadows.repos,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

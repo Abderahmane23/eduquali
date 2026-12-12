@@ -61,7 +61,6 @@ function bloc(selecteur: string): Map<string, string> {
 }
 
 const cahier = bloc(':root {')
-const tableauAuto = bloc(":root:not([data-theme='cahier'])")
 const tableauChoisi = bloc(":root[data-theme='tableau']")
 
 describe('la palette est celle de la charte, valeur par valeur', () => {
@@ -83,6 +82,36 @@ describe('la palette est celle de la charte, valeur par valeur', () => {
     })
   }
 
+  it('CAHIER EST SERVI, et Tableau ne s’applique jamais tout seul', () => {
+    /*
+     * --- Ce qui était écrit, et pourquoi c'est parti (26/10) -------------
+     *
+     * `tokens.css` posait la palette Tableau sous
+     * `@media (prefers-color-scheme: dark)`. La palette est **correcte** —
+     * mesurée à 15,24:1, bien au-dessus du 7:1 que la charte vise en plein
+     * soleil — donc ce n'était pas le défaut du téléphone qui se répétait.
+     *
+     * Le problème est que la charte dit « au choix de l'utilisateur », et
+     * que `prefers-color-scheme` n'est pas un choix de thème : c'est un
+     * réglage de système, posé pour une nuit ou un téléphone, pas pour cette
+     * marque. Et **aucune ligne de React ne pose `data-theme`**, donc il
+     * n'existait aucun moyen de choisir ni d'en sortir.
+     *
+     * La même personne voyait donc un téléphone clair et un bureau sombre,
+     * sans avoir rien demandé. C'est une incohérence de marque.
+     *
+     * Tableau reste **défini** — il est dans la charte, et l'épreuve
+     * suivante le compare jeton par jeton à `tokens.json`. Ce qui est
+     * interdit, c'est qu'il s'applique sans qu'on l'ait demandé.
+     */
+    expect(
+      regles,
+      'le site rebascule sur Tableau selon le réglage du système : la même '
+        + 'personne verra un téléphone clair et un bureau sombre, sans pouvoir '
+        + 'choisir — rien dans React ne pose `data-theme`',
+    ).not.toContain('prefers-color-scheme: dark')
+  })
+
   it('le thème Tableau redéfinit tout ce qui change, et rien d’autre', () => {
     /*
      * Quatre familles ne changent PAS avec le thème, et c'est leur
@@ -94,14 +123,14 @@ describe('la palette est celle de la charte, valeur par valeur', () => {
       const nom = `--${jeton.name}`
       const changeDansLaCharte =
         jeton.value.cahier.toLowerCase() !== jeton.value.tableau.toLowerCase()
-      const redefini = tableauAuto.has(nom)
+      const redefini = tableauChoisi.has(nom)
 
       if (changeDansLaCharte) {
         expect(
           redefini,
           `${nom} garde sa valeur Cahier sur le thème Tableau`,
         ).toBe(true)
-        expect(tableauAuto.get(nom)).toBe(jeton.value.tableau.toLowerCase())
+        expect(tableauChoisi.get(nom)).toBe(jeton.value.tableau.toLowerCase())
       } else {
         expect(
           redefini,
@@ -111,21 +140,24 @@ describe('la palette est celle de la charte, valeur par valeur', () => {
     }
   })
 
-  it('le choix manuel dit exactement la même chose que le réglage système', () => {
+  it('et il reste atteignable, pour le jour où un sélecteur existera', () => {
     /*
-     * Les deux blocs sont dupliqués, et c'est volontaire :
-     * `:root:not([data-theme='cahier'])` ne vaut que dans la requête média,
-     * et un sélecteur groupé invalide ferait tomber le bloc entier chez un
-     * navigateur qui ne comprend pas l'un des deux. Le prix d'une
-     * duplication est qu'elle dérive ; ce test est ce qui l'empêche.
+     * Les deux blocs étaient dupliqués — la requête média et le choix manuel
+     * — et une épreuve comparait l'un à l'autre pour les empêcher de dériver.
+     * Le bloc automatique est parti le 26/10, donc il n'y a plus de
+     * duplication à garder : la palette est comparée directement à
+     * `design/charte/tokens.json` par l'épreuve précédente, ce qui est une
+     * meilleure référence qu'une copie d'elle-même.
+     *
+     * Reste à vérifier que le bloc **existe encore**. Le supprimer en même
+     * temps que la bascule aurait retiré un actif de marque, et le jour où
+     * un sélecteur de thème arrivera il faudrait tout retrouver.
      */
-    for (const [nom, valeur] of tableauAuto) {
-      expect(
-        tableauChoisi.get(nom),
-        `${nom} vaut « ${valeur} » au réglage système et « ${tableauChoisi.get(nom)} » au choix manuel`,
-      ).toBe(valeur)
-    }
-    expect(tableauChoisi.size).toBe(tableauAuto.size)
+    expect(
+      tableauChoisi.size,
+      'le thème Tableau a disparu du site : il est dans la charte, et un '
+        + 'sélecteur de thème n’aurait plus rien à sélectionner',
+    ).toBeGreaterThan(5)
   })
 
   it('aucun jeton n’est déclaré deux fois', () => {
@@ -207,19 +239,78 @@ describe('les quatre interdits de la charte', () => {
   const app = readFileSync('src/styles/app.css', 'utf-8')
   const feuilles = (tokens + '\n' + app).replace(/\/\*[\s\S]*?\*\//g, '')
 
-  it('pas d’ombre', () => {
+  it('aucune ombre qui ne vienne d’un jeton', () => {
     /*
-     * « Pas d'ombre, pas de dégradé, pas de carte à bord coloré. » Le relief
-     * vient du contour : `trait-fin` en `ligne`, `trait-fort` en `encre`. Un
-     * trait se voit en plein soleil, là où une ombre de 12 px disparaît —
-     * précisément la condition dans laquelle ce produit sert.
+     * --- Ce que cet interdit disait en v1, et ce qu’il dit en v2 -------
+     *
+     * La v1 refusait l’ombre : « le relief vient du contour, un trait se
+     * voit en plein soleil là où une ombre de 12 px disparaît ».
+     *
+     * La v2 inverse la règle — « une carte posée sur `papier` porte
+     * `ombre-repos` et aucun contour » — mais elle n’ouvre pas la porte à
+     * n’importe quelle ombre : il y en a CINQ, nommées, teintées d’encre,
+     * jamais grises ni noires. Et dans le thème Tableau elles deviennent
+     * un contour `filet`, parce qu’une ombre ne se voit pas sur un fond
+     * sombre.
+     *
+     * L’interdit change donc d’objet : plus « aucune ombre », mais
+     * « aucune ombre écrite à la main ». C’est lui qui empêche de revenir
+     * aux trois ombres différentes d’un écran à l’autre que « Fondements »
+     * reproche à l’état précédent.
      */
-    const ombres = [...feuilles.matchAll(/box-shadow:\s*([^;]+);/g)]
+    const libres = [...feuilles.matchAll(/box-shadow:\s*([^;]+);/g)]
       .map((m) => m[1].trim())
-      .filter((v) => v !== 'none' && !v.startsWith('inset'))
-    expect(ombres, 'des ombres sont revenues').toEqual([])
+      .filter(
+        (v) =>
+          v !== 'none'
+          && !v.startsWith('inset')
+          // Une ombre posée par un jeton est voulue ; les valeurs des
+          // jetons eux-mêmes vivent dans `tokens.css`, sous `--ombre-*`.
+          && !v.startsWith('var(--ombre-')
+      )
+
+    expect(
+      libres,
+      'une ombre est écrite à la main : la charte en compte cinq, '
+        + 'toutes nommées — `var(--ombre-…)`',
+    ).toEqual([])
   })
 
+  it('les cinq ombres de la charte sont déclarées', () => {
+    for (const nom of [
+      'ombre-repos',
+      'ombre-survol',
+      'ombre-feuille',
+      'ombre-dialogue',
+      'ombre-bouton',
+    ]) {
+      expect(tokens, `--${nom} manque`).toContain(`--${nom}:`)
+    }
+  })
+
+  it('aucune durée ni courbe écrite à la main', () => {
+    /*
+     * La charte nomme quatre durées et quatre courbes. Ce qui est interdit
+     * n’est pas le mouvement, c’est le mouvement **choisi sur place** :
+     * `0.15s ease` quatre fois, `0.3s ease` une fois, et plus personne ne
+     * sait si deux surlignages passent à la même vitesse.
+     *
+     * Les `animation` en boucle — respiration, pouls d’une présence, point
+     * de réflexion — ne sont pas visées : ce ne sont pas des transitions
+     * d’état, elles durent une à trois secondes, et la charte ne leur donne
+     * pas de jeton. Le bloc `prefers-reduced-motion` les arrête avec le
+     * reste, par `!important`.
+     */
+    const libres = [...feuilles.matchAll(/transition:\s*([^;]+);/g)]
+      .map((m) => m[1].replace(/\s+/g, ' ').trim())
+      .filter((v) => v !== 'none' && !v.includes('var(--duree-'))
+
+    expect(
+      libres,
+      'une transition porte sa durée en clair : la charte en nomme '
+        + 'quatre, et quatre courbes',
+    ).toEqual([])
+  })
   it('pas de dégradé de couleur', () => {
     /*
      * Un `mask-image` en est exempté, et ce n'est pas une échappatoire : un

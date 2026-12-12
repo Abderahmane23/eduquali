@@ -2,14 +2,14 @@
 -- Eduquali — schema complet pour un projet Supabase NEUF
 -- =====================================================================
 --
--- Genere le 2026-10-11 par `node backend/scripts/build-schema-file.mjs`.
+-- Genere le 2026-12-11 par `node backend/scripts/build-schema-file.mjs`.
 -- NE PAS MODIFIER CE FICHIER : il est reecrit a chaque appel du script. La
 -- verite vit dans `backend/supabase/migrations/`, que deux controles
 -- verifient (`npm run check` dans `backend/`).
 --
 -- --- Ce qu'il fait ----------------------------------------------------------
 --
--- Les 31 migrations, dans l'ordre. Certaines defont ce que les
+-- Les 71 migrations, dans l'ordre. Certaines defont ce que les
 -- precedentes ont fait — la 0008 retire le systeme de credits que la 0006
 -- avait pose. C'est voulu : rejouer l'histoire donne exactement l'etat que les
 -- deux controles valident, alors qu'un schema « nettoye » serait une version
@@ -5467,6 +5467,7653 @@ revoke all on function revenus_enseignant(text) from public, anon;
 -- couterait un aller-retour pour un nombre.
 grant execute on function ai_messages_du_jour(uuid) to authenticated;
 grant execute on function revenus_enseignant(text) to authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 0032_operations.sql
+-- ---------------------------------------------------------------------
+
+-- L'espace d'exploitation (17/10).
+--
+-- --- Le constat qui a declenche ce fichier --------------------------------
+--
+-- Deux operations du produit n'avaient aucun moyen d'etre faites : approuver
+-- un retrait, et remettre un lot de la boutique. Les deux tables existaient,
+-- les deux files se remplissaient, et aucune route ne permettait d'y
+-- repondre. On y repondait donc dans l'editeur SQL de Supabase — c'est-a-dire
+-- a la main, sans trace, et avec la cle de service ouverte dans un onglet.
+--
+-- Ce sont pourtant les deux operations qui font tourner l'entreprise : payer
+-- les professeurs, c'est l'offre entiere ; livrer les lots, c'est la boucle
+-- de retour entiere.
+--
+-- --- Ce que ce fichier ajoute, et ce qu'il n'ajoute pas -------------------
+--
+-- Il ajoute **une** fonction : celle qui refuse un lot. Un refus touche trois
+-- choses a la fois — le statut, les points de l'eleve, le stock du lot — et
+-- trois ecritures separees laissent une fenetre ou l'eleve a perdu ses points
+-- sans que le lot soit revenu en stock.
+--
+-- Il n'ajoute aucune table et aucun role. L'operateur est un compte dont
+-- `profiles.role` vaut `ADMIN`, et cette valeur est deja hors de portee d'un
+-- client : le schema d'inscription n'accepte que
+-- `TEACHER | INSTITUTION | PARENT | STUDENT`, et la route de provisionnement
+-- refuse de changer le role d'un compte deja cree. Ajouter une seconde table
+-- d'autorite donnerait deux sources de verite sur « qui est de la maison »,
+-- et c'est exactement ce que ce projet evite partout ailleurs.
+--
+-- Le reglement d'un retrait, lui, n'a pas besoin de fonction : c'est une
+-- seule ligne, et la mise a jour conditionnelle suffit a la rendre
+-- idempotente (voir la route `/operations/payouts/:id/decision`).
+
+-- ===========================================================================
+-- 1. Refuser un lot deja echange
+-- ===========================================================================
+--
+-- --- Pourquoi un refus doit rendre les points ----------------------------
+--
+-- `redeem_shop_item` fait trois choses : il decremente le stock, il cree la
+-- demande, et il **debite les points immediatement**. C'est le bon choix — un
+-- solde qui ne baisse qu'a la livraison laisserait depenser deux fois le meme
+-- point pendant que la premiere demande attend.
+--
+-- Mais il impose son symetrique : un lot refuse doit rendre les points, sans
+-- quoi l'eleve a paye pour rien. Un refus qui coute des points se vit comme
+-- un vol, et c'est la boutique entiere qui cesse d'etre credible.
+--
+-- --- Pourquoi c'est idempotent -------------------------------------------
+--
+-- La reference `refus:<id>` est unique dans le journal. Un operateur qui
+-- clique deux fois — ou deux operateurs sur la meme demande — ne rendent les
+-- points qu'une fois. C'est la meme garde que `accorder_points`, et pour la
+-- meme raison : le code d'appel a deja laisse passer un double clic.
+
+create or replace function refuser_lot(demande text, motif text)
+  returns table (rendu integer, raison text)
+  language plpgsql
+  security definer
+  set search_path = public
+as $$
+declare
+  ligne     redemptions%rowtype;
+  cle       text := 'refus:' || demande;
+  nom_lot   text;
+begin
+  if motif is null or btrim(motif) = '' then
+    return query select 0, 'MOTIF_MANQUANT';
+    return;
+  end if;
+
+  -- Verrou sur la demande : deux refus simultanes se mettent en file.
+  select * into ligne from redemptions where id = demande for update;
+
+  if ligne.id is null then
+    return query select 0, 'INCONNUE';
+    return;
+  end if;
+
+  if ligne.status <> 'PENDING' then
+    -- Deja tranchee : ce n'est pas une erreur, c'est l'etat attendu quand on
+    -- revient sur l'ecran. Rendre un echec ferait croire a une panne.
+    return query select 0, 'DEJA_TRANCHEE';
+    return;
+  end if;
+
+  update redemptions
+     set status = 'REFUSED', decided_at = now(), note = motif
+   where id = demande;
+
+  -- Le stock revient : le lot n'est pas parti.
+  update shop_items set stock = stock + 1, updated_at = now()
+   where id = ligne.item_id;
+
+  select s.name into nom_lot from shop_items s where s.id = ligne.item_id;
+
+  -- Les points reviennent, et le journal dit pourquoi. « Un solde qui monte
+  -- sans raison lisible » est aussi genant qu'un solde qui baisse sans.
+  if not exists (select 1 from point_ledger where reference = cle) then
+    insert into point_ledger (owner_id, delta, reason, reference)
+         values (ligne.user_id, ligne.points_spent,
+                 'Remboursement — ' || coalesce(nom_lot, 'lot retire'), cle);
+  end if;
+
+  return query select ligne.points_spent, null::text;
+end;
+$$;
+
+comment on function refuser_lot(text, text) is
+  'Refus atomique : statut, stock et points rendus en une seule instruction. '
+  'Rend (0, motif) quand c''est impossible — une demande deja tranchee est '
+  'un etat attendu, pas une panne.';
+
+revoke all on function refuser_lot(text, text) from public, anon;
+
+-- ===========================================================================
+-- 2. Les deux files, lues dans l'ordre d'arrivee
+-- ===========================================================================
+--
+-- Un operateur traite par anciennete : la demande qui attend depuis trois
+-- jours passe avant celle de ce matin. Sans index, chaque ouverture de
+-- l'ecran trie la table entiere.
+
+create index if not exists payout_requests_file_idx
+  on payout_requests (requested_at)
+  where status in ('REQUESTED', 'APPROVED');
+
+create index if not exists redemptions_file_idx
+  on redemptions (requested_at)
+  where status = 'PENDING';
+
+
+-- ---------------------------------------------------------------------
+-- 0033_ecoles_connues.sql
+-- ---------------------------------------------------------------------
+
+-- Les noms d'ecoles deja saisis (17/10).
+--
+-- --- Le constat qui a declenche ce fichier --------------------------------
+--
+-- Le parcours d'inscription d'un parent demande le nom de l'ecole de son
+-- enfant. Le champ est declare `combo` avec `allowCustom: true` dans la
+-- specification partagee : on doit pouvoir **taper** un nom absent de la
+-- liste. Deux choses l'empechaient.
+--
+-- D'abord le site rendait ce champ comme un menu deroulant : aucune saisie
+-- libre possible. Une famille dont l'ecole manquait n'avait pas de recours.
+--
+-- Ensuite, la liste proposee ne venait pas des ecoles. Elle etait construite
+-- a partir des **anciens employeurs declares par les professeurs**
+-- (`teacher_experiences.institution_name`) — ce qui donne des noms d'ecoles,
+-- certes, mais seulement celles ou un professeur inscrit a deja travaille.
+--
+-- --- Ce que cette vue rassemble ------------------------------------------
+--
+-- Les trois endroits ou un nom d'ecole existe deja dans la base :
+--
+--   * `institutions.name`                   les ecoles qui ont un compte ;
+--   * `children.school_name`                celles que les familles ont tapees ;
+--   * `teacher_experiences.institution_name` celles ou un professeur a enseigne.
+--
+-- Une famille qui tape un nom nouveau le fait donc apparaitre pour la
+-- suivante, sans qu'aucun compte d'etablissement ait a exister : c'est ce
+-- qui etait demande, et c'est la seule facon d'obtenir une liste utile dans
+-- un pays ou la plupart des ecoles ne sont pas encore inscrites.
+--
+-- --- Ce que la vue n'expose pas ------------------------------------------
+--
+-- **Le nom, et rien d'autre.** Pas l'enfant, pas le parent, pas le
+-- professeur, pas la ville. `children` est fermee par RLS a tout autre
+-- compte que le parent ; cette vue ne l'ouvre pas — elle en tire une colonne
+-- qui, seule, ne designe personne. « L'ecole Sainte-Marie existe » n'apprend
+-- rien sur qui y est inscrit.
+--
+-- La vue appartient au proprietaire du schema et n'active pas
+-- `security_invoker` : c'est deliberé, et c'est ce qui permet a un visiteur
+-- de voir les noms tapes par d'autres familles sans voir leurs lignes. La
+-- selection est reduite a `distinct nom` pour que rien d'autre ne puisse
+-- filtrer.
+
+create or replace view ecoles_connues
+  with (security_invoker = false)
+as
+  select distinct btrim(nom) as nom
+    from (
+      select name            as nom from institutions
+      union all
+      select school_name     as nom from children
+      union all
+      select institution_name as nom from teacher_experiences
+    ) as tout
+   where nom is not null
+     and btrim(nom) <> ''
+     -- Deux caracteres : une saisie d'un seul signe est une faute de frappe,
+     -- et la proposer a la famille suivante propagerait l'erreur.
+     and char_length(btrim(nom)) >= 2;
+
+comment on view ecoles_connues is
+  'Les noms d''ecoles deja saisis, d''ou qu''ils viennent. Le nom seul : '
+  'ni enfant, ni parent, ni professeur. Alimente l''autocompletion du '
+  'parcours d''inscription.';
+
+grant select on ecoles_connues to anon, authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 0034_quotas.sql
+-- ---------------------------------------------------------------------
+
+-- Ce qu'un compte a consommé, et sur quelle période (18/10).
+--
+-- --- Pourquoi cette table ------------------------------------------------
+--
+-- Les formules vendues ne sont plus « ouvert / fermé » mais des quantités :
+-- quatre cours et deux directs par mois pour Découverte, un direct par
+-- quinzaine et un cours par mois pour le gratuit. Rien ne comptait ces
+-- gestes. Une limite qu'on ne sait pas compter est une limite qu'on
+-- n'applique pas — et elle finit par s'apprendre, puis se contourner.
+--
+-- L'assistant, lui, était déjà compté : `ai_messages_du_jour` lit
+-- `ai_messages`. On ne le double pas ici. Cette table couvre les deux gestes
+-- qui ne laissaient aucune trace exploitable : rejoindre un direct, et
+-- ouvrir un cours enregistré.
+--
+-- --- Pourquoi une ligne par geste, et non un compteur ---------------------
+--
+-- Un compteur qu'on incrémente ne sait pas se remettre à zéro : il faudrait
+-- une tâche qui passe à minuit, le premier du mois, et tous les quinze jours
+-- glissants — trois horloges pour une seule question. Une ligne par geste,
+-- horodatée, répond aux trois en comptant sur une fenêtre.
+--
+-- Elle sert aussi à autre chose : « combien de familles ont rejoint un
+-- direct cette semaine » est la même requête. Un compteur l'aurait perdue.
+--
+-- --- Ce qui n'est pas ici -------------------------------------------------
+--
+-- Aucun paiement. `payments` n'est pas configuré sur le Worker, et une
+-- formule payante ne s'obtient pas encore toute seule. Cette table compte ce
+-- qui est consommé ; elle ne décide pas qui a payé.
+
+-- --- La formule, enfin cote serveur --------------------------------------
+--
+-- `profiles` ne portait **aucune** colonne de formule. Le niveau d'abonnement
+-- ne vivait que dans la base SQLite du telephone (`users.planRenewsAt`), ou
+-- il est modifiable par qui tient l'appareil — et l'APK circule par Bluetooth.
+-- Autrement dit : ce qui est vendu n'etait ecrit nulle part d'opposable.
+--
+-- `pending_plan` existait, mais c'est l'intention declaree a l'inscription,
+-- explicitement « pas encore payee ». Elle ne peut pas servir de droit.
+--
+-- Les deux colonnes sont donc ajoutees ici. Rien ne les ecrit encore : aucun
+-- paiement n'est branche, et c'est voulu. Un compte reste gratuit, avec ses
+-- sept jours d'essai comptes depuis `created_at`.
+alter table profiles
+  add column if not exists plan text
+    check (plan is null or plan in ('FREE', 'PRO', 'MASTER')),
+  add column if not exists plan_renews_at timestamptz;
+
+comment on column profiles.plan is
+  'Formule payee. Vide vaut gratuit. Sans `plan_renews_at` dans le futur, '
+  'elle ne donne aucun droit : sinon il suffirait de l''ecrire.';
+comment on column profiles.plan_renews_at is
+  'Fin de la periode payee. Le jour meme compte encore.';
+
+create table if not exists usage_events (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null references auth.users (id) on delete cascade,
+
+  -- `direct` ou `cours`. Contrainte plutôt qu'enum : ajouter une ressource
+  -- se fait alors sans verrou de table, et la liste reste lisible ici.
+  ressource  text not null check (ressource in ('direct', 'cours')),
+
+  -- Ce qui a été consommé : la séance, ou le cours. Deux ouvertures du même
+  -- cours ne comptent qu'une fois — voir l'index unique plus bas.
+  cible_id   text not null,
+
+  consomme_le timestamptz not null default now()
+);
+
+comment on table usage_events is
+  'Un geste consommé sur un quota : rejoindre un direct, ouvrir un cours. '
+  'Horodaté pour que la même table réponde au jour, au mois et à la '
+  'quinzaine glissante.';
+
+-- La lecture est toujours « ce compte, cette ressource, depuis telle date ».
+create index if not exists usage_events_fenetre
+  on usage_events (owner_id, ressource, consomme_le desc);
+
+/*
+ * Un même cours ouvert deux fois ne consomme qu'une place.
+ *
+ * Sans cette unicité, refermer et rouvrir un cours mangerait le quota du
+ * mois en quatre gestes — et la personne aurait raison de trouver cela
+ * malhonnête. Elle paie l'accès à quatre cours, pas quatre ouvertures.
+ *
+ * Pour un direct, la cible est la séance : la rejoindre deux fois après une
+ * coupure de réseau ne doit pas compter double non plus.
+ */
+create unique index if not exists usage_events_une_fois
+  on usage_events (owner_id, ressource, cible_id);
+
+alter table usage_events enable row level security;
+
+/*
+ * On lit ce qu'on a consommé soi-même, et rien d'autre.
+ *
+ * L'écriture n'a pas de politique : elle passe par la clé de service, dans
+ * le Worker, au moment où il accorde le geste. Un client qui pourrait
+ * écrire ici pourrait aussi ne pas écrire — c'est-à-dire ne jamais
+ * consommer son quota.
+ */
+drop policy if exists usage_events_lecture on usage_events;
+create policy usage_events_lecture on usage_events
+  for select using (owner_id = auth.uid());
+
+/**
+ * Combien de fois ce compte a consommé cette ressource depuis `depuis`.
+ *
+ * `security definer` : la fonction est appelée par le Worker avec la clé de
+ * service, et elle ne rend qu'un nombre — jamais les lignes.
+ */
+create or replace function usage_compte(
+  qui uuid,
+  quoi text,
+  depuis timestamptz
+) returns integer
+language sql
+security definer
+set search_path = public
+as $$
+  select count(*)::integer
+    from usage_events
+   where owner_id = qui
+     and ressource = quoi
+     and consomme_le >= depuis;
+$$;
+
+comment on function usage_compte is
+  'Le nombre de gestes consommés depuis une date. Rend un nombre, jamais '
+  'les lignes : le quota n''a pas besoin de savoir quoi, seulement combien.';
+
+grant execute on function usage_compte to service_role;
+
+
+-- ---------------------------------------------------------------------
+-- 0035_direct_immediat.sql
+-- ---------------------------------------------------------------------
+
+-- Un direct qui commence maintenant (18/10).
+--
+-- --- Pourquoi une migration pour cela ------------------------------------
+--
+-- Une séance appartenait forcément à un créneau récurrent : `slot_id` était
+-- `not null`, et sa valeur devait figurer dans le catalogue fermé des
+-- créneaux (mardi 18 h, samedi 10 h…). C'est juste pour un cours qui revient
+-- chaque semaine — c'est le cas normal, et il reste le cas normal.
+--
+-- Mais le professeur doit pouvoir ouvrir un direct **tout de suite** : il
+-- vient de saisir sa matière et son prix, et il veut commencer. Cette séance
+-- n'est l'occurrence de rien. Lui coller un créneau du catalogue ferait dire
+-- à l'application « le cours du mardi 18 h » pour une séance ouverte un jeudi
+-- à 15 h 20 — une donnée fausse, écrite pour contenter une contrainte.
+--
+-- La colonne devient donc facultative. `null` se lit « cette séance n'a pas
+-- de créneau », ce qui est exactement la vérité.
+--
+-- --- Ce que cela ne change pas -------------------------------------------
+--
+-- Le générateur de séances continue de s'appuyer sur `slot_id` pour les
+-- cours récurrents, et le champ reste obligatoire côté générateur : une
+-- occurrence sans créneau ne pourrait pas être régénérée. Seule la table
+-- cesse de l'exiger.
+
+alter table live_sessions
+  alter column slot_id drop not null;
+
+comment on column live_sessions.slot_id is
+  'Le créneau récurrent dont cette séance est l''occurrence. `null` pour un '
+  'direct ouvert à l''instant, qui n''est l''occurrence de rien.';
+
+/*
+ * Un index pour retrouver les directs ouverts à l'instant.
+ *
+ * Ils n'apparaissent dans aucun planning : on les retrouve par leur absence
+ * de créneau, et c'est la seule requête qui les distingue.
+ */
+create index if not exists live_sessions_immediates
+  on live_sessions (live_course_id, starts_at desc)
+  where slot_id is null;
+
+
+-- ---------------------------------------------------------------------
+-- 0036_cours_populaires.sql
+-- ---------------------------------------------------------------------
+
+-- Combien de fois chaque cours a été acheté (18/10).
+--
+-- --- Pourquoi une vue ----------------------------------------------------
+--
+-- L'accueil doit montrer « les cours les plus suivis ». Aucun chiffre ne le
+-- disait : ni `video_courses` ni l'API n'exposaient de compteur de ventes.
+-- Classer sans ce chiffre aurait voulu dire inventer un ordre et l'appeler
+-- « les plus suivis » — un classement faux est pire qu'une liste non
+-- classée, parce qu'il est cru.
+--
+-- Le chiffre existe pourtant : `course_purchases` porte une ligne par achat,
+-- et l'unicité `(course_id, parent_id)` garantit qu'un même cours acheté
+-- deux fois par la même famille ne compte qu'une fois. Il suffisait de le
+-- compter.
+--
+-- --- Pourquoi pas une lecture directe depuis le client -------------------
+--
+-- `course_purchases` est fermée par RLS : chacun ne voit que ses propres
+-- achats. Un visiteur qui compterait lui-même obtiendrait donc zéro partout,
+-- et le classement serait silencieusement vide — la forme de panne que ce
+-- projet produit le plus souvent.
+--
+-- La vue n'active pas `security_invoker` : elle appartient au propriétaire du
+-- schéma, et c'est ce qui lui permet de compter des lignes que l'appelant ne
+-- peut pas lire. Elle n'expose que deux colonnes, et aucune ne désigne
+-- quelqu'un : « ce cours a été acheté 12 fois » n'apprend rien sur qui l'a
+-- acheté.
+
+create or replace view video_courses_ventes
+  with (security_invoker = false)
+as
+  select
+    course_id,
+    count(*)::integer as ventes,
+    max(created_at)   as derniere_vente
+  from course_purchases
+  group by course_id;
+
+comment on view video_courses_ventes is
+  'Le nombre d''achats par cours vidéo, et la date du dernier. Deux '
+  'colonnes, et aucune ne désigne un acheteur : le classement de l''accueil '
+  'a besoin du combien, pas du qui.';
+
+grant select on video_courses_ventes to anon, authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 0037_fonctions_fermees.sql
+-- ---------------------------------------------------------------------
+
+-- Les fonctions qui passent outre RLS se ferment au navigateur (18/10).
+--
+-- --- Ce qui a déclenché cette migration ----------------------------------
+--
+-- La migration 0034 crée `usage_compte(qui, quoi, depuis)` et l'accorde à
+-- `service_role` :
+--
+--     grant execute on function usage_compte to service_role;
+--
+-- Un `grant` n'enlève rien. En Postgres, une fonction nouvellement créée est
+-- exécutable par `PUBLIC` : accorder à `service_role` ajoute un droit, il ne
+-- retire pas celui que tout le monde avait déjà.
+--
+-- Vérifié sur la base en ligne, avec la seule clé publique — celle que tout
+-- visiteur reçoit dans le bundle du site :
+--
+--     POST /rest/v1/rpc/usage_compte        →  200, "0"
+--     POST /rest/v1/rpc/ai_messages_du_jour →  200, "0"
+--
+-- Les deux sont `security definer` : elles lisent en passant outre RLS. Or
+-- toutes deux prennent le compte en **argument**. N'importe qui pouvait donc
+-- demander « combien de directs a suivis le compte X » ou « combien de
+-- questions a posées le compte Y aujourd'hui », pour n'importe quel
+-- identifiant.
+--
+-- Ce ne sont pas les fuites les plus graves : il faut déjà tenir un UUID, et
+-- la réponse est un nombre. Mais ce sont des habitudes de consommation, elles
+-- concernent des enfants, et rien n'obligeait à les ouvrir.
+--
+-- --- Pourquoi les cinq autres suivent ------------------------------------
+--
+-- Un inventaire des fonctions `security definer` du dépôt en a montré sept
+-- dans ce cas. Pour chacune, une seule question : **qui l'appelle ?**
+--
+--     crediter_points      aucun appelant (déclenchée par trigger)
+--     offrir_points        aucun appelant
+--     purge_audit_events   aucun appelant
+--     draw_raffle          aucun appelant
+--     redeem_shop_item     le Worker, et lui seul
+--     ai_messages_du_jour  le Worker, et lui seul
+--     usage_compte         le Worker, et lui seul
+--
+-- Aucune n'est appelée depuis un navigateur ni depuis l'APK. Les laisser
+-- ouvertes n'ouvre donc rien d'utile, et ferme mal deux choses sérieuses :
+-- `crediter_points(beneficiaire, montant, …)` **crédite des points à un
+-- compte arbitraire** — de quoi s'en accorder puis les dépenser à la
+-- boutique — et `purge_audit_events(retention_months)` **supprime des lignes
+-- d'audit**, c'est-à-dire la trace de ce qui s'est passé.
+--
+-- Je n'ai pas sondé ces deux-là sur la base en ligne : une sonde qui crédite
+-- des points ou détruit une preuve n'est pas une sonde. Elles sont fermées
+-- par précaution, ce qui ne coûte rien puisque personne ne les appelle.
+--
+-- --- Ce qui n'est PAS touché ---------------------------------------------
+--
+-- Les aides de RLS — `my_teacher_id`, `my_parent_id`, `my_institution_id`,
+-- `current_role_is`, `has_bought_course`, `course_of_item`,
+-- `est_membre_groupe`, `compte_actif` — restent ouvertes, et **doivent** le
+-- rester : elles sont évaluées à l'intérieur des politiques, par le rôle qui
+-- interroge. Les révoquer fermerait la base à tout le monde.
+--
+-- Elles sont d'ailleurs sans danger : elles dérivent de `auth.uid()` et ne
+-- prennent aucun identifiant en argument. On ne peut pas leur demander le
+-- compte de quelqu'un d'autre.
+--
+-- --- La règle, pour la prochaine fois ------------------------------------
+--
+-- **Une fonction `security definer` se révoque d'abord, et s'accorde
+-- ensuite.** `remplacer_competences` (migration 0029) le faisait déjà ; j'ai
+-- écrit 0034 sans suivre ce précédent.
+
+-- --- Pourquoi une boucle, et non sept blocs de `revoke` --------------------
+--
+-- Premier passage, le 22/10 : la migration s'est arrêtée sur
+--
+--     ERROR: 42883: function crediter_points(uuid, integer, text, text)
+--     does not exist
+--
+-- `crediter_points` est créée par la migration 0023, qui n'est pas posée sur
+-- cette base. Un `revoke` sur une fonction absente est une **erreur**, pas un
+-- avertissement : il interrompt le fichier entier. Les deux fermetures qui
+-- comptent vraiment — `usage_compte` et `ai_messages_du_jour`, dont
+-- l'ouverture a été constatée depuis le navigateur — se trouvaient en tête et
+-- n'ont donc jamais été appliquées. Une migration qui échoue à mi-course
+-- laisse exactement ce qu'elle venait fermer.
+--
+-- La liste reste **explicite**, et c'est essentiel : les aides de RLS citées
+-- plus haut doivent rester ouvertes, donc on ne peut pas boucler sur toutes
+-- les fonctions `security definer`. On boucle sur ces sept-là, et seulement
+-- elles.
+--
+-- `to_regprocedure` rend `NULL` pour une signature inconnue au lieu de lever.
+-- Une fonction absente est signalée et passée : le jour où 0023 sera posée,
+-- `crediter_points` naîtra ouverte à PUBLIC — c'est le défaut même que cette
+-- migration corrige — et il faudra rejouer ce fichier. Il est écrit pour
+-- pouvoir l'être autant de fois qu'il le faut.
+
+do $$
+declare
+  cible text;
+  trouvee oid;
+  absentes text[] := '{}';
+  signatures text[] := array[
+    -- Les deux dont l'ouverture est constatée depuis le navigateur.
+    'usage_compte(uuid, text, timestamptz)',
+    'ai_messages_du_jour(uuid)',
+    -- Les cinq fermées par précaution : aucune n'est appelée depuis un
+    -- client.
+    'crediter_points(uuid, integer, text, text)',
+    'offrir_points(uuid, integer)',
+    'purge_audit_events(integer)',
+    'draw_raffle(text)',
+    'redeem_shop_item(text)'
+  ];
+begin
+  foreach cible in array signatures loop
+    trouvee := to_regprocedure(cible);
+
+    if trouvee is null then
+      absentes := absentes || cible;
+      continue;
+    end if;
+
+    -- `revoke` d'abord, `grant` ensuite : c'est la règle que 0034 n'avait
+    -- pas suivie, et toute la raison de ce fichier.
+    execute format('revoke all on function %s from public', cible);
+    execute format('revoke all on function %s from anon', cible);
+    execute format('revoke all on function %s from authenticated', cible);
+    execute format('grant execute on function %s to service_role', cible);
+  end loop;
+
+  if array_length(absentes, 1) is not null then
+    raise notice 'Fonctions absentes de cette base, non fermees : %. Elles naitront ouvertes a PUBLIC le jour ou leur migration sera posee : rejouez ce fichier apres.', array_to_string(absentes, ', ');
+  end if;
+end $$;
+
+-- Le commentaire ne porte que sur une fonction dont la présence est établie :
+-- `usage_compte` vient de 0034, et c'est sa réponse à la clé publique qui a
+-- déclenché cette migration.
+do $$
+begin
+  if to_regprocedure('usage_compte(uuid, text, timestamptz)') is not null then
+    execute $c$comment on function usage_compte is 'Le nombre de gestes consommes depuis une date. Reservee a la cle de service : qui est un simple argument, et la fonction passe outre RLS.'$c$;
+  end if;
+end $$;
+
+
+-- ---------------------------------------------------------------------
+-- 0038_directs_du_professeur.sql
+-- ---------------------------------------------------------------------
+
+-- Les directs d'un professeur : quels jours, et combien de seances.
+--
+-- --- Pourquoi cette migration ----------------------------------------------
+--
+-- Un professeur annonce ses cours en direct nulle part. Une famille qui ouvre
+-- sa fiche voit ses matieres, ses classes, son tarif a domicile — et rien sur
+-- les seances qu'il tient chaque semaine, qui sont pourtant la raison pour
+-- laquelle elle le suivrait. Elle doit demander, ou revenir au hasard.
+--
+-- L'etape `live_days` du parcours professeur pose les deux questions sur un
+-- seul ecran. Ces deux colonnes sont l'endroit ou ses reponses se posent.
+--
+-- --- Ce que les colonnes contiennent ---------------------------------------
+--
+-- `live_days` : des codes de jours separes par des virgules — `MON,WED,SAT`.
+-- La meme forme que `tutoring_days`, et pour la meme raison : la colonne ne
+-- contient qu'une chose, des codes de jours. Un motif de semaine qu'il
+-- faudrait deplier ailleurs se traduirait a deux endroits, et le jour ou l'un
+-- des deux oublie un motif, la semaine arrive **vide** sans erreur. C'est
+-- exactement ce qui est arrive a `institutions.work_days`.
+--
+-- `live_sessions_per_week` : un entier, ou NULL tant que la question n'a pas
+-- ete posee. NULL et non zero : « je n'ai pas repondu » et « je ne fais aucun
+-- direct » ne se disent pas pareil, et une fiche qui annonce « 0 seance par
+-- semaine » est pire qu'une fiche qui n'en parle pas.
+--
+-- Les deux sont additives et facultatives : les comptes deja crees restent
+-- valides, simplement sans ces reponses — qu'ils n'avaient jamais pu donner.
+
+alter table teachers
+  add column if not exists live_days              text not null default '',
+  add column if not exists live_sessions_per_week integer;
+
+-- Le nombre de seances est borne la ou il est ecrit, et non seulement dans la
+-- liste deroulante du parcours. Une contrainte dans l'ecran ne protege que
+-- l'ecran : la file de synchronisation ecrit la meme colonne sans la
+-- traverser, et une fiche qui annoncerait « 40 seances par semaine » ne se
+-- distingue pas d'une erreur de frappe.
+--
+-- Sept, parce qu'au-dela d'une seance par jour la semaine n'est plus ce qu'on
+-- decrit. Un professeur qui en tient deux le meme jour le dira dans sa
+-- description, pas dans ce compteur.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'teachers_live_sessions_bornees'
+  ) then
+    alter table teachers
+      add constraint teachers_live_sessions_bornees
+      check (live_sessions_per_week is null
+             or (live_sessions_per_week between 1 and 7));
+  end if;
+end $$;
+
+comment on column teachers.live_days is
+  'Jours de direct, codes separes par des virgules (MON,WED). Etape live_days.';
+comment on column teachers.live_sessions_per_week is
+  'Seances en direct par semaine, 1 a 7. NULL = question non posee.';
+
+
+-- ---------------------------------------------------------------------
+-- 0039_tarif_en_intervalle.sql
+-- ---------------------------------------------------------------------
+
+-- Le tarif d'une offre de cours a domicile devient un intervalle.
+--
+-- --- Pourquoi cette migration ----------------------------------------------
+--
+-- Une offre portait UN prix. En Guinee le tarif se negocie, et le site
+-- l'ecrit lui-meme sur la page des repetiteurs : « Les tarifs affiches sont
+-- un point de depart : on negocie toujours avec les parents. »
+--
+-- Un nombre unique disait donc le contraire de ce que tout le monde fait.
+-- Chaque famille devait ecrire au professeur pour savoir si c'etait
+-- discutable, et chaque professeur devait choisir entre afficher son plancher
+-- — et paraitre bon marche a qui pouvait payer plus — ou son plafond, et
+-- n'etre jamais contacte.
+--
+-- --- Pourquoi une colonne de plus, et non un renommage ---------------------
+--
+-- `hourly_rate` reste, et devient le PLANCHER. Renommer la colonne reecrirait
+-- une table en place, ce qui est la seule operation que ce projet s'interdit
+-- sur une base qui contient deja des donnees — la v20 du schema mobile l'a
+-- appris a ses depens, et la v21 en a tire la regle.
+--
+-- Additive et facultative : une offre deja publiee garde son prix unique, ce
+-- qui reste une reponse valable pour qui ne negocie pas. Rien a rattraper,
+-- rien a deviner.
+--
+-- --- Ce que la contrainte empeche ------------------------------------------
+--
+-- Un plafond SOUS le plancher est une saisie fautive. On ne la corrige pas en
+-- silence en inversant les deux bornes : inverser ferait annoncer un tarif
+-- que le professeur n'a jamais ecrit, et il n'aurait aucun moyen de s'en
+-- apercevoir — c'est la famille qui lirait le mauvais nombre.
+--
+-- La borne est ici et pas seulement dans l'ecran : la file de synchronisation
+-- ecrit la meme colonne sans traverser l'ecran.
+
+alter table tutoring_services
+  add column if not exists hourly_rate_max integer;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'tutoring_services_tarif_ordonne'
+  ) then
+    alter table tutoring_services
+      add constraint tutoring_services_tarif_ordonne
+      check (hourly_rate_max is null
+             or hourly_rate is null
+             or hourly_rate_max >= hourly_rate);
+  end if;
+end $$;
+
+comment on column tutoring_services.hourly_rate is
+  'Plancher du tarif horaire. Seul, il vaut prix unique.';
+comment on column tutoring_services.hourly_rate_max is
+  'Plafond du tarif horaire, ou NULL pour un prix unique. Jamais sous le plancher.';
+
+
+-- ---------------------------------------------------------------------
+-- 0040_ecole_professeurs_eleves.sql
+-- ---------------------------------------------------------------------
+
+-- L'ecole, ses professeurs, ses eleves — et le groupe qui nait de la.
+--
+-- --- Ce qui manquait --------------------------------------------------------
+--
+-- Rien ne reliait une ecole a ses professeurs, ni un professeur a ses eleves.
+-- Un etablissement pouvait publier une offre d'emploi et signer un contrat,
+-- mais pas dire « ces quatre professeurs sont les miens ». Un professeur
+-- pouvait tenir un direct, mais sa classe n'existait nulle part entre deux
+-- seances.
+--
+-- La consequence se voyait au bout de la chaine : le groupe de discussion ne
+-- pouvait naitre que d'un cours en direct (`COURSE`) ou d'un contrat
+-- (`CONTRACT`). Un professeur et ses eleves n'avaient donc aucun endroit ou
+-- se parler — alors que c'est la relation la plus ordinaire du produit.
+--
+-- --- Un eleve sans compte ---------------------------------------------------
+--
+-- « Une ecole ajoute des eleves a un professeur, par numero et par nom. » En
+-- Guinee, l'eleve n'a souvent pas encore de compte au moment ou le directeur
+-- le saisit : c'est precisement pourquoi l'etape suivante du lot est de
+-- l'INVITER.
+--
+-- `teacher_students` accepte donc les deux etats. Le numero est la des le
+-- debut ; `student_user_id` se remplit le jour ou la personne s'inscrit. Un
+-- seul des deux chemins est obligatoire, et c'est une contrainte, pas une
+-- convention — une ligne sans numero ni compte ne designerait personne.
+
+-- --- L'ecole et ses professeurs ---------------------------------------------
+
+create table if not exists institution_teachers (
+  id              text primary key default gen_random_uuid()::text,
+  institution_id  text not null references institutions (id) on delete cascade,
+  teacher_id      text not null references teachers (id) on delete cascade,
+
+  -- Qui l'a ajoute, et quand. Un professeur retire puis remis doit se lire
+  -- comme deux decisions, pas comme un etat.
+  added_by        uuid references profiles (id) on delete set null,
+  created_at      timestamptz not null default now(),
+
+  -- ACTIVE ou ENDED. Une relation terminee n'est pas supprimee : elle a
+  -- existe, des seances ont eu lieu, et le groupe de discussion garde son
+  -- histoire. C'est la meme regle que `work_contracts`.
+  status          text not null default 'ACTIVE'
+                  check (status in ('ACTIVE', 'ENDED'))
+);
+
+-- Un professeur ne figure qu'une fois chez la meme ecole. Partiel sur
+-- `ACTIVE` : reembaucher quelqu'un apres un depart doit rester possible, et
+-- un index total l'interdirait.
+create unique index if not exists institution_teachers_actif_idx
+  on institution_teachers (institution_id, teacher_id)
+  where status = 'ACTIVE';
+
+create index if not exists institution_teachers_teacher_idx
+  on institution_teachers (teacher_id);
+
+-- --- Le professeur et ses eleves --------------------------------------------
+
+create table if not exists teacher_students (
+  id              text primary key default gen_random_uuid()::text,
+  teacher_id      text not null references teachers (id) on delete cascade,
+
+  -- Le nom tel que l'ecole ou le professeur l'a ecrit. Garde meme quand le
+  -- compte existe : c'est sous ce nom-la qu'il le cherche dans sa liste, et
+  -- un eleve inscrit sous « Mamadou B. » reste « Mamadou Barry » pour lui.
+  student_name    text not null,
+
+  -- Le numero, au format national a neuf chiffres — la meme forme que
+  -- partout ailleurs (voir shared/identite/numeros.json). C'est la seule
+  -- chose qui identifie quelqu'un avant qu'il ait un compte.
+  student_phone   text,
+
+  -- Rempli le jour ou la personne s'inscrit avec ce numero.
+  student_user_id uuid references profiles (id) on delete set null,
+
+  -- Qui l'a ajoute : l'ecole, ou le professeur lui-meme. Les deux sont
+  -- prevus par le lot, et la difference compte le jour ou l'on se demande
+  -- qui a mis cet enfant dans cette classe.
+  added_by        uuid references profiles (id) on delete set null,
+  created_at      timestamptz not null default now(),
+
+  -- INVITED : saisi, pas encore inscrit. ACTIVE : le compte existe et la
+  -- relation tient. ENDED : il a quitte la classe.
+  status          text not null default 'INVITED'
+                  check (status in ('INVITED', 'ACTIVE', 'ENDED')),
+
+  -- Un numero OU un compte. Sans l'un des deux, la ligne ne designe
+  -- personne — et c'est une contrainte parce qu'une convention se perd.
+  constraint teacher_students_quelqu_un
+    check (student_phone is not null or student_user_id is not null)
+);
+
+create unique index if not exists teacher_students_numero_idx
+  on teacher_students (teacher_id, student_phone)
+  where student_phone is not null and status <> 'ENDED';
+
+create index if not exists teacher_students_teacher_idx
+  on teacher_students (teacher_id, status);
+
+create index if not exists teacher_students_user_idx
+  on teacher_students (student_user_id)
+  where student_user_id is not null;
+
+-- --- Le groupe de la classe -------------------------------------------------
+--
+-- Un troisieme `kind`, et le `source_id` est l'identifiant du professeur :
+-- un groupe par professeur, qui contient ses eleves. C'est la lecture la
+-- plus simple de « le groupe se cree tout seul entre le professeur et ses
+-- eleves », et la seule qui ne demande pas de decider ce qu'est une classe.
+
+alter table chat_groups
+  drop constraint if exists chat_groups_kind_check;
+
+alter table chat_groups
+  add constraint chat_groups_kind_check
+  check (kind in ('COURSE', 'CONTRACT', 'CLASSE'));
+
+-- --- L'appartenance ---------------------------------------------------------
+--
+-- Tout passe par `est_membre_groupe`, et rien d'autre. Une deuxieme
+-- definition de « membre » ailleurs finirait par s'ecarter de celle-ci, et
+-- c'est la porte d'un groupe d'enfants.
+--
+-- La branche ajoutee suit la meme regle que les deux autres : l'acces suit
+-- la relation. Un eleve retire de la classe (`ENDED`) sort du groupe, un
+-- eleve seulement invite n'y entre pas encore — il n'a pas de compte, donc
+-- `auth.uid()` ne peut de toute facon pas le designer.
+
+create or replace function est_membre_groupe(groupe text, qui uuid)
+  returns boolean
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+      from chat_groups g
+     where g.id = groupe
+       and (
+         (g.kind = 'COURSE' and (
+            exists (
+              select 1
+                from live_courses c
+                join teachers t on t.id = c.teacher_id
+               where c.id = g.source_id
+                 and t.user_id = qui
+            )
+            or exists (
+              select 1
+                from live_sessions s
+                join session_enrolments e on e.session_id = s.id
+                join parents p on p.id = e.parent_id
+               where s.live_course_id = g.source_id
+                 and e.status = 'CONFIRMED'
+                 and p.user_id = qui
+            )
+         ))
+         or (g.kind = 'CONTRACT' and exists (
+              select 1
+                from work_contracts w
+                left join teachers t      on t.id = w.teacher_id
+                left join parents p       on p.id = w.parent_id
+                left join institutions i  on i.id = w.institution_id
+               where w.id = g.source_id
+                 and w.status in ('PENDING', 'ACTIVE')
+                 and (t.user_id = qui or p.user_id = qui or i.owner_id = qui)
+         ))
+         -- La classe : le professeur, et les eleves qui en font partie.
+         or (g.kind = 'CLASSE' and (
+            exists (
+              select 1
+                from teachers t
+               where t.id = g.source_id
+                 and t.user_id = qui
+            )
+            or exists (
+              select 1
+                from teacher_students ts
+               where ts.teacher_id = g.source_id
+                 and ts.status = 'ACTIVE'
+                 and ts.student_user_id = qui
+            )
+         ))
+       )
+  );
+$$;
+
+-- `est_membre_groupe` est `security definer` et derive de `auth.uid()` : elle
+-- ne prend aucun identifiant de compte en argument qu'un appelant pourrait
+-- choisir — `qui` est toujours `auth.uid()` dans les politiques. Elle reste
+-- donc ouverte, comme les autres aides de RLS (voir 0037).
+
+-- --- Les politiques ---------------------------------------------------------
+--
+-- Les deux tables sont fermees en ecriture : seule la cle de service y
+-- ecrit, au moment ou la relation nait. Un client qui pourrait inserer
+-- choisirait ses propres eleves — et l'appartenance au groupe se deduit de
+-- ces lignes.
+
+alter table institution_teachers enable row level security;
+alter table teacher_students     enable row level security;
+
+drop policy if exists institution_teachers_lecture on institution_teachers;
+create policy institution_teachers_lecture on institution_teachers
+  for select using (
+    exists (
+      select 1 from institutions i
+       where i.id = institution_teachers.institution_id
+         and i.owner_id = auth.uid()
+    )
+    or exists (
+      select 1 from teachers t
+       where t.id = institution_teachers.teacher_id
+         and t.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists teacher_students_lecture on teacher_students;
+create policy teacher_students_lecture on teacher_students
+  for select using (
+    -- Le professeur voit sa classe.
+    exists (
+      select 1 from teachers t
+       where t.id = teacher_students.teacher_id
+         and t.user_id = auth.uid()
+    )
+    -- L'eleve voit la ligne qui le concerne, et elle seule : il n'a pas a
+    -- connaitre les numeros de ses camarades.
+    or teacher_students.student_user_id = auth.uid()
+    -- L'ecole voit les eleves des professeurs qu'elle emploie.
+    or exists (
+      select 1
+        from institution_teachers it
+        join institutions i on i.id = it.institution_id
+       where it.teacher_id = teacher_students.teacher_id
+         and it.status = 'ACTIVE'
+         and i.owner_id = auth.uid()
+    )
+  );
+
+comment on table institution_teachers is
+  'Les professeurs d''un etablissement. ENDED plutot que supprime : la relation a existe.';
+comment on table teacher_students is
+  'Les eleves d''un professeur. INVITED tant que le compte n''existe pas : en Guinee il arrive apres.';
+comment on constraint teacher_students_quelqu_un on teacher_students is
+  'Un numero ou un compte : sans l''un des deux, la ligne ne designe personne.';
+
+
+-- ---------------------------------------------------------------------
+-- 0041_bande_annonce.sql
+-- ---------------------------------------------------------------------
+
+-- La bande-annonce d'un cours : les quinze premieres secondes.
+--
+-- --- Pourquoi une colonne, et pas un calcul -------------------------------
+--
+-- L'extrait n'est pas une vue sur la premiere video : c'est un ASSET a part,
+-- decoupe par Cloudflare Stream, qui ne contient materiellement que ces
+-- quinze secondes.
+--
+-- La raison tient en une phrase : la bande-annonce est servie a qui n'a PAS
+-- achete. Un lecteur qui s'arrete a quinze secondes se contourne en avancant
+-- la barre — et ce qu'on y gagne n'est pas une capture d'ecran, c'est le
+-- cours entier, gratuitement.
+--
+-- --- Pourquoi un etat ------------------------------------------------------
+--
+-- Le decoupage est asynchrone, comme tout transcodage. Entre la demande et
+-- l'extrait lisible, il y a une minute ou la fiche ne doit RIEN montrer
+-- plutot qu'un cadre noir : une bande-annonce cassee se lit comme un cours
+-- casse, et c'est la premiere chose qu'une famille verrait du produit.
+--
+-- `NULL` veut dire « pas encore demande » — le cas de tous les cours publies
+-- avant aujourd'hui, et ils restent parfaitement vendables sans extrait.
+
+alter table video_courses
+  add column if not exists trailer_video_id text,
+  add column if not exists trailer_status   text
+    check (trailer_status is null
+           or trailer_status in ('TRANSFERRING', 'READY', 'FAILED'));
+
+comment on column video_courses.trailer_video_id is
+  'L''asset Stream de l''extrait, decoupe des quinze premieres secondes.';
+comment on column video_courses.trailer_status is
+  'Le vocabulaire de _lib/stream.ts : TRANSFERRING pendant le decoupage, READY quand il se lit, FAILED sinon. NULL = jamais demande.';
+
+-- Le meme vocabulaire que le module du fournisseur, et pas un troisieme.
+-- `_lib/stream.ts` rend TRANSFERRING | READY | FAILED ; ecrire « PENDING »
+-- ici obligerait a traduire a chaque lecture, et une traduction oubliee
+-- laisse un extrait bloque pour toujours sans que rien ne le signale.
+
+-- --- Qui peut la voir -------------------------------------------------------
+--
+-- Tout le monde, et c'est tout l'interet : `course_items` est fermee aux
+-- non-acheteurs depuis la migration 0010, donc une famille qui n'a pas achete
+-- ne peut RIEN lire du cours — pas meme de quoi decider de l'acheter.
+--
+-- Ces deux colonnes vivent sur `video_courses`, dont la lecture est deja
+-- publique pour les cours en vente. Il n'y a donc aucune politique a ecrire :
+-- l'extrait suit la fiche, et la fiche est la vitrine.
+--
+-- L'adresse de lecture, elle, reste signee pour quelques minutes et se
+-- demande au Worker. Une bande-annonce publique n'est pas une adresse
+-- publique.
+
+
+-- ---------------------------------------------------------------------
+-- 0042_compteurs_video.sql
+-- ---------------------------------------------------------------------
+
+-- Les compteurs d'une video, et ce qui compte comme une vue (23/10).
+--
+-- --- Ce qu'une vue vaut, et pourquoi il fallait le decider ----------------
+--
+-- Le lot 6 promet « 1 000 vues = 10 000 GNF » a un cours public. Cette
+-- phrase n'avait aucune definition : ni table, ni colonne, ni regle. Un fil
+-- qui defile aurait fabrique une vue par vignette traversee, donc des francs
+-- payes pour des videos que personne n'a regardees.
+--
+-- La decision du 23/10 : **au moins trente secondes, une vue par personne et
+-- par jour**. Les trente secondes tiennent dans une contrainte, l'unicite
+-- dans la cle primaire. Ni l'une ni l'autre n'est une convention qu'un appel
+-- oublie peut contourner.
+--
+-- --- Pourquoi des colonnes, alors que 0036 avait choisi une vue ----------
+--
+-- La migration 0036 compte les ventes par une vue SQL, et ce choix reste bon
+-- la : il y a quelques achats par cours, et `course_purchases` est fermee par
+-- RLS — une vue appartenant au schema compte ce que l'appelant ne peut pas
+-- lire.
+--
+-- Les vues d'un cours, elles, se comptent en milliers, et c'est le fil qui
+-- les trie a chaque ouverture. Un `count(*)` sur des millions de lignes a
+-- chaque defilement est la mauvaise forme ; un compteur l'est aussi, mais
+-- seulement si on le laisse deriver — d'ou les declencheurs plus bas, qui le
+-- tiennent a jour depuis la source plutot que depuis un appel.
+--
+-- Et `share_count` n'a pas de source : un partage quitte l'application. Il
+-- n'y a rien a dedupliquer contre, et consigner qui a partage quoi a qui
+-- serait une surveillance sans contrepartie.
+
+alter table video_courses
+  add column if not exists view_count integer not null default 0
+    check (view_count >= 0),
+  add column if not exists like_count integer not null default 0
+    check (like_count >= 0),
+  add column if not exists share_count integer not null default 0
+    check (share_count >= 0),
+  add column if not exists comment_count integer not null default 0
+    check (comment_count >= 0);
+
+comment on column video_courses.view_count is
+  'Les vues comptees : au moins trente secondes, une par personne et par jour. Tenue par declencheur depuis course_views.';
+comment on column video_courses.like_count is
+  'Tenue par declencheur depuis course_likes, ou l''unicite est une cle primaire.';
+comment on column video_courses.share_count is
+  'Le seul compteur sans source : un partage quitte l''application, et on ne consigne pas qui partage a qui.';
+comment on column video_courses.comment_count is
+  'Les questions de tous les chapitres du cours, tenue par declencheur depuis course_comments.';
+
+-- --- Une vue -------------------------------------------------------------
+--
+-- La cle primaire porte la regle : `(cours, personne, jour)`. Une deuxieme
+-- lecture le meme jour ne leve pas, elle ne compte pas — c'est
+-- `on conflict do nothing` cote appelant, et le compteur ne bouge pas.
+--
+-- Le jour est en UTC, et Conakry est sur UTC : la frontiere de journee de la
+-- base est donc celle de la personne qui regarde. C'est une chance, pas une
+-- approximation — le jour ou le produit servira un autre fuseau, cette ligne
+-- devra changer et ce commentaire est la pour le dire.
+create table if not exists course_views (
+  course_id  text not null references video_courses (id) on delete cascade,
+  viewer_id  uuid not null references profiles (id) on delete cascade,
+  viewed_on  date not null default (now() at time zone 'UTC')::date,
+  -- Combien de secondes ont ete lues quand la vue a ete comptee. Garde parce
+  -- qu'un desaccord sur le paiement se tranche avec ce chiffre, pas avec une
+  -- croyance sur ce que le client envoyait a l'epoque.
+  seconds    integer not null check (seconds >= 30),
+  created_at timestamptz not null default now(),
+  primary key (course_id, viewer_id, viewed_on)
+);
+
+-- Le fil et la fiche demandent « combien de vues ce cours a-t-il eu », pas
+-- « qu'a regarde cette personne ». L'index suit la question posee.
+create index if not exists course_views_cours_idx
+  on course_views (course_id, viewed_on);
+
+-- --- Un j'aime -----------------------------------------------------------
+--
+-- Pas de colonne `active` ni de ligne gardee apres un retrait : un j'aime
+-- retire est une ligne supprimee. Un drapeau aurait demande de penser a le
+-- filtrer dans chaque compte, et un compte qui l'oublie ne leve rien.
+create table if not exists course_likes (
+  course_id  text not null references video_courses (id) on delete cascade,
+  user_id    uuid not null references profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (course_id, user_id)
+);
+
+-- --- Qui voit quoi -------------------------------------------------------
+--
+-- Les deux tables disent ce qu'une personne regarde et ce qu'elle aime. Ce
+-- sont souvent des enfants. Chacun ne lit donc que ses propres lignes, et
+-- les totaux passent par les colonnes de `video_courses`, dont la vitrine est
+-- deja publique (politique « cours : la vitrine est publique », 0007).
+--
+-- Un professeur ne voit pas qui a regarde son cours, et c'est voulu : il a
+-- besoin du combien pour etre paye, pas du qui.
+alter table course_views enable row level security;
+alter table course_likes enable row level security;
+
+create policy "vue : chacun les siennes" on course_views
+  for select using (viewer_id = auth.uid());
+
+create policy "j aime : chacun les siens" on course_likes
+  for select using (user_id = auth.uid());
+
+-- Aucune politique d'ecriture, ni sur l'une ni sur l'autre : tout passe par
+-- le Worker.
+--
+-- Pour les vues, c'est la seule facon de tenir la regle — un client qui
+-- insererait lui-meme choisirait son propre `seconds`, et la contrainte
+-- `>= 30` ne garderait plus qu'un nombre, pas un fait.
+--
+-- Pour les j'aime, rien ne l'imposait : l'unicite tient dans la cle primaire
+-- et `auth.uid()` dit qui retire. Mais un j'aime pose par le Worker et retire
+-- par le client seraient deux chemins pour une bascule, et c'est le genre
+-- d'asymetrie dont on decouvre les consequences six mois plus tard.
+
+-- --- Les compteurs suivent leur source -----------------------------------
+--
+-- Un `update ... set x = x + 1` dans le Worker aurait suffi, puisqu'il est le
+-- seul ecrivain. Il ne suffit pas pour ce qui arrive sans lui : un cours
+-- supprime, un compte ferme, et les lignes partent en cascade sans qu'aucun
+-- appel ne passe. Les compteurs resteraient alors au-dessus de leur source,
+-- pour toujours, et personne ne le verrait — un nombre trop grand se lit
+-- comme un succes.
+--
+-- Un declencheur compte ce qui est arrive, pas ce qu'on a pense a signaler.
+
+create or replace function compter_vue() returns trigger
+  language plpgsql
+  security definer
+  set search_path = public
+as $$
+begin
+  update video_courses
+     set view_count = view_count + 1
+   where id = new.course_id;
+  return new;
+end;
+$$;
+
+create or replace function compter_j_aime() returns trigger
+  language plpgsql
+  security definer
+  set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update video_courses
+       set like_count = like_count + 1
+     where id = new.course_id;
+    return new;
+  end if;
+  -- `greatest` et non une soustraction nue : la contrainte `>= 0` ferait
+  -- echouer la suppression d'un j'aime si le compteur avait deja derive, et
+  -- le retrait serait alors impossible — on garderait un j'aime qu'on a
+  -- demande a retirer.
+  update video_courses
+     set like_count = greatest(like_count - 1, 0)
+   where id = old.course_id;
+  return old;
+end;
+$$;
+
+create or replace function compter_question() returns trigger
+  language plpgsql
+  security definer
+  set search_path = public
+as $$
+declare
+  cours text;
+begin
+  -- Les questions pendent d'un chapitre, pas du cours : `course_of_item`
+  -- (0010) fait le chemin.
+  cours := course_of_item(coalesce(new.item_id, old.item_id));
+  if cours is null then
+    return coalesce(new, old);
+  end if;
+
+  if tg_op = 'INSERT' then
+    update video_courses
+       set comment_count = comment_count + 1
+     where id = cours;
+    return new;
+  end if;
+  update video_courses
+     set comment_count = greatest(comment_count - 1, 0)
+   where id = cours;
+  return old;
+end;
+$$;
+
+-- --- Le partage, qui n'a pas de source ----------------------------------
+--
+-- Une fonction, et non un `update` depuis le Worker : l'increment doit etre
+-- atomique. `share_count = share_count + 1` lu puis ecrit cote Worker
+-- compterait un seul partage sur deux simultanes — la regle 4.3 des
+-- conventions, et le genre de perte qu'on ne constate jamais parce que le
+-- nombre monte quand meme.
+--
+-- Elle rend le total obtenu, ou NULL si le cours n'existe pas : le Worker
+-- distingue ainsi un 404 d'un partage compte, sans une lecture de plus.
+create or replace function compter_partage(cours text) returns integer
+  language sql
+  security definer
+  set search_path = public
+as $$
+  update video_courses
+     set share_count = share_count + 1
+   where id = cours
+  returning share_count;
+$$;
+
+-- La regle de 0037 : une fonction `security definer` se revoque d'abord, et
+-- s'accorde ensuite.
+--
+-- Les trois compteurs de declencheur ne s'appellent jamais a la main — un
+-- declencheur les execute avec les droits de leur proprietaire — donc
+-- personne n'a besoin du droit d'execution.
+--
+-- `compter_partage`, lui, a UN appelant : le Worker, et lui seul. Ouverte,
+-- elle laisserait n'importe qui gonfler le compteur de partages de
+-- n'importe quel cours depuis le navigateur, avec la seule cle publique — et
+-- ce compteur nourrit le classement.
+revoke all on function compter_vue() from public;
+revoke all on function compter_j_aime() from public;
+revoke all on function compter_question() from public;
+revoke all on function compter_partage(text) from public;
+grant execute on function compter_partage(text) to service_role;
+
+drop trigger if exists course_views_compte on course_views;
+create trigger course_views_compte
+  after insert on course_views
+  for each row execute function compter_vue();
+
+drop trigger if exists course_likes_compte on course_likes;
+create trigger course_likes_compte
+  after insert or delete on course_likes
+  for each row execute function compter_j_aime();
+
+drop trigger if exists course_comments_compte on course_comments;
+create trigger course_comments_compte
+  after insert or delete on course_comments
+  for each row execute function compter_question();
+
+-- --- Remettre les compteurs sur leur source ------------------------------
+--
+-- Les questions existent depuis la migration 0010 : les cours qui en portent
+-- deja afficheraient zero. Ce bloc est idempotent, et c'est ce qui permet de
+-- rejouer le fichier si un declencheur a manque quelque chose.
+update video_courses v
+   set comment_count = coalesce(q.n, 0)
+  from (
+    select course_of_item(c.item_id) as course_id, count(*)::integer as n
+      from course_comments c
+     group by course_of_item(c.item_id)
+  ) q
+ where q.course_id = v.id
+   and v.comment_count <> coalesce(q.n, 0);
+
+-- --- Le classement : la popularite en second rang ------------------------
+--
+-- La reserve du lot 6 se verifie d'elle-meme si on classe par vues : le
+-- premier est vu parce qu'il est premier, donc il reste premier. Deux
+-- garde-fous, et ils vivent dans le Worker parce que la pertinence (matiere,
+-- classe, ce que la famille suit) n'est pas une colonne :
+--
+--   1. la popularite n'intervient qu'a egalite de pertinence ;
+--   2. un cours de moins de sept jours entre en premiere page sans
+--      compteurs — sinon un cours neuf n'a aucune facon d'obtenir sa
+--      premiere vue.
+--
+-- Ici, seulement l'index qui rend ce tri possible sans parcourir la table.
+create index if not exists video_courses_populaire_idx
+  on video_courses (status, view_count desc, created_at desc)
+  where status = 'PUBLISHED';
+
+
+-- ---------------------------------------------------------------------
+-- 0043_apercu_du_direct.sql
+-- ---------------------------------------------------------------------
+
+-- Les quinze premieres minutes d'un direct, en public (24/10).
+--
+-- --- La decision, et celle qu'elle remplace ------------------------------
+--
+-- Le lot 3 demandait « direct public 15 min, puis rediffusion privee reservee
+-- aux inscrits ». Lue au pied de la lettre, cette ligne fait entrer un compte
+-- gratuit DANS la salle pendant un quart d'heure.
+--
+-- Tranche le 23/10 : non. Les prenoms des eleves inscrits s'affichent dans la
+-- salle, et le fil de questions aussi. Faire entrer des inconnus pendant un
+-- cours d'enfants pour quinze minutes de promotion n'est pas un echange
+-- raisonnable, et ce n'est pas rattrapable apres coup.
+--
+-- Ce sont donc les quinze premieres minutes de l'**enregistrement** qui
+-- deviennent publiques, apres la seance. Personne d'inconnu n'est jamais dans
+-- la salle, et ce qu'un visiteur voit, c'est ce que le professeur a enseigne —
+-- pas ce qu'un enfant a repondu, puisque l'egress ne capte que la scene du
+-- professeur.
+--
+-- --- Pourquoi un decoupage, et pas un lecteur qui s'arrete ---------------
+--
+-- Exactement la raison de la bande-annonce (migration 0041) : un lecteur qui
+-- s'arreterait a quinze minutes se contourne en avancant la barre, et ce qu'on
+-- y gagnerait est la seance entiere. Cloudflare rend un asset qui ne contient
+-- materiellement que l'extrait.
+--
+-- --- Pourquoi les memes colonnes que la bande-annonce --------------------
+--
+-- Meme mecanique, meme vocabulaire : `_lib/stream.ts` rend TRANSFERRING,
+-- READY ou FAILED, et ces deux colonnes les portent sans traduction. Un
+-- troisieme vocabulaire ici obligerait a traduire a chaque lecture, et une
+-- traduction oubliee laisse un extrait bloque pour toujours sans que rien ne
+-- le signale.
+--
+-- `NULL` veut dire « pas encore demande » — le cas de toutes les seances
+-- deja passees, et elles restent parfaitement consultables par leurs
+-- inscrits.
+
+alter table live_sessions
+  add column if not exists preview_video_id text,
+  add column if not exists preview_status   text
+    check (preview_status is null
+           or preview_status in ('TRANSFERRING', 'READY', 'FAILED'));
+
+comment on column live_sessions.preview_video_id is
+  'L''asset Stream des quinze premieres minutes, decoupe de l''enregistrement.';
+comment on column live_sessions.preview_status is
+  'Le vocabulaire de _lib/stream.ts, sans traduction. NULL = jamais demande.';
+
+-- --- Qui peut le voir -----------------------------------------------------
+--
+-- Tout le monde, et c'est l'objet : un visiteur doit pouvoir juger un cours
+-- en direct avant d'acheter une place. `live_sessions` est deja lisible avec
+-- son cours quand celui-ci est publie (migration 0014) — il n'y a donc aucune
+-- politique a ecrire, les deux colonnes suivent la seance.
+--
+-- Comme pour la bande-annonce : publique ne veut pas dire ouverte. L'adresse
+-- de lecture reste signee quelques minutes et se demande au Worker.
+
+-- Le decoupage se demande a la premiere lecture publique, pas par un cron :
+-- Cloudflare ne nous rappelle pas, et un etat qui n'avance pas est la forme
+-- de panne que ce projet produit le plus souvent. L'index sert cette lecture.
+create index if not exists live_sessions_apercu_idx
+  on live_sessions (preview_status)
+  where preview_status is not null;
+
+
+-- ---------------------------------------------------------------------
+-- 0044_compteurs_fermes.sql
+-- ---------------------------------------------------------------------
+
+-- Les fonctions de la migration 0042 se ferment vraiment (24/10).
+--
+-- --- Ce qui a ete constate sur la base en service -------------------------
+--
+-- La migration 0042 ecrivait :
+--
+--     revoke all on function compter_partage(text) from public;
+--     grant execute on function compter_partage(text) to service_role;
+--
+-- Sonde avec la **cle publique** — celle que tout visiteur recoit dans le
+-- bundle du site — apres son application :
+--
+--     POST /rest/v1/rpc/compter_partage  ->  200, null
+--
+-- Elle repondait. N'importe qui pouvait donc gonfler le compteur de partages
+-- de n'importe quel cours, et ce compteur nourrit le classement du catalogue.
+--
+-- --- Pourquoi `revoke from public` ne suffit pas -------------------------
+--
+-- Supabase accorde par defaut l'execution de toute fonction nouvelle du
+-- schema `public` aux roles **nommes** `anon` et `authenticated`. Retirer le
+-- droit de `PUBLIC` ne retire pas un droit accorde nominativement : ce sont
+-- deux choses differentes, et la premiere n'implique pas la seconde.
+--
+-- La migration 0037 le savait et le faisait — ses sept fonctions sont
+-- revoquees de `public`, de `anon` **et** de `authenticated`, et la sonde du
+-- 24/10 confirme qu'elles sont bien fermees. 0042 citait ce precedent et n'en
+-- a repris que la premiere ligne.
+--
+-- --- Les trois declencheurs aussi ----------------------------------------
+--
+-- `compter_vue`, `compter_j_aime` et `compter_question` sont des fonctions de
+-- declencheur : appelees directement, Postgres refuse de lui-meme — « trigger
+-- functions can only be called as triggers ». Elles ne sont donc pas une
+-- faille.
+--
+-- On les ferme quand meme, parce que la regle doit etre sans exception pour
+-- etre verifiable : `fonctions-fermees.test.ts` lit les migrations et exige
+-- que toute fonction `security definer` soit revoquee des trois roles. Une
+-- exception « sauf les declencheurs » demanderait de savoir lesquelles le
+-- sont, et c'est exactement le genre de nuance qui laisse passer la suivante.
+
+do $$
+declare
+  cible text;
+  signatures text[] := array[
+    -- Celle dont l'ouverture a ete constatee depuis le navigateur.
+    'compter_partage(text)',
+    -- Les trois declencheurs, par principe.
+    'compter_vue()',
+    'compter_j_aime()',
+    'compter_question()'
+  ];
+begin
+  foreach cible in array signatures loop
+    -- `to_regprocedure` rend NULL pour une signature inconnue au lieu de
+    -- lever : une migration 0042 non posee ne fait pas echouer ce fichier a
+    -- mi-course, et il reste rejouable autant de fois qu'il le faut. C'est la
+    -- lecon de 0037, qui s'etait arretee sur `crediter_points`.
+    if to_regprocedure(cible) is null then
+      raise notice 'absente, passee : %', cible;
+      continue;
+    end if;
+
+    execute format('revoke all on function %s from public', cible);
+    execute format('revoke all on function %s from anon', cible);
+    execute format('revoke all on function %s from authenticated', cible);
+  end loop;
+
+  -- Le Worker, et lui seul. `compter_partage` a un appelant ; les trois
+  -- autres n'en ont aucun — un declencheur les execute avec les droits de
+  -- leur proprietaire, sans passer par un grant.
+  if to_regprocedure('compter_partage(text)') is not null then
+    execute 'grant execute on function compter_partage(text) to service_role';
+  end if;
+end $$;
+
+-- --- Dix, et non quatre --------------------------------------------------
+--
+-- L'epreuve ecrite pour attraper mon oubli — `fonctions-fermees.test.ts` — en
+-- a trouve **dix**. Les sept de 0037 sont bien fermees des trois roles, et la
+-- sonde du 24/10 le confirme ; celles-ci sont nees apres, ou lui ont echappe.
+--
+-- La question de 0037, pour chacune : **qui l'appelle ?**
+--
+--     accorder_points_bienvenue    declencheur
+--     accorder_points_checkpoint   declencheur
+--     accorder_points_presence     declencheur
+--     profiles_guard               declencheur
+--     ai_cout_du_mois              le Worker, et lui seul
+--     revenus_enseignant           le Worker, et lui seul
+--     refuser_lot                  le Worker, et lui seul
+--     claim_session_seat           le Worker, et lui seul
+--     release_session_seat         le Worker, et lui seul
+--     enregistrer_affichage        le Worker, et lui seul
+--
+-- Aucun client ne les appelle : les seules mentions dans le site et dans
+-- l'application sont des commentaires et des epreuves qui lisent les
+-- migrations. Les fermer ne casse donc aucun appelant existant.
+--
+-- --- Celles qui comptent vraiment ---------------------------------------
+--
+-- `claim_session_seat` et `release_session_seat` prennent une seance et une
+-- place : ouvertes, on reserve ou on libere la place de quelqu'un d'autre sur
+-- un cours paye. C'est la plus grave des dix.
+--
+-- `revenus_enseignant` rend ce qu'un professeur a gagne. `ai_cout_du_mois`
+-- rend ce que l'assistant coute. `enregistrer_affichage` gonfle le compteur
+-- qu'un etablissement achete. `refuser_lot` rend des points et remet un lot
+-- en stock.
+--
+-- Les quatre declencheurs ne sont pas une faille : appeles directement,
+-- Postgres refuse de lui-meme. Ils sont fermes pour que la regle reste sans
+-- exception, donc verifiable.
+
+do $$
+declare
+  cible text;
+  -- Celles que le Worker appelle : revoquees, puis accordees a `service_role`.
+  duWorker text[] := array[
+    'ai_cout_du_mois()',
+    'revenus_enseignant(text)',
+    'refuser_lot(text, text)',
+    'claim_session_seat(text)',
+    'release_session_seat(text)',
+    'enregistrer_affichage(text)'
+  ];
+  -- Celles qu'un declencheur execute : revoquees, et pas accordees.
+  declencheurs text[] := array[
+    'accorder_points_bienvenue()',
+    'accorder_points_checkpoint()',
+    'accorder_points_presence()',
+    'profiles_guard()'
+  ];
+begin
+  foreach cible in array duWorker || declencheurs loop
+    if to_regprocedure(cible) is null then
+      raise notice 'absente, passee : %', cible;
+      continue;
+    end if;
+    execute format('revoke all on function %s from public', cible);
+    execute format('revoke all on function %s from anon', cible);
+    execute format('revoke all on function %s from authenticated', cible);
+  end loop;
+
+  foreach cible in array duWorker loop
+    if to_regprocedure(cible) is not null then
+      execute format('grant execute on function %s to service_role', cible);
+    end if;
+  end loop;
+end $$;
+
+
+-- ---------------------------------------------------------------------
+-- 0045_aides_rls_search_path.sql
+-- ---------------------------------------------------------------------
+
+-- Les quatre aides de RLS fixent leur `search_path` (24/10).
+--
+-- --- Ce qui a ete constate ------------------------------------------------
+--
+-- `fonctions-fermees.test.ts`, ecrite le 24/10, lit toutes les fonctions
+-- `security definer` du depot et verifie deux choses : qu'elles sont fermees a
+-- la cle publique, et qu'elles fixent leur `search_path`.
+--
+-- Treize le fixent. Quatre non, et ce sont les plus appelees de toute la
+-- base — celles que **chaque politique RLS** evalue :
+--
+--     current_role_is(text)
+--     my_teacher_id()
+--     my_institution_id()
+--     my_parent_id()
+--
+-- Elles datent de la migration 0002, ecrite avant que la regle ne soit prise.
+-- Toutes celles venues depuis la suivent ; ces quatre-la sont restees.
+--
+-- --- Ce que cela risque, exactement ---------------------------------------
+--
+-- Une fonction `security definer` sans `search_path` resout ses noms de table
+-- dans le chemin de **l'appelant**. Qui peut creer un schema et le placer
+-- devant `public` peut donc lui faire lire une table a lui, avec les droits
+-- du proprietaire — ici, `my_teacher_id()` rendrait l'identifiant de son
+-- choix, et toutes les politiques qui s'en servent ouvriraient.
+--
+-- Ce n'est pas une porte ouverte aujourd'hui : depuis Postgres 15, `CREATE`
+-- sur le schema `public` n'est plus accorde a `PUBLIC`, et Supabase ne
+-- l'accorde ni a `anon` ni a `authenticated`. Il faudrait donc d'abord
+-- obtenir ce droit.
+--
+-- C'est une **defense en profondeur**, et c'est la raison de la poser : ces
+-- quatre fonctions sont le pivot de tout le cloisonnement du produit. Le jour
+-- ou un role gagnerait `CREATE` sur un schema — une extension, un outil
+-- d'administration, une erreur de console — la base entiere s'ouvrirait, et
+-- rien dans le depot ne l'aurait signale.
+--
+-- --- Pourquoi `create or replace`, et non `alter function` ---------------
+--
+-- `alter function ... set search_path` suffirait et serait plus court. On
+-- reecrit le corps pour que le depot porte la declaration complete : une
+-- migration qui modifie une fonction sans montrer ce qu'elle devient oblige a
+-- remonter deux fichiers pour savoir ce qu'on execute.
+--
+-- Le corps est **identique** a celui de 0002, a la ligne de `search_path`
+-- pres. `create or replace` garde l'oid, donc les politiques qui les appellent
+-- continuent de fonctionner sans etre touchees.
+
+create or replace function current_role_is(target text) returns boolean as $$
+  select exists (
+    select 1 from profiles
+    where id = auth.uid() and role = target and not suspended
+  );
+$$ language sql stable security definer set search_path = public;
+
+create or replace function my_teacher_id() returns text as $$
+  select id from teachers where user_id = auth.uid();
+$$ language sql stable security definer set search_path = public;
+
+create or replace function my_institution_id() returns text as $$
+  select id from institutions where owner_id = auth.uid();
+$$ language sql stable security definer set search_path = public;
+
+create or replace function my_parent_id() returns text as $$
+  select id from parents where user_id = auth.uid();
+$$ language sql stable security definer set search_path = public;
+
+-- --- Elles restent OUVERTES, et elles doivent le rester -------------------
+--
+-- Aucun `revoke` ici, contrairement a 0037 et 0044. Ces quatre-la sont
+-- evaluees **a l'interieur** des politiques, par le role qui interroge : les
+-- revoquer fermerait la base a tout le monde.
+--
+-- Elles sont d'ailleurs sans danger, et c'est la raison qui compte : chacune
+-- derive de `auth.uid()` et ne prend aucun identifiant de compte en argument.
+-- On ne peut pas leur demander les donnees de quelqu'un d'autre.
+--
+-- `fonctions-fermees.test.ts` porte cette exemption avec sa raison, et
+-- verifie qu'elle ne survit pas aux fonctions qu'elle nomme.
+
+
+-- ---------------------------------------------------------------------
+-- 0046_vitrine_ecole.sql
+-- ---------------------------------------------------------------------
+
+-- Ce qu'une ecole et un professeur voient de leur vitrine.
+--
+-- === Pourquoi cette migration ===========================================
+--
+-- Le tableau de bord d'un etablissement portait trois chiffres : postes
+-- pourvus, en attente, cout mensuel. Retires le 25/10, et la raison est
+-- juste : un directeur qui ouvre son application le matin sait ce que ses
+-- contrats lui coutent — il les a signes.
+--
+-- Ce qu'il ne sait pas, c'est **si on le voit**. Cinq chiffres repondent a
+-- cela, et deux n'existaient dans aucune table :
+--
+--   vues des mises en avant   `promotions.views`, posee par 0041
+--   nouveaux professeurs      `work_contracts.created_at`, une requete
+--   nouveaux eleves           `enrolment_requests`, une requete
+--   vues du profil            RIEN
+--   clics sur une mise en avant   RIEN
+--
+-- Et le meme manque cote professeur. Un professeur voit deja les vues de ses
+-- cours — `video_courses.view_count`, posee par 0042 — mais **pas les
+-- consultations de sa fiche**, qui sont pourtant ce qui precede une
+-- reservation. Les deux comptent, et pas pour la meme raison : un cours vu
+-- est un cours peut-etre achete, une fiche consultee est un professeur qu'on
+-- hesite a contacter.
+--
+-- Les deux derniers arrivent ici. Et une bascule prive/public sur les mises
+-- en avant, qui n'avait pas de colonne.
+--
+-- === Les trois regles arretees le 25/10 =================================
+--
+-- 1. **Une vue, une personne, un jour.** Comme `course_views` (0042) et
+--    `promotion_views` (0041). La cle primaire porte la regle : une deuxieme
+--    lecture le meme jour ne leve pas, elle ne compte pas.
+--
+-- 2. **Trente jours**, et non le mois civil, pour « nouveaux ». Un directeur
+--    qui ouvre son application le 2 du mois verrait deux jours d'activite et
+--    croirait que tout s'est arrete. Une fenetre glissante dit toujours la
+--    meme duree.
+--
+-- 3. **Prive par defaut.** Un defaut qui publie se decouvre trop tard, et
+--    une ecole qui partage un conseil de classe a ses parents n'a pas
+--    demande que la ville entiere le lise.
+--
+-- Le jour est en UTC, et Conakry est sur UTC : la frontiere de journee de la
+-- base est donc celle de la personne qui regarde. C'est une chance, pas une
+-- approximation — le jour ou le produit servira un autre fuseau, ces lignes
+-- devront changer, et ce commentaire est la pour le dire.
+
+-- === 1. Prive ou public =================================================
+--
+-- `PRIVATE` par defaut, et c'est le seul defaut defendable : une colonne
+-- ajoutee a `PUBLIC` publierait d'un coup toutes les mises en avant
+-- existantes, sans que personne ne l'ait demande.
+--
+-- « Public » veut dire : visible par les eleves et les professeurs **hors
+-- des relations de l'etablissement**. « Prive » ne veut donc pas dire
+-- invisible — ca veut dire visible par ses professeurs sous contrat et les
+-- familles dont un enfant y est inscrit. Le flux applique cette portee ;
+-- cette colonne ne fait que la declarer.
+
+alter table promotions
+  add column if not exists visibility text not null default 'PRIVATE'
+    check (visibility in ('PRIVATE', 'PUBLIC'));
+
+comment on column promotions.visibility is
+  'PRIVATE : visible par les professeurs sous contrat et les familles inscrites. PUBLIC : visible par tout le monde. Prive par defaut, parce qu''un defaut qui publie se decouvre trop tard.';
+
+-- === 2. Les deux compteurs ==============================================
+--
+-- Des colonnes sur la ligne, tenues par declencheur, et non des `count(*)`
+-- a la lecture. Trois raisons, les memes qu'en 0042 :
+--
+--   * le tableau de bord les lit a chaque ouverture, et un `count(*)` sur
+--     une table qui grossit ralentit sans que personne ne sache pourquoi ;
+--   * un declencheur compte **ce qui est arrive**, pas ce qu'un appelant a
+--     pense a signaler — un chemin qui oublie l'incrementation laisserait le
+--     compteur sous sa source, pour toujours ;
+--   * et un nombre trop petit se lit comme « personne ne regarde », ce qui
+--     est exactement le message qu'une ecole qui paie ne doit pas recevoir a
+--     tort.
+
+alter table institutions
+  add column if not exists profile_view_count integer not null default 0
+    check (profile_view_count >= 0);
+
+comment on column institutions.profile_view_count is
+  'Vues de la fiche publique : une par personne et par jour. Tenue par declencheur depuis institution_profile_views.';
+
+alter table teachers
+  add column if not exists profile_view_count integer not null default 0
+    check (profile_view_count >= 0);
+
+comment on column teachers.profile_view_count is
+  'Vues de la fiche publique : une par personne et par jour. Tenue par declencheur depuis teacher_profile_views.';
+
+alter table promotions
+  add column if not exists click_count integer not null default 0
+    check (click_count >= 0);
+
+comment on column promotions.click_count is
+  'Clics sur la mise en avant : une par personne et par jour. Un clic est l''ouverture de la fiche de l''etablissement depuis l''affiche — pas son affichage, que `views` compte deja.';
+
+-- === 3. Les vues de la fiche ============================================
+--
+-- `viewer_id` n'est pas nullable, et c'est un choix qui coute : un visiteur
+-- sans compte ne sera donc pas compte. L'alternative — une empreinte
+-- d'appareil ou d'adresse — permettrait de compter plus, et obligerait a
+-- conserver de quoi reconnaitre quelqu'un qui n'a rien demande.
+--
+-- Une ecole a besoin d'un ordre de grandeur pour savoir si sa mise en avant
+-- sert. Elle n'a pas besoin qu'on pistes les anonymes pour l'obtenir.
+
+create table if not exists institution_profile_views (
+  institution_id text not null references institutions (id) on delete cascade,
+  viewer_id      uuid not null references profiles (id) on delete cascade,
+  viewed_on      date not null default (now() at time zone 'UTC')::date,
+  created_at     timestamptz not null default now(),
+  primary key (institution_id, viewer_id, viewed_on)
+);
+
+-- La question posee est « combien de vues cette ecole a-t-elle eu sur trente
+-- jours », pas « qu'a regarde cette personne ». L'index suit la question.
+create index if not exists institution_profile_views_ecole_idx
+  on institution_profile_views (institution_id, viewed_on);
+
+-- === 3 bis. Les vues de la fiche d'un professeur ========================
+--
+-- Deux tables et non une table polymorphe `(type, cible_id)`. La seconde
+-- aurait l'air plus economique et ne pourrait porter **aucune cle
+-- etrangere** : une ligne survivrait a la suppression de la fiche qu'elle
+-- compte, et le compteur d'une autre pourrait l'heriter. Ce depot prefere
+-- deux tables qui tiennent debout a une qui se maintient a la main.
+--
+-- Meme regle que pour l'etablissement : une personne, un jour, et aucun
+-- visiteur anonyme — c'est la decision du 25/10, et elle se paie en chiffres
+-- plus bas que la realite. C'est le bon sens du compromis : un professeur
+-- veut savoir si on le regarde, pas qui passe devant sa porte.
+
+create table if not exists teacher_profile_views (
+  teacher_id text not null references teachers (id) on delete cascade,
+  viewer_id  uuid not null references profiles (id) on delete cascade,
+  viewed_on  date not null default (now() at time zone 'UTC')::date,
+  created_at timestamptz not null default now(),
+  primary key (teacher_id, viewer_id, viewed_on)
+);
+
+create index if not exists teacher_profile_views_prof_idx
+  on teacher_profile_views (teacher_id, viewed_on);
+
+-- === 4. Les clics sur une mise en avant =================================
+--
+-- Dedoublonne par personne et par jour, comme les vues. Sans cela, une
+-- affiche ouverte cinq fois par la meme personne vaudrait cinq clics, et le
+-- rapport d'une ecole mesurerait l'hesitation d'un parent plutot que
+-- l'interet de cinq.
+--
+-- `promotion_id` et non `(promotion, institution)` : la promotion porte deja
+-- son etablissement, et le repeter ici creerait deux sources pour un fait.
+
+create table if not exists promotion_clicks (
+  promotion_id text not null references promotions (id) on delete cascade,
+  viewer_id    uuid not null references profiles (id) on delete cascade,
+  clicked_on   date not null default (now() at time zone 'UTC')::date,
+  created_at   timestamptz not null default now(),
+  primary key (promotion_id, viewer_id, clicked_on)
+);
+
+create index if not exists promotion_clicks_promo_idx
+  on promotion_clicks (promotion_id, clicked_on);
+
+-- === 5. Qui voit quoi ===================================================
+--
+-- Les deux tables disent qui a regarde quelle ecole et qui a ouvert quelle
+-- affiche. Ce sont souvent des enfants, ou leurs parents.
+--
+-- Chacun ne lit donc que ses propres lignes, et les totaux passent par les
+-- colonnes compteurs. **Une ecole ne voit pas qui l'a regardee** : elle a
+-- besoin du combien pour juger ce qu'elle achete, pas du qui — et le lui
+-- donner ferait d'un produit scolaire un outil de fichage.
+--
+-- Meme raisonnement que 0042 pour `course_views` : « un professeur ne voit
+-- pas qui a regarde son cours, et c'est voulu ».
+
+alter table institution_profile_views enable row level security;
+alter table teacher_profile_views enable row level security;
+alter table promotion_clicks enable row level security;
+
+create policy "vue de fiche : chacun les siennes" on institution_profile_views
+  for select using (viewer_id = auth.uid());
+
+create policy "vue de prof : chacun les siennes" on teacher_profile_views
+  for select using (viewer_id = auth.uid());
+
+create policy "clic : chacun les siens" on promotion_clicks
+  for select using (viewer_id = auth.uid());
+
+-- Aucune politique d'ecriture, ni sur l'une ni sur l'autre : tout passe par
+-- le Worker, avec la cle de service.
+--
+-- Ce n'est pas une precaution de principe. La cle anonyme est publique par
+-- construction — elle voyage dans l'APK et dans le bundle du site — donc une
+-- politique d'insertion ouverte a `authenticated` laisserait n'importe qui
+-- gonfler les chiffres d'une ecole, ou ceux d'une concurrente. Les compteurs
+-- d'une fonction payante sont precisement ce qu'il ne faut pas laisser
+-- ecrire au client.
+
+-- === 6. Les trois fonctions d'enregistrement ============================
+--
+-- --- Pourquoi des fonctions et non des declencheurs -------------------
+--
+-- La premiere version de ce fichier posait deux declencheurs `after insert`
+-- qui incrementaient le compteur. C'etait le motif de 0042, et il est faux
+-- ici : `enregistrer_affichage` (0030) fait l'insertion **et**
+-- l'incrementation dans la meme fonction, et rend `false` quand la ligne
+-- existait deja.
+--
+-- Garder les deux motifs aurait compte **chaque vue deux fois** — une fois
+-- par la fonction, une fois par le declencheur — et un compteur trop grand
+-- se lit comme un succes. Personne ne l'aurait signale.
+--
+-- --- Pourquoi elles lisent `auth.uid()` -------------------------------
+--
+-- Aucune ne prend d'identifiant de compte en argument. C'est la garantie qui
+-- compte : on ne peut pas leur demander d'enregistrer une vue au nom de
+-- quelqu'un d'autre, donc une ecole ne peut pas se fabriquer des visiteurs,
+-- ni en fabriquer a une concurrente.
+--
+-- C'est aussi pourquoi elles doivent rester appelables par `authenticated` :
+-- la route les appelle sous le jeton du lecteur, et c'est ce jeton qui
+-- designe le visiteur. Voir la section 8, qui corrige un defaut sur ce
+-- point precis.
+
+create or replace function enregistrer_vue_ecole(ecole text)
+  returns boolean
+  language plpgsql
+  security definer
+  set search_path = public, pg_temp
+as $$
+declare
+  moi     uuid := auth.uid();
+  nouveau integer;
+begin
+  -- Un visiteur sans compte ne compte pas. Decide le 25/10 : l'alternative
+  -- serait une empreinte d'appareil, qui compterait plus et obligerait a
+  -- conserver de quoi reconnaitre quelqu'un qui n'a rien demande.
+  if moi is null then
+    return false;
+  end if;
+
+  insert into institution_profile_views (institution_id, viewer_id)
+       values (ecole, moi)
+  on conflict (institution_id, viewer_id, viewed_on) do nothing;
+
+  get diagnostics nouveau = row_count;
+  if nouveau = 0 then
+    return false;
+  end if;
+
+  -- Atomique : `+ 1` et non une lecture suivie d'une ecriture. Deux
+  -- telephones qui ouvrent la fiche en meme temps compteraient sinon pour un.
+  update institutions
+     set profile_view_count = profile_view_count + 1
+   where id = ecole;
+
+  return true;
+end;
+$$;
+
+comment on function enregistrer_vue_ecole(text) is
+  'Compte une vue de fiche par personne et par jour. Ne prend aucun identifiant de compte : le visiteur est auth.uid(), donc une ecole ne peut pas se fabriquer des visiteurs.';
+
+create or replace function enregistrer_vue_prof(prof text)
+  returns boolean
+  language plpgsql
+  security definer
+  set search_path = public, pg_temp
+as $$
+declare
+  moi     uuid := auth.uid();
+  nouveau integer;
+begin
+  if moi is null then
+    return false;
+  end if;
+
+  insert into teacher_profile_views (teacher_id, viewer_id)
+       values (prof, moi)
+  on conflict (teacher_id, viewer_id, viewed_on) do nothing;
+
+  get diagnostics nouveau = row_count;
+  if nouveau = 0 then
+    return false;
+  end if;
+
+  update teachers
+     set profile_view_count = profile_view_count + 1
+   where id = prof;
+
+  return true;
+end;
+$$;
+
+comment on function enregistrer_vue_prof(text) is
+  'Compte une vue de fiche par personne et par jour. Un professeur voit combien on le consulte, jamais qui.';
+
+create or replace function enregistrer_clic(promo text)
+  returns boolean
+  language plpgsql
+  security definer
+  set search_path = public, pg_temp
+as $$
+declare
+  moi     uuid := auth.uid();
+  nouveau integer;
+begin
+  if moi is null then
+    return false;
+  end if;
+
+  -- Une promotion qui n'est plus active ne se compte plus : meme regle que
+  -- `enregistrer_affichage`. Sinon un ecran garde en memoire continuerait
+  -- d'alimenter un chiffre deja facture.
+  if not exists (
+    select 1 from promotions p
+     where p.id = promo and p.status = 'ACTIVE'
+  ) then
+    return false;
+  end if;
+
+  insert into promotion_clicks (promotion_id, viewer_id)
+       values (promo, moi)
+  on conflict (promotion_id, viewer_id, clicked_on) do nothing;
+
+  get diagnostics nouveau = row_count;
+  if nouveau = 0 then
+    return false;
+  end if;
+
+  update promotions
+     set click_count = click_count + 1, updated_at = now()
+   where id = promo;
+
+  return true;
+end;
+$$;
+
+comment on function enregistrer_clic(text) is
+  'Compte un clic par personne et par jour. Un clic est l''ouverture de la fiche depuis l''affiche, pas son affichage — que enregistrer_affichage compte deja.';
+
+-- === 7. Elles restent appelables par le lecteur =========================
+--
+-- `revoke from public`, et **pas** de `anon` ni `authenticated`.
+--
+-- C'est l'inverse de ce que 0044 a fait aux autres, et la difference est
+-- dans ce que la fonction accepte : celles de 0044 prennent un identifiant
+-- en argument — `revenus_enseignant(text)`, `refuser_lot(text, text)` — donc
+-- un navigateur pouvait leur demander les donnees de n'importe qui. Celles-ci
+-- ne prennent **que la cible comptee** et lisent le visiteur dans
+-- `auth.uid()` : le pire qu'un client puisse faire est de compter sa propre
+-- visite, ce qui est exactement leur objet.
+--
+-- Le meme raisonnement que la liste `OUVERTES` de
+-- `api/_lib/fonctions-fermees.test.ts` : « chacune derive son compte de
+-- `auth.uid()` et ne prend aucun identifiant de compte en argument ».
+
+revoke all on function enregistrer_vue_ecole(text) from public;
+revoke all on function enregistrer_vue_prof(text) from public;
+revoke all on function enregistrer_clic(text) from public;
+
+-- `anon` aussi. Un appelant anonyme obtiendrait `auth.uid() = null` et la
+-- fonction rendrait `false` sans rien ecrire : la revocation ne protege donc
+-- rien de plus. Elle est la pour que la decision du 25/10 — « un visiteur
+-- sans compte ne compte pas » — soit **ecrite deux fois**, dans la logique
+-- et dans la permission. Le jour ou quelqu'un retire le garde-fou `if moi is
+-- null`, la permission tient encore.
+revoke all on function enregistrer_vue_ecole(text) from anon;
+revoke all on function enregistrer_vue_prof(text) from anon;
+revoke all on function enregistrer_clic(text) from anon;
+
+grant execute on function enregistrer_vue_ecole(text) to authenticated;
+grant execute on function enregistrer_vue_prof(text) to authenticated;
+grant execute on function enregistrer_clic(text) to authenticated;
+
+-- === 8. Un defaut vivant, corrige ici ===================================
+--
+-- `POST /promotions/:id/view` appelle `enregistrer_affichage` avec
+-- `asUser(tokenOf(c))` — la cle anonyme plus le jeton du lecteur, donc le
+-- role Postgres `authenticated`.
+--
+-- Or 0044 a revoque cette fonction de `authenticated` et ne l'a accordee
+-- qu'a `service_role`. **Depuis que 0044 est posee, cette route renvoie
+-- 500** : la fonction est inappelable par qui l'appelle.
+--
+-- Et l'accorder a `service_role` ne reparait rien : la fonction lit
+-- `auth.uid()`, qui est nul sous la cle de service. Elle rendrait `false`
+-- immediatement. **Elle etait devenue inutilisable par tout le monde.**
+--
+-- Le compteur « Affichages » est ce qu'une ecole achete. Il est reste a zero
+-- sans qu'aucune epreuve ne le dise, parce qu'une epreuve qui lit du SQL ne
+-- voit pas quel role appelle quelle fonction depuis TypeScript.
+--
+-- 0044 avait raison sur les treize autres et tort sur celle-la, pour une
+-- raison qu'elle nommait elle-meme sans en tirer la consequence :
+-- `enregistrer_affichage` **ne prend aucun identifiant de compte**. Elle
+-- appartient a la meme famille que les trois ci-dessus.
+
+grant execute on function enregistrer_affichage(text) to authenticated;
+
+-- === 9. Et le meme defaut, trouve en ecrivant le precedent ==============
+--
+-- `POST /shop/items/:id/redeem` appelle `redeem_shop_item` avec
+-- `asUser(tokenOf(c))`. 0037 l'avait revoquee de `authenticated` et accordee
+-- au seul `service_role`, en la rangeant parmi les fonctions « du Worker,
+-- et lui seul ».
+--
+-- Elle lit `auth.uid()` et rend immediatement si le compte est nul : sous la
+-- cle de service elle ne fait donc rien non plus. **La boutique a points est
+-- cassee depuis que 0037 est posee** — un eleve qui a gagne des points ne
+-- peut pas les echanger, et l'ecran affiche « Echange impossible pour le
+-- moment », ce qui se lit comme une panne passagere.
+--
+-- Deux fois le meme raisonnement, deux fois la meme erreur : « le Worker,
+-- et lui seul » decrit **qui declenche l'appel**, pas **quel role Postgres
+-- le porte**. Le Worker appelle sous le jeton du lecteur quand la fonction
+-- a besoin de savoir qui lit — et c'est le cas de toutes celles qui lisent
+-- `auth.uid()`.
+--
+-- `api/_lib/roles-appelants.test.ts` compare desormais les deux cotes, et
+-- c'est la seule epreuve qui pouvait attraper ceci : les precedentes lisaient
+-- soit le SQL, soit le TypeScript, jamais les deux ensemble.
+
+grant execute on function redeem_shop_item(text) to authenticated;
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+-- Cette migration pose la place ; les routes la remplissent.
+--
+--   * `GET /promotions/feed` doit filtrer sur `visibility = 'PUBLIC'`, ou
+--     servir une `PRIVATE` a quelqu'un qui est dans les relations de
+--     l'ecole — professeur sous contrat, ou famille dont un enfant y est
+--     inscrit. Sans ce filtre, la colonne ne protege rien.
+--   * `POST /promotions` doit accepter la bascule, et refuser toute valeur
+--     hors des deux.
+--   * trois routes d'ecriture, sur le modele de `POST /promotions/:id/view` :
+--     la vue d'une fiche d'ecole, la vue d'une fiche de professeur, et le
+--     clic sur une affiche — chacune en `on conflict do nothing`, et chacune
+--     refusant un appelant sans compte.
+--   * `GET /teacher/stats` doit rendre les deux chiffres du professeur :
+--     les vues de sa fiche (`teachers.profile_view_count`) et celles de ses
+--     cours (la somme des `video_courses.view_count` qui lui appartiennent).
+--     La somme se fait **cote serveur** : le telephone ne connait pas tous
+--     ses cours, et un total calcule sur ce qu'il a en cache serait plus bas
+--     que la realite — donc faux au detriment du professeur.
+--   * `GET /institutions/:id/stats` doit rendre les cinq chiffres, les deux
+--     « nouveaux » calcules sur **trente jours glissants** :
+--       nouveaux professeurs  work_contracts, created_at >= now() - 30 jours
+--       nouveaux eleves       enrolment_requests, status = 'ACCEPTED'
+--                             et status_changed_at >= now() - 30 jours
+--
+-- Le dernier point merite une ligne : on compte les inscriptions
+-- **acceptees**, pas les demandes recues. Une ecole qui lit « douze nouveaux
+-- eleves » et n'en voit arriver que trois ne fait plus confiance au chiffre,
+-- ni aux quatre autres.
+
+
+-- ---------------------------------------------------------------------
+-- 0047_devoirs_et_notes.sql
+-- ---------------------------------------------------------------------
+
+-- Les devoirs, les notes, et les exercices dans l'application (26/10).
+--
+-- =========================================================================
+-- Ce qui n'existait pas, et la question qu'il fallait trancher d'abord
+-- =========================================================================
+--
+-- Aucune note, aucun bulletin, aucune moyenne dans ce depot. Le produit tient
+-- des **preuves de presence**, ce qui est autre chose.
+--
+-- Une note porte-t-elle sur un **cours**, sur une **matiere**, ou sur un
+-- **devoir** ? Les trois donnent trois modeles, et un seul tient debout :
+--
+--   * sur un cours   — « Mathematiques, seance du 12 : 15 ». Une moyenne n'a
+--                      aucun sens : les seances n'ont pas le meme bareme.
+--   * sur une matiere — « Mathematiques : 15 ». C'est **deja** une moyenne, et
+--                      on ne peut plus la refaire ni dire d'ou elle vient.
+--   * sur un devoir   — « Devoir 3, sur 20 : 15 ». Le seul qui porte son
+--                      **denominateur**, donc le seul qui permette une
+--                      moyenne : 15/20 et 7/10 ne se moyennent correctement
+--                      que si chacun sait sur combien il est.
+--
+-- D'ou `assignments` (le devoir, qui porte `max_score`) et
+-- `assignment_grades` (la note, qui porte `score`). C'est le modele qui
+-- contient les deux autres : un devoir appartient a une matiere, et
+-- eventuellement a un cours.
+--
+-- =========================================================================
+-- A qui une note est-elle attachee ? La vraie difficulte
+-- =========================================================================
+--
+-- Ce produit porte **deux identites d'eleve**, et elles ne se touchent pas :
+--
+--   * `children` — l'enfant d'un parent. Aucun compte, aucun lien vers
+--     `profiles` : verifie, la colonne n'existe pas. Sert aux seances en
+--     direct et aux inscriptions scolaires.
+--   * `teacher_students` — la liste d'un professeur. Un numero, et un
+--     `student_user_id` rempli le jour ou ce numero s'inscrit.
+--
+-- Une note s'accroche a **`teacher_students`**, pour trois raisons :
+--
+--   1. C'est la seule liste qu'un professeur possede. Il ne peut pas designer
+--      un `children` : `/live/sessions/:id/roster` ne lui donne qu'un prenom,
+--      sans identifiant, et c'est une decision de confidentialite qu'on ne
+--      defait pas pour une commodite de modele.
+--   2. Elle marche **avant le compte**. Un professeur note « Mamadou Barry,
+--      628… » le jour du devoir ; la note apparait le jour ou ce numero
+--      s'inscrit. Exiger un compte d'abord ferait perdre le trimestre.
+--   3. C'est l'ancre du groupe de classe (`chat_groups.kind = 'CLASSE'`,
+--      `source_id` = l'identifiant du professeur), et c'est precisement la
+--      que les exercices doivent etre partages.
+--
+-- **Et la porte de la famille, alors ?** C'est la meme. Pour un ecolier, le
+-- numero inscrit dans `teacher_students` est celui du **parent** — c'est lui
+-- qui a le telephone. `student_user_id` designe donc « le compte par lequel
+-- cet eleve est joint » : le sien pour un universitaire, celui de son parent
+-- pour un enfant. `student_name` dit de qui il s'agit, et c'est le nom que le
+-- professeur a tape, donc celui que le parent reconnaitra.
+--
+-- Rien a inventer, et aucune table de liaison a maintenir.
+--
+-- =========================================================================
+-- Ce qui est un bouchon, et ce qui ne l'est pas
+-- =========================================================================
+--
+-- Demande le 25/10 : « visuel et placeholder a completer plus tard ». Donc
+-- la **forme** d'un exercice est figee ici — deux types, `MATCH_CARDS` et
+-- `MULTIPLE_CHOICE` — et son **contenu** vit dans un `jsonb` libre que les
+-- ecrans afficheront en dur en attendant.
+--
+-- Ce qui n'est **pas** un bouchon : les notes, leurs baremes, qui les lit, et
+-- le fait qu'une note deja donnee ne disparait jamais. Ces regles sont dans
+-- la base, parce qu'une note est la seule donnee de ce produit qu'un enfant
+-- va demander a revoir dans six mois.
+
+-- --- Le devoir, et l'exercice ----------------------------------------------
+--
+-- Une seule table pour les deux, et `kind` les separe. Deux tables auraient
+-- duplique le bareme, la matiere, le niveau et l'auteur — et un exercice
+-- **est** note, donc il est un devoir qui porte en plus son contenu.
+
+create table if not exists assignments (
+  id            text primary key default gen_random_uuid()::text,
+  teacher_id    text not null references teachers (id) on delete cascade,
+
+  -- La matiere et la classe : facultatives, parce qu'un professeur de
+  -- plusieurs matieres donne aussi des devoirs transversaux, et qu'un
+  -- exercice partage dans un groupe n'a pas toujours un niveau unique.
+  subject_id    text references subjects (id),
+  level_id      text references levels (id),
+
+  -- Borne : sans limite, un titre colle a la place d'une consigne passe dans
+  -- toutes les listes et les deborde.
+  title         text not null check (length(btrim(title)) between 1 and 120),
+  instructions  text check (instructions is null or length(instructions) <= 2000),
+
+  -- NOTE     : un devoir fait ailleurs, que le professeur note.
+  -- EXERCISE : un exercice dans l'application, partage dans le groupe.
+  kind          text not null default 'NOTE'
+                check (kind in ('NOTE', 'EXERCISE')),
+
+  -- La forme d'un exercice. Nulle pour un devoir ordinaire, obligatoire pour
+  -- un exercice : un `EXERCISE` sans forme ne sait pas se dessiner, et
+  -- l'ecran afficherait un cadre vide sans dire pourquoi.
+  exercise_kind text
+                check (exercise_kind is null
+                       or exercise_kind in ('MATCH_CARDS', 'MULTIPLE_CHOICE')),
+
+  -- Le contenu de l'exercice. Bouchon aujourd'hui, par demande explicite.
+  content       jsonb not null default '{}'::jsonb,
+
+  -- Le denominateur. C'est **la** colonne qui rend une moyenne possible, et
+  -- la raison pour laquelle une note porte sur un devoir et non sur une
+  -- matiere. Vingt par defaut, comme l'ecole guineenne.
+  max_score     integer not null default 20 check (max_score between 1 and 100),
+
+  due_at        timestamptz,
+  created_at    timestamptz not null default now(),
+
+  -- La forme suit le type, et c'est la base qui le tient. Un `EXERCISE` sans
+  -- `exercise_kind` passerait les ecrans de creation d'aujourd'hui et
+  -- casserait celui de demain.
+  constraint assignments_forme_suit_le_type
+    check ((kind = 'EXERCISE') = (exercise_kind is not null))
+);
+
+create index if not exists assignments_teacher_idx
+  on assignments (teacher_id, created_at desc);
+
+create index if not exists assignments_kind_idx
+  on assignments (teacher_id, kind);
+
+-- --- La note ---------------------------------------------------------------
+
+create table if not exists assignment_grades (
+  id            text primary key default gen_random_uuid()::text,
+  assignment_id text not null references assignments (id) on delete cascade,
+
+  -- L'eleve dans la liste du professeur. Voir l'en-tete : c'est l'ancre, et
+  -- `student_user_id` de cette ligne est le compte qui lira la note.
+  student_id    text not null references teacher_students (id) on delete cascade,
+
+  -- `numeric` et non `float` : une note est un nombre qu'on additionne et
+  -- qu'on divise, et un demi-point perdu en virgule flottante se retrouve
+  -- dans une moyenne que quelqu'un contestera.
+  score         numeric(5, 2) not null check (score >= 0),
+
+  comment       text check (comment is null or length(comment) <= 500),
+  graded_at     timestamptz not null default now(),
+
+  -- Une note par eleve et par devoir. Sans cet index, corriger une note
+  -- creerait une seconde ligne et la moyenne compterait les deux.
+  unique (assignment_id, student_id)
+);
+
+create index if not exists assignment_grades_eleve_idx
+  on assignment_grades (student_id, graded_at desc);
+
+-- --- Le bareme est tenu par la base ----------------------------------------
+--
+-- `score <= max_score` traverse deux tables, donc aucun `check` ne peut le
+-- dire : il faut un declencheur.
+--
+-- Pourquoi pas seulement dans la route : une note au-dessus de son bareme
+-- (22/20) ne se voit pas dans une liste, et se voit dans une moyenne — ou
+-- elle est deja melangee aux autres. On refuse a l'ecriture, une fois.
+
+create or replace function note_dans_le_bareme() returns trigger as $$
+declare
+  bareme integer;
+begin
+  select max_score into bareme from assignments where id = new.assignment_id;
+  if bareme is null then
+    raise exception 'Devoir introuvable.';
+  end if;
+  if new.score > bareme then
+    raise exception 'Note % au-dessus du bareme de %.', new.score, bareme;
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer set search_path = public, pg_temp;
+
+drop trigger if exists assignment_grades_bareme on assignment_grades;
+
+create trigger assignment_grades_bareme
+  before insert or update of score, assignment_id on assignment_grades
+  for each row execute function note_dans_le_bareme();
+
+-- Fermee aux trois roles, comme toute fonction `security definer` de ce
+-- depot. Elle n'a pas a etre appelable : Postgres verifie le droit
+-- d'execution **a la creation du declencheur**, pas a chaque declenchement.
+-- Le declencheur continue donc de tourner, et personne ne peut l'appeler a
+-- la main depuis le navigateur.
+--
+-- Trois lignes et non `from public, anon, authenticated` : c'est la forme
+-- que `fonctions-fermees.test.ts` reconnait role par role, et une forme
+-- condensee le laisserait vert sur deux roles ouverts.
+revoke all on function note_dans_le_bareme() from public;
+revoke all on function note_dans_le_bareme() from anon;
+revoke all on function note_dans_le_bareme() from authenticated;
+
+-- --- Partager un exercice dans le groupe de la classe -----------------------
+--
+-- `chat_messages` ne portait que du texte. Une piece jointe typee plutot
+-- qu'un marqueur dans le corps : un marqueur se recopie a la main, se
+-- faute de frappe, et finit par afficher un exercice qui n'existe pas.
+
+alter table chat_messages
+  add column if not exists assignment_id text
+  references assignments (id) on delete set null;
+
+create index if not exists chat_messages_assignment_idx
+  on chat_messages (assignment_id)
+  where assignment_id is not null;
+
+-- --- Qui lit quoi ----------------------------------------------------------
+
+alter table assignments       enable row level security;
+alter table assignment_grades enable row level security;
+
+-- Le professeur qui l'a ecrit, et les eleves de sa liste.
+--
+-- Les eleves y compris `ENDED` : un exercice qu'on a fait reste consultable
+-- apres avoir quitte la classe. Le fermer le jour du depart effacerait le
+-- travail de quelqu'un pour une raison administrative.
+create policy assignments_lecture on assignments
+  for select to authenticated
+  using (
+    teacher_id = my_teacher_id()
+    or exists (
+      select 1
+        from teacher_students s
+       where s.teacher_id = assignments.teacher_id
+         and s.student_user_id = auth.uid()
+    )
+  );
+
+create policy assignments_ecriture on assignments
+  for all to authenticated
+  using (teacher_id = my_teacher_id())
+  with check (teacher_id = my_teacher_id());
+
+-- La note : son auteur, et le compte par lequel l'eleve est joint.
+--
+-- **Pas de condition de statut a la lecture.** Une note deja donnee
+-- appartient a l'eleve. La cacher le jour ou il quitte la classe serait une
+-- perte silencieuse — exactement la forme de defaut que ce depot passe son
+-- temps a corriger.
+create policy assignment_grades_lecture on assignment_grades
+  for select to authenticated
+  using (
+    exists (
+      select 1
+        from assignments a
+       where a.id = assignment_grades.assignment_id
+         and a.teacher_id = my_teacher_id()
+    )
+    or exists (
+      select 1
+        from teacher_students s
+       where s.id = assignment_grades.student_id
+         and s.student_user_id = auth.uid()
+    )
+  );
+
+-- A l'ecriture, en revanche, la relation doit etre **vivante** : on ne note
+-- pas quelqu'un qui a quitte la classe, et on ne note pas un eleve qui n'est
+-- pas le sien.
+create policy assignment_grades_ecriture on assignment_grades
+  for all to authenticated
+  using (
+    exists (
+      select 1
+        from assignments a
+       where a.id = assignment_grades.assignment_id
+         and a.teacher_id = my_teacher_id()
+    )
+  )
+  with check (
+    exists (
+      select 1
+        from assignments a
+       where a.id = assignment_grades.assignment_id
+         and a.teacher_id = my_teacher_id()
+    )
+    and exists (
+      select 1
+        from teacher_students s
+       where s.id = assignment_grades.student_id
+         and s.teacher_id = my_teacher_id()
+         and s.status <> 'ENDED'
+    )
+  );
+
+-- --- Les droits ------------------------------------------------------------
+--
+-- Le role `authenticated` ne recoit rien par defaut dans ce projet : sans ces
+-- lignes, RLS est correct et chaque requete rend quand meme « permission
+-- denied for table ». Deux migrations s'y sont trompees (0037, 0044), et
+-- `roles-appelants.test.ts` existe pour ca.
+
+grant select, insert, update, delete on assignments       to authenticated;
+grant select, insert, update, delete on assignment_grades to authenticated;
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+-- Cette migration pose la place ; les routes la remplissent.
+--
+--   * `POST /assignments` — un devoir ou un exercice. Doit refuser un
+--     `EXERCISE` sans `exerciseKind`, et refuser les deux valeurs hors des
+--     deux prevues : la contrainte de la base le ferait, mais en rendant une
+--     erreur Postgres qu'aucun ecran ne sait lire.
+--   * `GET /assignments` — ceux du professeur appelant.
+--   * `PUT /assignments/:id/grades` — les notes d'un devoir, en une fois.
+--     Une note par eleve, en `on conflict (assignment_id, student_id) do
+--     update` : corriger une note est le geste courant, pas l'exception.
+--   * `GET /students/grades` — la porte de la famille. Les notes des eleves
+--     joints par le compte appelant, groupees par eleve, **avec leur
+--     bareme** : un ecran qui affiche « 15 » sans « /20 » ne dit rien.
+--   * `POST /chat/groups/:id/messages` doit accepter un `assignmentId`
+--     facultatif, et verifier que l'exercice appartient bien a l'auteur du
+--     message. Sans ce controle, un professeur pourrait coller l'exercice
+--     d'un autre dans son groupe.
+--
+-- La moyenne se calcule **cote serveur**, en `sum(score) / sum(max_score)` —
+-- et non en moyenne des notes. La difference n'est pas academique : deux
+-- devoirs, 10/20 et 5/10, donnent 50 % dans un cas et 41,7 % dans l'autre si
+-- l'on moyenne les pourcentages a la legere. Le telephone ne la calcule pas,
+-- parce qu'il ne connait pas tous les devoirs.
+--
+-- === La decision qui reste ouverte =====================================
+--
+-- **Une ecole voit-elle les notes de ses professeurs ?** Non aujourd'hui, et
+-- c'est un choix par defaut, pas une conclusion. Le cas existe — un
+-- professeur sous `work_contracts` avec un etablissement — et deux lectures
+-- se defendent : l'ecole paie et suit sa classe, ou bien une note entre un
+-- professeur et une famille ne la concerne pas. Le defaut est le plus
+-- restrictif, parce que l'ouvrir plus tard est une migration et le refermer
+-- est une fuite deja faite.
+
+
+-- ---------------------------------------------------------------------
+-- 0048_cours_publics_et_prives.sql
+-- ---------------------------------------------------------------------
+
+-- Un cours vidéo est public ou privé (26/10, lot 6).
+--
+-- =========================================================================
+-- Ce que « privé » veut dire ici, et ce que ça ne veut pas dire
+-- =========================================================================
+--
+-- Demandé : « les vidéos se rangent, les publiques d'abord, les privées
+-- ensuite, verrouillées, sous un flou léger ».
+--
+-- Donc une vidéo privée **reste dans le catalogue**. Elle s'y voit, floutée et
+-- verrouillée. Ce n'est pas une cachotterie : c'est un dispositif de
+-- découverte — on voit qu'il existe davantage si l'on appartient quelque part.
+--
+-- `status = 'HIDDEN'` existe déjà et fait autre chose : il **retire** le cours
+-- de la liste. Les deux notions sont orthogonales, et c'est pourquoi une
+-- colonne de plus plutôt qu'une valeur de plus dans `status` :
+--
+--   status      | ce qui arrive
+--   ------------|------------------------------------------------------------
+--   DRAFT       | le professeur y travaille, personne ne le voit
+--   PUBLISHED   | il est dans le catalogue
+--   HIDDEN      | il en sort, sans être supprimé
+--
+--   visibility  | ce qui arrive, pour un cours PUBLISHED
+--   ------------|------------------------------------------------------------
+--   PUBLIC      | tout le monde peut l'acheter
+--   PRIVATE     | listé pour tous, ouvrable seulement par ceux qui y ont droit
+--
+-- Entasser les deux dans `status` aurait donné six valeurs dont deux
+-- combinaisons impossibles, et une requête qui en oublie une.
+--
+-- =========================================================================
+-- PUBLIC par défaut — et c'est l'inverse de `promotions`
+-- =========================================================================
+--
+-- `promotions.visibility` (migration 0046) est `PRIVATE` par défaut : une
+-- annonce qu'une école écrit pour ses familles ne doit pas partir au monde
+-- entier parce que quelqu'un a oublié de cocher une case.
+--
+-- Ici, **l'inverse**, et pour une raison dure : les cours déjà en base ont été
+-- publiés pour être vendus. Les basculer en privé par défaut les retirerait
+-- tous du catalogue — en silence, sans message d'erreur, sans qu'aucune
+-- épreuve ne le voie, et le professeur découvrirait que son cours ne se vend
+-- plus sans savoir depuis quand.
+--
+-- Le défaut d'une colonne ajoutée ne décide pas d'une politique : il décide de
+-- ce qui arrive aux lignes qui existent déjà. Les deux se confondent souvent,
+-- et c'est comme ça qu'on casse de la production avec un `alter table`.
+
+alter table video_courses
+  add column if not exists visibility text not null default 'PUBLIC'
+  check (visibility in ('PUBLIC', 'PRIVATE'));
+
+-- --- Pourquoi un index, et pourquoi sur ces deux colonnes -------------------
+--
+-- `/courses` ordonne **publiques d'abord, puis par date** : les deux colonnes
+-- de l'ordre, dans l'ordre de l'ordre. Sans cet index, Postgres trie le
+-- catalogue entier à chaque page.
+--
+-- `where status = 'PUBLISHED'` parce que la route ne lit que ceux-là : un
+-- index partiel sur la seule population interrogée.
+create index if not exists video_courses_vitrine_idx
+  on video_courses (visibility, created_at desc)
+  where status = 'PUBLISHED';
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+--   * `GET /courses` doit ordonner `visibility` puis `created_at`, et rendre
+--     `locked` par cours. **Le curseur doit porter les deux** : un curseur
+--     sur la seule date ferait apparaitre un cours prive de la page 1 avant
+--     un cours public de la page 2, et l'ordre global serait faux sans que
+--     rien ne le signale.
+--   * `locked` se calcule cote serveur, jamais cote client : un telephone
+--     qui decide seul s'il a le droit d'ouvrir une video n'est pas une
+--     autorisation, c'est une suggestion.
+--   * `POST /courses` et la mise a jour doivent accepter la bascule, et
+--     refuser toute valeur hors des deux.
+--
+-- === Qui a le droit d'ouvrir un cours prive ? ============================
+--
+-- Trois cas tenus aujourd'hui :
+--
+--   1. **son professeur** — il l'a ecrit ;
+--   2. **qui l'a achete** — un cours devenu prive apres un achat reste
+--      ouvert. L'inverse serait reprendre ce qui a ete paye ;
+--   3. **un eleve de sa classe** (`teacher_students`, statut vivant) — c'est
+--      le sens de « prive » pour un professeur qui tient une classe.
+--
+-- Un quatrieme cas est demande par le lot 6 et **n'existe pas encore** : un
+-- eleve d'une ecole qui a contracte une licence. La notion de licence
+-- d'ecole n'est nulle part dans ce schema, et c'est l'un des trois points que
+-- le lot 6 laisse ouverts. Tant qu'elle n'existe pas, un cours prive d'un
+-- professeur sous contrat avec une ecole n'est **pas** ouvert aux eleves de
+-- cette ecole, et il vaut mieux que ce soit ecrit ici que suppose ailleurs.
+
+
+-- ---------------------------------------------------------------------
+-- 0049_message_idempotent.sql
+-- ---------------------------------------------------------------------
+
+-- Un message porte l'identifiant que le client lui a donné (27/10).
+--
+-- =========================================================================
+-- Les deux défauts que cette colonne ferme
+-- =========================================================================
+--
+-- --- 1. Le double envoi, invisible ------------------------------------
+--
+-- `POST /chat/groups/:id/messages` insère et rend l'identifiant que Postgres
+-- a tiré. Si la réponse se perd — délai dépassé sur un réseau guinéen, ce qui
+-- est le cas courant et non l'exception — le téléphone croit l'envoi échoué
+-- et le texte revient dans le champ. La personne appuie une seconde fois.
+--
+-- **Le message part deux fois.** Le serveur n'a aucun moyen de savoir que
+-- c'est le même : deux insertions, deux lignes, et quinze familles lisent la
+-- consigne en double.
+--
+-- --- 2. L'appariement par le texte ------------------------------------
+--
+-- `chat_room_page` gardait ses messages en attente avec
+-- `!liste.any((s) => s.body == m.body)` : il décidait si un message était
+-- arrivé **en comparant son texte**. Deux « ok » dans la même minute, et l'un
+-- des deux disparaît de l'écran alors qu'il est bien parti.
+--
+-- =========================================================================
+-- Pourquoi l'identifiant vient du CLIENT
+-- =========================================================================
+--
+-- C'est le seul endroit qui sait que deux tentatives sont la même tentative.
+-- Le serveur voit deux requêtes identiques ; le téléphone sait qu'il réessaie.
+--
+-- L'idée vient du mécanisme d'accusé de réception de WhatsApp : l'émetteur
+-- nomme son message, et l'accusé porte ce nom. Sans cela, un relais ne peut
+-- pas distinguer une reprise d'un nouveau message.
+--
+-- =========================================================================
+-- Pourquoi l'unicité porte sur (groupe, auteur, clientId)
+-- =========================================================================
+--
+-- Et non sur `client_id` seul. Deux téléphones peuvent tirer le même UUID —
+-- improbable, mais un identifiant d'origine cliente n'est pas une garantie
+-- d'unicité globale, c'est une déclaration. Portée à l'auteur, la collision
+-- devient impossible à exploiter : on ne peut faire échouer que son propre
+-- envoi.
+--
+-- `where client_id is not null` : les messages déjà en base n'en ont pas, et
+-- un index total les ferait tous entrer en collision sur `null`.
+
+alter table chat_messages
+  add column if not exists client_id text
+  check (client_id is null or length(client_id) between 8 and 64);
+
+create unique index if not exists chat_messages_client_idx
+  on chat_messages (group_id, author_id, client_id)
+  where client_id is not null;
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+--   * `POST /chat/groups/:id/messages` accepte un `clientId` facultatif.
+--     Sur `23505` — l'index ci-dessus — la route **relit la ligne existante
+--     et rend la meme reponse**. Un reessai doit etre indiscernable d'un
+--     premier envoi reussi : rendre une erreur ferait reessayer encore.
+--   * `GET /chat/groups/:id/messages` rend `clientId`, pour que le telephone
+--     puisse retirer de sa liste d'attente exactement le bon message.
+--
+-- Facultatif, et non obligatoire : le site n'en envoie pas aujourd'hui, et
+-- l'exiger casserait sa messagerie le temps qu'il soit mis a jour. Un message
+-- sans `client_id` se comporte exactement comme avant.
+
+
+-- ---------------------------------------------------------------------
+-- 0050_messages_en_delta.sql
+-- ---------------------------------------------------------------------
+
+-- Une séquence monotone sur les messages, pour lire en delta (27/10).
+--
+-- =========================================================================
+-- Ce que ça remplace, et ce que ça coûtait
+-- =========================================================================
+--
+-- `GET /chat/groups/:id/messages` rend **les cinquante derniers, en entier**,
+-- à chaque appel. L'écran du téléphone appelle toutes les dix secondes.
+--
+-- Mesuré sur la forme de la réponse : 50 messages × ~290 octets ≈ **14,5 Ko
+-- par tour**, soit près de **90 Ko par minute** écran ouvert. Une heure de
+-- groupe ouvert coûte environ 5 Mo de forfait guinéen pour transporter
+-- quinze fois la même chose.
+--
+-- L'idée vient d'*Iris*, la file de synchronisation de Messenger (2014) : une
+-- suite **totalement ordonnée** de mises à jour, et un curseur par lecteur.
+-- Le client dit où il en est, le serveur n'envoie que la suite. Meta a publié
+-- **−40 % de données** hors média sur ce seul changement.
+--
+-- =========================================================================
+-- Pourquoi une séquence, et PAS `created_at`
+-- =========================================================================
+--
+-- C'est le point délicat, et c'est pour cela que cette migration existe
+-- plutôt qu'un simple `?since=<date>`.
+--
+-- `created_at` a des **égalités**. Deux messages écrits dans la même
+-- milliseconde — quinze personnes dans un groupe, une consigne qui part, et
+-- c'est arrivé — portent la même date. Un curseur `created_at > X` en saute
+-- alors un, **définitivement et en silence** : il ne sera jamais redemandé,
+-- parce que le curseur a déjà dépassé sa date.
+--
+-- Un message perdu qu'aucune erreur ne signale, dans un groupe où un
+-- professeur donne des consignes. C'est exactement la famille de défauts de
+-- ce dépôt : un échec qui ressemble à un état normal.
+--
+-- `bigserial` n'a pas d'égalités. C'est la seule propriété qui compte ici.
+--
+-- =========================================================================
+-- Pourquoi la séquence est GLOBALE et non par groupe
+-- =========================================================================
+--
+-- Une séquence par groupe serait plus élégante — des curseurs petits, qui
+-- repartent de 1 pour chaque groupe. Elle demande un compteur par groupe et
+-- une écriture sérialisée pour l'incrémenter : deux messages simultanés dans
+-- le même groupe se disputeraient la même ligne.
+--
+-- Une séquence globale est tirée par Postgres sans verrou, et le curseur
+-- reste correct : le client filtre déjà sur son groupe, donc des trous dans
+-- la suite qu'il voit sont normaux et sans conséquence. Il ne lui demande
+-- que d'être **croissante**, pas d'être dense.
+
+alter table chat_messages
+  add column if not exists seq bigint;
+
+-- La séquence, posée après coup : `add column bigserial` n'existe pas sur une
+-- table en place. On crée la séquence, on la rattache, puis on remplit les
+-- lignes existantes.
+create sequence if not exists chat_messages_seq owned by chat_messages.seq;
+
+alter table chat_messages
+  alter column seq set default nextval('chat_messages_seq');
+
+-- Les lignes déjà là, numérotées dans leur ordre de création.
+--
+-- `where seq is null` : la migration est **relançable**. Rejouée, elle ne
+-- renumérote pas ce qui l'est déjà — et renuméroter invaliderait tous les
+-- curseurs que les téléphones ont en mémoire, ce qui leur ferait redemander
+-- la conversation entière.
+update chat_messages
+   set seq = nextval('chat_messages_seq')
+ where seq is null;
+
+alter table chat_messages
+  alter column seq set not null;
+
+-- --- L'index, et pourquoi dans cet ordre ------------------------------------
+--
+-- `(group_id, seq)` : le groupe d'abord, parce que c'est l'égalité ; la
+-- séquence ensuite, parce que c'est l'intervalle. L'inverse obligerait
+-- Postgres à balayer toutes les séquences pour y trouver un groupe.
+--
+-- Il remplace l'usage de `chat_messages_group_idx (group_id, created_at desc)`
+-- pour la lecture en delta. L'ancien reste : il sert la lecture par page vers
+-- le passé (`before`), qui est ordonnée par date et le restera — un humain
+-- remonte dans une conversation par dates, pas par numéros.
+create index if not exists chat_messages_delta_idx
+  on chat_messages (group_id, seq);
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+--   * `GET /chat/groups/:id/messages?since=<seq>` rend **ce qui suit**, par
+--     ordre de `seq` croissant, et le plus grand `seq` rendu sous le nom
+--     `latestSeq`. Sans `since`, le comportement actuel est conserve : les
+--     cinquante derniers, par date decroissante — c'est ce que le site
+--     attend, et il n'a pas a changer en meme temps.
+--   * Le telephone garde `latestSeq` **par groupe** et le renvoie. Un tour
+--     sans rien de neuf passe alors de 14,5 Ko a une vingtaine d'octets.
+--   * Un `since` plus grand que tout ce qui existe rend une liste vide, pas
+--     une erreur : c'est l'etat normal d'une conversation calme.
+--
+-- === Le piege a eviter cote client ======================================
+--
+-- Un curseur garde en memoire **et perdu a la fermeture** ferait redemander
+-- la conversation entiere a chaque ouverture — exactement ce qu'on cherche a
+-- eviter. Il doit vivre a cote du cache, dans la base locale, et non dans
+-- l'etat de l'ecran.
+
+
+-- ---------------------------------------------------------------------
+-- 0051_memoire_documentaire.sql
+-- ---------------------------------------------------------------------
+
+-- La mémoire documentaire : pgvector, les tables, et rien de plus (27/10).
+--
+-- =========================================================================
+-- Ce que cette migration fait, et ce qu'elle ne fait PAS
+-- =========================================================================
+--
+-- Elle pose **la place** : l'extension, les deux tables, les contraintes qui
+-- rendent l'ingestion honnête. Elle n'ingère rien, ne vectorise rien, et ne
+-- crée **aucun index vectoriel** — les trois sont des décisions qui demandent
+-- de voir les documents, et deux d'entre elles se prennent mal trop tôt.
+--
+-- L'assistant n'y touche pas encore. Posée maintenant parce qu'un schéma se
+-- discute à froid, et qu'une table de corpus mal faite se découvre après
+-- avoir payé la vectorisation.
+--
+-- =========================================================================
+-- Item 1 — pgvector dans le Postgres existant, et la vraie raison
+-- =========================================================================
+--
+-- Ce n'est pas « un service en moins ». C'est que **le filtre doit passer
+-- avant la similarité** : un fragment de terminale n'a rien à faire dans une
+-- réponse de collège. Dans une base vectorielle séparée, cela devient deux
+-- allers-retours ou une duplication des métadonnées qui finira par diverger.
+-- Ici, c'est un `where`.
+--
+-- --- La dimension : 768, et c'est une contrainte, pas un goût -------------
+--
+-- `gemini-embedding-001` sort **3072** par défaut, avec du Matryoshka qui
+-- permet de tronquer ; Google recommande 3072, 1536 ou 768.
+--
+-- On prend 768 pour une raison dure : **pgvector plafonne les index HNSW et
+-- IVFFlat à 2000 dimensions** sur le type `vector`. 3072 obligerait à passer
+-- en `halfvec` dès le premier index, donc à choisir un compromis de précision
+-- avant d'avoir mesuré quoi que ce soit. 768 garde les deux portes ouvertes
+-- et divise le stockage par quatre.
+--
+-- --- Et la réserve qui n'est pas technique --------------------------------
+--
+-- Le plan gratuit de Supabase n'a **pas de sauvegarde**. Un corpus vectorisé
+-- coûte de l'argent réel à refaire. Le texte des fragments est donc la valeur
+-- à protéger ; le vecteur se recalcule. D'où `source_sha256` et
+-- `content_sha256` : une réingestion ne repaie que ce qui a changé.
+
+-- --- « extension "vector" is not available » (releve le 28/10) ----------
+--
+-- Si cette ligne echoue avec ce message, ce n'est PAS un probleme de droits
+-- ni d'ecriture : Postgres ne trouve pas l'extension sur le serveur.
+--
+-- Sur Supabase, pgvector existe mais doit etre **active une fois par projet**,
+-- depuis le tableau de bord : Database -> Extensions -> chercher « vector »
+-- -> activer. Le tableau de bord la pose dans le schema `extensions`, qui est
+-- la convention Supabase ; c'est pour cela que `with schema extensions` est
+-- ecrit ici plutot que rien.
+--
+-- Si « vector » n'apparait meme pas dans la liste des extensions, le projet
+-- tourne sur une version de Postgres trop ancienne et demande une mise a
+-- niveau (Settings -> Infrastructure).
+--
+-- --- Ce que cet echec bloque, et ce qu'il ne bloque pas ------------------
+--
+-- Il bloque TOUTE cette migration : `documents` et `chunks` ne sont pas
+-- creees. Mais **rien de ce qui est en service n'en depend** — verifie le
+-- 28/10 : aucune route du Worker, aucun ecran des deux clients ne lit ces
+-- tables. Seul `scripts/check-corpus.mjs` les interroge, et c'est une sonde.
+--
+-- Autrement dit : le corpus documentaire est une fondation pour le RAG a
+-- venir, et son absence ne casse rien aujourd'hui. Il n'y a pas d'urgence.
+create extension if not exists vector with schema extensions;
+
+-- =========================================================================
+-- Item 2 — les deux tables
+-- =========================================================================
+
+-- --- Le document, et sa licence ---------------------------------------------
+--
+-- `licence` est `not null` avec un `check`, et c'est **l'item 8 rendu
+-- structurel** : « ne rien ingérer sans vérifier qu'on a le droit de s'en
+-- servir ». Écrit comme une bonne intention dans un document, cela se perd ;
+-- écrit comme une contrainte, on ne peut pas l'oublier.
+--
+-- Les quatre valeurs, et ce qu'elles veulent dire :
+--
+--   DOMAINE_PUBLIC  un programme officiel, une annale publiée par l'État
+--   AUTORISE        l'ayant droit a donné son accord, par écrit
+--   ACHETE          acquis avec un droit d'usage
+--   INTERNE         produit par EduQuali
+--
+-- Il n'y a **pas** de valeur « à vérifier ». C'est voulu : une ligne qui
+-- attend une vérification est une ligne qu'on oublie, et le corpus servirait
+-- des réponses tirées d'un manuel qu'on n'a pas le droit de citer.
+
+create table if not exists documents (
+  id            text primary key default gen_random_uuid()::text,
+
+  titre         text not null check (length(btrim(titre)) between 1 and 300),
+
+  -- D'où il vient : « Programme officiel MEPU-A 2023 », « Annales BEPC 2019 ».
+  -- Cité dans la réponse (item 6), donc lu par un professeur : il doit être
+  -- écrit pour lui, pas pour la base.
+  source        text not null check (length(btrim(source)) between 1 and 300),
+
+  annee         integer check (annee is null or annee between 1950 and 2100),
+
+  -- Combien de pages, pour que la citation puisse dire « page 42 sur 180 » —
+  -- une page seule ne dit pas si la référence est plausible.
+  pages         integer check (pages is null or pages > 0),
+
+  licence       text not null
+                check (licence in ('DOMAINE_PUBLIC', 'AUTORISE', 'ACHETE',
+                                   'INTERNE')),
+
+  -- Une note sur le droit : qui a donné l'accord, quand, par quel écrit.
+  -- Facultative pour le domaine public, indispensable pour le reste — mais
+  -- la base ne peut pas juger du contenu d'un texte, donc c'est une place,
+  -- pas une garantie.
+  licence_note  text check (licence_note is null
+                            or length(licence_note) <= 1000),
+
+  -- L'empreinte du fichier d'origine. **Unique** : relancer l'ingestion du
+  -- même fichier ne crée pas un second document (item 7, « relançable sans
+  -- doublon »).
+  source_sha256 text not null unique check (length(source_sha256) = 64),
+
+  created_at    timestamptz not null default now()
+);
+
+-- --- Le fragment ------------------------------------------------------------
+
+create table if not exists chunks (
+  id             text primary key default gen_random_uuid()::text,
+  document_id    text not null references documents (id) on delete cascade,
+
+  -- Sa place dans le document. Sert à relire un fragment avec son voisin
+  -- quand une réponse en cite un au milieu d'un raisonnement.
+  ordre          integer not null check (ordre >= 0),
+
+  /*
+   * Le chemin des titres : « Mathématiques › Terminale › Limites › Exercice 3 ».
+   *
+   * --- Deux usages, et le second est le moins évident ------------------
+   *
+   *   1. **la citation** (item 6) : un professeur doit pouvoir vérifier la
+   *      source, et « page 42 » sans le chapitre ne se vérifie pas vite ;
+   *   2. **la recherche** : ce chemin est préfixé au texte **avant de le
+   *      vectoriser**. Ça coûte quelques jetons et c'est ce qui rend un
+   *      fragment trouvable par une question qui nomme la matière — un
+   *      énoncé d'exercice ne contient souvent pas le mot
+   *      « mathématiques ».
+   */
+  heading_path   text check (heading_path is null
+                             or length(heading_path) <= 500),
+
+  page           integer check (page is null or page > 0),
+
+  texte          text not null check (length(btrim(texte)) > 0),
+
+  -- Le compte de jetons, mesuré à l'ingestion. Sert à dimensionner les lots
+  -- d'embedding **par jetons et non par nombre de fragments** : trente
+  -- fragments de cours et trente questions d'annales ne pèsent pas pareil.
+  tokens         integer not null check (tokens > 0),
+
+  -- L'empreinte du texte. L'idempotence de l'item 4 : le même texte n'est
+  -- jamais repayé, même si le document est réingéré.
+  content_sha256 text not null check (length(content_sha256) = 64),
+
+  /*
+   * Le niveau et la matière, **dénormalisés** depuis le document.
+   *
+   * L'item 5 demande que le filtre passe avant la similarité. Dénormalisés,
+   * c'est un `where` sur une seule table et un seul index ; par jointure, le
+   * planificateur hésite et l'index vectoriel ne sert plus à rien.
+   *
+   * Nullables, et c'est une question à trancher avec les documents : un
+   * programme officiel a un niveau, une annale a niveau + matière + année, un
+   * manuel peut couvrir plusieurs niveaux. Si « null » voulait dire
+   * « s'applique à tout », un corpus majoritairement null annulerait le
+   * filtre — donc la règle de recherche devra être « le niveau correspond »,
+   * et non « correspond ou est absent ».
+   */
+  level_id       text references levels (id),
+  subject_id     text references subjects (id),
+
+  -- 768 : voir l'en-tête. `null` tant que le fragment n'est pas vectorisé, et
+  -- c'est **la file d'attente de l'ingestion** (item 4) : la reprise vient du
+  -- schéma, pas d'un fichier de reprise.
+  embedding      vector(768),
+
+  /*
+   * Le modèle qui a produit ce vecteur. **La colonne la plus importante de
+   * cette table**, et elle n'est dans aucun des neuf items.
+   *
+   * Ne jamais mélanger les vecteurs de deux modèles : la distance cosinus
+   * entre deux espaces différents n'a aucun sens, et la recherche se dégrade
+   * **silencieusement** — elle rend des résultats, simplement moins bons.
+   * C'est la signature des pannes de ce dépôt : un échec qui ressemble à un
+   * état normal.
+   *
+   * La recherche filtre donc **toujours** sur le modèle courant. Une
+   * re-vectorisation à moitié faite coûte alors de l'exhaustivité, pas de la
+   * justesse — et `check:corpus` la verra.
+   */
+  embedding_model text,
+  embedded_at     timestamptz,
+
+  unique (document_id, ordre),
+
+  -- Un vecteur sans son modèle est un vecteur dont on ne sait rien. Les deux
+  -- ensemble, ou aucun des deux.
+  constraint chunks_vecteur_nomme
+    check ((embedding is null) = (embedding_model is null))
+);
+
+-- --- Les index, et celui qu'on NE crée PAS ----------------------------------
+--
+-- Le filtre d'abord : c'est lui qui s'exécute en premier (item 5).
+create index if not exists chunks_portee_idx
+  on chunks (level_id, subject_id)
+  where embedding is not null;
+
+-- La file d'ingestion : les fragments qui attendent leur vecteur.
+create index if not exists chunks_a_vectoriser_idx
+  on chunks (document_id, ordre)
+  where embedding is null;
+
+-- **Aucun index vectoriel**, et c'est une décision.
+--
+-- Un balayage exact sur quelques milliers de vecteurs se compte en
+-- millisecondes. Et surtout : **IVFFlat construit sur une table petite ou
+-- vide donne une mauvaise exhaustivité sans le dire** — il partitionne sur ce
+-- qu'il voit, et ce qu'il voit n'est pas le corpus final. C'est exactement la
+-- forme de panne que ce dépôt produit le plus souvent.
+--
+-- On l'ajoutera le jour où une mesure le réclame :
+--
+--   create index on chunks using hnsw (embedding vector_cosine_ops);
+--
+-- HNSW et non IVFFlat : il ne demande pas de données d'entraînement, donc il
+-- ne peut pas se tromper sur un corpus qui grandit.
+
+-- --- Qui lit le corpus ------------------------------------------------------
+--
+-- Personne, pour l'instant — et c'est le bon défaut.
+--
+-- Le corpus sera lu par le serveur sous la clé de service, au moment de
+-- composer une réponse. Aucun client n'a de raison de parcourir des
+-- fragments : ce serait exporter le corpus, et une partie est sous licence.
+--
+-- RLS active, aucune politique : tout est fermé sauf à la clé de service. La
+-- route de recherche viendra avec sa propre fonction, qui citera ses sources.
+
+alter table documents enable row level security;
+alter table chunks    enable row level security;
+
+-- === Items 3 et 4 : ce qui N'EST PAS ici, et pourquoi ====================
+--
+-- **Item 3 — le découpage.** Il ne se decide pas avant d'avoir lu les
+-- documents, et c'est l'ordre que le proprietaire a propose. Ce que la base
+-- fixe deja : un fragment porte son `heading_path`, son `ordre`, sa `page` et
+-- son compte de jetons — donc n'importe quelle strategie de decoupage peut
+-- s'y ranger.
+--
+-- Le cadre arrete, qui ne depend pas des documents :
+--
+--   * **la structure d'abord, la taille ensuite.** On coupe sur les titres,
+--     puis on empile les sections jusqu'a un budget. Jamais au milieu d'un
+--     enonce ;
+--   * **500-800 jetons est un budget pour un cours, pas pour une annale.**
+--     La, l'unite naturelle est la question avec son corrige, qui peut faire
+--     80 jetons. Une fenetre fixe collerait trois exercices sans rapport ou
+--     couperait un enonce en deux ;
+--   * **recouvrement de 10-15 %, et aucun en traversant un titre.** Un
+--     recouvrement qui enjambe deux chapitres pollue la recherche.
+--
+-- Ce qu'il faudra regarder dans les documents : y a-t-il des titres, ou est-ce
+-- de l'OCR a plat ? les exercices sont-ils numerotes ? les corriges sont-ils
+-- dans le meme fichier ? quelle est la convention de pagination — parce que
+-- l'item 6 promet une citation verifiable, et une citation fausse est pire
+-- qu'aucune citation.
+--
+-- **Item 4 — les vecteurs.** Le script d'ingestion viendra avec le decoupage.
+-- Ce que la base garantit deja :
+--
+--   * la **reprise** est une consequence du schema : `where embedding is
+--     null`. Pas de fichier de reprise a tenir a jour ;
+--   * l'**idempotence** par `content_sha256` : le meme texte n'est jamais
+--     repaye ;
+--   * les **lots par jetons** sont dimensionnables grace a `chunks.tokens` ;
+--   * `task_type` **asymetrique** cote appel : `RETRIEVAL_DOCUMENT` pour les
+--     fragments, `RETRIEVAL_QUERY` pour la question. C'est le detail que tout
+--     le monde saute, et il coute de l'exhaustivite — l'asymetrie est
+--     l'interet meme des types de tache. A confirmer sur la documentation de
+--     Google avant d'ecrire l'appel.
+--
+-- === Le garde qui manque a la liste des neuf ============================
+--
+-- **Un corpus a moitie vectorise repond quand meme**, a partir de la moitie
+-- des documents, sans rien signaler : les fragments sans vecteur sont
+-- simplement invisibles a la recherche. C'est la panne la plus probable de
+-- cette fonctionnalite, et la plus silencieuse.
+--
+-- D'ou `npm run check:corpus`, qui dit « n fragments, m sans vecteur, k
+-- modeles distincts » — et refuse le feu vert si k > 1.
+
+
+-- ---------------------------------------------------------------------
+-- 0052_cours_construits.sql
+-- ---------------------------------------------------------------------
+
+-- Les cours construits par l'assistant : une colonne, et pas une table (27/10).
+--
+-- =========================================================================
+-- Ce que j'ai failli faire, et ce que la sonde a attrapé
+-- =========================================================================
+--
+-- La première version de ce fichier créait une table `ai_courses`. **Elle
+-- existe depuis la migration 0006**, avec exactement les bonnes colonnes :
+-- `course_json`, `docx_path`, `xlsx_path`, `demo`, versionnée par
+-- `unique (course_id, version)`. Et 0007 y a posé RLS et la politique
+-- « cours IA : les siens ».
+--
+-- Le stockage était donc **déjà là depuis des semaines, et rien n'écrivait
+-- dedans** : le téléphone gardait ses cours dans sa table Drift, et la table
+-- serveur — créée pour la parité de synchronisation — est restée vide.
+--
+-- Mon `create table if not exists` n'aurait rien fait. Pas d'erreur, pas de
+-- message : la table serait restée celle de 0006, mes routes auraient lu une
+-- colonne `course` qui n'existe pas, et `GET /ai/courses` aurait rendu 500 sur
+-- une route qui a l'air correcte.
+--
+-- `check:jointures` l'a vu — `42703`, « column ai_courses.course does not
+-- exist », et non `PGRST205`, « table not found ». C'est cette différence de
+-- code d'erreur qui a mis la puce à l'oreille.
+--
+-- =========================================================================
+-- Ce qui manque donc vraiment : une colonne
+-- =========================================================================
+--
+-- `model` : quel modèle a produit ce cours, et `null` pour un cours construit
+-- sur l'appareil.
+--
+-- --- Pourquoi la colonne, et pas seulement `ai_usage` -------------------
+--
+-- `ai_usage` journalise les appels : combien, quand, combien ça a coûté. Il ne
+-- dit pas **quel cours** est sorti de quel modèle.
+--
+-- Et c'est ce qu'il faut savoir le jour où l'on change de modèle : les cours
+-- d'avant ne se comparent pas à ceux d'après, et un professeur qui trouve le
+-- nouveau moins bon a besoin qu'on puisse le vérifier. Sans cette colonne, la
+-- réponse serait « on ne sait pas ».
+
+alter table ai_courses
+  add column if not exists model text
+  check (model is null or length(model) between 3 and 80);
+
+-- --- L'index qui manquait pour revenir en arrière ---------------------------
+--
+-- 0006 a posé `(owner_id, created_at desc)` : la liste d'un atelier. Il n'y a
+-- rien pour « les versions de ce cours », qui est la lecture de
+-- `POST /ai/course/:id/improve` — elle demande la dernière version avant de
+-- construire la suivante.
+--
+-- Sans index, Postgres balaie tous les cours du compte pour en trouver un.
+-- Invisible à dix cours, mesurable à deux cents.
+create index if not exists ai_courses_versions_idx
+  on ai_courses (course_id, version desc);
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+--   * `POST /ai/course/outline` — le plan, avec `responseSchema`. **Rien n'est
+--     stocke** : un plan refuse ne doit rien laisser derriere lui.
+--   * `POST /ai/course/build` — le cours, stocke en version 1.
+--   * `POST /ai/course/:courseId/improve` — relit la derniere version,
+--     demande la revision, stocke en version suivante. **Jamais un `update`**
+--     : un professeur doit pouvoir revenir, parce qu'une amelioration peut
+--     enlever l'exemple qui marchait bien en classe.
+--   * `GET /ai/courses` et `GET /ai/courses/:courseId`.
+--
+-- Les trois premieres passent par **les memes gardes que `/ai/chat`** : le
+-- plafond mensuel en dollars, la limite du jour, et le journal `ai_usage`. Ce
+-- n'est pas negociable — un cours coute plusieurs centaines de fois un
+-- message de chat, et une route qui sauterait le plafond laisserait un seul
+-- professeur consommer le mois.
+--
+-- === L'ecriture passe par la cle de service, et c'est voulu =============
+--
+-- La politique de 0007 est `for all` : le client **pourrait** inserer. Les
+-- routes ne s'en servent pas, et ecrivent sous la cle de service.
+--
+-- La raison : une insertion directe rangerait du contenu dans la table **sans
+-- qu'un seul appel soit paye**. Le journal d'usage deviendrait faux a la
+-- baisse, donc le plafond de depense aussi — et le plafond est la seule chose
+-- qui protege la facture.
+--
+-- La politique reste `for all` parce que la restreindre casserait la montee
+-- de synchronisation si elle arrive un jour. Mais aucune route n'y ecrit en
+-- tant qu'usager, et `cours-construits.test.ts` le garde.
+--
+-- === Ce que le serveur NE fait pas, et pourquoi =========================
+--
+-- **Il ne fabrique pas les fichiers Word et Excel.** `docx_path` et
+-- `xlsx_path` existent depuis 0006 et restent nuls cote serveur.
+--
+-- La feuille de route le demandait (§5 : « le serveur fabrique le fichier »),
+-- et c'est un ecart assume. La raison n'est pas la difficulte : un `.docx` est
+-- une archive de XML, et un Worker sait la produire.
+--
+-- La raison est qu'il existe **un** moteur de rendu dans tout le produit —
+-- `course_docx.dart` et `course_xlsx.dart` sur le telephone — et qu'il
+-- fonctionne, hors reseau. En ecrire un second en TypeScript ferait **deux
+-- mises en page qui divergent**, et c'est exactement la panne que ce depot
+-- connait le mieux : le taux de commission vivait a quatre endroits qui ne se
+-- parlaient pas.
+--
+-- Le contenu est la verite, le fichier est une vue. Le serveur garde la
+-- verite ; le client rend la vue.
+--
+-- Le jour ou le site devra exporter un cours en Word, la bonne reponse sera
+-- de **deplacer** le moteur, pas de le dupliquer.
+
+
+-- ---------------------------------------------------------------------
+-- 0053_numero_deja_pris.sql
+-- ---------------------------------------------------------------------
+
+-- Un numero deja inscrit se dit a la premiere page, pas a la derniere.
+--
+-- --- Ce que cette migration rend possible --------------------------------
+--
+-- Le refus existait deja, mais **a la fin** : `messageInscription` traduit le
+-- « already registered » de Supabase en « Ce numero a deja un compte ». Pour
+-- l'entendre, il fallait traverser treize ecrans, choisir ses matieres, ses
+-- classes, ses creneaux, deposer son diplome — puis apprendre qu'on avait
+-- deja un compte depuis le debut.
+--
+-- La demande du 28/10 veut ce refus **sur la page du numero**, qui est la
+-- premiere.
+--
+-- --- Pourquoi une table de comptage, et pas un simple select -------------
+--
+-- Repondre « ce numero a-t-il un compte ? » est, par construction, un oracle
+-- d'enumeration : qui veut savoir si un numero guineen donne est inscrit n'a
+-- qu'a demander. Les numeros tiennent en neuf chiffres dont les deux premiers
+-- sont contraints par l'operateur — l'espace est petit.
+--
+-- On ne peut pas supprimer l'oracle sans supprimer la fonctionnalite. On en
+-- limite donc le **debit**, et c'est la seule protection honnete :
+--
+--   * le client n'interroge jamais `profiles` — il n'en a pas le droit, RLS
+--     s'y oppose — mais une route du Worker, avec la cle de service ;
+--   * cette route compte les demandes par empreinte d'appelant, et refuse
+--     au-dela de `LIMITE` par fenetre.
+--
+-- Un balayage des cent millions de numeros guineens demanderait alors des
+-- annees au lieu d'un apres-midi. Ce n'est pas une barriere absolue ; c'est
+-- la difference entre « faisable » et « pas la peine ».
+--
+-- --- Pourquoi l'empreinte, et pas l'adresse IP ---------------------------
+--
+-- Une adresse IP est une donnee personnelle, et nous n'avons aucun besoin de
+-- la lire. Le Worker en pose un HMAC tronque : il peut toujours reconnaitre
+-- deux demandes du meme appelant, et personne ne peut remonter a l'appelant a
+-- partir de cette table. Un simple SHA-256 ne suffirait pas — l'espace des
+-- adresses IPv4 se parcourt en entier en quelques minutes.
+
+create table if not exists verifications_numero (
+  -- HMAC tronque de l'appelant, pose par le Worker. Jamais une IP en clair.
+  empreinte   text        primary key,
+  n           integer     not null default 0,
+  -- Le debut de la fenetre courante, et non la derniere demande : c'est elle
+  -- qu'on compare pour savoir si le compteur doit repartir de un.
+  fenetre     timestamptz not null default now()
+);
+
+comment on table verifications_numero is
+  'Debit des verifications « ce numero a-t-il un compte ? ». Une ligne par '
+  'appelant, identifie par un HMAC tronque — jamais une adresse IP en clair.';
+
+-- Le menage du cron : les lignes d'hier ne servent plus a rien.
+create index if not exists verifications_numero_fenetre_idx
+  on verifications_numero (fenetre);
+
+/*
+ * Compte une tentative et rend le total de la fenetre.
+ *
+ * --- Pourquoi une fonction, et pas un `select` puis un `update` ----------
+ *
+ * Lire puis ecrire laisse passer deux demandes simultanees au meme compteur :
+ * les deux lisent 9, les deux ecrivent 10, et la onzieme passe. Sur un
+ * limiteur de debit, cette course est precisement ce qu'un attaquant
+ * provoque — il n'envoie pas ses demandes une par une.
+ *
+ * `insert ... on conflict do update` est **une seule instruction**, donc
+ * atomique : la ligne est verrouillee entre la lecture et l'ecriture.
+ *
+ * La fenetre est glissante par blocs : au-dela de `p_fenetre_secondes`, le
+ * compteur repart de un et la fenetre recommence maintenant. Plus simple
+ * qu'une vraie fenetre glissante, et suffisant — la difference se compte en
+ * quelques appels au changement de bloc.
+ */
+create or replace function compter_verification(
+  p_empreinte        text,
+  p_fenetre_secondes integer
+)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_n integer;
+begin
+  insert into verifications_numero as v (empreinte, n, fenetre)
+  values (p_empreinte, 1, now())
+  on conflict (empreinte) do update
+    set n = case
+              when v.fenetre < now() - make_interval(secs => p_fenetre_secondes)
+              then 1
+              else v.n + 1
+            end,
+        fenetre = case
+                    when v.fenetre < now() - make_interval(secs => p_fenetre_secondes)
+                    then now()
+                    else v.fenetre
+                  end
+  returning v.n into v_n;
+
+  return v_n;
+end;
+$$;
+
+comment on function compter_verification(text, integer) is
+  'Compte une verification de numero et rend le total de la fenetre. '
+  'Atomique : lire puis ecrire laisserait passer les demandes simultanees, '
+  'qui sont exactement celles d''un balayage.';
+
+/*
+ * Fermee a la cle publique, aux trois roles.
+ *
+ * `revoke ... from public` ne suffit pas : Supabase accorde l'execution de
+ * toute fonction nouvelle du schema `public` aux roles **nommes** `anon` et
+ * `authenticated`, et retirer un droit de PUBLIC ne retire pas un droit
+ * accorde nominativement. La migration 0042 l'a appris, et
+ * `fonctions-fermees.test.ts` garde la lecon.
+ *
+ * Ici la consequence serait directe : un client qui appellerait lui-meme
+ * `compter_verification` pourrait gonfler le compteur de n'importe quelle
+ * empreinte — donc faire refuser les verifications d'un autre — ou, en
+ * s'arretant avant la limite, ne jamais declencher la sienne.
+ */
+revoke all on function compter_verification(text, integer) from public;
+revoke all on function compter_verification(text, integer) from anon;
+revoke all on function compter_verification(text, integer) from authenticated;
+
+/*
+ * Ce numero a-t-il deja un compte ?
+ *
+ * --- Pourquoi une fonction, et pas un `where phone = ...` ----------------
+ *
+ * Parce que `profiles.phone` N'A PAS UNE SEULE FORME. Mesure sur la base le
+ * 28/10, sur 55 profils, sept motifs differents :
+ *
+ *     +############   (13 car.)   <- la majorite : « +224 » et neuf chiffres
+ *     ############    (12 car.)
+ *     ###########     (11 car.)
+ *     ##########      (10 car.)
+ *     #########       ( 9 car.)   <- la forme nationale attendue
+ *     #####           ( 5 car.)   <- impossible : une donnee de demonstration
+ *     ####            ( 4 car.)   <- idem
+ *
+ * Une comparaison exacte au numero national aurait donc repondu « libre »
+ * pour l'immense majorite des comptes existants. La fonctionnalite aurait eu
+ * l'air de marcher — aucune erreur, aucun message — et n'aurait bloque
+ * personne. C'est la forme de panne que ce depot produit le plus, et elle a
+ * ete trouvee en interrogeant la base, pas en relisant le code.
+ *
+ * On compare donc sur les **neuf derniers chiffres**, indicatif et separateurs
+ * retires. C'est la meme regle que `numeroNational` cote clients, et c'est ce
+ * qui fait qu'une personne a un seul compte quelle que soit la facon dont
+ * elle tape son numero.
+ *
+ * --- Le garde sur la longueur -------------------------------------------
+ *
+ * `length(chiffres) >= 9` ecarte les valeurs a quatre et cinq caracteres.
+ * Sans lui, `right('1234', 9)` rend `'1234'` — qui ne vaut aucun numero
+ * national, donc le resultat serait le meme aujourd'hui. Le garde est la
+ * pour le jour ou quelqu'un comparerait autrement, et pour dire que ces
+ * valeurs sont connues et volontairement ignorees.
+ *
+ * --- Le cout -------------------------------------------------------------
+ *
+ * Un balayage de la table : `regexp_replace` sur chaque ligne ne peut pas
+ * utiliser d'index. A l'echelle de ce produit c'est sans consequence, et la
+ * route est de toute facon limitee en debit. Une colonne generee avec un
+ * index unique serait le remede durable — elle demande d'abord de nettoyer
+ * les valeurs a quatre et cinq caracteres, qui s'y heurteraient.
+ */
+create or replace function numero_a_un_compte(p_national text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from profiles
+    where length(regexp_replace(phone, '\D', '', 'g')) >= 9
+      and right(regexp_replace(phone, '\D', '', 'g'), 9) = p_national
+  );
+$$;
+
+comment on function numero_a_un_compte(text) is
+  'Vrai si un profil porte ce numero national. Compare les neuf derniers '
+  'chiffres : la colonne `phone` porte sept formes differentes, et une '
+  'egalite exacte repondrait « libre » pour presque tout le monde.';
+
+-- Fermee aux trois roles, pour la meme raison que `compter_verification` :
+-- ouverte, elle rendrait le limiteur de debit inutile, puisqu'on pourrait
+-- poser la question directement a PostgREST sans passer par le Worker.
+revoke all on function numero_a_un_compte(text) from public;
+revoke all on function numero_a_un_compte(text) from anon;
+revoke all on function numero_a_un_compte(text) from authenticated;
+
+/*
+ * Aucune politique sur la table, et c'est le refus par defaut.
+ *
+ * RLS active sans aucune politique veut dire « personne, sauf la cle de
+ * service ». C'est exactement ce qu'on veut : cette table ne regarde ni un
+ * utilisateur ni un professeur, elle ne regarde que le Worker.
+ */
+alter table verifications_numero enable row level security;
+
+
+-- ---------------------------------------------------------------------
+-- 0054_un_seul_numero.sql
+-- ---------------------------------------------------------------------
+
+-- Un numero, une forme : neuf chiffres.
+--
+-- --- Ce que la colonne portait avant -------------------------------------
+--
+-- Mesure sur la base le 28/10, sur 55 profils. `profiles.phone` portait SEPT
+-- motifs differents :
+--
+--     +############   13 car.   <- la majorite (« +224 » et neuf chiffres)
+--     ############    12 car.
+--     ###########     11 car.
+--     ##########      10 car.
+--     #########        9 car.   <- la forme attendue
+--     #####            5 car.   <- impossible
+--     ####             4 car.   <- impossible
+--
+-- Ce n'est pas un probleme d'esthetique. La meme personne pouvait obtenir
+-- DEUX COMPTES selon la facon dont elle tapait son numero — avec l'indicatif
+-- ici, sans la-bas — et c'est exactement le defaut que
+-- `shared/identite/numeros.json` existe pour empecher. Aucune verification
+-- « ce numero a-t-il deja un compte ? » ne peut rattraper cela si la colonne
+-- elle-meme ment.
+--
+-- --- Pourquoi la contrainte, et pas seulement le code --------------------
+--
+-- Les deux ecritures du code sont corrigees le meme jour (`/account/provision`
+-- et le `register` du site). Mais une regle qui ne vit que dans le code se
+-- reperd : il a suffi d'un `phone: input.phone` pour produire ce desordre,
+-- et rien ne l'a signale pendant des semaines.
+--
+-- Ecrite comme contrainte, elle ne peut plus etre oubliee — et une insertion
+-- fautive echoue bruyamment au lieu de polluer la colonne en silence.
+
+-- =========================================================================
+-- 1. Ranger ce qui peut l'etre
+-- =========================================================================
+--
+-- 44 lignes sur 55 se normalisent sans ambiguite : on retire tout ce qui
+-- n'est pas un chiffre, puis l'indicatif « 224 » quand il reste plus de neuf
+-- chiffres.
+--
+-- VERIFIE AVANT D'ECRIRE : cette normalisation ne cree AUCUN doublon. Deux
+-- sondes en lecture seule l'ont confirme — zero doublon sur la valeur brute,
+-- zero apres normalisation. Sans cette verification, l'index unique plus bas
+-- aurait fait echouer la migration entiere.
+update profiles
+set phone = case
+              when length(regexp_replace(phone, '\D', '', 'g')) = 9
+                then regexp_replace(phone, '\D', '', 'g')
+              else right(regexp_replace(phone, '\D', '', 'g'), 9)
+            end
+where regexp_replace(phone, '\D', '', 'g') <> phone
+  and length(regexp_replace(phone, '\D', '', 'g')) >= 9;
+
+-- =========================================================================
+-- 2. La contrainte
+-- =========================================================================
+--
+-- `not valid` : les lignes DEJA presentes ne sont pas verifiees, les
+-- nouvelles et les modifiees le sont.
+--
+-- C'est volontaire, et ce n'est pas de la paresse. Onze lignes ne se
+-- normalisent pas — quatre et cinq chiffres, ou dix et onze sans indicatif
+-- reconnaissable. Il n'existe aucun numero correct a en deduire : ce sont
+-- des comptes d'essai (« Yy7 », « 77 », « Kjjj »). Les effacer serait
+-- detruire des donnees sans qu'on l'ait demande ; les laisser bloquer la
+-- migration serait pire.
+--
+-- Consequence a connaitre : ces onze comptes ne pourront plus modifier leur
+-- profil tant que leur numero n'est pas corrige — la contrainte s'applique a
+-- toute MISE A JOUR de la ligne. C'est acceptable pour des comptes d'essai,
+-- et cela ne l'est pas pour un vrai compte : la liste est dans `chantiers.md`.
+--
+-- Pour valider plus tard, une fois les onze corriges :
+--     alter table profiles validate constraint profiles_phone_national;
+alter table profiles
+  drop constraint if exists profiles_phone_national;
+
+alter table profiles
+  add constraint profiles_phone_national
+  check (phone ~ '^[0-9]{9}$')
+  not valid;
+
+comment on constraint profiles_phone_national on profiles is
+  'Neuf chiffres, sans indicatif ni separateur. L''affichage ajoute « +224 » '
+  'et les espaces ; la colonne ne porte que les chiffres.';
+
+-- =========================================================================
+-- 3. Un numero, un compte
+-- =========================================================================
+--
+-- La colonne n'avait AUCUNE contrainte d'unicite. Deux comptes pouvaient
+-- donc porter le meme numero — et avec sept formes en circulation, ils le
+-- pouvaient meme sans que la valeur soit identique.
+--
+-- L'index est pose maintenant parce que c'est maintenant que la colonne est
+-- rangee : pose avant, il aurait laisse passer `+224620121212` a cote de
+-- `620121212`.
+--
+-- Partiel sur la forme valide : les onze lignes non normalisables n'ont pas
+-- a bloquer la creation de l'index, et elles ne risquent pas d'entrer en
+-- collision avec un numero a neuf chiffres.
+create unique index if not exists profiles_phone_unique
+  on profiles (phone)
+  where phone ~ '^[0-9]{9}$';
+
+
+-- ---------------------------------------------------------------------
+-- 0055_trois_appareils.sql
+-- ---------------------------------------------------------------------
+
+-- Trois appareils par compte.
+--
+-- --- Ce qu'on protege, et ce qu'on ne protege pas ------------------------
+--
+-- L'APK circule par Bluetooth et par Xender : c'est le mode de distribution
+-- choisi, pas un accident. Un compte paye peut donc se partager entre dix
+-- personnes sans que rien ne s'y oppose, et c'est la seule fuite de revenu
+-- du produit qui ne demande aucune competence technique.
+--
+-- Trois appareils laissent passer un usage normal — le telephone, celui du
+-- conjoint, la tablette de l'enfant — et arretent le partage de classe.
+--
+-- Ce n'est PAS une protection contre quelqu'un de determine : l'identifiant
+-- d'appareil est pose par le client, donc falsifiable par qui decompile
+-- l'APK. C'est une friction, et elle est dimensionnee pour ca.
+--
+-- =========================================================================
+-- La decision qui fait tout tenir : on evince LE MOINS RECEMMENT VU
+-- =========================================================================
+--
+-- Pas le plus ancien. La difference decide si la fonctionnalite est tenable
+-- ou si elle enferme les abonnes dehors.
+--
+-- `SecureStore.deviceId()` garde l'identifiant dans le magasin chiffre
+-- d'Android. Cet identifiant est perdu dans trois cas **ordinaires**, qui
+-- n'ont rien d'une fraude :
+--
+--   1. une reinstallation de l'APK — frequente ici, puisqu'on se le repasse
+--      de main en main et qu'on reinstalle pour « mettre a jour » ;
+--   2. une restauration de sauvegarde ou une mise a jour du systeme ;
+--   3. `resetOnError: true` dans `SecureStore` — un magasin de cles abime
+--      est efface et reconstruit. C'est documente dans le fichier, et c'est
+--      ce qui empeche l'application de ne plus demarrer du tout.
+--
+-- Dans les trois cas, l'appareil revient avec un identifiant NEUF. Evincer
+-- « le plus ancien » ferait donc perdre a l'abonne son vrai second telephone
+-- au profit d'un fantome cree par une reinstallation — et trois
+-- reinstallations suffiraient a l'enfermer dehors de son propre compte.
+--
+-- En evincant le moins recemment vu, les identifiants abandonnes partent
+-- d'eux-memes : ils cessent d'etre vus a l'instant ou ils sont perdus,
+-- tandis qu'un appareil reellement utilise se signale a chaque ouverture.
+-- La reinstallation ne coute alors rien.
+
+create table if not exists appareils (
+  user_id     uuid        not null references profiles (id) on delete cascade,
+  -- Pose par le client, et jamais devine ici : deux appareils du meme modele
+  -- sont indiscernables autrement, et un identifiant materiel se lit sans
+  -- permission sur Android — donc se recopie.
+  appareil_id text        not null,
+  premier_vu  timestamptz not null default now(),
+  vu_le       timestamptz not null default now(),
+  primary key (user_id, appareil_id)
+);
+
+comment on table appareils is
+  'Les appareils d''un compte, trois au plus. On evince le moins recemment '
+  'vu — jamais le plus ancien : un identifiant perdu par une reinstallation '
+  'partirait sinon a la place d''un vrai telephone.';
+
+-- L'eviction lit « les n plus recemment vus d'un compte » : c'est cet index
+-- qui la rend immediate, et il sert aussi a lister les appareils d'un compte.
+create index if not exists appareils_compte_vu_idx
+  on appareils (user_id, vu_le desc);
+
+/*
+ * Enregistre un appareil, et evince ce qui depasse.
+ *
+ * --- Pourquoi une fonction, et pas trois requetes ------------------------
+ *
+ * Trois gestes — noter la visite, compter, evincer — que deux ouvertures
+ * simultanees entrelaceraient. Les deux compteraient trois, aucune
+ * n'evincerait, et le compte en aurait cinq. Un plafond qui se franchit en
+ * ouvrant l'application deux fois n'est pas un plafond.
+ *
+ * Rend le nombre d'appareils actifs APRES eviction, et si CET appareil-ci a
+ * ete retenu. Le second point est ce que le client doit savoir : un appareil
+ * evince ne doit pas croire qu'il est connecte.
+ */
+create or replace function enregistrer_appareil(
+  p_user     uuid,
+  p_appareil text,
+  p_max      integer default 3
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user uuid := p_user;
+  v_actifs integer;
+  v_garde boolean;
+begin
+  /*
+   * --- Le compte est un PARAMETRE, et c'est pour fermer la fonction ------
+   *
+   * La premiere version lisait `auth.uid()`, ce qui obligeait a donner le
+   * droit d'execution a `authenticated` — donc a un client. C'etait une
+   * exception a la regle du depot (« toute fonction `security definer` est
+   * fermee aux trois roles »), et `fonctions-fermees.test.ts` l'a refusee.
+   *
+   * Il avait raison, et l'exception n'etait pas necessaire : le Worker
+   * verifie deja le jeton a chaque requete et detient l'identite. La
+   * fonction est donc appelee avec la cle de service, l'identifiant venant
+   * du jeton **verifie** — jamais du corps de la requete.
+   *
+   * Le risque qui justifiait `auth.uid()` — inscrire un appareil sur le
+   * compte d'un autre, ou evincer ses trois appareils en y poussant trois
+   * fantomes — disparait avec la meme decision : aucun client ne peut
+   * appeler cette fonction.
+   */
+  if v_user is null then
+    raise exception 'compte requis' using errcode = '22023';
+  end if;
+
+  if p_appareil is null or length(trim(p_appareil)) < 8 then
+    raise exception 'identifiant d appareil invalide' using errcode = '22023';
+  end if;
+
+  insert into appareils as a (user_id, appareil_id)
+  values (v_user, p_appareil)
+  on conflict (user_id, appareil_id) do update
+    set vu_le = now();
+
+  /*
+   * L'eviction, par la date de DERNIERE visite.
+   *
+   * `premier_vu` departage les egalites : sans lui, deux appareils vus a la
+   * meme milliseconde — ce qui arrive a la premiere ouverture apres une
+   * reinstallation — rendraient un ordre instable, donc une eviction qui
+   * change d'avis d'un appel a l'autre.
+   */
+  delete from appareils
+  where user_id = v_user
+    and appareil_id not in (
+      select appareil_id
+      from appareils
+      where user_id = v_user
+      order by vu_le desc, premier_vu desc
+      limit p_max
+    );
+
+  select count(*) into v_actifs from appareils where user_id = v_user;
+
+  select exists (
+    select 1 from appareils
+    where user_id = v_user and appareil_id = p_appareil
+  ) into v_garde;
+
+  return jsonb_build_object(
+    'actifs', v_actifs,
+    'max', p_max,
+    'garde', v_garde
+  );
+end;
+$$;
+
+comment on function enregistrer_appareil(uuid, text, integer) is
+  'Note la visite d''un appareil et evince le moins recemment vu au-dela de '
+  'p_max. Atomique : compter puis evincer en deux temps laisserait deux '
+  'ouvertures simultanees franchir le plafond.';
+
+/*
+ * Fermee aux trois roles, sans exception.
+ *
+ * Seul le Worker l'appelle, avec la cle de service, apres avoir verifie le
+ * jeton. Ouverte a `authenticated`, un client pourrait inscrire des appareils
+ * sur le compte d'un autre — l'identifiant du compte est un parametre — et
+ * donc evincer les trois appareils de quelqu'un en y poussant trois
+ * fantomes.
+ */
+revoke all on function enregistrer_appareil(uuid, text, integer) from public;
+revoke all on function enregistrer_appareil(uuid, text, integer) from anon;
+revoke all on function enregistrer_appareil(uuid, text, integer) from authenticated;
+
+-- =========================================================================
+-- Qui voit ses appareils
+-- =========================================================================
+--
+-- Chacun les siens, en lecture. C'est ce qui permet a un ecran de dire
+-- « trois appareils connectes » plutot que de laisser deviner pourquoi une
+-- connexion a ete refusee.
+--
+-- Aucune politique d'ecriture : tout passe par `enregistrer_appareil`. Une
+-- ecriture directe permettrait d'inscrire quatre lignes sans jamais
+-- declencher l'eviction.
+alter table appareils enable row level security;
+
+drop policy if exists appareils_lecture on appareils;
+create policy appareils_lecture on appareils
+  for select
+  using (user_id = auth.uid());
+
+
+-- ---------------------------------------------------------------------
+-- 0056_ecoles_privees_et_classes.sql
+-- ---------------------------------------------------------------------
+
+-- Les ecoles : privees par defaut, et leurs classes.
+--
+-- =========================================================================
+-- 1. Une ecole est PRIVEE tant qu'elle ne dit pas le contraire
+-- =========================================================================
+--
+-- Ce qui existait : `create policy "etablissement : lecture publique" on
+-- institutions for select using (true)`. Toute ecole inscrite etait donc
+-- visible de tout le monde, sans l'avoir choisi et sans pouvoir s'y
+-- soustraire — il n'y avait aucune colonne pour le dire.
+--
+-- --- Pourquoi le defaut s'inverse, contrairement aux cours video ---------
+--
+-- `video_courses.visibility` vaut PUBLIC par defaut (0048), et c'etait le bon
+-- choix la-bas : les cours deja en ligne avaient ete publies POUR etre
+-- vendus, et un defaut prive les aurait retires du catalogue en silence.
+--
+-- Ici c'est l'inverse. Une ecole ne s'inscrit pas pour figurer dans un
+-- catalogue : elle s'inscrit pour gerer ses classes. Sa presence publique est
+-- un service en plus, qui se demande. Et une ecole qui decouvre sa fiche en
+-- ligne sans l'avoir voulu n'a aucun moyen de l'apprendre autrement qu'en la
+-- voyant.
+--
+-- Les ecoles DEJA inscrites restent donc visibles — `default 'PRIVATE'` ne
+-- vaut que pour les nouvelles lignes, et l'`update` ci-dessous ne touche
+-- personne. C'est voulu : les retirer du catalogue serait leur retirer
+-- quelque chose qu'elles ont peut-etre commence a utiliser, sans les
+-- prevenir. Le reglage existe, elles choisissent.
+
+alter table institutions
+  add column if not exists visibility text not null default 'PRIVATE'
+    check (visibility in ('PRIVATE', 'PUBLIC'));
+
+comment on column institutions.visibility is
+  'PRIVATE : l''ecole n''apparait ni au catalogue ni dans la section Ecoles. '
+  'PUBLIC : sa fiche et ses cours video y figurent. Defaut PRIVATE — une '
+  'ecole s''inscrit pour gerer ses classes, pas pour etre listee.';
+
+-- Les ecoles deja inscrites gardent leur visibilite d'avant le 29/10.
+-- Sans cette ligne, le `default` ne s'appliquerait qu'aux nouvelles, ce qui
+-- est deja le comportement voulu — elle est ecrite pour que l'intention soit
+-- lisible, et elle ne change aucune ligne.
+update institutions set visibility = 'PUBLIC' where visibility = 'PRIVATE'
+  and created_at < '2026-10-29';
+
+create index if not exists institutions_publiques_idx
+  on institutions (visibility, city)
+  where visibility = 'PUBLIC';
+
+-- La lecture publique ne vaut plus que pour les ecoles qui l'ont choisi.
+-- Le responsable garde la sienne : sa politique de gestion (`for all`) la
+-- couvre deja, mais l'ecrire ici evite qu'une ecole privee devienne
+-- invisible a son propre directeur.
+drop policy if exists "etablissement : lecture publique" on institutions;
+create policy "etablissement : lecture publique" on institutions
+  for select using (visibility = 'PUBLIC' or owner_id = auth.uid());
+
+-- =========================================================================
+-- 2. La classe, et ses matieres
+-- =========================================================================
+--
+-- « Terminale A », et dedans sept groupes : maths, physique, francais...
+--
+-- --- Pourquoi une table de classes, alors que `teacher_students` existe --
+--
+-- `teacher_students` (0040) lie un professeur a SES eleves, et le groupe
+-- `CLASSE` qui en decoule porte `source_id = teacher_id` : c'est « mes
+-- eleves », une liste par professeur.
+--
+-- Une classe d'ecole est l'inverse : un meme groupe d'eleves, plusieurs
+-- professeurs, une matiere chacun. L'ecole la cree une fois, et les sept
+-- groupes de matiere en decoulent.
+
+create table if not exists institution_classes (
+  id              text primary key default gen_random_uuid()::text,
+  institution_id  text not null references institutions (id) on delete cascade,
+
+  -- « Terminale A ». Ecrit par l'ecole : le referentiel donne le niveau
+  -- (`lvl_terminale`), pas la section, et deux Terminale A n'existent pas
+  -- dans la meme ecole.
+  name            text not null check (length(btrim(name)) between 1 and 60),
+
+  -- Le niveau du referentiel, qui decide des matieres proposees.
+  level_id        text references levels (id),
+
+  created_at      timestamptz not null default now(),
+
+  unique (institution_id, name)
+);
+
+comment on table institution_classes is
+  'Une classe d''ecole — « Terminale A ». Distincte du groupe `CLASSE` de '
+  '0040, qui est la liste d''eleves d''UN professeur.';
+
+create index if not exists institution_classes_ecole_idx
+  on institution_classes (institution_id);
+
+-- --- Qui enseigne quoi, dans cette classe --------------------------------
+--
+-- C'est cette ligne qui FAIT le groupe de matiere : un groupe « Maths de
+-- Terminale A » existe parce qu'un professeur y enseigne les maths. Retirer
+-- la ligne retire le groupe, et l'acces avec lui — la regle du 04/10,
+-- tenue : l'appartenance suit la relation, elle ne se stocke pas.
+--
+-- C'est aussi elle qui designe **l'administrateur** du groupe. Pas de role
+-- stocke : l'administrateur d'un groupe de matiere est le professeur de
+-- cette matiere dans cette classe, et il cesse de l'etre quand il cesse de
+-- l'enseigner.
+create table if not exists institution_class_subjects (
+  id          text primary key default gen_random_uuid()::text,
+  class_id    text not null references institution_classes (id) on delete cascade,
+  subject_id  text not null references subjects (id) on delete cascade,
+  teacher_id  text not null references teachers (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+
+  -- Une matiere, un professeur, par classe. Deux professeurs de maths dans
+  -- la meme Terminale A feraient deux groupes « Maths » indistinguables.
+  unique (class_id, subject_id)
+);
+
+comment on table institution_class_subjects is
+  'Le professeur d''une matiere dans une classe. Porte aussi qui administre '
+  'le groupe de cette matiere : le role n''est pas stocke, il se deduit.';
+
+create index if not exists institution_class_subjects_prof_idx
+  on institution_class_subjects (teacher_id);
+
+-- --- Les eleves de la classe ---------------------------------------------
+--
+-- Memes colonnes que `teacher_students` (0040), et pour les memes raisons :
+-- le nom tel que l'ecole l'ecrit, le numero au format national a neuf
+-- chiffres, et le compte quand il existe. Un eleve est ajoute avant d'avoir
+-- un compte — c'est le cas normal d'un import en debut d'annee.
+create table if not exists institution_class_students (
+  id              text primary key default gen_random_uuid()::text,
+  class_id        text not null references institution_classes (id) on delete cascade,
+  student_name    text not null,
+  student_phone   text check (student_phone is null or student_phone ~ '^[0-9]{9}$'),
+  student_user_id uuid references profiles (id) on delete set null,
+  added_by        uuid references profiles (id) on delete set null,
+  created_at      timestamptz not null default now(),
+  status          text not null default 'INVITED'
+                  check (status in ('INVITED', 'ACTIVE', 'ENDED')),
+
+  constraint institution_class_students_quelqu_un
+    check (student_phone is not null or student_user_id is not null)
+);
+
+comment on column institution_class_students.student_phone is
+  'Neuf chiffres, sans indicatif — la meme forme que `profiles.phone` '
+  '(contrainte 0054). C''est ce qui relie l''eleve importe a son compte le '
+  'jour ou il en ouvre un.';
+
+create unique index if not exists institution_class_students_numero_idx
+  on institution_class_students (class_id, student_phone)
+  where student_phone is not null and status <> 'ENDED';
+
+create index if not exists institution_class_students_compte_idx
+  on institution_class_students (student_user_id)
+  where student_user_id is not null;
+
+-- =========================================================================
+-- 3. Les groupes : une classe, et ses matieres dedans
+-- =========================================================================
+--
+-- `parent_id` donne l'arbre. Une classe est un groupe, chaque matiere en est
+-- un aussi, et le second pointe sur le premier.
+alter table chat_groups
+  add column if not exists parent_id text references chat_groups (id) on delete cascade;
+
+comment on column chat_groups.parent_id is
+  'Le groupe qui contient celui-ci. Une matiere pointe sur sa classe. Nul '
+  'pour un groupe de premier niveau.';
+
+create index if not exists chat_groups_parent_idx
+  on chat_groups (parent_id) where parent_id is not null;
+
+alter table chat_groups drop constraint if exists chat_groups_kind_check;
+alter table chat_groups
+  add constraint chat_groups_kind_check
+  check (kind in ('COURSE', 'CONTRACT', 'CLASSE', 'CLASSE_ECOLE', 'MATIERE'));
+
+-- =========================================================================
+-- 4. Qui est dedans — toujours derive, jamais stocke
+-- =========================================================================
+--
+-- ⚠ LA REGLE QUI NE SE NEGOCIE PAS : un groupe est prive, point.
+--
+-- Rendre une ecole PUBLIQUE expose sa fiche et ses cours video. Cela
+-- n'ouvre **aucun** groupe, et ce n'est pas un oubli : ces groupes
+-- contiennent des conversations entre adolescents et leurs professeurs. La
+-- visibilite d'une ecole et l'acces a ses classes sont deux choses sans
+-- rapport, et les lier serait le genre de raccourci qu'on ne rattrape pas.
+--
+-- L'appartenance se deduit donc, comme depuis le 04/10 :
+--
+--   * groupe CLASSE_ECOLE  : le directeur, les professeurs qui y enseignent
+--                            une matiere, et les eleves inscrits ;
+--   * groupe MATIERE       : le directeur, LE professeur de cette matiere,
+--                            et les memes eleves.
+--
+-- Il n'y a ni invitation, ni code, ni lien a partager. Ajouter un eleve a la
+-- classe est l'invitation — et le retirer la retire.
+create or replace function est_membre_groupe(groupe text, qui uuid)
+  returns boolean
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+      from chat_groups g
+     where g.id = groupe
+       and (
+         -- --- Les trois formes d'avant le 29/10, recopiees telles quelles -
+         --
+         -- `create or replace` remplace le CORPS ENTIER : ne garder que les
+         -- deux nouvelles formes retirerait l'acces a tous les groupes de
+         -- cours, de contrat et de classe existants. Elles sont donc
+         -- recopiees mot pour mot depuis 0040.
+         --
+         -- Une fonction d'aide aurait evite la copie, au prix d'un appel de
+         -- plus a revoquer et d'une regle d'acces ecrite a deux endroits.
+         -- Pour la fonction qui decide qui lit les conversations de mineurs,
+         -- un seul corps lisible d'un bloc vaut mieux.
+         (g.kind = 'COURSE' and (
+            exists (
+              select 1
+                from live_courses c
+                join teachers t on t.id = c.teacher_id
+               where c.id = g.source_id
+                 and t.user_id = qui
+            )
+            or exists (
+              select 1
+                from live_sessions s
+                join session_enrolments e on e.session_id = s.id
+                join parents p on p.id = e.parent_id
+               where s.live_course_id = g.source_id
+                 and e.status = 'CONFIRMED'
+                 and p.user_id = qui
+            )
+         ))
+         or (g.kind = 'CONTRACT' and exists (
+              select 1
+                from work_contracts w
+                left join teachers t      on t.id = w.teacher_id
+                left join parents p       on p.id = w.parent_id
+                left join institutions i  on i.id = w.institution_id
+               where w.id = g.source_id
+                 and w.status in ('PENDING', 'ACTIVE')
+                 and (t.user_id = qui or p.user_id = qui or i.owner_id = qui)
+         ))
+         -- La classe : le professeur, et les eleves qui en font partie.
+         or (g.kind = 'CLASSE' and (
+            exists (
+              select 1
+                from teachers t
+               where t.id = g.source_id
+                 and t.user_id = qui
+            )
+            or exists (
+              select 1
+                from teacher_students ts
+               where ts.teacher_id = g.source_id
+                 and ts.status = 'ACTIVE'
+                 and ts.student_user_id = qui
+            )
+         ))
+
+         -- La classe d'une ecole.
+         or (g.kind = 'CLASSE_ECOLE' and exists (
+              select 1
+                from institution_classes ic
+                join institutions i on i.id = ic.institution_id
+               where ic.id = g.source_id
+                 and (
+                   i.owner_id = qui
+                   or exists (
+                     select 1
+                       from institution_class_subjects ics
+                       join teachers t on t.id = ics.teacher_id
+                      where ics.class_id = ic.id and t.user_id = qui
+                   )
+                   or exists (
+                     select 1
+                       from institution_class_students s
+                      where s.class_id = ic.id
+                        and s.status <> 'ENDED'
+                        and s.student_user_id = qui
+                   )
+                 )
+         ))
+
+         -- Une matiere de cette classe.
+         or (g.kind = 'MATIERE' and exists (
+              select 1
+                from institution_class_subjects ics
+                join institution_classes ic on ic.id = ics.class_id
+                join institutions i on i.id = ic.institution_id
+               where ics.id = g.source_id
+                 and (
+                   i.owner_id = qui
+                   or exists (
+                     select 1 from teachers t
+                      where t.id = ics.teacher_id and t.user_id = qui
+                   )
+                   or exists (
+                     select 1
+                       from institution_class_students s
+                      where s.class_id = ic.id
+                        and s.status <> 'ENDED'
+                        and s.student_user_id = qui
+                   )
+                 )
+         ))
+       )
+  );
+$$;
+
+revoke all on function est_membre_groupe(text, uuid) from public;
+revoke all on function est_membre_groupe(text, uuid) from anon;
+revoke all on function est_membre_groupe(text, uuid) from authenticated;
+
+/*
+ * Qui administre ce groupe ?
+ *
+ * Deduit, comme l'appartenance. L'administrateur d'un groupe de matiere est
+ * le professeur de cette matiere dans cette classe ; celui d'une classe est
+ * le directeur de l'ecole.
+ *
+ * Un role stocke se serait desynchronise au premier changement de
+ * professeur : la ligne serait restee, et quelqu'un qui n'enseigne plus
+ * aurait garde la main sur un groupe d'adolescents.
+ */
+create or replace function est_admin_groupe(groupe text, qui uuid)
+  returns boolean
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+      from chat_groups g
+     where g.id = groupe
+       and (
+         (g.kind = 'MATIERE' and exists (
+            select 1
+              from institution_class_subjects ics
+              join institution_classes ic on ic.id = ics.class_id
+              join institutions i on i.id = ic.institution_id
+             where ics.id = g.source_id
+               and (
+                 i.owner_id = qui
+                 or exists (
+                   select 1 from teachers t
+                    where t.id = ics.teacher_id and t.user_id = qui
+                 )
+               )
+         ))
+         or (g.kind = 'CLASSE_ECOLE' and exists (
+            select 1
+              from institution_classes ic
+              join institutions i on i.id = ic.institution_id
+             where ic.id = g.source_id and i.owner_id = qui
+         ))
+       )
+  );
+$$;
+
+comment on function est_admin_groupe(text, uuid) is
+  'Le professeur d''une matiere administre son groupe ; le directeur '
+  'administre la classe. Deduit : un role stocke survivrait au depart du '
+  'professeur.';
+
+revoke all on function est_admin_groupe(text, uuid) from public;
+revoke all on function est_admin_groupe(text, uuid) from anon;
+revoke all on function est_admin_groupe(text, uuid) from authenticated;
+
+-- =========================================================================
+-- 5. Qui lit ces tables
+-- =========================================================================
+--
+-- L'ecole gere les siennes. Un professeur voit les classes ou il enseigne.
+-- Un eleve voit celles ou il est inscrit. Personne d'autre ne voit rien —
+-- y compris quand l'ecole est publique.
+alter table institution_classes enable row level security;
+alter table institution_class_subjects enable row level security;
+alter table institution_class_students enable row level security;
+
+drop policy if exists classes_ecole_gestion on institution_classes;
+create policy classes_ecole_gestion on institution_classes
+  for all
+  using (institution_id = my_institution_id())
+  with check (institution_id = my_institution_id());
+
+drop policy if exists classes_ecole_lecture on institution_classes;
+create policy classes_ecole_lecture on institution_classes
+  for select
+  using (
+    institution_id = my_institution_id()
+    or exists (
+      select 1
+        from institution_class_subjects ics
+        join teachers t on t.id = ics.teacher_id
+       where ics.class_id = institution_classes.id and t.user_id = auth.uid()
+    )
+    or exists (
+      select 1
+        from institution_class_students s
+       where s.class_id = institution_classes.id
+         and s.status <> 'ENDED'
+         and s.student_user_id = auth.uid()
+    )
+  );
+
+drop policy if exists classes_matieres_gestion on institution_class_subjects;
+create policy classes_matieres_gestion on institution_class_subjects
+  for all
+  using (
+    class_id in (
+      select id from institution_classes
+       where institution_id = my_institution_id()
+    )
+  )
+  with check (
+    class_id in (
+      select id from institution_classes
+       where institution_id = my_institution_id()
+    )
+  );
+
+drop policy if exists classes_matieres_lecture on institution_class_subjects;
+create policy classes_matieres_lecture on institution_class_subjects
+  for select
+  using (
+    exists (
+      select 1 from teachers t
+       where t.id = institution_class_subjects.teacher_id
+         and t.user_id = auth.uid()
+    )
+    or exists (
+      select 1
+        from institution_class_students s
+       where s.class_id = institution_class_subjects.class_id
+         and s.status <> 'ENDED'
+         and s.student_user_id = auth.uid()
+    )
+  );
+
+-- Les eleves : l'ecole les gere, le professeur de la classe les lit.
+--
+-- Un eleve ne lit PAS la liste de ses camarades : c'est une liste de mineurs
+-- avec leurs numeros, et rien dans le produit ne la demande.
+drop policy if exists classes_eleves_gestion on institution_class_students;
+create policy classes_eleves_gestion on institution_class_students
+  for all
+  using (
+    class_id in (
+      select id from institution_classes
+       where institution_id = my_institution_id()
+    )
+  )
+  with check (
+    class_id in (
+      select id from institution_classes
+       where institution_id = my_institution_id()
+    )
+  );
+
+drop policy if exists classes_eleves_lecture_prof on institution_class_students;
+create policy classes_eleves_lecture_prof on institution_class_students
+  for select
+  using (
+    exists (
+      select 1
+        from institution_class_subjects ics
+        join teachers t on t.id = ics.teacher_id
+       where ics.class_id = institution_class_students.class_id
+         and t.user_id = auth.uid()
+    )
+  );
+
+
+-- ---------------------------------------------------------------------
+-- 0057_rejoindre_une_ecole.sql
+-- ---------------------------------------------------------------------
+
+-- Un professeur deja inscrit peut rejoindre une ecole.
+--
+-- --- Le trou que cette migration bouche ----------------------------------
+--
+-- Decision du 29/10 : une ecole cree un compte neuf, ou elle ne fait rien.
+-- Elle ne s'approprie plus un compte existant, parce que cela revenait a
+-- ajouter a son personnel quelqu'un qui n'avait rien demande.
+--
+-- La consequence etait un cul-de-sac, et il etait prevu : un professeur
+-- **deja inscrit** devenait hors d'atteinte pour toute ecole. L'ecole ne peut
+-- pas l'attacher, et elle ne peut pas creer un doublon — `profiles_phone_unique`
+-- (0054) l'interdit. Une ecole dont les professeurs ont deja un compte ne
+-- pouvait donc pas les inscrire du tout.
+--
+-- --- Ce qui manquait : le consentement, pas une table --------------------
+--
+-- Ce qui bloquait n'etait pas l'absence d'un lien — `institution_teachers`
+-- existe depuis 0040 — mais l'absence d'un **accord**. On ajoute donc l'etat
+-- qui le porte, et rien d'autre : une troisieme valeur de `status`.
+--
+-- Pas de table d'invitations. Une table d'invitations serait une seconde
+-- source sur la meme relation, et il faudrait la tenir d'accord avec
+-- `institution_teachers` a chaque acceptation, chaque refus, chaque depart.
+-- L'etat EST la relation : `INVITED` veut dire « proposee, pas encore
+-- acceptee ».
+--
+-- --- Ce que l'ecole n'apprend jamais -------------------------------------
+--
+-- L'ecole envoie un numero. Elle ne recoit **rien** en retour, pas meme de
+-- savoir si ce numero correspond a un compte. La reponse est la meme dans les
+-- trois cas : compte professeur, compte d'un autre role, numero inconnu.
+--
+-- Sans cette uniformite, inviter deviendrait le moyen d'interroger l'annuaire
+-- qu'on vient de fermer : une ecole taperait des numeros et lirait la reponse.
+-- Le professeur apparait a l'ecole le jour ou il accepte, et pas avant.
+
+alter table institution_teachers
+  drop constraint if exists institution_teachers_status_check;
+
+alter table institution_teachers
+  add constraint institution_teachers_status_check
+  check (status in ('INVITED', 'ACTIVE', 'ENDED'));
+
+comment on column institution_teachers.status is
+  'INVITED : l''ecole a propose, le professeur n''a pas encore repondu — il '
+  'n''apparait pas dans la liste du personnel. ACTIVE : accepte. ENDED : '
+  'parti, ou refus.';
+
+-- L'index d'unicite de 0040 ne couvre que `ACTIVE`. Une invitation refusee
+-- puis renvoyee doit rester possible, mais DEUX invitations en attente pour
+-- la meme paire n'ont aucun sens : la seconde ne ferait qu'un doublon dans la
+-- liste du professeur.
+create unique index if not exists institution_teachers_invite_idx
+  on institution_teachers (institution_id, teacher_id)
+  where status = 'INVITED';
+
+-- =========================================================================
+-- Qui peut repondre
+-- =========================================================================
+--
+-- La politique de lecture de 0040 couvre deja les deux cotes : l'ecole voit
+-- ses lignes, le professeur voit les siennes. Il manquait l'ECRITURE du cote
+-- du professeur — sans elle, il voit l'invitation et ne peut pas y repondre.
+--
+-- Il ne peut changer QUE son propre etat, et seulement depuis `INVITED` :
+--
+--   * sans `using`, il pourrait modifier la ligne d'un autre professeur ;
+--   * sans la restriction a `INVITED`, il pourrait se reactiver apres
+--     avoir ete retire par son ecole — c'est-a-dire revenir dans un
+--     etablissement qui l'a congedie.
+drop policy if exists institution_teachers_reponse on institution_teachers;
+create policy institution_teachers_reponse on institution_teachers
+  for update
+  using (
+    status = 'INVITED'
+    and exists (
+      select 1 from teachers t
+       where t.id = institution_teachers.teacher_id
+         and t.user_id = auth.uid()
+    )
+  )
+  with check (
+    status in ('ACTIVE', 'ENDED')
+    and exists (
+      select 1 from teachers t
+       where t.id = institution_teachers.teacher_id
+         and t.user_id = auth.uid()
+    )
+  );
+
+-- L'ecole propose et retire. Elle ne peut pas accepter a la place du
+-- professeur : `with check` lui interdit d'ecrire `ACTIVE` sur une ligne
+-- `INVITED`, ce qui serait exactement l'appropriation qu'on vient de fermer.
+drop policy if exists institution_teachers_gestion on institution_teachers;
+create policy institution_teachers_gestion on institution_teachers
+  for all
+  using (institution_id = my_institution_id())
+  with check (
+    institution_id = my_institution_id()
+    and status in ('INVITED', 'ENDED')
+  );
+
+
+-- ---------------------------------------------------------------------
+-- 0058_creer_une_classe.sql
+-- ---------------------------------------------------------------------
+
+-- Creer une classe, ses matieres et tous leurs groupes — d'un seul bloc.
+--
+-- --- Pourquoi une fonction, et pas six appels du Worker ------------------
+--
+-- Poser « Terminale A » avec ses sept matieres demande, au minimum :
+--
+--   1. la classe ;
+--   2. sept lignes `institution_class_subjects` ;
+--   3. le groupe de la classe ;
+--   4. sept groupes de matiere, chacun rattache au premier.
+--
+-- Seize ecritures. PostgREST n'a pas de transaction : seize appels, c'est
+-- seize occasions de s'arreter au milieu — un reseau guineen qui coupe, un
+-- Worker qui atteint sa limite de temps, un professeur efface entre deux
+-- appels.
+--
+-- Ce que laisserait un import a moitie fait : une classe avec trois groupes
+-- sur sept. **Et personne ne saurait lesquels manquent** — ni le directeur,
+-- qui voit sa classe creee, ni les quatre professeurs, qui ne voient
+-- simplement rien apparaitre. C'est la forme de panne que ce depot produit
+-- le plus : un etat incomplet qui ressemble a un etat normal.
+--
+-- Une fonction PL/pgSQL est une transaction. Elle aboutit entiere, ou elle
+-- ne laisse rien.
+--
+-- --- Rejouable, et c'est ce qui permet de reessayer ---------------------
+--
+-- `on conflict do nothing` sur les groupes, `unique (kind, source_id)` les
+-- departage. Relancer apres une coupure complete ce qui manque sans rien
+-- dupliquer — ce qui est exactement ce qu'un directeur fera : il reappuie.
+
+create or replace function creer_classe(
+  p_institution text,
+  p_nom         text,
+  p_niveau      text,
+  -- [{ "subjectId": "...", "teacherId": "..." }, ...]
+  p_matieres    jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_classe   text;
+  v_groupe   text;
+  v_matiere  jsonb;
+  v_lien     text;
+  v_nom_mat  text;
+  v_crees    integer := 0;
+begin
+  if p_institution is null or btrim(coalesce(p_nom, '')) = '' then
+    raise exception 'ecole et nom de classe requis' using errcode = '22023';
+  end if;
+
+  /*
+   * La classe. `on conflict` sur `(institution_id, name)` : reappuyer apres
+   * une coupure retrouve la classe au lieu d'en creer une seconde, et deux
+   * « Terminale A » dans la meme ecole seraient indistinguables a l'ecran.
+   */
+  insert into institution_classes (institution_id, name, level_id)
+  values (p_institution, btrim(p_nom), p_niveau)
+  on conflict (institution_id, name) do update set name = excluded.name
+  returning id into v_classe;
+
+  -- Le groupe de la classe. Son `source_id` est la classe elle-meme.
+  insert into chat_groups (kind, source_id, name)
+  values ('CLASSE_ECOLE', v_classe, btrim(p_nom))
+  on conflict (kind, source_id) do update set name = excluded.name
+  returning id into v_groupe;
+
+  /*
+   * Les matieres, et leurs groupes.
+   *
+   * Chaque groupe porte `parent_id = v_groupe` : c'est ce qui fait l'arbre
+   * que l'ecran du telephone replie. Le nom recopie est celui de la matiere
+   * — « Mathematiques », pas « Mathematiques de Terminale A » : il
+   * s'affiche DANS la classe, qui porte deja son nom.
+   */
+  for v_matiere in select * from jsonb_array_elements(coalesce(p_matieres, '[]'::jsonb))
+  loop
+    select name into v_nom_mat
+      from subjects
+     where id = v_matiere->>'subjectId';
+
+    if v_nom_mat is null then
+      raise exception 'matiere inconnue : %', v_matiere->>'subjectId'
+        using errcode = '23503';
+    end if;
+
+    insert into institution_class_subjects (class_id, subject_id, teacher_id)
+    values (v_classe, v_matiere->>'subjectId', v_matiere->>'teacherId')
+    on conflict (class_id, subject_id) do update
+      set teacher_id = excluded.teacher_id
+    returning id into v_lien;
+
+    insert into chat_groups (kind, source_id, name, parent_id)
+    values ('MATIERE', v_lien, v_nom_mat, v_groupe)
+    on conflict (kind, source_id) do update
+      set name = excluded.name, parent_id = excluded.parent_id;
+
+    v_crees := v_crees + 1;
+  end loop;
+
+  return jsonb_build_object(
+    'classeId', v_classe,
+    'groupeId', v_groupe,
+    'matieres', v_crees
+  );
+end;
+$$;
+
+comment on function creer_classe(text, text, text, jsonb) is
+  'Cree une classe, ses matieres et tous leurs groupes en UNE transaction. '
+  'Rejouable : relancer apres une coupure complete ce qui manque sans rien '
+  'dupliquer.';
+
+revoke all on function creer_classe(text, text, text, jsonb) from public;
+revoke all on function creer_classe(text, text, text, jsonb) from anon;
+revoke all on function creer_classe(text, text, text, jsonb) from authenticated;
+
+-- =========================================================================
+-- Les eleves, par lot
+-- =========================================================================
+--
+-- Un directeur colle une liste. Trente lignes, parfois cent. Les inserer une
+-- par une par PostgREST serait cent allers-retours, et un echec au
+-- cinquante-septieme laisserait une classe a moitie remplie sans dire
+-- laquelle des deux moities est la bonne.
+--
+-- --- Ce qui est tolere, et ce qui arrete tout --------------------------
+--
+-- Un numero mal forme **n'arrete pas l'import** : il est rendu dans
+-- `refuses`, avec son nom, pour que le directeur corrige ces lignes-la. Tout
+-- arreter pour une faute de frappe sur la ligne 57 obligerait a tout
+-- recommencer, et c'est ainsi qu'on finit par saisir les eleves un par un.
+--
+-- Ce qui arrete : une classe qui n'appartient pas a l'ecole. La verification
+-- est faite par le Worker avant l'appel, et refaite ici — la fonction porte
+-- `security definer`, donc elle ne doit jamais croire son appelant sur
+-- parole.
+create or replace function ajouter_eleves(
+  p_institution text,
+  p_classe      text,
+  -- [{ "nom": "...", "numero": "620121212" }, ...]
+  p_eleves      jsonb,
+  p_par         uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_eleve   jsonb;
+  v_nom     text;
+  v_numero  text;
+  v_compte  uuid;
+  v_ajoutes integer := 0;
+  v_refuses jsonb := '[]'::jsonb;
+begin
+  if not exists (
+    select 1 from institution_classes
+     where id = p_classe and institution_id = p_institution
+  ) then
+    raise exception 'classe introuvable dans cette ecole' using errcode = '42501';
+  end if;
+
+  for v_eleve in select * from jsonb_array_elements(coalesce(p_eleves, '[]'::jsonb))
+  loop
+    v_nom := btrim(coalesce(v_eleve->>'nom', ''));
+    -- La meme forme que partout : neuf chiffres, sans indicatif.
+    v_numero := regexp_replace(coalesce(v_eleve->>'numero', ''), '\D', '', 'g');
+    if length(v_numero) > 9 and left(v_numero, 3) = '224' then
+      v_numero := right(v_numero, 9);
+    end if;
+
+    if v_nom = '' or v_numero !~ '^[0-9]{9}$' then
+      v_refuses := v_refuses || jsonb_build_object(
+        'nom', v_nom,
+        'numero', coalesce(v_eleve->>'numero', ''),
+        'motif', case when v_nom = '' then 'nom manquant'
+                      else 'numero invalide' end
+      );
+      continue;
+    end if;
+
+    /*
+     * Le compte de l'eleve, s'il en a un. C'est ce qui le fera entrer dans
+     * les groupes : `est_membre_groupe` compare `student_user_id`.
+     *
+     * Nul la plupart du temps — un import de debut d'annee precede les
+     * comptes. La ligne reste `INVITED` et se rattachera le jour ou l'eleve
+     * s'inscrit avec ce numero.
+     */
+    select id into v_compte from profiles where phone = v_numero;
+
+    insert into institution_class_students
+      (class_id, student_name, student_phone, student_user_id, added_by, status)
+    values (
+      p_classe,
+      v_nom,
+      v_numero,
+      v_compte,
+      p_par,
+      case when v_compte is null then 'INVITED' else 'ACTIVE' end
+    )
+    on conflict do nothing;
+
+    v_ajoutes := v_ajoutes + 1;
+  end loop;
+
+  return jsonb_build_object(
+    'ajoutes', v_ajoutes,
+    'refuses', v_refuses
+  );
+end;
+$$;
+
+comment on function ajouter_eleves(text, text, jsonb, uuid) is
+  'Ajoute une liste d''eleves a une classe. Une ligne fautive est RENDUE, '
+  'elle n''arrete pas l''import : tout annuler pour une faute de frappe '
+  'ligne 57 fait saisir les eleves un par un.';
+
+revoke all on function ajouter_eleves(text, text, jsonb, uuid) from public;
+revoke all on function ajouter_eleves(text, text, jsonb, uuid) from anon;
+revoke all on function ajouter_eleves(text, text, jsonb, uuid) from authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 0059_facturer_les_ecoles.sql
+-- ---------------------------------------------------------------------
+
+-- Facturer une ecole : 15 000 GNF par eleve, et la difference quand elle
+-- en ajoute.
+--
+-- --- La decision du 30/10 -----------------------------------------------
+--
+-- Une ecole qui depasse le nombre d'eleves paye **n'est pas arretee**. On lui
+-- facture la difference, au meme tarif.
+--
+-- C'est le bon sens du refus ici. Arreter l'ajout obligerait un directeur, en
+-- pleine rentree, a choisir entre payer d'abord et inscrire sa classe — et ce
+-- qu'il ferait, c'est inscrire moins d'eleves. Le produit perdrait l'usage ET
+-- l'argent.
+--
+-- --- Ce qui est facture, et ce qui ne l'est pas -------------------------
+--
+-- Les eleves dont le `status` n'est pas `ENDED`, dans toutes les classes de
+-- l'ecole. Un eleve retire cesse d'etre compte au mois suivant ; il n'est pas
+-- rembourse sur le mois en cours, et la ligne deja emise ne bouge pas.
+--
+-- ⚠ **AUCUN PRORATA**, et c'est a confirmer. Un eleve ajoute le 28 du mois
+-- coute le mois entier. « Au meme tarif » a ete compris comme « le meme prix
+-- par eleve », pas « la fraction de mois restante » : le prorata demande de
+-- decider d'une date de debut de periode par ecole, ce qui n'existe nulle
+-- part aujourd'hui.
+--
+-- --- Pourquoi des lignes, et pas un solde -------------------------------
+--
+-- Un solde unique devrait etre mis a jour par chaque ajout, chaque retrait,
+-- chaque paiement — et le jour ou l'un des trois chemins oublie, c'est le
+-- solde qu'on croit plutot que les mouvements.
+--
+-- Chaque ligne dit : telle periode, tant d'eleves en plus, tant de francs.
+-- Le du est leur somme, et il se recalcule toujours a partir des faits. C'est
+-- la meme regle que pour les revenus d'un professeur, et pour la meme raison.
+
+create table if not exists institution_invoices (
+  id              text primary key default gen_random_uuid()::text,
+  institution_id  text not null references institutions (id) on delete cascade,
+
+  -- « 2026-10 ». Le mois, pas une date : la facturation est mensuelle, et
+  -- comparer des mois est ce qu'on fait tout le temps ici.
+  periode         text not null check (periode ~ '^[0-9]{4}-[0-9]{2}$'),
+
+  -- Le NOMBRE d'eleves que cette ligne facture, pas le total de l'ecole.
+  -- Une ligne d'ajustement en porte la difference.
+  eleves          integer not null check (eleves > 0),
+
+  -- Recopie a l'emission, et c'est voulu : le tarif peut changer, une
+  -- facture emise ne change pas. Sans cette colonne, relire une facture de
+  -- l'an dernier la recalculerait au prix d'aujourd'hui.
+  prix_unitaire   integer not null check (prix_unitaire >= 0),
+  montant_gnf     integer not null check (montant_gnf >= 0),
+
+  motif           text not null check (motif in ('INITIAL', 'AJUSTEMENT')),
+  created_at      timestamptz not null default now()
+);
+
+comment on table institution_invoices is
+  'Les lignes de facturation d''une ecole. Le du est leur somme — jamais un '
+  'solde stocke, qui divergerait au premier chemin qui oublie de l''ecrire.';
+
+comment on column institution_invoices.prix_unitaire is
+  'Le tarif AU MOMENT DE L''EMISSION. Une facture emise ne se recalcule pas '
+  'au prix d''aujourd''hui.';
+
+create index if not exists institution_invoices_ecole_idx
+  on institution_invoices (institution_id, periode);
+
+/*
+ * Mettre la facturation a jour pour une periode.
+ *
+ * --- Rejouable, et c'est ce qui la rend sure --------------------------
+ *
+ * Elle compare le nombre d'eleves ACTUEL a ce qui a **deja** ete facture
+ * pour cette periode, et n'emet que la difference. L'appeler dix fois de
+ * suite n'emet qu'une ligne ; l'appeler apres chaque import emet exactement
+ * ce qui manque.
+ *
+ * C'est ce qui permet de la brancher a la fois sur l'ajout d'eleves et sur
+ * le cron mensuel sans tenir de curseur, et sans craindre qu'une execution
+ * manquee double la suivante.
+ *
+ * Rend la ligne emise, ou `null` quand il n'y avait rien a facturer.
+ */
+create or replace function facturer_ecole(
+  p_institution text,
+  p_periode     text default to_char(now(), 'YYYY-MM'),
+  p_prix        integer default 15000
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actuels   integer;
+  v_factures  integer;
+  v_diff      integer;
+  v_motif     text;
+  v_ligne     text;
+begin
+  if p_institution is null then
+    raise exception 'ecole requise' using errcode = '22023';
+  end if;
+
+  -- Les eleves de toutes les classes de l'ecole, les retires exclus.
+  select count(*) into v_actuels
+    from institution_class_students s
+    join institution_classes c on c.id = s.class_id
+   where c.institution_id = p_institution
+     and s.status <> 'ENDED';
+
+  select coalesce(sum(eleves), 0) into v_factures
+    from institution_invoices
+   where institution_id = p_institution
+     and periode = p_periode;
+
+  v_diff := v_actuels - v_factures;
+
+  /*
+   * Rien a faire quand le compte a baisse.
+   *
+   * Un eleve retire en cours de mois ne genere pas de ligne negative : la
+   * periode en cours est due, et le mois suivant partira du nouveau compte
+   * puisque `v_factures` y vaudra zero.
+   */
+  if v_diff <= 0 then
+    return null;
+  end if;
+
+  v_motif := case when v_factures = 0 then 'INITIAL' else 'AJUSTEMENT' end;
+
+  insert into institution_invoices
+    (institution_id, periode, eleves, prix_unitaire, montant_gnf, motif)
+  values
+    (p_institution, p_periode, v_diff, p_prix, v_diff * p_prix, v_motif)
+  returning id into v_ligne;
+
+  return jsonb_build_object(
+    'ligneId', v_ligne,
+    'periode', p_periode,
+    'eleves', v_diff,
+    'montantGnf', v_diff * p_prix,
+    'motif', v_motif,
+    'totalEleves', v_actuels
+  );
+end;
+$$;
+
+comment on function facturer_ecole(text, text, integer) is
+  'Emet la difference entre les eleves actuels et ceux deja factures pour la '
+  'periode. Rejouable : dix appels n''emettent qu''une ligne.';
+
+revoke all on function facturer_ecole(text, text, integer) from public;
+revoke all on function facturer_ecole(text, text, integer) from anon;
+revoke all on function facturer_ecole(text, text, integer) from authenticated;
+
+-- =========================================================================
+-- Qui lit ses factures
+-- =========================================================================
+--
+-- L'ecole les siennes, en lecture seule. Aucune politique d'ecriture : une
+-- facture s'emet par `facturer_ecole`, sous la cle de service. Laisser une
+-- ecole ecrire dans cette table reviendrait a la laisser se facturer
+-- elle-meme.
+alter table institution_invoices enable row level security;
+
+drop policy if exists factures_ecole_lecture on institution_invoices;
+create policy factures_ecole_lecture on institution_invoices
+  for select
+  using (institution_id = my_institution_id());
+
+
+-- ---------------------------------------------------------------------
+-- 0060_abonnement_des_ecoles.sql
+-- ---------------------------------------------------------------------
+
+-- L'abonnement d'une ecole : au mois ou a l'annee, au prorata.
+--
+-- =========================================================================
+-- Ce que cette migration remplace, et pourquoi
+-- =========================================================================
+--
+-- `0059` facturait par MOIS CALENDAIRE : une periode « 2026-10 », et la
+-- difference emise quand le nombre d'eleves montait.
+--
+-- Les decisions du 30/10 la rendent fausse sur trois points :
+--
+--   1. le mois fait **trente jours a partir du paiement**, pas du 1er au 31.
+--      Payer le 20 donne acces jusqu'au 19 ;
+--   2. un eleve ajoute en cours de periode ne paie que **les jours qui
+--      restent** ;
+--   3. il existe une periode **annuelle**, a 5 % de remise.
+--
+-- Aucune de ces trois ne se rattrape avec `periode text 'YYYY-MM'` : il faut
+-- une fenetre, avec un debut et une fin.
+--
+-- `institution_invoices` est GARDEE — les lignes deja emises sont des faits,
+-- et on n'efface pas des factures. Elle recoit les colonnes qui lui
+-- manquaient. `facturer_ecole` est reecrite.
+
+-- =========================================================================
+-- 1. L'abonnement : une fenetre, pas un mois
+-- =========================================================================
+
+create table if not exists institution_subscriptions (
+  id              text primary key default gen_random_uuid()::text,
+  institution_id  text not null references institutions (id) on delete cascade,
+
+  formule         text not null check (formule in ('MOIS', 'ANNEE')),
+
+  -- La fenetre d'acces. `finit_le` est calcule a la souscription — trente
+  -- ou trois cent soixante-cinq jours — et ne bouge plus : prolonger, c'est
+  -- une NOUVELLE ligne, pas une date repoussee. Sans cela, on ne saurait
+  -- plus ce qui a ete paye quand.
+  commence_le     timestamptz not null default now(),
+  finit_le        timestamptz not null,
+
+  -- Le nombre d'eleves au moment de la souscription, et ce qui a ete paye
+  -- pour eux. Les ajouts suivants font des lignes de facture au prorata.
+  eleves          integer not null check (eleves >= 0),
+  prix_unitaire   integer not null check (prix_unitaire >= 0),
+  remise          numeric(4, 3) not null default 0 check (remise >= 0 and remise < 1),
+  montant_gnf     integer not null check (montant_gnf >= 0),
+
+  created_at      timestamptz not null default now()
+);
+
+comment on table institution_subscriptions is
+  'Les fenetres d''acces achetees par une ecole. Prolonger cree une NOUVELLE '
+  'ligne : une date repoussee effacerait ce qui a ete paye quand.';
+
+comment on column institution_subscriptions.finit_le is
+  'Fin de l''acces. Au-dela, le service se ferme — les donnees, les classes '
+  'et les groupes restent, et tout reprend au paiement suivant.';
+
+create index if not exists institution_subscriptions_fenetre_idx
+  on institution_subscriptions (institution_id, finit_le desc);
+
+-- =========================================================================
+-- 2. Les factures suivent la fenetre, plus le calendrier
+-- =========================================================================
+
+alter table institution_invoices
+  add column if not exists subscription_id text
+    references institution_subscriptions (id) on delete set null,
+  -- Les jours reellement factures, et ceux de la periode entiere. Les deux,
+  -- parce que le rapport des deux EST le prorata : sans eux, une ligne de
+  -- 3 500 GNF ne s'explique pas, et une ecole qui demande pourquoi n'obtient
+  -- aucune reponse verifiable.
+  add column if not exists jours_factures integer,
+  add column if not exists jours_periode  integer;
+
+comment on column institution_invoices.jours_factures is
+  'Les jours restants quand la ligne a ete emise. Avec `jours_periode`, ils '
+  'expliquent le montant — une facture qu''on ne peut pas justifier est une '
+  'facture qu''on conteste.';
+
+-- `periode` reste pour les lignes deja emises, et devient facultative : une
+-- fenetre de trente jours a cheval sur deux mois n'en a pas.
+alter table institution_invoices alter column periode drop not null;
+
+-- =========================================================================
+-- 3. Souscrire
+-- =========================================================================
+--
+-- Rend la fenetre creee. Le montant est calcule ICI et non par l'appelant :
+-- un prix calcule cote client est un prix qu'on peut choisir.
+create or replace function souscrire_ecole(
+  p_institution text,
+  p_formule     text,
+  p_prix        integer,
+  p_jours_mois  integer default 30,
+  p_jours_annee integer default 365,
+  p_remise      numeric default 0.05
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_eleves  integer;
+  v_jours   integer;
+  v_remise  numeric;
+  v_mois    numeric;
+  v_montant integer;
+  v_ligne   text;
+  v_fin     timestamptz;
+begin
+  if p_formule not in ('MOIS', 'ANNEE') then
+    raise exception 'formule inconnue : %', p_formule using errcode = '22023';
+  end if;
+
+  select count(*) into v_eleves
+    from institution_class_students s
+    join institution_classes c on c.id = s.class_id
+   where c.institution_id = p_institution
+     and s.status <> 'ENDED';
+
+  if p_formule = 'ANNEE' then
+    v_jours  := p_jours_annee;
+    v_remise := p_remise;
+    v_mois   := 12;
+  else
+    v_jours  := p_jours_mois;
+    v_remise := 0;
+    v_mois   := 1;
+  end if;
+
+  -- 15 000 x 12 x 0,95 = 171 000 par eleve et par an.
+  v_montant := ceil(v_eleves * p_prix * v_mois * (1 - v_remise));
+  v_fin     := now() + make_interval(days => v_jours);
+
+  insert into institution_subscriptions
+    (institution_id, formule, finit_le, eleves, prix_unitaire, remise, montant_gnf)
+  values
+    (p_institution, p_formule, v_fin, v_eleves, p_prix, v_remise, v_montant)
+  returning id into v_ligne;
+
+  insert into institution_invoices
+    (institution_id, subscription_id, eleves, prix_unitaire, montant_gnf,
+     motif, jours_factures, jours_periode)
+  values
+    (p_institution, v_ligne, greatest(v_eleves, 1), p_prix, v_montant,
+     'INITIAL', v_jours, v_jours);
+
+  return jsonb_build_object(
+    'abonnementId', v_ligne,
+    'formule', p_formule,
+    'finitLe', v_fin,
+    'eleves', v_eleves,
+    'montantGnf', v_montant
+  );
+end;
+$$;
+
+comment on function souscrire_ecole(text, text, integer, integer, integer, numeric) is
+  'Ouvre une fenetre d''acces et emet sa facture. Le montant est calcule ici '
+  'et non par l''appelant : un prix calcule cote client est un prix qu''on '
+  'peut choisir.';
+
+revoke all on function souscrire_ecole(text, text, integer, integer, integer, numeric) from public;
+revoke all on function souscrire_ecole(text, text, integer, integer, integer, numeric) from anon;
+revoke all on function souscrire_ecole(text, text, integer, integer, integer, numeric) from authenticated;
+
+-- =========================================================================
+-- 4. Facturer la difference, AU PRORATA
+-- =========================================================================
+--
+-- Remplace la version de 0059, qui comptait en mois calendaires.
+--
+-- La formule : prix x (jours_restants / jours_periode), arrondi au franc
+-- SUPERIEUR. Vers le bas, un eleve ajoute le dernier jour serait gratuit ;
+-- vers le haut il coute quelques francs, ce qui est juste et evite d'avoir a
+-- traiter le cas zero separement.
+create or replace function facturer_ecole(
+  p_institution text,
+  p_periode     text default null,
+  p_prix        integer default 15000
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_abo       institution_subscriptions%rowtype;
+  v_actuels   integer;
+  v_factures  integer;
+  v_diff      integer;
+  v_restants  integer;
+  v_total     integer;
+  v_montant   integer;
+  v_ligne     text;
+begin
+  if p_institution is null then
+    raise exception 'ecole requise' using errcode = '22023';
+  end if;
+
+  /*
+   * La fenetre en cours. Sans abonnement actif, il n'y a rien a facturer :
+   * l'ecole n'a pas acces au service, et les eleves qu'elle ajouterait
+   * seront comptes a sa prochaine souscription.
+   */
+  select * into v_abo
+    from institution_subscriptions
+   where institution_id = p_institution
+     and finit_le > now()
+   order by finit_le desc
+   limit 1;
+
+  if v_abo.id is null then
+    return null;
+  end if;
+
+  select count(*) into v_actuels
+    from institution_class_students s
+    join institution_classes c on c.id = s.class_id
+   where c.institution_id = p_institution
+     and s.status <> 'ENDED';
+
+  -- Ce qui a deja ete facture SUR CETTE FENETRE.
+  select coalesce(sum(eleves), 0) into v_factures
+    from institution_invoices
+   where subscription_id = v_abo.id;
+
+  v_diff := v_actuels - v_factures;
+  if v_diff <= 0 then
+    return null;
+  end if;
+
+  v_total    := greatest(ceil(extract(epoch from (v_abo.finit_le - v_abo.commence_le)) / 86400)::integer, 1);
+  v_restants := greatest(ceil(extract(epoch from (v_abo.finit_le - now())) / 86400)::integer, 1);
+
+  -- Le prix d'une periode entiere pour un eleve, remise comprise.
+  v_montant := ceil(
+    v_diff * v_abo.prix_unitaire
+      * (case when v_abo.formule = 'ANNEE' then 12 else 1 end)
+      * (1 - v_abo.remise)
+      * (v_restants::numeric / v_total)
+  );
+
+  insert into institution_invoices
+    (institution_id, subscription_id, eleves, prix_unitaire, montant_gnf,
+     motif, jours_factures, jours_periode)
+  values
+    (p_institution, v_abo.id, v_diff, v_abo.prix_unitaire, v_montant,
+     'AJUSTEMENT', v_restants, v_total)
+  returning id into v_ligne;
+
+  return jsonb_build_object(
+    'ligneId', v_ligne,
+    'eleves', v_diff,
+    'montantGnf', v_montant,
+    'joursFactures', v_restants,
+    'joursPeriode', v_total,
+    'motif', 'AJUSTEMENT',
+    'totalEleves', v_actuels
+  );
+end;
+$$;
+
+revoke all on function facturer_ecole(text, text, integer) from public;
+revoke all on function facturer_ecole(text, text, integer) from anon;
+revoke all on function facturer_ecole(text, text, integer) from authenticated;
+
+-- =========================================================================
+-- 5. L'acces est-il ouvert ?
+-- =========================================================================
+--
+-- Une seule reponse, lue partout. Sans elle, chaque ecran redeciderait ce
+-- que « abonne » veut dire, et l'un d'eux se tromperait.
+create or replace function ecole_a_acces(p_institution text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from institution_subscriptions
+     where institution_id = p_institution
+       and finit_le > now()
+  );
+$$;
+
+comment on function ecole_a_acces(text) is
+  'Vrai tant que la fenetre court. Fermee, les donnees restent — c''est le '
+  'service qui s''arrete, pas le compte.';
+
+revoke all on function ecole_a_acces(text) from public;
+revoke all on function ecole_a_acces(text) from anon;
+revoke all on function ecole_a_acces(text) from authenticated;
+
+-- L'ecole lit son abonnement. Aucune ecriture : souscrire passe par
+-- `souscrire_ecole`, sous la cle de service — sinon une ecole s'offrirait
+-- une fenetre de dix ans.
+alter table institution_subscriptions enable row level security;
+
+drop policy if exists abonnement_ecole_lecture on institution_subscriptions;
+create policy abonnement_ecole_lecture on institution_subscriptions
+  for select
+  using (institution_id = my_institution_id());
+
+-- =========================================================================
+-- 6. Un club de revision est une ecole
+-- =========================================================================
+--
+-- Decision du 30/10 : meme tarif, memes classes, memes groupes, meme
+-- facturation. Il se distingue par `institutions.type`, et par rien d'autre.
+--
+-- Deux modeles pour la meme chose finiraient par diverger sur la
+-- facturation — qui est precisement ce qu'on ne peut pas se permettre de
+-- voir diverger.
+--
+-- `institutions.type` n'a aucune contrainte `check` : c'est une valeur parmi
+-- d'autres, et il n'y a donc rien a migrer. Seul le commentaire de 0001
+-- enumere les types, et il ne les enumere plus tous.
+comment on column institutions.type is
+  'SCHOOL | HIGH_SCHOOL | UNIVERSITY | INSTITUTE | TRAINING_CENTER | '
+  'REVISION_CLUB | OTHER. Un club de revision est une ecole a tous les '
+  'egards : meme tarif, memes classes, memes groupes.';
+
+
+-- ---------------------------------------------------------------------
+-- 0061_groupes_lus.sql
+-- ---------------------------------------------------------------------
+
+-- Ce qu'on a lu, et ce qui reste a lire.
+--
+-- --- Pourquoi un non-lu n'est pas un detail d'affichage -----------------
+--
+-- Une classe de Terminale porte sept groupes de matiere. Sans marque de
+-- lecture, les sept se ressemblent : on les ouvre tous pour savoir lequel a
+-- bouge, et au bout de trois jours on n'en ouvre plus aucun.
+--
+-- --- Le curseur, et pas un compteur ------------------------------------
+--
+-- On garde **le dernier `seq` lu**, pas un nombre de messages non lus.
+--
+-- Un compteur devrait etre incremente a chaque message ecrit, pour chaque
+-- membre du groupe — donc une ecriture par destinataire a chaque envoi, et
+-- un compteur qui derive des qu'un chemin oublie. Le curseur, lui, se pose
+-- une fois par lecture, et le reste se calcule.
+--
+-- `chat_messages.seq` existe depuis 0050 : une suite totale par groupe,
+-- posee pour que le telephone demande « ce qui est arrive depuis seq ». Le
+-- meme nombre sert ici.
+
+create table if not exists chat_reads (
+  group_id  text not null references chat_groups (id) on delete cascade,
+  user_id   uuid not null references profiles (id) on delete cascade,
+
+  -- Le dernier `seq` que cette personne a vu dans ce groupe.
+  last_seq  bigint not null default 0,
+  lu_le     timestamptz not null default now(),
+
+  primary key (group_id, user_id)
+);
+
+comment on table chat_reads is
+  'Le curseur de lecture d''une personne dans un groupe. Un curseur, pas un '
+  'compteur : un compteur demanderait une ecriture par destinataire a chaque '
+  'message, et deriverait au premier chemin qui oublie.';
+
+create index if not exists chat_reads_personne_idx
+  on chat_reads (user_id);
+
+/*
+ * Poser le curseur.
+ *
+ * --- Pourquoi il ne RECULE jamais --------------------------------------
+ *
+ * `greatest(ancien, nouveau)`. Deux ecrans ouverts sur le meme groupe, ou
+ * une reponse reseau qui arrive dans le desordre, et le curseur reculerait :
+ * des messages deja lus redeviendraient non lus.
+ *
+ * Ce n'est pas qu'inesthetique. Une pastille qui revient sans raison apprend
+ * a l'ignorer — et c'est la seule chose qu'on ne peut pas se permettre avec
+ * un signal dont tout l'interet est qu'on y croie.
+ */
+create or replace function marquer_lu(
+  p_groupe text,
+  p_user   uuid,
+  p_seq    bigint
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_seq bigint;
+begin
+  if p_user is null or p_groupe is null then
+    raise exception 'groupe et compte requis' using errcode = '22023';
+  end if;
+
+  -- On ne marque que ce a quoi on a droit. Sans ce controle, poser un
+  -- curseur sur le groupe d'un autre serait possible — inoffensif en
+  -- apparence, mais c'est une ecriture dans une table qu'on ne devrait pas
+  -- toucher, et la prochaine colonne ajoutee ne le sera peut-etre pas.
+  if not est_membre_groupe(p_groupe, p_user) then
+    raise exception 'groupe inaccessible' using errcode = '42501';
+  end if;
+
+  insert into chat_reads as r (group_id, user_id, last_seq)
+  values (p_groupe, p_user, coalesce(p_seq, 0))
+  on conflict (group_id, user_id) do update
+    set last_seq = greatest(r.last_seq, excluded.last_seq),
+        lu_le = now()
+  returning r.last_seq into v_seq;
+
+  return v_seq;
+end;
+$$;
+
+comment on function marquer_lu(text, uuid, bigint) is
+  'Pose le curseur de lecture. Il ne recule jamais : une pastille qui '
+  'revient sans raison apprend a l''ignorer.';
+
+revoke all on function marquer_lu(text, uuid, bigint) from public;
+revoke all on function marquer_lu(text, uuid, bigint) from anon;
+revoke all on function marquer_lu(text, uuid, bigint) from authenticated;
+
+/*
+ * Les groupes d'une personne, avec leur arbre et leur compte de non-lus.
+ *
+ * --- Pourquoi une fonction plutot que trois requetes -------------------
+ *
+ * L'ecran a besoin, par groupe : le dernier message, le nombre de non-lus,
+ * et le parent. En PostgREST cela fait trois lectures et un assemblage cote
+ * client — sur une connexion guineenne, trois allers-retours au lieu d'un.
+ *
+ * Et le compte de non-lus ne s'exprime pas en PostgREST : c'est un
+ * `count(*) where seq > curseur`, par groupe.
+ *
+ * --- Ce que « non lu » veut dire ---------------------------------------
+ *
+ * Les messages des AUTRES, au-dela du curseur. Les siens ne comptent pas :
+ * on n'a pas a lire ce qu'on vient d'ecrire, et une pastille qui apparait
+ * quand on envoie un message est le genre de detail qui fait douter du
+ * reste.
+ */
+create or replace function groupes_de(p_user uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  /*
+   * --- L'ordre, et pourquoi il est calcule ICI ------------------------
+   *
+   * Les groupes a non-lus d'abord, puis par derniere activite.
+   *
+   * Le tri par nom etait l'ordre de depart, et c'est l'ordre le moins utile
+   * qui existe : une classe de sept matieres se lit alors dans l'ordre de
+   * l'alphabet, qui ne dit rien de ce qui vient de se passer. On ouvre les
+   * sept pour trouver celle qui a bouge.
+   *
+   * Les CLASSES, elles, gardent leur nom comme second critere : une classe
+   * est un reperage, pas un flux — « Terminale A » doit rester au meme
+   * endroit d'une ouverture a l'autre, sinon on la cherche. C'est le client
+   * qui les range, puisque c'est lui qui connait l'arbre.
+   *
+   * Un groupe sans message n'a pas de `lastAt`. `nulls last` le met en bas
+   * plutot qu'en haut — un groupe vide n'est pas une nouveaute.
+   */
+  select coalesce(
+           jsonb_agg(
+             ligne
+             order by
+               (ligne->>'unread')::int > 0 desc,
+               ligne->>'lastAt' desc nulls last,
+               ligne->>'name'
+           ),
+           '[]'::jsonb
+         )
+  from (
+    select jsonb_build_object(
+             'id', g.id,
+             'kind', g.kind,
+             'sourceId', g.source_id,
+             'parentId', g.parent_id,
+             'name', g.name,
+             'lastBody', d.body,
+             'lastAt', d.created_at,
+             'unread', coalesce(n.non_lus, 0),
+             -- Qui administre ce groupe. `est_admin_groupe` existe depuis
+             -- 0056 ; le rendre ici evite un appel par groupe, et c'est ce
+             -- qui permet d'afficher le badge sans un aller-retour chacun.
+             'estAdmin', est_admin_groupe(g.id, p_user)
+           ) as ligne
+      from chat_groups g
+      left join lateral (
+        select m.body, m.created_at
+          from chat_messages m
+         where m.group_id = g.id
+         order by m.created_at desc
+         limit 1
+      ) d on true
+      left join lateral (
+        select count(*) as non_lus
+          from chat_messages m
+          left join chat_reads r
+            on r.group_id = g.id and r.user_id = p_user
+         where m.group_id = g.id
+           and m.author_id <> p_user
+           and coalesce(m.seq, 0) > coalesce(r.last_seq, 0)
+      ) n on true
+     where est_membre_groupe(g.id, p_user)
+  ) s;
+$$;
+
+comment on function groupes_de(uuid) is
+  'Les groupes d''une personne : arbre, dernier message et non-lus, en une '
+  'lecture. Trois requetes PostgREST feraient trois allers-retours, et le '
+  'compte de non-lus ne s''y exprime pas.';
+
+revoke all on function groupes_de(uuid) from public;
+revoke all on function groupes_de(uuid) from anon;
+revoke all on function groupes_de(uuid) from authenticated;
+
+-- Chacun voit son propre curseur, et rien d'autre. Aucune ecriture directe :
+-- elle passe par `marquer_lu`, qui verifie l'appartenance et empeche le
+-- curseur de reculer.
+alter table chat_reads enable row level security;
+
+drop policy if exists chat_reads_lecture on chat_reads;
+create policy chat_reads_lecture on chat_reads
+  for select
+  using (user_id = auth.uid());
+
+
+-- ---------------------------------------------------------------------
+-- 0062_les_quiz.sql
+-- ---------------------------------------------------------------------
+
+-- Les quiz : un auteur, des etapes, des reponses dont une au moins est vraie.
+--
+-- =========================================================================
+-- 1. Le brouillon vit en base des la premiere etape
+-- =========================================================================
+--
+-- Le parcours demande est : une etape, « Continuer », une autre etape, …,
+-- « Terminer ». Garder les etapes en memoire jusqu'a « Terminer » serait plus
+-- simple a ecrire et perdrait tout si l'application se ferme — et une saisie
+-- de huit etapes perdue ne se refait pas, on renonce.
+--
+-- Donc `status = 'DRAFT'` des la creation, chaque etape ecrite quand on
+-- appuie sur « Continuer », et « Terminer » ne fait que publier.
+--
+-- Cela coute une ligne de quiz jamais publiee quand quelqu'un abandonne. Un
+-- brouillon n'est dans aucun catalogue : il ne derange personne.
+--
+-- =========================================================================
+-- 2. LES REPONSES NE PARTENT JAMAIS AU CLIENT
+-- =========================================================================
+--
+-- C'est la contrainte qui decide de toute la forme de ce fichier.
+--
+-- `quiz_answers.correcte` est la correction. Si le telephone la recoit, le
+-- quiz ne mesure plus rien : il suffit de lire la reponse de l'API. Et l'APK
+-- circule par Bluetooth — il se decompile en quelques minutes, donc « le
+-- client ne regardera pas » n'est pas une hypothese tenable.
+--
+-- Or **RLS filtre des lignes, pas des colonnes.** Aucune politique ne peut
+-- rendre `quiz_answers` lisible en cachant `correcte`.
+--
+-- Trois voies etaient possibles :
+--
+--   a. un droit par colonne (`revoke select (correcte) …`) — Postgres le sait
+--      faire, mais un `select *` de PostgREST echoue alors au lieu de filtrer,
+--      et la premiere route qui en fait un tombe en 42501 sans qu'on comprenne ;
+--   b. une vue sans la colonne — il faut encore interdire la table dessous,
+--      donc c'est la voie (c) plus une vue ;
+--   c. **personne ne lit ces tables directement.** Aucune politique de
+--      lecture : RLS refuse par defaut. Les etapes arrivent par une fonction
+--      qui n'emet PAS la correction, et celle-ci se demande separement.
+--
+-- (c), parce qu'elle ne depend d'aucun detail de PostgREST et qu'on ne peut
+-- pas l'affaiblir par distraction : ajouter une colonne secrete a
+-- `quiz_answers` demain ne l'expose pas, alors qu'avec (a) il faudrait penser
+-- a la revoquer aussi.
+--
+-- =========================================================================
+-- 3. « Au moins une reponse vraie » n'est PAS une contrainte de ligne
+-- =========================================================================
+--
+-- Je l'avais notee comme une contrainte. Elle ne peut pas en etre une : la
+-- regle porte sur l'ENSEMBLE des reponses d'une etape, et un `check` ne voit
+-- qu'une ligne.
+--
+-- Un `constraint trigger deferrable` verifierait au commit — mais le
+-- professeur saisit ses reponses une par une, et la premiere qu'il tape est
+-- souvent la fausse. La regle rendrait la saisie normale impossible.
+--
+-- Elle est donc verifiee **a la publication**, par `publier_quiz`. C'est le
+-- seul moment ou elle doit etre vraie, et c'est le moment ou un manquement
+-- cesse d'etre un brouillon en cours pour devenir un quiz que personne ne
+-- peut reussir.
+
+create table if not exists quizzes (
+  id          text primary key default gen_random_uuid()::text,
+  teacher_id  text not null references teachers (id) on delete cascade,
+
+  title       text not null check (length(btrim(title)) between 1 and 120),
+
+  -- Le type de quiz. Une seule valeur aujourd'hui.
+  --
+  -- La colonne existe des maintenant parce que la demande dit « le PREMIER
+  -- type est Question-reponses ». Un second type ajoute sans colonne
+  -- obligerait a migrer les lignes deja ecrites, et une migration de donnees
+  -- est la chose la plus chere a faire tard.
+  kind        text not null default 'QA' check (kind in ('QA')),
+
+  -- Le classement, dans la meme forme que `video_courses` : une matiere, et
+  -- des niveaux joints par des virgules. C'est ce qui range le quiz au
+  -- catalogue et dans le compte d'un eleve.
+  subject_id  text references subjects (id) on delete set null,
+  level_ids   text not null default '',
+
+  -- DRAFT tant qu'on saisit, PUBLISHED apres « Terminer », HIDDEN pour le
+  -- retirer sans le supprimer. Les trois memes valeurs que `video_courses` :
+  -- deux vocabulaires pour un meme etat produisent du code qui en oublie un.
+  status      text not null default 'DRAFT'
+                check (status in ('DRAFT', 'PUBLISHED', 'HIDDEN')),
+
+  -- PUBLIC par defaut, contrairement aux ecoles et aux promotions.
+  --
+  -- Ici le defaut ne decide de rien pour l'existant — la table est neuve. Il
+  -- dit l'intention : un quiz est fait pour etre passe, et la demande le
+  -- place au catalogue dans une section gratuite.
+  visibility  text not null default 'PUBLIC'
+                check (visibility in ('PUBLIC', 'PRIVATE')),
+
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+comment on table quizzes is
+  'Un quiz. DRAFT des la premiere etape : garder la saisie en memoire '
+  'jusqu''a « Terminer » perdrait huit etapes a la premiere fermeture.';
+
+create index if not exists quizzes_auteur_idx
+  on quizzes (teacher_id, status);
+
+-- L'index du catalogue, dans l'ordre de l'ordre, sur la seule population
+-- interrogee. Meme forme que `video_courses_vitrine_idx`.
+create index if not exists quizzes_vitrine_idx
+  on quizzes (visibility, created_at desc)
+  where status = 'PUBLISHED';
+
+create table if not exists quiz_steps (
+  id        text primary key default gen_random_uuid()::text,
+  quiz_id   text not null references quizzes (id) on delete cascade,
+
+  -- Le rang affiche : « 2/2 » sur le croquis. Il est porte, pas deduit d'un
+  -- ordre d'insertion : reenregistrer une etape ne doit pas la deplacer.
+  position  integer not null check (position >= 1),
+
+  -- Le temps de l'etape. Six secondes par defaut, comme demande.
+  --
+  -- Les bornes sont la pour un cas banal : un champ de saisie laisse taper
+  -- 0, et une etape de zero seconde est un quiz qu'on ne peut pas passer.
+  secondes  integer not null default 6 check (secondes between 3 and 300),
+
+  -- L'image est FACULTATIVE. Nulle, l'ecran affiche un « ? » a sa place —
+  -- une vignette qui dit qu'il n'y en a pas, pas un vide.
+  image_path text,
+
+  question  text not null check (length(btrim(question)) between 1 and 500),
+
+  created_at timestamptz not null default now(),
+
+  unique (quiz_id, position)
+);
+
+comment on column quiz_steps.image_path is
+  'Facultative. Nulle, l''ecran montre un « ? » : une vignette qui dit '
+  'qu''il n''y a pas d''image, pas un trou.';
+
+create table if not exists quiz_answers (
+  id        text primary key default gen_random_uuid()::text,
+  step_id   text not null references quiz_steps (id) on delete cascade,
+
+  position  integer not null check (position >= 1),
+  libelle   text not null check (length(btrim(libelle)) between 1 and 200),
+
+  -- PLUSIEURS reponses peuvent etre vraies : la demande dit « celle(s) qui
+  -- est/sont vraie(s) ». Un booleen par reponse l'exprime ; un
+  -- `correct_answer_id` sur l'etape ne l'exprimerait pas, et s'en apercevoir
+  -- apres coup voudrait dire migrer des donnees.
+  correcte  boolean not null default false,
+
+  unique (step_id, position)
+);
+
+comment on column quiz_answers.correcte is
+  'La correction. Elle ne sort JAMAIS vers un client : voir l''en-tete de '
+  '0062. Aucune politique de lecture sur cette table, et les etapes se '
+  'servent par `quiz_a_passer`, qui n''emet pas cette colonne.';
+
+/*
+ * Creer le brouillon.
+ *
+ * Il ne porte qu'un titre a ce moment : la matiere et les niveaux se
+ * precisent, le titre non — sans lui, la liste des brouillons du professeur
+ * serait une suite de lignes identiques.
+ */
+create or replace function creer_quiz(
+  p_user     uuid,
+  p_titre    text,
+  p_kind     text default 'QA',
+  p_matiere  text default null,
+  p_niveaux  text default ''
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_prof text;
+  v_quiz text;
+begin
+  select id into v_prof from teachers where user_id = p_user;
+  if v_prof is null then
+    raise exception 'seul un professeur cree un quiz' using errcode = '42501';
+  end if;
+
+  insert into quizzes (teacher_id, title, kind, subject_id, level_ids)
+  values (
+    v_prof,
+    btrim(coalesce(p_titre, '')),
+    coalesce(p_kind, 'QA'),
+    p_matiere,
+    coalesce(p_niveaux, '')
+  )
+  returning id into v_quiz;
+
+  return v_quiz;
+end;
+$$;
+
+comment on function creer_quiz(uuid, text, text, text, text) is
+  'Ouvre un brouillon de quiz. Le brouillon vit en base des la premiere '
+  'etape : une saisie perdue ne se refait pas.';
+
+revoke all on function creer_quiz(uuid, text, text, text, text) from public;
+revoke all on function creer_quiz(uuid, text, text, text, text) from anon;
+revoke all on function creer_quiz(uuid, text, text, text, text) from authenticated;
+
+/*
+ * Enregistrer une etape et ses reponses.
+ *
+ * --- Pourquoi une fonction, et pas deux appels PostgREST --------------
+ *
+ * Une etape sans ses reponses est une etape que personne ne peut passer.
+ * PostgREST n'a pas de transaction : en deux appels, une coupure entre les
+ * deux laisse exactement cela en base, et rien ne le signale.
+ *
+ * --- Pourquoi on efface les reponses avant de les reecrire ------------
+ *
+ * Appuyer deux fois sur « Continuer » — une main qui glisse, un reseau qui
+ * repond en retard — doit donner le meme etat, pas des reponses en double.
+ * Et le professeur qui revient sur une etape peut en avoir RETIRE une : un
+ * `on conflict` par rang laisserait la quatrieme reponse d'avant.
+ */
+create or replace function enregistrer_etape(
+  p_quiz      text,
+  p_user      uuid,
+  p_position  integer,
+  p_secondes  integer,
+  p_image     text,
+  p_question  text,
+  -- [{ "libelle": "...", "correcte": true }, ...]
+  p_reponses  jsonb
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_etape   text;
+  v_reponse jsonb;
+  v_rang    integer := 0;
+begin
+  if not exists (
+    select 1
+      from quizzes q
+      join teachers t on t.id = q.teacher_id
+     where q.id = p_quiz
+       and t.user_id = p_user
+  ) then
+    raise exception 'quiz inaccessible' using errcode = '42501';
+  end if;
+
+  insert into quiz_steps (quiz_id, position, secondes, image_path, question)
+  values (
+    p_quiz,
+    p_position,
+    coalesce(p_secondes, 6),
+    p_image,
+    btrim(coalesce(p_question, ''))
+  )
+  on conflict (quiz_id, position) do update
+    set secondes = excluded.secondes,
+        image_path = excluded.image_path,
+        question = excluded.question
+  returning id into v_etape;
+
+  delete from quiz_answers where step_id = v_etape;
+
+  for v_reponse in
+    select * from jsonb_array_elements(coalesce(p_reponses, '[]'::jsonb))
+  loop
+    v_rang := v_rang + 1;
+    insert into quiz_answers (step_id, position, libelle, correcte)
+    values (
+      v_etape,
+      v_rang,
+      btrim(coalesce(v_reponse->>'libelle', '')),
+      coalesce((v_reponse->>'correcte')::boolean, false)
+    );
+  end loop;
+
+  update quizzes set updated_at = now() where id = p_quiz;
+
+  return v_etape;
+end;
+$$;
+
+comment on function enregistrer_etape(text, uuid, integer, integer, text, text, jsonb) is
+  'Une etape et ses reponses, en une transaction. En deux appels PostgREST, '
+  'une coupure laisse une etape sans reponse — passable par personne.';
+
+revoke all on function enregistrer_etape(text, uuid, integer, integer, text, text, jsonb) from public;
+revoke all on function enregistrer_etape(text, uuid, integer, integer, text, text, jsonb) from anon;
+revoke all on function enregistrer_etape(text, uuid, integer, integer, text, text, jsonb) from authenticated;
+
+/*
+ * Publier — et c'est ici que se verifie « au moins une reponse vraie ».
+ *
+ * Les trois refus, et ce qu'ils evitent :
+ *
+ *   * **aucune etape** — un quiz vide au catalogue, qu'on ouvre et qui se
+ *     termine aussitot ;
+ *   * **moins de deux reponses** — une seule reponse n'est pas une question ;
+ *   * **aucune reponse vraie** — l'etape ne peut pas etre reussie, et cela ne
+ *     se voit qu'en passant le quiz. C'est le defaut qui m'interesse le plus :
+ *     il est invisible a l'auteur.
+ *
+ * On rend le RANG de l'etape fautive, pas son identifiant : c'est « 3/5 » que
+ * le professeur voit a l'ecran, et c'est ce qu'il faut lui dire.
+ */
+create or replace function publier_quiz(p_quiz text, p_user uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_etapes   integer;
+  v_fautive  integer;
+begin
+  if not exists (
+    select 1
+      from quizzes q
+      join teachers t on t.id = q.teacher_id
+     where q.id = p_quiz
+       and t.user_id = p_user
+  ) then
+    raise exception 'quiz inaccessible' using errcode = '42501';
+  end if;
+
+  select count(*) into v_etapes from quiz_steps where quiz_id = p_quiz;
+
+  if v_etapes = 0 then
+    raise exception 'un quiz sans etape ne se publie pas'
+      using errcode = '23514';
+  end if;
+
+  select s.position into v_fautive
+    from quiz_steps s
+   where s.quiz_id = p_quiz
+     and (
+       (select count(*) from quiz_answers a where a.step_id = s.id) < 2
+       or not exists (
+         select 1 from quiz_answers a where a.step_id = s.id and a.correcte
+       )
+     )
+   order by s.position
+   limit 1;
+
+  if v_fautive is not null then
+    raise exception
+      'etape % : il faut au moins deux reponses, dont une vraie', v_fautive
+      using errcode = '23514';
+  end if;
+
+  update quizzes
+     set status = 'PUBLISHED',
+         updated_at = now()
+   where id = p_quiz;
+
+  return jsonb_build_object('quizId', p_quiz, 'etapes', v_etapes);
+end;
+$$;
+
+comment on function publier_quiz(text, uuid) is
+  'Publie un quiz apres l''avoir verifie. « Au moins une reponse vraie » se '
+  'verifie ICI et pas par une contrainte : la regle porte sur l''ensemble '
+  'des reponses d''une etape, et un trigger differe rendrait la saisie '
+  'normale impossible — la premiere reponse tapee est souvent la fausse.';
+
+revoke all on function publier_quiz(text, uuid) from public;
+revoke all on function publier_quiz(text, uuid) from anon;
+revoke all on function publier_quiz(text, uuid) from authenticated;
+
+/*
+ * Un quiz a passer, SANS la correction.
+ *
+ * Cette fonction est la raison pour laquelle `quiz_answers` n'a aucune
+ * politique de lecture. Elle emet `id`, `libelle` et `position` — jamais
+ * `correcte`.
+ *
+ * Elle ne rend que les quiz PUBLIES. Un brouillon se lit par son auteur, par
+ * un autre chemin : sans ce filtre, connaitre un identifiant suffirait a lire
+ * le quiz de quelqu'un avant qu'il le publie.
+ */
+create or replace function quiz_a_passer(p_quiz text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+           'id', q.id,
+           'title', q.title,
+           'kind', q.kind,
+           'subjectId', q.subject_id,
+           'levelIds', q.level_ids,
+           'steps', coalesce(
+             (
+               select jsonb_agg(
+                        jsonb_build_object(
+                          'id', s.id,
+                          'position', s.position,
+                          'secondes', s.secondes,
+                          'imagePath', s.image_path,
+                          'question', s.question,
+                          'answers', coalesce(
+                            (
+                              select jsonb_agg(
+                                       jsonb_build_object(
+                                         'id', a.id,
+                                         'position', a.position,
+                                         'libelle', a.libelle
+                                       )
+                                       order by a.position
+                                     )
+                                from quiz_answers a
+                               where a.step_id = s.id
+                            ),
+                            '[]'::jsonb
+                          )
+                        )
+                        order by s.position
+                      )
+                 from quiz_steps s
+                where s.quiz_id = q.id
+             ),
+             '[]'::jsonb
+           )
+         )
+    from quizzes q
+   where q.id = p_quiz
+     and q.status = 'PUBLISHED';
+$$;
+
+comment on function quiz_a_passer(text) is
+  'Un quiz publie, sans la correction. C''est la seule porte de sortie des '
+  'etapes vers un client : RLS filtre des lignes, pas des colonnes.';
+
+revoke all on function quiz_a_passer(text) from public;
+revoke all on function quiz_a_passer(text) from anon;
+revoke all on function quiz_a_passer(text) from authenticated;
+
+/*
+ * « Tester le quiz » : le meme quiz, servi a son auteur.
+ *
+ * --- Pourquoi une seconde fonction plutot qu'un parametre -------------
+ *
+ * `quiz_a_passer` ne rend que les quiz PUBLIES, et ce filtre la protege : un
+ * identifiant devine suffirait sinon a lire le brouillon de quelqu'un.
+ *
+ * Lui ajouter un `p_user` qui leve le filtre quand on est l'auteur melerait
+ * deux autorisations dans une condition — et la prochaine personne qui
+ * touche a cette condition devra comprendre les deux a la fois. Deux
+ * fonctions, deux phrases : « publie, pour tous » et « le mien, quel que
+ * soit son etat ».
+ *
+ * --- Et elle n'emet pas la correction non plus -------------------------
+ *
+ * L'auteur la connait, donc la cacher ne protege rien de LUI. C'est l'essai
+ * qu'on protege : tester un quiz sert a voir ce qu'un eleve verra. Si l'essai
+ * recevait la correction, il n'exercerait pas le meme chemin que le passage
+ * reel, et c'est exactement le genre d'ecart qui fait qu'un defaut ne se
+ * montre qu'en production.
+ */
+create or replace function quiz_pour_essai(p_quiz text, p_user uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+           'id', q.id,
+           'title', q.title,
+           'kind', q.kind,
+           'status', q.status,
+           'essai', true,
+           'steps', coalesce(
+             (
+               select jsonb_agg(
+                        jsonb_build_object(
+                          'id', s.id,
+                          'position', s.position,
+                          'secondes', s.secondes,
+                          'imagePath', s.image_path,
+                          'question', s.question,
+                          'answers', coalesce(
+                            (
+                              select jsonb_agg(
+                                       jsonb_build_object(
+                                         'id', a.id,
+                                         'position', a.position,
+                                         'libelle', a.libelle
+                                       )
+                                       order by a.position
+                                     )
+                                from quiz_answers a
+                               where a.step_id = s.id
+                            ),
+                            '[]'::jsonb
+                          )
+                        )
+                        order by s.position
+                      )
+                 from quiz_steps s
+                where s.quiz_id = q.id
+             ),
+             '[]'::jsonb
+           )
+         )
+    from quizzes q
+    join teachers t on t.id = q.teacher_id
+   where q.id = p_quiz
+     and t.user_id = p_user;
+$$;
+
+comment on function quiz_pour_essai(text, uuid) is
+  'Le quiz de son auteur, quel que soit son etat, et sans la correction : un '
+  'essai doit exercer le meme chemin qu''un passage reel.';
+
+revoke all on function quiz_pour_essai(text, uuid) from public;
+revoke all on function quiz_pour_essai(text, uuid) from anon;
+revoke all on function quiz_pour_essai(text, uuid) from authenticated;
+
+/*
+ * Corriger une etape.
+ *
+ * --- Pourquoi la correction se demande au serveur ----------------------
+ *
+ * C'est l'autre moitie du dispositif. Le client ne recoit jamais `correcte`,
+ * donc il ne peut pas corriger lui-meme : il envoie ce qui a ete coche, et le
+ * serveur dit juste ou faux.
+ *
+ * On rend AUSSI les bonnes reponses — mais seulement en reponse a une
+ * tentative. Un quiz qui donne une note sans dire la bonne reponse n'apprend
+ * rien, et c'est tout le propos ici.
+ *
+ * --- Ce qui n'est PAS ecrit -------------------------------------------
+ *
+ * Rien. Cette fonction est `stable` : elle corrige, elle n'enregistre pas.
+ *
+ * Conserver les tentatives demande de trancher ce que vaut une etape dont le
+ * temps est ecoule — fausse, ou non repondue ? — et cette question n'est pas
+ * tranchee. Ecrire des notes avant de le savoir mettrait la mauvaise reponse
+ * dans des donnees, et une donnee fausse est la chose la plus chere a
+ * corriger. La table des tentatives attend donc cette decision.
+ */
+create or replace function corriger_etape(p_etape text, p_cochees text[])
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+           'stepId', p_etape,
+           -- Juste = l'ensemble coche est EXACTEMENT l'ensemble des vraies.
+           -- Plusieurs reponses peuvent etre vraies : en cocher une sur deux
+           -- n'est pas une reussite partielle, c'est une erreur.
+           'juste', (
+             select coalesce(
+                      array_agg(a.id order by a.id) filter (where a.correcte),
+                      '{}'::text[]
+                    )
+                    = coalesce(
+                      (select array_agg(x order by x)
+                         from unnest(coalesce(p_cochees, '{}'::text[])) x),
+                      '{}'::text[]
+                    )
+               from quiz_answers a
+              where a.step_id = p_etape
+           ),
+           'correctes', coalesce(
+             (
+               select jsonb_agg(a.id order by a.position)
+                 from quiz_answers a
+                where a.step_id = p_etape
+                  and a.correcte
+             ),
+             '[]'::jsonb
+           )
+         );
+$$;
+
+comment on function corriger_etape(text, text[]) is
+  'Dit juste ou faux, et quelles reponses etaient bonnes. N''ecrit rien : '
+  'conserver une tentative demande d''abord de trancher ce que vaut une '
+  'etape dont le temps est ecoule.';
+
+revoke all on function corriger_etape(text, text[]) from public;
+revoke all on function corriger_etape(text, text[]) from anon;
+revoke all on function corriger_etape(text, text[]) from authenticated;
+
+/*
+ * Le catalogue : les quiz publies et publics.
+ *
+ * --- Pourquoi une fonction pour une simple liste -----------------------
+ *
+ * L'ecran montre le nombre d'etapes de chaque quiz — c'est ce qui dit si on a
+ * trois minutes ou vingt. Ce nombre se compte dans `quiz_steps`, que les roles
+ * client ne lisent pas, et c'est voulu : voir l'en-tete du fichier.
+ *
+ * En PostgREST il faudrait soit ouvrir `quiz_steps` a la lecture — donc
+ * renoncer au dispositif qui protege la correction — soit faire une seconde
+ * requete par quiz. La fonction rend la liste et les comptes en une lecture.
+ *
+ * --- Le filtre est DANS la fonction ------------------------------------
+ *
+ * `security definer` : les politiques de `quizzes` ne s'appliquent pas ici.
+ * Le `where status = 'PUBLISHED' and visibility = 'PUBLIC'` n'est donc pas une
+ * redite de la politique, c'est **la seule** barriere sur ce chemin. L'oublier
+ * publierait les brouillons de tout le monde.
+ */
+create or replace function quiz_catalogue(
+  p_matiere text default null,
+  p_niveau  text default null
+)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(jsonb_agg(ligne order by ligne->>'createdAt' desc), '[]'::jsonb)
+  from (
+    select jsonb_build_object(
+             'id', q.id,
+             'title', q.title,
+             'kind', q.kind,
+             'subjectId', q.subject_id,
+             'levelIds', q.level_ids,
+             'teacherId', q.teacher_id,
+             'etapes', (
+               select count(*) from quiz_steps s where s.quiz_id = q.id
+             ),
+             'secondes', coalesce(
+               (select sum(s.secondes) from quiz_steps s where s.quiz_id = q.id),
+               0
+             ),
+             'createdAt', q.created_at
+           ) as ligne
+      from quizzes q
+     where q.status = 'PUBLISHED'
+       and q.visibility = 'PUBLIC'
+       and (p_matiere is null or q.subject_id = p_matiere)
+       -- Les niveaux sont joints par des virgules, comme sur `video_courses`.
+       -- On encadre les deux cotes pour ne pas faire repondre « lvl_6 » a une
+       -- recherche de « lvl_6e ».
+       and (
+         p_niveau is null
+         or (',' || q.level_ids || ',') like ('%,' || p_niveau || ',%')
+       )
+  ) s;
+$$;
+
+comment on function quiz_catalogue(text, text) is
+  'Les quiz publies et publics, avec leur nombre d''etapes. Le filtre est '
+  'dans la fonction : `security definer` ignore les politiques, donc ce '
+  'where est la seule barriere de ce chemin.';
+
+revoke all on function quiz_catalogue(text, text) from public;
+revoke all on function quiz_catalogue(text, text) from anon;
+revoke all on function quiz_catalogue(text, text) from authenticated;
+
+/*
+ * Les quiz d'un professeur, brouillons compris.
+ *
+ * C'est l'ecran ou il retrouve une saisie interrompue. Sans lui, un brouillon
+ * ecrit en base serait inatteignable — on aurait pris la peine de ne rien
+ * perdre, et perdu le chemin pour y revenir.
+ */
+create or replace function quiz_de_professeur(p_user uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(jsonb_agg(ligne order by ligne->>'updatedAt' desc), '[]'::jsonb)
+  from (
+    select jsonb_build_object(
+             'id', q.id,
+             'title', q.title,
+             'kind', q.kind,
+             'subjectId', q.subject_id,
+             'levelIds', q.level_ids,
+             'status', q.status,
+             'visibility', q.visibility,
+             'etapes', (
+               select count(*) from quiz_steps s where s.quiz_id = q.id
+             ),
+             'updatedAt', q.updated_at
+           ) as ligne
+      from quizzes q
+      join teachers t on t.id = q.teacher_id
+     where t.user_id = p_user
+  ) s;
+$$;
+
+comment on function quiz_de_professeur(uuid) is
+  'Les quiz d''un professeur, brouillons compris : c''est le chemin de '
+  'retour vers une saisie interrompue.';
+
+revoke all on function quiz_de_professeur(uuid) from public;
+revoke all on function quiz_de_professeur(uuid) from anon;
+revoke all on function quiz_de_professeur(uuid) from authenticated;
+
+-- === RLS ================================================================
+--
+-- `quizzes` : la vitrine est publique — titre, matiere, niveau. Rien de
+-- secret n'y est, et le catalogue doit pouvoir la lire.
+--
+-- `quiz_steps` et `quiz_answers` : **aucune politique de lecture**. Ce n'est
+-- pas un oubli, c'est le dispositif decrit en tete de fichier. RLS refuse par
+-- defaut, donc ni `anon` ni `authenticated` ne lit ces tables, et la
+-- correction ne peut pas fuir par une requete directe.
+
+alter table quizzes enable row level security;
+alter table quiz_steps enable row level security;
+alter table quiz_answers enable row level security;
+
+drop policy if exists quizzes_vitrine on quizzes;
+create policy quizzes_vitrine on quizzes
+  for select
+  using (status = 'PUBLISHED' and visibility = 'PUBLIC');
+
+drop policy if exists quizzes_son_auteur on quizzes;
+create policy quizzes_son_auteur on quizzes
+  for all
+  using (teacher_id = my_teacher_id())
+  with check (teacher_id = my_teacher_id());
+
+
+-- ---------------------------------------------------------------------
+-- 0063_quiz_du_direct.sql
+-- ---------------------------------------------------------------------
+
+-- Un cours en direct peut porter un quiz (demande du 30/10).
+--
+-- =========================================================================
+-- Pourquoi sur le COURS, et non sur la seance
+-- =========================================================================
+--
+-- Demande : « while creating a direct course a teacher can attach a quizz if
+-- one is available ».
+--
+-- C'est donc au moment de creer le cours, et un cours en direct porte des
+-- seances recurrentes : « Maths 3e, mardi 18 h », generees chaque nuit par
+-- `/live/sessions/generate`. La colonne va sur `live_courses`, et toutes ses
+-- seances en heritent.
+--
+-- Sur `live_sessions`, il faudrait la reporter a chaque generation — donc le
+-- generateur devrait la recopier, et la seance creee la nuit ou quelqu'un
+-- change le quiz porterait l'ancien. Un etat recopie est un etat qui derive.
+--
+-- =========================================================================
+-- `on delete set null`, et pas `cascade`
+-- =========================================================================
+--
+-- Supprimer un quiz ne doit pas supprimer un cours en direct, ni ses seances,
+-- ni les places que des familles ont payees. Le cours perd son quiz, et c'est
+-- tout ce qui doit arriver.
+--
+-- C'est le genre de choix qui ne se remarque qu'une fois : un `cascade` ici
+-- effacerait des seances reservees le jour ou un professeur nettoie ses
+-- brouillons de quiz.
+--
+-- =========================================================================
+-- ⚠ Ce fichier a ete tronque par accident, et reecrit
+-- =========================================================================
+--
+-- Le 30/10, une de mes commandes l'a reduit a deux octets. Il etait **non
+-- suivi par git** — ecrit le jour meme — donc rien ne pouvait le restaurer.
+--
+-- Il a ete reecrit depuis la version affichee dans l'editeur, puis **recoupe
+-- avec la base** : `live_courses.quiz_id` y est, `attacher_quiz_au_direct`
+-- repond `42501 cours inaccessible` sur un cours inexistant, et
+-- `quiz_du_direct` n'existe pas. Le fichier et la base disent donc la meme
+-- chose.
+--
+-- La lecon n'est pas « faire attention » : c'est qu'une migration neuve
+-- merite d'etre versionnee le jour ou elle est ecrite. Un fichier suivi se
+-- restaure ; celui-la ne se restaurait pas.
+
+alter table live_courses
+  add column if not exists quiz_id text
+  references quizzes (id) on delete set null;
+
+comment on column live_courses.quiz_id is
+  'Le quiz attache a ce cours en direct, facultatif. Sur le cours et non la '
+  'seance : les seances sont generees chaque nuit, et un etat recopie '
+  'derive. `set null` parce que supprimer un quiz ne doit pas effacer des '
+  'seances que des familles ont payees.';
+
+-- Les cours qui en portent un, pour la lecture de la grille. Index partiel :
+-- la majorite des cours n'en aura pas.
+create index if not exists live_courses_quiz_idx
+  on live_courses (quiz_id)
+  where quiz_id is not null;
+
+/*
+ * Attacher un quiz a un cours en direct.
+ *
+ * --- Les deux refus, et pourquoi ils sont ICI -------------------------
+ *
+ * Une route pourrait verifier les deux choses avant d'ecrire. Elle le fait
+ * d'ailleurs, pour rendre un message lisible. Mais la verification qui
+ * COMPTE est celle-ci, parce qu'elle ne peut pas etre oubliee par un second
+ * chemin d'ecriture — et il y en aura un : la modification d'un cours.
+ *
+ *   1. **le quiz est le sien.** Sans ce controle, un professeur attacherait
+ *      le quiz de quelqu'un d'autre a son cours payant. Ce n'est pas une
+ *      fuite de donnees — un quiz publie est public — c'est une
+ *      appropriation : son cours annoncerait le travail d'un autre ;
+ *
+ *   2. **le quiz est PUBLIE.** Un brouillon attache serait annonce aux
+ *      familles qui reservent, et `quiz_a_passer` ne rend que les quiz
+ *      publies : elles verraient « Quiz introuvable » apres avoir paye une
+ *      place. Le defaut ne se verrait qu'apres l'achat.
+ */
+create or replace function attacher_quiz_au_direct(
+  p_cours text,
+  p_user  uuid,
+  p_quiz  text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_prof text;
+begin
+  select t.id into v_prof
+    from live_courses c
+    join teachers t on t.id = c.teacher_id
+   where c.id = p_cours
+     and t.user_id = p_user;
+
+  if v_prof is null then
+    raise exception 'cours inaccessible' using errcode = '42501';
+  end if;
+
+  -- Detacher : on accepte le nul, c'est la facon de retirer un quiz.
+  if p_quiz is null then
+    update live_courses set quiz_id = null, updated_at = now()
+     where id = p_cours;
+    return jsonb_build_object('coursId', p_cours, 'quizId', null);
+  end if;
+
+  if not exists (
+    select 1
+      from quizzes q
+     where q.id = p_quiz
+       and q.teacher_id = v_prof
+       and q.status = 'PUBLISHED'
+  ) then
+    /*
+     * Un seul message pour les trois cas — pas le sien, pas publie,
+     * inexistant.
+     *
+     * Les distinguer dirait a un professeur si tel identifiant de quiz
+     * existe et a qui il appartient. C'est peu, mais c'est gratuit a eviter,
+     * et la meme regle vaut deja pour l'invitation d'un professeur par une
+     * ecole.
+     */
+    raise exception 'quiz indisponible' using errcode = '23503';
+  end if;
+
+  update live_courses
+     set quiz_id = p_quiz,
+         updated_at = now()
+   where id = p_cours;
+
+  return jsonb_build_object('coursId', p_cours, 'quizId', p_quiz);
+end;
+$$;
+
+comment on function attacher_quiz_au_direct(text, uuid, text) is
+  'Attache un quiz publie de son auteur a son cours en direct, ou le '
+  'detache avec un nul. Les deux refus sont ici et non dans la route : un '
+  'second chemin d''ecriture oublierait le controle, pas la fonction.';
+
+revoke all on function attacher_quiz_au_direct(text, uuid, text) from public;
+revoke all on function attacher_quiz_au_direct(text, uuid, text) from anon;
+revoke all on function attacher_quiz_au_direct(text, uuid, text) from authenticated;
+
+/*
+ * --- Il y avait ici une fonction `quiz_du_direct`, retiree le 30/10 ----
+ *
+ * Elle rendait le quiz annonce par un cours en direct, en ne le rendant que
+ * s'il etait **encore publie** — un professeur peut masquer un quiz apres
+ * l'avoir attache, et une jointure nue continuerait de le nommer.
+ *
+ * La regle etait juste. **Rien ne l'appelait.**
+ *
+ * `check:fonctions` l'a dit en la comptant parmi les fonctions que le Worker
+ * n'invoque pas, et le commentaire de la route affirmait pendant ce temps
+ * qu'un « ecran de detail » s'en servait — un ecran qui n'existe pas. La
+ * regle dormait dans une fonction morte, et la grille annoncait sans filtrer.
+ *
+ * Le filtre vit desormais dans `GET /live/sessions`, qui est le seul endroit
+ * qui en a besoin. Une regle a un seul lecteur n'a pas besoin d'une fonction :
+ * elle a besoin d'etre appliquee la ou on lit.
+ *
+ * Si un ecran de detail arrive un jour et redemande la meme chose, c'est
+ * alors qu'il faudra la remonter en base — avec deux lecteurs, le risque
+ * change de nature.
+ */
+
+
+-- ---------------------------------------------------------------------
+-- 0064_leleve_a_son_compte.sql
+-- ---------------------------------------------------------------------
+
+-- =========================================================================
+-- 0064 — L'eleve a son compte, et le parent disparait
+-- =========================================================================
+--
+-- Demande du 30/10 : « remplace le nom parent par eleve, aucun parent
+-- n'utilisera l'application, c'est pour les eleves seulement ; enleve le
+-- comportement d'ajouter ses enfants, c'est directement l'eleve qui a un
+-- compte. »
+--
+-- --- Ce que cela change dans le modele -----------------------------------
+--
+-- La table `parents` n'a jamais ete « les parents » : c'est le **compte
+-- cote apprenant**. La preuve est dans les donnees — au moment de cette
+-- migration, ses dix lignes se repartissent en cinq comptes PARENT et cinq
+-- comptes STUDENT. Les deux roles s'en servaient deja.
+--
+-- Elle devient donc `students`, ce qu'elle etait en pratique. Et `children`
+-- disparait : l'eleve n'est plus designe par quelqu'un d'autre, il est le
+-- titulaire du compte.
+--
+-- Ce que `children` portait et qui appartient maintenant a l'eleve :
+-- `level_id`, `school_name`, `status`, `institution_id`, `filiere_id`,
+-- `subject_ids`. Son `first_name` et son `last_name`, eux, ne montent pas :
+-- le nom du titulaire est deja dans `profiles`.
+--
+-- --- Ce que cette migration ne touche pas, et pourquoi --------------------
+--
+-- **`course_comments.parent_id` et `chat_groups.parent_id` restent.** Ce ne
+-- sont pas des parents d'eleve : ce sont des liens d'arbre — le commentaire
+-- auquel on repond, le groupe dont une matiere depend. Les renommer
+-- casserait les fils de discussion et l'arborescence des classes. C'est le
+-- piege de cette migration : `parent_id` nomme deux choses sans rapport.
+--
+-- **Les politiques RLS ne sont pas reecrites.** Postgres garde les
+-- politiques sous forme d'arbre analyse, reference par identifiant de
+-- colonne et non par nom : un `rename` les suit donc automatiquement, sans
+-- fenetre ou la table serait ouverte.
+--
+-- Ce qui ne suit pas, c'est le **corps** de `my_parent_id()` : une fonction
+-- `language sql` garde son texte, et son `select ... from parents` ne
+-- trouverait plus rien. D'ou `my_student_id()`, et `my_parent_id()` reduite
+-- a un alias.
+--
+-- ⚠ **DECISION OUVERTE.** L'alias reste parce qu'une quarantaine de
+-- politiques l'appellent, et qu'on ne peut pas lire leur definition vivante
+-- depuis ce poste : il n'y a pas d'acces SQL direct, seulement PostgREST.
+-- Reecrire de memoire quarante predicats dont RLS est **l'unique barriere**
+-- est le genre de travail ou une erreur ne se voit pas — elle ouvre une
+-- table. L'alias ne coute rien a l'execution et ne change aucun droit. Le
+-- renommage des appels se fera quand on pourra enumerer `pg_policies`.
+--
+-- --- Les deux vues qui lisaient `children` --------------------------------
+--
+-- `attendance_detail` et `ecoles_connues` la joignent. Sans les refaire,
+-- `drop table children` echoue sur la dependance — et c'est tant mieux :
+-- Postgres refuse de laisser une vue pendante.
+--
+-- `attendance_detail` meritait une relecture. Son `child_name` etait **nul
+-- pour le professeur**, et c'etait voulu : la vue est en `security_invoker`,
+-- la jointure passait par la politique « enfants : geres par le parent », et
+-- celle-ci n'ouvrait rien a l'enseignant. La note d'origine le dit : « ce
+-- n'est pas un defaut a corriger en elargissant cette politique, c'est la
+-- limite qui fait que la fiche d'un enfant reste chez ses parents. »
+--
+-- La vue refaite garde **exactement ce mecanisme** : elle joint `profiles`
+-- en `security_invoker`, donc c'est la politique de `profiles` qui decide,
+-- comme c'etait celle de `children` avant. Rien n'est elargi ici. Si la
+-- politique de `profiles` se trouve plus ouverte que ne l'etait celle de
+-- `children`, l'enseignant verrait un nom qu'il ne voyait pas — c'est a
+-- verifier sur la base, et c'est note comme tel plutot que suppose.
+--
+-- --- Les donnees au moment de l'ecriture ---------------------------------
+--
+--   parents 10 · children 4 · course_purchases 3 · session_enrolments 1
+--   conversations, enrolment_requests, tutoring_requests, work_contracts : 0
+--   profils : TEACHER 45 · PARENT 5 · STUDENT 5
+--
+-- Les quatre enfants appartiennent a quatre parents differents : la fusion
+-- est donc exacte, un enfant par compte. Le `distinct on` qui suit n'est pas
+-- une precaution de style — il rend la migration deterministe si elle est
+-- rejouee sur une base ou quelqu'un aurait declare deux enfants.
+
+begin;
+
+-- --- 1. La table prend le nom de ce qu'elle contient ----------------------
+
+alter table parents rename to students;
+
+-- --- 2. Ce que l'enfant portait monte sur l'eleve -------------------------
+
+alter table students
+  add column if not exists level_id       text references levels (id),
+  add column if not exists school_name    text,
+  add column if not exists status         text not null default 'SEEKING'
+    check (status in ('ENROLLED', 'SEEKING')),
+  add column if not exists institution_id text
+    references institutions (id) on delete set null,
+  add column if not exists filiere_id     text
+    references filieres (id) on delete set null,
+  add column if not exists subject_ids    text not null default '';
+
+update students s
+set level_id       = coalesce(s.level_id, c.level_id),
+    school_name    = coalesce(s.school_name, c.school_name),
+    status         = coalesce(c.status, s.status),
+    institution_id = coalesce(s.institution_id, c.institution_id),
+    filiere_id     = coalesce(s.filiere_id, c.filiere_id),
+    subject_ids    = case
+                       when coalesce(c.subject_ids, '') <> '' then c.subject_ids
+                       else s.subject_ids
+                     end
+from (
+  select distinct on (parent_id)
+         parent_id, level_id, school_name, status,
+         institution_id, filiere_id, subject_ids
+  from children
+  order by parent_id, created_at
+) c
+where c.parent_id = s.id;
+
+create index if not exists students_level_idx on students (level_id);
+
+-- --- 3. Les colonnes disent l'eleve ---------------------------------------
+--
+-- Six tables, et six seulement. `course_comments` et `chat_groups` gardent
+-- leur `parent_id` : voir l'en-tete.
+
+alter table tutoring_requests  rename column parent_id to student_id;
+alter table enrolment_requests rename column parent_id to student_id;
+alter table work_contracts     rename column parent_id to student_id;
+alter table course_purchases   rename column parent_id to student_id;
+alter table conversations      rename column parent_id to student_id;
+alter table session_enrolments rename column parent_id to student_id;
+
+-- --- 4. La fonction, et son alias de compatibilite ------------------------
+
+create or replace function my_student_id() returns text as $$
+  select id from students where user_id = auth.uid();
+$$ language sql stable security definer set search_path = public;
+
+-- Appelee par une quarantaine de politiques. Elle ne lit rien de plus
+-- qu'avant et ne prend aucun argument : elle derive de `auth.uid()` seule,
+-- donc on ne peut pas lui demander les donnees de quelqu'un d'autre. C'est
+-- la meme exemption que les quatre fonctions ouvertes de 0037 et 0044, que
+-- `fonctions-fermees.test.ts` porte avec sa raison.
+create or replace function my_parent_id() returns text as $$
+  select my_student_id();
+$$ language sql stable security definer set search_path = public;
+
+comment on function my_parent_id() is
+  'Alias de my_student_id(), garde le temps que les politiques soient '
+  'renommees (0064). Ne pas appeler dans du code neuf.';
+
+-- --- 5. La politique qui verifiait l'enfant ------------------------------
+--
+-- La seule qui lise `children` depuis une autre table. Sans elle, le `drop
+-- table` echouerait sur la dependance — et surtout, la verification qu'elle
+-- portait n'a plus d'objet : l'eleve s'inscrit pour lui-meme.
+
+drop policy if exists "inscriptions : depot par le parent" on enrolment_requests;
+
+create policy "inscriptions : depot par l'eleve" on enrolment_requests
+  for insert with check (student_id = my_student_id());
+
+-- --- 6. Les deux vues qui joignaient `children` ---------------------------
+
+drop view if exists attendance_detail;
+
+create or replace view attendance_detail
+  with (security_invoker = true) as
+select a.id,
+       a.session_id,
+       a.enrolment_id,
+       a.user_id,
+       a.joined_at,
+       a.left_at,
+       a.minutes,
+       case
+         when a.left_at is null
+           then greatest(0, floor(extract(epoch from (now() - a.joined_at)) / 60))::integer
+         else a.minutes
+       end as minutes_so_far,
+       e.student_id,
+       -- Le nom du titulaire du compte, et plus celui d'un enfant declare.
+       -- `security_invoker` : c'est la politique de `profiles` qui decide
+       -- qui le lit, comme c'etait celle de `children` avant.
+       pr.first_name as student_name,
+       s.starts_at,
+       s.duration_minutes,
+       s.status as session_status,
+       lc.id    as live_course_id,
+       lc.title as course_title,
+       lc.teacher_id,
+       sub.id   as subject_id,
+       sub.name as subject_name
+  from session_attendance a
+  join live_sessions s  on s.id  = a.session_id
+  join live_courses  lc on lc.id = s.live_course_id
+  left join session_enrolments e   on e.id  = a.enrolment_id
+  left join students           st  on st.id = e.student_id
+  left join profiles           pr  on pr.id = st.user_id
+  left join subjects           sub on sub.id = lc.subject_id;
+
+comment on view attendance_detail is
+  'Presence lisible : eleve, matiere, minutes en cours. security_invoker, '
+  'donc la politique de session_attendance s''applique.';
+
+drop view if exists ecoles_connues;
+
+create or replace view ecoles_connues as
+  select distinct nom
+    from (
+      select name             as nom from institutions
+      union all
+      select school_name      as nom from students
+      union all
+      select institution_name as nom from teacher_experiences
+    ) as tout
+   where nom is not null and btrim(nom) <> '';
+
+-- --- 7. `children` disparait ----------------------------------------------
+--
+-- Ses colonnes dans les autres tables d'abord : une demande de cours a
+-- domicile, une inscription et un contrat designaient l'enfant concerne.
+-- Ils designent maintenant le titulaire du compte, qui est `student_id`.
+--
+-- --- La dependance que l'etape 5 n'avait pas vue (08/11) -------------------
+--
+-- L'etape 5 disait « la seule qui lise `children` depuis une autre table ».
+-- C'etait vrai dans ce sens-la, et c'est le sens qu'on avait regarde : une
+-- politique posee ailleurs qui va lire `children`.
+--
+-- Il en existait une dans l'autre sens — posee **sur** `children`, et qui lit
+-- `enrolment_requests.child_id` :
+--
+--     ERROR: 2BP01: cannot drop column child_id of table enrolment_requests
+--       because other objects depend on it
+--     DETAIL: policy "enfants : visibles de l'etablissement sollicite" on
+--       table children depends on column child_id of table enrolment_requests
+--
+-- Postgres supprime tout seul un index ou une contrainte qui portent sur une
+-- colonne qu'on lache. Une politique et une vue, non : elles bloquent. Les
+-- deux vues sont traitees a l'etape 6 ; cette politique-ci manquait.
+--
+-- Elle n'est pas recreee : `children` part dix lignes plus bas, et une
+-- politique sans sa table n'a rien a garder.
+
+drop policy if exists "enfants : visibles de l'etablissement sollicite"
+  on children;
+
+alter table tutoring_requests  drop column if exists child_id;
+alter table enrolment_requests drop column if exists child_id;
+alter table work_contracts     drop column if exists child_id;
+alter table session_enrolments drop column if exists child_id;
+
+drop table if exists children;
+
+-- --- 8. Le role PARENT disparait ------------------------------------------
+--
+-- Les cinq comptes PARENT deviennent des comptes STUDENT. Ils gardent leur
+-- fiche `students`, leurs achats et leurs inscriptions : seul le libelle du
+-- role change, et la contrainte interdit desormais d'en creer d'autres.
+
+-- --- Le garde-fou qu'il faut traverser, et par la porte prevue (08/11) ----
+--
+-- `profiles_guard()` refuse tout changement de role :
+--
+--     ERROR: P0001: Le role d'un compte ne se change pas depuis le client.
+--     CONTEXT: PL/pgSQL function profiles_guard() line 4 at RAISE
+--
+-- C'est exactement son travail, et il n'y a rien a corriger en lui. Son
+-- declencheur porte deja l'exemption :
+--
+--     when (current_setting('request.jwt.claim.role', true)
+--             is distinct from 'service_role')
+--
+-- Depuis l'editeur SQL on est `postgres`, et ce reglage n'est pas pose : la
+-- lecture rend NULL, `NULL is distinct from 'service_role'` vaut vrai, et le
+-- garde se declenche. Une migration **est** le back-office que la clause
+-- voulait laisser passer ; il suffit de le dire.
+--
+-- `set local` et non `set` : le reglage meurt avec la transaction. Et plutot
+-- que `alter table ... disable trigger`, qui laisserait le garde eteint si la
+-- migration echouait entre l'extinction et le rallumage — c'est-a-dire une
+-- table ou n'importe qui peut se nommer ADMIN, sans que rien ne le signale.
+
+-- --- Et le numero malforme qui bloque la ligne (08/11) --------------------
+--
+-- Second refus, sur la meme mise a jour :
+--
+--     ERROR: 23514: new row for relation "profiles" violates check
+--       constraint "profiles_phone_national"
+--     DETAIL: Failing row contains (da89193c-…, STUDENT, 646464994994, …)
+--
+-- Douze chiffres au lieu de neuf. Ce n'est pas cette migration qui l'a ecrit :
+-- la contrainte est posee `not valid` precisement parce que des comptes
+-- existants ne la respectent pas, et son propre commentaire l'annonce —
+-- « acceptable pour des comptes d'essai, et cela ne l'est pas pour un vrai
+-- compte », avec la ligne pour valider « une fois les onze corriges ».
+--
+-- `not valid` ne dispense que de la verification **initiale**. Toute mise a
+-- jour de la ligne la revalide, et ce pour **toutes** ses colonnes : changer
+-- le role rejoue la regle du telephone.
+--
+-- --- Pourquoi on ne corrige pas le numero ici ---------------------------
+--
+-- `646464994994` ne se repare pas par deduction. On lit bien un numero
+-- guineen plausible dans ses neuf premiers chiffres, mais « plausible » ne
+-- suffit pas : le numero **est** l'identite de connexion — l'adresse
+-- d'authentification s'en deduit — et la colonne porte une contrainte
+-- d'unicite. Deviner, c'est risquer de donner a Oumar Sylla le numero de
+-- quelqu'un d'autre, ou de lui retirer l'acces a son compte. Une migration
+-- n'a pas le droit de trancher cela ; un humain qui peut appeler, oui.
+--
+-- On retire donc la contrainte le temps de la mise a jour et on la remet
+-- **telle qu'elle etait**, `not valid` comprise. La posture ne change pas
+-- d'un cran : les lignes neuves et modifiees restent verifiees, les onze
+-- anciennes restent tolerees, et la liste reste a corriger.
+
+alter table profiles drop constraint if exists profiles_phone_national;
+
+set local request.jwt.claim.role = 'service_role';
+
+update profiles set role = 'STUDENT' where role = 'PARENT';
+
+-- On rend la main tout de suite : la suite de cette migration n'a aucune
+-- raison de s'executer sous la clé de service.
+set local request.jwt.claim.role = default;
+
+-- Remise a l'identique : neuf chiffres, et `not valid` parce que les
+-- anciennes lignes ne la respectent toujours pas.
+alter table profiles
+  add constraint profiles_phone_national
+  check (phone ~ '^[0-9]{9}$')
+  not valid;
+
+comment on constraint profiles_phone_national on profiles is
+  'Neuf chiffres, sans indicatif ni separateur. L''affichage ajoute « +224 » '
+  'et les espaces ; la colonne ne porte que les chiffres.';
+
+alter table profiles drop constraint if exists profiles_role_check;
+alter table profiles
+  add constraint profiles_role_check
+  check (role in ('TEACHER', 'INSTITUTION', 'STUDENT', 'ADMIN'));
+
+-- --- 9. Les noms qui disaient « parent » ----------------------------------
+--
+-- Renommer une politique ne touche pas son predicat : c'est une etiquette.
+-- On boucle plutot que d'enumerer, parce que la liste vivante n'est pas
+-- lisible d'ici — et on exclut les deux tables ou « parent » veut dire
+-- « noeud pere ».
+
+do $$
+declare p record;
+begin
+  for p in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and policyname ilike '%parent%'
+      and tablename not in ('course_comments', 'chat_groups')
+  loop
+    execute format(
+      'alter policy %I on %I.%I rename to %I',
+      p.policyname, p.schemaname, p.tablename,
+      replace(replace(p.policyname, 'parent', 'eleve'), 'Parent', 'Eleve')
+    );
+  end loop;
+end $$;
+
+alter index if exists enrolment_parent_idx          rename to enrolment_student_idx;
+alter index if exists work_contracts_parent_idx     rename to work_contracts_student_idx;
+alter index if exists conversations_parent_idx      rename to conversations_student_idx;
+alter index if exists session_enrolments_parent_idx rename to session_enrolments_student_idx;
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0065_les_fonctions_restees.sql
+-- ---------------------------------------------------------------------
+
+-- =========================================================================
+-- 0065 — Les trois fonctions que 0064 a laissees derriere
+-- =========================================================================
+--
+-- A poser **immediatement apres 0064**. Entre les deux, l'application est
+-- cassee sur trois chemins, et la cause ne se devine pas depuis l'ecran.
+--
+-- --- Le symptome ---------------------------------------------------------
+--
+-- Une simple lecture des elements d'un cours repond :
+--
+--     ERROR: 42703: column p.parent_id does not exist
+--
+-- La colonne n'existe plus, en effet : 0064 l'a renommee en `student_id` sur
+-- six tables. Ce qui ne devait pas arriver, c'est qu'une fonction la demande
+-- encore.
+--
+-- --- Pourquoi 0064 a cru que c'etait regle ------------------------------
+--
+-- Son en-tete dit, et c'est exact : « Postgres garde les politiques sous
+-- forme d'arbre analyse, reference par identifiant de colonne et non par
+-- nom : un rename les suit donc automatiquement. » Les politiques vont bien.
+-- Les vues aussi — 0064 en a refait les deux qui lisaient `children`.
+--
+-- Mais une fonction `language sql` ou `plpgsql` garde son **texte**. 0064
+-- l'avait vu — c'est toute la raison de `my_student_id()` et de l'alias
+-- `my_parent_id()` — puis en a conclu que `my_parent_id()` etait la seule
+-- concernee. Elle etait seulement la plus visible.
+--
+-- Trois autres fonctions portaient dans leur corps, en clair, soit la table
+-- `parents`, soit une colonne `parent_id` d'une table renommee :
+--
+--   * `has_bought_course`          — `course_purchases.parent_id`
+--   * `accorder_points_checkpoint` — `join parents p on p.id = e.parent_id`
+--   * `est_membre_groupe`          — deux jointures, seances et contrats
+--
+-- Ce que cela cassait, pendant ce temps : l'acces a un cours achete,
+-- l'appartenance a un groupe de discussion, et les points d'un point de
+-- controle. Trois des quatre choses qu'un eleve fait de l'application.
+--
+-- --- Les deux fonctions qui gardent `parent_id`, et c'est voulu ---------
+--
+-- `creer_classe` et `groupes_de` le gardent : chez elles, `parent_id` est le
+-- lien d'arbre de `chat_groups` — le groupe dont une matiere depend. C'est le
+-- piege nomme dans l'en-tete de 0064, `parent_id` designe deux choses sans
+-- rapport, et il vaut pour les fonctions autant que pour les colonnes.
+--
+-- --- Comment ces corps ont ete ecrits ----------------------------------
+--
+-- Pas de memoire. Ils sont repris **mot pour mot** du schema, avec deux
+-- substitutions nommees par fonction et rien d'autre. `est_membre_groupe`
+-- est la seule barriere de l'appartenance a un groupe : la reecrire a la
+-- main ouvrirait ou fermerait des conversations, et ni l'une ni l'autre
+-- erreur ne se verrait avant qu'un eleve lise le fil d'une autre classe.
+--
+-- Verifie apres substitution : plus aucune occurrence de `parents` ni de
+-- `parent_id` dans les trois corps.
+
+begin;
+
+create or replace function has_bought_course(course text)
+  returns boolean
+  language sql
+  stable
+  security definer
+  set search_path = public
+as $$
+  select exists (
+    select 1 from course_purchases p
+    where p.course_id = course
+      and p.student_id = my_student_id()
+      and p.status = 'PAID'
+  );
+$$;
+
+create or replace function accorder_points_checkpoint() returns trigger
+  language plpgsql
+  security definer
+  set search_path = public, pg_temp
+as $$
+declare
+  beneficiaire uuid;
+begin
+  -- La place payee porte le parent ; le parent porte le compte.
+  select p.user_id into beneficiaire
+    from session_enrolments e
+    join students p on p.id = e.student_id
+   where e.id = new.enrolment_id;
+
+  perform crediter_points(
+    beneficiaire,
+    2,
+    'Participation en séance',
+    'checkpoint:' || new.checkpoint_id || ':' || new.enrolment_id
+  );
+  return new;
+end;
+$$;
+
+create or replace function est_membre_groupe(groupe text, qui uuid)
+  returns boolean
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+      from chat_groups g
+     where g.id = groupe
+       and (
+         -- --- Les trois formes d'avant le 29/10, recopiees telles quelles -
+         --
+         -- `create or replace` remplace le CORPS ENTIER : ne garder que les
+         -- deux nouvelles formes retirerait l'acces a tous les groupes de
+         -- cours, de contrat et de classe existants. Elles sont donc
+         -- recopiees mot pour mot depuis 0040.
+         --
+         -- Une fonction d'aide aurait evite la copie, au prix d'un appel de
+         -- plus a revoquer et d'une regle d'acces ecrite a deux endroits.
+         -- Pour la fonction qui decide qui lit les conversations de mineurs,
+         -- un seul corps lisible d'un bloc vaut mieux.
+         (g.kind = 'COURSE' and (
+            exists (
+              select 1
+                from live_courses c
+                join teachers t on t.id = c.teacher_id
+               where c.id = g.source_id
+                 and t.user_id = qui
+            )
+            or exists (
+              select 1
+                from live_sessions s
+                join session_enrolments e on e.session_id = s.id
+                join students p on p.id = e.student_id
+               where s.live_course_id = g.source_id
+                 and e.status = 'CONFIRMED'
+                 and p.user_id = qui
+            )
+         ))
+         or (g.kind = 'CONTRACT' and exists (
+              select 1
+                from work_contracts w
+                left join teachers t      on t.id = w.teacher_id
+                left join students p      on p.id = w.student_id
+                left join institutions i  on i.id = w.institution_id
+               where w.id = g.source_id
+                 and w.status in ('PENDING', 'ACTIVE')
+                 and (t.user_id = qui or p.user_id = qui or i.owner_id = qui)
+         ))
+         -- La classe : le professeur, et les eleves qui en font partie.
+         or (g.kind = 'CLASSE' and (
+            exists (
+              select 1
+                from teachers t
+               where t.id = g.source_id
+                 and t.user_id = qui
+            )
+            or exists (
+              select 1
+                from teacher_students ts
+               where ts.teacher_id = g.source_id
+                 and ts.status = 'ACTIVE'
+                 and ts.student_user_id = qui
+            )
+         ))
+
+         -- La classe d'une ecole.
+         or (g.kind = 'CLASSE_ECOLE' and exists (
+              select 1
+                from institution_classes ic
+                join institutions i on i.id = ic.institution_id
+               where ic.id = g.source_id
+                 and (
+                   i.owner_id = qui
+                   or exists (
+                     select 1
+                       from institution_class_subjects ics
+                       join teachers t on t.id = ics.teacher_id
+                      where ics.class_id = ic.id and t.user_id = qui
+                   )
+                   or exists (
+                     select 1
+                       from institution_class_students s
+                      where s.class_id = ic.id
+                        and s.status <> 'ENDED'
+                        and s.student_user_id = qui
+                   )
+                 )
+         ))
+
+         -- Une matiere de cette classe.
+         or (g.kind = 'MATIERE' and exists (
+              select 1
+                from institution_class_subjects ics
+                join institution_classes ic on ic.id = ics.class_id
+                join institutions i on i.id = ic.institution_id
+               where ics.id = g.source_id
+                 and (
+                   i.owner_id = qui
+                   or exists (
+                     select 1 from teachers t
+                      where t.id = ics.teacher_id and t.user_id = qui
+                   )
+                   or exists (
+                     select 1
+                       from institution_class_students s
+                      where s.class_id = ic.id
+                        and s.status <> 'ENDED'
+                        and s.student_user_id = qui
+                   )
+                 )
+         ))
+       )
+  );
+$$;
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0066_qui_a_passe_le_quiz.sql
+-- ---------------------------------------------------------------------
+
+-- =========================================================================
+-- 0066 — Qui a passe le quiz, et comment il s'en est sorti
+-- =========================================================================
+--
+-- Demande du 08/11 : un professeur ne voyait pas qui avait passe son quiz ni
+-- ce qu'il avait obtenu. La note s'affichait sur l'ecran de l'eleve et
+-- disparaissait — `corriger_etape` est `stable`, elle ne garde rien.
+--
+-- --- La question que l'auteur d'origine avait laissee ouverte ------------
+--
+-- Le commentaire de `corriger_etape` la posait en toutes lettres :
+--
+--     « N'ecrit rien : conserver une tentative demande d'abord de trancher
+--       ce que vaut une etape dont le temps est ecoule. »
+--
+-- Une etape est minutee (`quiz_steps.secondes`, de 3 a 300). Il fallait donc
+-- choisir ce qu'on inscrit quand le chrono tombe sans reponse.
+--
+-- **Une etape sans reponse n'a pas de ligne.** Ni juste, ni fausse : absente.
+--
+-- La compter comme fausse melangerait « il ne savait pas » et « il n'y est
+-- pas arrive », et ce sont deux lectures opposees pour le professeur : dix
+-- faux a l'etape 9 veut dire que la classe a une lacune, dix absences a
+-- l'etape 9 veut dire que le chrono de l'etape 9 est trop court. Le second
+-- est un defaut de l'enonce, pas de la classe.
+--
+-- L'absence se deduit sans colonne de plus : `nombre d'etapes du quiz` moins
+-- `lignes de cet eleve`. Un booleen suffit donc la ou un etat a trois
+-- valeurs aurait demande au client de signaler l'expiration — c'est-a-dire
+-- un protocole de plus, et une facon de plus de se tromper.
+--
+-- --- Pourquoi le professeur voit le « qui », ici et pas ailleurs ---------
+--
+-- ⚠ Ce choix traverse une position ecrite ailleurs dans ce schema, et il
+-- faut le dire franchement. Au-dessus de `course_views` et `course_likes` :
+--
+--     « Un professeur ne voit pas qui a regarde son cours, et c'est voulu :
+--       il a besoin du combien pour etre paye, pas du qui. »
+--
+-- Cette phrase raisonne sur la **consommation** : ce qu'une personne regarde
+-- et ce qu'elle aime la concerne seule, et ce sont souvent des mineurs.
+--
+-- Un quiz n'est pas de la consommation, c'est un devoir que le professeur a
+-- donne. Savoir qui a repondu quoi, c'est corriger — le meme geste qu'un
+-- cahier ramasse en classe. La distinction tient donc sur ce que le
+-- professeur a besoin de faire, exactement comme la phrase d'origine.
+--
+-- Ce qu'on inscrit reste le minimum : l'etape, juste ou faux, et quand. Pas
+-- les reponses cochees. Un professeur a besoin de savoir que l'etape 4 n'est
+-- pas passee, pas de relire le cheminement d'un eleve de quinze ans.
+--
+-- --- L'essai du professeur ne s'inscrit pas -----------------------------
+--
+-- `PasserQuiz essai` est la relecture par l'auteur : « Essai — rien n'est
+-- compte ». Le client appelle **la meme** correction dans les deux modes, et
+-- c'est le Worker qui choisit : `corriger_etape` pour un essai,
+-- `repondre_etape` pour un vrai passage. Sans cela, un professeur qui relit
+-- son quiz apparaitrait dans ses propres resultats.
+
+begin;
+
+-- --- La table ------------------------------------------------------------
+--
+-- Clef primaire `(user_id, step_id)` : repasser une etape remplace la ligne
+-- plutot que d'en empiler une seconde. Un quiz se reprend, et c'est le
+-- dernier etat qui interesse — garder l'historique des tentatives demande de
+-- savoir ce qu'est une « tentative », et rien dans le produit ne la delimite
+-- aujourd'hui.
+--
+-- `quiz_id` est denormalise : il se deduit de `step_id` par une jointure,
+-- mais la politique de lecture et la requete du professeur le lisent a
+-- chaque fois, et une jointure dans une politique RLS se paie sur chaque
+-- ligne rendue.
+create table if not exists quiz_attempts (
+  quiz_id     text not null references quizzes (id) on delete cascade,
+  step_id     text not null references quiz_steps (id) on delete cascade,
+  user_id     uuid not null references profiles (id) on delete cascade,
+  juste       boolean not null,
+  answered_at timestamptz not null default now(),
+  primary key (user_id, step_id)
+);
+
+create index if not exists quiz_attempts_quiz_idx
+  on quiz_attempts (quiz_id, user_id);
+
+-- --- Qui lit ------------------------------------------------------------
+alter table quiz_attempts enable row level security;
+
+create policy "tentative : l eleve et son professeur" on quiz_attempts
+  for select using (
+    user_id = auth.uid()
+    or exists (
+      select 1
+        from quizzes q
+        join teachers t on t.id = q.teacher_id
+       where q.id = quiz_attempts.quiz_id
+         and t.user_id = auth.uid()
+    )
+  );
+
+-- Aucune politique d'ecriture : tout passe par le Worker, comme pour les vues
+-- et les j'aime. Un client qui inscrirait lui-meme choisirait son `juste`, et
+-- la note ne vaudrait plus rien.
+
+-- --- La correction qui inscrit -------------------------------------------
+--
+-- Elle **appelle** `corriger_etape` au lieu de recopier sa logique : juger
+-- « l'ensemble coche est exactement l'ensemble des vraies » est la regle du
+-- produit, et deux copies d'une regle finissent par en faire deux.
+create or replace function repondre_etape(
+  p_etape   text,
+  p_cochees text[],
+  p_user    uuid
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_verdict jsonb;
+  v_quiz    text;
+begin
+  select quiz_id into v_quiz from quiz_steps where id = p_etape;
+  if v_quiz is null then
+    raise exception 'etape inconnue' using errcode = '42704';
+  end if;
+
+  v_verdict := corriger_etape(p_etape, p_cochees);
+
+  insert into quiz_attempts (quiz_id, step_id, user_id, juste)
+  values (v_quiz, p_etape, p_user, (v_verdict->>'juste')::boolean)
+  on conflict (user_id, step_id) do update
+    set juste = excluded.juste,
+        answered_at = now();
+
+  return v_verdict;
+end;
+$$;
+
+comment on function repondre_etape(text, text[], uuid) is
+  'Corrige une etape ET inscrit le resultat. L''essai du professeur passe '
+  'par corriger_etape, qui n''inscrit rien.';
+
+-- Meme fermeture que `corriger_etape` : appelee par le Worker sous la cle de
+-- service, jamais depuis un client. Elle prend un `p_user` en argument —
+-- ouverte aux roles publics, n'importe qui inscrirait une note au nom de
+-- n'importe qui.
+revoke all on function repondre_etape(text, text[], uuid) from public;
+revoke all on function repondre_etape(text, text[], uuid) from anon;
+revoke all on function repondre_etape(text, text[], uuid) from authenticated;
+
+-- --- Ce que le professeur lit ---------------------------------------------
+--
+-- Une fonction, et pas une requete dans la route. La regle de 0062 est
+-- absolue, et `les-quiz.test.ts` la garde : aucune route ne lit `quiz_steps`
+-- ni `quiz_answers` en direct, parce que la cle de service ignore les
+-- politiques — une seule lecture directe de `quiz_answers` rendrait la
+-- colonne `correcte`, c'est-a-dire les bonnes reponses.
+--
+-- Compter les etapes est inoffensif en soi. La ligne reste nette quand on ne
+-- la franchit jamais, et un comptage est un mauvais motif pour la franchir.
+create or replace function resultats_du_quiz(p_quiz text, p_user uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_titre   text;
+  v_etapes  integer;
+  v_eleves  jsonb;
+begin
+  -- Le meme refus pour un quiz absent et pour celui d'un autre : distinguer
+  -- les deux ferait de cette fonction un annuaire d'identifiants.
+  select q.title into v_titre
+    from quizzes q
+    join teachers t on t.id = q.teacher_id
+   where q.id = p_quiz
+     and t.user_id = p_user;
+
+  if v_titre is null then
+    raise exception 'quiz inaccessible' using errcode = '42501';
+  end if;
+
+  select count(*) into v_etapes from quiz_steps where quiz_id = p_quiz;
+
+  select coalesce(jsonb_agg(l order by l->>'justes', l->>'nom'), '[]'::jsonb)
+    into v_eleves
+    from (
+      select jsonb_build_object(
+               'userId', a.user_id,
+               -- Un profil incomplet se lit « Eleve » plutot qu'une ligne
+               -- vide : la liste doit rester lisible.
+               'nom', nullif(btrim(coalesce(pr.first_name, '') || ' '
+                                  || coalesce(pr.last_name, '')), ''),
+               'repondues', count(*),
+               'justes', count(*) filter (where a.juste),
+               'dernierPassage', max(a.answered_at)
+             ) as l
+        from quiz_attempts a
+        join profiles pr on pr.id = a.user_id
+       where a.quiz_id = p_quiz
+       group by a.user_id, pr.first_name, pr.last_name
+    ) s;
+
+  return jsonb_build_object(
+    'quizId', p_quiz,
+    'titre', v_titre,
+    'etapes', v_etapes,
+    'eleves', v_eleves
+  );
+end;
+$$;
+
+comment on function resultats_du_quiz(text, uuid) is
+  'Par eleve : repondues, justes, dernier passage. Les etapes sans reponse '
+  'se deduisent (etapes - repondues) : elles n''ont pas de ligne.';
+
+revoke all on function resultats_du_quiz(text, uuid) from public;
+revoke all on function resultats_du_quiz(text, uuid) from anon;
+revoke all on function resultats_du_quiz(text, uuid) from authenticated;
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0067_dix_secondes_par_etape.sql
+-- ---------------------------------------------------------------------
+
+-- =========================================================================
+-- 0067 — Dix secondes par etape, et non six
+-- =========================================================================
+--
+-- Demande du 15/11 : « The steps must stay 10 second by default ».
+--
+-- Le defaut vivait a trois endroits, et c'est pour cela qu'il figure dans une
+-- migration plutot que dans le seul formulaire :
+--
+--   * `quiz_steps.secondes` — la colonne, ici ;
+--   * le schema de validation du serveur (`.default(10)`) ;
+--   * le champ « Temps de reponse » du formulaire web.
+--
+-- Les trois comptent, et pour des raisons differentes. Le formulaire decide
+-- ce que voit l'auteur d'un quiz. Le serveur decide ce qui arrive quand le
+-- champ n'est pas envoye du tout — l'application Android ne l'envoie pas. La
+-- colonne decide ce qui arrive quand une etape est inseree sans passer par
+-- l'API : un script de reprise, une correction a la main dans le tableau de
+-- bord Supabase. N'en changer qu'un donne un quiz dont les etapes durent six
+-- secondes ou dix selon le chemin par lequel elles sont entrees, et rien ne
+-- le signale.
+--
+-- --- Ce que cette migration ne touche pas -------------------------------
+--
+-- Les etapes **deja ecrites**. Leur duree a ete choisie, parfois a la main
+-- par un professeur, et un `update` global la remplacerait sans que personne
+-- l'ait demande. Un defaut de colonne ne vaut que pour les lignes a venir.
+--
+-- La borne reste `between 3 and 300` : seule la valeur par defaut change.
+
+begin;
+
+alter table quiz_steps
+  alter column secondes set default 10;
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0068_retirer_et_supprimer_un_quiz.sql
+-- ---------------------------------------------------------------------
+
+-- =========================================================================
+-- 0068 — Retirer un quiz du catalogue, ou le supprimer
+-- =========================================================================
+--
+-- Demande du 15/11 : « the creator of a quiz can edit, delete it […] he
+-- should be able to push it or remove it ».
+--
+-- « Pousser » existait deja : `publier_quiz` met le statut a PUBLISHED, sans
+-- condition sur l'etat de depart, donc elle sert aussi bien a publier un
+-- brouillon qu'a remettre en ligne un quiz retire. Il manquait les deux
+-- autres portes.
+--
+-- --- Retirer n'est pas supprimer -----------------------------------------
+--
+-- La colonne `status` porte deja trois valeurs : DRAFT, PUBLISHED, HIDDEN.
+-- HIDDEN n'etait ecrit par personne — aucune fonction ne l'y mettait. C'est
+-- exactement « remove it » : le quiz quitte le catalogue (`quiz_catalogue`
+-- ne rend que PUBLISHED), ses etapes restent, ses resultats restent, et un
+-- `publier_quiz` le remet en ligne tel quel.
+--
+-- --- Pourquoi un quiz deja passe ne se supprime pas ---------------------
+--
+-- `quiz_attempts.quiz_id references quizzes (id) on delete cascade`.
+--
+-- Supprimer un quiz efface donc, sans un mot, toutes les tentatives qui s'y
+-- rattachent — c'est-a-dire la note de chaque eleve qui l'a passe. Ce sont
+-- les seules traces qu'un professeur ait de ce que sa classe a repondu : la
+-- correction est `stable` et ne garde rien, et c'est precisement pour cela
+-- que 0066 a cree cette table il y a une semaine.
+--
+-- La regle est donc : tant qu'une tentative existe, la suppression est
+-- refusee et le retrait est propose a la place. Un brouillon, ou un quiz
+-- publie que personne n'a ouvert, se supprime sans rien detruire.
+--
+-- Ce n'est pas une precaution abstraite. Le geste qui detruit est a un clic
+-- de celui qui range, les deux se disent « enlever ce quiz » dans la tete de
+-- celui qui le fait, et rien a l'ecran ne distingue un quiz passe par trente
+-- eleves d'un quiz passe par personne.
+--
+-- Le refus porte le code `P0001` : la route le traduit en 409, et dit
+-- combien d'eleves l'ont passe. Un nombre repond a la question suivante
+-- — « est-ce que je peux le jeter ? » — mieux qu'une phrase.
+
+begin;
+
+-- --- Retirer du catalogue -------------------------------------------------
+
+create or replace function retirer_quiz(p_quiz text, p_user uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not exists (
+    select 1
+      from quizzes q
+      join teachers t on t.id = q.teacher_id
+     where q.id = p_quiz
+       and t.user_id = p_user
+  ) then
+    raise exception 'quiz inaccessible' using errcode = '42501';
+  end if;
+
+  -- Sans condition sur l'etat de depart, et a dessein : retirer un brouillon
+  -- revient a le ranger, et refuser au motif qu'il n'etait pas en ligne
+  -- obligerait l'appelant a connaitre un etat qu'il ne regarde pas.
+  update quizzes
+     set status = 'HIDDEN',
+         updated_at = now()
+   where id = p_quiz;
+
+  return jsonb_build_object('quizId', p_quiz, 'status', 'HIDDEN');
+end;
+$$;
+
+comment on function retirer_quiz(text, uuid) is
+  'Sort un quiz du catalogue sans rien detruire : etapes et tentatives '
+  'restent, et publier_quiz le remet en ligne. C''est la seule fonction qui '
+  'ecrive HIDDEN.';
+
+revoke all on function retirer_quiz(text, uuid) from public;
+revoke all on function retirer_quiz(text, uuid) from anon;
+revoke all on function retirer_quiz(text, uuid) from authenticated;
+
+-- --- Supprimer ------------------------------------------------------------
+
+create or replace function supprimer_quiz(p_quiz text, p_user uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_eleves integer;
+begin
+  if not exists (
+    select 1
+      from quizzes q
+      join teachers t on t.id = q.teacher_id
+     where q.id = p_quiz
+       and t.user_id = p_user
+  ) then
+    raise exception 'quiz inaccessible' using errcode = '42501';
+  end if;
+
+  -- Des eleves distincts, et non des lignes : une tentative vit par etape,
+  -- et « 24 tentatives » pour huit eleves sur trois etapes ne veut rien dire
+  -- a qui lit le message.
+  select count(distinct user_id) into v_eleves
+    from quiz_attempts
+   where quiz_id = p_quiz;
+
+  if v_eleves > 0 then
+    raise exception 'quiz deja passe par % eleve(s)', v_eleves
+      using errcode = 'P0001';
+  end if;
+
+  -- Les etapes et les reponses partent par cascade (0062), et il n'y a
+  -- aucune tentative a ce point.
+  delete from quizzes where id = p_quiz;
+
+  return jsonb_build_object('quizId', p_quiz, 'supprime', true);
+end;
+$$;
+
+comment on function supprimer_quiz(text, uuid) is
+  'Supprime un quiz que personne n''a passe. Refuse (P0001) des qu''une '
+  'tentative existe : la cascade effacerait la note de chaque eleve, et '
+  'retirer_quiz fait ce qu''on voulait dans ce cas.';
+
+revoke all on function supprimer_quiz(text, uuid) from public;
+revoke all on function supprimer_quiz(text, uuid) from anon;
+revoke all on function supprimer_quiz(text, uuid) from authenticated;
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0069_un_seul_taux_de_commission.sql
+-- ---------------------------------------------------------------------
+
+-- Un seul taux de commission : 20 %, pour le direct comme pour la video.
+--
+-- `revenus_enseignant` comptait le direct a 60/100, en dur dans le SQL.
+-- Pendant ce temps le Worker encaissait la MEME seance au taux des cours
+-- video (`COURSE_COMMISSION`, applique dans `/sessions/:id/enrol`), et les
+-- deux ecrans annoncaient « la plateforme retient 40 % ». Trois chiffres
+-- pour un seul geste : un professeur payait une commission et en lisait
+-- une autre dans ses revenus.
+--
+-- Le proprietaire a tranche le 08/12 : la commission reste a 20 %. Le taux
+-- vit dans `shared/formules/formules.json`, que les epreuves du mobile, du
+-- site et du Worker comparent a leurs constantes. Cette migration aligne le
+-- dernier endroit qui lui echappait, parce qu'un `.sql` ne lit pas un JSON.
+--
+-- Les achats deja faits ne bougent pas : `course_purchases.commission` est
+-- figee a l'achat, et la branche `videos` de cette fonction la soustrait
+-- telle quelle. Seul le direct est recalcule — il n'a jamais stocke sa part,
+-- il la deduit du prix du cours a chaque lecture. Un professeur verra donc
+-- ses seances passees remonter de 60 a 80 % du prix. C'est voulu : le
+-- montant qu'il lisait n'etait pas celui qui lui etait du.
+
+create or replace function revenus_enseignant(prof text)
+  returns table (
+    direct_gnf     bigint,
+    videos_gnf     bigint,
+    contrats_gnf   bigint,
+    retire_gnf     bigint,
+    en_cours_gnf   bigint,
+    places         bigint,
+    achats         bigint
+  )
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+as $$
+  with direct as (
+    select
+      -- 80 % : le prix moins la commission de 20 %. Entier, arrondi vers le
+      -- bas comme partout ailleurs dans ce depot.
+      coalesce(sum((lc.price * 80) / 100), 0)::bigint as montant,
+      count(*)::bigint                                as places
+    from session_enrolments se
+    join live_sessions ls on ls.id = se.session_id
+    join live_courses  lc on lc.id = ls.live_course_id
+    where lc.teacher_id = prof
+      and se.status = 'CONFIRMED'
+  ),
+  videos as (
+    select
+      coalesce(sum(cp.amount - cp.commission), 0)::bigint as montant,
+      count(*)::bigint                                    as achats
+    from course_purchases cp
+    join video_courses vc on vc.id = cp.course_id
+    where vc.teacher_id = prof
+  ),
+  contrats as (
+    select coalesce(sum(pay.amount), 0)::bigint as montant
+    from contract_payments pay
+    join work_contracts wc on wc.id = pay.contract_id
+    where wc.teacher_id = prof
+      and pay.status = 'PAID'
+  ),
+  retraits as (
+    select
+      coalesce(sum(amount) filter (where status = 'PAID'), 0)::bigint
+        as regle,
+      coalesce(sum(amount) filter (where status in ('REQUESTED', 'APPROVED')),
+               0)::bigint
+        as en_cours
+    from payout_requests
+    where teacher_id = prof
+  )
+  select
+    direct.montant,
+    videos.montant,
+    contrats.montant,
+    retraits.regle,
+    retraits.en_cours,
+    direct.places,
+    videos.achats
+  from direct, videos, contrats, retraits;
+$$;
+
+-- Les droits ne sont pas rejoues : `create or replace` les garde. La
+-- migration 0031 avait revoque `public` et `anon` et accorde `authenticated`,
+-- et 0044 a inscrit cette fonction dans la liste de celles que le Worker
+-- seul appelle.
+
+
+-- ---------------------------------------------------------------------
+-- 0070_une_ressource_a_un_proprietaire.sql
+-- ---------------------------------------------------------------------
+
+-- A1 : le modele Video/Ressource -- matiere, chapitre, titre, niveau,
+-- description, fichiers, proprietaire, prix facultatif.
+--
+-- Demande du 07/12. Ce qui existait portait presque tout, mais au mauvais
+-- niveau : `video_courses` tient la matiere, le niveau, le prix et l'auteur,
+-- et `course_items` ne tient que le titre et le fichier. Une ressource ne
+-- pouvait donc pas exister sans un cours autour d'elle.
+--
+-- A4 demande justement l'inverse : « rattacher PLUSIEURS ressources a une
+-- seance, avec ordre ». On rattache ce qui existe deja ; il faut donc qu'une
+-- ressource puisse vivre seule, dans la bibliotheque de son auteur.
+--
+-- ===========================================================================
+-- Le piege, trouve avant d'ecrire : la RLS passait par le chapitre
+-- ===========================================================================
+--
+-- Les deux politiques de `course_items` (migration 0010) walkent
+-- `chapter_id -> course_chapters -> video_courses -> teacher_id`. Rendre
+-- `chapter_id` nullable sans y toucher aurait rendu toute ressource de
+-- bibliotheque **invisible a son propre auteur** : `exists(...)` est faux
+-- quand la jointure ne rend aucune ligne, donc ni lecture ni ecriture.
+--
+-- Et rien ne l'aurait signale. La ligne existe, l'ecran la demande, le
+-- serveur rend zero ligne : « aucune ressource », pour quelqu'un qui vient
+-- d'en deposer une.
+--
+-- Les politiques sont donc refaites sur `owner_teacher_id`, qui est la vraie
+-- reponse a « a qui est-ce ». C'est aussi moins cher : une comparaison au
+-- lieu d'une jointure a trois tables sur chaque ligne lue.
+--
+-- ===========================================================================
+-- Une asymetrie assumee : 1-N pour un chapitre, N-N pour une seance
+-- ===========================================================================
+--
+-- `chapter_id` reste une colonne : une ressource appartient a un chapitre, ou
+-- a aucun. Les seances passent par une table de liaison, parce qu'une meme
+-- ressource sert a deux seances -- le cours du mardi et la revision du
+-- samedi.
+--
+-- On pourrait tout passer en liaison, et ce serait plus regulier. Ce serait
+-- aussi reecrire chaque requete qui lit `course_items.chapter_id`, c'est-a-dire
+-- le lecteur, le formulaire, la vitrine et la purge hors ligne. L'asymetrie
+-- coute un commentaire ; l'uniformite couterait une reecriture a l'aveugle.
+
+-- --- 1. Le proprietaire ----------------------------------------------------
+--
+-- Ajoutee nullable, remplie depuis la chaine existante, puis rendue
+-- obligatoire. Dans cet ordre : `add column not null` sans defaut echoue sur
+-- une table qui a des lignes.
+
+alter table course_items
+  add column if not exists owner_teacher_id text
+    references teachers (id) on delete cascade;
+
+update course_items ci
+   set owner_teacher_id = v.teacher_id
+  from course_chapters ch
+  join video_courses v on v.id = ch.course_id
+ where ch.id = ci.chapter_id
+   and ci.owner_teacher_id is null;
+
+-- A ce stade `chapter_id` est encore `not null`, donc chaque ligne a trouve
+-- son auteur. S'il en restait une sans, c'est que la base porte un element
+-- orphelin : on le dirait plutot que de poser une contrainte qui echoue au
+-- milieu de la migration.
+do $$
+declare
+  orphelins integer;
+begin
+  select count(*) into orphelins
+    from course_items where owner_teacher_id is null;
+  if orphelins > 0 then
+    raise exception
+      'A1 : % element(s) de cours sans auteur retrouvable. '
+      'Verifiez course_items.chapter_id avant de poser la contrainte.',
+      orphelins;
+  end if;
+end $$;
+
+alter table course_items
+  alter column owner_teacher_id set not null;
+
+create index if not exists course_items_owner_idx
+  on course_items (owner_teacher_id, created_at desc);
+
+-- --- 2. Ce que A1 demande en plus ------------------------------------------
+
+alter table course_items
+  -- A3 : « titre/matiere/description obligatoires ». Obligatoire a la
+  -- SAISIE, pas en base : les elements deja deposes n'en ont pas, et leur
+  -- imposer une valeur voudrait dire en inventer une.
+  add column if not exists description text,
+
+  -- La matiere et le niveau de la ressource elle-meme. Ils vivaient sur le
+  -- cours : une ressource de bibliotheque n'a pas de cours.
+  add column if not exists subject_id text
+    references subjects (id) on delete set null,
+  add column if not exists level_id text
+    references levels (id) on delete set null,
+
+  -- « Prix facultatif ». Nul veut dire « ne se vend pas separement » -- la
+  -- ressource suit alors le prix de son cours. Zero voudrait dire « gratuit »,
+  -- ce qui n'est pas la meme chose.
+  add column if not exists price integer
+    check (price is null or price >= 0);
+
+-- Le chapitre devient facultatif : c'est ce qui permet la bibliotheque.
+alter table course_items
+  alter column chapter_id drop not null;
+
+-- --- 3. A4 : les ressources d'une seance -----------------------------------
+
+create table if not exists session_resources (
+  id          text primary key default gen_random_uuid()::text,
+
+  session_id  text not null references live_sessions (id) on delete cascade,
+  item_id     text not null references course_items (id) on delete cascade,
+
+  -- « avec ordre ». Le professeur decide de la suite : l'enonce avant le
+  -- corrige, et non l'ordre de depot.
+  position    integer not null default 0,
+
+  created_at  timestamptz not null default now(),
+
+  -- Une ressource ne se rattache pas deux fois a la meme seance. Sans cette
+  -- contrainte, un double appui en ajoute deux et la liste les affiche
+  -- toutes les deux.
+  unique (session_id, item_id)
+);
+
+create index if not exists session_resources_session_idx
+  on session_resources (session_id, position);
+
+-- --- 3 bis. A2 : l'etat d'un envoi en parties ----------------------------
+--
+-- Le depot passait par une adresse presignee et un seul `PUT` : une coupure a
+-- 90 % perd les 90 %. Un envoi en parties reprend, mais il faut se souvenir
+-- de deux choses entre deux tentatives : l'identifiant de l'envoi, et
+-- l'etiquette de chaque partie confirmee.
+--
+-- ===========================================================================
+-- Pourquoi au serveur, et pas dans le telephone
+-- ===========================================================================
+--
+-- Les etiquettes sont ce qui permet de recoller. Gardees dans le telephone,
+-- une reinstallation les perd : les parties sont chez l'hebergeur, payees, et
+-- plus personne ne peut les assembler -- il faudrait tout renvoyer.
+--
+-- Au serveur, la reprise marche depuis n'importe quel appareil. C'est le cas
+-- courant ici : un professeur depose depuis le telephone de l'ecole, puis
+-- finit depuis le sien.
+
+alter table course_items
+  -- L'identifiant rendu par R2 a l'ouverture. Nul quand l'envoi est fini ou
+  -- n'a pas commence : une valeur presente veut dire « un envoi est en
+  -- cours », et c'est ce qui distingue une reprise d'un depot neuf.
+  add column if not exists upload_id text,
+
+  -- Le poids annonce par le client. Il decide du nombre de parties, donc de
+  -- ce que la reprise doit refaire.
+  add column if not exists upload_bytes integer
+    check (upload_bytes is null or upload_bytes >= 0);
+
+create table if not exists course_item_parts (
+  item_id     text not null references course_items (id) on delete cascade,
+  part_number integer not null check (part_number >= 1),
+
+  -- L'etiquette, guillemets compris. R2 les rend dans l'en-tete `ETag` et les
+  -- veut dans le corps du recollage : les retirer -- reflexe naturel en
+  -- lisant un en-tete -- fait echouer sur `InvalidPart`, apres que tout est
+  -- envoye.
+  etag        text not null,
+
+  created_at  timestamptz not null default now(),
+
+  -- Une partie confirmee deux fois remplacerait son etiquette, et la seconde
+  -- est la bonne : R2 accepte de renvoyer une partie, et c'est ce que fait
+  -- une reprise quand elle doute. La cle primaire rend l'ecriture idempotente.
+  primary key (item_id, part_number)
+);
+
+alter table course_item_parts enable row level security;
+
+-- Seul l'auteur de la ressource compose son envoi. Personne d'autre n'a de
+-- raison de lire ces lignes : elles ne portent rien d'autre que des
+-- etiquettes, mais elles permettraient de recoller un fichier qu'on ne
+-- possede pas.
+create policy "parties : son auteur et lui seul" on course_item_parts
+  for all using (
+    exists (
+      select 1 from course_items ci
+      where ci.id = item_id and ci.owner_teacher_id = my_teacher_id()
+    )
+  )
+  with check (
+    exists (
+      select 1 from course_items ci
+      where ci.id = item_id and ci.owner_teacher_id = my_teacher_id()
+    )
+  );
+
+comment on table course_item_parts is
+  'A2 : les parties confirmees d''un envoi, pour reprendre apres une coupure. '
+  'Au serveur et non dans le telephone : une reinstallation perdrait les '
+  'etiquettes, et les parties deja payees deviendraient inassemblables.';
+
+comment on column course_items.upload_id is
+  'A2 : l''envoi en cours chez R2. Nul = aucun envoi en cours.';
+
+-- --- 4. Les politiques, refaites sur le proprietaire -----------------------
+
+drop policy if exists "element : l auteur et les acheteurs" on course_items;
+drop policy if exists "element : son auteur le gere" on course_items;
+
+-- La lecture : trois chemins, et ils sont tous les trois necessaires.
+create policy "element : l auteur, les acheteurs, les inscrits" on course_items
+  for select using (
+    -- Son auteur, toujours. C'est ce chemin qui manquait pour une ressource
+    -- de bibliotheque.
+    owner_teacher_id = my_teacher_id()
+
+    -- Celui qui a achete le cours dont elle fait partie.
+    or exists (
+      select 1 from course_chapters ch
+      join video_courses v on v.id = ch.course_id
+      where ch.id = chapter_id and has_bought_course(v.id)
+    )
+
+    -- Celui qui est inscrit a une seance ou elle est posee (A4). Sans ce
+    -- chemin, rattacher une ressource a une seance ne la montrerait a
+    -- personne : le professeur la verrait, les eleves non.
+    or exists (
+      select 1 from session_resources sr
+      join session_enrolments se on se.session_id = sr.session_id
+      where sr.item_id = course_items.id
+        and se.status = 'CONFIRMED'
+        -- `my_student_id()` et non une jointure sur `students` : la
+        -- colonne `user_id` y est un `uuid`, et la comparer a
+        -- `auth.uid()::text` aurait echoue a la pose de la politique.
+        --
+        -- ⚠ Et `student_id`, non `parent_id` : la colonne a change de nom
+        -- le jour ou `parents` est devenue `students`. `my_parent_id()`
+        -- survit en alias, ce qui rend le predicat fautif d'apparence
+        -- juste — la fonction existe, la colonne non.
+        and se.student_id = my_student_id()
+    )
+  );
+
+-- L'ecriture : son auteur, et lui seul.
+create policy "element : son auteur le gere" on course_items
+  for all using (owner_teacher_id = my_teacher_id())
+  with check (owner_teacher_id = my_teacher_id());
+
+alter table session_resources enable row level security;
+
+-- Le professeur de la seance la compose ; l'inscrit la lit.
+create policy "ressource de seance : le professeur compose" on session_resources
+  for all using (
+    exists (
+      select 1 from live_sessions ls
+      join live_courses lc on lc.id = ls.live_course_id
+      where ls.id = session_id and lc.teacher_id = my_teacher_id()
+    )
+  )
+  with check (
+    exists (
+      select 1 from live_sessions ls
+      join live_courses lc on lc.id = ls.live_course_id
+      where ls.id = session_id and lc.teacher_id = my_teacher_id()
+    )
+  );
+
+create policy "ressource de seance : l inscrit la lit" on session_resources
+  for select using (
+    exists (
+      select 1 from session_enrolments se
+      where se.session_id = session_resources.session_id
+        and se.status = 'CONFIRMED'
+        and se.student_id = my_student_id()
+    )
+  );
+
+-- --- 5. Ce qui lisait l'ancienne chaine ------------------------------------
+--
+-- `course_of_item` walke encore `chapter_id`, et c'est juste : elle repond
+-- « de quel cours vient cet element », et une ressource de bibliotheque ne
+-- vient d'aucun. Elle rend alors nul, ce que ses appelants traitent deja --
+-- ils la comparent a un identifiant de cours.
+
+comment on column course_items.owner_teacher_id is
+  'A qui est la ressource. Obligatoire : c''est ce qui permet a une ressource '
+  'de vivre hors d''un cours, et c''est sur cette colonne que la RLS decide.';
+
+comment on column course_items.chapter_id is
+  'Le chapitre, ou nul pour une ressource de bibliotheque. Facultatif depuis '
+  '0070 (A1).';
+
+comment on column course_items.price is
+  'Prix de la ressource seule, en GNF. Nul = ne se vend pas separement, elle '
+  'suit le prix de son cours. Zero voudrait dire gratuit, ce qui differe.';
+
+comment on table session_resources is
+  'A4 : les ressources posees sur une seance, dans l''ordre voulu par le '
+  'professeur. Une liaison et non une colonne, parce qu''une meme ressource '
+  'sert a deux seances.';
+
+
+-- ---------------------------------------------------------------------
+-- 0071_les_sous_titres_dune_video.sql
+-- ---------------------------------------------------------------------
+
+-- A8 : les sous-titres d'une video de cours.
+--
+-- Demande du 07/12, « lecteur : reprise, vitesse, sous-titres, chapitres,
+-- points de controle ». La reprise, la vitesse et les reperes sont faits ; il
+-- restait les sous-titres.
+--
+-- ===========================================================================
+-- Une seule colonne, et pourquoi le fichier n'est pas dedans
+-- ===========================================================================
+--
+-- Le fichier `.vtt` vit chez Cloudflare Stream, a cote de la video, depose
+-- par l'API `captions`. Trois raisons de ne pas le garder ici :
+--
+--   * le lecteur du site est l'`iframe` de Stream, et il affiche tout seul
+--     les pistes que Stream connait. Garder le fichier en base demanderait
+--     de le lui reinjecter -- du travail pour retrouver ce qu'on avait ;
+--   * un `.vtt` d'une heure de cours pese une trentaine de kilo-octets. Mille
+--     cours feraient trente mega-octets de texte dans une table qu'on lit a
+--     chaque ouverture de fiche ;
+--   * une video supprimee emporte ses sous-titres. Deux endroits, c'est un
+--     endroit qui survit a l'autre, et des sous-titres orphelins qu'aucun
+--     ecran ne montre.
+--
+-- Cette colonne ne porte donc PAS le fichier. Elle porte la reponse a « y
+-- en a-t-il, et dans quelle langue ? » -- la seule question que les ecrans
+-- posent, et celle qu'on ne veut pas payer d'un aller-retour chez Cloudflare
+-- a chaque ligne de liste.
+--
+-- `null` = aucun sous-titre. C'est le cas de la quasi-totalite des cours, et
+-- c'est pourquoi la colonne est nullable plutot que `not null default ''` :
+-- une chaine vide et `null` finiraient par vouloir dire la meme chose, et
+-- l'un des deux serait oublie dans un `where`.
+--
+-- ===========================================================================
+-- Ce que cette migration ne fait pas
+-- ===========================================================================
+--
+-- Aucune politique RLS n'est touchee. Un sous-titre se lit exactement par qui
+-- peut lire la video : c'est la route `/videos/:itemId/sous-titres` qui
+-- redemande la ligne `course_items` avec le jeton de l'appelant, donc la
+-- meme politique tranche. Ajouter une regle propre aux sous-titres creerait
+-- une seconde verite sur « qui peut voir ce cours ».
+
+alter table course_items
+  add column if not exists subtitles_lang text;
+
+comment on column course_items.subtitles_lang is
+  'Langue des sous-titres deposes chez Stream (BCP-47, « fr »), ou null si '
+  'la video n''en a pas. Le fichier .vtt lui-meme vit chez Stream.';
+
+-- Une langue ouverte, pas n'importe quelle chaine.
+--
+-- Sans cette contrainte, une faute de frappe dans un appel -- « fra » au lieu
+-- de « fr » -- se poserait en base, le client demanderait les sous-titres,
+-- Stream repondrait 404, et l'ecran afficherait « pas de sous-titres » sur
+-- une video qui en a. Le refus doit tomber a l'ecriture.
+alter table course_items
+  drop constraint if exists course_items_subtitles_lang_ouverte;
+
+alter table course_items
+  add constraint course_items_subtitles_lang_ouverte
+  check (subtitles_lang is null or subtitles_lang in ('fr'));
 
 
 commit;

@@ -33,7 +33,7 @@ class ContractDetailScreen extends ConsumerWidget {
     final contracts = switch (role) {
       UserRole.institution =>
         ref.watch(institutionContractsProvider).valueOrNull,
-      UserRole.parent => ref.watch(parentContractsProvider).valueOrNull,
+      UserRole.student => ref.watch(parentContractsProvider).valueOrNull,
       _ => ref.watch(teacherContractsProvider).valueOrNull,
     };
     final contract = contracts?.where((c) => c.id == contractId).firstOrNull;
@@ -97,11 +97,11 @@ class ContractDetailScreen extends ConsumerWidget {
                                 value: contract.subjectName!,
                               ),
                             ],
-                            if (contract.childName != null) ...[
+                            if (contract.studentName != null) ...[
                               const Divider(height: 20),
                               InfoRow(
                                 label: 'Élève',
-                                value: contract.childName!,
+                                value: contract.studentName!,
                               ),
                             ],
                             const Divider(height: 20),
@@ -120,7 +120,7 @@ class ContractDetailScreen extends ConsumerWidget {
                       if (contract.isActive ||
                           (!contract.isActive &&
                               role == UserRole.institution)) ...[
-                        const Gap(AppSpacing.xl),
+                        const Gap(AppSpacing.section),
                         const KitSectionTitle(title: 'Actions'),
                         if (!contract.isActive && role == UserRole.institution)
                           _Action(

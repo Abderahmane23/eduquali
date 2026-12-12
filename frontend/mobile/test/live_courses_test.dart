@@ -236,8 +236,8 @@ void main() {
         'totalMinutes': 180,
         'sessions': 2,
         'perChild': [
-          {'childName': 'Fatoumata', 'minutes': 90},
-          {'childName': '', 'minutes': 90},
+          {'studentName': 'Fatoumata', 'minutes': 90},
+          {'studentName': '', 'minutes': 90},
           'pas un objet',
         ],
       });

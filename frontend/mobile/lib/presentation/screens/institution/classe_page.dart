@@ -51,7 +51,7 @@ class _ClasseState extends ConsumerState<ClassePage> {
   }
 
   String? get _manque {
-    if (_nom.text.trim().isEmpty) return 'Indiquez son nom.';
+    if (_nom.text.trim().isEmpty) return 'Indique son nom.';
     return Validators.phone(_telephone.text.trim());
   }
 
@@ -106,7 +106,7 @@ class _ClasseState extends ConsumerState<ClassePage> {
             const Gap(AppSpacing.sm),
             const Text(
               'Il rejoindra la classe dès qu’il s’inscrira avec ce numéro. '
-              'Vous pouvez le lui dire :',
+              'Tu peux le lui dire :',
             ),
             const Gap(AppSpacing.md),
             AppCard(child: SelectableText(sms)),
@@ -121,7 +121,7 @@ class _ClasseState extends ConsumerState<ClassePage> {
             ),
             const Gap(AppSpacing.sm),
             MetaText(
-              'EduQuali n’envoie pas encore de SMS : collez-le dans vos '
+              'EduQuali n’envoie pas encore de SMS : colle-le dans tes '
               'messages ou dans WhatsApp.',
             ),
             const Gap(AppSpacing.lg),

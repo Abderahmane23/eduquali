@@ -4,10 +4,26 @@ import '../constants/app_constants.dart';
 
 /// Message rendu quand aucun serveur n'est configuré.
 ///
-/// L'application est conçue pour fonctionner sans serveur : les comptes, les
-/// offres et les cours vivent dans la base locale. Ce message ne
-/// doit donc apparaître que sur les rares actions qui exigent vraiment le
-/// serveur — pas au démarrage, pas dans un écran de liste.
+/// --- Ce que ce commentaire disait, et qui n'est plus vrai ----------------
+///
+/// « L'application est conçue pour fonctionner sans serveur : les comptes, les
+/// offres et les cours vivent dans la base locale. » C'était exact jusqu'au
+/// 25/10, et c'est devenu faux le jour où le contenu feint a été retiré du
+/// semis : les cours, les professeurs, les établissements et les promotions
+/// viennent du serveur, et **de lui seul** (voir `data/SOURCES.md`).
+///
+/// La base locale garde ce que l'usager a écrit ici — brouillons, preuves de
+/// présence, contrats signés, tests en cours — et le référentiel embarqué.
+/// Rien d'autre.
+///
+/// --- Et pourquoi ce message existe quand même ---------------------------
+///
+/// Il ne doit **jamais** apparaître sur un APK construit par
+/// `tools/build_release.py` : le script vérifie que les quatre valeurs sont
+/// dans le binaire et **refuse de livrer** sinon. C'est la seule garde qui
+/// compte, parce qu'elle regarde l'APK et non le code.
+///
+/// Il reste pour `flutter run` sans `--dart-define`, où il est la vérité.
 const String backendUnavailableMessage =
     'Cette action a besoin du serveur, qui n’est pas encore en ligne. '
     'Le reste de l’application fonctionne normalement.';

@@ -93,7 +93,7 @@ void main() {
 
       // La famille et l'universitaire passent par leur coquille.
       final famille = File(
-        'lib/presentation/screens/parent/parent_shell.dart',
+        'lib/presentation/screens/eleve/eleve_shell.dart',
       ).readAsStringSync();
       expect(famille.contains('ChatGroupsPage()'), isTrue);
     });
@@ -221,6 +221,64 @@ void main() {
         suite('a', base, 'a', base.subtract(const Duration(minutes: 2))),
         isFalse,
       );
+    });
+  });
+
+  group('la pastille de non-lus redescend', () {
+    /*
+     * --- Le defaut qui a fait ecrire ce groupe d'epreuves --------------
+     *
+     * Le curseur, la route `POST /chat/groups/:id/lu` et la pastille
+     * existaient. **Rien ne les appelait.**
+     *
+     * Et cela n'aurait pas ressemble a une panne : les pastilles s'affichent,
+     * les comptes sont justes, et ils ne redescendent jamais. On ouvre un
+     * groupe, on lit tout, on sort, la pastille dit encore sept. Trois jours
+     * plus tard elle dit soixante, et on cesse de la regarder — exactement ce
+     * que la migration `0061` dit vouloir eviter, obtenu par l'absence d'un
+     * appel.
+     */
+    final api = File('lib/data/remote/chat_api.dart').readAsStringSync();
+    final ecran = File(
+      'lib/presentation/screens/chat/chat_room_page.dart',
+    ).readAsStringSync();
+
+    test('LE CLIENT POSE LE CURSEUR', () {
+      expect(api.contains("'/chat/groups/\$groupId/lu'"), isTrue);
+      expect(ecran.contains('marquerLu('), isTrue);
+    });
+
+    test('et il pose le PLUS GRAND seq recu, pas un compte', () {
+      /*
+       * `curseur()` rend le plus grand `seq` connu du cache — le meme nombre
+       * qui sert a demander le delta. En garder deux definitions les ferait
+       * diverger, et c'est le genre d'ecart qui fait sauter un message.
+       */
+      expect(ecran.contains('.curseur(widget.groupId)'), isTrue);
+    });
+
+    test('et il ne le repose pas a chaque tour', () {
+      /*
+       * La lecture tourne toutes les dix secondes. Un appel par tour ferait
+       * six requetes par minute pour ne rien changer — sur une connexion
+       * guineenne, c'est du temps pris a la discussion elle-meme.
+       */
+      expect(ecran.contains('if (lu > _marque)'), isTrue);
+    });
+
+    test('et un echec de marquage n’efface pas la discussion', () {
+      /*
+       * Marquer comme lu est un confort, pas une information. Si l'appel
+       * echouait en levant, la lecture d'une discussion afficherait une
+       * erreur alors que les messages sont la, lisibles, a l'ecran.
+       *
+       * Le curseur ne reculant jamais, reessayer plus tard est sans danger.
+       */
+      final i = api.indexOf('Future<void> marquerLu(');
+      expect(i, greaterThan(0));
+      final corps = api.substring(i, api.indexOf('\n  }', i));
+      expect(corps.contains('on DioException'), isTrue);
+      expect(corps.contains('rethrow'), isFalse);
     });
   });
 }

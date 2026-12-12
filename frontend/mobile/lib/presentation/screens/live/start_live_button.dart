@@ -71,7 +71,7 @@ class _StartLiveButtonState extends ConsumerState<StartLiveButton> {
     final ouvrable = seance != null && seance.canOpenAt(maintenant);
 
     final sousTitre = !_lu
-        ? 'Vos séances, vos élèves, vos invitations'
+        ? 'Tes séances, tes élèves, tes invitations'
         : seance == null
         ? 'Aucune séance programmée pour le moment'
         : ouvrable

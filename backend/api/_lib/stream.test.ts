@@ -112,3 +112,62 @@ describe('le decoupage d un extrait', () => {
     )
   })
 })
+
+/**
+ * Le MP4 telechargeable.
+ *
+ * --- Pourquoi eprouver la lecture de l'etat, et pas l'appel reseau --------
+ *
+ * L'appel se verifie en production ou nulle part. La **lecture de la reponse**,
+ * elle, est l'endroit ou une erreur ne leve pas : une forme inattendue rend
+ * `undefined`, le client attend un MP4 pret qui ne vient jamais, et le bouton
+ * tourne indefiniment. C'est la panne dont ce depot a l'habitude.
+ */
+describe('l’etat du MP4, quelle que soit la forme rendue', () => {
+  /** `lireEtatMp4` est privee : on l'atteint comme Cloudflare la nourrit. */
+  const lire = (brut: Record<string, unknown>) =>
+    (
+      CloudflareStream as unknown as {
+        lireEtatMp4: (r: Record<string, unknown>) => {
+          status: string
+          percentComplete: number
+        }
+      }
+    ).lireEtatMp4(brut)
+
+  it('la forme documentee : l’objet sous `default`', () => {
+    assert.deepEqual(lire({ default: { status: 'ready', percentComplete: 100 } }), {
+      status: 'ready',
+      percentComplete: 100,
+    })
+  })
+
+  it('un MP4 en fabrication rend son avancement', () => {
+    assert.deepEqual(
+      lire({ default: { status: 'inprogress', percentComplete: 42.5 } }),
+      { status: 'inprogress', percentComplete: 42.5 },
+    )
+  })
+
+  it('l’objet rendu a plat, sans `default`', () => {
+    // La forme a bouge entre deux versions de l'API. Une lecture rigide
+    // rendrait `undefined` ici, sans lever.
+    assert.equal(lire({ status: 'ready', percentComplete: 100 }).status, 'ready')
+  })
+
+  it('un etat inconnu compte comme « en cours », jamais comme « pret »', () => {
+    // Le sens du doute : annoncer « pret » a tort envoie telecharger un
+    // fichier qui n'existe pas. Annoncer « en cours » a tort fait patienter.
+    assert.equal(lire({ default: { status: 'queued' } }).status, 'inprogress')
+    assert.equal(lire({}).status, 'inprogress')
+  })
+
+  it('une erreur de fabrication se dit, elle ne se tait pas', () => {
+    assert.equal(lire({ default: { status: 'error' } }).status, 'error')
+  })
+
+  it('un avancement illisible vaut zero, et non NaN', () => {
+    // `NaN` traverse JSON en `null` et l'ecran afficherait « null % ».
+    assert.equal(lire({ default: { status: 'inprogress', percentComplete: 'x' } }).percentComplete, 0)
+  })
+})

@@ -349,12 +349,10 @@ export function StatStrip({
  */
 export function PageHead({
   title,
-  lede,
   stats,
   action,
 }: {
   title: string
-  lede?: string
   stats?: Stat[]
   action?: ReactNode
 }) {
@@ -364,7 +362,6 @@ export function PageHead({
     <header className={`pagehead${split}`}>
       <div className="stack stack--tight">
         <h1 className="pagehead__title">{title}</h1>
-        {lede ? <p className="pagehead__lede">{lede}</p> : null}
         {action}
       </div>
       {stats && stats.length > 0 ? <StatStrip stats={stats} /> : null}

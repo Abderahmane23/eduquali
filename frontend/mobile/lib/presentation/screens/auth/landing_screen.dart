@@ -2,296 +2,295 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../domain/usecases/subscription_rules.dart';
-import '../../providers/feature_providers.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/common.dart';
-import '../../widgets/fond_couvertures.dart';
 import '../../widgets/interactions.dart';
 import '../../widgets/kit.dart';
 
-/// L'arrivée : des couvertures floutées, et la porte du compte.
+/// L'arrivée, alignée sur celle du site (30/10).
 ///
-/// --- Ce que cet écran faisait avant, et pourquoi il ne le fait plus ------
+/// =========================================================================
+/// Ce qui change, et pourquoi
+/// =========================================================================
 ///
-/// Il offrait une recherche publique : on tapait « maths », on voyait des
-/// professeurs, et le compte n'était réclamé qu'au moment d'en contacter un.
-/// C'était une promesse écrite en toutes lettres, et elle se défendait.
+/// Demandé : « la même page principale que le webapp », et « enlever l'image
+/// floutée ».
 ///
-/// La décision du 23/10 la retire. **La porte se ferme, comme Netflix** : un
-/// compte est demandé à l'arrivée, et le gratuit — qui existe et fonctionne —
-/// remplace la flânerie. Le pari assumé : la première façon gagne des
-/// curieux qui ne revenaient pas, la seconde gagne des comptes.
+/// **La mosaïque de couvertures floutées part.** Elle défendait un argument
+/// réel — « un écran qui demande un compte sans rien montrer demande de
+/// s'inscrire pour savoir s'il y a une raison de s'inscrire » — mais elle
+/// n'existe pas sur le site, et c'est le site qui fait désormais référence.
 ///
-/// Une promesse qu'on ne tient plus coûte plus cher qu'une promesse qu'on n'a
-/// jamais faite : la phrase part du code en même temps que la recherche, et
-/// `DiscoverScreen` part avec elle plutôt que de rester sans entrée.
+/// Le fond devient l'aplat `marqueViolette`, qui est **exactement** ce que le
+/// site peint : `.hero-page { background: var(--marque-violette) }`. Les deux
+/// côtés tiennent donc le même jeton, et la charte est respectée sans effort —
+/// elle interdit le dégradé, et il n'y en a pas.
 ///
-/// --- Pourquoi des couvertures derrière -----------------------------------
+/// =========================================================================
+/// ⚠ Ce que le site a et que cet écran n'a PAS
+/// =========================================================================
 ///
-/// Un écran qui demande un compte sans rien montrer demande de s'inscrire
-/// pour savoir s'il y a une raison de s'inscrire. La feuille monte à
-/// mi-hauteur et laisse voir le catalogue derrière : **on sait ce qu'on
-/// rate**.
+/// Le site place au centre une **recherche publique** — bascule « À domicile
+/// et vidéo / Recruter », champ matière, quatre pastilles, bouton
+/// « Chercher », et la ligne « Aucun compte nécessaire pour regarder » — puis
+/// une rangée de liens vers les listes publiques.
 ///
-/// Elles sont floutées et décodées à 96 points de large — voir
-/// [FondCouvertures] pour les octets que cela épargne, et pour la raison
-/// qu'il n'y a **aucun indicateur de chargement** ici.
+/// **Rien de cela ne peut être copié ici en l'état.** La recherche publique du
+/// téléphone a été retirée le 23/10, par décision : `/recherche` et son écran
+/// de résultats sont partis, et `publicPaths` ne contient plus que l'arrivée,
+/// la connexion, l'inscription, le mot de passe et le code. Sur le téléphone,
+/// aucune liste ne s'ouvre sans compte.
+///
+/// Recopier la boîte de recherche donnerait donc un formulaire qui ne mène
+/// nulle part, et la ligne « aucun compte nécessaire » serait **fausse**.
+///
+/// Pour rouvrir cette porte il faut quatre gestes, et ils sont déjà écrits
+/// dans `app_router.dart` : le bloc de `/recherche`, son entrée dans
+/// `publicPaths`, sa `GoRoute`, et un bouton ici. C'est une décision de
+/// produit — la même qui a été prise dans l'autre sens le 23/10 — et elle ne
+/// se prend pas en recopiant une mise en page.
+///
+/// Ce qui est aligné : le fond, le titre, le sous-titre, la place de la
+/// marque, la porte du professeur en haut, et les deux portes du compte en
+/// bas, avec les libellés du site.
 class LandingScreen extends ConsumerWidget {
   const LandingScreen({super.key});
 
-  /// Les images embarquées, quand le catalogue local n'a pas de couverture.
-  ///
-  /// C'est le cas de toute installation neuve, donc de la personne à qui cet
-  /// écran s'adresse : le jeu de démonstration ne date ni ne couvre ses
-  /// cours. Un fond violet y serait la règle plutôt que l'exception.
-  ///
-  /// Ce sont les illustrations de l'application, et non des couvertures de
-  /// cours. Floutées à vingt-quatre de sigma elles ne sont plus des images
-  /// mais une texture : elles ne prétendent donc à rien. Et elles sont déjà
-  /// dans l'APK — ce fond ne coûte pas un octet de données.
-  ///
-  /// `assets/img/` et non `assets/illustrations/` : le second dossier existe
-  /// dans le dépôt et **n'est pas déclaré dans `pubspec.yaml`**. Rien ne le
-  /// lit, donc rien n'a jamais levé ; une lecture lèverait ici, sur le
-  /// premier écran. Une épreuve vérifie les deux choses pour chacun de ces
-  /// six chemins.
-  static const couverturesParDefaut = [
-    'assets/img/teacher.webp',
-    'assets/img/school.webp',
-    'assets/img/home-course.webp',
-    'assets/img/teenager.webp',
-    'assets/img/find-teacher.webp',
-    'assets/img/welcome.webp',
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalogue = ref.watch(videoCatalogProvider).valueOrNull ?? const [];
-    final duCatalogue = couverturesAffichables([
-      for (final cours in catalogue) cours.coverPath,
-    ]);
-    final images = duCatalogue.length >= FondCouvertures.minimum
-        ? duCatalogue
-        : couverturesAffichables(couverturesParDefaut);
-
     return Scaffold(
-      // L'aplat de la marque sous la mosaïque : c'est ce qu'on voit tant
-      // qu'aucune image n'est décodée, et il n'y a rien d'autre à voir.
+      // L'aplat de la marque, comme `.hero-page` sur le site.
       backgroundColor: AppColors.marqueViolette,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          FondCouvertures(images: images),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Entete(),
 
-          // Un aplat transparent, pas un dégradé : la charte n'en laisse
-          // aucun, et un dégradé serait d'ailleurs faux ici — il tiendrait le
-          // contraste en bas et le perdrait en haut, là où le logo blanc se
-          // pose. Voir `AppColors.voileSurPhoto` pour la mesure.
-          const ColoredBox(color: AppColors.voileSurPhoto),
+              /*
+               * Le milieu défile, et ce n'est pas une précaution de principe.
+               *
+               * Le titre, le sous-titre et la ligne du gratuit font une
+               * quinzaine de lignes à la taille de texte la plus grande du
+               * système. Sur un écran de 640 points, une `Column` rigide
+               * déborde — et un débordement Flutter ne casse rien en
+               * production : il rogne le texte et peint des hachures jaunes
+               * invisibles dans l'APK.
+               */
+              /*
+               * --- Et le milieu se centre quand il reste de la place ----
+               *
+               * Rendu à 360 × 800, le texte s'arrêtait à 650 points du bas
+               * et les portes attendaient tout en bas : un vide de la moitié
+               * de l'écran entre les deux, sur le premier écran que voit
+               * quelqu'un qui vient de recevoir l'APK.
+               *
+               * Le site remplit ce milieu avec une recherche et des liens
+               * publics ; ils ont été retirés ici le 23/10 (voir `_Entete`),
+               * donc il n'y a rien à y mettre. Le vide se partage alors en
+               * deux au lieu de s'accumuler d'un seul côté.
+               *
+               * `ConstrainedBox(minHeight:)` garde le défilement : quand le
+               * texte dépasse la hauteur disponible — quinze lignes à la
+               * plus grande taille système — il défile comme avant, et
+               * `mainAxisAlignment` n'a plus d'effet.
+               */
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, contraintes) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: contraintes.maxHeight,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Gap(AppSpacing.xxl),
 
-          SafeArea(
-            child: Column(
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: _Entete(),
+                          /*
+                       * Le slogan du site, mot pour mot.
+                       *
+                       * Un seul mot surligné, et c'est « réussir » : des deux
+                       * promesses, c'est celle qu'on achète. « Apprendre »
+                       * est le moyen.
+                       *
+                       * Il remplace « Trouvez le professeur qu'il vous
+                       * faut. », qui promettait une **recherche** — ce que
+                       * cet écran ne fait plus.
+                       */
+                          const TwoToneTitle(
+                            before: 'Tout pour apprendre.\nTout pour ',
+                            accented: 'réussir',
+                            after: '.',
+                            size: 30,
+                            onDark: true,
+                          ),
+                          const Gap(AppSpacing.md),
+
+                          /*
+                       * Le sous-titre du site, mot pour mot.
+                       *
+                       * ⚠ **Il tutoie**, et tout le reste de l'application
+                       * vouvoie. Le site porte déjà cette note en toutes
+                       * lettres : « le tutoiement est celui du texte fourni,
+                       * et il tranche avec le reste du site. À trancher dans
+                       * un sens ou dans l'autre. »
+                       *
+                       * Il a été demandé d'appliquer la copie du site
+                       * strictement, donc il est recopié tel quel — et la
+                       * note voyage avec, parce que l'écart se remarque à la
+                       * deuxième page, pas à la première.
+                       */
+                          const Text(
+                            'Accède à des cours en ligne, des vidéos pédagogiques '
+                            'et des enseignants qualifiés pour préparer tes '
+                            'examens sereinement.',
+                            style: TextStyle(
+                              fontSize: 16,
+                              height: 1.45,
+                              color: AppColors.onHeroMuted,
+                            ),
+                          ),
+                         // La ligne « sept jours tout ouvert, ensuite
+                         // gratuit : … » a ete retiree le 08/11. Un ecran
+                         // d'arrivee annonce ce que le produit fait, pas
+                         // ce qu'il coute : le prix se lit a la boutique,
+                         // quand quelqu'un a trouve une raison d'y aller.
+                       ],
+                      ),
+                    ),
+                  ),
                 ),
-                const Spacer(),
-                _Feuille(
-                  onInscription: () => context.push(Routes.signup),
-                ),
-              ],
-            ),
+              ),
+
+              const Gap(AppSpacing.lg),
+              const _PortesDuCompte(),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Le logo, et les deux portes du compte.
+/// La marque, seule.
+///
+/// --- ⚠ Pourquoi « Espace professeur » du site n'est PAS ici -----------
+///
+/// Le site met ce lien en haut à droite, vers la connexion. Il a existé ici,
+/// et il a été **retiré le 23/10** pour une raison qui tient toujours :
+///
+/// > « Ce n'était pas une porte de plus : elle menait déjà à la connexion. Un
+/// > professeur passe donc par là, comme tout le monde — et il n'a plus à se
+/// > demander laquelle des deux le concerne. »
+///
+/// Sur cette page, « Espace professeur » et « Me connecter » ouvriraient le
+/// même écran. Deux portes pour une destination font hésiter au lieu de
+/// choisir, et `family_view_test.dart` garde ce retrait depuis le 23/10 — la
+/// remettre fait tomber une épreuve, ce qui est le comportement voulu.
+///
+/// Les deux portes du compte vivent en bas, comme sur le site.
 class _Entete extends StatelessWidget {
   const _Entete();
 
   /// La largeur d'écran en dessous de laquelle le logotype ne tient plus.
   ///
-  /// L'arithmétique, pour qu'on puisse la refaire : les deux portes mesurent
-  /// 221 points ensemble, le logotype en veut 96, et la page garde deux
-  /// marges de 16. Soit 349.
+  /// L'arithmétique, pour qu'on puisse la refaire : le logotype veut 96
+  /// points et la page garde deux marges de 16. Soit 128.
+  ///
+  /// Le seuil était à 349 quand deux portes l'accompagnaient, puis 278 avec
+  /// une seule. Il n'y en a plus : seule la marge se soustrait.
   ///
   /// En dessous, c'est le **symbole** qui s'affiche — ce que la charte
   /// prescrit sous 18 points de haut, et ce que l'assertion d'[AppLogo] dit
   /// déjà en toutes lettres.
-  static const _seuilLogotype = 349.0;
+  ///
+  /// ⚠ Pas de `FittedBox` : en `scaleDown` il **réduit sans rien dire**, il
+  /// passait sous le plancher de 18, et il contournait l'assertion d'[AppLogo]
+  /// — qui juge la largeur demandée, pas la taille peinte. Le choix est
+  /// franc : le logotype entier, ou le symbole.
+  static const _seuilLogotype = 128.0;
 
   @override
   Widget build(BuildContext context) => Row(
-    /*
-     * `spaceBetween` et non un `Spacer`.
-     *
-     * Un `Spacer` est un `Expanded` : il réclame tout le reste, et il se
-     * partageait le reliquat avec le logo.
-     */
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
-      /*
-       * Le logotype, ou le symbole quand il n'y a pas la place.
-       *
-       * --- Pourquoi pas un `FittedBox` ------------------------------------
-       *
-       * C'était la première réponse, et elle était silencieusement fausse. Un
-       * `FittedBox` en `scaleDown` **réduit sans rien dire** : rendu, le
-       * logotype faisait 15 points de haut à 320 et 6 à 280 — sous le
-       * plancher de 18 de la charte — et il disparaissait tout à fait sous
-       * 260.
-       *
-       * Pire : [AppLogo] porte une assertion sur ce plancher, et le
-       * `FittedBox` la contournait. Elle juge la largeur *demandée*, pas la
-       * taille peinte après transformation. Un garde-fou existant, désarmé
-       * par la façon de l'envelopper.
-       *
-       * L'épreuve ne l'a pas vu non plus : `getSize` rend la taille de mise
-       * en page, qui restait 96 × 22 pendant que l'écran en peignait 67 × 15.
-       * Il a fallu mesurer `getRect`.
-       *
-       * Ici, le choix est franc : le logotype entier, ou le symbole. Rien
-       * entre les deux.
-       */
       if (MediaQuery.sizeOf(context).width >= _seuilLogotype)
         const AppLogo.wordmarkLight(width: 96)
       else
         const AppLogo.markLight(size: 28),
-      /*
-       * Les deux portes du compte, en haut a droite.
-       *
-       * Il y avait la « Espace professeur », seule. Ce n'etait pas une porte
-       * de plus : elle menait deja a la connexion, qui monte ici. Un
-       * professeur passe donc par « Connexion », comme tout le monde.
-       *
-       * « Inscription » est en plein et « Connexion » en contour : c'est
-       * l'inscription qu'on pousse a un visiteur ; qui a deja un compte
-       * cherche la connexion et la trouve, pleine ou non.
-       *
-       * Elle double le bouton de la feuille, et c'est voulu : a 640 points,
-       * le haut de l'ecran ne s'atteint qu'en etirant le pouce, et l'action
-       * d'un ecran d'arrivee doit etre la ou le pouce se repose. Celle d'en
-       * haut sert a qui lit de haut en bas et decide avant d'avoir fini.
-       */
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _HeaderButton(
-            label: 'Connexion',
-            plein: false,
-            onTap: () => context.push(Routes.login),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _HeaderButton(
-            label: 'Inscription',
-            plein: true,
-            onTap: () => context.push(Routes.signup),
-          ),
-        ],
+    ],
+  );
+}
+
+/// Les deux portes du compte, en bas, avec les libellés du site.
+///
+/// Le site les met en bas, « décollées du bord : sur le bleu elles se lisent
+/// comme des boutons, pas comme du texte posé sur le fond ». Et c'est aussi là
+/// que le pouce se repose sur un téléphone de 640 points.
+///
+/// « Créer mon compte » est en plein, « Me connecter » en contour : c'est
+/// l'inscription qu'on pousse à un visiteur ; qui a déjà un compte cherche la
+/// connexion et la trouve, pleine ou non.
+class _PortesDuCompte extends StatelessWidget {
+  const _PortesDuCompte();
+
+  /*
+   * --- Une porte par ligne (30/10) --------------------------------------
+   *
+   * Les deux portes étaient côte à côte, chacune dans un `Expanded`. Rendu
+   * à 360 points — le téléphone d'entrée de gamme, pas celui du bureau —
+   * cela donne 172 points par porte, et « Créer mon compte » s'y affichait
+   * **« Créer mon co… »**.
+   *
+   * Le premier écran de quelqu'un qui vient de recevoir l'APK par Bluetooth
+   * annonçait donc un bouton tronqué. C'est l'image d'une application
+   * cassée, sur le seul écran dont on n'a pas de seconde chance.
+   *
+   * Le site les met côte à côte parce qu'il a 1 100 points de large. Ici, la
+   * place manque : chaque porte prend la ligne entière.
+   *
+   * Et la hiérarchie y gagne : deux boutons de même largeur se valent, alors
+   * que créer un compte et se connecter ne sont pas le même geste pour
+   * quelqu'un qui arrive. Le premier est au-dessus, plein ; le second
+   * dessous, cerclé.
+   *
+   * Constaté en regardant le rendu, pas en lisant le code :
+   * `test/apercu/apercu.dart`.
+   */
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _PorteDuCompte(
+        label: 'Créer mon compte',
+        plein: true,
+        onTap: () => context.push(Routes.signup),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      _PorteDuCompte(
+        label: 'Me connecter',
+        plein: false,
+        onTap: () => context.push(Routes.login),
       ),
     ],
   );
 }
 
-/// La feuille qui monte à mi-hauteur.
+/// Une porte du compte, posée sur l'aplat de la marque.
 ///
-/// Elle ne couvre pas tout l'écran, et c'est sa raison d'être : au-dessus
-/// d'elle on voit qu'il y a un catalogue. Une feuille pleine hauteur serait
-/// un formulaire posé sur rien.
-class _Feuille extends StatelessWidget {
-  const _Feuille({required this.onInscription});
-
-  final VoidCallback onInscription;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.lg,
-      AppSpacing.xl,
-      AppSpacing.lg,
-      AppSpacing.xl,
-    ),
-    decoration: const BoxDecoration(
-      color: AppColors.papier,
-      // Arrondie en haut seulement : elle monte du bas, et deux coins
-      // arrondis en bas laisseraient un liseré violet sous le pouce.
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // La phrase s'arrête net, et c'est le bouton qui la finit. Elle
-        // disait « …qu'il vous faut pour », et la suite se choisissait dans
-        // une bascule qui n'est plus là.
-        const TwoToneTitle(
-          before: 'Trouvez le ',
-          accented: 'professeur',
-          after: '\nqu’il vous faut.',
-          size: 27,
-        ),
-        const Gap(AppSpacing.md),
-
-        // Composée à partir des quotas, pas écrite : une phrase tapée à la
-        // main survivrait à un changement de formule, et cet écran
-        // annoncerait un cours par mois en en accordant zéro.
-        Text(
-          promesseDuGratuit(),
-          style: const TextStyle(
-            fontSize: 15,
-            height: 1.4,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const Gap(AppSpacing.xl),
-
-        SizedBox(
-          // 56 : l'action principale d'un écran, au-dessus des 48 de la
-          // charte. C'est le seul geste de cette page.
-          height: 56,
-          child: FilledButton(
-            onPressed: onInscription,
-            style: FilledButton.styleFrom(
-              shape: const StadiumBorder(),
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-              ),
-            ),
-            // Un verbe et son objet, et le mot qui lève l'objection : c'est
-            // « gratuit » qu'on cherche sur cet écran, pas « commencer ».
-            child: const Text('CRÉER MON COMPTE GRATUIT'),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Une porte du compte, dans l'en-tete, sur le fond.
+/// --- Pourquoi 48 et pas moins -------------------------------------------
 ///
-/// --- Pourquoi 44 et pas moins -------------------------------------------
-///
-/// Il a ete demande de les faire « plus petits ». Celui-ci mesurait
-/// `touchTarget - 8`, soit **40 px** — deja sous le plancher de 44 du
-/// critere WCAG 2.5.5, et sous les 48 que la charte s'est choisis.
-///
-/// Les rapetissant, on les **agrandit** donc. Ce n'est pas une desobeissance :
-/// sous 44, un pouce rate la cible environ une fois sur cinq, et ce qu'on
-/// rate ici est la connexion. Le gain de place vient de la largeur — deux
-/// boutons compacts a droite au lieu de deux pleines largeurs en bas — pas
-/// de la hauteur.
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
+/// Sous 44, un pouce rate la cible environ une fois sur cinq, et ce qu'on rate
+/// ici est la connexion. 48 est le plancher que la charte s'est choisi, au-
+/// dessus des 44 du critère WCAG 2.5.5.
+class _PorteDuCompte extends StatelessWidget {
+  const _PorteDuCompte({
     required this.label,
     required this.plein,
     required this.onTap,
@@ -300,7 +299,7 @@ class _HeaderButton extends StatelessWidget {
   final String label;
 
   /// Vrai : rempli de blanc, texte violette. Faux : contour blanc, texte
-  /// blanc.
+  /// blanc sur violette **opaque**.
   final bool plein;
 
   final VoidCallback onTap;
@@ -310,11 +309,32 @@ class _HeaderButton extends StatelessWidget {
     onTap: onTap,
     borderRadius: BorderRadius.circular(AppRadius.pill),
     child: Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      height: 48,
+      // Pleine largeur : sans `Expanded` au-dessus (une porte par ligne
+      // depuis le 30/10), le conteneur se serrerait sur son libellé, et les
+      // deux portes n'auraient plus la même largeur.
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: plein ? Colors.white : AppColors.onHeroSurface,
+        /*
+         * Opaque dans les deux cas, et c'est une correction du 24/10 qu'il
+         * faut garder.
+         *
+         * « Connexion » portait `AppColors.onHeroSurface` — du blanc à 14 % —
+         * avec un libellé blanc. Mesuré : **4,10:1**, sous le plancher de
+         * 4,5. Monter l'opacité du voile ne suffisait pas : même à 100 % le
+         * libellé plafonnait à 6,26:1, parce que le film blanc éclaircit ce
+         * qui est juste sous le texte. Le défaut était le fond translucide.
+         *
+         * Violette opaque + libellé blanc : **8,64:1**, comme l'inverse en
+         * blanc à libellé violette. Les deux portes atteignent les 7:1 que la
+         * charte vise en plein soleil, et le liseré blanc garde la
+         * hiérarchie — une pleine, une cerclée.
+         *
+         * `landing_contraste_test.dart` mesure les deux.
+         */
+        color: plein ? Colors.white : AppColors.marqueViolette,
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(
           color: plein ? Colors.white : AppColors.onHeroBorder,
@@ -322,8 +342,11 @@ class _HeaderButton extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w700,
           color: plein ? AppColors.marqueViolette : Colors.white,
         ),

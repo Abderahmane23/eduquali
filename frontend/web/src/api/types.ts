@@ -265,6 +265,16 @@ export interface LiveCourseInput {
   slotIds: string[]
   /** Publier tout de suite, ou garder en brouillon. */
   publish: boolean
+
+  /**
+   * Un quiz publié à attacher, facultatif (30/10).
+   *
+   * Le serveur vérifie qu'il est bien **le sien** et **publié** : un
+   * brouillon attaché serait annoncé aux familles qui réservent, et refusé au
+   * moment de le passer — elles verraient « Quiz introuvable » après avoir
+   * payé une place.
+   */
+  quizId?: string
 }
 
 /** Le resultat d'une inscription a une seance. */
@@ -523,14 +533,35 @@ export interface TeacherSearchQuery {
 
 export interface Session {
   userId: string
-  role: 'TEACHER' | 'INSTITUTION' | 'PARENT' | 'STUDENT' | 'ADMIN'
+  role: 'TEACHER' | 'INSTITUTION' | 'STUDENT' | 'ADMIN'
   teacherId?: string
   institutionId?: string
   /** Fiche parent, presente pour un compte PARENT. */
-  parentId?: string
+  studentId?: string
   /** Ville declaree : sert a restreindre les listes a la zone de l'usager. */
   city?: string
   displayName: string
+
+  /**
+   * Les écrans essentiels sont-ils répondus ?
+   *
+   * --- Pourquoi déduit et non stocké -----------------------------------
+   *
+   * Une colonne `essentials_done` aurait suffi. Elle aurait aussi pu
+   * **mentir** : posée à vrai le jour de l’inscription, elle resterait
+   * vraie après qu’un professeur a supprimé sa dernière matière, et elle
+   * l’enverrait sur un écran vide en lui disant que tout va bien.
+   *
+   * Déduit de ce qui existe : une matière déclarée pour un professeur,
+   * une classe pour un élève. Une école et un administrateur n’ont aucun
+   * écran essentiel, donc toujours vrai.
+   *
+   * **Facultatif, et vrai quand il manque** : une session construite sans
+   * cette information ne doit pas barrer la route. Un barrage posé par
+   * erreur enferme quelqu’un dehors de son propre compte ; un barrage
+   * manquant le laisse passer, et le pop-up reste là pour le rattraper.
+   */
+  essentielRepondu?: boolean
 }
 
 /**

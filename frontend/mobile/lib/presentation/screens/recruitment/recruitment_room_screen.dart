@@ -204,7 +204,7 @@ class _TimelineTab extends ConsumerWidget {
               isInstitution
                   ? 'Aucune proposition envoyée. Une proposition officialise '
                         'les conditions du poste.'
-                  : 'Vous n’avez pas encore recu de proposition.',
+                  : 'Tu n’as pas encore recu de proposition.',
               style: text.bodyMedium,
             ),
           ),
@@ -906,9 +906,9 @@ class _MessagesTabState extends ConsumerState<_MessagesTab> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Coordonnées detectees'),
           content: const Text(
-            'Votre message semble contenir des coordonnées personnelles. '
+            'Ton message semble contenir des coordonnées personnelles. '
             'Elles seront masquees jusqu’a la signature du contrat.\n\n'
-            'La plateforme met a votre disposition la messagerie, les '
+            'La plateforme met a ta disposition la messagerie, les '
             'entretiens, l’échange de documents et le suivi du recrutement.',
           ),
           actions: [
@@ -940,8 +940,8 @@ class _MessagesTabState extends ConsumerState<_MessagesTab> {
     if (_scroll.hasClients) {
       await _scroll.animateTo(
         _scroll.position.maxScrollExtent + 120,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
+        duration: AppMouvement.moyenne,
+        curve: AppMouvement.deplacement,
       );
     }
   }
@@ -1618,7 +1618,7 @@ class _ReviewFormState extends State<_ReviewForm> {
             ),
             const Gap(AppSpacing.sm),
             Text(
-              'Votre évaluation alimente la reputation vérifiée de '
+              'Ton évaluation alimente la reputation vérifiée de '
               'l’enseignant.',
               style: text.bodySmall,
             ),

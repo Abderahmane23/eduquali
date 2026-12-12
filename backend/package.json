@@ -12,7 +12,7 @@
     "check:gemini": "node scripts/check-gemini.mjs",
     "check:schema": "node scripts/check-schema.mjs",
     "check:sql": "node scripts/check-sql.mjs",
-    "check": "npm run typecheck && npm run check:schema && npm run check:sql && npm run schema:file && npm run check:schema-file && npm run check:db",
+    "check": "npm run typecheck && npm run check:schema && npm run check:cascades && npm run check:sql && npm run schema:file && npm run check:schema-file && npm run check:db && npm run check:migrations && npm run check:fonctions && npm run check:jointures",
     "deploy": "wrangler deploy --env production",
     "schema:file": "node scripts/build-schema-file.mjs",
     "seed:accounts": "node scripts/seed-demo-accounts.mjs",
@@ -20,8 +20,18 @@
     "check:db": "node scripts/check-schema-db.mjs",
     "check:supabase": "node --env-file=.env scripts/check-supabase.mjs",
     "check:rls": "node --env-file=.env scripts/check-rls.mjs",
+    "check:fonctions": "node scripts/check-fonctions.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "check:corpus": "node scripts/check-corpus.mjs",
+    "check:jointures": "node scripts/check-jointures.mjs",
     "secrets": "node scripts/put-secrets.mjs",
-    "secrets:prod": "node scripts/put-secrets.mjs production"
+    "secrets:prod": "node scripts/put-secrets.mjs production",
+    "check:cascades": "node scripts/check-cascades.mjs",
+    "check:djomy": "node scripts/check-djomy.mjs",
+    "check:r2-cors": "node --env-file=.env scripts/check-r2-cors.mjs",
+    "db:push": "node --env-file=.env scripts/push-migrations.mjs",
+    "db:baseline": "node --env-file=.env scripts/push-migrations.mjs --baseline",
+    "db:push:poser": "node --env-file=.env scripts/push-migrations.mjs --poser"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

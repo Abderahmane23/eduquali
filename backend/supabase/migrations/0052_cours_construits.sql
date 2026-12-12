@@ -1,0 +1,110 @@
+-- Les cours construits par l'assistant : une colonne, et pas une table (27/10).
+--
+-- =========================================================================
+-- Ce que j'ai failli faire, et ce que la sonde a attrapé
+-- =========================================================================
+--
+-- La première version de ce fichier créait une table `ai_courses`. **Elle
+-- existe depuis la migration 0006**, avec exactement les bonnes colonnes :
+-- `course_json`, `docx_path`, `xlsx_path`, `demo`, versionnée par
+-- `unique (course_id, version)`. Et 0007 y a posé RLS et la politique
+-- « cours IA : les siens ».
+--
+-- Le stockage était donc **déjà là depuis des semaines, et rien n'écrivait
+-- dedans** : le téléphone gardait ses cours dans sa table Drift, et la table
+-- serveur — créée pour la parité de synchronisation — est restée vide.
+--
+-- Mon `create table if not exists` n'aurait rien fait. Pas d'erreur, pas de
+-- message : la table serait restée celle de 0006, mes routes auraient lu une
+-- colonne `course` qui n'existe pas, et `GET /ai/courses` aurait rendu 500 sur
+-- une route qui a l'air correcte.
+--
+-- `check:jointures` l'a vu — `42703`, « column ai_courses.course does not
+-- exist », et non `PGRST205`, « table not found ». C'est cette différence de
+-- code d'erreur qui a mis la puce à l'oreille.
+--
+-- =========================================================================
+-- Ce qui manque donc vraiment : une colonne
+-- =========================================================================
+--
+-- `model` : quel modèle a produit ce cours, et `null` pour un cours construit
+-- sur l'appareil.
+--
+-- --- Pourquoi la colonne, et pas seulement `ai_usage` -------------------
+--
+-- `ai_usage` journalise les appels : combien, quand, combien ça a coûté. Il ne
+-- dit pas **quel cours** est sorti de quel modèle.
+--
+-- Et c'est ce qu'il faut savoir le jour où l'on change de modèle : les cours
+-- d'avant ne se comparent pas à ceux d'après, et un professeur qui trouve le
+-- nouveau moins bon a besoin qu'on puisse le vérifier. Sans cette colonne, la
+-- réponse serait « on ne sait pas ».
+
+alter table ai_courses
+  add column if not exists model text
+  check (model is null or length(model) between 3 and 80);
+
+-- --- L'index qui manquait pour revenir en arrière ---------------------------
+--
+-- 0006 a posé `(owner_id, created_at desc)` : la liste d'un atelier. Il n'y a
+-- rien pour « les versions de ce cours », qui est la lecture de
+-- `POST /ai/course/:id/improve` — elle demande la dernière version avant de
+-- construire la suivante.
+--
+-- Sans index, Postgres balaie tous les cours du compte pour en trouver un.
+-- Invisible à dix cours, mesurable à deux cents.
+create index if not exists ai_courses_versions_idx
+  on ai_courses (course_id, version desc);
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+--   * `POST /ai/course/outline` — le plan, avec `responseSchema`. **Rien n'est
+--     stocke** : un plan refuse ne doit rien laisser derriere lui.
+--   * `POST /ai/course/build` — le cours, stocke en version 1.
+--   * `POST /ai/course/:courseId/improve` — relit la derniere version,
+--     demande la revision, stocke en version suivante. **Jamais un `update`**
+--     : un professeur doit pouvoir revenir, parce qu'une amelioration peut
+--     enlever l'exemple qui marchait bien en classe.
+--   * `GET /ai/courses` et `GET /ai/courses/:courseId`.
+--
+-- Les trois premieres passent par **les memes gardes que `/ai/chat`** : le
+-- plafond mensuel en dollars, la limite du jour, et le journal `ai_usage`. Ce
+-- n'est pas negociable — un cours coute plusieurs centaines de fois un
+-- message de chat, et une route qui sauterait le plafond laisserait un seul
+-- professeur consommer le mois.
+--
+-- === L'ecriture passe par la cle de service, et c'est voulu =============
+--
+-- La politique de 0007 est `for all` : le client **pourrait** inserer. Les
+-- routes ne s'en servent pas, et ecrivent sous la cle de service.
+--
+-- La raison : une insertion directe rangerait du contenu dans la table **sans
+-- qu'un seul appel soit paye**. Le journal d'usage deviendrait faux a la
+-- baisse, donc le plafond de depense aussi — et le plafond est la seule chose
+-- qui protege la facture.
+--
+-- La politique reste `for all` parce que la restreindre casserait la montee
+-- de synchronisation si elle arrive un jour. Mais aucune route n'y ecrit en
+-- tant qu'usager, et `cours-construits.test.ts` le garde.
+--
+-- === Ce que le serveur NE fait pas, et pourquoi =========================
+--
+-- **Il ne fabrique pas les fichiers Word et Excel.** `docx_path` et
+-- `xlsx_path` existent depuis 0006 et restent nuls cote serveur.
+--
+-- La feuille de route le demandait (§5 : « le serveur fabrique le fichier »),
+-- et c'est un ecart assume. La raison n'est pas la difficulte : un `.docx` est
+-- une archive de XML, et un Worker sait la produire.
+--
+-- La raison est qu'il existe **un** moteur de rendu dans tout le produit —
+-- `course_docx.dart` et `course_xlsx.dart` sur le telephone — et qu'il
+-- fonctionne, hors reseau. En ecrire un second en TypeScript ferait **deux
+-- mises en page qui divergent**, et c'est exactement la panne que ce depot
+-- connait le mieux : le taux de commission vivait a quatre endroits qui ne se
+-- parlaient pas.
+--
+-- Le contenu est la verite, le fichier est une vue. Le serveur garde la
+-- verite ; le client rend la vue.
+--
+-- Le jour ou le site devra exporter un cours en Word, la bonne reponse sera
+-- de **deplacer** le moteur, pas de le dupliquer.

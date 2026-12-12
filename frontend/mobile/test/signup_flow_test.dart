@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:veriprof/core/constants/app_enums.dart';
 import 'package:veriprof/domain/entities/onboarding_spec.dart';
-import 'package:veriprof/domain/usecases/subscription_rules.dart';
 import 'package:veriprof/presentation/controllers/onboarding_flow_controller.dart';
 
 /// Parcours d'inscription : découverte, choix du profil, étapes conditionnelles.
@@ -30,19 +29,20 @@ void main() {
       expect(spec.steps.first.type, StepType.roleSelect);
     });
 
-    test('chaque parcours annonce sa propre valeur', () {
-      // Le même prix partout, mais pas le même argument : un professeur
-      // achète de la visibilité, une famille achète de l'aide aux devoirs.
-      final textes = {
-        for (final p in [
-          'teacher_onboarding',
-          'parent_onboarding',
-          'institution_onboarding',
-        ])
-          p: load(p).steps.last.plans.first.highlight,
-      };
-      expect(textes.values.toSet(), hasLength(textes.length));
-    });
+    /*
+     * --- « chaque parcours annonce sa propre valeur » est partie le 28/10 -
+     *
+     * Elle vérifiait que les trois profils ne lisaient pas le même argument
+     * de vente : un professeur achète de la visibilité, une famille achète
+     * de l'aide aux devoirs, un établissement achète du recrutement.
+     *
+     * Les trois textes vivaient dans le champ `highlight` de la page de
+     * formule, qui a quitté les quatre parcours. L'épreuve n'a plus rien à
+     * lire — et c'est une **perte de copie**, pas seulement de test : trois
+     * arguments écrits profil par profil sont partis avec l'écran. Ils sont
+     * récupérables dans l'historique si la page revient, ou s'ils servent
+     * ailleurs (page d'accueil, facturation).
+     */
 
     test('le parcours commence par une question, pas par une promesse', () {
       /*
@@ -74,52 +74,29 @@ void main() {
       );
     });
 
-    test('l’offre arrive en dernier, dans chaque parcours', () {
-      // Déplacée le 24/09 : elle suivait les trois écrans de valeur, donc
-      // avant la moindre question. On demande l'argent après l'effort, pas
-      // avant — et un texte par profil suppose de la poser dans le parcours
-      // du profil, pas dans l'introduction commune.
-      expect(
-        load('intro').steps.map((s) => s.type),
-        isNot(contains(StepType.planSelect)),
-      );
-
-      for (final parcours in [
-        'teacher_onboarding',
-        'parent_onboarding',
-        'student_onboarding',
-        'institution_onboarding',
-      ]) {
-        final etapes = load(parcours).steps;
-        expect(
-          etapes.last.type,
-          StepType.planSelect,
-          reason: '$parcours ne finit pas par l’offre',
-        );
-      }
-    });
-
-    test('l’offre Pro se refuse', () {
-      // Sans refus possible, aucun compte gratuit n'existerait — et la
-      // demande d'abonnement au moment de contacter un professeur n'aurait
-      // plus personne à qui s'adresser.
-      final offre = load(
-        'teacher_onboarding',
-      ).steps.firstWhere((s) => s.type == StepType.planSelect);
-
-      expect(offre.declineLabel, isNotNull);
-      expect(offre.declineValue, isNotNull);
-
-      // Les deux formules, aux prix du barème. Le parcours ne réécrit pas
-      // les prix : il lit `subscription_rules.dart`, et ce test le vérifie.
-      expect(offre.plans.map((p) => p.value), ['PRO', 'MASTER']);
-      expect(offre.plans.map((p) => p.price.round()), [
-        SubscriptionPlan.pro.monthlyPriceGnf,
-        SubscriptionPlan.master.monthlyPriceGnf,
-      ]);
-      // Une seule formule mise en avant : deux ne mettent rien en avant.
-      expect(offre.plans.where((p) => p.recommended), hasLength(1));
-    });
+    /*
+     * --- Les deux épreuves de l'offre sont parties le 28/10 -------------
+     *
+     * « l'offre arrive en dernier » et « l'offre Pro se refuse » gardaient la
+     * même règle sous deux angles : **s'inscrire ne coûte rien**. La
+     * première la tenait par la position (après l'effort, jamais avant), la
+     * seconde par le refus obligatoire (« Rester au gratuit »).
+     *
+     * La page de formule a quitté les quatre parcours — rien n'était
+     * encaissé à l'inscription — donc il n'y a plus ni position ni refus à
+     * vérifier.
+     *
+     * **La règle n'est pas abandonnée, elle est gardée ailleurs et plus
+     * fort** : `onboarding_spec_test.dart`, « AUCUN PARCOURS NE DEMANDE
+     * D'ARGENT POUR S'INSCRIRE », refuse toute étape `plan_select` dans les
+     * quatre. Un seul garde, au lieu de trois qui se recouvraient.
+     *
+     * Ce que la seconde vérifiait en plus a disparu **avec son risque** :
+     * elle comparait les prix du JSON à `subscription_rules.dart`, parce que
+     * le parcours en portait une copie. La copie n'existe plus, et
+     * `subscription_sheet.dart` — le seul écran qui affiche encore les
+     * formules — lit `SubscriptionPlan` directement.
+     */
 
     test('les écrans de présentation viennent après le compte', () {
       final spec = load('presentation');
@@ -185,11 +162,7 @@ void main() {
        * deux rôles restent distincts dans la base — ils le sont aussi dans
        * les politiques RLS, où un parent voit les séances de ses enfants.
        */
-      expect(options.map((o) => o.value), [
-        'TEACHER',
-        'INSTITUTION',
-        'FAMILY',
-      ]);
+      expect(options.map((o) => o.value), ['TEACHER', 'INSTITUTION', 'FAMILY']);
       for (final option in options) {
         expect(
           OnboardingAudience.forRole(
@@ -240,15 +213,15 @@ void main() {
 
   group('Étapes conditionnelles', () {
     test('un palier avec classes montre l’étape de la classe', () {
-      final spec = load('parent_onboarding');
+      final spec = load('student_onboarding');
       final ids = spec
-          .visibleSteps({'child_level_stage': 'COLLEGE'})
+          .visibleSteps({'level_stage': 'COLLEGE'})
           .map((s) => s.id);
 
-      expect(ids, contains('child_level_class'));
+      expect(ids, contains('level_class'));
       // Le profil ne s'ouvre qu'au lycée, à partir de la 12ème : au collège, il
       // ne filtrerait rien.
-      expect(ids, isNot(contains('child_filiere')));
+      expect(ids, isNot(contains('filiere')));
     });
 
     test('un palier sans classe masque l’étape de la classe', () {
@@ -262,41 +235,41 @@ void main() {
        * (1ère à 6ème, la numérotation guinéenne continue qui donne ensuite la
        * 7ème au collège), et la classe se demande comme ailleurs.
        */
-      final spec = load('parent_onboarding');
+      final spec = load('student_onboarding');
 
       final diplome = spec
-          .visibleSteps({'child_level_stage': 'DIPLOME'})
+          .visibleSteps({'level_stage': 'DIPLOME'})
           .map((s) => s.id);
       expect(
         diplome,
-        isNot(contains('child_level_class')),
+        isNot(contains('level_class')),
         reason: 'un diplômé n’est dans aucune classe',
       );
-      expect(diplome, contains('child_subjects'));
+      expect(diplome, contains('subjects'));
 
       final primaire = spec
-          .visibleSteps({'child_level_stage': 'PRIMAIRE'})
+          .visibleSteps({'level_stage': 'PRIMAIRE'})
           .map((s) => s.id);
       expect(
         primaire,
-        contains('child_level_class'),
+        contains('level_class'),
         reason:
             'le primaire a ses six années depuis le 11/10 : sans cette étape, '
             'un parent de CE2 ne pouvait pas dire la classe de son enfant',
       );
-      expect(primaire, contains('child_subjects'));
+      expect(primaire, contains('subjects'));
     });
 
     test('une condition sans réponse masque l’étape', () {
-      final spec = load('parent_onboarding');
+      final spec = load('student_onboarding');
       final ids = spec.visibleSteps(const {}).map((s) => s.id);
 
-      expect(ids, isNot(contains('child_level_class')));
-      expect(ids, isNot(contains('child_filiere')));
+      expect(ids, isNot(contains('level_class')));
+      expect(ids, isNot(contains('filiere')));
       // Les étapes inconditionnelles restent, elles.
       expect(ids, contains('identity'));
-      expect(ids, contains('child_level_stage'));
-      expect(ids, contains('child_school'));
+      expect(ids, contains('level_stage'));
+      expect(ids, contains('school'));
     });
 
     test('la comparaison accepte un booléen comme une chaîne', () {
@@ -357,55 +330,93 @@ void main() {
     });
 
     test('le compteur suit les étapes visibles, pas le fichier', () {
-      final spec = load('parent_onboarding');
-      final primaire = OnboardingFlowState(
-        spec: spec,
-        answers: const {'child_level_stage': 'PRIMAIRE'},
-      );
-      final college = OnboardingFlowState(
-        spec: spec,
-        answers: const {'child_level_stage': 'COLLEGE'},
-      );
+      final spec = load('student_onboarding');
 
       /*
-       * Le compteur doit suivre ce qu'on voit, pas ce que le fichier contient :
-       * annoncer « étape 4 sur 10 » à une famille qui n'en verra que 9 fait
-       * douter d'avoir sauté quelque chose.
+       * --- Pourquoi deux moitiés et non une (08/12) --------------------
        *
-       * Le repère a changé le 11/10. Le primaire comptait un écran de moins que
-       * le collège, faute de classes au référentiel ; il en a six désormais, et
-       * les deux branches comptent pareil. Ce qui les sépare encore est la
-       * filière, demandée en 12ème et en Terminale seulement — donc le lycée
-       * reste la branche la plus longue.
+       * Cette épreuve mesurait une seule liste, dont la longueur dépendait
+       * du niveau. Depuis le choix de l’option 1, la cascade est à cheval :
+       * le niveau et la classe sont `essentiel` — posés juste après la
+       * création du compte — et la filière reste au profil.
+       *
+       * Le compteur doit suivre dans les deux, et c’est la raison d’être de
+       * cette épreuve : annoncer « étape 4 sur 10 » à une famille qui n’en
+       * verra que 9 fait douter d’avoir sauté quelque chose.
        */
-      final lycee = OnboardingFlowState(
+      OnboardingFlowState etat(
+        Map<String, dynamic> reponses,
+        OnboardingPortion portion,
+      ) => OnboardingFlowState(
         spec: spec,
-        answers: const {
-          'child_level_stage': 'LYCEE',
-          'child_level_id': 'lvl_terminale',
-        },
+        answers: reponses,
+        portion: portion,
       );
 
-      // Aucune branche ne montre tous les écrans du fichier : c'est tout
-      // l'intérêt des étapes conditionnelles.
-      expect(primaire.total, lessThan(spec.steps.length));
-      expect(college.total, lessThan(spec.steps.length));
+      // --- Les écrans essentiels : la classe suit le niveau -------------
+      const primaire = {'level_stage': 'PRIMAIRE'};
+      const college = {'level_stage': 'COLLEGE'};
 
-      // Le primaire demande sa classe comme le collège.
-      expect(primaire.total, college.total);
-      expect(primaire.visible.map((s) => s.id), contains('child_level_class'));
+      for (final reponses in [primaire, college]) {
+        final e = etat(reponses, OnboardingPortion.essentiel);
+        expect(
+          e.visible.map((s) => s.id),
+          contains('level_class'),
+          reason: 'la classe n’est pas demandée pour ${reponses.values.first}',
+        );
+      }
 
-      // Et la filière allonge la branche du lycée.
-      expect(lycee.total, greaterThan(college.total));
+      /*
+       * Le repère a changé le 11/10. Le primaire comptait un écran de moins
+       * que le collège, faute de classes au référentiel ; il en a six
+       * désormais, et les deux branches comptent pareil.
+       */
+      expect(
+        etat(primaire, OnboardingPortion.essentiel).total,
+        etat(college, OnboardingPortion.essentiel).total,
+      );
+
+      // Sans niveau, la classe ne paraît pas : c’est la cascade, et c’est
+      // aussi la raison pour laquelle ces deux écrans ne peuvent pas être
+      // fondus en un seul.
+      expect(
+        etat(const {}, OnboardingPortion.essentiel).visible.map((s) => s.id),
+        isNot(contains('level_class')),
+      );
+
+      // --- Le profil : la filière allonge la branche du lycée ----------
+      //
+      // Elle est demandée en 12ème et en Terminale seulement, et elle
+      // dépend de `level_id` — répondu à l’écran essentiel juste avant.
+      final sansFiliere = etat(
+        const {'level_stage': 'COLLEGE'},
+        OnboardingPortion.profil,
+      );
+      final avecFiliere = etat(
+        const {'level_stage': 'LYCEE', 'level_id': 'lvl_terminale'},
+        OnboardingPortion.profil,
+      );
+      expect(avecFiliere.total, greaterThan(sansFiliere.total));
+
+      // --- Et aucune moitié ne montre tout le fichier ------------------
+      //
+      // C’est tout l’intérêt des étapes conditionnelles, et la frontière
+      // de l’inscription le rend encore plus vrai.
+      for (final portion in OnboardingPortion.values) {
+        expect(
+          etat(primaire, portion).total,
+          lessThan(spec.steps.length),
+          reason: '$portion montre tout le fichier',
+        );
+      }
     });
-
     test('un rang au-delà de la liste ne sort jamais du tableau', () {
-      final spec = load('parent_onboarding');
+      final spec = load('student_onboarding');
       // Une reponse vient de retirer des etapes alors qu'on etait a la fin.
       final state = OnboardingFlowState(
         spec: spec,
         index: 99,
-        answers: const {'child_status': 'ENROLLED'},
+        answers: const {'status': 'ENROLLED'},
       );
 
       expect(state.position, state.total - 1);
@@ -418,7 +429,7 @@ void main() {
         'intro',
         'teacher_onboarding',
         'institution_onboarding',
-        'parent_onboarding',
+        'student_onboarding',
       ]) {
         final spec = load(name);
         final produced = <String>{
@@ -449,7 +460,7 @@ void main() {
         'intro',
         'teacher_onboarding',
         'institution_onboarding',
-        'parent_onboarding',
+        'student_onboarding',
       ]) {
         for (final step in load(name).steps) {
           final image = step.image;
@@ -472,7 +483,7 @@ void main() {
         'intro',
         'teacher_onboarding',
         'institution_onboarding',
-        'parent_onboarding',
+        'student_onboarding',
       ]) {
         for (final step in load(name).steps) {
           final image = step.image;
@@ -492,7 +503,7 @@ void main() {
       for (final name in [
         'teacher_onboarding',
         'institution_onboarding',
-        'parent_onboarding',
+        'student_onboarding',
       ]) {
         final spec = load(name);
         expect(spec.currency, 'GNF', reason: name);
@@ -527,8 +538,7 @@ void main() {
      */
     final spec = load('institution_onboarding');
 
-    OnboardingStep ecran() =>
-        spec.steps.firstWhere((s) => s.id == 'work_days');
+    OnboardingStep ecran() => spec.steps.firstWhere((s) => s.id == 'work_days');
 
     OnboardingField champJours() =>
         ecran().fields.firstWhere((f) => f.id == 'work_days');
@@ -559,16 +569,45 @@ void main() {
       expect(champJours().minSelected, 1);
 
       const heures = {'work_start': '08:00', 'work_end': '18:00'};
-      bool passe(Map<String, dynamic> reponses) => OnboardingFlowState(
-        spec: spec,
-        answers: reponses,
-        index: spec.steps.indexOf(ecran()),
-      ).canContinue;
+
+      /*
+       * `portion: profil`, et un rang pris dans CETTE liste.
+       *
+       * Depuis le 08/12 l’inscription s’arrete a trois informations, et
+       * `work_days` vit dans la moitie qui se complete ensuite. Un rang
+       * pris dans `spec.steps` — la liste complete — depassait les trois
+       * ecrans d’inscription : `position` le ramenait au dernier, et
+       * l’epreuve examinait le mot de passe en croyant lire les jours.
+       */
+      bool passe(Map<String, dynamic> reponses) {
+        final etat = OnboardingFlowState(
+          spec: spec,
+          answers: reponses,
+          portion: OnboardingPortion.profil,
+        );
+        return OnboardingFlowState(
+          spec: spec,
+          answers: reponses,
+          portion: OnboardingPortion.profil,
+          index: etat.visible.indexWhere((e) => e.id == ecran().id),
+        ).canContinue;
+      }
 
       expect(passe({...heures, 'work_days': <String>[]}), isFalse);
-      expect(passe({...heures, 'work_days': ['MON']}), isTrue);
+      expect(
+        passe({
+          ...heures,
+          'work_days': ['MON'],
+        }),
+        isTrue,
+      );
       // Les heures restent obligatoires.
-      expect(passe({'work_days': ['MON']}), isFalse);
+      expect(
+        passe({
+          'work_days': ['MON'],
+        }),
+        isFalse,
+      );
     });
 
     test('une réponse d’avant le 22/10 ne fait pas lever l’écran', () {
@@ -607,68 +646,27 @@ void main() {
     });
   });
 
-  group('Les directs du professeur', () {
-    /*
-     * Un professeur annonçait ses cours en direct nulle part. Une famille
-     * qui ouvrait sa fiche voyait ses matières, ses classes, son tarif — et
-     * rien sur les séances qu'il tient chaque semaine, qui sont pourtant la
-     * raison pour laquelle elle le suivrait.
-     *
-     * Un seul écran, comme pour les jours d'un établissement : la leçon de
-     * `work_days` est fraîche — une seconde page qui ne s'ouvre que dans un
-     * cas est une page qu'on n'atteint pas.
-     */
-    final spec = load('teacher_onboarding');
-
-    OnboardingStep ecran() =>
-        spec.steps.firstWhere((s) => s.id == 'live_days');
-
-    test('les jours et le nombre tiennent sur un seul écran', () {
-      final champs = ecran().fields.map((f) => f.id).toList();
-      expect(champs, ['live_days', 'live_sessions_per_week']);
-      expect(
-        ecran().fields.first.type,
-        FieldType.days,
-        reason: 'les sept jours doivent s’afficher d’emblée',
-      );
-    });
-
-    test('l’écran est facultatif', () {
-      // Un professeur qui ne fait que du présentiel doit pouvoir passer.
-      // Obligatoire, l'écran l'arrêterait net sur une question qui ne le
-      // concerne pas — et c'est l'inscription entière qui s'arrête.
-      expect(ecran().optional, isTrue);
-    });
-
-    test('le nombre de séances est borné à la semaine', () {
-      // Au-delà d'une séance par jour, la semaine n'est plus ce qu'on
-      // décrit. La borne est aussi posée en base : une contrainte dans
-      // l'écran ne protège que l'écran, et la file de synchronisation écrit
-      // la même colonne sans le traverser.
-      final valeurs = ecran().fields.last.options.map((o) => o.value);
-      expect(valeurs, ['1', '2', '3', '4', '5', '6', '7']);
-
-      final sql = File(
-        '../../backend/supabase/migrations/0038_directs_du_professeur.sql',
-      ).readAsStringSync();
-      expect(sql, contains('between 1 and 7'));
-    });
-
-    test('« 1 séance » reste au singulier dans la liste', () {
-      final premier = ecran().fields.last.options.first;
-      expect(premier.label, '1 séance');
-      expect(ecran().fields.last.options[1].label, '2 séances');
-    });
-
-    test('l’écran vient après les disponibilités', () {
-      // On vient de parler d'emploi du temps : on reste dedans. Posé avant,
-      // il demanderait des jours de direct à quelqu'un qui n'a pas encore
-      // dit quand il travaille.
-      final ids = spec.steps.map((s) => s.id).toList();
-      expect(
-        ids.indexOf('live_days'),
-        greaterThan(ids.indexOf('home_availability')),
-      );
-    });
-  });
+  /*
+   * --- Le groupe « Les directs du professeur » est parti le 28/10 --------
+   *
+   * Cinq épreuves sur l'étape `live_days` : un seul écran pour les jours et
+   * le nombre, son caractère facultatif, la borne à sept séances par
+   * semaine, le singulier de « 1 séance », et sa position après les
+   * disponibilités.
+   *
+   * L'étape a été retirée du parcours — c'était « la page 11 » de la
+   * demande du 28/10. Elles n'ont plus d'écran à lire.
+   *
+   * ⚠ **Une des cinq gardait autre chose, et ce quelque chose reste vrai** :
+   * la borne « entre 1 et 7 séances » est posée **en base**
+   * (`0038_directs_du_professeur.sql`, `between 1 and 7`) et pas seulement
+   * dans l'écran — parce qu'une contrainte d'écran ne protège que l'écran,
+   * et que la file de synchronisation écrit la même colonne sans le
+   * traverser. Cette contrainte n'a pas bougé et continue de valoir pour
+   * tout ce qui écrit `live_sessions_per_week`.
+   *
+   * Ce que le retrait coûte vraiment est écrit dans
+   * `parcours-allege.test.ts` cóté site : plus personne n'écrit `live_days`,
+   * donc la phrase « ses directs » d'une fiche publique restera vide.
+   */
 }

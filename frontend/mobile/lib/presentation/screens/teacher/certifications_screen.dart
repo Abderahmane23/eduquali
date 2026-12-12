@@ -44,7 +44,7 @@ class CertificationsScreen extends ConsumerWidget {
               icon: Icons.workspace_premium_outlined,
               title: 'Aucune certification',
               message:
-                  'Passez un test de compétence pour obtenir votre première '
+                  'Passe un test de compétence pour obtenir ta première '
                   'certification par matière et niveau.',
               actionLabel: 'Voir les tests',
               onAction: () => context.push('/teacher/tests'),
@@ -55,7 +55,7 @@ class CertificationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               Text(
-                'Vos compétences sont evaluees pour chaque couple matière et '
+                'Tes compétences sont evaluees pour chaque couple matière et '
                 'niveau. Les établissements voient precisement ce qui a ete '
                 'vérifié.',
                 style: text.bodyMedium,

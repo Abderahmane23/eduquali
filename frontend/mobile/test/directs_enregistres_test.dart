@@ -61,9 +61,8 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<TeacherRow> ligne() => (db.select(
-    db.teachers,
-  )..where((t) => t.id.equals('t_1'))).getSingle();
+  Future<TeacherRow> ligne() =>
+      (db.select(db.teachers)..where((t) => t.id.equals('t_1'))).getSingle();
 
   test('les jours de direct arrivent dans la colonne', () async {
     await teachers.setDeclaredProfile(

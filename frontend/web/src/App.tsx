@@ -10,6 +10,19 @@ import {
 } from 'react-router-dom'
 import { isMockBackend } from './api'
 import { useSession } from './app/session'
+import { useAsync } from './lib/useAsync'
+import {
+  Completer,
+  Essentiel,
+  PopUpCompte,
+} from './onboarding/Completer'
+import { infosDInscription } from './onboarding/profil'
+import {
+  AUDIENCE_BY_ROLE,
+  etapesEssentielles,
+  etapesProfil,
+  loadFlow,
+} from './onboarding/spec'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PresenceBanner } from './components/PresenceBanner'
 import { Icon } from './components/ui'
@@ -191,6 +204,11 @@ const Promotions = lazy(() =>
  * son diplome, passait le test — et n'apparaissait dans aucune recherche,
  * puisqu'une famille cherche par matiere et par niveau.
  */
+const Configuration = lazy(() =>
+  import('./screens/Configuration').then((m) => ({
+    default: m.Configuration,
+  })),
+)
 const Competences = lazy(() =>
   import('./screens/Competences').then((m) => ({ default: m.Competences })),
 )
@@ -205,6 +223,34 @@ const ContenuCours = lazy(() =>
   import('./screens/CourseStudio').then((m) => ({ default: m.ContenuCours })),
 )
 
+// Les quiz (lot 13, 30/10). Six ecrans dans un fichier, comme le studio de
+// cours : ils partagent leurs types et leur appel au serveur, et les separer
+// en six fichiers ferait six imports croises pour rien.
+const TypesDeQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.TypesDeQuiz })),
+)
+const NouveauQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.NouveauQuiz })),
+)
+const LancerQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.LancerQuiz })),
+)
+const PasserQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.PasserQuiz })),
+)
+const MesQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.MesQuiz })),
+)
+const GererQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.GererQuiz })),
+)
+const QuizGratuits = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.QuizGratuits })),
+)
+const ResultatsQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.ResultatsQuiz })),
+)
+
 /** Ossature de l'application et routage. */
 export default function App() {
   const { session, ready } = useSession()
@@ -216,8 +262,33 @@ export default function App() {
   // en-tete ne doivent distraire de la question posee.
   const isFlow = location.pathname.startsWith('/inscription')
 
+  /*
+   * Les ecrans de lecture passent en plein ecran sur un ordinateur (08/11).
+   *
+   * Un lecteur video, une rediffusion et une salle de direct n'ont pas
+   * besoin du rail : on y vient pour regarder, pas pour naviguer, et la
+   * largeur rendue a l'image vaut mieux que huit onglets qu'on ne lira pas.
+   * C'est la forme attendue d'un lecteur sur un bureau.
+   *
+   * --- Verifie avant de retirer la navigation --------------------------
+   *
+   * Cacher le rail enleve le seul chemin de sortie, sauf si l'ecran porte
+   * le sien. Les trois l'ont : `CoursePlayer` et `Replay` ont un `AppBar
+   * onBack`, et la salle a un bouton « Quitter » explicite — plus
+   * « Terminer la seance » pour le professeur. Sans cela, on enfermait
+   * quelqu'un au milieu d'un cours.
+   *
+   * Une liste nommee plutot qu'une expression sur le chemin : `lecture.tsx`
+   * ou `/salle-des-profs` tomberaient dans un test de suffixe sans qu'on
+   * l'ait voulu, et `plein-ecran.test.ts` verifie que les trois routes de
+   * lecture sont bien celles-ci.
+   */
+  const isFocus = ['/salle', '/rediffusion', '/lecture'].some((fin) =>
+    location.pathname.endsWith(fin),
+  )
+
   return (
-    <div className="shell">
+    <div className={isFocus ? 'shell shell--plein' : 'shell'}>
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
@@ -226,7 +297,7 @@ export default function App() {
           l'ecran. Elle etait derniere et remontait par `order: -1` : l'ordre
           de tabulation ne suivait donc pas l'ordre visuel, et un visiteur au
           clavier traversait toute la page avant d'atteindre la navigation. */}
-      {isFlow ? null : <TopBar />}
+      {isFlow || isFocus ? null : <TopBar />}
 
       {/*
         La mise en garde vit dans l'ossature, et non sur l'accueil seul.
@@ -287,8 +358,8 @@ export default function App() {
                 element={<SignupRoute presetRole="TEACHER" />}
               />
               <Route
-                path="/inscription/parent"
-                element={<SignupRoute presetRole="PARENT" />}
+                path="/inscription/eleve"
+                element={<SignupRoute presetRole="STUDENT" />}
               />
 
               {/*
@@ -409,11 +480,46 @@ export default function App() {
                 path="/profil/dossier"
                 element={<Guard><Dossier /></Guard>}
               />
+              {/*
+                Compléter son profil après l’inscription à trois
+                informations. Sous `Guard` : le compte existe déjà, et il
+                n’y a rien à compléter pour qui n’est pas connecté.
+
+                `retour` est passé plutôt qu’importé : `accueilDe` vit ici,
+                et l’écran est importé par ce fichier — l’importer de là
+                ferait un cycle.
+              */}
+              {/*
+                Les ecrans essentiels, juste apres la creation du
+                compte : ce qui decide du premier ecran. Sans eux, un
+                professeur arrive sur une liste d’offres vide.
+              */}
+              <Route
+                path="/profil/essentiel"
+                element={<Guard><EssentielRoute /></Guard>}
+              />
+              {/*
+                Le pop-up « ton compte est pret ». Une adresse et non un
+                etat : les ecrans essentiels passent entre l’inscription
+                et lui, et un etat ne survit pas a une navigation.
+              */}
+              <Route
+                path="/profil/compte-pret"
+                element={<Guard><ComptePretRoute /></Guard>}
+              />
+              <Route
+                path="/profil/completer"
+                element={<Guard><CompleterRoute /></Guard>}
+              />
               <Route
                 path="/profil/competences"
                 element={<Guard><Competences /></Guard>}
               />
               <Route path="/revenus" element={<Guard><Revenue /></Guard>} />
+              <Route
+                path="/configuration"
+                element={<Guard><Configuration /></Guard>}
+              />
 
               {/*
                 Les ecrans d'une famille. Gardes : ils ne montrent que ce qui
@@ -471,6 +577,56 @@ export default function App() {
                 element={<Guard><ContenuCours /></Guard>}
               />
 
+              {/*
+                Les quiz.
+
+                Comme pour `/cours`, l'ordre ne compte pas : React Router
+                classe par specificite, donc `/quiz/types` l'emporte sur
+                `/quiz/:quizId` sans qu'on ait a les ranger.
+
+                `/quiz` et `/quiz/:quizId` ne sont PAS gardees : un quiz
+                publie est public, et c'est tout son interet — on tombe
+                dessus, on le passe, et c'est comme ca qu'on arrive sur le
+                site. La correction, elle, ne descend jamais : voir
+                l'en-tete de `screens/Quiz.tsx`.
+              */}
+              <Route path="/quiz" element={<QuizGratuits />} />
+              <Route
+                path="/quiz/types"
+                element={<Guard><TypesDeQuiz /></Guard>}
+              />
+              <Route
+                path="/quiz/nouveau"
+                element={<Guard><NouveauQuiz /></Guard>}
+              />
+              <Route
+                path="/quiz/mes-quiz"
+                element={<Guard><MesQuiz /></Guard>}
+              />
+              <Route
+                path="/quiz/:quizId/gerer"
+                element={<Guard><GererQuiz /></Guard>}
+              />
+              <Route
+                path="/quiz/:quizId/saisie"
+                element={<Guard><NouveauQuiz /></Guard>}
+              />
+              <Route
+                path="/quiz/:quizId/lancer"
+                element={<Guard><LancerQuiz /></Guard>}
+              />
+              <Route
+                path="/quiz/:quizId/essai"
+                element={<Guard><PasserQuiz essai /></Guard>}
+              />
+              {/* Les resultats : derriere un compte, et la fonction
+                  refuse si l'appelant n'est pas le professeur du quiz. */}
+              <Route
+                path="/quiz/:quizId/resultats"
+                element={<Guard><ResultatsQuiz /></Guard>}
+              />
+              <Route path="/quiz/:quizId" element={<PasserQuiz />} />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
@@ -489,7 +645,7 @@ export default function App() {
  */
 export function accueilDe(role: Session['role']): string {
   if (role === 'TEACHER') return '/tableau'
-  if (role === 'PARENT' || role === 'STUDENT') return '/accueil'
+  if (role === 'STUDENT') return '/accueil'
   if (role === 'INSTITUTION') return '/offres'
   // Un compte d'exploitation ouvre le site pour traiter les deux files.
   if (role === 'ADMIN') return '/exploitation'
@@ -535,6 +691,24 @@ function NotFound() {
   )
 }
 
+/**
+ * Les chemins atteignables alors que l'essentiel n'est pas répondu.
+ *
+ * La liste est courte exprès : chaque entrée est une porte dans un barrage,
+ * et une porte de trop le vide de son sens.
+ *
+ *   * l'écran essentiel lui-même, sinon la redirection boucle ;
+ *   * le pop-up et la complétion, qui sont la suite du même parcours ;
+ *   * le profil, où l'on lit son numéro, change son mot de passe et se
+ *     déconnecte — un compte dont on ne veut plus doit se quitter.
+ */
+const PASSE_LE_BARRAGE = [
+  '/profil/essentiel',
+  '/profil/compte-pret',
+  '/profil/completer',
+  '/profil',
+]
+
 function Guard({ children }: { children: React.ReactNode }) {
   const { session } = useSession()
   const location = useLocation()
@@ -543,6 +717,31 @@ function Guard({ children }: { children: React.ReactNode }) {
     // où il voulait aller, et non sur une liste générique.
     return <Navigate to="/connexion" replace state={{ from: location }} />
   }
+
+  /*
+   * --- Le barrage de l'essentiel (08/12) -------------------------------
+   *
+   * Tant que les écrans essentiels ne sont pas répondus, on y retourne.
+   *
+   * Sans lui, l'écran essentiel n'était qu'un passage : quelqu'un qui
+   * fermait l’onglet dessus revenait sur un produit vide — liste d’offres
+   * vide pour un professeur, catalogue non filtré pour un élève — sans rien
+   * qui lui dise pourquoi.
+   *
+   * `essentielRepondu` est **déduit** de ce qui existe et non lu dans un
+   * drapeau : un drapeau posé à l’inscription resterait vrai après qu’un
+   * professeur a supprimé sa dernière matière.
+   *
+   * Le `!== false` compte : le champ est facultatif, et une session
+   * construite sans lui ne doit pas barrer la route. Un barrage posé par
+   * erreur enferme quelqu’un dehors de son propre compte.
+   */
+  const barre =
+    session.essentielRepondu === false
+    && !PASSE_LE_BARRAGE.some((p) => location.pathname.startsWith(p))
+
+  if (barre) return <Navigate to="/profil/essentiel" replace />
+
   return <>{children}</>
 }
 
@@ -552,93 +751,137 @@ function Guard({ children }: { children: React.ReactNode }) {
  * Le parcours choisit lui-meme son profil (decouverte -> `role_select`) ;
  * cette route ne fait que traduire les reponses en creation de compte.
  */
+/** `Completer`, avec la destination que ce fichier sait calculer. */
+function CompleterRoute() {
+  const { session } = useSession()
+  return <Completer retour={accueilDe(session?.role ?? 'STUDENT')} />
+}
+
+/**
+ * `Essentiel`, qui mene au pop-up et non a l’accueil.
+ *
+ * L’ordre compte : le pop-up annonce ce qui RESTE, donc il vient apres
+ * les ecrans essentiels. Annonce avant, son nombre serait faux — il
+ * compterait des questions auxquelles on est en train de repondre.
+ */
+function EssentielRoute() {
+  return <Essentiel retour='/profil/compte-pret' />
+}
+
+/**
+ * Le pop-up, et le compte des questions qui restent.
+ *
+ * Compte ici plutot qu’a l’inscription : les ecrans essentiels sont
+ * passes entre-temps, et leurs reponses ne doivent plus etre comptees.
+ */
+function ComptePretRoute() {
+  const { session } = useSession()
+  const navigate = useNavigate()
+  const role = session?.role
+
+  const parcours = useAsync(
+    async () =>
+      role && role in AUDIENCE_BY_ROLE
+        ? loadFlow(AUDIENCE_BY_ROLE[role as keyof typeof AUDIENCE_BY_ROLE])
+        : null,
+    [role],
+  )
+
+  if (!role) return null
+  // Le pop-up ne vaut pas un ecran de chargement : il apparait avec son
+  // nombre, ou avec zero. Dire « ton compte est pret » sans nombre reste
+  // vrai, et c’est mieux qu’une attente devant un fond vide.
+  if (parcours.loading) return null
+
+  const restantes = parcours.data ? etapesProfil(parcours.data).length : 0
+  const accueil = accueilDe(role)
+
+  return (
+    <PopUpCompte
+      role={role as Role}
+      restantes={restantes}
+      onCompleter={() => navigate('/profil/completer', { replace: true })}
+      onPlusTard={() => navigate(accueil, { replace: true })}
+    />
+  )
+}
+
 function SignupRoute({ presetRole }: { presetRole?: Role }) {
   const { register } = useSession()
   const navigate = useNavigate()
+
+  /*
+   * --- Ce que ce gestionnaire ne fait plus (08/12) ---------------------
+   *
+   * Il lisait quinze reponses : la ville, la region, le quartier, la
+   * classe, la filiere, les matieres, les classes enseignees,
+   * l'etablissement. « Simplifier les inscriptions : max 3 infos -- nom,
+   * prenom, numero » (07/12) : ces reponses ne sont plus posees ici.
+   *
+   * Les lire quand meme rendrait quinze chaines vides, et une chaine vide
+   * envoyee a `register` est un champ qu'on croit rempli. Elles arrivent
+   * par `enregistrerLeProfil`, depuis `/profil/completer`.
+   *
+   * ⚠ **Ce qui serait casse si le pop-up disparaissait.** Le parcours
+   * demandait deja les matieres et les classes, et jusqu’au 28/10 le site
+   * les jetait : un professeur inscrit ici s’affichait sans aucune matiere
+   * chez les familles, son onglet d’offres restait vide, et aucune
+   * recherche par matiere ne le trouvait. Inscrit, visible, introuvable —
+   * trois pannes, aucune erreur. Couper l’inscription sans mener quelque
+   * part reproduirait exactement cela, et de la meme facon : sans rien
+   * lever.
+   */
+
+
 
   return (
     <Signup
       presetRole={presetRole}
       onDone={async (role, answers) => {
-        const text = (key: string) => {
-          const value = answers[key]
-          return value == null ? '' : String(value)
-        }
-
-        const liste = (key: string): string[] => {
-          const value = answers[key]
-          return Array.isArray(value)
-            ? value.map(String).filter((v) => v.trim() !== '')
-            : []
-        }
-
-        /*
-         * Les reponses du parcours, enregistrees.
-         *
-         * Cet appel ne transmettait que le nom, le numero, le mot de passe et
-         * la ville — « les reponses alimenteront le profil des que l'API
-         * existera ». L'audit du 04/10 a releve ce que cela coutait :
-         *
-         *   - la region et le quartier etaient perdus, alors que l'etape qui
-         *     les recueille annonce « Le quartier decide des professeurs qui
-         *     peuvent venir » ;
-         *   - **aucun enfant n'etait cree** pour un compte parent, la ou le
-         *     mobile en cree un : meme questionnaire, deux resultats selon la
-         *     porte d'entree, et une famille inscrite ici arrivait sur un
-         *     espace vide ;
-         *   - un etablissement etait nomme d'apres son directeur, parce que
-         *     `manager_name` partait en `firstName` et que `institutions.name`
-         *     prenait cette valeur.
-         *
-         * Un universitaire decrit la personne qu'il est lui-meme, un parent
-         * decrit un tiers prefixe `child_` : c'est la meme regle que
-         * `SignupCompletion.attachLearner` cote mobile.
-         */
-        const prefixe = role === 'PARENT' ? 'child_' : ''
-        const apprenant = text(`${prefixe}first_name`)
-
         await register({
-          firstName:
-            role === 'INSTITUTION'
-              ? text('manager_name') || 'Direction'
-              : text('first_name'),
-          lastName: role === 'INSTITUTION' ? '' : text('last_name'),
-          phone: text('phone'),
-          // L'etape `credentials` du parcours, juste apres le numero. Sans
-          // elle, le compte s'ouvrait avec un secret partage ecrit dans le
-          // bundle et n'appartenait a personne.
-          password: text('password'),
-          city: text('city') || undefined,
-          region: text('region') || undefined,
-          district: text('district') || undefined,
-          institutionName: text('institution_name') || undefined,
-          institutionType: text('institution_type') || undefined,
-          pendingPlan: text('subscription') || undefined,
-          learner:
-            (role === 'PARENT' || role === 'STUDENT') && apprenant !== ''
-              ? {
-                  firstName: apprenant,
-                  // Aucune etape ne demande le nom de l'enfant : il porte en
-                  // general celui du compte.
-                  lastName: text('last_name') || undefined,
-                  levelId: text(`${prefixe}level_id`) || undefined,
-                  filiereId: text(`${prefixe}filiere_id`) || undefined,
-                  schoolName: text(`${prefixe}institution`) || undefined,
-                  subjectIds: liste(`${prefixe}subject_ids`),
-                }
-              : undefined,
+          ...infosDInscription(role, answers),
+          /*
+           * `pendingPlan` n'est plus envoye depuis le 28/10.
+           *
+           * Il lisait la reponse d'un ecran de formule retire des quatre
+           * parcours, parce que **rien** n’etait encaisse a l’inscription.
+           * `register` accepte toujours le champ et
+           * `profiles.pending_plan` existe toujours : le chemin reste
+           * ouvert pour le jour ou un paiement sera branche.
+           */
           role,
         })
 
-        // Chaque profil arrive sur ce qui lui sert, et par la meme fonction
-        // que la redirection d'accueil : une famille envoyee sur
-        // `/etablissements` devait deviner ou se trouvaient les cours.
-        navigate(accueilDe(role), { replace: true })
+        /*
+         * --- Ou va-t-on, et dans quel ordre (08/12) --------------------
+         *
+         *   inscription  →  ecrans essentiels  →  pop-up  →  accueil
+         *
+         * Les ecrans essentiels d’abord, le pop-up ensuite : il annonce ce
+         * qui RESTE, et compte donc apres eux. Annonce avant, son nombre
+         * compterait des questions auxquelles on repond tout de suite.
+         *
+         * Une ecole n’en declare aucun : elle va droit au pop-up. Son
+         * premier ecran ne depend d’aucune reponse, et son type a un
+         * defaut cote serveur.
+         */
+        const audience = AUDIENCE_BY_ROLE[role]
+        let essentiels = 0
+        try {
+          essentiels = etapesEssentielles(await loadFlow(audience)).length
+        } catch {
+          // Le parcours ne se charge pas : on passe au pop-up, qui dit
+          // « ton compte est pret » — ce qui reste vrai.
+        }
+
+        navigate(
+          essentiels > 0 ? '/profil/essentiel' : '/profil/compte-pret',
+          { replace: true },
+        )
       }}
     />
   )
 }
-
 
 /*
  * Les onglets, par rôle.
@@ -661,8 +904,41 @@ const TABS_BY_ROLE = {
     { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
     { to: '/assistant', label: 'Assistant', icon: 'sparkle' as const },
+    // Ses propres quiz : creer, suivre, lancer. Meme oubli que cote eleve,
+    // meme correction.
+    { to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const },
+    /*
+     * Le catalogue, et il s’appelle « Catalogue » et non « Cours ».
+     *
+     * `/cours` est la vitrine : les cours en vente, de tous les
+     * professeurs. Un eleve l'a dans sa barre depuis le debut ; un
+     * professeur ne l’avait pas du tout, et ne pouvait donc pas voir ce
+     * que la plateforme propose — ni ce a quoi son propre cours est
+     * compare au moment ou quelqu’un choisit.
+     *
+     * Le mot compte. Pour un eleve, « Cours » ne veut dire qu’une chose.
+     * Pour un professeur, il en veut dire deux — les siens et ceux des
+     * autres — et c’est la porte des siens qui vit au tableau de bord,
+     * sous « Mes cours ». Deux noms differents pour deux pages
+     * differentes.
+     */
+    { to: '/cours', label: 'Catalogue', icon: 'file' as const },
     { to: '/offres', label: 'Offres', icon: 'briefcase' as const },
-    { to: '/revenus', label: 'Revenus', icon: 'wallet' as const },
+    /*
+     * « Revenus » est parti de la barre le 28/10.
+     *
+     * **La route reste** (`/revenus`), et ce n'est pas un oubli : elle porte
+     * l'historique des demandes, le minimum de retrait et le formulaire. Ce
+     * qui change, c'est par où on y entre — les chiffres sont lus au tableau
+     * de bord, et le geste part du profil, à cóté du compte qui reçoit
+     * l'argent.
+     *
+     * `navigation.test.ts` vérifiait que chacun des sept écrans ouverts le
+     * 11/10 avait un onglet. Il vérifie maintenant, pour celui-ci, qu'il est
+     * atteint depuis le profil : une route sans aucune porte est une page que
+     * personne ne trouvera, et c'est exactement ce que ce garde existe pour
+     * empêcher.
+     */
   ],
   /*
    * Les quatre onglets etaient tous partages avec d'autres roles : une ecole
@@ -670,6 +946,14 @@ const TABS_BY_ROLE = {
    * il passe en tete — c'est la seule chose qu'elle achete.
    */
   INSTITUTION: [
+    /*
+     * La configuration en tete, depuis le 30/10.
+     *
+     * C'est le premier geste d'une ecole qui arrive : sans ses classes et
+     * ses eleves, aucun des autres onglets ne montre quoi que ce soit — et
+     * une ecole qui ne trouve pas par ou commencer repart.
+     */
+    { to: '/configuration', label: 'Configuration', icon: 'clipboard' as const },
     { to: '/mises-en-avant', label: 'Mises en avant', icon: 'gift' as const },
     { to: '/offres', label: 'Offres', icon: 'briefcase' as const },
     { to: '/professeurs', label: 'Professeurs', icon: 'user' as const },
@@ -700,6 +984,12 @@ const TABS_BY_ROLE = {
     { to: '/professeurs', label: 'Professeurs', icon: 'user' as const },
     { to: '/assistant', label: 'Assistant', icon: 'sparkle' as const },
     { to: '/cours', label: 'Cours', icon: 'file' as const },
+    // Les quiz, visibles depuis le 08/11.
+    //
+    // Six ecrans et huit routes existaient depuis le 30/10, et **aucun
+    // onglet n'y menait** : on n'y arrivait qu'en tapant l'adresse. Un
+    // ecran qu'aucun chemin ne touche est un ecran qui n'existe pas.
+    { to: '/quiz', label: 'Quiz', icon: 'clipboard' as const },
     // Les concours precedent la boutique : on gagne avant de depenser, et
     // c'est l'ordre dans lequel un eleve les decouvre.
     { to: '/concours', label: 'Concours', icon: 'check' as const },
@@ -727,7 +1017,19 @@ const PUBLIC_TABS = [
   { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
   { to: '/direct', label: 'Direct', icon: 'clock' as const },
   { to: '/cours', label: 'Cours', icon: 'play' as const },
-  { to: '/etablissements', label: 'Écoles', icon: 'home' as const },
+  /*
+   * Plus d'onglet « Écoles » (06/11).
+   *
+   * Les quatre onglets restants mènent à ce qu'un élève cherche : un
+   * professeur, un cours à domicile, un direct, une vidéo. La liste des
+   * établissements répondait à une autre question — « quelle école
+   * choisir » — qui n'est pas celle qui amène quelqu'un ici.
+   *
+   * Les routes `/etablissements` et `/etablissements/:id` restent servies :
+   * elles sont publiques (voir `api/public-reads.test.ts`), une promotion
+   * d'école y mène, et un lien déjà partagé ne doit pas tomber sur un 404.
+   * Seule l'entrée dans la barre disparaît.
+   */
 ]
 
 /**
@@ -776,6 +1078,18 @@ function TopBar() {
               to={tab.to}
               className="navlinks__item"
               aria-label={tab.label}
+              /*
+                `title` rend le libellé à la souris entre 600 et 840 px, où
+                le rail fait 80 px et le masque à l’œil. L’info-bulle du
+                navigateur paraît après son propre délai, voisin de
+                `delai-infobulle` — la charte en veut une sur un bureau, et
+                une info-bulle écrite à la main ne se poserait pas au doigt
+                ni au clavier.
+
+                Il double `aria-label` : un lecteur d’écran lit le libellé
+                une seule fois, puisque les deux portent le même mot.
+              */
+              title={tab.label}
             >
               {({ isActive }) => (
                 <>

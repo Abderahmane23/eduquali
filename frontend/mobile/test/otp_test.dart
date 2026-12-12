@@ -158,7 +158,7 @@ void main() {
       );
       expect(login.contains('auth.login(_phone.text, _password.text)'), isTrue);
       expect(
-        login.contains('Entrez votre mot de passe.'),
+        login.contains('Entre ton mot de passe.'),
         isTrue,
         reason: 'un champ vide doit le dire, pas ouvrir la session',
       );
@@ -169,10 +169,11 @@ void main() {
       expect(login.contains('Mot de passe oublié'), isTrue);
     });
 
-    test('le parcours demande un mot de passe aux quatre profils', () {
+    test('le parcours demande un mot de passe aux trois profils', () {
       // La regle vit dans le JSON partage : les deux clients la lisent, donc
       // ni l'un ni l'autre ne peut l'oublier de son cote.
-      for (final profil in ['teacher', 'institution', 'parent', 'student']) {
+      // Trois depuis le 30/10 : `parent_onboarding` a disparu avec le role.
+      for (final profil in ['teacher', 'institution', 'student']) {
         final parcours = File(
           'assets/onboarding/${profil}_onboarding.json',
         ).readAsStringSync();

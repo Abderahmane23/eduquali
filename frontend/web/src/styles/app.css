@@ -31,15 +31,15 @@
 .screen {
   flex: 1;
   width: 100%;
-  max-width: var(--col);
+  max-width: var(--largeur-contenu);
   margin: 0 auto;
-  padding: var(--espace-5) var(--gutter) var(--espace-9);
+  padding: var(--espace-5) var(--gouttiere) var(--espace-9);
 }
 
 /* Une page de lecture : un formulaire, un article, un fil. Au-delà de 720 px
  * un champ de saisie devient une ligne qu'on ne suit plus du regard. */
 .screen--narrow {
-  max-width: var(--col-narrow);
+  max-width: var(--largeur-lecture);
 }
 
 /* Une page qui porte son propre fond jusqu'aux bords — l'accueil, la salle.
@@ -119,7 +119,7 @@
   display: flex;
   align-items: center;
   gap: var(--espace-3);
-  padding: var(--espace-4) var(--gutter);
+  padding: var(--espace-4) var(--gouttiere);
   background: var(--feuille);
   backdrop-filter: blur(12px);
   border-bottom: var(--trait-fin) solid var(--ligne);
@@ -157,13 +157,13 @@
 .page-lede {
   color: var(--crayon);
   margin-bottom: var(--espace-6);
-  max-width: var(--measure);
+  max-width: var(--largeur-lecture);
 }
 
 /* A poser sur un paragraphe long dans une colonne large. `.page-lede` et
  * `.flow__body-text` l'ont deja. */
 .measure {
-  max-width: var(--measure);
+  max-width: var(--largeur-lecture);
 }
 
 .section-title {
@@ -189,18 +189,39 @@
 
 /* --- Carte ----------------------------------------------------------- */
 
+/*
+ * Une carte porte une ombre, et aucun contour.
+ *
+ * C’est l’inverse de la v1, qui refusait l’ombre et posait un trait :
+ * « un trait se voit en plein soleil, là où une ombre de 12 px
+ * disparaît ». La v2 tranche dans l’autre sens — « une carte posée sur
+ * `papier` porte `ombre-repos` et aucun contour » — et garde le
+ * contour pour ce qui se remplit : un champ, une place libre, une case.
+ *
+ * Dans le thème Tableau, `ombre-repos` EST un contour `filet` d’un
+ * pixel : une ombre ne se voit pas sur un fond sombre. Le basculement
+ * se fait dans le jeton, pas ici.
+ */
 .card {
-  border: var(--trait-fin) solid var(--ligne);
-  border-radius: var(--rayon-carte);
-  padding: var(--espace-5);
   background: var(--feuille);
+  border-radius: var(--rayon-carte);
+  box-shadow: var(--ombre-repos);
+  padding: var(--espace-5);
 }
 
+/*
+ * Survolée à la souris ou enfoncée au doigt : `ombre-survol`, en
+ * `duree-instant`. Sur téléphone la carte descend aussi d’un pixel —
+ * c’est le seul retour qu’un doigt reçoive, puisqu’il n’y a pas de
+ * survol.
+ */
 .card--tap {
   display: block;
+  transition: box-shadow var(--duree-instant) var(--courbe-sortie),
+    transform var(--duree-instant) var(--courbe-sortie);
   width: 100%;
   text-align: left;
-  transition: border-color var(--motion-fast) ease;
+  transition: border-color var(--duree-courte) ease;
 }
 
 /*
@@ -210,17 +231,21 @@
  * la meme distinction que la charte emploie pour la carte du prochain cours,
  * et elle se voit sans ombre.
  */
+/*
+ * Au survol, la carte se soulève : `ombre-survol`, et un pixel vers le
+ * haut au doigt.
+ *
+ * C’était un épaississement de contour, compensé par un pixel de marge
+ * pour que la rangée ne sursaute pas. La carte n’a plus de contour en v2,
+ * et une ombre ne pousse rien : la compensation n’a plus lieu d’être.
+ */
 .card--tap:hover {
-  border-width: var(--trait-fort);
-  border-color: var(--encre);
-  /* Le contour s'epaissit vers l'interieur : sans cela, la carte grandit
-     d'un pixel au survol et la rangee entiere sursaute. */
-  padding: calc(var(--espace-5) - 1px);
+  box-shadow: var(--ombre-survol);
+  transform: translateY(-1px);
 }
 
 .card--accent {
   background: var(--violette-pale);
-  border-color: transparent;
 }
 
 /* --- Boutons --------------------------------------------------------- */
@@ -249,19 +274,36 @@
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  transition: background var(--motion-fast) ease,
-    border-color var(--motion-fast) ease;
+  transition: background var(--duree-courte) ease,
+    border-color var(--duree-courte) ease;
 }
 
 /* Un seul bouton `violette` par ecran, et il mesure `cible-principale`. */
+/*
+ * Le bouton principal porte un bord inférieur de 4 px en
+ * `violette-fonce`. Enfoncé, le bord disparaît et le bouton descend de
+ * 4 px : il s’enfonce vraiment, au lieu de changer de teinte.
+ *
+ * `ombre-bouton` n’est pas une ombre portée — c’est ce bord. La charte
+ * refuse les ombres décoratives et nomme celle-ci parce qu’elle porte
+ * un sens : où appuyer.
+ */
 .btn--primary {
   background: var(--violette);
+  box-shadow: var(--ombre-bouton);
   color: var(--sur-violette);
   min-height: var(--cible-principale);
+  transition: transform var(--duree-instant) var(--courbe-sortie),
+    box-shadow var(--duree-instant) var(--courbe-sortie);
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--violette-appuyee);
+  background: var(--violette-fonce);
+}
+
+.btn--primary:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(4px);
 }
 
 /* Le bouton second : cerne d'encre sur `feuille`, jamais une seconde
@@ -330,7 +372,7 @@
    */
   color: var(--encre);
   font: inherit;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--duree-instant) var(--courbe-sortie);
 }
 
 /* L'invite est une aide, pas une valeur : elle se distingue du texte saisi. */
@@ -373,7 +415,8 @@
   font-size: var(--t-secondaire);
   font-weight: 500;
   color: var(--encre);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--duree-instant) var(--courbe-sortie),
+    border-color var(--duree-instant) var(--courbe-sortie);
 }
 
 .tag[aria-pressed='true'] {
@@ -409,11 +452,11 @@
 
 .chip--success {
   background: var(--surligneur-pale);
-  color: var(--vert-fonce);
+  color: var(--vert);
 }
 .chip--warning {
-  background: var(--bon-point-pale);
-  color: var(--bon-point-fonce);
+  background: var(--surligneur-pale);
+  color: var(--sur-surligneur);
 }
 .chip--danger {
   background: var(--rouge-pale);
@@ -437,19 +480,45 @@
   background: var(--feuille);
   text-align: left;
   font-weight: 500;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--duree-instant) var(--courbe-sortie),
+    background var(--duree-instant) var(--courbe-sortie);
 }
 
 .choice[aria-pressed='true'] {
   border-color: var(--violette);
   background: var(--violette-pale);
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
   font-weight: 600;
 }
 
 .choice__check {
   margin-left: auto;
   color: var(--violette);
+}
+
+/* --- Le même choix, en pastille ---------------------------------------
+ *
+ * Trouvé le 08/12 en élargissant `classes-definies.test.ts` à
+ * `src/onboarding` : cette classe était employée depuis le début et
+ * n’existait nulle part.
+ *
+ * Ce que son absence donnait : les trois moments d’une journée — matin,
+ * après-midi, soir — sont posés dans un `.row` qui enveloppe. Sans cette
+ * règle, chacun héritait du `width: 100%` de `.choice` et prenait une ligne
+ * entière. Un professeur qui déclare six jours voyait dix-huit lignes là où
+ * il devait voir six rangées de trois.
+ *
+ * Aucune erreur, aucun message : la page s’affichait, longue.
+ */
+.choice--compact {
+  width: auto;
+  /* La cible reste au-dessus du plancher tactile : une pastille étroite
+     n’est pas une pastille basse. */
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-4);
+  gap: var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  font-weight: 500;
 }
 
 /* --- Progression ----------------------------------------------------- */
@@ -465,7 +534,7 @@
   height: 100%;
   background: var(--violette);
   border-radius: var(--rayon-pastille);
-  transition: width 0.3s ease;
+  transition: width var(--duree-moyenne) var(--courbe-sortie);
 }
 
 /* --- Parcours d'inscription ------------------------------------------ */
@@ -489,7 +558,7 @@
   display: flex;
   align-items: center;
   gap: var(--espace-4);
-  padding: var(--espace-4) var(--gutter);
+  padding: var(--espace-4) var(--gouttiere);
 }
 
 .flow__body {
@@ -499,7 +568,7 @@
      la page : l'en-tete et le bouton restent visibles. */
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--espace-5) var(--gutter) var(--espace-5);
+  padding: var(--espace-5) var(--gouttiere) var(--espace-5);
 }
 
 .flow__question {
@@ -517,7 +586,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--espace-2);
-  padding: var(--espace-4) var(--gutter) var(--espace-6);
+  padding: var(--espace-4) var(--gouttiere) var(--espace-6);
   /*
    * Un aplat et un trait, pas un fondu.
    *
@@ -630,12 +699,12 @@
 
 .topbar__inner {
   width: 100%;
-  max-width: var(--col);
+  max-width: var(--largeur-contenu);
   margin: 0 auto;
   display: flex;
   align-items: center;
   gap: var(--espace-4);
-  padding: 0 var(--gutter);
+  padding: 0 var(--gouttiere);
   min-height: 60px;
 }
 
@@ -723,7 +792,7 @@
   font-weight: 600;
   color: var(--crayon);
   white-space: nowrap;
-  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+  transition: background var(--duree-courte) ease, color var(--duree-courte) ease;
 }
 
 .navlinks__item:hover {
@@ -739,7 +808,7 @@
 .navlinks__item[aria-current='page'],
 .navlinks__item:has([aria-current='page']) {
   background: var(--violette-pale);
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
   font-weight: 700;
 }
 
@@ -829,11 +898,31 @@
 
 .banner--accent {
   background: var(--violette-pale);
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
 }
+/*
+ * Un avertissement : quelque chose demande de l'attention, rien n'est
+ * casse. Le bon point convient — il attire sans alarmer.
+ */
 .banner--warning {
-  background: var(--bon-point-pale);
-  color: var(--bon-point-fonce);
+  background: var(--surligneur-pale);
+  color: var(--sur-surligneur);
+}
+
+/*
+ * Une erreur : quelque chose n'a pas abouti.
+ *
+ * Elle se disait en `--bon-point`, la couleur des recompenses, parce que
+ * `warning` etait le seul ton disponible. `tokens.css` l'interdit en
+ * toutes lettres — « points gagnes, recompenses, tirages. Rien d'autre —
+ * ce n'est pas une couleur d'alerte » — et c'est la seule regle de
+ * couleur que la charte ecrit comme une interdiction.
+ *
+ * Une lecture qui echoue avait donc exactement la teinte d'un lot gagne.
+ */
+.banner--danger {
+  background: var(--rouge-pale);
+  color: var(--rouge-fonce);
 }
 
 .skeleton {
@@ -858,7 +947,7 @@
  * posé en haut de l'écran ne se lit pas. Il reste donc dans le pied, collé
  * à l'action. */
 .flow__erreur {
-  padding: 0 var(--gutter) var(--espace-3);
+  padding: 0 var(--gouttiere) var(--espace-3);
 }
 
 /* --- L'attente d'un écran ----------------------------------------------
@@ -888,7 +977,7 @@
   align-content: center;
   gap: var(--espace-5);
   min-height: 55vh;
-  padding: var(--espace-7) var(--gutter);
+  padding: var(--espace-7) var(--gouttiere);
 }
 
 .chargement__marque {
@@ -951,8 +1040,8 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-bottom: var(--espace-3);
-  margin-inline: calc(var(--gutter) * -1);
-  padding-inline: var(--gutter);
+  margin-inline: calc(var(--gouttiere) * -1);
+  padding-inline: var(--gouttiere);
   scrollbar-width: none;
 }
 
@@ -960,9 +1049,28 @@
   display: none;
 }
 
+/*
+ * 82 % sur un telephone : on voit la carte, et le bord de la suivante
+ * dit qu’il y en a d’autres. C’est le bon reglage a 360 px.
+ *
+ * Il n’avait aucune surcharge plus haut, donc il valait aussi sur un
+ * ecran de 1120 px : **une** carte de 918 px portant trois lignes de
+ * texte, et il fallait faire defiler lateralement pour decouvrir la
+ * deuxieme. L’accueil d’une famille empile trois de ces rails.
+ *
+ * A partir de 600 px la carte prend donc une largeur fixe, la meme que
+ * `grid-cards` : trois a quatre cartes se voient d’un coup, et le rail
+ * redevient un rail.
+ */
 .scroller > * {
   flex: 0 0 82%;
   scroll-snap-align: start;
+}
+
+@media (min-width: 600px) {
+  .scroller > * {
+    flex: 0 0 300px;
+  }
 }
 
 /* --- Preuve sur l'accueil -------------------------------------------- */
@@ -1003,7 +1111,7 @@ a:focus-visible,
 /* Le lien d'evitement : premier element tabulable de chaque page. */
 .skip-link {
   position: absolute;
-  left: var(--gutter);
+  left: var(--gouttiere);
   top: 0;
   z-index: 100;
   padding: var(--espace-3) var(--espace-5);
@@ -1013,7 +1121,7 @@ a:focus-visible,
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-120%);
-  transition: transform var(--motion-fast) ease-out;
+  transition: transform var(--duree-courte) ease-out;
 }
 
 .skip-link:focus-visible {
@@ -1053,12 +1161,26 @@ a:focus-visible,
   }
 }
 
-/* Contraste renforce : on laisse le systeme epaissir les bordures. */
-@media (prefers-contrast: more) {
-  :root {
-    --ligne: var(--ligne);
-  }
-}
+/*
+ * Contraste renforce : on FONCE le trait.
+ *
+ * Cette regle disait `--ligne: var(--ligne)`, avec pour commentaire
+ * « on laisse le systeme epaissir les bordures ». Le navigateur ne fait
+ * rien de tel, et une propriete personnalisee qui se reference
+ * elle-meme est un **cycle** : elle prend la valeur « invalide a la
+ * valeur calculee ». Chaque `border: var(--trait-fin) solid
+ * var(--ligne)` devenait donc invalide, et retombait sur
+ * `border-style: none`.
+ *
+ * Resultat : plus une seule bordure dans toute l’application — cartes,
+ * champs, reponses de quiz, cellules de tableau — pour les seules
+ * personnes qui avaient demande **plus** de contraste. Et le trait est
+ * precisement ce qui remplace l'ombre ici (voir tokens.css : « pas
+ * d’ombre… c’est le trait qui pose un element »), donc la page leur
+ * arrivait plus plate qu’aux autres.
+ */
+/* La regle vit dans `tokens.css` : elle ne pose que des couleurs, et
+   `charte.test.ts` interdit d’en ecrire une seule ici. */
 
 /* --- Etat hors ligne -------------------------------------------------- */
 
@@ -1066,9 +1188,9 @@ a:focus-visible,
   position: sticky;
   top: 0;
   z-index: 20;
-  padding: var(--espace-2) var(--gutter);
-  background: var(--bon-point-pale);
-  color: var(--bon-point-fonce);
+  padding: var(--espace-2) var(--gouttiere);
+  background: var(--surligneur-pale);
+  color: var(--sur-surligneur);
   font-size: var(--t-secondaire);
   font-weight: 600;
   text-align: center;
@@ -1144,8 +1266,8 @@ a:focus-visible,
   border-radius: var(--rayon-carte);
   background: var(--feuille);
   text-align: left;
-  transition: border-color var(--motion-fast) ease,
-    background var(--motion-fast) ease;
+  transition: border-color var(--duree-courte) ease,
+    background var(--duree-courte) ease;
 }
 
 .rolebtn:hover {
@@ -1172,7 +1294,7 @@ a:focus-visible,
 }
 
 .rolebtn[aria-checked='true'] .rolebtn__label {
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
 }
 
 .rolebtn__hint {
@@ -1183,11 +1305,11 @@ a:focus-visible,
 
 /* Paragraphe d'explication sous le titre d'une etape. */
 .flow__body-text {
-  max-width: var(--measure);
+  max-width: var(--largeur-lecture);
   margin-top: calc(var(--espace-5) * -1);
   margin-bottom: var(--espace-5);
   color: var(--crayon);
-  max-width: var(--measure);
+  max-width: var(--largeur-lecture);
 }
 
 /* Pictogramme d'un chiffre cle. */
@@ -1228,7 +1350,7 @@ a:focus-visible,
   /* Deborde de la gouttiere de `.screen`, et non d'une valeur figee : avec
      `--espace-5` en dur, le degrade s'arretait a 16 px des bords des que la
      gouttiere passait a 40 px, et deux bandes blanches encadraient le bleu. */
-  margin-inline: calc(-1 * var(--gutter));
+  margin-inline: calc(-1 * var(--gouttiere));
 }
 
 .hero__title {
@@ -1272,7 +1394,7 @@ a:focus-visible,
  * et sans bouton pour la fermer : elle doit rester vraie tant que le serveur
  * n'est pas branche. */
 .demo-note {
-  background: var(--bon-point-pale);
+  background: var(--surligneur-pale);
   color: var(--encre);
   font-size: 13px;
   line-height: 1.45;
@@ -1288,7 +1410,7 @@ a:focus-visible,
  * suivantes tiennent dans un bandeau. Quinze vignettes de meme taille ne servent
  * personne. */
 .room {
-  background: var(--scene);
+  background: var(--papier);
   border-radius: var(--rayon-carte);
   display: flex;
   flex-wrap: wrap;
@@ -1313,7 +1435,7 @@ a:focus-visible,
 }
 
 .room__preview {
-  background: var(--scene);
+  background: var(--papier);
   border-radius: var(--rayon-champ);
   max-height: 220px;
   object-fit: cover;
@@ -1339,7 +1461,7 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--espace-2) var(--gutter);
+  padding: var(--espace-2) var(--gouttiere);
 }
 
 .presence__ligne {
@@ -1467,7 +1589,7 @@ a:focus-visible,
  * d'entree de gamme.
  */
 .replay {
-  background: var(--scene);
+  background: var(--papier);
   border-radius: var(--rayon-carte);
   overflow: hidden;
 }
@@ -1523,7 +1645,7 @@ a:focus-visible,
 }
 
 .gate__title {
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
   font-size: 15px;
   line-height: 1.4;
 }
@@ -1667,7 +1789,7 @@ h2,
    * depasse d'exactement sa hauteur et le premier ecran se termine par une
    * amorce de defilement que rien ne justifie.
    */
-  min-height: calc(100dvh - 60px);
+  min-height: calc(100dvh - var(--hauteur-barre));
   display: flex;
   flex-direction: column;
   /*
@@ -1680,12 +1802,12 @@ h2,
    */
   background: var(--marque-violette);
   color: var(--marque-papier);
-  padding: var(--espace-4) var(--gutter) var(--espace-6);
+  padding: var(--espace-4) var(--gouttiere) var(--espace-6);
 }
 
 .hero-page__inner {
   width: 100%;
-  max-width: var(--col);
+  max-width: var(--largeur-contenu);
   margin: 0 auto;
   flex: 1;
   display: flex;
@@ -1806,6 +1928,152 @@ h2,
   background: rgba(255, 255, 255, 0.14);
 }
 
+/* --- Le bouton d'ajout, et son menu -----------------------------------
+ *
+ * Demande du 07/12 : « bouton d'ajout (+) sur l'écran principal du
+ * dashboard ». Flottant en bas à droite sur téléphone — la zone du pouce
+ * d’une main droite — et au même endroit sur ordinateur, où il n’y a rien
+ * d’autre.
+ *
+ * Il ne porte PAS `ombre-bouton` : ce jeton est le bord inférieur de 4 px
+ * du bouton principal, et il y a déjà un bouton principal sur cette page.
+ * Celui-ci porte `ombre-dialogue`, parce qu’il flotte au-dessus du
+ * contenu — c’est ce que l’ombre dit.
+ */
+
+.ajout {
+  position: fixed;
+  /* Au-dessus de la barre de gestes du système : la charte veut le bouton
+     au-dessus, et non dessous où le doigt rate. */
+  right: var(--gouttiere);
+  bottom: calc(var(--gouttiere) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--espace-3);
+}
+
+.ajout__bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* `cible-principale` : il se touche au pouce, et il ne rétrécit jamais
+     sur un écran large — ce n’est pas la largeur qui décide de la taille
+     d’une cible, c’est le doigt. */
+  width: var(--cible-principale);
+  height: var(--cible-principale);
+  border: 0;
+  border-radius: 50%;
+  background: var(--violette);
+  color: var(--sur-violette);
+  box-shadow: var(--ombre-dialogue);
+  transition: transform var(--duree-courte) var(--courbe-sortie);
+}
+
+/* Le `+` pivote en croix : c’est le même bouton qui s’est ouvert, et non
+   un second. */
+.ajout__bouton[aria-expanded='true'] {
+  transform: rotate(45deg);
+}
+
+.ajout__bouton:active {
+  transform: scale(0.97);
+}
+
+.ajout__bouton[aria-expanded='true']:active {
+  transform: rotate(45deg) scale(0.97);
+}
+
+/* Le menu grandit depuis son bouton, de 0,95 à 1 et jamais depuis 0 :
+   c’est la règle de la charte, et c’est ce qui dit d’où il sort. */
+.ajout__menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  background: var(--feuille);
+  border-radius: var(--rayon-feuille);
+  box-shadow: var(--ombre-dialogue);
+  transform-origin: bottom right;
+  animation: ajout-paraitre var(--duree-courte) var(--courbe-sortie);
+  /* Un menu de dix entrées ne sortirait pas de l’écran par le haut : il
+     défile. Deux ou trois aujourd’hui, mais la règle ne coûte rien. */
+  max-height: calc(100dvh - var(--espace-9) * 2);
+  overflow-y: auto;
+}
+
+@keyframes ajout-paraitre {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.ajout__item {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-3);
+  border: 0;
+  border-radius: var(--rayon-carte);
+  background: transparent;
+  color: var(--encre);
+  text-align: left;
+  transition: background var(--duree-instant) var(--courbe-sortie);
+}
+
+.ajout__item:hover {
+  background: var(--violette-pale);
+}
+
+/* --- Le dialogue centré ----------------------------------------------
+ *
+ * La charte le nomme depuis la v2, et lui donne deux jetons — `voile` et
+ * `ombre-dialogue`. Aucune règle ne les employait : il n'y avait pas de
+ * dialogue dans ce dépôt, et le premier écran qui en a eu besoin a inventé
+ * ses classes. Elles ne peignaient rien.
+ *
+ * Sur téléphone, la charte veut une feuille qui monte plutôt qu’un
+ * dialogue centré. La différence est le bord : collé en bas et pleine
+ * largeur sous `format-compact`, centré au-dessus. Un seul jeu de règles,
+ * parce que deux composants pour « demander avant de continuer » finiraient
+ * par ne plus se ressembler.
+ */
+
+.dialogue {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  /* En bas sur téléphone : c’est là que le pouce arrive. */
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--voile);
+  padding: var(--gouttiere);
+}
+
+.dialogue__corps {
+  background: var(--feuille);
+  border-radius: var(--rayon-feuille);
+  box-shadow: var(--ombre-dialogue);
+  padding: var(--espace-6);
+  width: 100%;
+  max-width: var(--largeur-dialogue);
+  /* Un dialogue plus haut que la fenêtre défile dans sa propre hauteur :
+     sinon ses boutons sortent de l’écran, et il n’y a plus de sortie. */
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* Les actions à droite, et la principale en dernier : c’est l’ordre de
+   lecture, et celui que le pouce atteint en premier sur un téléphone. */
+.row--end {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
 /* --- La feuille blanche posée sur le dégradé --------------------------- */
 
 .sheet {
@@ -1853,12 +2121,12 @@ h2,
   color: var(--crayon);
   font-size: var(--t-secondaire);
   font-weight: 600;
-  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+  transition: background var(--duree-courte) ease, color var(--duree-courte) ease;
 }
 
 .segmented__item[aria-pressed='true'] {
   background: var(--feuille);
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
   font-weight: 700;
 }
 
@@ -1886,11 +2154,11 @@ h2,
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transition: background var(--motion-fast) ease;
+  transition: background var(--duree-courte) ease;
 }
 
 .bigbtn:hover:not(:disabled) {
-  background: var(--violette-appuyee);
+  background: var(--violette-fonce);
 }
 
 .bigbtn:disabled {
@@ -2026,16 +2294,16 @@ h2,
   height: 44px;
   border-radius: var(--rayon-champ);
   background: var(--violette-pale);
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
 }
 
 .tile--success {
   background: var(--surligneur-pale);
-  color: var(--vert-fonce);
+  color: var(--vert);
 }
 .tile--warning {
-  background: var(--bon-point-pale);
-  color: var(--bon-point-fonce);
+  background: var(--surligneur-pale);
+  color: var(--sur-surligneur);
 }
 .tile--danger {
   background: var(--rouge-pale);
@@ -2061,7 +2329,7 @@ h2,
   color: inherit;
   /* Plus d'ombre a animer : la charte n'en laisse aucune, et la regle qui
    * en posait une a disparu avec le theme d'avant. */
-  transition: border-color var(--motion-fast) ease;
+  transition: border-color var(--duree-courte) ease;
 }
 
 .rowitem:hover {
@@ -2129,8 +2397,8 @@ h2,
 .band {
   background: var(--violette-pale);
   padding-block: var(--espace-6);
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
+  margin-inline: calc(-1 * var(--gouttiere));
+  padding-inline: var(--gouttiere);
 }
 
 /* ===========================================================================
@@ -2177,7 +2445,7 @@ h2,
 }
 
 .surlignage--anime {
-  animation: surligner var(--motion-surlignage) ease-out;
+  animation: surligner var(--duree-moyenne) ease-out;
 }
 
 /* --- 2. L'annotation ---------------------------------------------------
@@ -2263,7 +2531,7 @@ h2,
 /* Present, Paye, Disponible. */
 .statut--ok {
   background: var(--surligneur-pale);
-  color: var(--vert-fonce);
+  color: var(--vert);
 }
 
 /* Absent, erreur. */
@@ -2281,8 +2549,8 @@ h2,
 /* Les points et les recompenses, et rien d'autre : `bon-point` n'est pas une
    couleur d'alerte. */
 .statut--point {
-  background: var(--bon-point);
-  color: var(--sur-bon-point);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
 }
 
 /*
@@ -2510,7 +2778,7 @@ h2,
    * montrer de plus.
    */
   padding-bottom: var(--espace-5);
-  height: calc(100dvh - 60px - var(--espace-5) - var(--espace-5));
+  height: calc(100dvh - var(--hauteur-barre) - var(--espace-5) - var(--espace-5));
   min-height: 420px;
 }
 
@@ -2717,6 +2985,37 @@ h2,
   background: var(--papier);
 }
 
+/*
+ * La saisie de l'assistant : plus de trait au-dessus, mais la boîte garde
+ * le sien.
+ *
+ * Le trait horizontal séparait la saisie du fil — une séparation que la
+ * position rend déjà évidente, puisque c'est le bas de l'écran.
+ *
+ * **Le contour du champ, lui, reste**, et ce n'est pas une exception de
+ * confort : un `textarea` sans bord ne se voit pas. C'est le seul endroit de
+ * l'écran où l'on doit comprendre « on tape ici » avant d'avoir essayé, et
+ * ChatGPT comme Claude le gardent pour la même raison. La charte interdit
+ * les ombres, donc c'est un trait, pas un halo.
+ */
+.assistant .compose {
+  border-top: 0;
+  background: transparent;
+  padding-block: var(--espace-2) var(--espace-5);
+}
+
+.assistant .compose__champ {
+  border-radius: var(--rayon-carte);
+  padding: var(--espace-3) var(--espace-4);
+}
+
+/* L'habillage descend à `etiquette` : c'est lui qui paraîssait gros, pas le
+   texte de la conversation. */
+.assistant .compose__aide,
+.assistant .suggests .chip {
+  font-size: var(--t-etiquette);
+}
+
 .compose__champ {
   width: 100%;
   min-height: 44px;
@@ -2825,7 +3124,7 @@ h2,
   display: block;
   font-size: var(--t-secondaire);
   font-weight: 700;
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
   margin-bottom: var(--espace-1);
 }
 
@@ -2867,20 +3166,97 @@ h2,
  * `vh` ignore la barre d'adresse qui se retracte, et la boite de saisie se
  * retrouvait sous le bord de l'ecran.
  */
+/* --- L'assistant, refondu le 28/10 ------------------------------------
+ *
+ * Trois demandes, dans l'esprit de ChatGPT et de Claude : **plus de
+ * bordures, plein écran, texte plus petit.**
+ *
+ * --- Pourquoi un cadre gêne ici et pas ailleurs -----------------------
+ *
+ * Le fil vivait dans une `chat__room` : une carte blanche, contour `ligne`,
+ * coins arrondis, posée dans une colonne de 720 points avec ses marges. Sur
+ * un écran de téléphone cela donne un rectangle de conversation **dans**
+ * une page, soit deux bords à dessiner pour une seule chose à lire — et sur
+ * un ordinateur, une boîte au milieu du vide.
+ *
+ * Un cadre sert à dire « ceci est une partie de l'écran ». Quand c'est
+ * **tout** l'écran, il ne délimite rien.
+ *
+ * `.chat__room` n'est donc pas touchée : la messagerie entre personnes la
+ * partage, et là elle a un voisin — la liste des groupes — dont il faut
+ * bien la séparer. Tout ce qui suit est porté par `.assistant`.
+ *
+ * --- Ce qui n'a PAS été rapetissé, et pourquoi ------------------------
+ *
+ * Le texte des tours reste à 16 px. `charte.test.ts` l'interdit plus bas
+ * — « le texte courant n'est jamais sous 16 px » — et cette règle vient
+ * des conditions de lecture : un téléphone modeste, en plein soleil,
+ * souvent par un élève qui lit peu. Ce qui donnait l'impression d'un texte
+ * trop gros, c'était le **mobilier** autour : deux avatars et deux
+ * étiquettes en capitales par tour. Ils sont partis, et le reste de
+ * l'habillage descend à `etiquette`.
+ */
 .assistant {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-3);
-  padding-top: 0;
-  padding-bottom: 0;
-  height: calc(100dvh - 60px);
+  gap: 0;
+  /* La colonne et les marges sautent : le fil traverse la fenêtre, et c'est
+     chaque élément à l'intérieur qui retrouve sa largeur de lecture. Sans
+     cela, « plein écran » donnerait des lignes de 90 signes sur un
+     ordinateur, qu'on ne suit plus du regard. */
+  max-width: none;
+  padding: 0;
+  height: calc(100dvh - var(--hauteur-barre));
   min-height: 420px;
 }
 
-/* Le fil mange ce qui reste une fois la bascule posee. */
+/* Plus de carte : le fil se pose sur le papier de la page. */
 .assistant .chat__room {
   flex: 1;
   min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/*
+ * La largeur de lecture, rendue par le remplissage et non par un conteneur.
+ *
+ * `max(gutter, (100% - colonne) / 2)` centre le contenu sans ajouter de
+ * `<div>` : la zone qui défile reste pleine largeur — c'est elle qui porte
+ * la barre de défilement, et une barre au milieu de l'écran se remarque —
+ * tandis que les tours s'alignent sur une colonne de 720 points.
+ */
+.assistant .chat__thread,
+.assistant .compose,
+.assistant > .banner {
+  padding-inline: max(var(--gouttiere), calc((100% - var(--largeur-lecture)) / 2));
+}
+
+.assistant .chat__thread {
+  padding-block: var(--espace-5) var(--espace-4);
+  gap: 0;
+}
+
+/* Chaque tour prend la colonne, et la question s'en écarte à droite. */
+.assistant .tour {
+  width: 100%;
+  padding-block: var(--espace-4);
+}
+
+/*
+ * La question : un fond, à droite, sans contour.
+ *
+ * `max-width: 85%` et non la colonne entière : un fond qui va d'un bord à
+ * l'autre ne se distingue plus d'une réponse, et c'est le décalage — pas
+ * la couleur — qui dit qui parle. Beaucoup de gens confondent deux teintes
+ * proches ; personne ne confond la gauche et la droite.
+ */
+.assistant .tour--moi {
+  width: fit-content;
+  max-width: 85%;
+  margin-left: auto;
+  padding: var(--espace-3) var(--espace-4);
 }
 
 /* --- Le dépôt d'un fichier -------------------------------------------- */
@@ -2897,8 +3273,8 @@ h2,
   text-align: center;
   color: var(--crayon);
   width: 100%;
-  transition: border-color var(--motion-fast) ease,
-    background var(--motion-fast) ease;
+  transition: border-color var(--duree-courte) ease,
+    background var(--duree-courte) ease;
 }
 
 .dropzone:hover,
@@ -2960,7 +3336,7 @@ h2,
 .shopitem__cost {
   font-family: var(--font-titre);
   font-weight: 800;
-  color: var(--violette-appuyee);
+  color: var(--violette-fonce);
 }
 
 /* --- Les étapes d'un formulaire long ---------------------------------- */
@@ -3002,7 +3378,7 @@ h2,
 
 .steps__item[data-state='done'] {
   background: var(--surligneur-pale);
-  color: var(--vert-fonce);
+  color: var(--vert);
 }
 
 /* --- L'assistant ------------------------------------------------------ */
@@ -3025,7 +3401,7 @@ h2,
 .aireply {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-width: var(--measure);
+  max-width: var(--largeur-lecture);
 }
 
 /* --- A partir de 600 px : il y a la place d'en montrer plus ----------- */
@@ -3036,11 +3412,40 @@ h2,
    *
    * Sur un téléphone, le libellé seul tient plus d'onglets à l'écran et
    * l'icône ne servait qu'à les élargir. Dès qu'il y a la place, elle aide à
-   * reconnaître une destination sans la lire — et le libellé reste, donc
+   * reconnaître une destination sans la lire.
+   *
+   * Entre 600 et 840 px, le rail fait 80 px et le libellé n'y tient pas :
+   * il se masque **sans sortir du DOM** (voir `.navlinks__item > span`
+   * plus bas), et l'info-bulle du navigateur le rend à la souris. Un
+   * lecteur d'écran lit l'`aria-label` du lien, puis le libellé lui-même —
    * rien n'est porté par l'icône seule (§7).
    */
   .navlinks__item svg {
     display: block;
+    flex: none;
+  }
+
+  /*
+   * Le libellé disparaît de l’œil, pas de la page.
+   *
+   * `display: none` l'aurait retiré aux lecteurs d'écran avec le reste.
+   * La forme employée ici est celle de `.sr-only`, écrite à la main plutôt
+   * qu'empruntée : la classe est posée par le JSX, et ce masquage dépend
+   * de la largeur.
+   */
+  .navlinks__item > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .navlinks__item {
+    justify-content: center;
+    padding: 0;
   }
 
   .navlinks {
@@ -3081,11 +3486,31 @@ h2,
 
 }
 
-/* --- A partir de 1024 px : l'ordinateur ------------------------------- */
+/* --- A partir de 600 px : la navigation passe sur le cote ------------- */
+/*
+ * La barre du haut n'existe plus des `format-compact` : la charte veut un
+ * rail des 600 px. Sa hauteur tombe donc a zero ici, et non a 1 024 px —
+ * les ecrans qui soustraient `hauteur-barre` pour remplir la fenetre
+ * gagnaient sinon 60 px de vide entre 600 et 1 024.
+ */
 
-@media (min-width: 1024px) {
+@media (min-width: 600px) {
   :root {
-    --gutter: 56px;
+    --hauteur-barre: 0px;
+  }
+}
+
+/* --- A partir de 840 px : la gouttiere s'elargit ---------------------- */
+/*
+ * `espace-5` sur telephone, `espace-7` sur ordinateur : la regle de la
+ * charte, mot pour mot. Les 56 px qui etaient ecrits ici ne sont aucun des
+ * neuf pas de l'echelle — un nombre choisi a l'oeil, qui tenait parce que
+ * personne ne le comparait a rien.
+ */
+
+@media (min-width: 840px) {
+  :root {
+    --gouttiere: var(--espace-7);
   }
 
   /* La colonne de contenu : 1 120 px, soit trois cartes de 300 px avec leurs
@@ -3147,7 +3572,7 @@ h2,
  * qui ne disait rien.
  */
 
-@media (min-width: 1024px) {
+@media (min-width: 840px) {
   .hero-page__middle {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
@@ -3177,7 +3602,7 @@ h2,
 
 /* --- Les composants de l'application, elargis ------------------------- */
 
-@media (min-width: 1024px) {
+@media (min-width: 840px) {
   /* L'en-tete d'une page connectee : le titre et les chiffres cote a cote
      plutot qu'empiles. Le bandeau n'a pas besoin de toute la largeur, et un
      titre suivi de quatre nombres sur une ligne se lit d'un regard. */
@@ -3250,10 +3675,10 @@ h2,
     grid-column: 2;
     grid-row: 1;
     position: sticky;
-    top: calc(60px + var(--espace-5));
+    top: calc(var(--hauteur-barre) + var(--espace-5));
     /* Une colonne laterale plus haute que la fenetre ne peut plus coller :
        elle doit pouvoir defiler dans la sienne. */
-    max-height: calc(100dvh - 60px - var(--espace-6));
+    max-height: calc(100dvh - var(--hauteur-barre) - var(--espace-6));
     overflow-y: auto;
   }
 
@@ -3311,7 +3736,7 @@ h2,
     gap: var(--espace-5);
     /* Meme calcul que sur telephone : la fenetre moins la barre et le
        remplissage de cet ecran, qui passe a `--espace-6` au-dessus de 600 px. */
-    height: calc(100dvh - 60px - var(--espace-6) - var(--espace-5));
+    height: calc(100dvh - var(--hauteur-barre) - var(--espace-6) - var(--espace-5));
   }
 
   /* Les deux panneaux reviennent : passer d'un groupe a l'autre en perdant
@@ -3336,7 +3761,7 @@ h2,
      centree, donc le decalage se calcule depuis son milieu. */
   .band {
     margin-inline: calc(50% - 50vw);
-    padding-inline: calc(50vw - 50% + var(--gutter));
+    padding-inline: calc(50vw - 50% + var(--gouttiere));
   }
 }
 
@@ -3348,7 +3773,7 @@ h2,
  * l'impression qu'on attend un paragraphe la ou l'on attend un prenom.
  */
 
-@media (min-width: 1024px) {
+@media (min-width: 840px) {
   .flow {
     max-width: none;
   }
@@ -3377,4 +3802,546 @@ h2,
   .navlinks__item {
     min-height: 36px;
   }
+}
+
+/* === Les quiz (lot 13, 30/10) ========================================= */
+/*
+ * Tout en jetons de la charte : aucune couleur en dur, aucune ombre, aucun
+ * degrade. Les trois sont des interdits que `charte.test.ts` tient, et un
+ * interdit ne leve rien quand on l'enfreint — il s'affiche.
+ */
+
+/* --- L'image d'une etape, et le « ? » quand il n'y en a pas ---------- */
+/*
+ * Le troisieme croquis : « If no Img showing splash ».
+ *
+ * Un cadre vide se lirait comme un chargement qui n'aboutit pas. Le « ? » dit
+ * qu'il n'y en a pas, et que c'est normal — et l'eleve voit exactement la
+ * meme vignette que le professeur pendant sa saisie.
+ */
+.quizimg {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--espace-4);
+}
+
+.quizimg__cadre {
+  align-items: center;
+  background: var(--violette-pale);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-carte);
+  display: flex;
+  flex: 0 0 auto;
+  height: 96px;
+  justify-content: center;
+  overflow: hidden;
+  width: 96px;
+}
+
+/*
+ * Une image qui laisse la place a la question.
+ *
+ * Ce cadre faisait `width: 100%` sur un rapport 16/10 : dans la colonne
+ * de lecture de 720 px, cela donne une image de 450 px de haut. Le
+ * chrono, la question et quatre reponses passaient dessous — sur un
+ * telephone, les reponses sortaient de l-ecran, et il fallait faire
+ * defiler pendant que le temps tourne. Dix secondes ne suffisent pas
+ * pour chercher ou cliquer.
+ *
+ * La hauteur mene donc, et la largeur suit le rapport. `24vh` la lie a
+ * l-ecran reel plutot qu-a une largeur de colonne : un petit telephone
+ * recoit une petite image, sans requete de largeur supplementaire — le
+ * depot n-en autorise que deux.
+ *
+ * `object-fit: contain` sur l-image est deja pose : une photo verticale
+ * se centre dans le cadre au lieu d-etre rognee.
+ */
+.quizimg__cadre--grand {
+  aspect-ratio: 16 / 10;
+  height: clamp(132px, 24vh, 200px);
+  margin-block: var(--espace-4);
+  margin-inline: auto;
+  max-width: 100%;
+  width: auto;
+}
+
+.quizimg__apercu {
+  height: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.quizimg__splash {
+  color: var(--violette);
+  font-family: var(--font-titre);
+  font-size: var(--t-chiffre);
+  line-height: 1;
+}
+
+/* --- Une reponse en cours de saisie --------------------------------- */
+.quizrep {
+  align-items: center;
+  display: flex;
+  gap: var(--espace-3);
+}
+
+.quizrep .field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * La marque porte le MOT, pas seulement la case.
+ *
+ * Sur un ecran ou la question aussi se saisit, « Vraie » ecrit en clair evite
+ * l'hesitation sur ce qu'on coche. La largeur est fixee pour que les cases
+ * d'une liste s'alignent : « Vraie » et « Fausse » n'ont pas la meme
+ * longueur, et les champs danseraient d'une ligne a l'autre.
+ */
+.quizrep__marque {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: var(--t-secondaire);
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  width: 7.5rem;
+}
+
+.quizarea {
+  min-height: calc(var(--cible) * 2);
+  resize: vertical;
+}
+
+/* --- Le compte a rebours -------------------------------------------- */
+/*
+ * Un nombre ET une barre : sur six secondes, lire un chiffre est deja du
+ * temps perdu, et la barre se comprend sans etre lue.
+ */
+.quizclock {
+  align-items: center;
+  display: flex;
+  gap: var(--espace-3);
+}
+
+.quizclock__n {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  min-width: 2.5rem;
+  text-align: center;
+}
+
+.quizclock progress {
+  accent-color: var(--violette);
+  flex: 1 1 auto;
+  height: 6px;
+}
+
+/* Les trois dernieres secondes : l'information change de nature — ce n'est
+   plus « il reste », c'est « decidez ». */
+.quizclock[data-urgent='true'] .quizclock__n {
+  color: var(--rouge-fonce);
+}
+
+.quizclock[data-urgent='true'] progress {
+  accent-color: var(--rouge);
+}
+
+.quizq {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  line-height: var(--lh-titre);
+  margin-block: var(--espace-4);
+}
+
+/* --- Une reponse a cocher ------------------------------------------- */
+/*
+ * Pleine largeur et empilees, comme sur le croquis : deux colonnes
+ * couperaient les reponses longues, et « Guinee-Bissau » deviendrait
+ * « Guinee- ».
+ */
+.quizans {
+  background: var(--feuille);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-champ);
+  color: var(--encre);
+  cursor: pointer;
+  font-family: var(--font-texte);
+  font-size: var(--t-corps);
+  min-height: var(--cible-principale);
+  padding: var(--espace-3) var(--espace-4);
+  text-align: left;
+  width: 100%;
+}
+
+.quizans[data-etat='choisie'] {
+  background: var(--violette-pale);
+  border-color: var(--violette);
+}
+
+/*
+ * Trois etats apres correction, et non deux.
+ *
+ * `vraie` est vert qu'on l'ait cochee ou non : c'est ce qu'il fallait
+ * repondre, et c'est ce qu'on vient apprendre. Ne colorer que ce qu'on a
+ * coche laisserait sans la bonne reponse celui qui s'est trompe — et un quiz
+ * qui donne une note sans dire la reponse n'apprend rien.
+ */
+/*
+ * Le verdict d'une réponse corrigée, en mots.
+ *
+ * La couleur seule ne portait rien pour qui ne la distingue pas, et les
+ * boutons corrigés sont `disabled` : inatteignables au clavier. Le mot
+ * vit donc dans le bouton, sous le libellé.
+ */
+/*
+ * L’anneau de focus sur les fonds violets.
+ *
+ * L'encre #141038 contre la violette #3a2fc9 donne 2,09 contre 1 : sous
+ * le plancher de 3:1, donc invisible. Et c’est l’anneau de « Se
+ * connecter » et « Créer mon compte » — les deux portes d’entrée du
+ * produit, sur le premier écran que tout le monde voit.
+ *
+ * On ne double pas l’anneau (la charte refuse les ombres) : on le
+ * repeint, là où le fond l’exige.
+ */
+.hero-page :focus-visible,
+.pagehead :focus-visible,
+.statstrip :focus-visible {
+  outline-color: var(--sur-violette);
+}
+
+.quizans__verdict {
+  display: block;
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-top: var(--espace-1);
+  text-transform: uppercase;
+}
+
+.quizans[data-etat='vraie'] {
+  background: var(--surligneur-pale);
+  border-color: var(--sur-surligneur);
+  border-width: var(--trait-fort);
+}
+
+.quizans[data-etat='fausse'] {
+  background: var(--rouge-pale);
+  border-color: var(--rouge-fonce);
+}
+
+.quizans:disabled {
+  cursor: default;
+}
+
+.quizscore {
+  font-family: var(--font-titre);
+  font-size: var(--t-chiffre);
+  line-height: 1;
+  text-align: center;
+}
+
+/* Les deux boutons d'un ecran de quiz, cote a cote et retombant en colonne
+   sur un telephone etroit. */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  margin-top: var(--espace-4);
+}
+
+/* Le choix d'un quiz a attacher a un cours en direct (30/10). */
+/*
+ * Une rangee cliquable en entier, et non une case minuscule a cote d'un
+ * libelle : la cible tactile de la charte est a 48 px, et un radio nu en fait
+ * 16. Le `label` qui enveloppe le tout rend la ligne entiere cliquable, au
+ * doigt comme a la souris.
+ */
+.quizpick {
+  align-items: center;
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-champ);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--t-corps);
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  padding: var(--espace-3) var(--espace-4);
+}
+
+.quizpick:has(input:checked) {
+  background: var(--violette-pale);
+  border-color: var(--violette);
+}
+
+/* =====================================================================
+   La barre devient un rail, sur un ordinateur (08/11)
+   =====================================================================
+
+   Mesure avant dessin. La barre etait une rangee horizontale **a toutes
+   les largeurs** : a 600 px elle cesse de defiler, a 1024 px elle perd son
+   degrade de bord, et c'est tout. Sur un ecran de 1440 px, huit onglets de
+   texte laissaient une bande vide de 60 px de haut au-dessus d'une colonne
+   de 1120 px.
+
+   Un rail vertical a gauche est la forme attendue d'une application de
+   bureau qui porte huit a neuf destinations : elles sont toutes lisibles
+   d'un coup, le libelle tient a cote de l'icone, et la hauteur ne coute
+   rien — c'est la largeur qui est rare sur un telephone, pas sur un
+   ecran.
+
+   --- Ce qui n'est pas touche, et pourquoi -----------------------------
+
+   Les regles de base restent **mot pour mot**. `.navlinks` garde son
+   `overflow-x: auto`, son `scroll-snap-type` et son `min-width: 0` :
+   `responsive.test.ts` les exige, et il a raison — sous 1024 px la rangee
+   defile toujours, sept onglets ne tenant pas sur un telephone.
+
+   --- Deux seuils, et non un (08/12) ---------------------------------
+
+   Le seuil etait 1024, « celui qui existe deja ». La charte v2 fixe les
+   quatre seuils des classes de taille Android — 600, 840, 1 200, 1 600 —
+   et 1 024 n'en est aucun : une tablette de 820 px gardait une rangee
+   horizontale de huit onglets qui defilait, alors que la place du rail
+   etait la.
+
+   La navigation prend donc deux formes, et non une :
+
+     600 a 840 px   rail de `largeur-rail` (80 px), icones seules. Le
+                    libelle reste dans le DOM pour les lecteurs d'ecran,
+                    et l'info-bulle le rend a la souris.
+     a 840 px       barre laterale de `largeur-barre-laterale` (256 px),
+                    libelles visibles, jamais repliee.
+
+   Les cinq entrees sont les memes aux trois largeurs : c'est la regle de
+   la charte, et c'est ce qui evite un menu « Plus » qui cacherait trois
+   destinations sans le dire.
+
+   Pas d'ombre sur le rail : un filet a droite, comme le filet du bas
+   qu'il remplace. L'ombre portee est listee dans les anti-patrons du
+   design_skill, et `charte.test.ts` la refuse.
+   ===================================================================== */
+
+@media (min-width: 600px) {
+  /* Le rail est hors flux : l'ossature lui laisse la place par une marge
+     interieure plutot que par une colonne de grille — `.shell` porte aussi
+     le bandeau de demonstration et le pied, et une grille a deux colonnes
+     les aurait ranges dans la premiere. */
+  .shell {
+    padding-left: var(--largeur-rail);
+  }
+
+  /* Sans rail, pas de place a lui laisser. Le lecteur prend la largeur. */
+  .shell--plein {
+    padding-left: 0;
+  }
+
+  .topbar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--largeur-rail);
+    border-bottom: none;
+    border-right: var(--trait-fin) solid var(--ligne);
+  }
+
+  .topbar__inner {
+    max-width: none;
+    height: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espace-5);
+    padding: var(--espace-5) var(--espace-4);
+  }
+
+  .topbar__brand {
+    /* La marque en tete du rail, et non au milieu d'une rangee. */
+    padding: 0 var(--espace-2);
+  }
+
+  .navlinks {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espace-1);
+    overflow-x: visible;
+    /* La liste peut depasser la hauteur sur un petit portable : elle defile
+       dans sa propre hauteur, et le compte reste en bas. */
+    overflow-y: auto;
+  }
+
+  .navlinks__item {
+    /* Une rangee pleine largeur : la cible couvre la ligne entiere, et non
+       le seul libelle.
+     *
+     * --- Aucune hauteur imposee ici, et c'est une regle du depot ---------
+     *
+     * La premiere version posait `min-height: 44px` — le plancher du
+     * design_skill pour un tableau de bord web. `responsive.test.ts` l'a
+     * refuse, et il a raison : « les cibles tactiles ne rapetissent que
+     * selon le pointeur, jamais selon la largeur ». Une tablette tactile de
+     * 1024 px aurait herite de cibles de 44 px, trop petites pour un doigt.
+     *
+     * La hauteur de base s'applique donc telle quelle. Elle vaut la cible de
+     * la charte, qui depasse deja le plancher du skill : il n'y avait rien a
+     * reduire, seulement une regle a ne pas enfreindre. */
+    justify-content: flex-start;
+    padding: 0 var(--espace-3);
+    border-radius: var(--rayon-place);
+  }
+
+  .topbar__account {
+    /* En pied de rail : c'est la place attendue du compte sur un bureau.
+       Pas de hauteur imposee non plus — meme regle que ci-dessus. */
+    margin-top: auto;
+    align-self: stretch;
+    justify-content: flex-start;
+    padding: 0 var(--espace-3);
+  }
+}
+
+/* =====================================================================
+   A partir de 840 px : le rail devient une barre laterale
+   =====================================================================
+
+   « Barre laterale de 256 px avec libelles. Toujours visible, jamais
+   repliee. » Les libelles reviennent, la largeur passe de 80 a 256 px, et
+   les entrees se realignent a gauche — une rangee pleine largeur dont la
+   cible couvre la ligne entiere.
+
+   Rien d'autre ne bouge : ce sont les memes cinq entrees, le meme ordre,
+   le meme pied de barre pour le compte. Une barre qui se replie en rail
+   sur un bouton serait un hamburger couche ; la charte le refuse.
+   ===================================================================== */
+
+@media (min-width: 840px) {
+  /* Le dialogue se centre : la feuille qui monte est la forme du
+     téléphone, pas celle du bureau. */
+  .dialogue {
+    align-items: center;
+  }
+
+  .shell {
+    padding-left: var(--largeur-barre-laterale);
+  }
+
+  .shell--plein {
+    padding-left: 0;
+  }
+
+  .topbar {
+    width: var(--largeur-barre-laterale);
+  }
+
+  /* Le libelle revient a l'oeil.
+
+     Les proprietes annulees sont exactement celles que le rail avait
+     posees : le masquage visuel ne laisse rien derriere lui. */
+  .navlinks__item > span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .navlinks__item {
+    justify-content: flex-start;
+    padding: 0 var(--espace-3);
+  }
+}
+
+/* --- L'etat de la verification d'un numero (09/11) ---------------------
+ *
+ * Signale : on tape neuf chiffres et rien ne bouge. Le serveur repond
+ * peut-etre, il est peut-etre injoignable, il n'a peut-etre jamais ete
+ * appele — l'ecran etait le meme dans les trois cas, et sur une connexion
+ * lente cette attente muette dure assez pour qu'on appuie sur « Continuer »
+ * en croyant que rien ne s'est passe.
+ *
+ * La phrase renseigne ; le point ne fait que montrer que quelque chose
+ * avance. C'est la regle de la charte — un etat ne se dit jamais par la
+ * couleur ou la forme seules — et c'est aussi la seule facon de rester
+ * lisible pour un lecteur d'ecran, qui ne voit pas battre un point.
+ *
+ * `respire` existe deja (ecran de chargement) : on ne cree pas un second
+ * battement pour dire la meme chose. Le bloc `prefers-reduced-motion` de
+ * ce fichier l'arrete avec les autres.
+ */
+.verif {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0;
+  font-size: var(--t-secondaire);
+  color: var(--crayon);
+}
+
+.verif__point {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rayon-pastille);
+  background: var(--violette);
+  animation: respire 1.2s ease-in-out infinite;
+}
+
+/* La panne se lit, elle ne se peint pas : meme taille, meme place, et le
+   mot « impossible » dans la phrase. Pas de rouge — rien n'est casse du
+   cote de la personne, et un avertissement rouge sur un champ correct fait
+   recommencer une saisie qui n'a rien de faux. */
+.verif__panne {
+  color: var(--crayon);
+}
+
+/* --- Le tableau de supervision (09/11) --------------------------------
+ *
+ * La seule donnee reellement tabulaire du site : des enregistrements qui
+ * portent les memes clefs et qu'on lit pour les comparer. Ailleurs, une
+ * liste est faite de fiches qu'on choisit, et une grille de cartes sert
+ * mieux.
+ *
+ * Pas d'ombre, pas de degrade : la charte les refuse, et `charte.test.ts`
+ * le verifie. Les colonnes se separent par le filet fin, comme partout.
+ */
+.tableau {
+  /* Douze colonnes ne rentrent pas dans un telephone. C'est le tableau qui
+     glisse, pas l'ecran : sans cela, toute la page part de biais et la
+     barre de navigation avec elle. */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tableau table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Les colonnes gardent une largeur lisible plutot que de se tasser : au
+     dela, l'enveloppe defile. */
+  min-width: 100%;
+  font-size: var(--t-secondaire);
+}
+
+.tableau th,
+.tableau td {
+  padding: var(--espace-3) var(--espace-4);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: var(--trait-fin) solid var(--ligne);
+}
+
+.tableau th {
+  /* L'en-tete tient quand le corps defile verticalement dans la page. */
+  position: sticky;
+  top: 0;
+  background: var(--feuille);
+  color: var(--crayon);
+  font-weight: 600;
+}
+
+/* Les chiffres s'alignent sur leur virgule quand ils sont en colonne : des
+   montants cales a gauche ne se comparent pas d'un coup d'oeil. */
+.tableau td {
+  font-variant-numeric: tabular-nums;
 }

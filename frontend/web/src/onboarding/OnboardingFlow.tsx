@@ -1,4 +1,6 @@
-import { Fragment, useCallback, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { numeroEnForme, numeroNational } from '../api/numero'
+import { numero as numeroApi, serveurDisponible } from '../api/server'
 import { api } from '../api'
 import {
   Button,
@@ -23,6 +25,9 @@ import {
   loadFlow,
   loadGeography,
   toggleCapped,
+  etapesEssentielles,
+  etapesInscription,
+  etapesProfil,
   visibleSteps,
   type Answers,
   type FlowName,
@@ -37,15 +42,55 @@ import {
  * delegue au rendu correspondant au type d'ecran. C'est le pendant exact du
  * moteur Flutter — les deux consomment le meme fichier.
  */
+/**
+ * Ce que dit un numéro déjà pris.
+ *
+ * Une constante, parce que deux endroits la disent maintenant : la
+ * vérification au fil de la frappe, et celle qui se refait au moment de
+ * quitter l'étape. Deux copies d'une même phrase finissent par en faire
+ * deux — et celle-ci a déjà porté « tondirection » pendant un temps.
+ *
+ * **Le serveur ne dit pas laquelle des deux situations.** Un compte peut
+ * exister parce que la personne l'a ouvert et oublié, ou parce que son école
+ * l'a ouvert pour elle. Répondre « ce compte a été ouvert par une école »
+ * apprendrait quelque chose sur la personne à qui tape des numéros au
+ * hasard. Un seul message couvre les deux, sans rien promettre de faux.
+ */
+const DEJA_UN_COMPTE =
+  'Ce numéro a déjà un compte. Connecte-toi plutôt que de recommencer. '
+  + 'Si c’est ton école qui l’a ouvert, ta direction t’a remis un mot de '
+  + 'passe provisoire.'
+
+/**
+ * Quelle moitié du parcours est rendue.
+ *
+ * `inscription` : les écrans qui créent le compte — trois informations.
+ * `essentiel` : ce qui décide du premier écran, posé juste après, quand le
+ *   compte existe déjà et ne peut plus être perdu.
+ * `profil` : tout ce qui a été repoussé, et qui se complète ensuite.
+ *
+ * Le même moteur pour les deux, et c’est le point. L’alternative était
+ * un écran de complétion par rôle : trois à écrire, trois à tenir à
+ * jour, et un élève n’en avait **aucun** — sa classe, sa filière et son
+ * école ne se déclaraient nulle part sur le site après l’inscription.
+ *
+ * Le parcours décrit déjà ces questions. Les rendre par un autre chemin,
+ * c’est les décrire deux fois.
+ */
+export type Portion = 'inscription' | 'essentiel' | 'profil'
+
 export function OnboardingFlow({
   flow: name,
   initialAnswers,
+  portion = 'inscription',
   onDone,
   onBackOut,
 }: {
   flow: FlowName
   /** Reponses deja collectees par un parcours precedent (l'intro). */
   initialAnswers?: Answers
+  /** Par défaut `inscription` : un appel qui ne dit rien crée un compte. */
+  portion?: Portion
   onDone: (answers: Answers) => void
   /** Appele quand l'utilisateur revient en arriere depuis le premier ecran. */
   onBackOut?: () => void
@@ -54,12 +99,37 @@ export function OnboardingFlow({
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {})
 
-  // Les etapes conditionnelles entrent et sortent du parcours au fil des
-  // reponses : le total affiche au compteur suit.
-  const steps = useMemo(
-    () => (flow.data ? visibleSteps(flow.data, answers) : []),
-    [flow.data, answers],
-  )
+  /*
+   * Les etapes conditionnelles entrent et sortent du parcours au fil des
+   * reponses : le total affiche au compteur suit.
+   *
+   * --- La frontiere de l’inscription (08/12) --------------------------
+   *
+   * « Simplifier les inscriptions : max 3 infos — nom, prenom, numero. »
+   * Le parcours ne rend donc que les ecrans qui creent le compte, et
+   * `Signup` annonce le reste par un pop-up.
+   *
+   * Les deux filtres se composent, et dans cet ordre : la frontiere dit ce
+   * qui appartient a l’inscription, les conditions disent ce qui s’applique
+   * a cette personne. L’inverse donnerait le meme resultat ici, mais la
+   * frontiere est une regle de produit et les conditions une regle de
+   * donnees — les melanger ferait un filtre que personne ne sait relire.
+   *
+   * `intro.json` ne declare pas de frontiere : `etapesInscription` rend
+   * alors le parcours entier, ce qui est l’ancien comportement.
+   */
+  const steps = useMemo(() => {
+    if (!flow.data) return []
+    const moitie = {
+      inscription: etapesInscription,
+      essentiel: etapesEssentielles,
+      profil: etapesProfil,
+    }[portion]
+    const retenues = new Set(moitie(flow.data).map((step) => step.id))
+    return visibleSteps(flow.data, answers).filter((step) =>
+      retenues.has(step.id),
+    )
+  }, [flow.data, answers, portion])
 
   const setAnswer = useCallback((key: string, value: unknown) => {
     setAnswers((prev) => ({ ...prev, [key]: value }))
@@ -78,6 +148,179 @@ export function OnboardingFlow({
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
 
+  /*
+   * --- Le numéro déjà pris, dit à la première page (28/10) -------------
+   *
+   * Le refus existait déjà, mais **à la dernière** : `messageInscription`
+   * traduit le « already registered » de Supabase. Pour l'entendre, il
+   * fallait traverser tout le parcours, choisir ses matières, ses créneaux,
+   * déposer son diplôme — puis apprendre qu'on avait un compte depuis le
+   * début.
+   *
+   * Trois états, et le troisième est celui qu'on oublie :
+   *
+   *   * `undefined` — pas encore demandé, ou numéro incomplet ;
+   *   * une chaîne — le refus à afficher ;
+   *   * `null` — **demandé et libre**. Distinct de `undefined` parce que le
+   *     bouton ne doit pas attendre une réponse qui n'a pas été demandée.
+   */
+  const [refusNumero, setRefusNumero] = useState<string | null>()
+
+  /**
+   * Où en est la vérification du numéro.
+   *
+   * =====================================================================
+   * Pourquoi un état à part, et pas seulement un message (09/11)
+   * =====================================================================
+   *
+   * `refusNumero` portait trois valeurs : `undefined` (pas demandé), `null`
+   * (libre) et un texte (pris). Il manquait les deux qui se voient :
+   * **en cours** et **impossible**.
+   *
+   * Conséquence signalée : on tape neuf chiffres et rien ne bouge. Le
+   * serveur est peut-être en train de répondre, peut-être injoignable,
+   * peut-être jamais appelé — l'écran est identique dans les trois cas. Sur
+   * une connexion lente, cette attente muette dure assez longtemps pour
+   * qu'on appuie sur « Continuer » en croyant que rien ne s'est passé.
+   *
+   * `repos` est l'état d'un numéro incomplet : on n'a rien à dire tant que
+   * les neuf chiffres ne sont pas là.
+   */
+  const [etatNumero, setEtatNumero] = useState<
+    'repos' | 'verifie' | 'libre' | 'pris' | 'panne'
+  >('repos')
+
+  /*
+   * =====================================================================
+   * Les crochets passent avant les retours (09/11)
+   * =====================================================================
+   *
+   * `/inscription` plantait en production, sur les quatre parcours :
+   *
+   *     Minified React error #310
+   *     Rendered more hooks than during the previous render.
+   *
+   * Les deux retours anticipes — « parcours en chargement » et
+   * « parcours indisponible » — vivaient **avant** le `useEffect` du
+   * numero. Au premier rendu le fichier de parcours n'est pas encore la :
+   * on sortait apres six crochets. Le fichier arrive, le composant va
+   * jusqu'au bout et en appelle sept. React compte, et refuse.
+   *
+   * Le defaut ne se voit pas en developpement avec un parcours en cache,
+   * ni dans une epreuve qui rend le composant une seule fois. Il se voit
+   * sur une connexion lente, c'est-a-dire chez tout le monde ici.
+   *
+   * Les crochets sont donc tous appeles, toujours, dans le meme ordre. Ce
+   * qui depend des etapes se calcule de facon sure — `steps` peut etre
+   * vide a ce moment-la — et les deux retours viennent apres.
+   */
+  // Une reponse peut retirer des etapes : on ne sort jamais du tableau.
+  const position = Math.max(0, Math.min(index, steps.length - 1))
+  const step = steps[position]
+  const isLast = position === steps.length - 1
+  const ready = step ? canContinue(step, answers) : false
+
+  /*
+   * L'étape qui demande le numéro, et le numéro qu'elle tient.
+   *
+   * Repérée par le **type du champ** et non par l'identifiant de l'étape :
+   * les quatre parcours la nomment `phone` aujourd'hui, et un cinquième qui
+   * la nommerait autrement perdrait silencieusement le contrôle.
+   */
+  const champNumero = (step?.fields ?? []).find((f) => f.type === 'phone')
+  const numeroSaisi = champNumero
+    ? String(answers[champNumero.id] ?? '')
+    : ''
+  const numeroComplet = numeroNational(numeroSaisi).length === 9
+  /*
+   * La question part quand le numéro est complet, et pas avant.
+   *
+   * --- Trois décisions, et chacune évite une panne -------------------
+   *
+   * **Un délai de 400 ms.** Le champ change à chaque frappe. Sans attente,
+   * taper neuf chiffres enverrait neuf requêtes, dont huit sur un numéro
+   * incomplet — et le serveur limite le débit à douze par minute. Le
+   * formulaire se refuserait lui-même au deuxième essai.
+   *
+   * **Un drapeau d'annulation**, et non `ignore` après coup : on corrige un
+   * chiffre, deux réponses reviennent dans le désordre, et la première
+   * écrase la seconde. Le refus afficherait alors l'avis sur un numéro qui
+   * n'est plus à l'écran.
+   *
+   * **Une panne ne bloque pas.** Serveur absent, 503, réseau coupé : on
+   * laisse passer. L'inscription refusera à la fin, comme avant — c'est le
+   * confort qu'on perd, pas la sûreté, puisque la base garde l'unicité. Et
+   * sur une connexion guinéenne, un formulaire qui bloque sur un appel
+   * perdu est pire qu'un refus tardif.
+   */
+  useEffect(() => {
+    if (!champNumero || !serveurDisponible) return
+
+    if (!numeroComplet) {
+      setRefusNumero(undefined)
+      setEtatNumero('repos')
+      return
+    }
+
+    let abandonne = false
+    const minuteur = setTimeout(async () => {
+      if (abandonne) return
+      /*
+       * L'attente s'annonce ici, et pas avant le délai de 400 ms : posée
+       * plus haut, elle clignoterait à chaque frappe des neuf chiffres.
+       * Elle paraît quand la question part vraiment.
+       */
+      setEtatNumero('verifie')
+      try {
+        const verdict = await numeroApi.libre(numeroSaisi)
+        if (abandonne) return
+        /*
+         * --- Un seul message, pour deux situations (29/10) --------------
+         *
+         * Le compte peut exister pour deux raisons :
+         *
+         *   * la personne l'a ouvert elle-même et l'a oublié ;
+         *   * **son école l'a ouvert pour elle**, depuis le 29/10 — elle n'y
+         *     a donc jamais touché et n'en connaît pas le mot de passe.
+         *
+         * L'ancien message disait « vos cours et vos paiements y sont
+         * déjà », ce qui est faux dans le second cas et donne l'impression
+         * d'un compte étranger. Un professeur à qui l'on dit cela conclut
+         * qu'il s'est trompé de numéro.
+         *
+         * **Le serveur ne dit pas laquelle des deux**, et c'est voulu :
+         * répondre « ce compte a été ouvert par une école » apprendrait
+         * quelque chose sur la personne à qui tape des numéros. Un seul
+         * message couvre donc les deux, sans rien promettre de faux.
+         */
+        setRefusNumero(verdict.libre === false ? DEJA_UN_COMPTE : null)
+        setEtatNumero(verdict.libre === false ? 'pris' : 'libre')
+      } catch {
+        /*
+         * --- Une panne se dit, elle ne se déguise pas en « libre » (09/11)
+         *
+         * Cette branche posait `null`, c'est-à-dire **exactement** ce que
+         * pose un numéro vérifié et libre. Une vérification impossible et
+         * une vérification réussie se ressemblaient donc trait pour trait,
+         * et comme rien ne s'affichait dans les deux cas, personne ne
+         * pouvait savoir si le serveur avait répondu.
+         *
+         * `panne` laisse passer — la base tient l'unicité, et bloquer sur un
+         * appel perdu serait pire sur une connexion guinéenne — mais l'écran
+         * le dit.
+         */
+        if (!abandonne) {
+          setRefusNumero(null)
+          setEtatNumero('panne')
+        }
+      }
+    }, 400)
+
+    return () => {
+      abandonne = true
+      clearTimeout(minuteur)
+    }
+  }, [champNumero, numeroComplet, numeroSaisi])
   if (flow.loading) {
     return (
       <div className="screen">
@@ -85,15 +328,9 @@ export function OnboardingFlow({
       </div>
     )
   }
-  if (!flow.data || steps.length === 0) {
+  if (!flow.data || steps.length === 0 || !step) {
     return <div className="screen">Parcours indisponible.</div>
   }
-
-  // Une reponse peut retirer des etapes : on ne sort jamais du tableau.
-  const position = Math.min(index, steps.length - 1)
-  const step = steps[position]
-  const isLast = position === steps.length - 1
-  const ready = canContinue(step, answers)
 
   /*
    * La derniere etape attend sa reponse.
@@ -111,8 +348,57 @@ export function OnboardingFlow({
    * Les reponses restent en place apres un echec : sept etapes retapees
    * sont sept occasions d'abandonner.
    */
+
   const advance = async () => {
     if (!isLast) {
+      /*
+       * =================================================================
+       * Le numéro se revérifie en quittant son étape (09/11)
+       * =================================================================
+       *
+       * Signalé : on remplit les sept étapes, et c'est **le serveur** qui
+       * annonce à la fin que le numéro a déjà un compte. Sept écrans pour
+       * apprendre quelque chose qui se savait au premier.
+       *
+       * La vérification au fil de la frappe existait déjà — mais elle
+       * abandonne en silence quand la requête n'aboutit pas, et sur ces
+       * connexions elle n'aboutit pas toujours. Elle posait alors « libre »,
+       * le bouton restait ouvert, et le refus arrivait sept étapes plus loin.
+       *
+       * On la refait donc ici, au seul moment où la réponse change quelque
+       * chose : juste avant de quitter l'étape. C'est un appel de plus, et
+       * seulement quand le premier n'a pas abouti.
+       *
+       * **Une panne laisse toujours passer.** Bloquer sur un appel perdu
+       * serait pire que le refus tardif : la base tient l'unicité, et
+       * personne ne doit rester coincé à l'étape deux parce que le réseau a
+       * hoqueté. L'écran le dit, c'est tout ce qu'on peut promettre.
+       */
+      if (
+        champNumero
+        && serveurDisponible
+        && numeroComplet
+        && etatNumero !== 'libre'
+        && etatNumero !== 'pris'
+      ) {
+        setEtatNumero('verifie')
+        try {
+          const verdict = await numeroApi.libre(numeroSaisi)
+          if (verdict.libre === false) {
+            setRefusNumero(DEJA_UN_COMPTE)
+            setEtatNumero('pris')
+            // On ne quitte pas l'étape : le message est ici, sous le champ
+            // qu'il concerne.
+            return
+          }
+          setRefusNumero(null)
+          setEtatNumero('libre')
+        } catch {
+          setRefusNumero(null)
+          setEtatNumero('panne')
+        }
+      }
+
       setIndex(position + 1)
       return
     }
@@ -126,7 +412,7 @@ export function OnboardingFlow({
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'La création du compte n’a pas abouti. Réessayez.',
+          : 'La création du compte n’a pas abouti. Réessaie.',
       )
     } finally {
       setEnvoi(false)
@@ -178,9 +464,49 @@ export function OnboardingFlow({
         telephone, la derniere etape est longue, et un message hors de vue
         ne se lit pas.
       */}
+      {/*
+        Le refus du numéro est posé avec celui du serveur, au même endroit :
+        les deux répondent au même geste — appuyer sur « Continuer » — et un
+        message au-dessus de l'écran ne se lit pas sur un téléphone.
+      */}
+      {/*
+        L'état de la vérification, en mots.
+
+        La charte interdit de faire porter un sens à la couleur seule, et le
+        point qui bat ne dit rien à lui tout seul : c'est la phrase qui
+        renseigne. Le point ne fait que montrer que quelque chose avance —
+        et `prefers-reduced-motion` l'arrête, comme toute animation du site.
+
+        « Libre » n'affiche rien. Un numéro disponible est le cas normal, et
+        un écran qui félicite à chaque champ rempli finit par n'être plus lu.
+      */}
+      {etatNumero === 'verifie' ? (
+        <div className="flow__erreur">
+          <p className="verif">
+            <span className="verif__point" aria-hidden="true" />
+            Vérification du numéro…
+          </p>
+        </div>
+      ) : null}
+
+      {etatNumero === 'panne' ? (
+        <div className="flow__erreur">
+          <p className="verif verif__panne">
+            Vérification impossible. Tu peux continuer : si le numéro a déjà
+            un compte, l’inscription le dira à la fin.
+          </p>
+        </div>
+      ) : null}
+
+      {refusNumero ? (
+        <div className="flow__erreur">
+          <Banner tone="warning">{refusNumero}</Banner>
+        </div>
+      ) : null}
+
       {erreur ? (
         <div className="flow__erreur">
-          <Banner tone="warning">{erreur}</Banner>
+          <Banner tone="danger">{erreur}</Banner>
         </div>
       ) : null}
 
@@ -202,7 +528,10 @@ export function OnboardingFlow({
           </Button>
         ) : null}
 
-        <Button onClick={advance} disabled={!ready || envoi}>
+        <Button
+          onClick={advance}
+          disabled={!ready || envoi || refusNumero != null}
+        >
           {envoi
             ? 'Création du compte…'
             : (step.cta ?? (isLast ? 'Terminer' : 'Continuer'))}
@@ -851,7 +1180,7 @@ function MultiChoice({
             .map((o) => ({ ...o, description: 'Hors des classes choisies' })),
         ]}
         selected={selected}
-        hint={step.searchHint ?? 'Tapez pour chercher…'}
+        hint={step.searchHint ?? 'Tape pour chercher…'}
         onToggle={toggle}
       />
     )
@@ -864,8 +1193,8 @@ function MultiChoice({
       {plafondMord ? (
         <p className="muted small">
           {plafond === 1
-            ? 'Un seul choix. Décochez pour en changer.'
-            : `${plafond} choix au maximum. Décochez pour en changer.`}
+            ? 'Un seul choix. Décoche pour en changer.'
+            : `${plafond} choix au maximum. Décoche pour en changer.`}
         </p>
       ) : null}
 
@@ -1001,43 +1330,87 @@ function TypeAheadTags({
 function PasswordField({
   field,
   value,
+  identifiant,
   onChange,
 }: {
   field: import('./spec').Field
   value: string
+  /** Le numéro, pour que le navigateur sache à quel compte lier le secret. */
+  identifiant?: string
   onChange: (value: string) => void
 }) {
   const [visible, setVisible] = useState(false)
   const minimum = field.minLength ?? 8
   const manque = value !== '' && value.length < minimum
 
+  /*
+   * Un `form` autour du champ, et c'est le navigateur qui le demande :
+   *
+   *     [DOM] Password field is not contained in a form
+   *
+   * Ce n'est pas une mise en garde cosmetique. Sans formulaire, le
+   * gestionnaire de mots de passe du navigateur ne propose pas
+   * d'enregistrer celui qu'on vient de choisir — et quelqu'un qui perd
+   * un mot de passe choisi a l'inscription perd son compte.
+   *
+   * `preventDefault` : le parcours avance par son propre bouton, en bas
+   * a droite. Sans cela, la touche Entree rechargerait la page et
+   * effacerait les reponses deja donnees.
+   */
   return (
-    <Field
-      label={field.label}
-      hint={manque ? undefined : field.hint}
-      error={manque ? `Encore ${minimum - value.length} caractère(s).` : undefined}
-    >
-      <div className="row" style={{ gap: 'var(--espace-2)' }}>
-        <TextInput
-          type={visible ? 'text' : 'password'}
-          // `new-password` dit au gestionnaire du navigateur d'en proposer un
-          // plutot que de recopier un mot de passe existant.
-          autoComplete="new-password"
-          autoFocus={field.autofocus}
-          maxLength={128}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <button
-          type="button"
-          className="btn btn--ghost"
-          aria-pressed={visible}
-          onClick={() => setVisible((v) => !v)}
-        >
-          {visible ? 'Masquer' : 'Afficher'}
-        </button>
-      </div>
-    </Field>
+    <form onSubmit={(e) => e.preventDefault()}>
+      {/*
+        L'identifiant du compte, caché.
+
+            [DOM] Password forms should have (optionally hidden) username
+            fields for accessibility
+
+        Ce n'est pas une formalité. Un gestionnaire de mots de passe range
+        une **paire** — identifiant et secret ; sans le premier, il ne
+        propose pas d'enregistrer le second, et quelqu'un qui perd le mot de
+        passe choisi à l'inscription perd son compte.
+
+        `readOnly` : le numéro se saisit à son étape, pas ici. Une copie
+        modifiable donnerait deux endroits pour la même réponse, et c'est
+        ainsi qu'on obtient deux valeurs.
+      */}
+      <input
+        type="text"
+        name="username"
+        autoComplete="username"
+        value={identifiant ?? ''}
+        readOnly
+        hidden
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+      <Field
+        label={field.label}
+        hint={manque ? undefined : field.hint}
+        error={manque ? `Encore ${minimum - value.length} caractère(s).` : undefined}
+      >
+        <div className="row" style={{ gap: 'var(--espace-2)' }}>
+          <TextInput
+            type={visible ? 'text' : 'password'}
+            // `new-password` dit au gestionnaire du navigateur d'en proposer un
+            // plutot que de recopier un mot de passe existant.
+            autoComplete="new-password"
+            autoFocus={field.autofocus}
+            maxLength={128}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn--ghost"
+            aria-pressed={visible}
+            onClick={() => setVisible((v) => !v)}
+          >
+            {visible ? 'Masquer' : 'Afficher'}
+          </button>
+        </div>
+      </Field>
+    </form>
   )
 }
 
@@ -1080,6 +1453,19 @@ function FormField({
       <PasswordField
         field={field}
         value={typeof value === 'string' ? value : ''}
+        /*
+         * L'identifiant qui va avec le mot de passe : le numéro, saisi à
+         * l'étape d'avant. Le gestionnaire du navigateur en a besoin pour
+         * ranger la paire — voir `PasswordField`.
+         *
+         * Lu par la clé `phone` plutôt que par le type du champ : d'ici on
+         * ne voit qu'un champ, pas les étapes précédentes. Si un parcours la
+         * renommait, l'identifiant serait vide et l'enregistrement moins
+         * commode — le mot de passe, lui, continuerait de fonctionner.
+         */
+        identifiant={
+          typeof answers?.phone === 'string' ? answers.phone : ''
+        }
         onChange={onChange}
       />
     )
@@ -1158,7 +1544,7 @@ function FormField({
           type="text"
           list={listeId}
           value={(value as string) ?? ''}
-          placeholder="Tapez le nom, ou choisissez dans la liste"
+          placeholder="Tape le nom, ou choisis dans la liste"
           maxLength={160}
           autoComplete="off"
           onChange={(e) => onChange(e.target.value)}
@@ -1203,7 +1589,7 @@ function FormField({
         </select>
         {waiting ? (
           <span className="field__hint">
-            Choisissez d’abord : {filterLabel ?? 'la réponse précédente'}
+            Choisis d’abord : {filterLabel ?? 'la réponse précédente'}
           </span>
         ) : null}
       </label>
@@ -1257,11 +1643,42 @@ function FormField({
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
+            // Onze : neuf chiffres et deux espaces.
+            /*
+             * Douze, et non onze.
+             *
+             * Le groupage est 3+2+2+2, donc **trois** espaces : « 620 12 12
+             * 12 » fait douze caractères. Le commentaire d'origine comptait
+             * « neuf chiffres et deux espaces », et bornait le champ à onze.
+             *
+             * Ce que cela coûtait : le champ affiche la forme groupée, donc
+             * le navigateur compare `maxLength` à la chaîne **habillée**. À
+             * onze, la saisie se bloquait sur « 620 12 12 1 » — le neuvième
+             * chiffre ne rentrait pas, et rien à l'écran ne disait pourquoi.
+             * On appuie, il ne se passe rien, et on recommence.
+             */
             maxLength={12}
             aria-label={`${field.label} (indicatif +224)`}
             autoFocus={field.autofocus}
-            value={(value as string) ?? ''}
-            onChange={(e) => onChange(e.target.value)}
+            // Mis en forme a la frappe : `620 00 01 01`. La saisie brute est
+            // ce qui est garde ; `numeroNational` ignore les espaces et c'est
+            // lui qui decide du compte.
+            value={numeroEnForme((value as string) ?? '')}
+            /*
+             * Ce qui SORT du champ, ce sont les neuf chiffres.
+             *
+             * La réponse gardait le texte habillé — espaces compris — et
+             * c'est une des sept formes retrouvées dans `profiles.phone` le
+             * 28/10. `register` la range désormais avant d'écrire, mais la
+             * ranger **ici** vaut mieux : la réponse voyage aussi vers la
+             * vérification « numéro déjà pris » et vers l'APK, et chaque
+             * destination qui doit la nettoyer est une occasion d'oublier.
+             *
+             * `numeroNational` est sûre sur une saisie partielle : chacun de
+             * ses retraits exige qu'il reste **plus** de neuf chiffres, donc
+             * taper chiffre par chiffre ne perd jamais rien.
+             */
+            onChange={(e) => onChange(numeroNational(e.target.value))}
           />
         </span>
       ) : (

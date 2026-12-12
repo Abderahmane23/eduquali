@@ -1,26 +1,26 @@
 {
   "id": "intro",
-  "version": 4,
+  "version": 5,
   "audience": "ANY",
   "locale": "fr",
   "currency": "GNF",
   "sections": [
     {
       "id": "role",
-      "label": "Vous",
+      "label": "Tu",
       "steps": [
         {
           "id": "role_select",
           "type": "role_select",
-          "title": "Vous êtes…",
-          "body": "Une question, puis on ouvre votre compte.",
+          "title": "Tu es…",
+          "body": "Une question, puis on ouvre ton compte.",
           "fieldId": "role",
           "required": true,
           "options": [
             {
               "value": "TEACHER",
               "label": "Professeur",
-              "description": "Créez votre profil et postulez aux offres"
+              "description": "Crée ton profil et postule aux offres"
             },
             {
               "value": "INSTITUTION",
@@ -30,34 +30,7 @@
             {
               "value": "FAMILY",
               "label": "Élève ou étudiant",
-              "description": "Pour votre enfant, ou pour vous"
-            }
-          ],
-          "cta": "Continuer"
-        },
-        {
-          "id": "is_parent",
-          "type": "single_choice",
-          "showIf": {
-            "field": "role",
-            "equals": [
-              "FAMILY"
-            ]
-          },
-          "title": "Êtes-vous parent ?",
-          "body": "Un parent inscrit son enfant et suit ses séances. Un élève majeur s'inscrit pour lui-même.",
-          "fieldId": "is_parent",
-          "required": true,
-          "options": [
-            {
-              "value": "yes",
-              "label": "Oui, pour mon enfant",
-              "description": "Vous donnerez son nom et sa classe"
-            },
-            {
-              "value": "no",
-              "label": "Non, c’est pour moi",
-              "description": "Vous avez 18 ans ou plus"
+              "description": "Suis tes cours et trouve un professeur"
             }
           ],
           "cta": "Continuer"

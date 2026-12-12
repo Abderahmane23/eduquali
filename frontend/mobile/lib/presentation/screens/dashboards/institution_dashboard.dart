@@ -9,6 +9,7 @@ import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
+import '../../widgets/interactions.dart';
 import '../../widgets/kit.dart';
 import '../live/live_now_section.dart';
 
@@ -28,22 +29,12 @@ class InstitutionDashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final contracts =
-        ref.watch(institutionContractsProvider).valueOrNull ?? const [];
+    // Les contrats ne se lisent plus ici : le carrousel qui les affichait a
+    // ete retire le 25/10, et « Mes contrats » est devenu une action rapide.
+    // `refreshContracts` reste dans le tirage pour en bas : la page des
+    // contrats, ouverte juste apres, montre alors des donnees fraiches.
     final stats = ref.watch(institutionMetricsProvider).valueOrNull;
     final name = ref.watch(currentSessionProvider)?.displayName;
-    // Les cinq premiers du classement : déjà triés par compatibilité, et
-    // restreints à la ville de l'établissement.
-    //
-    // La ville était passée à `null` (04/10) : un lycée de Conakry se voyait
-    // proposer des professeurs de Kankan en tête de son accueil, alors que sa
-    // ville est obligatoire et connue depuis son inscription.
-    final ville = ref.watch(institutionRecordProvider).valueOrNull?.city;
-    final enAvant =
-        (ref.watch(availableTeachersProvider(ville)).valueOrNull ?? const [])
-            .take(5)
-            .toList();
-
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -53,45 +44,53 @@ class InstitutionDashboard extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
+          /*
+           * --- Les trois chiffres du bandeau sont partis le 25/10 --------
+           *
+           * « Postes pourvus », « En attente », « GNF par mois ». Retires a
+           * la demande du proprietaire du produit, et la demande est juste :
+           * un directeur qui ouvre son application le matin ne cherche pas
+           * ce que ses contrats lui coutent — il le sait, il les a signes.
+           *
+           * Ce qu'il ne sait pas, c'est si on le voit : vues du profil, vues
+           * et clics de ses mises en avant, eleves et professeurs arrives ce
+           * mois-ci. **Deux de ces cinq chiffres n'existent dans aucune
+           * table** — les vues du profil et les clics sur une mise en avant.
+           * Les inventer ici afficherait des zeros eternels, et un chiffre
+           * qui ne bouge pas dit que personne ne regarde.
+           *
+           * Le bandeau reste donc nu en attendant la migration 0046, plutot
+           * que de porter trois chiffres dont on vient de dire qu'ils ne
+           * servent pas. Le cout mensuel n'est pas perdu : il garde sa carte
+           * `MetricCard`, plus bas, ou il mene aux contrats.
+           */
           GradientHero(
             eyebrow: 'Bonjour',
             title: name == null || name.isEmpty ? 'Établissement' : name,
-            bottom: stats == null
-                ? null
-                : HeroStatStrip(
-                    items: [
-                      (value: '${stats.filled}', label: 'Postes pourvus'),
-                      (value: '${stats.pending}', label: 'En attente'),
-                      (
-                        value: Fmt.compactMoney(stats.monthlyCost),
-                        label: 'GNF par mois',
-                      ),
-                    ],
-                  ),
           ),
 
-          // Cinq professeurs en tête : un directeur ouvre l'application pour
-          // savoir qui est disponible, et devoir passer par la recherche
-          // pour l'apprendre lui coûte un écran de plus chaque matin.
+          // La premiere section, et c'est voulu : c'est ce qu'un directeur
+          // vient chercher le matin.
+          const _CeQuOnVoitDeVous(),
+
+          /*
+           * --- « Professeurs disponibles » est parti le 25/10 ------------
+           *
+           * Un carrousel de cinq professeurs, avec cette justification :
+           * « un directeur ouvre l'application pour savoir qui est
+           * disponible ». Retire a la demande du proprietaire du produit.
+           *
+           * Et il y avait une raison technique de plus, qu'il faut ecrire
+           * ici : ces cinq cartes venaient de `availableTeachersProvider`,
+           * qui lit **la base locale**. Elle n'est garnie que par le jeu de
+           * demonstration embarque — trente professeurs inventes. Un
+           * directeur de Conakry voyait donc cinq noms qui n'existent pas,
+           * pouvait ouvrir leur fiche, et ne pouvait rien en faire.
+           *
+           * « Trouver un professeur » reste, en action rapide, et mene a la
+           * recherche — qui est l'ecran fait pour ca.
+           */
           const LiveNowSection(),
-          const Gap(AppSpacing.xl),
-          KitCarousel(
-            title: 'Professeurs disponibles',
-            actionLabel: 'Voir tout',
-            onAction: () => context.push(Routes.institutionSearch),
-            children: [
-              for (final t in enAvant)
-                TeacherMiniCard(
-                  name: t.profile.fullName,
-                  subtitle: t.profile.capabilities
-                      .map((c) => c.subject.name)
-                      .join(' · '),
-                  city: t.profile.city,
-                  photoPath: t.profile.photoPath,
-                  onTap: () => context.push('/teachers/${t.profile.teacherId}'),
-                ),
-            ],
-          ),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -104,33 +103,67 @@ class InstitutionDashboard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const KitSectionTitle(title: 'Actions rapides'),
-                KitGrid(
-                  children: [
-                    ActionCard(
-                      compact: true,
-                      icon: Icons.person_search_outlined,
-                      title: 'Trouver un professeur',
-                      onTap: () => context.push(Routes.institutionSearch),
-                    ),
-                    // L'etablissement ecrit aux professeurs depuis le
-                    // 02/10 : il lui faut une porte pour y revenir. Pas un
-                    // sixieme onglet — la barre en compte cinq, et un
-                    // sixieme la rendrait illisible.
-                    ActionCard(
-                      compact: true,
-                      icon: Icons.forum_outlined,
-                      title: 'Mes messages',
-                      tone: StatusTone.info,
-                      onTap: () => context.push(Routes.institutionMessages),
-                    ),
-                    ActionCard(
-                      compact: true,
-                      icon: Icons.campaign_outlined,
-                      title: 'Nous faire connaître',
-                      tone: StatusTone.warning,
-                      onTap: () => context.push(Routes.promotionNew),
-                    ),
-                  ],
+                /*
+                 * --- Cinq actions, et ce qu'elles remplacent (25/10) ------
+                 *
+                 * Il y en avait trois : trouver un professeur, mes messages,
+                 * nous faire connaitre. Les cinq demandees par le
+                 * proprietaire du produit couvrent ce qu'une ecole fait
+                 * vraiment, et deux choix meritent d'etre ecrits.
+                 *
+                 * **« Mes messages » a quitte cette grille** et n'est pas
+                 * perdu : la fournee 3 en fait un onglet de la barre du bas,
+                 * « Groupes », a la place de « Offres ». Une porte dans la
+                 * barre vaut mieux qu'une carte dans une grille, pour
+                 * quelque chose qu'on ouvre plusieurs fois par jour.
+                 *
+                 * **« Mise en avant » et « Partager un evenement » menent au
+                 * meme ecran**, et c'est voulu : la fournee 4 fait de cet
+                 * ecran les deux a la fois, avec une bascule prive/public.
+                 * La difference n'est pas dans le formulaire, elle est dans
+                 * l'intention — une mise en avant est payante et publique,
+                 * un evenement est prive par defaut. L'ecran lit `evenement`
+                 * pour poser la bascule du bon cote, et c'est tout ce qui
+                 * les separe.
+                 *
+                 * **« Classes virtuelles » mene a la grille des directs.**
+                 * L'expression n'est pas dans le code : elle pouvait designer
+                 * les groupes de discussion ou les seances en direct. Les
+                 * groupes ont deja leur onglet, donc c'est l'autre. Si c'est
+                 * l'inverse, c'est une ligne.
+                 */
+                // Des rangees, une par ligne, et non une grille de cartes :
+                // voir [ActionRow]. La premiere action etait une carte
+                // pleine largeur au milieu de quatre demi-cartes — trois
+                // formes pour une seule liste. Son rang suffit a la dire
+                // premiere.
+                ActionRow(
+                  icon: Icons.campaign_outlined,
+                  title: 'Créer une mise en avant',
+                  tone: StatusTone.warning,
+                  onTap: () => context.push(Routes.promotionNew),
+                ),
+                ActionRow(
+                  icon: Icons.search_outlined,
+                  title: 'Trouver un professeur',
+                  onTap: () => context.push(Routes.institutionSearch),
+                ),
+                ActionRow(
+                  icon: Icons.event_outlined,
+                  title: 'Partager un événement',
+                  tone: StatusTone.info,
+                  onTap: () =>
+                      context.push('${Routes.promotionNew}?evenement=1'),
+                ),
+                ActionRow(
+                  icon: Icons.person_add_outlined,
+                  title: 'Ajouter un professeur',
+                  onTap: () => context.push(Routes.recruterProfesseur),
+                ),
+                ActionRow(
+                  icon: Icons.cast_for_education_outlined,
+                  title: 'Classes virtuelles',
+                  onTap: () => context.push(Routes.live),
                 ),
 
                 // --- Ce qui coûte, et ce que ça met de temps ---------------
@@ -160,58 +193,133 @@ class InstitutionDashboard extends ConsumerWidget {
                   ),
                 ],
 
-                // --- Qui travaille ici -------------------------------------
-                const Gap(AppSpacing.lg),
-                KitSectionTitle(
-                  title: 'Professeurs',
-                  actionLabel: contracts.isEmpty ? null : 'Ajouter',
-                  onAction: contracts.isEmpty
-                      ? null
-                      : () => context.push(Routes.institutionSearch),
-                ),
-                if (contracts.isEmpty)
-                  KitEmpty(
-                    icon: Icons.groups_outlined,
-                    message:
-                        'Aucun professeur sous contrat. Publiez une offre ou '
-                        'parcourez les profils disponibles.',
-                    // « Recruter » dit le geste ; « Ajouter » decrivait
-                    // une ligne de plus dans une liste.
-                    actionLabel: 'Recruter un professeur',
-                    // Vers l'inscription directe, et non vers la recherche.
-                    // Chercher sert a trouver quelqu'un qu'on ne connait
-                    // pas ; une ecole qui recrute a deja son professeur en
-                    // face d'elle, et c'est le cas courant en Guinee.
-                    onAction: () => context.push(Routes.recruterProfesseur),
-                  )
-                else
-                  for (final contract in contracts)
-                    ListItemCard(
-                      onTap: () => context.push(Routes.contract(contract.id)),
-                      leading: InitialsTile(
-                        name: contract.counterpartName.isEmpty
-                            ? contract.label
-                            : contract.counterpartName,
-                        tone: contract.isActive
-                            ? StatusTone.success
-                            : StatusTone.warning,
-                      ),
-                      title: contract.counterpartName.isEmpty
-                          ? contract.label
-                          : contract.counterpartName,
-                      subtitle: contract.label,
-                      chips: [
-                        TagChip(
-                          label: contract.isActive ? 'Démarré' : 'En attente',
-                          tone: contract.isActive
-                              ? StatusTone.success
-                              : StatusTone.warning,
-                        ),
-                      ],
-                    ),
+                /*
+                 * --- La section « Professeurs » est partie le 25/10 ------
+                 *
+                 * Elle listait les contrats de l etablissement, avec leur
+                 * statut. Retiree a la demande du proprietaire du produit.
+                 *
+                 * **Verifie avant de la retirer** : contrairement au
+                 * carrousel du haut, cette section montrait de vraies
+                 * donnees. Il fallait donc s assurer qu elles restent
+                 * atteignables, sinon la suppression aurait rendu invisible
+                 * ce que l ecole paie. Deux chemins subsistent : la carte
+                 * « Cout mensuel » juste au-dessus mene aux contrats, et
+                 * l onglet « Enseignants » liste les professeurs.
+                 *
+                 * Supprimer un ecran est facile ; supprimer le dernier acces
+                 * a une donnee se decouvre des semaines plus tard, quand
+                 * quelqu un la cherche.
+                 */
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Les cinq chiffres qu'une ecole voit de sa vitrine.
+///
+/// --- Pourquoi une grille et non le bandeau de l'en-tete -----------------
+///
+/// `HeroStatStrip` aurait ete le choix evident : il porte deja trois chiffres
+/// sur d'autres ecrans. Mais **cinq colonnes ne tiennent pas**.
+/// L'arithmetique, pour qu'on puisse la refaire : 360 points d'ecran, moins
+/// deux marges de 20, moins quatre separateurs, divise par cinq — soixante-
+/// trois points par colonne. « Nouveaux professeurs » en 12 points y tient
+/// sur deux lignes tronquees, et un libelle tronque transforme un chiffre
+/// juste en devinette.
+///
+/// Le bandeau reste donc nu, et les chiffres vivent dans une grille de
+/// `MetricCard`, sur le papier, ou ils ont la place de porter leur nom.
+///
+/// --- Pourquoi ces cinq et pas les trois d'avant --------------------------
+///
+/// Le bandeau portait « postes pourvus », « en attente » et « GNF par mois ».
+/// Un directeur sait ce que ses contrats lui coutent — il les a signes. Ce
+/// qu'il ne sait pas, c'est **si on le voit**.
+///
+/// --- Trois etats, et surtout pas de zeros par defaut --------------------
+///
+/// Ni `valueOrNull ?? 0`, ni un squelette eternel. Des zeros a la place de
+/// chiffres illisibles diraient a une ecole qui paie que **personne ne la
+/// regarde**, et c'est le message qui fait resilier. C'est la faute du
+/// catalogue — « une etagere vide et une requete ratee etaient
+/// indistinguables » — et elle couterait plus cher ici.
+class _CeQuOnVoitDeVous extends ConsumerWidget {
+  const _CeQuOnVoitDeVous();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chiffres = ref.watch(chiffresDeLEcoleProvider);
+    final lus = chiffres.valueOrNull;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.lg,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KitSectionTitle(
+            title: 'Ce qu’on voit de toi',
+            // La fenetre vient du serveur et n'est pas retapee ici : le jour
+            // ou elle change, cette phrase suit. Une legende qui mentirait
+            // sur un chiffre le rendrait inutilisable.
+            actionLabel: lus == null ? null : 'sur ${lus.fenetreEnJours} jours',
+          ),
+          if (lus != null)
+            KitGrid(
+              children: [
+                MetricCard(
+                  icon: Icons.visibility_outlined,
+                  value: Fmt.compte(lus.vuesDuProfil),
+                  label: 'Vues de ta fiche',
+                ),
+                MetricCard(
+                  icon: Icons.campaign_outlined,
+                  value: Fmt.compte(lus.vuesDesMisesEnAvant),
+                  label: 'Affichages de tes mises en avant',
+                  tone: StatusTone.warning,
+                  onTap: () => context.push(Routes.institutionPromotions),
+                ),
+                MetricCard(
+                  icon: Icons.touch_app_outlined,
+                  value: Fmt.compte(lus.clicsSurLesMisesEnAvant),
+                  label: 'Clics sur tes mises en avant',
+                  tone: StatusTone.warning,
+                  onTap: () => context.push(Routes.institutionPromotions),
+                ),
+                MetricCard(
+                  icon: Icons.person_add_outlined,
+                  value: Fmt.compte(lus.nouveauxProfesseurs),
+                  label: 'Nouveaux professeurs',
+                  tone: StatusTone.success,
+                ),
+                MetricCard(
+                  icon: Icons.school_outlined,
+                  value: Fmt.compte(lus.nouveauxEleves),
+                  label: 'Nouveaux élèves',
+                  tone: StatusTone.success,
+                ),
+              ],
+            )
+          else if (chiffres.hasError)
+            KitEmpty(
+              icon: Icons.cloud_off_outlined,
+              message:
+                  'Tes chiffres n’ont pas pu être lus. Ils ne sont pas à '
+                  'zéro — ils sont indisponibles.',
+              actionLabel: 'Réessayer',
+              onAction: () => ref.invalidate(chiffresDeLEcoleProvider),
+            )
+          else
+            const SkeletonDashboard(cards: [2, 3]),
         ],
       ),
     );

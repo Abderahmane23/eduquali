@@ -30,8 +30,10 @@ abstract final class DossierProfesseur {
   ///
   /// Vide quand le professeur peut lancer un direct.
   static List<String> manquantes(TeacherProfile profil) => [
-    if (!profil.identityStatus.isVerified) _libelle('identité', profil.identityStatus),
-    if (!profil.diplomaStatus.isVerified) _libelle('diplôme', profil.diplomaStatus),
+    if (!profil.identityStatus.isVerified)
+      _libelle('identité', profil.identityStatus),
+    if (!profil.diplomaStatus.isVerified)
+      _libelle('diplôme', profil.diplomaStatus),
   ];
 
   /// Peut-il lancer un cours en direct ?
@@ -46,12 +48,12 @@ abstract final class DossierProfesseur {
   /// déposé, et il redéposerait.
   static String _libelle(String piece, VerificationStatus etat) =>
       switch (etat) {
-        VerificationStatus.none => 'votre $piece (à déposer)',
-        VerificationStatus.pending ||
-        VerificationStatus.inReview => 'votre $piece (en cours de vérification)',
-        VerificationStatus.rejected => 'votre $piece (refusée, à refaire)',
-        VerificationStatus.needsFix => 'votre $piece (à corriger)',
-        VerificationStatus.verified => 'votre $piece',
+        VerificationStatus.none => '$piece (à déposer)',
+        VerificationStatus.pending || VerificationStatus.inReview =>
+          '$piece (en cours de vérification)',
+        VerificationStatus.rejected => '$piece (refusée, à refaire)',
+        VerificationStatus.needsFix => '$piece (à corriger)',
+        VerificationStatus.verified => piece,
       };
 
   /// La phrase affichée quand la porte est fermée.

@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/network/api_client.dart';
 
 /// Les bandes-annonces : quinze secondes du début d'un cours.
@@ -19,7 +18,17 @@ class BandesAnnoncesApi {
 
   final Dio _dio;
 
-  static bool get isConfigured => AppConstants.hasBackend;
+  /// Y a-t-il une adresse a appeler ?
+  ///
+  /// On interroge **le client qu'on tient**, et non `AppConstants.hasBackend`.
+  /// Les deux disaient la meme chose en production et deux choses differentes
+  /// partout ailleurs : la constante de compilation est vide dans une epreuve,
+  /// donc chaque appel echouait avant d'atteindre le faux serveur, et cette
+  /// classe etait **ineprouvable**. C'est comme ca que la confusion des deux
+  /// vides du catalogue a tenu jusqu'au 25/10.
+  ///
+  /// Deux sources pour un seul fait, et c'est la plus eloignee qui tranchait.
+  bool get isConfigured => _dio.options.baseUrl.isNotEmpty;
 
   /// L'extrait d'un cours, ou `null` s'il n'y en a pas.
   ///

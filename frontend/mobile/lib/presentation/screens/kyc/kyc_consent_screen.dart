@@ -38,8 +38,8 @@ class _KycConsentScreenState extends ConsumerState<KycConsentScreen> {
         Text('Avant de commencer', style: text.headlineSmall),
         const Gap(AppSpacing.sm),
         Text(
-          'La vérification de votre identité permet aux établissements de '
-          'savoir que votre profil correspond bien a une personne reelle.',
+          'La vérification de ton identité permet aux établissements de '
+          'savoir que ton profil correspond bien a une personne reelle.',
           style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),
         const Gap(AppSpacing.xl),
@@ -48,22 +48,22 @@ class _KycConsentScreenState extends ConsumerState<KycConsentScreen> {
           icon: Icons.photo_camera_front_outlined,
           title: 'Un selfie',
           detail:
-              'Pour confirmer que vous etes bien la personne qui cree le profil.',
+              'Pour confirmer que tu es bien la personne qui cree le profil.',
         ),
         const Gap(AppSpacing.lg),
         const _ConsentPoint(
           icon: Icons.badge_outlined,
-          title: 'Votre piece d’identité',
+          title: 'Ta piece d’identité',
           detail:
-              'Pour vérifier votre nom et votre date de naissance. Le numéro '
-              'complet n’est jamais affiche sur votre profil public.',
+              'Pour vérifier ton nom et ta date de naissance. Le numéro '
+              'complet n’est jamais affiche sur ton profil public.',
         ),
         const Gap(AppSpacing.lg),
         const _ConsentPoint(
           icon: Icons.lock_outline,
           title: 'Conservation limitée',
           detail:
-              'Les documents servent uniquement a la vérification. Vous pouvez '
+              'Les documents servent uniquement a la vérification. Tu peux '
               'en demander la suppression a tout moment.',
         ),
 

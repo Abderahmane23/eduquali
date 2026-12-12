@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:pages": "node ../../shared/onboarding/sync.mjs && npm run build"
+    "build:pages": "node ../../shared/onboarding/sync.mjs && npm run build",
+    "deploy": "npm run build:pages && npx --yes wrangler@4 pages deploy dist --project-name eduquali --branch main --commit-dirty=true"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.1",
@@ -26,6 +27,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "typescript": "^5.5.4",
     "vite": "^5.4.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "wrangler": "^4.42.0"
   }
 }

@@ -121,7 +121,7 @@ void main() {
   });
 
   test('un fil de famille survit à la réécriture de la v22', () async {
-    // La v22 rend `parentId` facultatif et ajoute `institutionId` : SQLite
+    // La v22 rend `studentId` facultatif et ajoute `institutionId` : SQLite
     // réécrit donc la table. Une réécriture ratée ne lève rien, elle rend une
     // table vide — et les conversations déjà ouvertes disparaîtraient des
     // téléphones déjà installés, pas de celui du développeur qui réinstalle.
@@ -154,15 +154,15 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p1', userId: 'u_p'));
+        .into(db.students)
+        .insert(StudentsCompanion.insert(id: 'p1', userId: 'u_p'));
     await db
         .into(db.conversations)
         .insert(
           ConversationsCompanion.insert(
             id: 'conv1',
             teacherId: 't1',
-            parentId: const Value('p1'),
+            studentId: const Value('p1'),
           ),
         );
     await db
@@ -178,7 +178,7 @@ void main() {
         );
 
     final fil = await db.select(db.conversations).getSingle();
-    expect(fil.parentId, 'p1');
+    expect(fil.studentId, 'p1');
     expect(
       fil.institutionId,
       isNull,
@@ -231,7 +231,7 @@ void main() {
 
     final fil = await db.select(db.conversations).getSingle();
     expect(fil.institutionId, 'i_donka');
-    expect(fil.parentId, isNull);
+    expect(fil.studentId, isNull);
   });
 
   test('les tables de chapitres apparaissent à la v23', () async {

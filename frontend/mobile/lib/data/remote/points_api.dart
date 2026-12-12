@@ -117,9 +117,9 @@ class PointsApi {
       throw PointsApiException(
         switch (erreur.type) {
           DioExceptionType.connectionError =>
-            'Serveur injoignable. Vérifiez votre connexion.',
+            'Serveur injoignable. Vérifie ta connexion.',
           DioExceptionType.connectionTimeout ||
-          DioExceptionType.receiveTimeout => 'Délai dépassé. Réessayez.',
+          DioExceptionType.receiveTimeout => 'Délai dépassé. Réessaie.',
           _ => 'Le serveur n’a pas pu traiter la demande.',
         },
         offline:

@@ -21,7 +21,7 @@ void main() {
     if (!belongsToOtherSpace(path: path, role: role)) return null;
     return switch (role) {
       UserRole.institution => '/institution',
-      UserRole.parent => '/parent',
+      UserRole.student => '/eleve',
       _ => '/teacher',
     };
   }
@@ -29,7 +29,7 @@ void main() {
   group('La fiche publique d’un professeur reste ouverte à tous', () {
     for (final role in [
       UserRole.institution,
-      UserRole.parent,
+      UserRole.student,
       UserRole.teacher,
     ]) {
       test('${role.code} peut ouvrir /teachers/:id', () {
@@ -61,17 +61,19 @@ void main() {
       );
     });
 
-    test('un enseignant n’entre pas dans l’espace parent', () {
+    test('un enseignant n’entre pas dans l’espace élève', () {
+      // `/parent/enfants` jusqu'au 30/10 : l'espace s'appelle `/eleve`
+      // et l'écran des enfants n'existe plus.
       expect(
-        redirection(path: '/parent/enfants', role: UserRole.teacher),
+        redirection(path: '/eleve/professeurs', role: UserRole.teacher),
         '/teacher',
       );
     });
 
-    test('un parent n’entre pas dans l’espace établissement', () {
+    test('un élève n’entre pas dans l’espace établissement', () {
       expect(
-        redirection(path: '/institution/jobs', role: UserRole.parent),
-        '/parent',
+        redirection(path: '/institution/jobs', role: UserRole.student),
+        '/eleve',
       );
     });
 
@@ -85,7 +87,7 @@ void main() {
         isNull,
       );
       expect(
-        redirection(path: '/parent/enfants', role: UserRole.parent),
+        redirection(path: '/parent/enfants', role: UserRole.student),
         isNull,
       );
     });
@@ -156,7 +158,7 @@ void main() {
       // reste.
       for (final path in [
         Routes.teacherHome,
-        Routes.parentHome,
+        Routes.eleveHome,
         Routes.institutionHome,
         '/teachers/t_123',
         '/rooms/r1',

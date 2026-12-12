@@ -50,7 +50,6 @@ class _BookSheet extends ConsumerStatefulWidget {
 
 class _BookSheetState extends ConsumerState<_BookSheet> {
   final _message = TextEditingController();
-  String? _childId;
   DateTime? _start;
   bool _busy = false;
   String? _error;
@@ -74,26 +73,21 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
     final conversations = ref.read(conversationsRepositoryProvider);
     final filId = await conversations.openForRequest(requestId);
 
-    final enfants = ref.read(parentChildrenProvider).valueOrNull ?? const [];
-    final enfant = enfants.where((e) => e.id == _childId).firstOrNull;
+    final profil = await ref.read(monProfilEleveProvider.future);
     final niveaux = ref.read(levelsProvider).valueOrNull ?? const [];
     final classe = niveaux
-        .where((n) => n.id == enfant?.levelId)
+        .where((n) => n.id == profil?.levelId)
         .map((n) => n.name)
         .firstOrNull;
-
-    // Un etudiant majeur est lui-meme l'eleve : « mon enfant » serait faux,
-    // et c'est lui qui le lirait.
-    final etudiant = session.role == UserRole.student;
 
     await conversations.send(
       conversationId: filId,
       senderId: session.userId,
       senderRole: session.role,
       body: composeFirstMessage(
-        author: etudiant
-            ? FirstMessageAuthor.student
-            : FirstMessageAuthor.parent,
+        // Toujours l'eleve depuis le 30/10 : il n'y a plus de compte
+        // parent qui ecrirait a sa place.
+        author: FirstMessageAuthor.student,
         purpose: FirstMessagePurpose.homeCourse,
         teacherName: widget.offer.teacherName,
         senderName: session.displayName,
@@ -129,7 +123,7 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
             kind: NotificationKind.message,
             title: 'Nouvelle demande de cours',
             body:
-                '${session.displayName} vous ecrit au sujet de '
+                '${session.displayName} t’ecrit au sujet de '
                 '${widget.offer.subjectName}.',
             route: '/messages/$filId',
           );
@@ -140,11 +134,7 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final children = ref.watch(parentChildrenProvider).valueOrNull ?? const [];
     final offer = widget.offer;
-
-    // Un seul enfant : pas de choix à faire.
-    if (children.length == 1) _childId ??= children.first.id;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -157,34 +147,11 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
             children: [
               Text('Réserver des cours', style: text.titleLarge),
               const SizedBox(height: 4),
-              Text(
-                _entete(offer),
-                style: text.bodyMedium,
-              ),
+              Text(_entete(offer), style: text.bodyMedium),
 
-              const Gap(AppSpacing.xl),
-              Text('Pour quel enfant ?', style: text.titleSmall),
-              const Gap(AppSpacing.sm),
-              if (children.isEmpty)
-                const InfoBanner(
-                  message: 'Ajoutez d’abord votre enfant depuis votre profil.',
-                  tone: StatusTone.warning,
-                  icon: Icons.child_care_outlined,
-                )
-              else
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final c in children)
-                      ChoiceChip(
-                        label: Text(c.firstName),
-                        selected: _childId == c.id,
-                        onSelected: (_) => setState(() => _childId = c.id),
-                      ),
-                  ],
-                ),
-
+              // « Pour quel enfant ? » ouvrait ce formulaire, et il ne
+              // s'envoyait pas tant qu'on n'avait pas repondu. La question
+              // est partie le 30/10 : on reserve pour soi.
               const Gap(AppSpacing.xl),
               Text('À partir de quand ? (facultatif)', style: text.titleSmall),
               const Gap(AppSpacing.sm),
@@ -226,14 +193,14 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _busy || _childId == null ? null : _send,
+                  onPressed: _busy ? null : _send,
                   child: Text(_busy ? 'Envoi…' : 'Envoyer ma demande'),
                 ),
               ),
               const Gap(AppSpacing.sm),
               Center(
                 child: Text(
-                  'Rien à payer maintenant. Le professeur vous répond ici.',
+                  'Rien à payer maintenant. Le professeur te répond ici.',
                   style: text.bodySmall,
                 ),
               ),
@@ -256,8 +223,8 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
   }
 
   Future<void> _send() async {
-    final parentId = ref.read(currentSessionProvider)?.parentId;
-    if (parentId == null || _childId == null) return;
+    final studentId = ref.read(currentSessionProvider)?.studentId;
+    if (studentId == null) return;
 
     setState(() {
       _busy = true;
@@ -267,9 +234,8 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
       final requestId = await ref
           .read(tutoringRepositoryProvider)
           .requestTutoring(
-            parentId: parentId,
+            studentId: studentId,
             offerId: widget.offer.id,
-            childId: _childId!,
             message: _message.text,
             preferredStart: _start,
           );

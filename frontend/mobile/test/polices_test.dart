@@ -52,11 +52,13 @@ void main() {
       ).allMatches(pubspec))
         m.group(1)!,
     ];
-    expect(declares, isNotEmpty, reason: 'aucune police déclarée : motif changé');
+    expect(
+      declares,
+      isNotEmpty,
+      reason: 'aucune police déclarée : motif changé',
+    );
 
-    final charges = {
-      for (final (_, fichiers) in policesDuProjet) ...fichiers,
-    };
+    final charges = {for (final (_, fichiers) in policesDuProjet) ...fichiers};
     expect(
       declares.where((f) => !charges.contains(f)),
       isEmpty,

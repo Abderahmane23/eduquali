@@ -99,12 +99,8 @@ void main() {
      * épreuves lèveront — et ce sera juste : il faudra relire la page et
      * décider ce qui redevient local.
      */
-    final sync = File(
-      '../../backend/api/_lib/sync.ts',
-    ).readAsStringSync();
-    final worker = File(
-      '../../backend/api/[[...route]].ts',
-    ).readAsStringSync();
+    final sync = File('../../backend/api/_lib/sync.ts').readAsStringSync();
+    final worker = File('../../backend/api/[[...route]].ts').readAsStringSync();
 
     test('rien n’écrit dans sync_events', () {
       final ecritures = RegExp(
@@ -176,9 +172,7 @@ void main() {
        *
        * On ancre sur `final <nom> =`, qui ne désigne qu'un endroit.
        */
-      final declaration = providers.indexOf(
-        'final videoCatalogProvider =',
-      );
+      final declaration = providers.indexOf('final videoCatalogProvider =');
       expect(
         declaration,
         greaterThan(-1),

@@ -111,12 +111,7 @@ const _ajoutsApresV19 = <String, List<String>>{
   'tutoring_services': ['hourly_rate_max'],
   // v28 — les compteurs d'une vidéo. Sans `created_at` : le mixin
   // `SyncableTable` le pose depuis la v1.
-  'video_courses': [
-    'view_count',
-    'like_count',
-    'share_count',
-    'comment_count',
-  ],
+  'video_courses': ['view_count', 'like_count', 'share_count', 'comment_count'],
 };
 
 /// Les tables créées après la v19.

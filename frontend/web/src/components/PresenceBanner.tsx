@@ -75,7 +75,7 @@ export function PresenceBanner() {
         >
           <span className="presence__point" aria-hidden="true" />
           <span className="presence__texte">
-            <strong>{presence.childName ?? 'Votre place'}</strong> suit{' '}
+            <strong>{presence.childName ?? 'Ta place'}</strong> suit{' '}
             {presence.subjectName ?? presence.courseTitle ?? 'un cours'}
             {' — '}
             <span className="presence__duree">{duree(presence.minutes)}</span>

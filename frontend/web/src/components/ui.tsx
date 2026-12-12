@@ -167,7 +167,6 @@ export function Avatar({
 export function EmptyState({
   icon,
   title,
-  message,
   action,
 }: {
   /*
@@ -179,7 +178,6 @@ export function EmptyState({
    */
   icon?: IconName
   title: string
-  message?: string
   action?: ReactNode
 }) {
   return (
@@ -188,7 +186,6 @@ export function EmptyState({
         {icon ? <Icon name={icon} size={28} /> : '—'}
       </div>
       <h3>{title}</h3>
-      {message ? <p className="muted small">{message}</p> : null}
       {action}
     </div>
   )
@@ -199,16 +196,23 @@ export function Banner({
   tone = 'neutral',
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'accent' | 'warning'
+  tone?: 'neutral' | 'accent' | 'warning' | 'danger'
 }) {
-  // Un avertissement est annonce au lecteur d'ecran : sans `role`, il
-  // apparaissait a l'ecran sans jamais etre lu.
-  const alerting = tone === 'warning'
+  /*
+   * Un avertissement ou une erreur est annonce au lecteur d'ecran : sans
+   * `role`, il apparaissait a l'ecran sans jamais etre lu.
+   *
+   * Pas de `aria-live` a cote : `role="alert"` vaut deja
+   * `aria-live="assertive"`, et poser « polite » par-dessus ne fait rien
+   * — la valeur implicite du role gagne. Deux attributs qui se
+   * contredisent donnent un seul comportement, et laissent croire que le
+   * second a servi.
+   */
+  const alerting = tone === 'warning' || tone === 'danger'
   return (
     <div
       className={`banner${tone === 'neutral' ? '' : ` banner--${tone}`}`}
       role={alerting ? 'alert' : undefined}
-      aria-live={alerting ? 'polite' : undefined}
     >
       {children}
     </div>

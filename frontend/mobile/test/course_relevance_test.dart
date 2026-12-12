@@ -21,11 +21,7 @@ void main() {
   int affinite(
     LearnerTaste taste,
     ({String id, String subject, List<String> levels}) c,
-  ) => courseAffinity(
-    taste: taste,
-    subjectId: c.subject,
-    levelIds: c.levels,
-  );
+  ) => courseAffinity(taste: taste, subjectId: c.subject, levelIds: c.levels);
 
   ({String id, String subject, List<String> levels}) parId(String id) =>
       cours.firstWhere((c) => c.id == id);

@@ -4,6 +4,14 @@
   "audience": "INSTITUTION",
   "locale": "fr",
   "currency": "GNF",
+  "_inscription": "Les etapes qui creent le compte, et rien d'autre. « Simplifier les inscriptions : max 3 infos -- nom, prenom, numero », demande du 07/12.  Ce qui vient apres n'est pas supprime : les matieres d'un professeur, le niveau d'un eleve et les horaires d'une ecole font marcher le rapprochement, et les jeter rendrait le produit muet. Elles changent de MOMENT -- un pop-up dit ce qui reste et a quoi cela sert, et chaque reponse se donne plus tard.  Le mot de passe n'est pas une des trois informations : ce n'est pas une information sur la personne, c'est de quoi revenir.  La frontiere vit ICI et non dans les clients : le site et le telephone s'arreteraient sinon a des endroits differents, ce qui est exactement ce qui est arrive avant la v2, quand chacun portait sa copie du parcours.",
+  "inscription": [
+    "phone",
+    "password",
+    "institution_identity"
+  ],
+  "_essentiel": "Les ecrans poses JUSTE APRES la creation du compte, avant le premier ecran du produit. Choix du proprietaire du 08/12.  Ce ne sont pas des informations de plus a l'inscription : la difference est entiere. Un champ ajoute a l'inscription se perd avec tout le reste si la personne abandonne, parce qu'il n'y a pas encore de compte. Pose apres, le compte existe deja -- quelqu'un qui ferme l'application le garde, et retrouvera ces questions par le pop-up.  Le critere de cette liste n'est pas « c'est important » -- tout l'est -- mais « son absence rend-elle le premier ecran vide ? ». Un professeur sans matieres declarees obtient une liste d'offres vide et n'est trouve par personne. Un eleve sans classe voit le catalogue non filtre : mal trie, mais utilisable. Une ecole sans type prend `SCHOOL` par defaut.  Plusieurs ecrans et non un seul, parce que les options sont filtrees par la reponse precedente : les matieres viennent des classes, les classes du niveau. C'est une contrainte du modele de donnees.",
+  "essentiel": [],
   "sections": [
     {
       "id": "intro",
@@ -13,7 +21,7 @@
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Votre numéro, et c'est tout pour l'instant.",
+          "body": "Ton numéro, et c'est tout pour l'instant.",
           "fields": [
             {
               "id": "phone",
@@ -27,8 +35,8 @@
         {
           "id": "password",
           "type": "form",
-          "title": "Choisissez votre mot de passe",
-          "body": "C'est le même compte sur le site et dans l'application : vous vous connecterez avec ce numéro et ce mot de passe des deux côtés.",
+          "title": "Choisis ton mot de passe",
+          "body": "C'est le même compte sur le site et dans l'application : tu te connecteras avec ce numéro et ce mot de passe des deux côtés.",
           "fields": [
             {
               "id": "password",
@@ -44,7 +52,7 @@
         {
           "id": "institution_identity",
           "type": "form",
-          "title": "Votre établissement",
+          "title": "Ton établissement",
           "fields": [
             {
               "id": "institution_name",
@@ -53,6 +61,26 @@
               "required": true,
               "autofocus": true
             },
+            {
+              "id": "manager_name",
+              "type": "text",
+              "label": "Ton nom",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "needs",
+      "label": "Besoins",
+      "steps": [
+        {
+          "id": "institution_details",
+          "type": "form",
+          "title": "Ton établissement, en deux mots",
+          "body": "Le type décide des classes qu'on te propose : un club de révision ne configure pas les mêmes qu'un lycée.",
+          "fields": [
             {
               "id": "institution_type",
               "type": "dropdown",
@@ -80,59 +108,28 @@
                   "label": "Centre de formation"
                 },
                 {
+                  "value": "REVISION_CLUB",
+                  "label": "Club de révision"
+                },
+                {
                   "value": "OTHER",
                   "label": "Autre"
                 }
               ]
             },
             {
-              "id": "manager_name",
-              "type": "text",
-              "label": "Votre nom",
-              "required": true
-            },
-            {
               "id": "manager_role",
               "type": "dropdown",
-              "label": "Votre fonction dans l’établissement",
+              "label": "Ta fonction dans l’établissement",
               "required": true,
               "optionsSource": "institution_roles"
-            },
-            {
-              "id": "region",
-              "type": "dropdown",
-              "label": "Région",
-              "required": true,
-              "optionsSource": "regions"
-            },
-            {
-              "id": "city",
-              "type": "dropdown",
-              "label": "Préfecture ou commune",
-              "required": true,
-              "optionsSource": "prefectures",
-              "optionsFilter": {
-                "field": "region"
-              }
-            },
-            {
-              "id": "district",
-              "type": "text",
-              "label": "Quartier ou secteur (facultatif)",
-              "required": false
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "needs",
-      "label": "Besoins",
-      "steps": [
+        },
         {
           "id": "subjects",
           "type": "multi_choice",
-          "title": "Quelles matières enseignez-vous ?",
+          "title": "Quelles matières enseignes-tu ?",
           "fieldId": "subject_ids",
           "required": true,
           "optionsSource": "subjects",
@@ -141,14 +138,14 @@
             "label": "Toutes les matières"
           },
           "minSelected": 1,
-          "body": "Vos besoins de recrutement se limiteront à celles-ci.",
+          "body": "Tes besoins de recrutement se limiteront à celles-ci.",
           "searchable": true,
           "searchHint": "Tapez une matière…"
         },
         {
           "id": "priorities",
           "type": "multi_choice",
-          "title": "Qu’est-ce qui compte le plus pour vous ?",
+          "title": "Qu’est-ce qui compte le plus pour toi ?",
           "fieldId": "priorities",
           "required": true,
           "minSelected": 1,
@@ -197,7 +194,7 @@
         {
           "id": "work_days",
           "type": "form",
-          "title": "Quels jours donnez-vous des cours ?",
+          "title": "Quels jours donnes-tu des cours ?",
           "body": "Et à quelles heures. Les candidats verront ces horaires avant de postuler.",
           "presets": [
             {
@@ -280,31 +277,6 @@
               "label": "10 km et plus"
             }
           ]
-        },
-        {
-          "id": "subscription",
-          "type": "plan_select",
-          "title": "Après vos sept jours d’essai",
-          "fieldId": "subscription",
-          "plans": [
-            {
-              "value": "PRO",
-              "name": "Découverte",
-              "price": 50000,
-              "highlight": "Vos offres publiées, et les candidatures classées par compétence vérifiée plutôt que par date.",
-              "recommended": true
-            },
-            {
-              "value": "MASTER",
-              "name": "Illimité",
-              "price": 200000,
-              "highlight": "Tout Découverte, plus votre établissement mis en avant auprès des familles et des professeurs de votre région."
-            }
-          ],
-          "declineLabel": "Rester au gratuit",
-          "declineValue": "FREE",
-          "cta": "Souscrire",
-          "body": "Les sept premiers jours sont ouverts : directs, cours, et trois questions par jour à l’assistant. Ensuite, vous choisissez — ou vous restez au gratuit."
         }
       ]
     }

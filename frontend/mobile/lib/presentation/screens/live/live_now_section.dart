@@ -137,7 +137,7 @@ class _LiveNowSectionState extends ConsumerState<LiveNowSection> {
           for (final seance in aRejoindre)
             _CarteDirect(
               matiere: seance.subject?.name ?? seance.title ?? 'Cours',
-              professeur: seance.childName,
+              professeur: seance.studentName,
               debut: seance.startsAt,
               fin: seance.endsAt,
               enDirect: seance.status == 'LIVE',
@@ -206,7 +206,7 @@ class _CarteDirect extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   // Un aplat, pas un degrade.
-          color: AppColors.marqueViolette,
+                  color: AppColors.marqueViolette,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Stack(

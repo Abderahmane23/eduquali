@@ -67,6 +67,8 @@ class VideoCourseItem {
     this.viewCount = 0,
     this.purchased = false,
     this.trailerReady = false,
+    this.privee = false,
+    this.verrouille = false,
     this.row,
   });
 
@@ -136,6 +138,11 @@ class VideoCourseItem {
     createdAt: cours.creeLe,
     purchased: cours.achete,
     trailerReady: cours.extraitPret,
+    // Public ou prive, et verrouille ou non. Les deux viennent du serveur :
+    // un telephone qui decide seul s'il a le droit d'ouvrir une video n'est
+    // pas une autorisation, c'est une suggestion.
+    privee: cours.privee,
+    verrouille: cours.verrouille,
   );
 
   final String id;
@@ -185,6 +192,16 @@ class VideoCourseItem {
   /// un cours local : l'état vit sur le serveur.
   final bool trailerReady;
 
+  /// Vrai pour un cours prive : reserve aux eleves de son professeur.
+  ///
+  /// **Il reste dans la liste**, floute et verrouille. Un cours local n'est
+  /// jamais prive — la base locale ne porte que les brouillons de son
+  /// proprietaire, qui les voit tous.
+  final bool privee;
+
+  /// Vrai quand ce compte ne peut pas l'ouvrir. **Calcule par le serveur.**
+  final bool verrouille;
+
   /// La ligne locale, **seulement** pour un cours de l'atelier.
   ///
   /// Nulle sur un cours de la vitrine. C'est ce qui empêche un écran de
@@ -216,13 +233,13 @@ class VideoCoursesRepository {
       _read('c.teacher_id = ?1', teacherId);
 
   /// Le catalogue vu par une famille : uniquement ce qui est en vente.
-  Future<List<VideoCourseItem>> published({String? parentId}) =>
-      _read("c.status = 'PUBLISHED'", null, parentId: parentId);
+  Future<List<VideoCourseItem>> published({String? studentId}) =>
+      _read("c.status = 'PUBLISHED'", null, studentId: studentId);
 
   Future<List<VideoCourseItem>> _read(
     String where,
     String? value, {
-    String? parentId,
+    String? studentId,
   }) async {
     final rows = await _db
         .customSelect(
@@ -231,7 +248,7 @@ class VideoCoursesRepository {
              u.first_name AS teacher_first, u.last_name AS teacher_last,
              s.name AS subject_name,
              (SELECT COUNT(*) FROM course_purchases p
-               WHERE p.course_id = c.id AND p.parent_id = ?2) AS bought
+               WHERE p.course_id = c.id AND p.student_id = ?2) AS bought
       FROM video_courses c
       JOIN teachers t ON t.id = c.teacher_id
       JOIN users u    ON u.id = t.user_id
@@ -241,7 +258,7 @@ class VideoCoursesRepository {
       ''',
           variables: [
             Variable<String>(value ?? ''),
-            Variable<String>(parentId ?? ''),
+            Variable<String>(studentId ?? ''),
           ],
           readsFrom: {
             _db.videoCourses,
@@ -289,6 +306,23 @@ class VideoCoursesRepository {
     ];
   }
 
+  /// Écrit un cours **dans la base locale seulement**.
+  ///
+  /// --- Ce n'est PAS le chemin de publication (27/10) -------------------
+  ///
+  /// Elle l'était, et c'était le défaut le plus coûteux du produit : un cours
+  /// publié depuis le téléphone n'existait **que sur ce téléphone**. Aucune
+  /// famille ne le voyait, personne ne pouvait l'acheter, et son auteur ne le
+  /// retrouvait pas — son catalogue lit le serveur.
+  ///
+  /// La publication passe par `CoursVideoApi` : le cours et ses chapitres, les
+  /// vidéos déposées une par une, puis la mise en vente. Dans cet ordre, parce
+  /// que publier avant le dépôt mettrait un cours **en vente et vide**.
+  ///
+  /// Cette méthode reste pour la couche locale — le lecteur et le cache lisent
+  /// ces tables — et `publication_sur_le_serveur_test.dart` garde que l'écran
+  /// de publication ne l'appelle plus. Sans ce garde, quelqu'un la rebranche
+  /// et le défaut revient sans qu'aucune erreur ne le dise.
   Future<String> create({
     required String teacherId,
     required String title,
@@ -299,15 +333,15 @@ class VideoCoursesRepository {
     List<String> videoPaths = const [],
   }) async {
     if (title.trim().isEmpty) {
-      throw const VideoCourseException('Donnez un titre à votre cours.');
+      throw const VideoCourseException('Donne un titre à ton cours.');
     }
     if (price <= 0) {
-      throw const VideoCourseException('Indiquez le prix de votre cours.');
+      throw const VideoCourseException('Indique le prix de ton cours.');
     }
     // Un cours sans vidéo n'est pas un cours : le publier ferait payer un
     // élève pour une page vide.
     if (videoPaths.isEmpty) {
-      throw const VideoCourseException('Ajoutez au moins une vidéo.');
+      throw const VideoCourseException('Ajoute au moins une vidéo.');
     }
 
     final id = _uuid.v4();
@@ -367,7 +401,7 @@ class VideoCoursesRepository {
   /// qu'un élève a déjà réglé.
   Future<String> purchase({
     required String courseId,
-    required String parentId,
+    required String studentId,
   }) async {
     final course = await (_db.select(
       _db.videoCourses,
@@ -382,11 +416,12 @@ class VideoCoursesRepository {
 
     final already =
         await (_db.select(_db.coursePurchases)..where(
-              (t) => t.courseId.equals(courseId) & t.parentId.equals(parentId),
+              (t) =>
+                  t.courseId.equals(courseId) & t.studentId.equals(studentId),
             ))
             .getSingleOrNull();
     if (already != null) {
-      throw const VideoCourseException('Vous avez déjà ce cours.');
+      throw const VideoCourseException('Tu as déjà ce cours.');
     }
 
     final id = _uuid.v4();
@@ -399,7 +434,7 @@ class VideoCoursesRepository {
             CoursePurchasesCompanion.insert(
               id: id,
               courseId: courseId,
-              parentId: parentId,
+              studentId: studentId,
               amount: course.price,
               commission: Value(commission),
               dirty: const Value(true),
@@ -422,7 +457,7 @@ class VideoCoursesRepository {
       operation: SyncOperation.create,
       payload: {
         'courseId': courseId,
-        'parentId': parentId,
+        'studentId': studentId,
         'amount': course.price,
         'commission': commission,
       },

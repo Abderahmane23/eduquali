@@ -137,12 +137,71 @@ DJOMY_ENVIRONMENT = "sandbox"
 [triggers]
 crons = ["0 2 * * *"]
 
+# --- Ou le Worker s'execute (06/11) ---------------------------------------
+#
+# Par defaut, un Worker tourne au point de presence le plus proche du
+# visiteur. C'est le bon reglage quand il repond seul ; c'est le mauvais
+# quand il passe son temps a interroger une base lointaine.
+#
+# Ici, Supabase repond depuis Londres (`CF-RAY: ...-LHR`) et les visiteurs
+# sont en Guinee. Une route qui enchaine cinq lectures paie donc cinq
+# allers-retours Conakry-Londres avant de rendre quoi que ce soit.
+#
+# `smart` laisse Cloudflare deplacer l'execution pres de l'origine quand il
+# observe ce motif : on paie alors la distance du visiteur **une fois**, et
+# les lectures deviennent locales. Cloudflare mesure et decide ; si le
+# deplacement n'aide pas, il ne le fait pas.
+#
+# A surveiller apres la mise en ligne : la latence du premier octet depuis
+# un telephone guineen. Si elle monte au lieu de descendre, retirer ces
+# deux lignes suffit a revenir en arriere.
+[placement]
+mode = "smart"
+
 [observability]
 enabled = true
+
+# --- Le plafond partage de /auth ------------------------------------------
+#
+# Le compteur de `_lib/ratelimit.ts` vit dans la memoire d'un isolate. Sur
+# Workers, les isolates sont nombreux et brefs : `auth: 5/60s` valait donc
+# 5 tentatives **par isolate**. Or `/auth` declenche un SMS facture et une
+# tentative dit si un numero existe.
+#
+# Ce binding compte **par lieu** et non globalement — la documentation de
+# Cloudflare le dit permissif et eventuellement coherent. Pour un trafic
+# guineen, concentre sur une poignee de points de presence, c'est tres
+# au-dessus d'un compte par isolate. Ce n'est pas un verrou global : il
+# faudrait un Durable Object, et son aller-retour vers un lieu unique se
+# paierait sur le chemin de la connexion.
+#
+# `period` n'accepte que 10 ou 60. Les cinq baremes du fichier sont a 60, et
+# seul `auth` passe par ici : les quatre autres protegent des ressources,
+# pas une facture.
+#
+# Demande wrangler >= 4.36.0 ; le depot est a ^4.42.0.
+[[ratelimits]]
+name = "PLAFOND_AUTH"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
 
 # --- Production -----------------------------------------------------------
 [env.production]
 name = "eduquali-api"
+
+# Ecrit en toutes lettres : un environnement nomme n'herite pas des bindings
+# de la racine, et un plafond absent ne leve rien — il laisse simplement
+# passer.
+[[env.production.ratelimits]]
+name = "PLAFOND_AUTH"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+[env.production.placement]
+# Voir le bloc `[placement]` plus haut : execute pres de Supabase (Londres)
+# plutot que pres du visiteur, parce qu'une route enchaine plusieurs
+# lectures. Ecrit ici en toutes lettres plutot que laisse a l'heritage.
+mode = "smart"
 
 [env.production.triggers]
 crons = ["0 2 * * *"]

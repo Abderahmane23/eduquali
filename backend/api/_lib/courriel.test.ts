@@ -62,7 +62,7 @@ test('il dit quoi faire si l on ne connait pas cette ecole', () => {
   const { texte, html } = gabaritIdentifiants(donnees)
   for (const version of [texte, html]) {
     const bas = version.toLowerCase()
-    assert.ok(bas.includes('ignorez'), 'il ne dit pas d’ignorer')
+    assert.ok(bas.includes('ignore'), 'il ne dit pas d’ignorer')
     assert.ok(bas.includes('inutilisable'), 'il ne dit pas que le compte est inerte')
   }
 })

@@ -74,7 +74,7 @@ class _PresenceProofPageState extends ConsumerState<PresenceProofPage> {
       setState(() {
         _erreur =
             'La preuve de présence n’a pas pu être lue. '
-            'Réessayez dans un instant.';
+            'Réessaie dans un instant.';
         _charge = true;
       });
     }
@@ -131,7 +131,7 @@ class _Reponse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final qui = preuve.childName ?? 'Vous';
+    final qui = preuve.studentName ?? 'Tu';
     final texte = Theme.of(context).textTheme;
 
     /*
@@ -141,17 +141,13 @@ class _Reponse extends StatelessWidget {
      * vouvoie tout le monde, et une phrase à la troisième personne sur son
      * propre écran se lit comme un dossier.
      */
-    final verbe = preuve.childName == null ? 'étiez là.' : 'était là.';
+    final verbe = preuve.studentName == null ? 'étiez là.' : 'était là.';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (preuve.etaitLa)
-          Affiche(
-            avant: '$qui ',
-            surligne: verbe,
-            style: texte.headlineMedium,
-          )
+          Affiche(avant: '$qui ', surligne: verbe, style: texte.headlineMedium)
         else
           /*
            * Une absence : pas de surlignage.
@@ -164,8 +160,8 @@ class _Reponse extends StatelessWidget {
            * La phrase reste neutre, et la suite propose le rattrapage.
            */
           Text(
-            preuve.childName == null
-                ? 'Vous n’étiez pas en cours.'
+            preuve.studentName == null
+                ? 'Tu n’etais pas en cours.'
                 : '$qui n’était pas en cours.',
             style: texte.headlineMedium,
           ),
@@ -173,7 +169,7 @@ class _Reponse extends StatelessWidget {
         // « Présente ! », une fois par écran, légèrement penchée.
         if (preuve.etaitLa) ...[
           const Gap(AppSpacing.espace3),
-          Annotation(_accord(preuve.childName)),
+          Annotation(_accord(preuve.studentName)),
         ],
       ],
     );
@@ -213,10 +209,7 @@ class _Minutes extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '${preuve.minutesAttended}',
-                style: texte.displayMedium,
-              ),
+              Text('${preuve.minutesAttended}', style: texte.displayMedium),
               const Gap(AppSpacing.espace2),
               Text(
                 'minutes sur ${preuve.durationMinutes}',
@@ -371,16 +364,27 @@ class _Suite extends StatelessWidget {
             'l’enregistrement.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          const Gap(AppSpacing.espace3),
+          const Gap(AppSpacing.espace2),
+          /*
+           * L'état au-dessus, le geste dans le bouton.
+           *
+           * Le bouton portait les deux : « Enregistrement en préparation »
+           * désactivé. Un bouton dit ce qui va se passer quand on appuie,
+           * jamais où en est la machine — et un libellé qui change de sens
+           * entre les deux états oblige à relire au lieu de reconnaître.
+           */
+          Text(
+            prete ? 'Enregistrement prêt' : 'Enregistrement en préparation',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.crayon),
+          ),
+          const Gap(AppSpacing.espace2),
           FilledButton(
             onPressed: prete
                 ? () => context.push(Routes.sessionReplay(preuve.sessionId))
                 : null,
-            child: Text(
-              prete
-                  ? 'Revoir la séance'
-                  : 'Enregistrement en préparation',
-            ),
+            child: const Text('Revoir la séance'),
           ),
         ],
       );
@@ -398,7 +402,8 @@ class _Suite extends StatelessWidget {
           // En second, et en bouton contour : revoir une séance qu'on a
           // suivie en entier est utile, mais ce n'est pas ce qui fait revenir.
           OutlinedButton(
-            onPressed: () => context.push(Routes.sessionReplay(preuve.sessionId)),
+            onPressed: () =>
+                context.push(Routes.sessionReplay(preuve.sessionId)),
             child: const Text('Revoir la séance'),
           ),
         ],

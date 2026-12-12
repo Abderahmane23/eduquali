@@ -22,11 +22,12 @@ class AuthSession {
     required this.phone,
     this.teacherId,
     this.institutionId,
-    this.parentId,
+    this.studentId,
     this.firstName,
     this.lastName,
     this.plan = 'FREE',
     this.planRenewsAt,
+    this.essentielRepondu = true,
   });
 
   final String userId;
@@ -41,11 +42,34 @@ class AuthSession {
 
   /// Fin du mois paye. Nulle tant que rien n'a ete souscrit.
   final DateTime? planRenewsAt;
+
+  /// Les ecrans essentiels sont-ils repondus ?
+  ///
+  /// --- Pourquoi deduit et non stocke ---------------------------------
+  ///
+  /// Une colonne `essentials_done` aurait suffi. Elle aurait aussi pu
+  /// MENTIR : posee a vrai le jour de l'inscription, elle resterait vraie
+  /// apres qu'un professeur a supprime sa derniere matiere. Un drapeau
+  /// qui mente sur l'etat d'un compte envoie quelqu'un sur un ecran vide
+  /// en lui disant que tout va bien.
+  ///
+  /// Il est donc deduit de ce qui existe :
+  ///
+  ///   * professeur : au moins une ligne dans `teacher_subjects` ;
+  ///   * eleve      : `students.level_id` renseigne ;
+  ///   * ecole      : toujours vrai, elle n'a aucun ecran essentiel ;
+  ///   * admin      : toujours vrai, il n'a pas de parcours.
+  ///
+  /// **Vrai par defaut**, et c'est voulu : une session construite sans
+  /// cette information ne doit pas barrer la route. Un barrage pose par
+  /// erreur enferme quelqu'un dehors de son propre compte ; un barrage
+  /// manquant le laisse passer, et le pop-up reste la pour le rattraper.
+  final bool essentielRepondu;
   final String? teacherId;
   final String? institutionId;
 
-  /// Fiche parent, presente pour un compte PARENT.
-  final String? parentId;
+  /// Fiche eleve, presente pour un compte STUDENT.
+  final String? studentId;
 
   final String? firstName;
   final String? lastName;
@@ -185,8 +209,34 @@ class AuthRepository {
       _db.institutions,
     )..where((t) => t.userId.equals(userId))).getSingleOrNull();
     final parent = await (_db.select(
-      _db.parents,
+      _db.students,
     )..where((t) => t.userId.equals(userId))).getSingleOrNull();
+
+    /*
+     * --- Les ecrans essentiels sont-ils repondus ? --------------------
+     *
+     * Deduit de ce qui existe, et non lu dans un drapeau : un drapeau
+     * pose a l'inscription resterait vrai apres qu'un professeur a
+     * supprime sa derniere matiere, et il enverrait quelqu'un sur un
+     * ecran vide en lui disant que tout va bien.
+     *
+     * Deux lectures locales de plus par ouverture de session, sur une
+     * base SQLite posee sur le telephone. Moins cher qu'un ecran vide.
+     */
+    final essentielRepondu = switch (UserRole.fromCode(user.role)) {
+      // Sans matiere declaree, `offersInSubjects` rend une liste vide :
+      // son ecran est vide et aucune recherche par matiere ne le trouve.
+      UserRole.teacher => teacher != null &&
+          await _aUneMatiere(teacher.id),
+
+      // Sans classe, le catalogue n'est pas filtre : il voit tout, mal
+      // trie. Moins grave, assez pour etre demande.
+      UserRole.student => parent?.levelId != null,
+
+      // Une ecole n'a aucun ecran essentiel, un administrateur n'a pas
+      // de parcours.
+      UserRole.institution || UserRole.admin => true,
+    };
 
     return AuthSession(
       userId: user.id,
@@ -194,12 +244,27 @@ class AuthRepository {
       phone: user.phone,
       teacherId: teacher?.id,
       institutionId: institution?.id,
-      parentId: parent?.id,
+      studentId: parent?.id,
       firstName: user.firstName,
       lastName: user.lastName,
       plan: user.plan,
       planRenewsAt: user.planRenewsAt,
+      essentielRepondu: essentielRepondu,
     );
+  }
+
+  /// Le professeur a-t-il declare au moins une matiere ?
+  ///
+  /// `limit(1)` : la question est « y en a-t-il », pas « combien ». Un
+  /// professeur de douze matieres ne doit pas en lire douze lignes a
+  /// chaque ouverture de session.
+  Future<bool> _aUneMatiere(String teacherId) async {
+    final ligne =
+        await (_db.select(_db.teacherSubjects)
+              ..where((t) => t.teacherId.equals(teacherId))
+              ..limit(1))
+            .getSingleOrNull();
+    return ligne != null;
   }
 
   /// Reserve l'identifiant d'un nouveau compte.
@@ -229,8 +294,8 @@ class AuthRepository {
     } on RemoteAuthException catch (erreur) {
       throw AuthException(
         erreur.offline
-            ? 'Creer un compte demande une connexion. Reessayez des que vous '
-                  'avez du reseau — ensuite l\'application fonctionne hors ligne.'
+            ? 'Creer un compte demande une connexion. Réessaie des que tu '
+                  'as du reseau — ensuite l\'application fonctionne hors ligne.'
             : erreur.message,
       );
     }
@@ -513,7 +578,7 @@ class AuthRepository {
   /// `PARENT` en dur, et un universitaire était donc enregistré comme parent :
   /// `UserRole.student` n'apparaissait dans aucune session, le libellé
   /// « Universitaire » ne s'affichait jamais, et les deux écrans qui s'adaptent
-  /// au rôle — `parent_dashboard.dart` et `parent_shell.dart`, tous deux sur
+  /// au rôle — `student_dashboard.dart` et `eleve_shell.dart`, tous deux sur
   /// `role == UserRole.parent` — montraient « Mes enfants » à quelqu'un qui est
   /// lui-même l'élève. Du code de branchement correct, rendu mort par la ligne
   /// qui l'alimente.
@@ -525,15 +590,15 @@ class AuthRepository {
     required String lastName,
     required String phone,
     required String password,
-    UserRole role = UserRole.parent,
+    UserRole role = UserRole.student,
     String? email,
     String? region,
     String? city,
     String? district,
   }) async {
     assert(
-      role == UserRole.parent || role == UserRole.student,
-      'registerParent n ouvre que des comptes parent ou universitaire ; '
+      role == UserRole.student,
+      'registerStudent n ouvre que des comptes eleve ; '
       '« ${role.code} » passerait a cote de sa propre inscription.',
     );
     _checkPassword(password);
@@ -546,7 +611,7 @@ class AuthRepository {
     }
 
     final userId = await _reserveAccountId(phone, password);
-    final parentId = _uuid.v4();
+    final studentId = _uuid.v4();
 
     await _db.transaction(() async {
       await _db
@@ -568,10 +633,10 @@ class AuthRepository {
             ),
           );
       await _db
-          .into(_db.parents)
+          .into(_db.students)
           .insert(
-            ParentsCompanion.insert(
-              id: parentId,
+            StudentsCompanion.insert(
+              id: studentId,
               userId: userId,
               region: Value(region),
               city: Value(city),
@@ -594,7 +659,7 @@ class AuthRepository {
       city: city,
       region: region,
       district: district,
-      roleId: parentId,
+      roleId: studentId,
     );
 
     return userId;
@@ -655,7 +720,7 @@ class AuthRepository {
       case OtpOutcome.expired:
         throw const AuthException('Code expiré. Demandez un nouveau code.');
       case OtpOutcome.wrong:
-        throw const AuthException('Code incorrect. Vérifiez et réessayez.');
+        throw const AuthException('Code incorrect. Vérifie et réessayez.');
       case OtpOutcome.accepted:
       case OtpOutcome.acceptedOffline:
         break;
@@ -715,7 +780,7 @@ class AuthRepository {
   Future<String> requestPasswordReset({String? phone, String? email}) async {
     final byPhone = phone != null && phone.trim().isNotEmpty;
     if (!byPhone && (email == null || email.trim().isEmpty)) {
-      throw const AuthException('Indiquez votre numero ou votre courriel.');
+      throw const AuthException('Indique ton numero ou ton courriel.');
     }
 
     final query = _db.select(_db.users);
@@ -752,7 +817,7 @@ class AuthRepository {
   static void _checkPassword(String password) {
     if (password.length < minPasswordLength) {
       throw const AuthException(
-        'Choisissez un mot de passe de $minPasswordLength caracteres au moins.',
+        'Choisis un mot de passe de $minPasswordLength caracteres au moins.',
       );
     }
   }
@@ -863,21 +928,102 @@ class AuthRepository {
     return session;
   }
 
-  /// Connexion de démonstration sur un profil déjà alimente.
+  /// Connexion de démonstration, sur un profil créé au premier appel.
+  ///
+  /// --- Ce qui l'a cassée, et pourquoi elle se répare comme ça ------------
+  ///
+  /// Elle lisait `user_tch_mamadou` — un compte créé par le semis, avec les
+  /// trente professeurs de démonstration. Ceux-ci ont cessé d'être semés le
+  /// 25/10 : la recherche lit le serveur, et une base locale garnie de noms
+  /// inventés n'avait plus de raison d'être.
+  ///
+  /// **J'ai donc cassé cette fonction en retirant le semis**, et c'est
+  /// `logout_reachable_test` qui l'a dit — elle se connectait en
+  /// démonstration pour vérifier qu'un professeur peut quitter son compte.
+  /// Sans elle, le défaut serait arrivé sur l'écran de connexion, où
+  /// « Profil de démonstration indisponible » n'explique rien à personne.
+  ///
+  /// L'accès de démonstration compte : un APK qui circule par Bluetooth,
+  /// aucun fournisseur SMS, et quelqu'un qui veut juste voir ce que
+  /// l'application fait. Le retirer aurait fermé la seule porte d'entrée
+  /// sans compte.
+  ///
+  /// Elle crée donc son compte au premier appel, comme
+  /// [loginAsDemoInstitution] le fait depuis le début. Et le professeur
+  /// créé ici **n'apparaît dans aucune liste** : toutes lisent le serveur
+  /// désormais. Il n'existe que comme compte où entrer, ce qui est
+  /// exactement son rôle.
   Future<AuthSession> loginAsDemoTeacher() async {
-    final user = await (_db.select(
+    const teacherId = 'tch_demo';
+    const userId = 'user_$teacherId';
+
+    final existant = await (_db.select(
       _db.users,
-    )..where((t) => t.id.equals('user_tch_mamadou'))).getSingleOrNull();
-    if (user == null) {
-      throw const AuthException('Profil de démonstration indisponible.');
+    )..where((t) => t.id.equals(userId))).getSingleOrNull();
+
+    if (existant == null) {
+      await _db.transaction(() async {
+        await _db
+            .into(_db.users)
+            .insert(
+              UsersCompanion.insert(
+                id: userId,
+                role: UserRole.teacher.code,
+                phone: '+224600000002',
+                firstName: const Value('Professeur'),
+                lastName: const Value('de démonstration'),
+                city: const Value('Conakry'),
+                phoneVerified: const Value(true),
+              ),
+            );
+        await _db
+            .into(_db.teachers)
+            .insert(
+              TeachersCompanion.insert(
+                id: teacherId,
+                userId: userId,
+                city: const Value('Conakry'),
+                availability: const Value('AVAILABLE'),
+              ),
+            );
+      });
     }
-    final session = await _sessionFor(user.id);
+
+    final session = await _sessionFor(userId);
     if (session == null) throw const AuthException('Compte introuvable.');
     await _openSession(session);
     return session;
   }
 
   /// Ouvre une session établissement de démonstration (§56).
+  /// Crée l'établissement de démonstration, et rend sa ligne.
+  ///
+  /// Les valeurs sont celles que le jeu de démonstration posait pour
+  /// `inst_gamal` — un lycée public de Conakry. Elles vivent ici maintenant,
+  /// et c'est la bonne place : c'est la seule fonction qui en a besoin, et
+  /// les garder dans `catalog.json` ferait réapparaître l'établissement dans
+  /// un semis que personne n'a demandé.
+  Future<InstitutionRow> _creerLEtablissementDeDemo(String id) async {
+    await _db
+        .into(_db.institutions)
+        .insert(
+          InstitutionsCompanion.insert(
+            id: id,
+            name: 'Lycée de démonstration',
+            type: 'HIGH_SCHOOL',
+            city: 'Conakry',
+            address: const Value('Kaloum'),
+            description: const Value(
+              'Un établissement de démonstration : il n’existe que pour '
+              'faire visiter l’application.',
+            ),
+          ),
+        );
+    return (_db.select(
+      _db.institutions,
+    )..where((t) => t.id.equals(id))).getSingle();
+  }
+
   Future<AuthSession> loginAsDemoInstitution() async {
     const institutionId = 'inst_gamal';
     const userId = 'user_$institutionId';
@@ -887,12 +1033,32 @@ class AuthRepository {
     )..where((t) => t.id.equals(userId))).getSingleOrNull();
 
     if (existing == null) {
-      final institution = await (_db.select(
-        _db.institutions,
-      )..where((t) => t.id.equals(institutionId))).getSingleOrNull();
-      if (institution == null) {
-        throw const AuthException('Établissement de démonstration absent.');
-      }
+      /*
+       * --- L'établissement se crée aussi, depuis le 26/10 ---------------
+       *
+       * Cette fonction lisait `inst_gamal` dans la table locale, et levait
+       * « Établissement de démonstration absent » s'il n'y était pas. Il y
+       * était parce que le semis le posait.
+       *
+       * Les six établissements inventés ont cessé d'être semés le 26/10 : la
+       * liste et la fiche lisent le serveur. `inst_gamal` est épargné par le
+       * nettoyage **pour cette fonction précisément** — mais une
+       * installation neuve ne l'a jamais eu, et elle aurait trouvé la porte
+       * fermée.
+       *
+       * Même correction que pour le professeur de démonstration le 25/10 :
+       * la connexion crée ce dont elle a besoin. Et l'établissement créé
+       * n'apparaît dans aucune liste, puisqu'elles lisent le serveur.
+       *
+       * L'accès de démonstration compte : un APK qui circule par Bluetooth,
+       * aucun fournisseur SMS, et quelqu'un qui veut voir ce que
+       * l'application fait avant de s'inscrire.
+       */
+      final institution =
+          await (_db.select(
+            _db.institutions,
+          )..where((t) => t.id.equals(institutionId))).getSingleOrNull() ??
+          await _creerLEtablissementDeDemo(institutionId);
 
       await _db.transaction(() async {
         await _db
@@ -926,7 +1092,7 @@ class AuthRepository {
   /// permet pas de juger l'ecran.
   Future<AuthSession> loginAsDemoParent() async {
     const userId = 'user_parent_demo';
-    const parentId = 'parent_demo';
+    const studentId = 'student_demo';
 
     final existing = await (_db.select(
       _db.users,
@@ -939,7 +1105,7 @@ class AuthRepository {
             .insert(
               UsersCompanion.insert(
                 id: userId,
-                role: UserRole.parent.code,
+                role: UserRole.student.code,
                 phone: '+224600000002',
                 firstName: const Value('Aïssatou'),
                 lastName: const Value('Barry'),
@@ -948,22 +1114,15 @@ class AuthRepository {
               ),
             );
         await _db
-            .into(_db.parents)
+            .into(_db.students)
             .insert(
-              ParentsCompanion.insert(
-                id: parentId,
+              StudentsCompanion.insert(
+                id: studentId,
                 userId: userId,
                 city: const Value('Conakry'),
                 district: const Value('Ratoma'),
-              ),
-            );
-        await _db
-            .into(_db.children)
-            .insert(
-              ChildrenCompanion.insert(
-                id: 'child_demo',
-                parentId: parentId,
-                firstName: 'Fatoumata',
+                // Sa scolarite, qui etait celle d'une fiche enfant avant le
+                // 30/10 : l'eleve la porte lui-meme.
                 levelId: const Value('lvl_lycee'),
                 schoolName: const Value('Lycée Kalou'),
               ),

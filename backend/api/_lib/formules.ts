@@ -79,6 +79,99 @@ const SANS_LIMITE: Quota = { max: null, periode: 'jamais' }
 /** Sept jours, et ce que cela ouvre. */
 export const JOURS_ESSAI = 7
 
+/**
+ * Le sursis apres l'echeance, avant que les copies gardees sur un
+ * telephone soient effacees.
+ *
+ * Decision du proprietaire, 07/12 : « blocage immediat, 7 jours pour
+ * renouveler ». La lecture s'arrete des le lendemain de l'echeance ; les
+ * fichiers deja telecharges restent sept jours de plus.
+ *
+ * Sept, comme l'essai : c'est le meme ordre de grandeur, et deux delais
+ * differents dans le meme produit obligeraient a expliquer pourquoi.
+ *
+ * Le serveur ne purge rien -- il n'a pas acces au telephone. Il rend ce
+ * nombre avec le refus de lecture, pour que le client compte les jours au
+ * lieu de les deviner. Le jumeau Dart est `joursAvantPurge`, dans
+ * `subscription_rules.dart`.
+ */
+export const JOURS_AVANT_PURGE = 7
+
+/**
+ * Le tarif d'un etablissement : 15 000 GNF **par eleve**.
+ *
+ * --- Pourquoi il ne ressemble a aucune formule ------------------------
+ *
+ * FREE, PRO et MASTER sont des forfaits : un prix, des quotas. Une ecole
+ * paie au nombre d'eleves inscrits, et c'est ce nombre qui ouvre sa page de
+ * configuration.
+ *
+ * Une ecole de quarante eleves et un lycee de huit cents n'achetent pas la
+ * meme chose : un forfait unique serait trop cher pour la premiere et donne
+ * pour le second.
+ *
+ * **La source est `shared/formules/formules.json`**, que les deux clients
+ * lisent aussi. Cette constante est la copie du serveur, et
+ * `ecoles-privees.test.ts` verifie qu'elle vaut la meme chose — c'est la
+ * lecon de `commissionVente`, qui vivait a quatre endroits dont trois se
+ * contredisaient.
+ */
+export const TARIF_ECOLE_PAR_ELEVE = 15000
+
+/**
+ * Les bornes d'un prix saisi a la main (A5).
+ *
+ * --- Pourquoi elles sont ici et non dans cinq schemas --------------------
+ *
+ * Elles vivaient a cinq endroits qui ne se parlaient pas, et trois d'entre
+ * eux etaient faux : le telephone ne posait AUCUN maximum sur un cours
+ * video, le site n'en posait aucun sur une seance, et le telephone refusait
+ * le zero que ce schema-ci accepte.
+ *
+ * Ce que cela donnait : un professeur tape 5 000 000, l'ecran lui annonce
+ * « il te revient 4 000 000 GNF » — A5 demande justement d'afficher la part
+ * en direct — puis le serveur refuse. Le chiffre affiche etait faux au
+ * moment ou il rassurait.
+ *
+ * --- Le zero, et pourquoi seulement pour une video -----------------------
+ *
+ * Un cours video peut valoir zero : un cours offert fait venir du monde sur
+ * les suivants. Une seance en direct, non — elle coute une salle de
+ * visioconference a chaque fois, et quinze places offertes se remplissent
+ * sans que personne vienne.
+ *
+ * Lues dans `shared/formules/formules.json` par `formules.test.ts`, comme la
+ * commission et le tarif des ecoles.
+ */
+export const PRIX_COURS_VIDEO = { minGnf: 0, maxGnf: 2_000_000 } as const
+
+export const PRIX_SEANCE_DIRECT = { minGnf: 1000, maxGnf: 1_000_000 } as const
+
+/**
+ * Les deux facons de payer, et ce qui les departage.
+ *
+ * --- Le mois fait TRENTE JOURS, pas un mois calendaire ----------------
+ *
+ * La duree court a partir du paiement : payer le 20 donne acces jusqu'au 19.
+ * Un mois calendaire obligerait a decider ce que vaut une souscription le 28
+ * — et c'est exactement la question que le prorata rend inutile.
+ *
+ * --- La remise annuelle paie l'avance de tresorerie -------------------
+ *
+ * 5 % : une ecole qui regle douze mois d'un coup porte un risque que nous ne
+ * portons plus. Pour 15 000 GNF par eleve et par mois, l'annee revient donc
+ * a 171 000 GNF par eleve au lieu de 180 000.
+ *
+ * Lues dans `shared/formules/formules.json` par `ecoles-privees.test.ts`,
+ * comme le tarif lui-meme.
+ */
+export const ECOLE_PERIODES = {
+  MOIS: { jours: 30, remise: 0, mois: 1 },
+  ANNEE: { jours: 365, remise: 0.05, mois: 12 },
+} as const
+
+export type PeriodeEcole = keyof typeof ECOLE_PERIODES
+
 export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
   FREE: {
     code: 'FREE',

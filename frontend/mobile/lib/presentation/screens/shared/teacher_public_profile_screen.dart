@@ -154,7 +154,7 @@ class _TutoringSection extends ConsumerWidget {
                         },
                   child: Text(
                     enAttente
-                        ? 'Ce professeur vous répondra bientôt'
+                        ? 'Ce professeur te répondra bientôt'
                         : 'Réserver ce professeur',
                   ),
                 ),
@@ -253,9 +253,9 @@ class _Body extends ConsumerWidget {
                     // l'étape est facultative, et un titre suivi de blanc
                     // vaut moins que pas de titre.
                     if (DirectRules.phrase(
-                      profile.liveDays,
-                      profile.liveSessionsPerWeek,
-                    )
+                          profile.liveDays,
+                          profile.liveSessionsPerWeek,
+                        )
                         case final directs?) ...[
                       const Gap(AppSpacing.md),
                       Row(
@@ -284,7 +284,7 @@ class _Body extends ConsumerWidget {
                     // profil, la section vient donc avant tout le reste. Un
                     // établissement, lui, ne réserve pas de cours.
                     if (ref.watch(currentSessionProvider)?.role ==
-                        UserRole.parent)
+                        UserRole.student)
                       _TutoringSection(teacherId: profile.teacherId),
 
                     // Vérification (§14).
@@ -593,7 +593,7 @@ class _Body extends ConsumerWidget {
         required: PaidFeature.contact.requires,
         because:
             'Écrire à un professeur fait partie du compte Pro. Sans lui, '
-            'vous pouvez consulter les fiches, pas prendre contact.',
+            'tu peux consulter les fiches, pas prendre contact.',
       );
       return;
     }
@@ -640,9 +640,8 @@ class _Body extends ConsumerWidget {
               .push(
                 userId: compte,
                 kind: NotificationKind.message,
-                title: 'Un établissement vous écrit',
-                body:
-                    '${session.displayName} vous contacte au sujet d’un poste.',
+                title: 'Un établissement t’écrit',
+                body: '${session.displayName} te contacte au sujet d’un poste.',
                 route: '/messages/$fil',
               );
         }

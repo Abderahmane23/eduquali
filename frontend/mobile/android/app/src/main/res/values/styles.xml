@@ -1,18 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Theme applied to the Android Window while the process is starting when the OS's Dark Mode setting is off -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <!-- Show a splash screen on the activity. Automatically removed when
-             the Flutter engine draws its first frame -->
-        <item name="android:windowBackground">@drawable/launch_background</item>
-    </style>
-    <!-- Theme applied to the Android Window as soon as the process has started.
-         This theme determines the color of the Android Window while your
-         Flutter UI initializes, as well as behind your Flutter UI while its
-         running.
+<!--
+  EduQuali n'a pas de mode sombre, et ce fichier est l'endroit ou ca se decide.
 
-         This Theme is only used starting with V2 of Flutter's Android embedding. -->
+  === Ce qui etait ecrit ici, et pourquoi c'etait faux ===
+
+  Il existait un `values-night/styles.xml` jumeau, pose par le gabarit de
+  Flutter, dont les deux themes heritaient de `Theme.Black.NoTitleBar`. Sur un
+  telephone regle en sombre, Android le choisissait — et le commentaire du
+  gabarit dit exactement ce que ca fait :
+
+      « This theme determines the color of the Android Window while your
+        Flutter UI initializes, as well as behind your Flutter UI while its
+        running. »
+
+  La fenetre **derriere** l'interface etait donc noire. Et aucun theme ne
+  declarait `forceDarkAllowed`, qui vaut `true` par defaut : Android, One UI
+  et MIUI etaient libres d'inverser les couleurs de l'application.
+
+  Ce defaut-la est invisible depuis le code. L'inversion a lieu **sous**
+  Flutter : `themeMode: ThemeMode.light` etait deja pose dans `app.dart`,
+  `theme_clair_test.dart` rendait l'arbre sous une luminosite systeme sombre
+  et le voyait clair, et les trois signalements du 21/10 tenaient quand meme.
+  Trois semaines de corrections cote Dart sur une cause cote Android.
+
+  === La regle ===
+
+  Un seul jeu de themes, clair, et `forceDarkAllowed="false"` sur chacun. Pas
+  de `values-night`. `theme_clair_test.dart` lit ce fichier et tombe si l'un
+  des deux disparait.
+-->
+<resources>
+    <!-- Entre le doigt sur l'icone et la premiere image de Flutter. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <!--
+      La fenetre qui porte l'interface, et ce qu'on voit derriere elle.
+
+      `@color/papier` et non `?android:colorBackground` : l'attribut du systeme
+      suit le reglage du telephone, c'est-a-dire precisement ce qu'on vient de
+      retirer. Une couleur nommee ne suit rien.
+    -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:windowBackground">@color/papier</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

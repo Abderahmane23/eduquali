@@ -291,17 +291,39 @@ describe('Session', () => {
       role: 'TEACHER',
       teacherId: 't1',
       institutionId: undefined,
-      parentId: undefined,
+      studentId: undefined,
       city: 'Conakry',
       displayName: 'Mariama Diallo',
+      /*
+       * Vrai par defaut, et c'est le point : `toSession` ne lit pas la base,
+       * c'est l'appelant qui calcule. Une session construite sans cette
+       * information ne doit pas barrer la route — un barrage pose par erreur
+       * enferme quelqu'un dehors de son propre compte, un barrage manquant le
+       * laisse passer et le pop-up le rattrape.
+       */
+      essentielRepondu: true,
     })
+  })
+
+  it('ET LE BARRAGE SE FERME QUAND L’APPELANT LE DIT', () => {
+    /*
+     * L'autre bord. Le defaut doit laisser passer, mais un `false` doit
+     * arriver intact jusqu’a la session : sinon le barrage ne se ferme
+     * jamais, et l’ecran essentiel redevient un simple passage.
+     */
+    const session = toSession(
+      { id: 'u1', role: 'TEACHER', first_name: 'Mariama' },
+      { teacherId: 't1' },
+      false,
+    )
+    expect(session.essentielRepondu).toBe(false)
   })
 
   it('retombe sur le telephone quand aucun nom n’est saisi', () => {
     // Un en-tete vide laisse croire qu'on est connecte a autre chose.
     const session = toSession(
       { id: 'u2', role: 'PARENT', phone: '+224620000101' },
-      { parentId: 'p1' },
+      { studentId: 'p1' },
     )
     expect(session.displayName).toBe('+224620000101')
   })

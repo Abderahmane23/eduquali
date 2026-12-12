@@ -41,13 +41,13 @@ abstract final class AppSpacing {
   static const double espace4 = 16;
 
   /// Entre deux cartes ou deux sections.
-  static const double espace5 = 24;
+  static const double espace5 = 20;
 
   /// Entre deux blocs d'une page.
-  static const double espace6 = 32;
+  static const double espace6 = 24;
 
   /// Marge d'une affiche ou d'une couverture.
-  static const double espace7 = 48;
+  static const double espace7 = 32;
 
   /// Hauteur minimale de tout ce qui se touche.
   ///
@@ -55,6 +55,12 @@ abstract final class AppSpacing {
   /// c'est son choix. Une contrainte explicite ne bouge pas, là où une
   /// hauteur calculée à partir des marges et de la taille du texte change
   /// dès qu'on touche à la typographie.
+  /// Marge d’une affiche. Entre deux blocs d’une page sur ordinateur.
+  static const double espace8 = 48;
+
+  /// Au-dessus et au-dessous d’un état vide ou d’une page d’accueil.
+  static const double espace9 = 64;
+
   static const double cible = 48;
 
   /// Hauteur du bouton principal et des réponses au point de contrôle.
@@ -88,7 +94,29 @@ abstract final class AppSpacing {
   static const double xl = espace5;
   static const double xxl = espace6;
   static const double xxxl = espace7;
-  static const double section = 40;
+
+  /// L'écart entre deux sections d'une même page.
+  ///
+  /// =======================================================================
+  /// 40 devient 32 (30/10)
+  /// =======================================================================
+  ///
+  /// Un même travail se faisait avec trois valeurs : 40 ici, 24
+  /// (`AppSpacing.xl`) entre les sections des tableaux de bord, et 16
+  /// (`lg`) ailleurs. Trois écarts pour une seule intention, donc aucun
+  /// groupement lisible — « l'application paraît encombrée, trop de contenu
+  /// à la fois », et c'est ce que ça produit : quand l'écart entre deux
+  /// sections ressemble à l'écart entre deux lignes d'une section, l'œil ne
+  /// voit plus de sections, il voit une liste.
+  ///
+  /// Le site n'a qu'une valeur pour cela, et elle est écrite :
+  /// `.stack--loose { gap: var(--espace-6) }`, soit 32 — exactement le
+  /// double de l'écart interne de `.stack` (16). C'est ce rapport de deux
+  /// qui fait voir un groupe.
+  ///
+  /// 40 n'était d'ailleurs **aucun des sept pas de la charte** (4, 8, 12,
+  /// 16, 24, 32, 48) : une valeur inventée, que rien ne contrôlait.
+  static const double section = espace6;
 
   /// Marge horizontale standard des écrans.
   static const double screenH = espace4;
@@ -109,6 +137,12 @@ abstract final class AppSpacing {
 /// deux étaient d'accord — par chance, pas par construction.
 abstract final class AppRadius {
   /// Places de la classe de quinze, cases à cocher.
+  /// Commande visée à la souris. Dès que l’écran est tactile, [cible].
+  static const double ciblePointeur = 32;
+
+  /// Les deux angles hauts d’une feuille qui monte du bas de l’écran.
+  static const double rayonFeuille = 24;
+
   static const double rayonPlace = 8;
 
   /// Champs, tuiles de choix.

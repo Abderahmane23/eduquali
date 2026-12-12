@@ -17,10 +17,22 @@
     "`shared/onboarding/sync.mjs` copie ce fichier vers les deux clients et",
     "VÉRIFIE que chaque créneau dure exactement `sessionMinutes`. Un créneau",
     "plus court ne pourrait pas accueillir une séance, et le défaut ne se",
-    "verrait qu'au moment où un cours serait coupé en plein milieu."
+    "verrait qu'au moment où un cours serait coupé en plein milieu.",
+    "",
+    "DEPUIS LE 28/10, ces six plages ne sont plus le seul moyen de dire quand",
+    "un cours a lieu : un professeur écrit une date et une heure, et le cours",
+    "porte alors `2026-11-03T18:30`. Les plages restent la forme des cours",
+    "récurrents, et `sessionMinutes` reste la durée des deux.",
+    "",
+    "`horizonDays` borne la date écrite. Elle est ici et non dans le serveur",
+    "parce que le formulaire doit poser la même limite sur son champ `max` :",
+    "deux valeurs différentes donneraient un champ qui accepte une date que le",
+    "serveur refuse, c'est-à-dire un refus après le clic."
   ],
 
   "sessionMinutes": 90,
+
+  "horizonDays": 180,
 
   "slots": [
     {

@@ -1,0 +1,77 @@
+[
+  {
+    "id": "inst_gamal",
+    "name": "Universite Gamal Abdel Nasser",
+    "type": "UNIVERSITY",
+    "city": "Conakry",
+    "address": "Campus de Dixinn, Conakry",
+    "managerName": "Direction des ressources humaines",
+    "description": "Premiere universite publique de Guinee, formant plus de 20 000 etudiants.",
+    "logoPath": null,
+    "verificationStatus": "VERIFIED",
+    "phone": "+224 622 10 20 30",
+    "phoneAlt": "+224 664 10 20 31",
+    "email": "contact@uganc.edu.gn",
+    "website": "https://uganc.edu.gn",
+    "foundedYear": 1962,
+    "ownership": "PUBLIC",
+    "academicSystem": "LMD",
+    "degrees": [
+      "LICENCE",
+      "MASTER",
+      "DOCTORAT"
+    ],
+    "specialties": [
+      "Mathématiques",
+      "Physique",
+      "Chimie",
+      "Informatique",
+      "Médecine",
+      "Droit",
+      "Lettres modernes",
+      "Sciences économiques"
+    ],
+    "facilities": [
+      "120 salles de classe",
+      "6 amphithéâtres",
+      "1 bibliothèque centrale",
+      "12 laboratoires",
+      "1 centre médical",
+      "3 restaurants universitaires"
+    ]
+  },
+  {
+    "id": "inst_excellence",
+    "name": "Lycee Excellence",
+    "type": "HIGH_SCHOOL",
+    "city": "Kankan",
+    "address": "Quartier Timbo, Kankan",
+    "managerName": "Proviseur",
+    "description": "Etablissement prive d'enseignement general, series scientifiques et litteraires.",
+    "logoPath": null,
+    "verificationStatus": "VERIFIED",
+    "phone": "+224 621 44 55 66",
+    "phoneAlt": null,
+    "email": "direction@lycee-excellence.gn",
+    "website": null,
+    "foundedYear": 1998,
+    "ownership": "PRIVATE",
+    "academicSystem": "SECONDAIRE",
+    "degrees": [
+      "BAC"
+    ],
+    "specialties": [
+      "Sciences mathématiques",
+      "Sciences expérimentales",
+      "Sciences sociales",
+      "Lettres"
+    ],
+    "facilities": [
+      "24 salles de classe",
+      "2 salles informatique",
+      "1 bibliothèque",
+      "1 laboratoire de sciences",
+      "1 terrain de sport"
+    ]
+  }
+]

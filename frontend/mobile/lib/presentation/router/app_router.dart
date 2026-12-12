@@ -5,6 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_enums.dart';
 import '../providers/core_providers.dart';
 import '../providers/session_providers.dart';
+import '../screens/catalog/cours_gerer_page.dart';
+import '../screens/catalog/cours_miens_page.dart';
+import '../screens/quiz/quiz_catalogue_page.dart';
+import '../screens/quiz/quiz_form_page.dart';
+import '../screens/quiz/quiz_gerer_page.dart';
+import '../screens/quiz/quiz_lancer_page.dart';
+import '../screens/quiz/quiz_miens_page.dart';
+import '../screens/quiz/quiz_passage_page.dart';
+import '../screens/quiz/quiz_resultats_page.dart';
+import '../screens/quiz/quiz_types_page.dart';
 import '../screens/auth/landing_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/otp_screen.dart';
@@ -14,16 +24,21 @@ import '../screens/institution/institution_shell.dart';
 import '../screens/institution/classe_page.dart';
 import '../screens/institution/recruter_professeur_page.dart';
 import '../screens/kyc/kyc_flow_screen.dart';
+import '../controllers/onboarding_flow_controller.dart'
+    show OnboardingAudience, onboardingSpecProvider;
+import '../screens/onboarding/completer_screen.dart';
 import '../screens/onboarding/onboarding_flow_screen.dart';
 import '../screens/messages/messages_screen.dart';
 import '../screens/onboarding/presentation_screen.dart';
 import '../screens/onboarding/signup_completion.dart';
 import '../screens/onboarding/signup_flow_screen.dart';
-import '../screens/parent/children_screen.dart';
-import '../screens/parent/institution_detail_screen.dart';
+import '../screens/eleve/institution_detail_screen.dart';
 import '../screens/contests/contests_page.dart';
+import '../screens/notes/bulletin_page.dart';
+import '../screens/notes/correction_page.dart';
+import '../screens/notes/devoirs_page.dart';
 import '../screens/contests/shop_page.dart';
-import '../screens/parent/parent_shell.dart';
+import '../screens/eleve/eleve_shell.dart';
 import '../screens/institution/job_applicants_screen.dart';
 import '../screens/institution/publish_job_screen.dart';
 import '../screens/institution/teacher_search_screen.dart';
@@ -31,6 +46,7 @@ import '../screens/recruitment/contract_screen.dart';
 import '../screens/recruitment/recruitment_room_screen.dart';
 import '../screens/recruitment/signature_screen.dart';
 import '../screens/shared/notifications_screen.dart';
+import '../screens/eleve/espace_page.dart';
 import '../screens/shared/sync_screen.dart';
 import '../screens/shared/teacher_public_profile_screen.dart';
 import '../screens/teacher/applications_screen.dart';
@@ -59,6 +75,9 @@ import '../screens/shared/contact_screen.dart';
 import '../screens/catalog/catalog_page.dart';
 import '../screens/catalog/course_form_page.dart';
 import '../screens/catalog/course_detail_page.dart';
+import '../screens/catalog/achat_page.dart';
+import '../screens/catalog/ressource_form_page.dart';
+import '../screens/live/rattrapage_page.dart';
 import '../screens/catalog/course_player_page.dart';
 import '../screens/catalog/fil_court_page.dart';
 import '../screens/live/live_grid_page.dart';
@@ -92,6 +111,20 @@ abstract final class Routes {
   /// Écrans de présentation, après la création du compte.
   static const presentation = '/bienvenue';
 
+  /// Compléter son profil, après l’inscription à trois informations.
+  ///
+  /// Atteignable à tout moment, et pas seulement depuis le pop-up : les
+  /// questions repoussées restent utiles une semaine plus tard.
+  static const completerLeProfil = '/profil/completer';
+
+  /// Ce qui decide du premier ecran, pose juste apres la creation du
+  /// compte. Vide pour une ecole : elle va droit au pop-up.
+  static const essentiel = '/profil/essentiel';
+
+  /// Le pop-up « ton compte est pret ». Une adresse et non un etat : les
+  /// ecrans essentiels passent entre l’inscription et lui.
+  static const comptePret = '/profil/compte-pret';
+
   /// Écran du code pour un compte donné.
   ///
   /// Construit ici et nulle part ailleurs : écrire l'URL à la main a déjà
@@ -111,7 +144,7 @@ abstract final class Routes {
     // L'etudiant majeur partage l'espace du parent : meme scolarite suivie,
     // memes contrats, meme calendrier. Lui en construire un second ne
     // changerait que le mot « enfant ».
-    UserRole.parent || UserRole.student => parentHome,
+    UserRole.student => eleveHome,
     _ => teacherHome,
   };
 
@@ -123,16 +156,86 @@ abstract final class Routes {
   static const teacherProfile = '/teacher/profile';
   static const teacherIdentityFlow = '/teacher/identity/flow';
   static const teacherProfileEdit = '/teacher/profile/edit';
+
+  /// L'agenda du professeur.
+  ///
+  /// Quitte la barre du bas le 28/10 et quitte la coquille avec elle : il
+  /// s'ouvre depuis le profil, donc il lui faut sa propre barre de titre et
+  /// sa fleche de retour. [CalendarPage] n'a pas de `Scaffold` a elle — la
+  /// coquille du parent l'affiche comme onglet — donc c'est la route qui
+  /// l'habille.
   static const teacherCalendar = '/teacher/calendrier';
+
+  /// Les cours en direct, **cote professeur**, dans la barre du bas.
+  ///
+  /// La meme page que [live], que le site sert deja sous l'onglet « Direct ».
+  /// Un chemin a part, et non [live] directement, pour une raison de
+  /// navigation : `/direct` est une route publique posee **hors** de la
+  /// coquille, et y mener depuis un onglet ferait disparaitre la barre du
+  /// bas. Un onglet qui fait disparaitre les autres onglets ressemble a une
+  /// sortie de l'application.
+  static const teacherDirect = '/teacher/direct';
   static const teacherCatalog = '/teacher/catalogue';
 
   /// Les tests de competence. Ils vivaient au fond du profil ; un test passe
   /// est ce qui fait remonter une fiche, donc il se rejoint depuis le profil.
   static const teacherTests = '/teacher/tests';
-  static const parentCatalog = '/parent/catalogue';
+  static const eleveCatalog = '/eleve/catalogue';
 
   /// Creation d'un cours video (note du 21/09).
   static const courseNew = '/cours/nouveau';
+
+  /// Mes cours video, brouillons compris. Le chemin de retour qui
+  /// manquait : le depot se fait en un seul passage, et sans cette liste
+  /// un cours depose ne se revoyait jamais.
+  static const coursMiens = '/cours/mes-cours';
+
+  /// Un cours et l'etat de ses videos : c'est `READY` qui autorise la
+  /// mise en vente.
+  static String coursGerer(String coursId) =>
+      '/cours/$coursId/gerer';
+
+  /// Les quiz (lot 13, 30/10).
+  ///
+  /// `/quiz` est la liste publique — la section « quiz gratuits ». Les trois
+  /// autres sont ecrits ici et non en clair a chaque appel : le chemin d'un
+  /// quiz se compose d'un identifiant, et une faute de frappe dans l'un des
+  /// quatre appels ne se verrait qu'a l'execution.
+  static const quizList = '/quiz';
+  static const quizTypes = '/quiz/types';
+  static const quizNew = '/quiz/nouveau';
+
+  /// L'ecran d'apres « Terminer » : tester, ou lancer.
+  static String quizLancer(String quizId, {int etapes = 0}) =>
+      '/quiz/$quizId/lancer?etapes=$etapes';
+
+  /// L'essai de l'auteur sur son propre brouillon.
+  static String quizEssai(String quizId) => '/quiz/$quizId/essai';
+
+  /// Passer un quiz publie.
+  static String quizPasser(String quizId) => '/quiz/$quizId';
+
+  /// Les quiz du professeur, brouillons compris. C'est le chemin de retour
+  /// vers une saisie interrompue — sans lui, ecrire le brouillon en base
+  /// n'aurait servi a rien.
+  static const quizMiens = '/teacher/quiz';
+
+  /// Reprendre un brouillon, a l'etape suivante.
+  static String quizSaisie(String quizId, {required int depart}) =>
+      '/quiz/$quizId/saisie?depart=$depart';
+
+  /// L'ecran d'un quiz : modifier, essayer, resultats, publier, retirer,
+  /// supprimer.
+  ///
+  /// Un appui dans « Mes quiz » menait droit dans la saisie pour un
+  /// brouillon et droit dans le passage pour un quiz en ligne : deux
+  /// gestes choisis a la place de l'auteur, dont le plus engageant des
+  /// deux — regarder son quiz y ajoutait une etape.
+  static String quizGerer(String quizId) => '/quiz/$quizId/gerer';
+
+  /// Qui a passe ce quiz, et ce qu'il a obtenu (migration 0066).
+  static String quizResultats(String quizId) =>
+      '/quiz/$quizId/resultats';
 
   /// La grille des cours en direct.
   ///
@@ -182,11 +285,34 @@ abstract final class Routes {
   /// Le lecteur, pour qui a achete. La fiche y mene.
   static String coursePlayer(String id) => '/cours/$id/lecture';
 
+  /// La fiche d'une ressource : video, document ou lien (A3, D2).
+  ///
+  /// Sans chapitre, elle va dans la bibliotheque de son auteur — ce qu'A1 a
+  /// rendu possible, et ce dont A4 a besoin pour poser une ressource
+  /// existante sur une seance.
+  static String ressourceNouvelle({String? chapitreId}) => chapitreId == null
+      ? '/ressource/nouvelle'
+      : '/ressource/nouvelle?chapitre=$chapitreId';
+
+  /// L'achat (A6). La fiche y mene quand le cours n'est pas encore paye.
+  ///
+  /// Le titre et le prix passent en parametres de requete : ils sont deja a
+  /// l'ecran d'ou l'on vient, et les relire ferait attendre devant une page
+  /// vide pour une information qu'on avait.
+  static String courseBuy(String id, {required String titre, required int prix}) =>
+      '/cours/$id/achat?titre=${Uri.encodeComponent(titre)}&prix=$prix';
+
   /// Configuration d'une promotion d'etablissement (note du 21/09).
   static const promotionNew = '/promotion/nouvelle';
 
   /// Moyens de paiement et factures, communs aux quatre profils (21/09).
   static const paymentMethods = '/paiement/moyens';
+
+  /// L'espace pris par les cours gardes sur l'appareil (A7).
+  static const espace = '/espace';
+
+  /// Le rattrapage : les seances passees et l'etat de leur rediffusion (B3).
+  static const rattrapage = '/rattrapage';
 
   /// Joindre Eduquali, commun aux quatre profils.
   static const contact = '/contact';
@@ -218,7 +344,7 @@ abstract final class Routes {
 
   /// Mot de passe oublie : recuperation par numero ou par courriel.
   static const passwordReset = '/mot-de-passe-oublie';
-  static const parentCalendar = '/parent/calendrier';
+  static const eleveCalendar = '/eleve/calendrier';
 
   // --- Contrats et echeances (maquette du 21/09), partages par les trois
   // roles : chacun voit le meme contrat de son cote.
@@ -250,12 +376,19 @@ abstract final class Routes {
   // Pour la rouvrir : ce bloc, l'entree de `publicPaths`, la `GoRoute`, et
   // un bouton sur l'arrivee. Rien d'autre n'en dependait.
 
-  static const parentOnboarding = '/onboarding/parent';
+  static const eleveOnboarding = '/onboarding/eleve';
 
-  static const parentHome = '/parent';
-  static const parentTeachers = '/parent/professeurs';
-  static const parentProfile = '/parent/profil';
-  static const parentChildren = '/parent/enfants';
+  static const eleveHome = '/eleve';
+  static const eleveTeachers = '/eleve/professeurs';
+  static const eleveProfile = '/eleve/profil';
+
+  /// L'assistant, cote famille.
+  ///
+  /// La constante manquait alors que l'onglet existe depuis son ajout : une
+  /// action rapide ne pouvait donc pas y mener, seulement la barre du bas.
+  /// Meme defaut que `eleveCatalog`, qui a vecu sans route du 21/09 au
+  /// 25/10 — un lien vers elle renvoyait sur l'accueil sans rien dire.
+  static const eleveAssistant = '/eleve/assistant';
 
   /// Concours hebdomadaires, classement et points de fidelite.
   ///
@@ -263,6 +396,16 @@ abstract final class Routes {
   /// pour verifier ce qu'on a gagne. Deux routes separees auraient demande de
   /// deviner laquelle ouvrir depuis l'accueil.
   static const contests = '/concours';
+
+  /// Les notes des eleves d'une famille. Demandee le 25/10 dans les actions
+  /// rapides du parent, et posee le 26/10 avec la fonctionnalite.
+  static const notes = '/notes';
+
+  /// Les devoirs et exercices d'un professeur.
+  static const devoirs = '/devoirs';
+
+  /// La correction d'un devoir : toute la classe sur un ecran.
+  static String correction(String devoirId) => '/devoirs/$devoirId';
 
   /// Ce que les points permettent d'obtenir.
   ///
@@ -274,7 +417,7 @@ abstract final class Routes {
   /// L'annuaire des etablissements. Il occupait un onglet ; il est devenu une
   /// action rapide, parce qu'un parent ouvre l'application pour savoir quand
   /// son enfant a cours, pas pour parcourir un annuaire.
-  static const parentSchools = '/parent/ecoles';
+  static const eleveSchools = '/eleve/ecoles';
 
   /// Le fil de bandes-annonces, en plein ecran.
   ///
@@ -308,6 +451,13 @@ abstract final class Routes {
   /// y voient la meme liste.
   static String classe(String teacherId) => '/classe/$teacherId';
   static const institutionJobs = '/institution/jobs';
+
+  /// Publier une offre.
+  ///
+  /// Elle etait tapee a la main dans un `context.push` et dans la
+  /// declaration de sa route : deux chaines pour un chemin, et la seconde
+  /// qui ne bougerait pas avec la premiere.
+  static const institutionJobsNew = '/institution/jobs/new';
 
   /// Les chiffres de la mise en avant. Un onglet et non une page enfouie :
   /// ce qui est paye tous les mois se consulte tous les mois.
@@ -344,20 +494,41 @@ bool belongsToOtherSpace({required String path, required UserRole role}) {
   const spaces = {
     '/teacher': UserRole.teacher,
     '/institution': UserRole.institution,
-    '/parent': UserRole.parent,
+    '/eleve': UserRole.student,
   };
   for (final entry in spaces.entries) {
     final inSpace = path == entry.key || path.startsWith('${entry.key}/');
     if (!inSpace) continue;
-    // L'espace parent accueille aussi l'etudiant majeur : c'est le meme
-    // espace, pas une tolerance.
-    final allowed = entry.value == UserRole.parent
-        ? role.followsAStudent
-        : role == entry.value;
-    if (!allowed) return true;
+    if (role != entry.value) return true;
   }
   return false;
 }
+
+/// Les chemins atteignables alors que l'essentiel n'est pas repondu.
+///
+/// La liste est courte exprès : chaque entree est une porte dans un
+/// barrage, et une porte de trop le vide de son sens.
+///
+///   * l'ecran essentiel lui-meme, sinon la redirection boucle ;
+///   * le pop-up et la completion, qui sont la suite du meme parcours ;
+///   * le profil, ou l'on lit son numero et change son mot de passe ;
+///   * l'abonnement : on ne bloque jamais un paiement.
+///
+/// La deconnexion n'y figure pas parce qu'elle n'est pas un chemin : c'est
+/// un bouton du profil, qui est dans la liste.
+bool _passeLeBarrage(String path) =>
+    // La suite du meme parcours.
+    path == Routes.essentiel ||
+    path == Routes.comptePret ||
+    path == Routes.completerLeProfil ||
+    // Le profil des trois roles : on y lit son numero et on y change
+    // son mot de passe.
+    path.startsWith(Routes.teacherProfile) ||
+    path.startsWith(Routes.eleveProfile) ||
+    path.startsWith(Routes.institutionProfile) ||
+    // On ne bloque jamais un paiement.
+    path.startsWith(Routes.paymentMethods) ||
+    path.startsWith(Routes.payments);
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -410,14 +581,34 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => const CatalogPage(),
           ),
           GoRoute(
-            path: Routes.teacherCalendar,
-            builder: (_, _) => const CalendarPage(),
+            path: Routes.teacherDirect,
+            builder: (_, _) => const LiveGridPage(),
           ),
           GoRoute(
             path: Routes.teacherProfile,
             builder: (_, _) => const TeacherProfilePage(),
           ),
         ],
+      ),
+
+      /*
+       * L'agenda, hors de la coquille depuis le 28/10.
+       *
+       * Il s'ouvre depuis le profil, pas depuis la barre. Pose ici plutot que
+       * dans la coquille pour deux raisons : la barre n'a plus d'onglet a
+       * allumer pour lui — elle allumerait « Accueil », qui est faux — et il
+       * lui faut une fleche de retour vers l'ecran d'ou l'on vient.
+       *
+       * Le `Scaffold` est **ici** et non dans [CalendarPage] : la coquille du
+       * parent affiche la meme page comme onglet, et un `Scaffold` interieur
+       * y empilerait deux barres de titre.
+       */
+      GoRoute(
+        path: Routes.teacherCalendar,
+        builder: (_, _) => Scaffold(
+          appBar: AppBar(title: const Text('Mon agenda')),
+          body: const CalendarPage(),
+        ),
       ),
 
       // Parcours profil.
@@ -446,8 +637,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const InstitutionOnboardingScreen(),
       ),
       GoRoute(
-        path: Routes.parentOnboarding,
-        builder: (_, _) => const ParentOnboardingScreen(),
+        path: Routes.eleveOnboarding,
+        builder: (_, _) => const EleveOnboardingScreen(),
       ),
 
       // Entree normale : la decouverte precede le choix du profil. Les trois
@@ -497,6 +688,91 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.courseNew,
         builder: (_, _) => const CourseFormPage(),
       ),
+      /*
+       * Mes cours, et un cours — AVANT `/cours/:courseId`.
+       *
+       * Meme regle que pour `/cours/nouveau`, et elle a deja servi deux
+       * fois : go_router prend la premiere route qui correspond, donc un
+       * motif dynamique place en tete prendrait « mes-cours » pour un
+       * identifiant. L'ecran s'ouvrirait, demanderait un cours nomme
+       * « mes-cours », et afficherait « introuvable ».
+       */
+      GoRoute(
+        path: Routes.coursMiens,
+        builder: (_, _) => const CoursMiensPage(),
+      ),
+      GoRoute(
+        path: '/cours/:coursId/gerer',
+        builder: (_, state) =>
+            CoursGererPage(coursId: state.pathParameters['coursId']!),
+      ),
+
+      /*
+       * Les quiz.
+       *
+       * L'ORDRE compte, et pas qu'un peu : go_router prend la premiere route
+       * qui correspond. `/quiz/:quizId` place avant `/quiz/types` capturerait
+       * « types » et « nouveau » comme identifiants de quiz — l'ecran
+       * s'ouvrirait, demanderait un quiz nomme « nouveau », et afficherait
+       * « Quiz introuvable ». Rien ne dirait que c'est le routage.
+       *
+       * C'est la meme note qu'au-dessus pour `/cours/nouveau`, et elle a deja
+       * servi une fois.
+       */
+      GoRoute(
+        path: Routes.quizList,
+        builder: (_, _) => const QuizCataloguePage(),
+      ),
+      GoRoute(path: Routes.quizTypes, builder: (_, _) => const QuizTypesPage()),
+      GoRoute(
+        path: Routes.quizNew,
+        builder: (_, state) =>
+            QuizFormPage(type: state.uri.queryParameters['type'] ?? 'QA'),
+      ),
+      GoRoute(
+        path: '/quiz/:quizId/lancer',
+        builder: (_, state) => QuizLancerPage(
+          quizId: state.pathParameters['quizId']!,
+          etapes: int.tryParse(state.uri.queryParameters['etapes'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(path: Routes.quizMiens, builder: (_, _) => const QuizMiensPage()),
+      GoRoute(
+        path: '/quiz/:quizId/saisie',
+        builder: (_, state) => QuizFormPage(
+          quizId: state.pathParameters['quizId'],
+          depart: int.tryParse(state.uri.queryParameters['depart'] ?? '') ?? 1,
+        ),
+      ),
+      GoRoute(
+        path: '/quiz/:quizId/essai',
+        builder: (_, state) => QuizPassagePage(
+          quizId: state.pathParameters['quizId']!,
+          essai: true,
+        ),
+      ),
+      /*
+       * L'ecran d'un quiz, et ses resultats — AVANT `/quiz/:quizId`.
+       *
+       * Deux segments de plus, donc deux motifs plus specifiques. Le
+       * commentaire en tete de ce bloc dit pourquoi l ordre compte :
+       * go_router prend la premiere route qui correspond.
+       */
+      GoRoute(
+        path: '/quiz/:quizId/gerer',
+        builder: (_, state) =>
+            QuizGererPage(quizId: state.pathParameters['quizId']!),
+      ),
+      GoRoute(
+        path: '/quiz/:quizId/resultats',
+        builder: (_, state) =>
+            QuizResultatsPage(quizId: state.pathParameters['quizId']!),
+      ),
+      GoRoute(
+        path: '/quiz/:quizId',
+        builder: (_, state) =>
+            QuizPassagePage(quizId: state.pathParameters['quizId']!),
+      ),
       // Apres `/cours/nouveau`, et non avant : go_router prend la
       // premiere route qui correspond, et un motif dynamique place en tete
       // aurait capture « nouveau » comme identifiant de cours.
@@ -509,6 +785,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/cours/:courseId/lecture',
         builder: (_, state) =>
             CoursePlayerPage(courseId: state.pathParameters['courseId']!),
+      ),
+      GoRoute(
+        path: '/cours/:courseId/achat',
+        builder: (_, state) => AchatPage(
+          coursId: state.pathParameters['courseId']!,
+          titre: state.uri.queryParameters['titre'] ?? 'Ce cours',
+          prix: int.tryParse(state.uri.queryParameters['prix'] ?? '') ?? 0,
+        ),
       ),
       GoRoute(path: Routes.live, builder: (_, _) => const LiveGridPage()),
       // Le fil de bandes-annonces. Hors des espaces de role : une famille et
@@ -552,6 +836,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const PasswordResetScreen(),
       ),
       GoRoute(
+        path: Routes.essentiel,
+        builder: (_, _) => const EssentielScreen(),
+      ),
+      GoRoute(
+        path: Routes.comptePret,
+        builder: (_, _) => const ComptePretScreen(),
+      ),
+      GoRoute(
+        path: Routes.completerLeProfil,
+        builder: (_, _) => const CompleterScreen(),
+      ),
+      GoRoute(
         path: Routes.signup,
         builder: (_, state) => Consumer(
           builder: (context, ref, _) => SignupFlowScreen(
@@ -565,24 +861,64 @@ final routerProvider = Provider<GoRouter>((ref) {
             // apres onze reponses, devant quelqu'un qui vient de creer le
             // compte sur cet appareil meme.
             onCompleted: (role, answers) async {
+              /*
+               * --- Les quatre `attach*` ont quitte cette route (08/12) ---
+               *
+               * `attachLearner`, `attachDocuments`, `attachTeacherProfile`
+               * et `attachInstitutionNeeds` lisent les reponses du parcours.
+               * Depuis que l’inscription s’arrete a trois informations, ces
+               * reponses ne sont plus posees ici : les appeler leur donnerait
+               * des reponses vides, et ils n’ecriraient rien.
+               *
+               * **Sans rien lever.** C’est exactement le defaut du 04/10 que
+               * `attachTeacherProfile` a ete ecrit pour corriger : un
+               * professeur inscrit sans matieres s’affiche chez les familles,
+               * son onglet d’offres reste vide, aucune recherche par matiere
+               * ne le trouve. Inscrit, visible, introuvable.
+               *
+               * Ils vivent dans `CompleterScreen`, ou les reponses arrivent
+               * vraiment.
+               */
               final completion = ref.read(signupCompletionProvider);
               final userId = await completion.create(role, answers);
-              await completion.attachLearner(role, userId, answers);
-              await completion.attachDocuments(userId, answers);
-              // Ce que le parcours demandait et jetait (04/10). Chaque appel
-              // ne fait rien pour les roles qui ne le concernent pas, et un
-              // echec ici ne doit pas empecher le compte d'exister — c'est la
-              // meme regle que pour l'apprenant et les documents.
-              await completion.attachTeacherProfile(role, userId, answers);
-              await completion.attachInstitutionNeeds(role, userId, answers);
-              await completion.rememberPlanChoice(userId, answers);
 
               final auth = ref.read(authRepositoryProvider);
               final session = await auth.openSessionFor(userId);
               await ref.read(sessionProvider.notifier).setSession(session);
-              if (context.mounted) {
-                context.go(Routes.presentation);
+              if (!context.mounted) return;
+
+              /*
+               * --- Ou va-t-on, et dans quel ordre (08/12) ----------------
+               *
+               *   inscription  →  ecrans essentiels  →  pop-up  →  accueil
+               *
+               * Les ecrans essentiels d’abord, le pop-up ensuite : il annonce
+               * ce qui RESTE, et compte donc apres eux. Annonce avant, son
+               * nombre compterait des questions auxquelles on repond tout de
+               * suite.
+               *
+               * Une ecole n’en declare aucun : elle va droit au pop-up. Son
+               * premier ecran ne depend d’aucune reponse, et son type a un
+               * defaut cote serveur.
+               */
+              var essentiels = 0;
+              final audience = OnboardingAudience.forRole(role);
+              if (audience != null) {
+                try {
+                  final spec = await ref.read(
+                    onboardingSpecProvider(audience).future,
+                  );
+                  essentiels = spec.etapesEssentielles(answers).length;
+                } catch (_) {
+                  // Le parcours ne se charge pas : on passe au pop-up, qui
+                  // dit « ton compte est pret » — ce qui reste vrai.
+                }
               }
+
+              if (!context.mounted) return;
+              context.go(
+                essentiels > 0 ? Routes.essentiel : Routes.comptePret,
+              );
             },
           ),
         ),
@@ -661,12 +997,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: Routes.parentSchools,
+        path: Routes.eleveSchools,
         builder: (_, _) => const ParentSchoolsScreen(),
-      ),
-      GoRoute(
-        path: Routes.parentChildren,
-        builder: (_, _) => const ChildrenScreen(),
       ),
       GoRoute(
         // Mise en place guidee : jours, creneaux, matiere et classes,
@@ -729,7 +1061,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: '/institution/jobs/new',
+        path: Routes.institutionJobsNew,
         builder: (_, _) => const PublishJobScreen(),
       ),
       GoRoute(
@@ -782,34 +1114,46 @@ final routerProvider = Provider<GoRouter>((ref) {
        */
       GoRoute(
         path: Routes.institutionDetail,
-        builder: (_, state) => InstitutionDetailScreen(
-          institutionId: state.pathParameters['id']!,
-        ),
+        builder: (_, state) =>
+            InstitutionDetailScreen(institutionId: state.pathParameters['id']!),
       ),
       // --- Espace parent (§55-bis) ---------------------------------------
+      GoRoute(path: Routes.eleveHome, builder: (_, _) => const EleveShell()),
       GoRoute(
-        path: Routes.parentHome,
-        builder: (_, _) => const ParentShell(),
-      ),
-      GoRoute(
-        path: Routes.parentTeachers,
+        path: Routes.eleveTeachers,
         builder: (_, _) => const ParentTeachersScreen(),
       ),
       GoRoute(path: Routes.contests, builder: (_, _) => const ContestsPage()),
+      GoRoute(path: Routes.notes, builder: (_, _) => const BulletinPage()),
+      // La liste **avant** le parametre : sinon `/devoirs/:id` avalerait
+      // `/devoirs`, et le professeur atterrirait sur la correction d'un
+      // devoir nomme « vide ». `chemins_declares_test` garde cet ordre.
+      GoRoute(path: Routes.devoirs, builder: (_, _) => const DevoirsPage()),
+      GoRoute(
+        path: '/devoirs/:id',
+        builder: (_, etat) =>
+            CorrectionPage(devoirId: etat.pathParameters['id'] ?? ''),
+      ),
       GoRoute(path: Routes.shop, builder: (_, _) => const ShopPage()),
       GoRoute(
-        path: Routes.parentProfile,
+        path: Routes.eleveProfile,
         // Le profil est le dernier onglet : son indice a suivi l'ajout de
         // l'assistant.
-        builder: (_, _) => const ParentShell(initialTab: 5),
+        builder: (_, _) => const EleveShell(initialTab: 5),
       ),
       // Le catalogue cote famille : la meme page que celle du professeur,
       // qui se sert elle-meme selon le role. La constante existait depuis
       // le 21/09 sans route derriere — un lien vers elle renvoyait sur
       // l'accueil sans rien dire.
       GoRoute(
-        path: Routes.parentCatalog,
-        builder: (_, _) => const ParentShell(initialTab: 2),
+        path: Routes.eleveCatalog,
+        builder: (_, _) => const EleveShell(initialTab: 2),
+      ),
+      // L'assistant est le quatrieme onglet. Meme raison que le catalogue :
+      // la constante existait sans route derriere.
+      GoRoute(
+        path: Routes.eleveAssistant,
+        builder: (_, _) => const EleveShell(initialTab: 4),
       ),
 
       // Un fil se lit des deux cotes : il vit donc hors des espaces de role,
@@ -821,6 +1165,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       GoRoute(path: '/sync', builder: (_, _) => const SyncScreen()),
+      GoRoute(path: Routes.espace, builder: (_, _) => const EspacePage()),
+      GoRoute(
+        path: Routes.rattrapage,
+        builder: (_, _) => const RattrapagePage(),
+      ),
+      GoRoute(
+        path: '/ressource/nouvelle',
+        builder: (_, etat) => RessourceFormPage(
+          chapterId: etat.uri.queryParameters['chapitre'],
+        ),
+      ),
     ],
 
     // Redirection selon l'état de session (§39).
@@ -837,7 +1192,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final home = session.isInstitution
           ? Routes.institutionHome
           : session.isParent
-          ? Routes.parentHome
+          ? Routes.eleveHome
           : Routes.teacherHome;
 
       // Une session ouverte ne doit pas rester sur les ecrans d'accueil.
@@ -848,6 +1203,33 @@ final routerProvider = Provider<GoRouter>((ref) {
       // justement ou envoyer.
       if (publicPaths.contains(path) && path != Routes.splash) {
         return home;
+      }
+
+      /*
+       * --- Le barrage de l'essentiel (08/12) ---------------------------
+       *
+       * Tant que les ecrans essentiels ne sont pas repondus, on y retourne.
+       *
+       * Sans ce barrage, l'ecran essentiel n'etait qu'un passage : quelqu'un
+       * qui fermait l'application dessus arrivait ensuite sur un produit
+       * vide — liste d'offres vide pour un professeur, catalogue non filtre
+       * pour un eleve — sans rien qui lui dise pourquoi.
+       *
+       * `essentielRepondu` est **deduit** de ce qui existe (une matiere
+       * declaree, une classe renseignee) et non lu dans un drapeau : un
+       * drapeau pose a l'inscription resterait vrai apres qu'un professeur a
+       * supprime sa derniere matiere.
+       *
+       * --- Ce qui reste atteignable, et pourquoi ------------------------
+       *
+       * Un barrage total enfermerait quelqu'un dehors de son propre compte.
+       * Trois portes restent ouvertes : la deconnexion, parce qu'un compte
+       * dont on ne veut plus doit se quitter ; le profil, parce qu'on y lit
+       * son numero et qu'on y change son mot de passe ; l'abonnement, parce
+       * qu'on ne bloque jamais un paiement.
+       */
+      if (!session.essentielRepondu && !_passeLeBarrage(path)) {
+        return Routes.essentiel;
       }
 
       // Chaque role reste dans son espace.

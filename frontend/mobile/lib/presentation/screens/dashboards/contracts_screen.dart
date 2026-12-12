@@ -23,7 +23,7 @@ class ContractsScreen extends ConsumerWidget {
     final role = ref.watch(currentSessionProvider)?.role;
     final contracts = switch (role) {
       UserRole.institution => ref.watch(institutionContractsProvider),
-      UserRole.parent => ref.watch(parentContractsProvider),
+      UserRole.student => ref.watch(parentContractsProvider),
       _ => ref.watch(teacherContractsProvider),
     };
 
@@ -38,7 +38,7 @@ class ContractsScreen extends ConsumerWidget {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Liste indisponible',
-          message: 'Réessayez dans un instant.',
+          message: 'Réessaie dans un instant.',
         ),
         data: (items) => ListView(
           padding: const EdgeInsets.fromLTRB(

@@ -533,12 +533,21 @@ try {
 let slotsRaw = null
 try {
   slotsRaw = readFileSync(SLOTS_SOURCE, 'utf8')
-  const { sessionMinutes, slots = [] } = JSON.parse(slotsRaw)
+  const { sessionMinutes, horizonDays, slots = [] } = JSON.parse(slotsRaw)
 
   if (typeof sessionMinutes !== 'number' || sessionMinutes <= 0) {
     problems.push('creneaux : sessionMinutes manquant ou invalide')
   }
   if (slots.length === 0) problems.push('creneaux : aucun creneau')
+
+  // `horizonDays` borne la date qu'un professeur ecrit. Absente, le serveur
+  // lirait `undefined`, `instant <= maintenant + NaN` serait **faux**, et
+  // toute date serait refusee — y compris demain. Un formulaire qui refuse
+  // tout sans dire pourquoi est exactement la panne que ce depot produit le
+  // plus, donc on refuse la source plutot que de laisser faire.
+  if (typeof horizonDays !== 'number' || horizonDays < 7 || horizonDays > 730) {
+    problems.push('creneaux : horizonDays manquant ou hors de [7, 730]')
+  }
 
   /** « 18:30 » -> 1110 minutes depuis minuit. */
   const minutesOf = (heure) => {

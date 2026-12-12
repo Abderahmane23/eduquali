@@ -1,3 +1,4 @@
+import { avancement, bornesDeLaPartie } from '../lib/envoi'
 import { ApiError } from './client'
 
 /**
@@ -63,7 +64,7 @@ export const serveurDisponible = base() !== null
 async function appel<T>(
   chemin: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
     body?: unknown
     /** Les appels publics n'exigent pas de session. */
     public?: boolean
@@ -79,7 +80,7 @@ async function appel<T>(
 
   const jeton = await lireJeton()
   if (!jeton && !options.public) {
-    throw new ApiError('Connectez-vous pour continuer.', 401)
+    throw new ApiError('Connecte-toi pour continuer.', 401)
   }
 
   let reponse: Response
@@ -95,7 +96,7 @@ async function appel<T>(
     })
   } catch {
     throw new ApiError(
-      'Pas de connexion au serveur. Vérifiez votre réseau et réessayez.',
+      'Pas de connexion au serveur. Vérifie ton réseau et réessaie.',
     )
   }
 
@@ -111,6 +112,7 @@ async function appel<T>(
     throw new ApiError(
       (corps.error as string) ?? 'La demande n’a pas abouti.',
       reponse.status,
+      corps,
     )
   }
   return corps as T
@@ -156,6 +158,61 @@ export const competences = {
     }),
 }
 
+/**
+ * « Ce numéro a-t-il déjà un compte ? »
+ *
+ * --- Pourquoi une route, et pas une lecture de `profiles` --------------
+ *
+ * Un client ne peut pas interroger `profiles` : RLS s'y oppose, et c'est la
+ * seule barrière du projet puisque la clé publique est dans le paquet. La
+ * question passe donc par le serveur, qui regarde avec la clé de service et
+ * **ne rend qu'un booléen**.
+ *
+ * `public: true` : on pose cette question avant d'avoir un compte.
+ *
+ * Le serveur limite le débit par appelant — répondre à cette question, c'est
+ * par construction permettre d'énumérer les comptes, et les numéros guinéens
+ * tiennent en neuf chiffres. Un 429 n'est donc pas une anomalie ici : c'est
+ * la protection qui parle, et l'écran doit le dire sans accuser la personne.
+ */
+export const numero = {
+  libre: (saisi: string) =>
+    appel<{ valide: boolean; libre: boolean | null }>(
+      `/auth/numero-libre?numero=${encodeURIComponent(saisi)}`,
+      { public: true },
+    ),
+}
+
+/**
+ * Retrouver son mot de passe.
+ *
+ * --- Les quatre états, et pourquoi ils ne se confondent pas -----------
+ *
+ * Un compte de ce produit est un **numéro**, et `profiles.email` est
+ * nullable : la majorité des comptes n'ont pas d'adresse. Un écran qui
+ * répondrait « courriel envoyé » dans tous les cas laisserait donc la
+ * plupart des gens attendre un message qui n'arrivera jamais — en croyant
+ * que c'est leur boîte qui est en faute.
+ *
+ *   * `envoye`         — regardez votre boîte ;
+ *   * `aucun-courriel`  — ce compte n'a pas d'adresse (ou n'existe pas) ;
+ *   * `non-configure`   — le serveur ne sait pas encore envoyer. Notre
+ *                         panne, pas celle de la personne ;
+ *   * `envoi-echoue`    — le mot de passe a changé et le courriel n'est pas
+ *                         parti. **Le pire état** : l'ancien ne marche plus
+ *                         et le nouveau n'est arrivé nulle part.
+ */
+export const motDePasse = {
+  oublie: (phone: string) =>
+    appel<{
+      etat: 'envoye' | 'aucun-courriel' | 'non-configure' | 'envoi-echoue'
+    }>('/auth/mot-de-passe/oublie', {
+      method: 'POST',
+      body: { phone },
+      public: true,
+    }),
+}
+
 export const dossier = {
   pieces: () => appel<{ documents: Piece[] }>('/teacher/documents'),
 
@@ -192,7 +249,7 @@ export const dossier = {
 
     if (!envoi || !envoi.ok) {
       throw new ApiError(
-        'L’envoi du fichier a échoué. Vérifiez votre connexion et '
+        'L’envoi du fichier a échoué. Vérifie ta connexion et '
           + 'recommencez — rien n’a été enregistré.',
       )
     }
@@ -306,7 +363,15 @@ export const domicile = {
   publier: (input: {
     subjectId: string
     levelIds: string[]
-    mode: ModeDomicile
+    /**
+     * Facultatif depuis le 07/12 : on ne demande plus où le cours a lieu.
+     *
+     * Le serveur porte `z.enum([...]).default('AT_STUDENT')`, donc ne pas
+     * l’envoyer retient « je me déplace chez l’élève ». Le rendre
+     * obligatoire ici alors qu’il ne l’est pas là-bas obligeait l’écran à
+     * inventer une valeur pour un champ qu’il n’affiche plus.
+     */
+    mode?: ModeDomicile
     hourlyRate?: number
     city?: string
     districts?: string[]
@@ -427,7 +492,7 @@ export const prof = {
     ),
 
   contacts: () =>
-    appel<{ contacts: { parentId: string; name: string; sources: string[] }[] }>(
+    appel<{ contacts: { studentId: string; name: string; sources: string[] }[] }>(
       '/live/teacher/contacts',
     ),
 
@@ -619,11 +684,18 @@ export const studio = {
     }>(`/courses/${encodeURIComponent(id)}/content`),
 
   /**
-   * Dépose une vidéo de chapitre.
+   * Dépose une vidéo de chapitre, en parties, avec reprise.
    *
-   * Même chemin que pour une pièce, avec une fenêtre de trente minutes : une
-   * vidéo de 300 Mo sur une connexion à 2 Mbit/s met vingt minutes, et une
-   * adresse expirée au milieu du dépôt perd le transfert entier.
+   * --- Ce que ce chemin remplace, et pourquoi (A2) ------------------------
+   *
+   * Un seul `PUT` de trente minutes. Une coupure à 90 % perdait les 90 % —
+   * et sur une ligne guinéenne, une vidéo de 300 Mo ne passe pas souvent
+   * d'un bloc. Le téléphone a changé le 09/12 ; le site était resté dessus.
+   *
+   * L'état de l'envoi vit **au serveur**, pas dans l'onglet : les étiquettes
+   * (`ETag`) sont ce qui permet de recoller, et un onglet fermé les perdrait
+   * avec les parties déjà envoyées. Le site ne garde donc rien — il demande
+   * au serveur ce qui est déjà passé, et reprend là.
    */
   async deposerVideo(
     chapterId: string,
@@ -631,7 +703,7 @@ export const studio = {
     fichier: File,
     onProgress?: (pourcent: number) => void,
   ): Promise<{ id: string; status: string }> {
-    const { id, uploadUrl } = await appel<{ id: string; uploadUrl: string }>(
+    const { id } = await appel<{ id: string; uploadUrl: string }>(
       '/courses/items',
       {
         method: 'POST',
@@ -644,12 +716,54 @@ export const studio = {
       },
     )
 
-    await envoiSuivi(uploadUrl, fichier, onProgress)
+    const { parts, done } = await appel<{ parts: number; done: number[] }>(
+      `/courses/items/${encodeURIComponent(id)}/envoi`,
+      { method: 'POST', body: { bytes: fichier.size } },
+    )
 
-    return appel<{ id: string; status: string }>(
-      `/courses/items/${encodeURIComponent(id)}/uploaded`,
+    /*
+     * Les parties déjà confirmées, rendues par le serveur.
+     *
+     * C'est toute la reprise, et elle ne coûte rien au site : il ne garde
+     * aucun état. Rouvrir la page et redéposer le même fichier repart d'ici.
+     */
+    const faites = new Set(done)
+    onProgress?.(Math.round(avancement(faites.size, parts) * 100))
+
+    for (let numero = 1; numero <= parts; numero++) {
+      if (faites.has(numero)) continue
+
+      const { url } = await appel<{ url: string }>(
+        `/courses/items/${encodeURIComponent(id)}/envoi/parties/${numero}`,
+      )
+
+      const { debut, fin } = bornesDeLaPartie(numero, fichier.size)
+      const etag = await envoiDUnePartie(
+        url,
+        fichier.slice(debut, fin, fichier.type),
+      )
+
+      await appel(
+        `/courses/items/${encodeURIComponent(id)}/envoi/parties/${numero}`,
+        { method: 'PUT', body: { etag } },
+      )
+
+      faites.add(numero)
+      /*
+       * L'avancement se compte en parties confirmées, et non en octets
+       * partis : une partie en vol peut encore échouer, et une barre qui
+       * recule fait croire à une panne — on recommence tout par prudence.
+       */
+      onProgress?.(Math.round(avancement(faites.size, parts) * 100))
+    }
+
+    // Le recollage, et l'ingestion avec : entre les deux, le fichier existe
+    // chez l'hébergeur et n'est annoncé à personne.
+    const { status } = await appel<{ status: string }>(
+      `/courses/items/${encodeURIComponent(id)}/envoi/fermer`,
       { method: 'POST' },
     )
+    return { id, status }
   },
 
   publier: (id: string, status: 'PUBLISHED' | 'HIDDEN' | 'DRAFT') =>
@@ -684,45 +798,74 @@ export const studio = {
 }
 
 /**
- * Un envoi dont on peut suivre l'avancement.
+ * Une partie, envoyée au stockage, et son étiquette.
  *
- * `fetch` ne rapporte pas la progression d'un corps sortant ; `XMLHttpRequest`
- * le fait depuis toujours. Pour une pièce de 4 Mo on s'en passe, mais une
- * vidéo de 300 Mo sans barre de progression ressemble à une page figée, et la
- * personne recommence — ce qui double le transfert.
+ * --- Le piège, et pourquoi il ne lèverait qu'à la fin -------------------
+ *
+ * R2 rend l'étiquette dans l'en-tête `ETag`, et c'est elle qui permet le
+ * recollage. **Un navigateur ne la lit pas** sur une réponse d'une autre
+ * origine, sauf si le seau R2 l'expose : sa règle CORS doit porter
+ * `ExposeHeaders: ETag`. Sans cela, `getResponseHeader('etag')` rend `null`
+ * — alors que l'envoi a parfaitement réussi.
+ *
+ * Le téléphone ne connaît pas ce problème : ce n'est pas un navigateur, et
+ * rien ne lui cache l'en-tête. C'est pourquoi ce chemin pouvait marcher d'un
+ * côté et pas de l'autre, et pourquoi le message ci-dessous nomme la règle à
+ * poser plutôt que de dire « échec ».
+ *
+ * `XMLHttpRequest` et non `fetch` : `fetch` ne rapporte pas la progression
+ * d'un corps sortant, et une vidéo de 300 Mo sans barre ressemble à une page
+ * figée — la personne recommence, ce qui double le transfert.
  */
-function envoiSuivi(
-  url: string,
-  fichier: File,
-  onProgress?: (pourcent: number) => void,
-): Promise<void> {
+function envoiDUnePartie(url: string, partie: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const requete = new XMLHttpRequest()
     requete.open('PUT', url, true)
-    requete.setRequestHeader('Content-Type', fichier.type)
+    requete.setRequestHeader('Content-Type', partie.type || 'video/mp4')
 
-    requete.upload.onprogress = (evenement) => {
-      if (!onProgress || !evenement.lengthComputable) return
-      onProgress(Math.round((evenement.loaded / evenement.total) * 100))
+    requete.onload = () => {
+      if (requete.status < 200 || requete.status >= 300) {
+        reject(
+          new ApiError(
+            'L’envoi de cette partie a échoué. Réessaie : les parties déjà '
+              + 'envoyées sont gardées.',
+          ),
+        )
+        return
+      }
+
+      /*
+       * Les guillemets sont gardés.
+       *
+       * R2 veut l'étiquette telle quelle au recollage. Les retirer — réflexe
+       * naturel en lisant un en-tête — fait échouer sur `InvalidPart`, après
+       * que tout est envoyé.
+       */
+      const etag = requete.getResponseHeader('etag')
+      if (!etag) {
+        reject(
+          new ApiError(
+            'Le stockage n’a pas renvoyé l’étiquette de cette partie. La '
+              + 'règle CORS du seau R2 doit exposer l’en-tête ETag.',
+          ),
+        )
+        return
+      }
+      resolve(etag)
     }
-
-    requete.onload = () =>
-      requete.status >= 200 && requete.status < 300
-        ? resolve()
-        : reject(
-            new ApiError(
-              'L’envoi de la vidéo a échoué. Rien n’a été enregistré.',
-            ),
-          )
 
     requete.onerror = () =>
       reject(
-        new ApiError('Pas de connexion pendant l’envoi. Recommencez.'),
+        new ApiError(
+          'Pas de connexion pendant l’envoi. Réessaie : les parties déjà '
+            + 'envoyées sont gardées.',
+        ),
       )
 
-    requete.send(fichier)
+    requete.send(partie)
   })
 }
+
 
 /* ===========================================================================
  * L'assistant
@@ -836,6 +979,143 @@ export interface LotBoutique {
   affordable: boolean
   favorite: boolean
   entries: number
+}
+
+/**
+ * La configuration d'un établissement : professeurs, classes, élèves.
+ *
+ * --- Pourquoi tout passe par le serveur -------------------------------
+ *
+ * Poser une classe de sept matières demande seize écritures. PostgREST n'a
+ * pas de transaction : en seize appels, une coupure laisse une classe avec
+ * trois groupes sur sept, **et personne ne sait lesquels manquent**. Le
+ * directeur voit sa classe créée ; les quatre professeurs ne voient rien.
+ *
+ * `creer_classe` est une transaction, et elle est rejouable — ce qui compte,
+ * parce qu'un directeur dont l'appel a coupé réappuiera.
+ */
+export interface ClasseEcole {
+  id: string
+  nom: string
+  niveauId: string | null
+  matieres: number
+  eleves: number
+}
+
+export interface LigneFacture {
+  id: string
+  periode: string
+  eleves: number
+  prixUnitaireGnf: number
+  montantGnf: number
+  motif: string
+  emiseLe: string
+}
+
+export const ecole = {
+  /**
+   * Inviter un professeur qui a déjà un compte.
+   *
+   * La réponse est **la même dans les trois cas** — compte professeur,
+   * compte d'un autre rôle, numéro inconnu. Sans cette uniformité, inviter
+   * deviendrait le moyen d'interroger l'annuaire : on tape des numéros, on
+   * lit la réponse. L'écran ne doit donc rien en déduire non plus.
+   */
+  inviter: (phone: string) =>
+    appel<{ etat: string; message: string }>(
+      '/institution/teachers/inviter',
+      { method: 'POST', body: { phone } },
+    ),
+
+  classes: () =>
+    appel<{
+      classes: ClasseEcole[]
+      elevesFactures: number
+      prixParEleveGnf: number
+    }>('/institution/classes'),
+
+  /**
+   * L'abonnement : où on en est, et les deux formules côte à côte.
+   *
+   * Les deux montants sont calculés **par le serveur**, sur le nombre
+   * d'élèves réel. Un prix calculé dans le navigateur est un prix qu'on peut
+   * choisir — et c'est toute la raison pour laquelle `souscrire_ecole`
+   * recalcule le sien au lieu de croire l'appelant.
+   */
+  abonnement: () =>
+    appel<{
+      ouvert: boolean
+      finitLe: string | null
+      formule: 'MOIS' | 'ANNEE' | null
+      eleves: number
+      prixParEleveGnf: number
+      mois: { jours: number; montantGnf: number }
+      annee: { jours: number; remise: number; montantGnf: number }
+    }>('/institution/abonnement'),
+
+  souscrire: (formule: 'MOIS' | 'ANNEE') =>
+    appel<{
+      abonnementId: string
+      formule: string
+      finitLe: string
+      eleves: number
+      montantGnf: number
+    }>('/institution/abonnement', { method: 'POST', body: { formule } }),
+
+  /**
+   * La visibilité de l'établissement.
+   *
+   * `groupesPrives` est rendu **avec** la valeur, et toujours vrai. Ce n'est
+   * pas une redondance décorative : l'écran doit pouvoir affirmer que les
+   * groupes restent privés en tenant cette affirmation du serveur, et non
+   * d'une phrase écrite dans le navigateur. Les deux clients diraient sinon
+   * deux choses pour une même garantie — et c'est la garantie qui compte.
+   */
+  visibilite: () =>
+    appel<{ visibility: 'PUBLIC' | 'PRIVATE'; groupesPrives: boolean }>(
+      '/institution/visibilite',
+    ),
+
+  basculerVisibilite: (visibility: 'PUBLIC' | 'PRIVATE') =>
+    appel<{ visibility: 'PUBLIC' | 'PRIVATE'; groupesPrives: boolean }>(
+      '/institution/visibilite',
+      { method: 'POST', body: { visibility } },
+    ),
+
+  creerClasse: (entree: {
+    nom: string
+    niveauId?: string
+    matieres: { subjectId: string; teacherId: string }[]
+  }) =>
+    appel<{ classeId: string; groupeId: string; matieres: number }>(
+      '/institution/classes',
+      { method: 'POST', body: entree },
+    ),
+
+  /**
+   * Coller une liste d'élèves.
+   *
+   * Les lignes fautives reviennent dans `refuses`, **l'import n'est pas
+   * annulé**. Tout annuler pour une faute de frappe ligne 57 ferait saisir
+   * les élèves un par un — ce que cette page existe pour éviter.
+   */
+  ajouterEleves: (classeId: string, eleves: { nom: string; numero: string }[]) =>
+    appel<{
+      ajoutes: number
+      refuses: { nom: string; numero: string; motif: string }[]
+      facture: { eleves: number; montantGnf: number; motif: string } | null
+    }>(`/institution/classes/${classeId}/eleves`, {
+      method: 'POST',
+      body: { eleves },
+    }),
+
+  facturation: () =>
+    appel<{
+      lignes: LigneFacture[]
+      totalGnf: number
+      moisEnCoursGnf: number
+      prixParEleveGnf: number
+    }>('/institution/facturation'),
 }
 
 export const boutique = {
@@ -1135,4 +1415,244 @@ export const exploitation = {
       method: 'POST',
       body: corps,
     }),
+}
+
+/**
+ * Les quiz (lot 13, 30/10).
+ *
+ * --- Pourquoi ici, et pas dans `VeriprofApi` --------------------------
+ *
+ * Pour la raison exacte qui ouvre ce fichier : ces appels **ne peuvent pas**
+ * exister ailleurs que sur le serveur.
+ *
+ * `quiz_answers.correcte` est la correction. Elle n'a aucune politique de
+ * lecture (migration 0062), parce que RLS filtre des lignes et non des
+ * colonnes : il n'existe pas de façon de rendre la table lisible en cachant
+ * cette colonne. Un navigateur ne peut donc pas lire les étapes, et encore
+ * moins corriger.
+ *
+ * Et c'est voulu. Si le client savait quelle réponse est la bonne, le quiz ne
+ * mesurerait plus rien — il suffirait de regarder la réponse de l'API.
+ *
+ * En simuler une version pour le mode hors serveur donnerait un site qui a
+ * l'air de marcher sans serveur et ne marche pas avec. Sans serveur, chaque
+ * appel lève une phrase qui le dit.
+ */
+export interface ReponseSaisie {
+  libelle: string
+  correcte: boolean
+}
+
+export interface EtapeAPasser {
+  id: string
+  position: number
+  secondes: number
+  question: string
+  /**
+   * L'adresse de lecture, signée par le serveur pour un quart d'heure.
+   *
+   * Et non la clé de stockage : le serveur signe chaque étape à la lecture.
+   * Sans cela le champ arriverait rempli et l'image ne s'afficherait jamais —
+   * un dépôt réussi se lirait exactement comme un dépôt qu'on n'a pas fait.
+   */
+  imageUrl: string | null
+  answers: { id: string; position: number; libelle: string }[]
+}
+
+export interface QuizAPasser {
+  id: string
+  title: string
+  kind: string
+  essai?: boolean
+  steps: EtapeAPasser[]
+}
+
+export interface QuizDuProfesseur {
+  id: string
+  title: string
+  status: 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
+  etapes: number
+}
+
+export interface QuizDuCatalogue {
+  id: string
+  title: string
+  etapes: number
+  secondes: number
+  subjectId: string | null
+}
+
+export const quiz = {
+  /** Ouvre un brouillon. C'est lui qui fait que la saisie vit en base. */
+  creer: (corps: {
+    titre: string
+    kind?: string
+    matiereId?: string
+    niveauIds?: string[]
+  }) =>
+    appel<{ quizId: string; status: string }>('/quiz', {
+      method: 'POST',
+      body: corps,
+    }),
+
+  /**
+   * Enregistre une étape et ses réponses.
+   *
+   * Le `position` vient de nous parce que c'est nous qui affichons « 2/2 », et
+   * que revenir corriger l'étape 1 doit **réécrire** l'étape 1 — pas en
+   * ajouter une troisième.
+   */
+  etape: (
+    quizId: string,
+    corps: {
+      position: number
+      secondes: number
+      question: string
+      imagePath?: string
+      reponses: ReponseSaisie[]
+    },
+  ) =>
+    appel<{ etapeId: string; position: number }>(
+      `/quiz/${encodeURIComponent(quizId)}/etapes`,
+      { method: 'POST', body: corps },
+    ),
+
+  /** « Lancer le quiz » : le publier. */
+  publier: (quizId: string) =>
+    appel<{ quizId: string; etapes: number; status: string }>(
+      `/quiz/${encodeURIComponent(quizId)}/publier`,
+      { method: 'POST' },
+    ),
+
+  /**
+   * « Retirer du catalogue » : le quiz sort de la liste des élèves.
+   *
+   * Rien n'est détruit — ses étapes et les notes déjà obtenues restent, et
+   * `publier` le remet en ligne tel quel. C’est le geste à proposer quand
+   * la suppression est refusée.
+   */
+  retirer: (quizId: string) =>
+    appel<{ quizId: string; status: string }>(
+      `/quiz/${encodeURIComponent(quizId)}/retirer`,
+      { method: 'POST' },
+    ),
+
+  /**
+   * Supprimer un quiz que personne n’a passé.
+   *
+   * Le serveur refuse par un `409` dès qu’une tentative existe : la
+   * cascade effacerait la note de chaque élève. Le message rendu dit
+   * combien l’ont passé, et c’est lui qu’on affiche.
+   */
+  supprimer: (quizId: string) =>
+    appel<{ quizId: string; supprime: boolean }>(
+      `/quiz/${encodeURIComponent(quizId)}`,
+      { method: 'DELETE' },
+    ),
+
+  /** Un quiz publié, tel qu'un élève le reçoit — sans la correction. */
+  aPasser: (quizId: string) =>
+    appel<QuizAPasser>(`/quiz/${encodeURIComponent(quizId)}`),
+
+  /** « Tester le quiz » : le même, servi à son auteur, sans la correction. */
+  pourEssai: (quizId: string) =>
+    appel<QuizAPasser>(`/quiz/${encodeURIComponent(quizId)}/essai`),
+
+  /**
+   * Corrige une étape. **C'est le serveur qui sait**, pas nous.
+   *
+   * Il rend aussi les bonnes réponses, mais seulement là, en retour d'une
+   * tentative : un quiz qui donne une note sans dire la bonne réponse
+   * n'apprend rien.
+   */
+  /**
+   * [essai] : l'auteur relit son propre quiz, et rien ne s'inscrit.
+   *
+   * Le serveur choisit la fonction d'après ce drapeau — `corriger_etape` ne
+   * garde rien, `repondre_etape` inscrit la tentative. Sans lui, un
+   * professeur qui relit son quiz apparaîtrait dans ses propres résultats.
+   */
+  corriger: (
+    etapeId: string,
+    cochees: string[],
+    quoi: { essai?: boolean; expire?: boolean } = {},
+  ) =>
+    appel<{ juste: boolean; correctes: string[] }>(
+      `/quiz/etapes/${encodeURIComponent(etapeId)}/corriger`,
+      {
+        method: 'POST',
+        // Un objet et non deux positions : `corriger(id, cochees, false,
+        // true)` ne dit pas lequel des deux est lequel.
+        body: { cochees, essai: quoi.essai ?? false, expire: quoi.expire ?? false },
+      },
+    ),
+
+  /**
+   * Qui a passé ce quiz, et comment.
+   *
+   * Les étapes sans réponse se déduisent : `etapes - repondues`. Elles n'ont
+   * pas de ligne, par choix — dix absences à l'étape 9 disent que son chrono
+   * est trop court, pas que la classe a une lacune.
+   */
+  resultats: (quizId: string) =>
+    appel<{
+      quizId: string
+      titre: string
+      etapes: number
+      eleves: {
+        userId: string
+        nom: string | null
+        repondues: number
+        justes: number
+        dernierPassage: string | null
+      }[]
+    }>(`/quiz/${encodeURIComponent(quizId)}/resultats`),
+
+  /** Les quiz du professeur connecté, brouillons compris. */
+  miens: () => appel<{ quizzes: QuizDuProfesseur[] }>('/teacher/quiz'),
+
+  /** Le catalogue : les quiz publiés et publics. */
+  catalogue: () => appel<{ quizzes: QuizDuCatalogue[] }>('/quiz'),
+
+  /**
+   * Dépose l'image d'une étape, et rend la **clé** à poser sur l'étape.
+   *
+   * Deux temps : le serveur signe une adresse, puis les octets partent
+   * **directement** au stockage. Le `PUT` se fait avec un `fetch` nu — sans
+   * notre en-tête `Authorization` : l'adresse porte son autorisation dans ses
+   * paramètres, et R2 calcule sa signature **sur les en-têtes**. En ajouter un
+   * fait refuser la requête avec un 403 qui ressemble à un problème de droits.
+   */
+  deposerImage: async (fichier: File): Promise<string> => {
+    const types: Record<string, true> = {
+      'image/jpeg': true,
+      'image/png': true,
+      'image/webp': true,
+    }
+    if (!types[fichier.type]) {
+      throw new ApiError('Choisis une image JPEG, PNG ou WebP.', 422)
+    }
+
+    const { key, uploadUrl } = await appel<{
+      key: string
+      uploadUrl: string
+    }>('/quiz/images', {
+      method: 'POST',
+      body: { contentType: fichier.type, sizeBytes: fichier.size },
+    })
+
+    const envoi = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': fichier.type },
+      body: fichier,
+    })
+    if (!envoi.ok) {
+      throw new ApiError(
+        'L’image n’a pas pu être envoyée. Réessaie — le reste de ton '
+          + 'étape est intact.',
+      )
+    }
+
+    return key
+  },
 }

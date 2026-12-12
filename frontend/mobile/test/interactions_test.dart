@@ -273,11 +273,16 @@ void main() {
 
       // Les données arrivent tout de suite après : le squelette ne doit pas
       // disparaître dans le même souffle.
+      //
+      // Le minimum est de 500 ms depuis le 08/12 — `duree-minimale-
+      // indicateur` de la charte. Il valait 400, un nombre choisi sur place.
+      // Les deux attentes ci-dessous l’encadrent : à 450 ms le squelette est
+      // encore là, à 550 il est parti.
       await tester.pumpWidget(gate(loading: false));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 450));
       expect(find.text('squelette'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('contenu'), findsOneWidget);
     });
   });

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -29,6 +29,108 @@ const onglets = [...app.matchAll(/\{ to: '([^']+)', label: '([^']+)'/g)].map(
   (m) => ({ to: m[1], label: m[2] }),
 )
 
+/**
+ * Chaque `navigate('/…')` écrit en dur mène à une route déclarée.
+ *
+ * --- Le trou que ce fichier laissait ouvert ---------------------------
+ *
+ * Les tests ci-dessus ne lisaient que les **onglets**. Or les deux défauts
+ * qu'ils racontent — un lien vers `/live/<id>` quand la route s'appelle
+ * `/direct/<id>/salle` — n'étaient pas des onglets : c'étaient des appels
+ * dans des écrans.
+ *
+ * Le dépôt mobile a cette épreuve depuis le 25/10 (`chemins_declares_test`).
+ * Le site ne l'avait pas, et ses écrans poussent une trentaine de chemins en
+ * clair.
+ *
+ * --- La chaîne de requête ne compte pas -------------------------------
+ *
+ * React Router apparie sur le chemin : `?etapes=3` n'en fait pas partie, et
+ * `/quiz/42/lancer?etapes=3` atteint `/quiz/:quizId/lancer`.
+ *
+ * --- ⚠ CE QUE CETTE ÉPREUVE N'ATTRAPE PAS -----------------------------
+ *
+ * Un segment mal écrit qui tombe dans une route **dynamique** de la même
+ * profondeur. `navigate('/quiz/categories')` correspond à `/quiz/:quizId`,
+ * donc cette épreuve le laisse passer — et React Router aussi : l'écran
+ * s'ouvre, demande un quiz nommé « categories », et affiche « introuvable ».
+ *
+ * Ce n'est pas un oubli, c'est la limite de la question posée. Cette épreuve
+ * dit « ce chemin mène quelque part », pas « il mène là où vous croyez » — et
+ * la seconde demanderait de connaître l'intention, ce qu'une lecture de
+ * source ne donne pas.
+ *
+ * Vérifié en la cassant : `/quizz/types` et `/quiz/mes/quiz` la font parler,
+ * `/quiz/categories` non.
+ */
+function normaliser(chemin: string): string {
+  const coupe = chemin.indexOf('?')
+  const sansRequete = coupe < 0 ? chemin : chemin.slice(0, coupe)
+  return sansRequete.length > 1 && sansRequete.endsWith('/')
+    ? sansRequete.slice(0, -1)
+    : sansRequete
+}
+
+/** Vrai si `chemin` correspond à un motif déclaré, `:parametre` compris. */
+function correspond(chemin: string): boolean {
+  const morceaux = normaliser(chemin).split('/')
+  for (const motif of routes) {
+    if (motif === '*') continue
+    const attendus = motif.split('/')
+    // Un `*` final attrape la fin, mais pas n'importe quelle longueur ici :
+    // aucune route du site n'en porte, donc on reste strict.
+    if (attendus.length !== morceaux.length) continue
+    let bon = true
+    for (let i = 0; i < attendus.length; i++) {
+      if (attendus[i].startsWith(':')) continue
+      if (attendus[i] !== morceaux[i]) {
+        bon = false
+        break
+      }
+    }
+    if (bon) return true
+  }
+  return false
+}
+
+describe('chaque navigate écrit en dur mène à une route', () => {
+  const fautifs: string[] = []
+  const vus: string[] = []
+
+  for (const fichier of readdirSync('src/screens').filter((n) =>
+    n.endsWith('.tsx'),
+  )) {
+    const source = readFileSync(`src/screens/${fichier}`, 'utf-8')
+      // Un chemin cité dans un commentaire n'est pas un appel.
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+
+    for (const m of source.matchAll(
+      /navigate\(\s*`?'?(\/[^'`)]*)'?`?\s*\)/g,
+    )) {
+      // Les gabarits : `/quiz/${id}/lancer` devient `/quiz/:x/lancer`. Ce
+      // qui compte est la FORME du chemin.
+      const chemin = m[1].replace(/\$\{[^}]*\}/g, ':x')
+      vus.push(chemin)
+      if (!correspond(chemin)) fautifs.push(`${fichier} → ${chemin}`)
+    }
+  }
+
+  it('il y en a, et le motif les trouve', () => {
+    // Sans cela, une expression qui cesse de reconnaître les appels rendrait
+    // une liste vide, et l'épreuve suivante passerait en ne lisant rien.
+    expect(vus.length).toBeGreaterThan(15)
+  })
+
+  it('aucun ne mène nulle part', () => {
+    expect(
+      fautifs,
+      'ces chemins ne correspondent à aucune route : React Router rend la '
+        + 'page « introuvable », et un lien faux se lit comme une panne',
+    ).toEqual([])
+  })
+})
+
 describe('chaque onglet mène à une route déclarée', () => {
   it('il y en a, et ils sont nombreux', () => {
     // Un garde-fou sur le garde-fou : si l'expression cesse de reconnaître la
@@ -57,8 +159,7 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
   const ATTENDUES: [string, string][] = [
     ['/tableau', 'le tableau de bord du professeur'],
     ['/messages', 'la messagerie, sans quoi un professeur est injoignable'],
-    ['/revenus', 'les revenus et les retraits'],
-    ['/domicile', 'les cours à domicile, la ligne la mieux payée'],
+    ['/domicile', 'les cours à domicile'],
     ['/assistant', 'l’assistant'],
     ['/boutique', 'la boutique des points'],
     ['/offres', 'les offres d’emploi'],
@@ -73,6 +174,54 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
       ).toBe(true)
     })
   }
+
+  it('/revenus A PERDU SON ONGLET, ET DEUX PORTES LE REMPLACENT', () => {
+    /*
+     * Le septième écran du 11/10 n'est plus dans la barre depuis le 28/10 :
+     * les chiffres se lisent au tableau de bord, le geste part du profil, et
+     * un onglet pour une page qu'on ouvre une fois par mois coûtait une
+     * place dans une barre qui en a sept.
+     *
+     * **Il n'est pas retiré de cette épreuve, il y est déplacé.** La règle
+     * que le fichier garde n'a jamais été « un onglet par écran » : c'est
+     * « aucune route sans porte ». Une page que personne ne trouve est une
+     * page qui n'existe pas, et c'est le défaut le plus silencieux des deux
+     * que ce fichier raconte.
+     *
+     * Deux portes plutôt qu'une, et c'est voulu : le profil porte le geste
+     * — avec la somme dans le bouton — et le tableau de bord mène à
+     * l'historique. Si la première disparaît, la seconde reste.
+     */
+    expect(routes.has('/revenus'), 'la route /revenus a disparu').toBe(true)
+    expect(
+      onglets.some((o) => o.to === '/revenus'),
+      'l’onglet Revenus est revenu : les chiffres sont au tableau de bord et '
+        + 'le retrait au profil, un troisième chemin en ferait un de trop',
+    ).toBe(false)
+
+    const profil = readFileSync('src/screens/Profile.tsx', 'utf-8')
+    expect(
+      profil,
+      'le profil ne mène plus à /revenus : le retrait devient introuvable',
+    ).toContain('to="/revenus"')
+
+    const tableau = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
+    expect(
+      tableau,
+      'le tableau de bord ne mène plus à /revenus : l’historique des '
+        + 'retraits devient introuvable',
+    ).toContain('to="/revenus"')
+  })
+
+  it('et le profil annonce la somme dans son bouton', () => {
+    /*
+     * La règle maison pour tout ce qui déplace de l'argent. Un bouton
+     * « Retirer des fonds » seul oblige à ouvrir la page pour savoir s'il y
+     * a de quoi ; avec la somme, la question est répondue avant le clic.
+     */
+    const profil = readFileSync('src/screens/Profile.tsx', 'utf-8')
+    expect(profil).toMatch(/Retirer \{gnf\(/)
+  })
 
   it('les écrans de détail existent, même sans onglet', () => {
     // Ils s'atteignent depuis une liste, pas depuis la barre : un onglet
@@ -177,6 +326,10 @@ describe('les écrans qui demandent le serveur le disent avant', () => {
     'Shop',
     'Roster',
     'CourseStudio',
+    'Quiz',
+    // Depuis le 15/11 : la section « Quiz » de l’accueil lit le
+    // catalogue du serveur EduQuali.
+    'Famille',
   ]
 
   for (const ecran of ECRANS) {
@@ -188,4 +341,238 @@ describe('les écrans qui demandent le serveur le disent avant', () => {
       ).toContain('serveurDisponible')
     })
   }
+})
+
+/**
+ * Après connexion, personne ne nomme l'écran d'arrivée.
+ *
+ * --- Le défaut que ce test empêche de revenir ---------------------------
+ *
+ * `accueilDe` a été écrite le 11/10 parce qu'un professeur connecté
+ * atterrissait sur `/offres` — les annonces d'écoles — sans aucun chemin
+ * vers ses propres cours. Le test voisin vérifie que la **racine** y passe.
+ *
+ * La connexion, elle, gardait la ligne d'origine : `navigate('/offres')`
+ * dans `Auth.tsx`, écrite avant `accueilDe` et jamais relue. Elle a donc
+ * survécu un mois à la correction qui portait son nom, et le symptôme était
+ * identique au défaut corrigé : on se connecte, on voit des annonces.
+ *
+ * Rien ne le signale. Les deux chemins mènent à une page qui s'affiche —
+ * seulement ce n'est pas la bonne, et seul le rôle concerné le voit.
+ *
+ * Le test n'impose pas une destination : il interdit d'en **nommer** une.
+ * `/` délègue à `accueilDe`, et c'est le seul endroit où la liste des rôles
+ * a le droit de vivre.
+ */
+describe('l’arrivée après connexion', () => {
+  const ecrans = readdirSync('src/screens').filter(
+    (f) => f.endsWith('.tsx') && !f.includes('.test.'),
+  )
+
+  for (const fichier of ecrans) {
+    const source = readFileSync(`src/screens/${fichier}`, 'utf-8')
+    if (!source.includes('await login(')) continue
+
+    it(`${fichier} délègue le choix de la page`, () => {
+      /*
+       * La fenêtre lue : de l'appel à `login` jusqu'à la fin du `try`. Un
+       * `navigate` écrit ailleurs dans le fichier — le lien « mot de passe
+       * oublié », par exemple — ne regarde pas la connexion.
+       */
+      const debut = source.indexOf('await login(')
+      const fenetre = source.slice(debut, debut + 1200)
+      const destinations = [...fenetre.matchAll(/navigate\('([^']+)'/g)].map(
+        (m) => m[1],
+      )
+
+      expect(destinations.length).toBeGreaterThan(0)
+      for (const destination of destinations) {
+        expect(
+          destination === '/' || destination.includes('accueilDe'),
+          `après connexion, ${fichier} envoie sur « ${destination} » : `
+            + 'une destination nommée en dur, qui double la liste des rôles '
+            + 'que `accueilDe` tient déjà',
+        ).toBe(true)
+      }
+    })
+  }
+})
+
+/**
+ * Toute route a une porte.
+ *
+ * --- Le défaut que ces tests empêchent de revenir ----------------------
+ *
+ * Les gardes voisins lisent les onglets et vérifient que chaque destination
+ * est une route déclarée. Ils tiennent un seul sens. L'autre manquait :
+ * **une route déclarée sans aucun lien qui y mène.**
+ *
+ * `/cours/mes-cours` était dans ce cas le 15/11. L'écran existait, le
+ * `CourseStudio` derrière était complet — et ni onglet, ni bouton, ni lien
+ * n'y menait. Un professeur qui déposait une vidéo n'avait aucun chemin de
+ * retour vers elle : il fallait connaître l'adresse. C'est exactement ce que
+ * le commentaire qui ferme la barre du professeur annonce : « une route sans
+ * aucune porte est une page que personne ne trouvera ».
+ *
+ * Rien ne le signale. La route répond, l'écran s'affiche, les tests passent.
+ * Seule la personne qui cherche la page découvre qu'elle n'existe pas pour
+ * elle.
+ *
+ * --- Pourquoi une liste d'exceptions, et pourquoi elle est bornée -------
+ *
+ * Quatre routes n'ont pas de porte **et ne doivent pas en avoir** : trois
+ * entrées d'inscription directes — « le lien "Publier une offre" saute la
+ * découverte et le choix du profil », dit App.tsx — et la supervision, où un
+ * compte d'exploitation tape l'adresse.
+ *
+ * Chacune est nommée avec sa raison, et le nombre est tenu : une exception
+ * qu'on ajoute sans la justifier transforme ce garde en commentaire.
+ */
+describe('les routes atteignables', () => {
+  /** Route → la raison de n'avoir aucune porte. */
+  const SANS_PORTE = new Map([
+    [
+      '/inscription/etablissement',
+      'entrée directe : un lien « Publier une offre » saute le choix du profil',
+    ],
+    ['/inscription/enseignant', 'entrée directe, comme ci-dessus'],
+    ['/inscription/eleve', 'entrée directe, comme ci-dessus'],
+    [
+      '/supervision',
+      'aucune porte à ce jour : un compte d’exploitation tape l’adresse. '
+        + 'Noté ici plutôt que supposé.',
+    ],
+    /*
+     * L'onglet « Écoles » est parti le 06/11, à la demande du propriétaire,
+     * et les deux routes sont restées **exprès** : elles sont publiques,
+     * une promotion d'école y mène, et un lien déjà partagé ne doit pas
+     * tomber sur un 404. App.tsx le dit en toutes lettres : « seule
+     * l'entrée dans la barre disparaît ».
+     *
+     * Ce garde l’a trouvée dès que les commentaires ont cessé de compter
+     * comme des portes : la route n’était nommée que dans les commentaires
+     * qui expliquent son retrait.
+     */
+    [
+      '/etablissements',
+      'onglet retiré le 06/11 ; la route reste pour les liens déjà '
+        + 'partagés et pour les promotions d’école (App.tsx).',
+    ],
+  ])
+
+  /**
+   * Tout le code qui pourrait porter un lien.
+   *
+   * Sans les déclarations de route — sinon `<Route path="/x">` serait sa
+   * propre porte — et **sans les commentaires**.
+   *
+   * Sans les commentaires, parce que la première version de ce garde a été
+   * trompée par le commentaire qui explique son propre défaut : celui qui
+   * raconte pourquoi `/cours/mes-cours` avait besoin d’une porte contient
+   * la route, et comptait donc comme la porte. Le test passait au vert sur
+   * une page introuvable.
+   *
+   * Quatrième fois dans ce dépôt : `min-height`, `form-col`,
+   * `classes-definies`, et maintenant celui-ci. Un contrôle qui lit ses
+   * propres explications se félicite tout seul.
+   */
+  const portes = (() => {
+    const sansCommentaires = (t: string) =>
+      t
+        // Les litteraux gardent leurs antislashs ; une chaine les mange.
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(?<!:)\/\/.*$/gm, '')
+
+    let texte = sansCommentaires(
+      app.replace(/<Route\s+path="[^"]+"/g, ''),
+    )
+    for (const dossier of ['src/screens', 'src/components', 'src/onboarding']) {
+      for (const fichier of readdirSync(dossier)) {
+        if (!fichier.endsWith('.tsx') || fichier.includes('.test.')) continue
+        texte += sansCommentaires(
+          readFileSync(`${dossier}/${fichier}`, 'utf-8'),
+        )
+      }
+    }
+    return texte
+  })()
+
+  const statiques = [...routes].filter((r) => !r.includes(':') && r !== '*')
+
+  it('il y en a, et le motif les trouve', () => {
+    // Un garde qui ne lit rien passe toujours.
+    expect(statiques.length).toBeGreaterThan(25)
+  })
+
+  for (const route of statiques) {
+    if (SANS_PORTE.has(route)) continue
+
+    it(`${route} a au moins une porte`, () => {
+      /*
+       * La route suivie d'un guillemet, d'un accent grave ou d'un `?` : les
+       * liens portent souvent une requête (`/recherche?${params}`) ou vivent
+       * dans un gabarit, et une égalité stricte les manquerait — on
+       * signalerait alors des routes parfaitement atteignables.
+       */
+      /*
+       * Une recherche de chaine, et non une expression reguliere.
+       *
+       * Les liens portent souvent une requete — `/recherche?` suivi de ses
+       * parametres — ou vivent dans un gabarit. Une egalite stricte les
+       * manquerait, et ce garde signalerait alors des routes parfaitement
+       * atteignables : exactement le travers que `check-migrations` vient
+       * de corriger cote serveur.
+       *
+       * On cherche donc la route suivie de ce qui peut la clore : un
+       * guillemet simple ou double, un accent grave, ou le `?` d une
+       * requete.
+       */
+      const clotures = ['"', "'", '`', '?']
+      expect(
+        clotures.some((cloture) => portes.includes(route + cloture)),
+        `${route} est declaree et rien n y mene : ni onglet, ni lien, ni `
+          + 'bouton. La page existe et personne ne la trouvera.',
+      ).toBe(true)
+    })
+  }
+
+  it('et la liste des exceptions ne grossit pas en silence', () => {
+    expect(SANS_PORTE.size).toBeLessThanOrEqual(5)
+    for (const [, raison] of SANS_PORTE) {
+      expect(raison.length, 'une exception sans raison écrite').toBeGreaterThan(20)
+    }
+  })
+})
+
+/**
+ * Un professeur voit le catalogue, et retrouve ses propres cours.
+ *
+ * Deux pages, deux noms, et c'est voulu : « Catalogue » est la vitrine de
+ * tous les professeurs, « Mes cours » est son atelier. Les appeler toutes
+ * les deux « Cours » dans la même interface rendrait le mot inutile.
+ */
+describe('les cours, vus d’un compte professeur', () => {
+  const ongletsDu = (role: string) => {
+    const debut = app.indexOf(`${role}: [`)
+    const fin = app.indexOf('  ],', debut)
+    return [...app.slice(debut, fin).matchAll(/\{ to: '([^']+)'/g)].map(
+      (m) => m[1],
+    )
+  }
+
+  it('le catalogue est dans sa barre', () => {
+    expect(
+      ongletsDu('TEACHER'),
+      'un professeur ne peut pas voir ce que la plateforme propose, ni à '
+        + 'quoi son cours est comparé quand quelqu’un choisit',
+    ).toContain('/cours')
+  })
+
+  it('et « Mes cours » est atteignable depuis le tableau de bord', () => {
+    const bord = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
+    expect(
+      bord,
+      'plus aucun chemin vers ses cours déposés : il faut connaître l’adresse',
+    ).toContain("navigate('/cours/mes-cours')")
+  })
 })

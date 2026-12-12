@@ -90,3 +90,61 @@ export function numeroNational(saisi: string): string {
 export function adresseDuCompte(saisi: string): string {
   return `${numeroNational(saisi)}@telephone.eduquali.gn`
 }
+
+/**
+ * Le numéro tel qu'on le tape : `620 00 01 01`.
+ *
+ * --- Pourquoi la mise en forme vit ICI et non dans le champ ---------------
+ *
+ * Deux écrans demandent un numéro — la connexion et l'inscription — et un
+ * troisième le demandera. Écrite dans chaque champ, la formule diverge au
+ * premier qui ajoute un tiret ; et deux formes différentes pour une même
+ * saisie se remarquent entre deux pages.
+ *
+ * Elle est à côté de `numeroNational` à dessein : l'une habille, l'autre
+ * identifie, et c'est **cette dernière** qui décide du compte. Ce que cette
+ * fonction ajoute ne doit donc jamais changer le compte trouvé — d'où
+ * l'épreuve qui le vérifie dans `numero.test.ts`.
+ *
+ * --- Le découpage, et pourquoi 3 puis 2-2-2 -----------------------------
+ *
+ * C'est la forme guinéenne : `620 00 01 01`. Les trois premiers chiffres sont
+ * l'opérateur et le préfixe, les six suivants se lisent par paires. C'est
+ * aussi la forme que `shared/identite/numeros.json` donne en exemple, donc
+ * celle qu'une personne reconnaît quand elle relit son numéro.
+ *
+ * --- Ce qu'elle ne fait pas ---------------------------------------------
+ *
+ * Elle ne refuse rien et ne tronque rien au-delà de neuf chiffres : un abonné
+ * dont le numéro en compte dix doit pouvoir le taper et lire un message de
+ * champ, pas voir ses frappes disparaître sans explication.
+ */
+export function numeroEnForme(saisi: string): string {
+  /*
+   * --- Pourquoi `numeroNational` et non les chiffres bruts ------------
+   *
+   * La premiere version groupait les chiffres tels quels, et **elle cassait
+   * l'identification**. Colle `+224620000101`, elle affichait
+   * « 224 62 00 00 » — les neuf premiers chiffres, indicatif compris. Or
+   * neuf chiffres commencant par 224 sont **intouchables** par
+   * `numeroNational` : ils passent pour un vrai numero. La personne aurait
+   * donc eu un second compte selon qu'elle tape ou qu'elle colle.
+   *
+   * Trouve par l'epreuve « l'habillage ne change jamais le compte trouve »,
+   * sur la forme internationale du fichier partage. C'etait exactement le
+   * defaut que ce fichier existe pour empecher, et il est reapparu par le
+   * chemin le plus innocent : une mise en forme.
+   *
+   * On habille donc le **numero identifie**, jamais la frappe brute. Effet
+   * de bord utile : coller un numero international affiche sa forme
+   * nationale, ce qui est ce qu'on veut voir.
+   */
+  const chiffres = numeroNational(saisi).slice(0, 9)
+  const morceaux = [
+    chiffres.slice(0, 3),
+    chiffres.slice(3, 5),
+    chiffres.slice(5, 7),
+    chiffres.slice(7, 9),
+  ].filter((m) => m !== '')
+  return morceaux.join(' ')
+}

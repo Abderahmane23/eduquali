@@ -77,8 +77,8 @@ class GradientHero extends ConsumerWidget {
     return Container(
       width: double.infinity,
       // Un aplat, pas un degrade : la charte n en laisse aucun, et la
-        // violette de la marque se suffit.
-        decoration: const BoxDecoration(color: AppColors.marqueViolette),
+      // violette de la marque se suffit.
+      decoration: const BoxDecoration(color: AppColors.marqueViolette),
       child: ClipRect(
         child: Stack(
           children: [

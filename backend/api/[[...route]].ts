@@ -19,10 +19,13 @@ import {
 } from './_lib/djomy'
 import {
   envoyerCourriel,
+  courrielConfigure,
   gabaritIdentifiants,
+  gabaritMotDePasseOublie,
   gabaritInvitationSms,
 } from './_lib/courriel'
 import { numeroNational } from './_lib/numero'
+import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { R2 } from './_lib/r2'
@@ -31,10 +34,27 @@ import {
   formuleEffective,
   FORMULES,
   joursDEssaiRestants,
+  JOURS_AVANT_PURGE,
+  ECOLE_PERIODES,
+  PRIX_COURS_VIDEO,
+  PRIX_SEANCE_DIRECT,
+  TARIF_ECOLE_PAR_ELEVE,
   verdict,
   type CodeFormule,
   type Ressource,
 } from './_lib/formules'
+import {
+  nombreDeParties,
+  partieValable,
+  POIDS_MAXIMAL,
+  TAILLE_DUNE_PARTIE,
+} from './_lib/envoi'
+import {
+  langueOuverte,
+  nombreDeSousTitres,
+  vttValable,
+} from './_lib/sous-titres'
+import { peutTelecharger } from './_lib/telechargement'
 import { CloudflareStream } from './_lib/stream'
 import {
   closingEntries,
@@ -43,9 +63,23 @@ import {
   testForWeek,
   weekWindow,
 } from './_lib/points'
+import { cumul, moyenneSur20, type NoteChiffree } from './_lib/moyenne'
 import {
+  ecrireCurseur,
+  filtreApres,
+  lireCurseur,
+} from './_lib/vitrine-ordre'
+import {
+  // `slotById` est partie le 26/10 : la validation d'un creneau passe
+  // desormais par `creneauPossible`, qui gere la forme composee
+  // « jour:plage ». Elle reste exportee pour `scheduling.ts` lui-meme.
+  lireInstant,
   occurrencesFor,
-  slotById,
+  // `creneauPossible` est remplacee ici le 28/10 par `refusDuCreneau`, qui
+  // repond la meme chose **et** dit pourquoi. Un cours refuse sans motif
+  // lisible envoie chercher une faute de frappe la ou il y a une date
+  // passee.
+  refusDuCreneau,
   SESSION_MINUTES,
   SLOTS,
 } from './_lib/scheduling'
@@ -54,7 +88,8 @@ import {
   type SyncPushItem,
   type SyncPushResult,
 } from './_lib/sync'
-import { hit, identify, ruleFor } from './_lib/ratelimit'
+import type { PlafondEnv } from './_lib/ratelimit'
+import { hitPartage, identify, ruleFor } from './_lib/ratelimit'
 import {
   canSetEnrolmentStatus,
   completionRate,
@@ -115,13 +150,17 @@ app.use(
  * Limitation de debit (§5). Placee avant tout le reste : une requete refusee
  * ne doit pas atteindre la base.
  *
- * Le compteur vit dans la memoire de l'instance — voir _lib/ratelimit.ts.
+ * `/auth` passe par un compteur **partage** entre les instances : c'est la
+ * seule famille ou une tentative coute un SMS facture. Les autres comptent
+ * dans la memoire de l'instance — voir _lib/ratelimit.ts pour ce que cela
+ * garantit et ce que cela ne garantit pas.
  */
 app.use('*', async (c, next) => {
   const path = c.req.path.replace('/api/v1', '') || '/'
   if (path === '/health') return next()
 
-  const verdict = hit(
+  const verdict = await hitPartage(
+    c.env as PlafondEnv | undefined,
     identify(tokenOf(c), c.req.raw.headers),
     ruleFor(c.req.method, path),
   )
@@ -275,6 +314,352 @@ app.get('/health', (c) =>
   }),
 )
 
+/*
+ * --- « Ce numéro a-t-il déjà un compte ? » (28/10) --------------------
+ *
+ * Le refus existait, mais **à la fin**. `messageInscription` traduit le
+ * « already registered » de Supabase en « Ce numéro a déjà un compte » — et
+ * pour l'entendre il fallait traverser treize écrans, choisir ses matières,
+ * ses créneaux, déposer son diplôme, puis apprendre qu'on avait un compte
+ * depuis le début. Cette route permet de le dire à la première page.
+ *
+ * --- C'est un oracle, et on ne peut pas le supprimer ------------------
+ *
+ * Répondre à cette question, c'est par construction permettre d'énumérer les
+ * comptes : les numéros guinéens tiennent en neuf chiffres dont les deux
+ * premiers sont contraints par l'opérateur. L'espace est petit.
+ *
+ * On ne peut pas retirer l'oracle sans retirer la fonctionnalité. Trois
+ * décisions l'encadrent, et ce sont les seules protections honnêtes :
+ *
+ *   1. **le client ne lit jamais `profiles`** — il n'en a pas le droit, RLS
+ *      s'y oppose. C'est le Worker qui regarde, avec la clé de service ;
+ *   2. **la réponse est un booléen**, et rien d'autre. Pas de prénom, pas de
+ *      róle, pas de date : savoir qu'un numéro est pris ne doit rien
+ *      apprendre sur la personne ;
+ *   3. **le débit est limité** par appelant. Un balayage demanderait des
+ *      années au lieu d'un après-midi. Ce n'est pas une barrière absolue,
+ *      c'est la différence entre « faisable » et « pas la peine ».
+ *
+ * --- L'empreinte, et pas l'adresse -----------------------------------
+ *
+ * Un HMAC tronqué de l'adresse de l'appelant. Le Worker reconnaît toujours
+ * deux demandes du même appelant ; la base ne contient jamais d'adresse IP.
+ * Un simple SHA-256 ne suffirait pas — les quatre milliards d'adresses IPv4
+ * se précalculent en quelques minutes.
+ */
+const VERIF_FENETRE_SECONDES = 60
+const VERIF_PAR_FENETRE = 12
+
+/** L'appelant, tel que Cloudflare le voit. */
+function appelant(c: Context): string {
+  return (
+    c.req.header('CF-Connecting-IP')
+    ?? c.req.header('X-Forwarded-For')?.split(',')[0]?.trim()
+    ?? 'inconnu'
+  )
+}
+
+/**
+ * Une empreinte stable de l'appelant, qui ne permet pas de remonter à lui.
+ *
+ * La clé du HMAC est la clé de service : elle ne quitte jamais le Worker, et
+ * poser un second secret pour ce seul usage demanderait de le déployer à la
+ * main — une étape de plus qu'on oublie, et l'empreinte retomberait alors
+ * sur une valeur fixe sans que rien ne le dise.
+ */
+async function empreinteDe(adresse: string): Promise<string> {
+  const cle = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(process.env.SUPABASE_SERVICE_ROLE_KEY ?? 'sel'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    cle,
+    new TextEncoder().encode(adresse),
+  )
+  return [...new Uint8Array(signature)]
+    .map((o) => o.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 32)
+}
+
+app.get('/auth/numero-libre', async (c) => {
+  const saisi = c.req.query('numero') ?? ''
+  const national = numeroNational(saisi)
+
+  /*
+   * La forme d'abord, et **sans compter la tentative**.
+   *
+   * Un numéro mal formé ne peut rien apprendre sur personne, et le champ
+   * interroge à chaque frappe : compter les saisies incomplètes épuiserait le
+   * quota avant le neuvième chiffre, et la personne verrait son propre
+   * formulaire la refuser.
+   */
+  if (national.length !== 9) {
+    return c.json({ valide: false, libre: null })
+  }
+
+  const service = asService()
+
+  const { data: compteur, error: erreurCompteur } = await service.rpc(
+    'compter_verification',
+    {
+      p_empreinte: await empreinteDe(appelant(c)),
+      p_fenetre_secondes: VERIF_FENETRE_SECONDES,
+    },
+  )
+
+  /*
+   * Un compteur en panne **ferme** la route.
+   *
+   * C'est le sens du refus qui compte ici : laisser passer en cas d'erreur
+   * ferait du limiteur une porte qu'il suffit de casser pour ouvrir. Et la
+   * panne est visible — le formulaire affiche le message — au lieu d'être
+   * un silence.
+   */
+  if (erreurCompteur) {
+    console.error('[numero] compteur indisponible', erreurCompteur.message)
+    return c.json({ error: 'Vérification indisponible.' }, 503)
+  }
+
+  if (typeof compteur === 'number' && compteur > VERIF_PAR_FENETRE) {
+    return c.json(
+      { error: 'Trop de vérifications. Réessayez dans une minute.' },
+      429,
+      { 'Retry-After': String(VERIF_FENETRE_SECONDES) },
+    )
+  }
+
+  /*
+   * La comparaison se fait en SQL, et elle est **normalisee**.
+   *
+   * La premiere version ecrivait `.eq('phone', national)`. Mesure sur la base
+   * le 28/10 : sur 55 profils, `phone` porte SEPT formes differentes, et la
+   * majorite est en `+224` suivi de neuf chiffres. L'egalite exacte aurait
+   * donc repondu « libre » pour presque tous les comptes existants — la
+   * fonctionnalite aurait eu l'air de marcher, sans bloquer personne, et
+   * sans qu'aucune erreur ne le dise.
+   *
+   * `numero_a_un_compte` compare les neuf derniers chiffres, indicatif et
+   * separateurs retires : la meme regle que `numeroNational` cote clients.
+   *
+   * Elle rend un **booleen**, et rien d'autre : aucune ligne de `profiles` ne
+   * traverse le Worker, donc rien ne peut fuir par inadvertance.
+   */
+  const { data: pris, error } = await service.rpc('numero_a_un_compte', {
+    p_national: national,
+  })
+
+  if (error) {
+    console.error('[numero] lecture impossible', error.message)
+    return c.json({ error: 'Vérification indisponible.' }, 503)
+  }
+
+  return c.json({ valide: true, libre: pris !== true })
+})
+
+/*
+ * --- Trois appareils par compte (28/10) -------------------------------
+ *
+ * L'APK circule par Bluetooth et par Xender : c'est le mode de distribution
+ * choisi, pas un accident. Un compte payé peut donc se partager entre dix
+ * personnes, et c'est la seule fuite de revenu du produit qui ne demande
+ * aucune compétence technique.
+ *
+ * Trois laissent passer un usage normal — le téléphone, celui du conjoint,
+ * la tablette de l'enfant — et arrêtent le partage de classe.
+ *
+ * **Ce n'est pas une protection contre quelqu'un de déterminé** :
+ * l'identifiant est posé par le client, donc falsifiable par qui décompile
+ * l'APK. C'est une friction, dimensionnée pour ça.
+ *
+ * --- L'identité vient du jeton, jamais du corps ----------------------
+ *
+ * `enregistrer_appareil` prend le compte en paramètre, ce qui la rendrait
+ * dangereuse si un client pouvait l'appeler : on inscrirait trois fantômes
+ * sur le compte d'un autre pour en évincer les trois appareils. Elle est
+ * donc fermée aux trois rôles, et c'est **ici** que l'identité est établie,
+ * par le jeton que l'intermédiaire a déjà vérifié.
+ */
+const appareilSchema = z.object({
+  /*
+   * Huit caractères au moins : `SecureStore.deviceId()` en produit trente-deux,
+   * et un identifiant court serait soit une troncature, soit une invention.
+   */
+  deviceId: z.string().min(8).max(64),
+})
+
+app.post('/auth/appareil', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = appareilSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const { data, error } = await asService().rpc('enregistrer_appareil', {
+    p_user: userId,
+    p_appareil: corps.data.deviceId,
+    p_max: APPAREILS_MAX,
+  })
+
+  if (error) {
+    console.error('[appareils] enregistrement impossible', error.message)
+    /*
+     * On **laisse passer** en cas de panne.
+     *
+     * Le sens du refus est l'inverse de celui du limiteur de débit, et les
+     * deux sont justes. Là-bas, une panne ouvrait une porte ; ici, elle
+     * fermerait l'application à quelqu'un qui a payé. Entre laisser un
+     * quatrième appareil passer une journée et empêcher un abonné d'entrer,
+     * le choix n'est pas difficile.
+     */
+    return c.json({ actifs: null, max: APPAREILS_MAX, garde: true })
+  }
+
+  return c.json(data)
+})
+
+/** Trois : le téléphone, celui du conjoint, la tablette de l'enfant. */
+const APPAREILS_MAX = 3
+
+/*
+ * --- Retrouver son mot de passe (28/10) -------------------------------
+ *
+ * --- Pourquoi ce n'est PAS la réinitialisation de Supabase -------------
+ *
+ * Un compte de ce produit est un **numéro**, pas une adresse. Son adresse
+ * Supabase est synthétique — `620121212@telephone.eduquali.gn` — et ce
+ * domaine n'existe pas. `resetPasswordForEmail` enverrait donc un courriel
+ * dans le vide, et rien ne le signalerait.
+ *
+ * On réutilise ce qui marche déjà : un mot de passe provisoire posé avec la
+ * clé de service, envoyé à l'adresse **réelle** du profil quand il y en a
+ * une. C'est exactement ce que fait l'invitation d'école depuis le 24/10.
+ *
+ * --- La limite qu'il faut dire, et pas cacher --------------------------
+ *
+ * « Beaucoup de professeurs guinéens n'ont pas d'adresse courriel, et ceux
+ * qui en ont une la consultent rarement » — c'est écrit dans la route
+ * d'invitation, et c'était vrai avant d'être utile ici.
+ *
+ * `profiles.email` est donc **nullable**, et la majorité des comptes n'en ont
+ * pas. La route distingue trois réponses, parce qu'un écran qui dirait
+ * « courriel envoyé » dans les trois cas laisserait les deux tiers des gens
+ * attendre un message qui n'arrivera jamais :
+ *
+ *   * `envoye`        — c'est parti, regardez votre boîte ;
+ *   * `aucun-courriel` — ce compte n'a pas d'adresse. Rien ne peut partir,
+ *                        et il faut le dire ;
+ *   * `non-configure`  — le serveur n'a pas de quoi envoyer (`MAIL_FROM`
+ *                        absent). C'est notre panne, pas celle de la
+ *                        personne, et le message le dit.
+ *
+ * Un numéro inconnu rend `aucun-courriel` lui aussi : c'est la seule chose
+ * que cette route cache, et elle la cache parce qu'un message différent
+ * ferait d'elle un second annuaire — non limité en débit celui-là, puisque
+ * l'envoi coûte de l'argent et qu'on ne peut pas le répéter.
+ *
+ * --- Le SMS ------------------------------------------------------------
+ *
+ * Non branché : aucun opérateur n'est raccordé, et `gabaritInvitationSms`
+ * existe déjà sans destinataire. C'est le vrai chemin pour ce public, et il
+ * reste à ouvrir.
+ */
+const oubliSchema = z.object({
+  phone: z.string().min(9).max(20),
+})
+
+app.post('/auth/mot-de-passe/oublie', async (c) => {
+  const corps = oubliSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const national = numeroNational(corps.data.phone)
+  if (national.length !== 9) {
+    return c.json({ error: 'Numéro invalide.' }, 400)
+  }
+
+  const service = asService()
+
+  /*
+   * Limité en débit, et plus serré que la vérification de numéro.
+   *
+   * Chaque appel réussi **change le mot de passe de quelqu'un** et envoie un
+   * courriel. Répété, il sert à empêcher une personne d'entrer et à inonder
+   * sa boîte. Le préfixe sépare ce compteur de celui de `/auth/numero-libre`
+   * : partagé, taper son numéro dans le formulaire d'inscription épuiserait
+   * le quota de la récupération.
+   */
+  const { data: compteur, error: erreurCompteur } = await service.rpc(
+    'compter_verification',
+    {
+      p_empreinte: `oubli:${await empreinteDe(appelant(c))}`,
+      p_fenetre_secondes: 600,
+    },
+  )
+
+  if (erreurCompteur) {
+    console.error('[oubli] compteur indisponible', erreurCompteur.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+
+  if (typeof compteur === 'number' && compteur > 3) {
+    return c.json(
+      { error: 'Trop de demandes. Réessayez dans dix minutes.' },
+      429,
+      { 'Retry-After': '600' },
+    )
+  }
+
+  if (!courrielConfigure()) {
+    return c.json({ etat: 'non-configure' })
+  }
+
+  const { data: profil } = await service
+    .from('profiles')
+    .select('id, email, first_name')
+    .eq('phone', national)
+    .maybeSingle()
+
+  const adresse = (profil?.email ?? '').trim()
+  // Un numéro inconnu et un compte sans adresse rendent la **même** réponse.
+  if (!profil || adresse === '') {
+    return c.json({ etat: 'aucun-courriel' })
+  }
+
+  const motDePasse = motDePasseProvisoire()
+
+  const { error: erreurMaj } = await service.auth.admin.updateUserById(
+    profil.id as string,
+    { password: motDePasse },
+  )
+  if (erreurMaj) {
+    console.error('[oubli] mot de passe non pose', erreurMaj.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+
+  const gabarit = gabaritMotDePasseOublie({
+    prenom: (profil.first_name as string) || 'bonjour',
+    motDePasse,
+  })
+
+  const envoi = await envoyerCourriel({ a: adresse, ...gabarit })
+  if (!envoi.parti) {
+    /*
+     * Le mot de passe est **déjà changé** et le courriel n'est pas parti :
+     * la personne ne peut plus entrer du tout. C'est le pire état possible,
+     * et il doit être dit — pas rendu comme un succès.
+     */
+    console.error('[oubli] courriel non parti', envoi)
+    return c.json({ etat: 'envoi-echoue' }, 502)
+  }
+
+  return c.json({ etat: 'envoye' })
+})
+
 // --- Referentiel (§8, §9) --------------------------------------------------
 
 app.get('/subjects', async (c) => {
@@ -368,6 +753,58 @@ app.get('/jobs/:id', async (c) => {
 })
 
 // --- Enseignants (§21, §22) ------------------------------------------------
+
+/*
+ * --- Pourquoi cette route est ici, et non plus bas (25/10) --------------
+ *
+ * Elle etait declaree pres de la ligne 7000, et `/teachers/:id` l'est a la
+ * 373. Hono resout dans l'ordre de declaration : `:id` valait donc
+ * « stats », et le tableau de bord d'un professeur recevait **la fiche d'un
+ * professeur nomme stats** — c'est-a-dire un 404, sur une route qui existe.
+ *
+ * Je ne l'avais pas vu. `_lib/ordre-des-routes.test.ts`, ecrit apres avoir
+ * fait la meme erreur sur `/institutions/stats`, l'a trouve immediatement —
+ * et c'est tout l'interet d'une epreuve generale plutot que de deux
+ * assertions sur le cas connu.
+ *
+ * **Un chemin fixe passe toujours avant un parametre qui pourrait l'avaler.**
+ */
+
+/**
+ * Les deux chiffres du tableau de bord d'un professeur.
+ *
+ * La somme des vues de cours se fait **ici** et non sur le telephone : il ne
+ * connait que les cours qu'il a en cache, et un total calcule dessus serait
+ * plus bas que la realite — donc faux au detriment du professeur, qui est
+ * paye a la vue.
+ */
+app.get('/teachers/stats', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve a un professeur.' }, 403)
+
+  const service = asService()
+  const [fiche, cours] = await Promise.all([
+    service
+      .from('teachers')
+      .select('profile_view_count')
+      .eq('id', teacherId)
+      .maybeSingle(),
+    service
+      .from('video_courses')
+      .select('view_count')
+      .eq('teacher_id', teacherId),
+  ])
+
+  const lignes = (cours.data ?? []) as { view_count: number }[]
+
+  return c.json({
+    profileViews: fiche.data?.profile_view_count ?? 0,
+    courseViews: lignes.reduce((n, v) => n + (v.view_count ?? 0), 0),
+  })
+})
 
 app.get('/teachers/:id', async (c) => {
   const profile = await loadTeacher(c.req.param('id'))
@@ -699,7 +1136,7 @@ app.post('/live/sessions/:id/token', async (c) => {
 
   const sessionId = c.req.param('id')
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
   const { data: seance } = await service
@@ -752,73 +1189,57 @@ app.post('/live/sessions/:id/token', async (c) => {
   /*
    * La place utilisee pour entrer.
    *
-   * Un compte famille peut avoir **deux places sur la meme seance** — deux
-   * enfants, deux tablettes, deux paiements. L'identite LiveKit etant la place
-   * et non le compte, il faut savoir laquelle : entrer avec la place du grand
-   * frere deconnecterait le grand frere.
+   * Elle etait choisie : un compte famille pouvait avoir **deux places sur
+   * la meme seance** — deux enfants, deux tablettes, deux paiements — et
+   * l'identite LiveKit etant la place et non le compte, entrer avec la place
+   * du grand frere deconnectait le grand frere. L'API rendait donc la liste
+   * et l'ecran demandait « qui suit le cours ? ».
    *
-   * Une seule place : on la prend, le client n'a rien a demander. Plusieurs : on
-   * rend la liste et l'ecran demande « qui suit le cours ? ». Choisir a sa place
-   * serait choisir mal une fois sur deux.
+   * Depuis 0064 l'eleve a son propre compte, et l'index unique
+   * `(session_id, student_id)` n'en autorise qu'une. La question ne se pose
+   * plus, et la reponse 409 qui la posait est partie avec elle.
    */
-  let place: { id: string; childName: string | null } | null = null
+  let place: { id: string } | null = null
 
   if (!estLeProfesseur) {
-    const { data: parent } = await service
-      .from('parents')
+    const { data: eleve } = await service
+      .from('students')
       .select('id')
       .eq('user_id', userId)
       .maybeSingle()
-    if (!parent) {
+    if (!eleve) {
       return c.json({ error: 'Ce compte ne suit pas cette seance.' }, 403)
     }
 
     const { data: inscriptions } = await service
       .from('session_enrolments')
-      .select('id, child_id, children ( first_name )')
+      .select('id')
       .eq('session_id', sessionId)
-      .eq('parent_id', parent.id as string)
+      .eq('student_id', eleve.id as string)
       .eq('status', 'CONFIRMED')
 
-    const places = (inscriptions ?? []).map((ligne) => {
-      const enfant = ligne.children as unknown
-      const fiche = (Array.isArray(enfant) ? enfant[0] : enfant) as Record<
-        string,
-        unknown
-      > | null
-      return {
-        id: String(ligne.id),
-        childName: (fiche?.first_name as string) ?? null,
-      }
-    })
+    const places = (inscriptions ?? []).map((ligne) => ({
+      id: String(ligne.id),
+    }))
 
     if (places.length === 0) {
       // Une place retenue sans paiement expire au bout de vingt minutes. Ouvrir
       // la salle sur une reservation non payee reviendrait a donner le cours.
-      return c.json({ error: 'Votre place n’est pas encore payee.' }, 403)
+      return c.json({ error: 'Ta place n’est pas encore payee.' }, 403)
     }
 
+    // Une seule place possible, donc on la prend. Le client peut encore
+    // envoyer `enrolmentId` : on verifie qu'il designe bien la sienne plutot
+    // que de l'ignorer en silence.
     const demande = await c.req.json().catch(() => ({}))
     const voulue =
       typeof (demande as Record<string, unknown>).enrolmentId === 'string'
         ? String((demande as Record<string, unknown>).enrolmentId)
         : null
 
-    if (voulue) {
-      place = places.find((p) => p.id === voulue) ?? null
-      if (!place) {
-        return c.json({ error: 'Cette place n’est pas la votre.' }, 403)
-      }
-    } else if (places.length === 1) {
-      place = places[0]
-    } else {
-      return c.json(
-        {
-          error: 'Plusieurs places sur cette seance : indiquez qui entre.',
-          choices: places.map((p) => ({ enrolmentId: p.id, childName: p.childName })),
-        },
-        409,
-      )
+    place = voulue ? (places.find((p) => p.id === voulue) ?? null) : places[0]
+    if (!place) {
+      return c.json({ error: 'Cette place n’est pas la votre.' }, 403)
     }
   }
 
@@ -838,10 +1259,10 @@ app.post('/live/sessions/:id/token', async (c) => {
     identity: estLeProfesseur
       ? LiveKit.identityFor({ role: 'teacher', teacherId: String(prof!.id) })
       : LiveKit.identityFor({ role: 'student', enrolmentId: place!.id }),
-    // Le prenom de l'enfant quand il est connu : dans une classe de quinze, lire
-    // « Fatoumata » plutot que le nom du compte du parent est ce qui permet au
-    // professeur d'appeler quelqu'un.
-    name: (!estLeProfesseur ? place!.childName : null) || nom || 'Participant',
+    // Le nom du compte : depuis 0064 c'est celui de l'eleve lui-meme, et
+    // c'est ce qui permet au professeur d'appeler quelqu'un dans une classe
+    // de quinze.
+    name: nom || 'Participant',
     role: estLeProfesseur ? 'teacher' : 'student',
     // Jusqu'a la fermeture de la fenetre, pas plus : un jeton qui traine est une
     // porte ouverte.
@@ -945,7 +1366,7 @@ app.post('/live/sessions/:id/open', async (c) => {
     return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
   }
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const acces = await sessionForTeacher(c.req.param('id'), userId)
   if (!acces.ok) return c.json({ error: acces.error }, acces.status)
@@ -1031,7 +1452,7 @@ app.post('/live/sessions/:id/close', async (c) => {
     return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
   }
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const acces = await sessionForTeacher(c.req.param('id'), userId)
   if (!acces.ok) return c.json({ error: acces.error }, acces.status)
@@ -1257,11 +1678,11 @@ async function accountBehind(
   }
   const { data } = await service
     .from('session_enrolments')
-    .select('parents ( user_id )')
+    .select('students ( user_id )')
     .eq('id', qui.enrolmentId)
     .maybeSingle()
-  const parent = one(data?.parents as never) as Record<string, unknown> | undefined
-  return (parent?.user_id as string | null) ?? null
+  const eleve = one(data?.students as never) as Record<string, unknown> | undefined
+  return (eleve?.user_id as string | null) ?? null
 }
 
 /**
@@ -1401,7 +1822,7 @@ const answerSchema = z.object({
  */
 app.post('/live/sessions/:id/checkpoints', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const parsed = checkpointSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
@@ -1465,7 +1886,7 @@ app.post('/live/sessions/:id/checkpoints', async (c) => {
  */
 app.post('/live/checkpoints/:id/answer', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const parsed = answerSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
@@ -1487,7 +1908,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
   }
 
   const { data: parent } = await service
-    .from('parents')
+    .from('students')
     .select('id')
     .eq('user_id', userId)
     .maybeSingle()
@@ -1499,12 +1920,12 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
     .from('session_enrolments')
     .select('id')
     .eq('session_id', point.session_id as string)
-    .eq('parent_id', parent.id as string)
+    .eq('student_id', parent.id as string)
     .eq('status', 'CONFIRMED')
 
   const liste = places ?? []
   if (liste.length === 0) {
-    return c.json({ error: 'Votre place n’est pas encore payee.' }, 403)
+    return c.json({ error: 'Ta place n’est pas encore payee.' }, 403)
   }
 
   // Deux enfants sur la meme seance : chacun repond pour sa place. Le client
@@ -1557,7 +1978,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
  */
 app.post('/live/checkpoints/:id/close', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const checkpointId = c.req.param('id')
   const service = asService()
@@ -1658,7 +2079,7 @@ app.post('/live/checkpoints/:id/close', async (c) => {
  */
 app.get('/live/sessions/:id/checkpoints', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -1723,7 +2144,7 @@ app.get('/live/sessions/:id/checkpoints', async (c) => {
 
   // Cote eleve : ses places, pour savoir ce qu'il a deja repondu.
   const { data: parent } = await service
-    .from('parents')
+    .from('students')
     .select('id')
     .eq('user_id', userId)
     .maybeSingle()
@@ -1733,7 +2154,7 @@ app.get('/live/sessions/:id/checkpoints', async (c) => {
     .from('session_enrolments')
     .select('id')
     .eq('session_id', sessionId)
-    .eq('parent_id', parent.id as string)
+    .eq('student_id', parent.id as string)
     .eq('status', 'CONFIRMED')
 
   const ids = (places ?? []).map((p) => p.id as string)
@@ -1782,11 +2203,11 @@ app.get('/live/sessions/:id/checkpoints', async (c) => {
  */
 app.get('/live/my-sessions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
   const { data: parent } = await service
-    .from('parents')
+    .from('students')
     .select('id')
     .eq('user_id', userId)
     .maybeSingle()
@@ -1798,9 +2219,9 @@ app.get('/live/my-sessions', async (c) => {
   const { data, error } = await service
     .from('session_enrolments')
     .select(
-      'id, status, holds_until, children ( first_name ), live_sessions ( id, slot_id, starts_at, duration_minutes, status, seats_taken, recording_status, recording_video_id, live_courses ( id, title, price, seats, teacher_id, subjects ( id, name, code ), levels ( id, name, code, category ) ) )',
+      'id, status, holds_until, live_sessions ( id, slot_id, starts_at, duration_minutes, status, seats_taken, recording_status, recording_video_id, live_courses ( id, title, price, seats, teacher_id, subjects ( id, name, code ), levels ( id, name, code, category ) ) )',
     )
-    .eq('parent_id', parent.id as string)
+    .eq('student_id', parent.id as string)
     .order('created_at', { ascending: false })
     .limit(60)
 
@@ -1812,9 +2233,6 @@ app.get('/live/my-sessions', async (c) => {
       | undefined
     if (!seance) return []
     const cours = one(seance.live_courses as never) as
-      | Record<string, unknown>
-      | undefined
-    const enfant = one(inscription.children as never) as
       | Record<string, unknown>
       | undefined
     const matiere = one(cours?.subjects as never) as
@@ -1829,7 +2247,6 @@ app.get('/live/my-sessions', async (c) => {
         enrolmentId: String(inscription.id),
         enrolmentStatus: String(inscription.status),
         holdsUntil: (inscription.holds_until as string | null) ?? null,
-        childName: (enfant?.first_name as string | null) ?? null,
         sessionId: String(seance.id),
         slotId: String(seance.slot_id ?? ''),
         startsAt: String(seance.starts_at),
@@ -1939,14 +2356,14 @@ app.get('/live/my-sessions', async (c) => {
  */
 app.get('/live/presence', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   // Sous le jeton de l'appelant : c'est la politique de `session_attendance`
   // qui decide ce qu'il voit, et elle ne lui ouvre que les siens.
   const { data, error } = await asUser(tokenOf(c))
     .from('attendance_detail')
     .select(
-      'id, session_id, child_name, subject_name, course_title, minutes_so_far, starts_at',
+      'id, session_id, student_name, subject_name, course_title, minutes_so_far, starts_at',
     )
     .is('left_at', null)
     .order('joined_at', { ascending: true })
@@ -1957,7 +2374,7 @@ app.get('/live/presence', async (c) => {
     (data ?? []).map((ligne) => ({
       id: String(ligne.id),
       sessionId: String(ligne.session_id),
-      childName: (ligne.child_name as string | null) ?? undefined,
+      studentName: (ligne.student_name as string | null) ?? undefined,
       subjectName: (ligne.subject_name as string | null) ?? undefined,
       courseTitle: (ligne.course_title as string | null) ?? undefined,
       minutes: Number(ligne.minutes_so_far ?? 0),
@@ -1976,7 +2393,7 @@ app.get('/live/presence', async (c) => {
  */
 app.get('/live/study-minutes', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const demande = c.req.query('since')
   const depuis = demande && !Number.isNaN(Date.parse(demande))
@@ -1985,13 +2402,12 @@ app.get('/live/study-minutes', async (c) => {
 
   const { data, error } = await asUser(tokenOf(c))
     .from('attendance_detail')
-    .select('session_id, child_name, subject_name, minutes, minutes_so_far')
+    .select('session_id, subject_name, minutes, minutes_so_far')
     .gte('joined_at', depuis.toISOString())
 
   if (error) return c.json({ error: 'Lecture impossible.' }, 500)
 
   const lignes = data ?? []
-  const parEnfant = new Map<string, number>()
   const parMatiere = new Map<string, number>()
   const seances = new Set<string>()
   let total = 0
@@ -2005,14 +2421,11 @@ app.get('/live/study-minutes', async (c) => {
     total += duree
     seances.add(String(ligne.session_id))
 
-    const enfant = (ligne.child_name as string | null) ?? 'Mon compte'
-    parEnfant.set(enfant, (parEnfant.get(enfant) ?? 0) + duree)
-
     const matiere = (ligne.subject_name as string | null) ?? 'Autre'
     parMatiere.set(matiere, (parMatiere.get(matiere) ?? 0) + duree)
   }
 
-  const classe = (table: Map<string, number>, cle: 'childName' | 'subjectName') =>
+  const classe = (table: Map<string, number>, cle: 'subjectName') =>
     [...table.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([nom, minutes]) => ({ [cle]: nom, minutes }))
@@ -2021,7 +2434,6 @@ app.get('/live/study-minutes', async (c) => {
     since: depuis.toISOString(),
     totalMinutes: total,
     sessions: seances.size,
-    perChild: classe(parEnfant, 'childName'),
     perSubject: classe(parMatiere, 'subjectName'),
   })
 })
@@ -2058,12 +2470,79 @@ function startOfWeek(reference: Date): Date {
  * revient une heure apres le cours trouve sa rediffusion — et nous evite une
  * tache planifiee qui interroge Stream pour des seances que personne ne regarde.
  */
+/**
+ * Previent les inscrits que la rediffusion est prete (B3).
+ *
+ * --- Pourquoi ici, et une seule fois ------------------------------------
+ *
+ * L'etat de l'enregistrement est constate paresseusement, quand quelqu'un
+ * demande la rediffusion, et il est persiste dans la foulee. La **bascule**
+ * vers `READY` n'a donc lieu qu'une fois : c'est ce qui rend cette alerte
+ * idempotente sans table de suivi.
+ *
+ * --- Ce qu'elle change pour l'eleve -------------------------------------
+ *
+ * Sans elle, celui qui a manque la seance doit revenir essayer. Il essaie une
+ * fois, lit « en preparation », et ne revient pas. La rediffusion existe, elle
+ * a coute un encodage et du stockage, et personne ne la regarde.
+ *
+ * --- Ce qu'elle ne fait pas ---------------------------------------------
+ *
+ * Elle ne leve pas. Un echec d'ecriture ne doit pas faire echouer la lecture :
+ * la rediffusion est la, et c'est ce que l'appelant est venu chercher.
+ */
+async function prevenirRediffusionPrete(
+  sessionId: string,
+  cours: Record<string, unknown> | undefined,
+): Promise<void> {
+  try {
+    const service = asService()
+
+    const { data: places } = await service
+      .from('session_enrolments')
+      .select('students ( user_id )')
+      .eq('session_id', sessionId)
+      .eq('status', 'CONFIRMED')
+
+    // Un compte peut avoir deux places sur la meme seance — deux enfants. Une
+    // seule ligne : deux notifications identiques se lisent comme un bogue.
+    const comptes = new Set<string>()
+    for (const place of places ?? []) {
+      const eleve = place.students as unknown
+      const ligne = (Array.isArray(eleve) ? eleve[0] : eleve) as Record<
+        string,
+        unknown
+      > | null
+      if (ligne?.user_id) comptes.add(ligne.user_id as string)
+    }
+    if (comptes.size === 0) return
+
+    const titre = String(cours?.title ?? '') || 'Ta seance'
+
+    await service.from('notifications').insert(
+      [...comptes].map((compte) => ({
+        id: crypto.randomUUID(),
+        user_id: compte,
+        kind: 'REPLAY_READY',
+        title: `${titre} : la rediffusion est prete`,
+        body: 'Tu peux revoir la seance, et reprendre au module que tu as manque.',
+        // Le chemin exact de l'application : une notification dont le lien ne
+        // mene nulle part est pire qu'absente. `notification-routes.test.ts`
+        // compare cette forme aux routes declarees par go_router.
+        route: `/direct/${sessionId}/rediffusion`,
+      })),
+    )
+  } catch (cause) {
+    console.error('[live] alerte de rediffusion non envoyee', sessionId, cause)
+  }
+}
+
 app.get('/live/sessions/:id/replay', async (c) => {
   if (!video) {
     return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
   }
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -2088,9 +2567,12 @@ app.get('/live/sessions/:id/replay', async (c) => {
     .maybeSingle()
   let autorise = prof != null && cours != null && prof.id === cours.teacher_id
 
+  /// La place de l'eleve qui demande, ou nul si c'est le professeur.
+  let placeDeLEleve: string | null = null
+
   if (!autorise) {
     const { data: parent } = await service
-      .from('parents')
+      .from('students')
       .select('id')
       .eq('user_id', userId)
       .maybeSingle()
@@ -2099,10 +2581,13 @@ app.get('/live/sessions/:id/replay', async (c) => {
         .from('session_enrolments')
         .select('id')
         .eq('session_id', sessionId)
-        .eq('parent_id', parent.id as string)
+        .eq('student_id', parent.id as string)
         .eq('status', 'CONFIRMED')
         .limit(1)
       autorise = (places ?? []).length > 0
+      // Gardee pour les reperes (B3) : c'est la place, et non le compte, qui
+      // porte les reponses aux points de controle.
+      placeDeLEleve = ((places ?? [])[0]?.id as string | undefined) ?? null
     }
   }
 
@@ -2133,6 +2618,22 @@ app.get('/live/sessions/:id/replay', async (c) => {
         .from('live_sessions')
         .update({ recording_status: etat })
         .eq('id', sessionId)
+
+      /*
+       * B3 : l'alerte « prete ».
+       *
+       * Posee ICI, sur la bascule, et nulle part ailleurs. L'etat est
+       * persiste juste au-dessus, donc la transition n'a lieu qu'une fois :
+       * c'est ce qui rend l'alerte idempotente sans table de suivi.
+       *
+       * Sans elle, un eleve qui a manque la seance doit revenir essayer. Il
+       * essaie une fois, lit « en preparation », et ne revient pas — la
+       * rediffusion existe, et personne ne la regarde.
+       *
+       * Un echec d'ecriture ne fait pas echouer la lecture : la rediffusion
+       * est la, et c'est ce que l'appelant est venu chercher.
+       */
+      if (etat === 'READY') await prevenirRediffusionPrete(sessionId, cours)
     }
   }
 
@@ -2173,6 +2674,17 @@ app.get('/live/sessions/:id/replay', async (c) => {
     index: number
     label: string
     startSeconds: number
+    /**
+     * B3 : « reperes des points de controle ».
+     *
+     * `null` pour le professeur, qui n'a repondu a rien — c'est lui qui
+     * demande. Pour un eleve : vrai s'il a repondu, faux sinon.
+     *
+     * La difference compte : un repere qui ne dit pas s'il est fait oblige a
+     * y aller pour le savoir, et c'est exactement ce qu'un eleve qui revise
+     * ne veut pas faire.
+     */
+    answered: boolean | null
   }> = []
 
   const ouverture = seance.opened_at
@@ -2182,9 +2694,28 @@ app.get('/live/sessions/:id/replay', async (c) => {
   if (ouverture != null) {
     const { data: points } = await service
       .from('session_checkpoints')
-      .select('module_index, opened_at')
+      .select('id, module_index, opened_at')
       .eq('session_id', sessionId)
       .order('module_index', { ascending: true })
+
+    /*
+     * Les points de controle auxquels CET eleve a repondu (B3).
+     *
+     * Une requete, pas une par module : quatre allers-retours pour quatre
+     * booleens sur une seance qu'on ouvre d'un coup.
+     */
+    const repondus = new Set<string>()
+    if (placeDeLEleve != null && (points ?? []).length > 0) {
+      const { data: reponses } = await service
+        .from('checkpoint_answers')
+        .select('checkpoint_id')
+        .eq('enrolment_id', placeDeLEleve)
+        .in(
+          'checkpoint_id',
+          (points ?? []).map((p) => String(p.id)),
+        )
+      for (const r of reponses ?? []) repondus.add(String(r.checkpoint_id))
+    }
 
     let debut = 0
     for (const point of points ?? []) {
@@ -2192,6 +2723,8 @@ app.get('/live/sessions/:id/replay', async (c) => {
         index: Number(point.module_index ?? 0),
         label: `Module ${Number(point.module_index ?? 0) + 1}`,
         startSeconds: debut,
+        answered:
+          placeDeLEleve == null ? null : repondus.has(String(point.id)),
       })
       const fin = Math.max(
         0,
@@ -2212,6 +2745,9 @@ app.get('/live/sessions/:id/replay', async (c) => {
         index: chapitres.length,
         label: `Module ${chapitres.length + 1}`,
         startSeconds: debut,
+        // Pas de point de controle apres le dernier module : il n'y avait
+        // rien a repondre, et une case vide ferait lire « manque ».
+        answered: null,
       })
     }
   }
@@ -2249,10 +2785,74 @@ app.get('/live/sessions/:id/replay', async (c) => {
  * **Verification de l'achat d'abord, signature ensuite.** C'est le seul ordre
  * acceptable : une URL signee emise sans controle vaut un cours offert, et elle
  * circule.
+ *
+ * --- L’abonnement fini ferme aussi la lecture (07/12) -------------------
+ *
+ * Decision du proprietaire : « blocage immediat, 7 jours pour renouveler ».
+ * Un cours achete cesse de se lire des le lendemain de l'echeance, et les
+ * copies gardees sur le telephone sont effacees au septieme jour.
+ *
+ * Le mur affiche par l'application est une politesse. Ce refus-ci est ce qui
+ * tient la decision : l'APK circule par Bluetooth et se decompile en quelques
+ * minutes, et un blocage qui ne vit que dans le client se contourne en
+ * remettant la date du telephone en arriere.
+ *
+ * **L’achat n’est pas remis en cause.** La ligne de `course_purchases` reste,
+ * le cours reparait au renouvellement, et le message le dit — un 403 muet
+ * ferait croire a une panne ou a un achat perdu.
  */
 app.get('/videos/:itemId/url', async (c) => {
   if (!video) {
     return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data: profil } = await asService()
+    .from('profiles')
+    .select('plan, plan_renews_at, created_at')
+    .eq('id', userId)
+    .maybeSingle()
+
+  /*
+   * L'essai compte comme un abonnement : un compte de moins de sept jours
+   * lit tout. C'est `formuleEffective` qui le sait, et c'est pourquoi on ne
+   * juge pas sur `plan` seul -- cela fermerait la lecture a qui essaie le
+   * produit.
+   */
+  const formule = formuleEffective({
+    plan: (profil?.plan as string | undefined) ?? 'FREE',
+    renouvelleLe: profil?.plan_renews_at
+      ? new Date(profil.plan_renews_at as string)
+      : null,
+    creeLe: new Date(String(profil?.created_at ?? Date.now())),
+    maintenant: new Date(),
+  })
+
+  /*
+   * Le professeur n'est pas concerne : il lit ses propres cours pour les
+   * relire et les corriger, et un professeur dont l'abonnement expire
+   * perdrait l'acces a son propre travail. La vente de cours demande deja la
+   * formule Illimite (`PaidFeature.sellCourses`) ; la relecture, non.
+   */
+  const estProfesseur = (await teacherIdOf(userId)) != null
+
+  if (!estProfesseur && formule.code === 'FREE') {
+    const echeance = profil?.plan_renews_at as string | null | undefined
+    return c.json(
+      {
+        error:
+          'Ton abonnement est arrive a son terme. La lecture reprend des '
+          + 'que tu renouvelles — tes cours achetes sont gardes.',
+        reason: 'SUBSCRIPTION_ENDED',
+        // L’echeance, pour que le client compte les sept jours lui-meme
+        // plutot que de les deviner.
+        endedAt: echeance ?? null,
+        graceDays: JOURS_AVANT_PURGE,
+      },
+      403,
+    )
   }
 
   const itemId = c.req.param('itemId')
@@ -2263,7 +2863,7 @@ app.get('/videos/:itemId/url', async (c) => {
   // service — ce serait la defaire.
   const { data: element, error } = await asUser(tokenOf(c))
     .from('course_items')
-    .select('id, title, provider_video_id, provider_status')
+    .select('id, title, provider_video_id, provider_status, subtitles_lang')
     .eq('id', itemId)
     .maybeSingle()
 
@@ -2287,9 +2887,313 @@ app.get('/videos/:itemId/url', async (c) => {
   }
 
   const lecture = await video.playbackUrls(videoId)
-  // `url` conserve pour les appelants existants : le lecteur du telephone lit
-  // HLS nativement, et c'est ce que cette route servait deja.
-  return c.json({ ...lecture, url: lecture.hls })
+  /*
+   * `url` conserve pour les appelants existants : le lecteur du telephone lit
+   * HLS nativement, et c'est ce que cette route servait deja.
+   *
+   * `subtitlesLang` est rendu ICI plutot que laisse a decouvrir : sans lui,
+   * le telephone devrait demander les sous-titres de chaque video pour savoir
+   * s'il y en a, et recevoir 404 neuf fois sur dix. Un appel de plus par
+   * video sur une ligne guineenne, pour apprendre qu'il n'y a rien.
+   */
+  return c.json({
+    ...lecture,
+    url: lecture.hls,
+    subtitlesLang: (element.subtitles_lang as string | null) ?? null,
+  })
+})
+
+/**
+ * Prepare le MP4 d'une video, pour le garder sur l'appareil (A7).
+ *
+ * --- Trois portes, dans cet ordre ---------------------------------------
+ *
+ *  1. **l'ecole est-elle abonnee ?** C'est ce qu'A7 reserve. Decide par le
+ *     serveur et non par un drapeau dans l'APK : l'APK circule de main en
+ *     main par Bluetooth, et le telechargement est ce qui se revend ;
+ *  2. **le cours est-il a cette personne ?** La ligne est relue avec le
+ *     jeton de l'appelant, donc c'est la MEME politique RLS que la lecture.
+ *     Une regle propre au telechargement creerait une seconde verite sur
+ *     « qui peut voir ce cours » ;
+ *  3. **le MP4 existe-t-il ?** Cloudflare le fabrique a la demande. Tant
+ *     qu'il n'est pas pret, on rend l'avancement plutot qu'une erreur : ce
+ *     n'est pas un echec, c'est une attente, et les deux ne se disent pas
+ *     pareil a l'ecran.
+ */
+app.post('/videos/:itemId/telechargement', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const service = asService()
+
+  // 1. La porte d'A7.
+  const { data: inscription } = await service
+    .from('institution_class_students')
+    .select('id, institution_classes!inner ( institution_id )')
+    .eq('student_user_id', userId)
+    .neq('status', 'ENDED')
+    .limit(1)
+    .maybeSingle()
+
+  const institutionId = (
+    inscription as { institution_classes?: { institution_id?: string } } | null
+  )?.institution_classes?.institution_id
+
+  let finitLe: string | null = null
+  if (institutionId) {
+    const { data: abos } = await service
+      .from('institution_subscriptions')
+      .select('finit_le')
+      .eq('institution_id', institutionId)
+      .order('finit_le', { ascending: false })
+      .limit(1)
+    finitLe = ((abos ?? [])[0] as { finit_le?: string } | undefined)?.finit_le
+      ?? null
+  }
+
+  const droit = peutTelecharger({
+    institutionId: institutionId ?? null,
+    finitLe,
+    maintenant: new Date(),
+  })
+  if (!droit.autorise) {
+    // La raison voyage : l'ecran en tire deux phrases differentes, parce que
+    // les deux refus demandent deux gestes differents.
+    return c.json(
+      {
+        error: 'Garder un cours sur l’appareil demande un etablissement abonne.',
+        refus: droit.refus,
+      },
+      403,
+    )
+  }
+
+  // 2. Le cours est-il a cette personne ? C'est RLS qui tranche.
+  const itemId = c.req.param('itemId')
+  const { data: element, error } = await asUser(tokenOf(c))
+    .from('course_items')
+    .select('id, provider_video_id, provider_status')
+    .eq('id', itemId)
+    .maybeSingle()
+
+  if (error || !element) return c.json({ error: 'Video indisponible.' }, 404)
+
+  const videoId = element.provider_video_id as string | undefined
+  if (!videoId) {
+    return c.json({ error: 'Cette video n’est pas encore deposee.' }, 409)
+  }
+  if (element.provider_status && element.provider_status !== 'READY') {
+    return c.json({ error: 'Cette video est en preparation.' }, 409)
+  }
+
+  // 3. Le MP4. `enableDownload` est idempotent : demande deux fois, il rend
+  // l'etat de celui qui se fabrique plutot qu'un second travail.
+  const etat = await video.enableDownload(videoId)
+  if (etat.status !== 'ready') {
+    return c.json({
+      pret: false,
+      avancement: etat.percentComplete,
+      /*
+       * Un etat `error` est rendu comme « pas pret » et non comme une panne
+       * du serveur : du point de vue de l'eleve, les deux se reessaient, et
+       * un 500 ferait croire que l'application est cassee alors que c'est le
+       * MP4 qui n'a pas pu se fabriquer.
+       */
+      enEchec: etat.status === 'error',
+    })
+  }
+
+  /*
+   * Douze heures. Le temps de finir un telechargement commence le soir sur
+   * une ligne lente, et pas plus : l'adresse d'un MP4 se partage dans un
+   * groupe, et c'est exactement ce qu'A7 reserve aux ecoles abonnees.
+   */
+  const { token, expiresAt } = await video.downloadToken(videoId, {
+    ttlSeconds: 12 * 3600,
+  })
+
+  return c.json({
+    pret: true,
+    url: video.downloadUrlForToken(token),
+    expireLe: new Date(expiresAt * 1000).toISOString(),
+  })
+})
+
+// --- Les sous-titres d'une video (A8) ----------------------------------------
+//
+// Le fichier vit chez Cloudflare Stream, a cote de la video. Le Worker ne le
+// garde pas : il le valide a l'aller, et il le relaie au retour.
+//
+// Pourquoi le relayer, et ne pas donner une adresse signee de plus : le
+// lecteur du telephone prend un `ClosedCaptionFile` construit depuis une
+// chaine, et une adresse de plus a signer serait une adresse de plus a
+// expirer au milieu d'un cours.
+
+/**
+ * Depose les sous-titres d'une video. Reserve a son professeur.
+ *
+ * Le corps est le fichier `.vtt` lui-meme, en texte brut -- pas du JSON. Un
+ * `.vtt` de trente kilo-octets echappe dans une chaine JSON pese le double et
+ * se relit moins bien dans un journal.
+ */
+app.put('/videos/:itemId/sous-titres', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const langue = (c.req.query('langue') ?? 'fr').toLowerCase()
+  if (!langueOuverte(langue)) {
+    return c.json(
+      {
+        error:
+          'Cette langue de sous-titres n’est pas encore ouverte. Seul le '
+          + 'francais l’est.',
+      },
+      400,
+    )
+  }
+
+  const itemId = c.req.param('itemId')
+
+  /*
+   * La cle de service, et la propriete verifiee a la main.
+   *
+   * La RLS d'ecriture de `course_items` passe par `owner_teacher_id`
+   * (migration 0070), donc le jeton de l'appelant suffirait. On redemande
+   * quand meme la ligne explicitement : sans cela, un `update` qui ne touche
+   * aucune ligne -- parce que la video est a quelqu'un d'autre -- rendrait un
+   * succes vide, et le professeur verrait « sous-titres deposes » sur une
+   * video qui n'est pas la sienne.
+   */
+  const { data: element } = await asService()
+    .from('course_items')
+    .select('id, provider_video_id, owner_teacher_id')
+    .eq('id', itemId)
+    .maybeSingle()
+
+  if (!element || element.owner_teacher_id !== teacherId) {
+    return c.json({ error: 'Video introuvable.' }, 404)
+  }
+
+  const videoId = element.provider_video_id as string | undefined
+  if (!videoId) {
+    return c.json({ error: 'Cette video n’est pas encore deposee.' }, 409)
+  }
+
+  const verdict = vttValable(await c.req.text().catch(() => ''))
+  if (!verdict.ok) return c.json({ error: verdict.raison }, 400)
+
+  await video.putCaptions(videoId, langue, verdict.texte)
+
+  /*
+   * La colonne n'est posee QU'APRES le depot chez Stream.
+   *
+   * Dans l'autre ordre, un refus de Stream laisserait la base annoncer des
+   * sous-titres qui n'existent pas : le lecteur les demanderait, recevrait
+   * 404, et n'afficherait rien sans rien dire.
+   */
+  await asService()
+    .from('course_items')
+    .update({ subtitles_lang: langue })
+    .eq('id', itemId)
+
+  // Un nombre, parce que « depose » ne se verifie pas et que c'est la seule
+  // chose que le professeur peut comparer a ce qu'il attendait.
+  return c.json({ langue, sousTitres: nombreDeSousTitres(verdict.texte) })
+})
+
+/**
+ * Retire les sous-titres d'une video. Reserve a son professeur.
+ *
+ * La porte de sortie du mauvais fichier. Sans elle, un `.vtt` decale d'une
+ * minute resterait sur le cours jusqu'a ce qu'on en redepose un -- et on ne
+ * redepose pas ce qu'on n'a pas.
+ */
+app.delete('/videos/:itemId/sous-titres', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const itemId = c.req.param('itemId')
+  const { data: element } = await asService()
+    .from('course_items')
+    .select('id, provider_video_id, owner_teacher_id, subtitles_lang')
+    .eq('id', itemId)
+    .maybeSingle()
+
+  if (!element || element.owner_teacher_id !== teacherId) {
+    return c.json({ error: 'Video introuvable.' }, 404)
+  }
+
+  const langue = element.subtitles_lang as string | null
+  const videoId = element.provider_video_id as string | undefined
+  if (langue && videoId) await video.deleteCaptions(videoId, langue)
+
+  await asService()
+    .from('course_items')
+    .update({ subtitles_lang: null })
+    .eq('id', itemId)
+
+  return c.json({ ok: true })
+})
+
+/**
+ * Le fichier de sous-titres, pour qui peut voir la video.
+ *
+ * La ligne est redemandee avec le jeton de l'appelant : c'est la MEME
+ * politique RLS qui tranche pour la video et pour ses sous-titres. Une regle
+ * propre aux sous-titres creerait une seconde verite sur « qui peut voir ce
+ * cours », et les deux divergeraient au premier changement.
+ */
+app.get('/videos/:itemId/sous-titres', async (c) => {
+  if (!video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const itemId = c.req.param('itemId')
+  const { data: element, error } = await asUser(tokenOf(c))
+    .from('course_items')
+    .select('id, provider_video_id, subtitles_lang')
+    .eq('id', itemId)
+    .maybeSingle()
+
+  // Indistinguable d'un element inexistant, comme pour `/url` : dire « vous
+  // n'avez pas achete » confirmerait l'existence du contenu.
+  if (error || !element) return c.json({ error: 'Video indisponible.' }, 404)
+
+  const langue = element.subtitles_lang as string | null
+  const videoId = element.provider_video_id as string | undefined
+  if (!langue || !videoId) {
+    return c.json({ error: 'Cette video n’a pas de sous-titres.' }, 404)
+  }
+
+  const vtt = await video.getCaptions(videoId, langue)
+  if (!vtt) return c.json({ error: 'Cette video n’a pas de sous-titres.' }, 404)
+
+  // Du `text/vtt`, pas du JSON : c'est un fichier, et le lecteur le prend tel
+  // quel.
+  return new Response(vtt, {
+    headers: { 'content-type': 'text/vtt; charset=utf-8' },
+  })
 })
 
 // --- La bande-annonce d'un cours (23/10) -------------------------------------
@@ -2333,7 +3237,7 @@ app.post('/courses/:id/trailer', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -2560,7 +3464,7 @@ app.get('/courses/:id/counters', async (c) => {
  */
 app.post('/courses/:id/view', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const corps = await c.req
     .json<{ secondes?: unknown }>()
@@ -2628,6 +3532,82 @@ app.post('/courses/:id/view', async (c) => {
  * client a traiter `TRANSFERRING` et `FAILED` differemment, alors qu'il n'y a
  * qu'une question — y a-t-il quelque chose a jouer.
  */
+/**
+ * La vignette d'un cours : une capture de sa premiere video.
+ *
+ * --- Pourquoi une redirection et non une image ------------------------------
+ *
+ * Cloudflare Stream produit une capture du flux pour chaque video, mais elle
+ * **suit le jeton de lecture** — et `playbackToken` fait un appel reseau.
+ * Signer vingt vignettes pour une liste couterait vingt appels avant le
+ * premier pixel.
+ *
+ * Cette route rend donc une adresse **stable** par cours, que la vitrine
+ * recopie telle quelle. La signature ne coute un appel que pour les images
+ * reellement affichees, et un client les charge paresseusement.
+ *
+ * Une redirection plutot qu'un relais : relayer les octets ferait passer
+ * chaque image par le Worker, qui facture au temps de calcul, pour un fichier
+ * que Cloudflare sert deja mieux que nous depuis son reseau.
+ *
+ * --- Pourquoi publique ------------------------------------------------------
+ *
+ * Aucune verification de compte. C'est une **vitrine** : la couverture d'un
+ * cours en vente se voit sans compte, comme son titre et son prix — c'est ce
+ * qui donne envie de l'acheter. Le jeton signe ne donne acces qu'a cette
+ * image, jamais au flux video, qui a son propre jeton et sa propre route.
+ *
+ * --- Le cache, et pourquoi il est court ------------------------------------
+ *
+ * Dix minutes. Le jeton de lecture vit plus longtemps, mais une redirection
+ * mise en cache une heure survivrait au remplacement de la video par le
+ * professeur : la vitrine montrerait l'ancien cours, et il n'aurait aucun
+ * moyen de le corriger. Dix minutes est assez pour une session de defilement,
+ * et assez court pour qu'une correction se voie le jour meme.
+ */
+app.get('/courses/:id/cover', async (c) => {
+  if (!video) return c.json({ error: 'Video non configuree.' }, 503)
+
+  const service = asService()
+
+  // Le premier element video **pret** du cours, dans l'ordre des chapitres
+  // puis des positions : c'est celui que le lecteur ouvrirait, donc la
+  // couverture ressemble a ce qu'on verra en premier.
+  const { data: chapitres } = await service
+    .from('course_chapters')
+    .select('id')
+    .eq('course_id', c.req.param('id'))
+    .order('position', { ascending: true })
+
+  const ids = (chapitres ?? []).map((ch) => ch.id as string)
+  if (ids.length === 0) return c.json({ error: 'Cours introuvable.' }, 404)
+
+  const { data: element } = await service
+    .from('course_items')
+    .select('provider_video_id')
+    .in('chapter_id', ids)
+    .eq('provider_status', 'READY')
+    .not('provider_video_id', 'is', null)
+    .order('position', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+
+  const videoId = element?.provider_video_id as string | undefined
+  if (!videoId) return c.json({ error: 'Aucune video prete.' }, 404)
+
+  try {
+    const lecture = await video.playbackUrls(videoId, { ttlSeconds: 3600 })
+    c.header('Cache-Control', 'public, max-age=600')
+    return c.redirect(lecture.thumbnail, 302)
+  } catch (cause) {
+    console.error('[vitrine] vignette indisponible', cause)
+    // 404 et non 500 : pour un client qui charge une image, les deux se
+    // valent — il n'affiche rien — et un 500 remplirait les journaux d'une
+    // alerte pour une couverture manquante, qui n'est pas une panne.
+    return c.json({ error: 'Vignette indisponible.' }, 404)
+  }
+})
+
 app.get('/courses/counters', async (c) => {
   const brut = c.req.query('ids') ?? ''
   const ids = brut
@@ -2679,7 +3659,7 @@ app.get('/courses/counters', async (c) => {
  */
 app.post('/courses/:id/like', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
   const coursId = c.req.param('id')
@@ -2733,6 +3713,53 @@ app.post('/courses/:id/like', async (c) => {
 })
 
 /**
+ * Les cours que l'appelant a aimes.
+ *
+ * =========================================================================
+ * Pourquoi une route a elle seule, et pas un champ dans le catalogue
+ * =========================================================================
+ *
+ * Les listes de cours rendent deja `jaime` — le compte **public**, tenu par
+ * declencheur. Aucune ne dit `aime`, c'est-a-dire « celui-ci, moi, je l'ai
+ * aime » : cette information n'existait que dans la reponse de la bascule.
+ *
+ * Consequence visible : un coeur pose depuis un telephone ne s'allumait pas
+ * sur l'autre. Le serveur le savait, personne ne le lui demandait.
+ *
+ * Deux facons de le dire. Ajouter `aime` a chaque liste demanderait une
+ * jointure par utilisateur dans six requetes differentes, dont celles de la
+ * vitrine publique qui n'ont pas d'utilisateur du tout. Une route a part
+ * tient en une requete, ne touche aucune charge utile existante, et se lit
+ * d'un coup au demarrage.
+ *
+ * --- Pas de pagination, et c'est mesure ----------------------------------
+ *
+ * Un plafond a 2 000 identifiants. Au-dela, la liste est tronquee et le
+ * client le voit — mais c'est deja cinquante fois ce qu'un eleve peut aimer
+ * en une annee scolaire, et le cas ou cela compterait serait un robot.
+ */
+app.get('/courses/likes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService()
+    .from('course_likes')
+    .select('course_id')
+    .eq('user_id', userId)
+    .limit(2000)
+
+  if (error) {
+    console.error('[j aime] lecture impossible', error.message)
+    return c.json({ error: 'Liste indisponible.' }, 503)
+  }
+
+  return c.json({
+    courseIds: (data ?? []).map((l) => l.course_id as string),
+  })
+})
+
+
+/**
  * Compte un partage.
  *
  * Le seul compteur sans table : un partage quitte l'application, il n'y a
@@ -2745,7 +3772,7 @@ app.post('/courses/:id/like', async (c) => {
  */
 app.post('/courses/:id/share', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
   const { data, error } = await service.rpc('compter_partage', {
@@ -3047,19 +4074,61 @@ const coursSchema = z.object({
   title: z.string().trim().min(3).max(120).optional(),
   description: z.string().trim().max(2000).optional(),
 
-  // Les bornes viennent de la contrainte SQL (migration 0014). Les repeter ici
-  // sert a rendre un message lisible plutot qu'une erreur de base : une faute
-  // de frappe a sept chiffres doit se voir a l'ecran.
-  price: z.number().int().min(1000).max(1000000),
+  // Les bornes viennent de `shared/formules/formules.json` (A5), et la
+  // contrainte SQL de la migration 0014 porte les memes. Les repeter ici sert
+  // a rendre un message lisible plutot qu'une erreur de base : une faute de
+  // frappe a sept chiffres doit se voir a l'ecran.
+  price: z
+    .number()
+    .int()
+    .min(PRIX_SEANCE_DIRECT.minGnf)
+    .max(PRIX_SEANCE_DIRECT.maxGnf),
 
   // Quinze au maximum, et c'est la valeur du produit : au-dela, un professeur
   // ne peut plus repondre a chacun pendant les pauses.
   seats: z.number().int().min(1).max(15).default(15),
 
+  /*
+   * Un quiz attache au cours (30/10), facultatif.
+   *
+   * Le schema ne verifie que la forme. Qu'il soit **le sien** et **publie**
+   * se verifie dans `attacher_quiz_au_direct`, cote base — un second chemin
+   * d'ecriture oublierait le controle, pas la fonction.
+   */
+  quizId: z.string().trim().min(1).max(80).optional(),
+
   // Les identifiants de creneaux choisis. La liste fermee vit dans
   // `shared/scheduling/slots.json` ; un creneau inconnu est refuse ici plutot
   // que de produire des seances a une heure qui n'existe pas.
-  slotIds: z.array(z.string().min(1).max(32)).min(1).max(6),
+  /*
+   * Quatre au plus, et c est une baisse voulue (25/10).
+   *
+   * C etait six, et un creneau valait alors **plusieurs jours** : cocher
+   * `WD_18` et `WD_20` engageait dix seances par semaine. Un creneau est
+   * maintenant une paire `(jour, plage)`, donc quatre creneaux font quatre
+   * seances — ce qui est ce que « jusqu a quatre creneaux » veut dire.
+   *
+   * Les cours deja publies peuvent en porter six ; ce schema ne valide que
+   * les nouveaux, et le generateur les sert toujours.
+   *
+   * --- Douze au plus depuis le 28/10, et quatre recurrences -------------
+   *
+   * Le plafond du tableau porte deux idees differentes depuis qu une date
+   * peut etre ecrite, et les confondre couterait quelque chose :
+   *
+   *   * une **recurrence** (`WD_18`, `MON:WD_18`) engage le professeur chaque
+   *     semaine, indefiniment. Quatre est deja beaucoup, et c est le compte
+   *     decide le 25/10 ;
+   *   * une **date ecrite** est une seance, une fois. Quatre dates ne font
+   *     pas un mois : un professeur qui veut une seance par semaine jusqu aux
+   *     examens en ecrit huit ou dix, et le plafond de quatre lui dirait non
+   *     pour une raison qui n existe pas.
+   *
+   * Le tableau monte donc a douze, et `tropDeRecurrences` garde les quatre
+   * la ou elles valent. Un seul plafond aurait oblige a choisir entre
+   * interdire un mois de seances et autoriser soixante seances par semaine.
+   */
+  slotIds: z.array(z.string().min(1).max(32)).min(1).max(12),
 
   /** Faux pour garder le cours en brouillon. */
   publish: z.boolean().default(true),
@@ -3090,7 +4159,11 @@ const instantSchema = z.object({
   levelId: z.string().min(1).max(64),
   title: z.string().trim().min(3).max(120).optional(),
   description: z.string().trim().max(2000).optional(),
-  price: z.number().int().min(1000).max(1000000),
+  price: z
+    .number()
+    .int()
+    .min(PRIX_SEANCE_DIRECT.minGnf)
+    .max(PRIX_SEANCE_DIRECT.maxGnf),
   seats: z.number().int().min(1).max(15).default(15),
   // Quatre-vingt-dix minutes par defaut, comme une seance planifiee.
   durationMinutes: z.number().int().min(15).max(240).default(90),
@@ -3123,7 +4196,7 @@ const instantSchema = z.object({
  */
 app.post('/live/instant', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -3221,7 +4294,7 @@ app.post('/live/instant', async (c) => {
 
 app.post('/live/courses', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -3243,9 +4316,39 @@ app.post('/live/courses', async (c) => {
   // Les creneaux, verifies contre la liste fermee. Un identifiant invente
   // produirait des seances a une heure qui n'existe pas, et le generateur les
   // ignorerait en silence — le professeur verrait un cours sans seance.
-  const inconnus = entree.slotIds.filter((id) => !slotById(id))
-  if (inconnus.length > 0) {
-    return c.json({ error: `Créneau inconnu : ${inconnus.join(', ')}.` }, 400)
+  //
+  // Depuis le 25/10, un creneau peut etre composite — `MON:WD_18` — et
+  // `creneauPossible` verifie les deux choses a la fois : que la plage
+  // existe, **et** qu elle sert ce jour-la. `SUN:WD_18` est syntaxiquement
+  // valable et n existe pas : le jeu partage ne donne `WD_18` que du lundi au
+  // vendredi, et le laisser passer ecrirait un cours sans aucune seance.
+  //
+  // Depuis le 28/10 un creneau peut aussi etre une date et une heure ecrites
+  // — `2026-11-03T18:30`. Les trois refus que cela ajoute sont **tous** des
+  // etats qui passeraient autrement pour une publication reussie : une date
+  // deja passee, une date a trente ans, et une date qui n existe pas (le
+  // 31 fevrier s ecrit sans faute). Dans les trois cas le cours s ecrirait et
+  // aucune seance ne serait generee.
+  const motifs = entree.slotIds
+    .map((id) => refusDuCreneau(id))
+    .filter((m): m is string => m !== null)
+  if (motifs.length > 0) {
+    return c.json({ error: motifs.join(' ') }, 400)
+  }
+
+  // Quatre recurrences au plus. Le plafond du tableau est a douze pour
+  // laisser ecrire un mois de dates, et sans ce second controle il
+  // autoriserait douze plages hebdomadaires — soit jusqu a soixante seances
+  // par semaine, qu aucun professeur ne tiendra.
+  const recurrences = entree.slotIds.filter((id) => lireInstant(id) === null)
+  if (recurrences.length > 4) {
+    return c.json(
+      {
+        error:
+          'Quatre créneaux hebdomadaires au plus. Au-delà, écrivez des dates.',
+      },
+      400,
+    )
   }
 
   const service = asService()
@@ -3280,12 +4383,54 @@ app.post('/live/courses', async (c) => {
       slot_ids: entree.slotIds,
       status: entree.publish ? 'PUBLISHED' : 'DRAFT',
     })
-    .select('id, title, status, price, seats, slot_ids')
+    .select('id, title, status, price, seats, slot_ids, quiz_id')
     .maybeSingle()
 
   if (error || !cours) {
     console.error('[cours] creation impossible', error)
     return c.json({ error: 'Création impossible.' }, 500)
+  }
+
+  /*
+   * --- Le quiz, apres le cours et avant les seances (30/10) ----------
+   *
+   * Dans cet ordre pour une raison simple : la fonction d'attache a besoin du
+   * cours pour verifier qu'il est bien le sien, donc le cours doit exister.
+   *
+   * --- Et un refus d'attache ne defait PAS le cours ------------------
+   *
+   * C'est le choix qui compte ici. PostgREST n'a pas de transaction : si
+   * l'attache echoue, le cours est deja ecrit. On pourrait le supprimer pour
+   * « revenir en arriere » — ce serait pire : le professeur a saisi son
+   * titre, son prix, ses creneaux, et il perdrait tout a cause d'un quiz
+   * facultatif.
+   *
+   * Le cours reste donc, sans quiz, et la reponse le dit. Il pourra
+   * l'attacher ensuite par `POST /live/courses/:id/quiz` — ce qui est aussi
+   * la raison pour laquelle cette route existe.
+   */
+  let quizAttache: string | null = null
+  let quizRefuse: string | null = null
+
+  if (entree.quizId) {
+    const { data: attache, error: souciQuiz } = await service.rpc(
+      'attacher_quiz_au_direct',
+      { p_cours: cours.id as string, p_user: userId, p_quiz: entree.quizId },
+    )
+
+    if (souciQuiz) {
+      // `23503` vient de la fonction : pas le sien, pas publie, ou inexistant.
+      quizRefuse =
+        souciQuiz.code === '23503'
+          ? 'Ce quiz n’a pas pu être attaché : il doit être le vôtre et '
+            + 'publié. Ton cours est créé, tu peux l’attacher ensuite.'
+          : 'Le quiz n’a pas pu être attaché. Ton cours est créé.'
+      console.error('[cours] quiz non attache', souciQuiz.message)
+    } else {
+      quizAttache =
+        ((attache as Record<string, unknown> | null)?.quizId as string | null)
+        ?? null
+    }
   }
 
   // Les seances, maintenant — pas dans six heures.
@@ -3301,7 +4446,69 @@ app.post('/live/courses', async (c) => {
     seats: cours.seats,
     slotIds: cours.slot_ids,
     sessionsCreated: bilan.created,
+    quizId: quizAttache,
+    // Nul en temps normal. Rendu pour que l'ecran puisse le dire : un quiz
+    // silencieusement non attache serait decouvert par les familles.
+    quizRefuse,
   })
+})
+
+/**
+ * Attacher ou detacher le quiz d'un cours en direct.
+ *
+ * --- Pourquoi une route a part, alors que la creation le fait deja ----
+ *
+ * Trois raisons, et la premiere suffit :
+ *
+ *   * **un cours existe avant son quiz.** Un professeur publie son cours du
+ *     mardi, puis ecrit un quiz le lendemain. Sans cette route, il devrait
+ *     recreer le cours — donc perdre ses seances et les places reservees ;
+ *   * **une attache peut echouer a la creation** sans defaire le cours. Il
+ *     faut un second chemin, sinon le message « vous pourrez l'attacher
+ *     ensuite » serait faux ;
+ *   * **et on doit pouvoir detacher.** Un `quizId` nul le fait.
+ */
+const quizDuDirectSchema = z.object({
+  quizId: z.string().trim().min(1).max(80).nullable(),
+})
+
+app.post('/live/courses/:id/quiz', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = quizDuDirectSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const { data, error } = await asService().rpc('attacher_quiz_au_direct', {
+    p_cours: c.req.param('id'),
+    p_user: userId,
+    p_quiz: corps.data.quizId,
+  })
+
+  if (error) {
+    if (error.code === '42501') return c.json({ error: 'Cours inaccessible.' }, 403)
+    if (error.code === '23503') {
+      /*
+       * Un seul message pour les trois cas — pas le vôtre, pas publié,
+       * inexistant. Les distinguer dirait à un professeur si tel identifiant
+       * existe et à qui il appartient.
+       */
+      return c.json(
+        {
+          error:
+            'Ce quiz doit être le vôtre et publié. Lancez-le depuis « Mes '
+            + 'quiz », puis attachez-le.',
+        },
+        422,
+      )
+    }
+    console.error('[cours] attache impossible', error.message)
+    return c.json({ error: 'Enregistrement impossible.' }, 503)
+  }
+
+  return c.json(data)
 })
 
 /**
@@ -3312,7 +4519,7 @@ app.post('/live/courses', async (c) => {
  */
 app.get('/live/courses/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -3389,7 +4596,6 @@ app.get('/live/slots', (c) =>
 const enrolSchema = z.object({
   sessionId: z.string().min(1),
   /** L'eleve concerne. Absent : c'est l'etudiant majeur lui-meme. */
-  childId: z.string().min(1).optional(),
   method: z.enum(['OM', 'MOMO']).optional(),
   payerPhone: z.string().min(8).max(20).optional(),
 })
@@ -3415,11 +4621,11 @@ app.post('/live/enrol', async (c) => {
   if (!parsed.success) return c.json({ error: 'Seance non precisee.' }, 400)
 
   const db = asUser(tokenOf(c))
-  const { data: parent } = await db.from('parents').select('id').maybeSingle()
+  const { data: parent } = await db.from('students').select('id').maybeSingle()
   if (!parent) {
     return c.json({ error: 'Ce compte n’a pas de fiche famille.' }, 403)
   }
-  const parentId = parent.id as string
+  const studentId = parent.id as string
 
   const service = asService()
 
@@ -3459,12 +4665,8 @@ app.post('/live/enrol', async (c) => {
     .from('session_enrolments')
     .select('id, status')
     .eq('session_id', seance.id as string)
-    .eq('parent_id', parentId)
+    .eq('student_id', studentId)
     .limit(1)
-  dejaQuery = parsed.data.childId
-    ? dejaQuery.eq('child_id', parsed.data.childId)
-    : dejaQuery.is('child_id', null)
-
   const { data: dejas } = await dejaQuery
   if (dejas && dejas.length > 0) {
     return c.json({
@@ -3491,8 +4693,7 @@ app.post('/live/enrol', async (c) => {
     .insert({
       id: crypto.randomUUID(),
       session_id: seance.id as string,
-      parent_id: parentId,
-      child_id: parsed.data.childId ?? null,
+      student_id: studentId,
       status: 'PENDING',
       holds_until: new Date(
         Date.now() + SEAT_HOLD_MINUTES * 60_000,
@@ -3517,7 +4718,7 @@ app.post('/live/enrol', async (c) => {
       // deux (contrainte `course_purchases_target_check`, migration 0015).
       course_id: null,
       enrolment_id: inscription.id as string,
-      parent_id: parentId,
+      student_id: studentId,
       amount: prix,
       commission,
       status: 'PENDING',
@@ -3586,6 +4787,287 @@ async function releaseExpiredSeats(): Promise<number> {
 }
 
 /** Les seances a venir d'un cours, pour le professeur comme pour l'eleve. */
+/**
+ * La grille publique des cours en direct.
+ *
+ * =========================================================================
+ * Cette route n'existait pas, et l'APK l'appelait depuis des semaines
+ * =========================================================================
+ *
+ * `LiveApi.sessions()` interroge `/live/sessions`. **Le Worker ne la
+ * déclarait pas.** Vérifié le 30/10 contre la production :
+ * `GET https://eduquali-api.…/api/v1/live/sessions` → **404**.
+ *
+ * Deux écrans en dépendent, et chacun échoue à sa façon :
+ *
+ *   * `live_grid_page.dart` — la grille publique du téléphone. Vide ;
+ *   * `live_now_section.dart` — la bande « en direct maintenant » du tableau
+ *     de bord, qui porte `.catchError((_) => <LiveSessionSummary>[])`. Elle
+ *     n'affiche donc **rien du tout**, sans message, sans trace. Une bande
+ *     vide se lit « aucun cours en direct », pas « la route n'existe pas ».
+ *
+ * Le site, lui, marche : il lit `live_sessions` directement par PostgREST
+ * (`supabase.ts → liveSessions`). C'est pour ça que le défaut a tenu — la
+ * grille **fonctionne** quand on la regarde sur un écran d'ordinateur, et
+ * c'est l'APK que les familles guinéennes ont.
+ *
+ * --- Cette route reprend la requête du site, à l'identique ------------
+ *
+ * Mêmes filtres, mêmes valeurs de repli, même calcul de places. Les deux
+ * doivent répondre la même chose : une grille qui diffère entre le site et le
+ * téléphone est pire que l'absence de l'une des deux, parce qu'on ne sait
+ * plus laquelle croire.
+ *
+ * `seatsLeft` est borné à zéro — un compteur déréglé afficherait
+ * « -1 place ».
+ */
+/**
+ * Le rattrapage : les seances passees de l'eleve, et ou en est leur
+ * rediffusion (B3).
+ *
+ * --- Pourquoi une route a part, et pas un filtre sur la grille ----------
+ *
+ * La grille (`GET /live/sessions`) est **publique** et tournee vers l'avenir :
+ * elle montre ce qu'on peut reserver. Celle-ci est personnelle et tournee vers
+ * le passe : elle ne montre que les seances ou cette personne avait une place.
+ *
+ * Les melanger aurait demande un parametre qui change la nature de la reponse —
+ * publique ou privee selon un drapeau — et c'est le genre de route dont on
+ * oublie un jour de verifier le compte.
+ *
+ * --- Les trois etats, et pourquoi on les rend tous -----------------------
+ *
+ * `READY` — regardable ; `TRANSFERRING` / `RECORDING` — en preparation ;
+ * `FAILED` ou rien — il n'y en aura pas.
+ *
+ * Une liste qui ne montrerait que les rediffusions pretes serait vide juste
+ * apres le cours, c'est-a-dire au moment ou on la consulte. L'eleve
+ * conclurait qu'il n'y en a pas, et ne reviendrait pas.
+ */
+app.get('/live/rattrapage', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const service = asService()
+  const { data: eleve } = await service
+    .from('students')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (!eleve) return c.json({ sessions: [] })
+
+  const { data: places } = await service
+    .from('session_enrolments')
+    .select(
+      `session_id,
+       live_sessions!inner (
+         id, starts_at, status, recording_status,
+         live_courses ( title, subjects ( name ), levels ( name ) )
+       )`,
+    )
+    .eq('student_id', eleve.id as string)
+    .eq('status', 'CONFIRMED')
+    .lte('live_sessions.starts_at', new Date().toISOString())
+    .order('session_id', { ascending: false })
+    .limit(50)
+
+  const seances = (places ?? []).map((place) => {
+    const seance = (one(place.live_sessions as never) ?? {}) as Record<
+      string,
+      unknown
+    >
+    const cours = one(seance.live_courses as never) as
+      | Record<string, unknown>
+      | undefined
+    const matiere = one(cours?.subjects as never) as
+      | Record<string, unknown>
+      | undefined
+    const niveau = one(cours?.levels as never) as
+      | Record<string, unknown>
+      | undefined
+
+    const etat = (seance.recording_status as string | null) ?? null
+
+    return {
+      id: seance.id,
+      startsAt: seance.starts_at,
+      // Le titre de la seance, ou la matiere a defaut : c'est ce que la
+      // grille affiche deja, et deux ecrans qui nomment la meme seance
+      // autrement font croire a deux seances.
+      title: (cours?.title as string | null) ?? null,
+      subject: (matiere?.name as string | null) ?? null,
+      level: (niveau?.name as string | null) ?? null,
+      recordingStatus: etat,
+      available: etat === 'READY',
+    }
+  })
+
+  // Les plus recentes d'abord : on rattrape ce qu'on vient de manquer, pas
+  // ce qu'on a manque il y a trois semaines.
+  seances.sort((a, b) =>
+    String(b.startsAt ?? '').localeCompare(String(a.startsAt ?? '')),
+  )
+
+  return c.json({ sessions: seances })
+})
+
+app.get('/live/sessions', async (c) => {
+  const { subjectId, levelId, days } = c.req.query()
+
+  // Vingt-huit jours par défaut, comme le site : un mois de grille est ce
+  // qu'on consulte, et au-delà les séances ne sont pas encore générées.
+  const jours = Math.min(Math.max(Number(days) || 28, 1), 90)
+  const jusqua = new Date(Date.now() + jours * 86_400_000).toISOString()
+
+  // Lecture publique : la grille se consulte sans compte, comme sur le site.
+  // `asUser` sans jeton reste la clé anonyme, et c'est RLS qui filtre.
+  let requete = asUser(tokenOf(c))
+    .from('live_sessions')
+    .select(
+      `id, live_course_id, slot_id, starts_at, duration_minutes, status,
+       seats_taken,
+       live_courses!inner (
+         id, price, seats, title, teacher_id, status, quiz_id,
+         quizzes ( id, status, visibility ),
+         subjects ( id, name, code ),
+         levels ( id, name, code, category ),
+         teachers ( user_id )
+       )`,
+    )
+    .eq('status', 'PLANNED')
+    .eq('live_courses.status', 'PUBLISHED')
+    .gte('starts_at', new Date().toISOString())
+    .lte('starts_at', jusqua)
+    .order('starts_at', { ascending: true })
+    .limit(200)
+
+  if (subjectId) requete = requete.eq('live_courses.subject_id', subjectId)
+  if (levelId) requete = requete.eq('live_courses.level_id', levelId)
+
+  const { data, error } = await requete
+  if (error) {
+    console.error('[direct] grille illisible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  if (lignes.length === 0) return c.json([])
+
+  const premier = (valeur: unknown): Record<string, unknown> | null => {
+    if (Array.isArray(valeur)) {
+      return (valeur[0] as Record<string, unknown>) ?? null
+    }
+    return (valeur as Record<string, unknown>) ?? null
+  }
+
+  /*
+   * Les noms en UN appel, et non un par séance.
+   *
+   * Une grille d'un mois porte facilement cent séances, dont beaucoup du même
+   * professeur. Un appel par ligne ferait cent lectures pour une dizaine de
+   * noms — et sur un Worker, cent lectures se paient en temps de calcul.
+   */
+  const comptes = new Set<string>()
+  for (const ligne of lignes) {
+    const cours = premier(ligne.live_courses)
+    const prof = cours ? premier(cours.teachers) : null
+    const userId = prof?.user_id
+    if (typeof userId === 'string' && userId !== '') comptes.add(userId)
+  }
+
+  const noms = new Map<string, string>()
+  if (comptes.size > 0) {
+    /*
+     * `public_teacher_identities` et non `profiles`.
+     *
+     * C'est la vue qui expose ce qu'un professeur a accepté de montrer. Lire
+     * `profiles` avec la clé de service rendrait aussi le numéro de téléphone
+     * sur une route **publique** — le genre de fuite qu'on n'écrit pas
+     * exprès, et qu'on obtient en choisissant la table la plus évidente.
+     */
+    const { data: identites } = await asService()
+      .from('public_teacher_identities')
+      .select('id, first_name, last_name')
+      .in('id', [...comptes])
+
+    for (const identite of (identites ?? []) as Record<string, unknown>[]) {
+      const id = identite.id
+      if (typeof id !== 'string') continue
+      noms.set(
+        id,
+        `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim(),
+      )
+    }
+  }
+
+  return c.json(
+    lignes.map((ligne) => {
+      const cours = premier(ligne.live_courses) ?? {}
+      const prof = premier(cours.teachers)
+      const userId = typeof prof?.user_id === 'string' ? prof.user_id : ''
+      const places = typeof cours.seats === 'number' ? cours.seats : 15
+      const prises = typeof ligne.seats_taken === 'number' ? ligne.seats_taken : 0
+      const matiere = premier(cours.subjects)
+      const niveau = premier(cours.levels)
+
+      return {
+        id: String(ligne.id ?? ''),
+        courseId: String(ligne.live_course_id ?? ''),
+        slotId: String(ligne.slot_id ?? ''),
+        startsAt: String(ligne.starts_at ?? ''),
+        durationMinutes:
+          typeof ligne.duration_minutes === 'number'
+            ? ligne.duration_minutes
+            : 90,
+        status: 'PLANNED',
+        seatsLeft: Math.max(places - prises, 0),
+        seats: places,
+        price: typeof cours.price === 'number' ? cours.price : 0,
+        subject: matiere
+          ? { id: String(matiere.id ?? ''), name: String(matiere.name ?? '') }
+          : { id: '', name: 'Matière non précisée' },
+        level: niveau
+          ? { id: String(niveau.id ?? ''), name: String(niveau.name ?? '') }
+          : { id: '', name: '' },
+        teacherId: String(cours.teacher_id ?? ''),
+        teacherName: noms.get(userId) ?? '',
+        title: cours.title == null ? null : String(cours.title),
+        /*
+         * --- Le quiz attaché, et la condition qui compte (30/10) --------
+         *
+         * **Seulement s'il est encore publié et public.**
+         *
+         * Un professeur peut masquer un quiz (`HIDDEN`) après l'avoir
+         * attaché. Sans ce filtre, la grille continuerait de l'annoncer —
+         * « Quiz inclus » sur la vignette — et `quiz_a_passer`, qui ne sert
+         * que les quiz publiés, refuserait de le rendre. Annoncé d'un côté,
+         * refusé de l'autre, et découvert par une famille qui a payé sa
+         * place.
+         *
+         * Seul son identifiant : la grille n'a pas besoin du titre, et le
+         * chercher coûterait une lecture de plus par cours pour une
+         * pastille.
+         *
+         * ⚠ Ce filtre était d'abord dans une fonction SQL, `quiz_du_direct`,
+         * **que rien n'appelait** — et le commentaire d'ici affirmait qu'un
+         * « écran de détail » l'appelait, alors qu'aucun écran de ce genre
+         * n'existe. La règle vivait donc dans une fonction morte pendant que
+         * la grille annonçait sans filtrer. La fonction est partie ; la règle
+         * est ici, où elle sert.
+         */
+        quizId: (() => {
+          const attache = premier(cours.quizzes)
+          if (attache == null || cours.quiz_id == null) return null
+          const servable =
+            attache.status === 'PUBLISHED' && attache.visibility === 'PUBLIC'
+          return servable ? String(cours.quiz_id) : null
+        })(),
+      }
+    }),
+  )
+})
+
 app.get('/live/courses/:id/sessions', async (c) => {
   const rows = await asUser(tokenOf(c))
     .from('live_sessions')
@@ -3683,15 +5165,21 @@ const purchaseSchema = z.object({
 /**
  * La part retenue sur la vente d'un cours video.
  *
- * 0,30 depuis le 22/10, contre 0,20 auparavant : le contrat annoncait deux
- * prix pour le meme geste, et c'est la commission qui a ete retenue plutot
- * que le paiement unique de 100 000 GNF — un professeur guineen ne peut pas
- * avancer deux mois d'abonnement avant sa premiere vente.
+ * 0,20 : le taux arrete le 08/12. Il etait passe a 0,30 le 22/10, le contrat
+ * annoncant deux prix pour le meme geste — la commission avait ete retenue
+ * plutot que le paiement unique de 100 000 GNF, parce que le professeur ne
+ * peut pas avancer deux mois d'abonnement avant sa premiere vente.
+ *
+ * **Ce taux sert aussi aux seances en direct**, et pas seulement aux cours
+ * video. Cette route-ci les encaissait deja avec lui (`/sessions/:id/enrol`,
+ * plus haut), tandis que `revenus_enseignant` recomptait le meme direct a
+ * 60/100. Un professeur payait donc une commission et en lisait une autre
+ * dans ses revenus. Migration 0069 aligne le SQL sur cette constante.
  *
  * La meme valeur vit dans le mobile et dans le site, et `formules.json` la
  * tient : les epreuves des trois la comparent a celle du fichier partage.
  */
-const COURSE_COMMISSION = 0.3
+const COURSE_COMMISSION = 0.2
 
 app.post('/purchases', async (c) => {
   const parsed = purchaseSchema.safeParse(await c.req.json().catch(() => ({})))
@@ -3702,10 +5190,10 @@ app.post('/purchases', async (c) => {
   // La fiche de l'acheteur, lue sous SON jeton : c'est RLS qui garantit qu'on
   // ne peut pas acheter au nom de quelqu'un d'autre, et non un parametre.
   const db = asUser(tokenOf(c))
-  const { data: parent } = await db.from('parents').select('id').maybeSingle()
+  const { data: parent } = await db.from('students').select('id').maybeSingle()
   if (!parent) {
     return c.json(
-      { error: 'Ce compte n’a pas de fiche famille. Connectez-vous.' },
+      { error: 'Ce compte n’a pas de fiche famille. Connecte-toi.' },
       403,
     )
   }
@@ -3721,7 +5209,7 @@ app.post('/purchases', async (c) => {
     return c.json({ error: 'Ce cours n’est plus en vente.' }, 409)
   }
 
-  const parentId = parent.id as string
+  const studentId = parent.id as string
 
   // Deja achete ? On rend la ligne existante au lieu d'en creer une seconde :
   // la contrainte d'unicite la refuserait, et un 409 ferait croire a une panne
@@ -3730,7 +5218,7 @@ app.post('/purchases', async (c) => {
     .from('course_purchases')
     .select('id, status, amount, provider_ref')
     .eq('course_id', course.id)
-    .eq('parent_id', parentId)
+    .eq('student_id', studentId)
     .maybeSingle()
 
   if (existing) {
@@ -3780,7 +5268,7 @@ app.post('/purchases', async (c) => {
     .insert({
       id: crypto.randomUUID(),
       course_id: course.id,
-      parent_id: parentId,
+      student_id: studentId,
       amount: price,
       commission,
       status: 'PENDING',
@@ -3916,16 +5404,18 @@ async function startPayment(
  */
 app.get('/purchases/:id', async (c) => {
   const db = asUser(tokenOf(c))
-  const { data: parent } = await db.from('parents').select('id').maybeSingle()
+  const { data: parent } = await db.from('students').select('id').maybeSingle()
   if (!parent) return c.json({ error: 'Compte sans fiche famille.' }, 403)
 
   const { data: purchase } = await asService()
     .from('course_purchases')
-    .select('id, course_id, status, amount, provider_method, paid_at')
+    .select(
+      'id, course_id, status, amount, provider_method, paid_at, provider_ref',
+    )
     .eq('id', c.req.param('id'))
     // Filtre sur le proprietaire : sans lui, un identifiant devine donnerait
     // l'etat de l'achat de quelqu'un d'autre.
-    .eq('parent_id', parent.id as string)
+    .eq('student_id', parent.id as string)
     .maybeSingle()
 
   if (!purchase) return c.json({ error: 'Demande introuvable.' }, 404)
@@ -3948,13 +5438,30 @@ app.get('/purchases/:id', async (c) => {
     }
   }
 
+  /*
+   * Le titre et la reference, pour le recu (A6).
+   *
+   * Un recu qui ne porte que le montant et la date ne prouve rien : il se
+   * retape. La reference de l'operateur est la seule chose qu'une famille
+   * puisse opposer a « nous n'avons rien recu », et la seule qu'on puisse
+   * dicter au support — c'est pourquoi elle retombe sur l'identifiant de la
+   * demande quand l'operateur n'en a pas encore donne.
+   */
+  const { data: cours } = await asService()
+    .from('video_courses')
+    .select('title')
+    .eq('id', purchase.course_id as string)
+    .maybeSingle()
+
   return c.json({
     id: purchase.id,
     courseId: purchase.course_id,
+    courseTitle: (cours?.title as string | null) ?? null,
     status: purchase.status,
     amount: purchase.amount,
     method: purchase.provider_method,
     paidAt: purchase.paid_at,
+    reference: (purchase.provider_ref as string | null) ?? purchase.id,
     providerStatus,
   })
 })
@@ -4246,7 +5753,7 @@ app.post('/applications', async (c) => {
     return c.json(
       {
         error: duplicate
-          ? 'Vous avez deja postule a cette offre.'
+          ? 'Tu as deja postule a cette offre.'
           : 'La candidature n’a pas pu etre enregistree.',
       },
       duplicate ? 409 : 500,
@@ -4295,29 +5802,16 @@ app.get('/institutions', async (c) => {
 
 const ENROLMENT_FIELDS = `
   id, status, school_year, message, level_id, created_at, responded_at,
-  child:children (id, first_name, level_id),
   institution:institutions (id, name, type, city, verification_status)
 `
 
 /*
- * Les enfants du compte parent connecte.
- *
- * --- Pourquoi cette route existe ---------------------------------------
- *
- * `POST /live/enrol` accepte un `childId`, et le site ne l'envoyait jamais :
- * faute de savoir qui etaient les enfants, toute place prise depuis le web
- * partait avec `child_id = null`. Pour un parent de deux enfants, les deux
- * reservations d'une meme seance se confondaient, et la preuve de presence
- * disait « Vous etiez la » au lieu de nommer l'enfant.
- *
- * L'application lit ses enfants dans sa base locale, synchronisee par
- * `/sync/pull` ; le web n'a pas de base locale. Cette route lui donne la
- * meme liste.
+ * La fiche `students` du compte connecte.
  *
  * --- Pourquoi `asUser` et non `asService` ------------------------------
  *
  * La politique « enfants : geres par le parent » fait tout le travail :
- * `parent_id = my_parent_id()`. Un autre compte lit une liste vide, et aucun
+ * `student_id = my_student_id()`. Un autre compte lit une liste vide, et aucun
  * filtre ecrit a la main ne peut l'oublier. Un role sans fiche parent — un
  * enseignant, un etudiant majeur — recoit `[]` : c'est une absence
  * d'enfants, pas une erreur.
@@ -4349,31 +5843,17 @@ app.get('/schools/names', async (c) => {
   )
 })
 
-app.get('/children', async (c) => {
-  const { data, error } = await asUser(tokenOf(c))
-    .from('children')
-    .select('id, first_name, school_name, levels ( id, name )')
-    .order('first_name')
-  if (error) throw error
-
-  return c.json(
-    (data ?? []).map((ligne) => {
-      // PostgREST rend l'objet lie tantot seul, tantot dans un tableau selon
-      // la cardinalite qu'il deduit. On accepte les deux plutot que de parier.
-      const lie = ligne.levels as unknown
-      const niveau = (Array.isArray(lie) ? lie[0] : lie) as
-        | { id?: string; name?: string }
-        | null
-      return {
-        id: ligne.id as string,
-        firstName: ligne.first_name as string,
-        levelId: niveau?.id ?? undefined,
-        levelName: niveau?.name ?? undefined,
-        schoolName: (ligne.school_name as string | null) ?? undefined,
-      }
-    }),
-  )
-})
+/*
+ * --- `GET /children` est partie le 30/10 -------------------------------
+ *
+ * Elle listait les enfants declares par un compte famille. Depuis 0064,
+ * l'eleve est le titulaire du compte : il n'y a personne a lister, et la
+ * table `children` n'existe plus.
+ *
+ * Ce que l'ecran en faisait — choisir pour qui on s'inscrit — n'a plus
+ * d'objet : on s'inscrit pour soi. Sa classe et son etablissement se lisent
+ * maintenant sur `students`, par `GET /me`.
+ */
 
 app.get('/enrolments', async (c) => {
   const { data, error } = await asUser(tokenOf(c))
@@ -4386,7 +5866,6 @@ app.get('/enrolments', async (c) => {
 })
 
 const enrolmentSchema = z.object({
-  childId: z.string().min(1),
   institutionId: z.string().min(1),
   levelId: z.string().min(1).optional(),
   message: z.string().max(2000).optional(),
@@ -4399,14 +5878,13 @@ app.post('/enrolments', async (c) => {
   }
 
   const db = asUser(tokenOf(c))
-  const { data: parent } = await db.from('parents').select('id').maybeSingle()
-  if (!parent) return c.json({ error: 'Profil parent introuvable.' }, 403)
+  const { data: eleve } = await db.from('students').select('id').maybeSingle()
+  if (!eleve) return c.json({ error: 'Profil eleve introuvable.' }, 403)
 
   const { data, error } = await db
     .from('enrolment_requests')
     .insert({
-      parent_id: parent.id,
-      child_id: parsed.data.childId,
+      student_id: eleve.id,
       institution_id: parsed.data.institutionId,
       level_id: parsed.data.levelId,
       message: parsed.data.message,
@@ -4440,7 +5918,7 @@ app.patch('/enrolments/:id', async (c) => {
 
   const db = asUser(tokenOf(c))
   const [{ data: parent }, { data: institution }] = await Promise.all([
-    db.from('parents').select('id').maybeSingle(),
+    db.from('students').select('id').maybeSingle(),
     db.from('institutions').select('id').maybeSingle(),
   ])
 
@@ -4658,7 +6136,7 @@ app.post('/tests/:id/submit', async (c) => {
  * (`clientRef`, `status`, `message`).
  */
 const compteSchema = z.object({
-  role: z.enum(['TEACHER', 'INSTITUTION', 'PARENT', 'STUDENT']),
+  role: z.enum(['TEACHER', 'INSTITUTION', 'STUDENT']),
   phone: z.string().min(8).max(20),
   firstName: z.string().max(120).optional(),
   lastName: z.string().max(120).optional(),
@@ -4674,9 +6152,9 @@ const compteSchema = z.object({
    *
    * Le meme principe que pour `users.id` : « un compte doit porter le meme
    * identifiant sur le telephone et sur le site, sinon *le meme compte* n'est
-   * qu'une facon de parler ». Ici l'enjeu est concret — les enfants d'une
-   * famille sont pousses avec `parent_id`, et un identifiant different de
-   * chaque cote ferait echouer la cle etrangere.
+   * qu'une facon de parler ». Ici l'enjeu est concret — les achats et les
+   * inscriptions sont pousses avec `student_id`, et un identifiant different
+   * de chaque cote ferait echouer la cle etrangere.
    *
    * Le serveur l'accepte donc a la creation. Il ne permet rien de plus : la
    * ligne est de toute facon liee a `auth.uid()`, et un identifiant deja pris
@@ -4723,7 +6201,7 @@ const compteSchema = z.object({
  */
 app.post('/account', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const corps = compteSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
@@ -4743,11 +6221,38 @@ app.post('/account', async (c) => {
 
   const role = (existant?.role as string | undefined) ?? entree.role
 
+  /*
+   * --- Le numéro est normalisé **avant** d'être écrit (28/10) ------------
+   *
+   * Cette ligne écrivait `entree.phone` tel que le client l'envoyait. C'est
+   * de là que venait le désordre mesuré sur la base : sur 55 profils, sept
+   * formes différentes — `+224` suivi de neuf chiffres pour la majorité, des
+   * valeurs à 10, 11 et 12 chiffres, et jusqu'à des valeurs à quatre.
+   *
+   * Ce n'est pas seulement laid. Deux personnes peuvent avoir **deux comptes
+   * pour le même numéro** selon la façon dont elles l'ont tapé — exactement
+   * le défaut que `shared/identite/numeros.json` existe pour empêcher, et
+   * que la vérification « ce numéro a-t-il un compte ? » ne peut pas
+   * rattraper si la colonne ment.
+   *
+   * La base porte désormais une contrainte (`0054`). L'écrire aussi **ici**
+   * n'est pas une ceinture de plus : sans cela, un client qui envoie
+   * `+224 620 12 12 12` recevrait un refus de contrainte, c'est-à-dire une
+   * erreur 500 illisible, là où la bonne réponse est de ranger le numéro.
+   */
+  const numeroDuCompte = numeroNational(entree.phone)
+  if (!numeroDuCompte) {
+    return c.json(
+      { error: 'Neuf chiffres, sans l’indicatif.' },
+      400,
+    )
+  }
+
   const { error: erreurProfil } = await service.from('profiles').upsert(
     {
       id: userId,
       role,
-      phone: entree.phone,
+      phone: numeroDuCompte,
       first_name: entree.firstName ?? null,
       last_name: entree.lastName ?? null,
       city: entree.city ?? null,
@@ -4780,11 +6285,11 @@ app.post('/account', async (c) => {
       .select('id')
       .maybeSingle()
     roleId = (data?.id as string | undefined) ?? null
-  } else if (role === 'PARENT' || role === 'STUDENT') {
+  } else if (role === 'STUDENT') {
     // Un etudiant majeur partage l'espace de la famille : meme fiche, role
-    // distinct. Sans cette ligne son compte s'ouvrait sans `parentId`.
+    // distinct. Sans cette ligne son compte s'ouvrait sans `studentId`.
     const { data } = await service
-      .from('parents')
+      .from('students')
       .upsert(
         {
           ...(entree.roleId ? { id: entree.roleId } : {}),
@@ -4873,9 +6378,69 @@ const competencesSchema = z.object({
  * toute recherche. La fonction `remplacer_competences` fait les deux dans une
  * seule instruction.
  */
+/**
+ * Ce compte peut-il garder un cours sur son appareil ? (A7)
+ *
+ * --- Pourquoi le serveur tranche, et pas le telephone -------------------
+ *
+ * Parce qu'un drapeau pose dans l'APK se change. L'APK circule de main en
+ * main par Bluetooth, la cle publique voyage dedans, et le telechargement
+ * est ce qui se revend : un cours garde sur l'appareil se recopie.
+ *
+ * --- Le refus porte sa raison, et il y en a deux -------------------------
+ *
+ * « Sans ecole » et « ecole non abonnee » demandent deux gestes differents,
+ * et un seul message pour les deux enverrait la moitie des gens au mauvais
+ * endroit. Le premier est de loin le plus frequent : la plupart des eleves
+ * d'EduQuali ne passent par aucune ecole.
+ */
+app.get('/account/telechargement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const service = asService()
+
+  /*
+   * La classe, puis l'ecole. Lu avec la cle de service : `institution_classes`
+   * n'est pas lisible par un eleve, et la question posee ici ne rend qu'un
+   * booleen et une date — rien sur l'ecole ni sur les autres eleves.
+   */
+  const { data: inscription } = await service
+    .from('institution_class_students')
+    .select('id, institution_classes!inner ( institution_id )')
+    .eq('student_user_id', userId)
+    .neq('status', 'ENDED')
+    .limit(1)
+    .maybeSingle()
+
+  const institutionId = (
+    inscription as { institution_classes?: { institution_id?: string } } | null
+  )?.institution_classes?.institution_id
+
+  let finitLe: string | null = null
+  if (institutionId) {
+    const { data: abos } = await service
+      .from('institution_subscriptions')
+      .select('finit_le')
+      .eq('institution_id', institutionId)
+      .order('finit_le', { ascending: false })
+      .limit(1)
+    const courant = (abos ?? [])[0] as { finit_le?: string } | undefined
+    finitLe = courant?.finit_le ?? null
+  }
+
+  const verdict = peutTelecharger({
+    institutionId: institutionId ?? null,
+    finitLe,
+    maintenant: new Date(),
+  })
+
+  return c.json(verdict)
+})
+
 app.post('/teacher/competences', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -4906,7 +6471,7 @@ app.post('/teacher/competences', async (c) => {
 
 app.post('/sync/push', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const brut = Array.isArray(corps.operations) ? corps.operations : []
@@ -5030,33 +6595,60 @@ app.post('/sync/push', async (c) => {
   })
 })
 
-app.get('/sync/pull', async (c) => {
-  const cursor = Number(c.req.query('cursor') ?? 0)
-  const { data, error } = await asUser(tokenOf(c))
-    .from('sync_events')
-    .select('id, entity, entity_id, operation, payload, created_at')
-    .gt('id', Number.isFinite(cursor) ? cursor : 0)
-    .order('id')
-    .limit(200)
-  if (error) throw error
+/*
+ * --- `GET /sync/pull` a ete retiree le 25/10 -----------------------------
+ *
+ * Elle lisait `sync_events`, **qu'aucun declencheur et aucune route n'ecrit**.
+ * Elle rendait donc `{ changes: [], cursor }` depuis le premier jour, et le
+ * telephone n'a jamais rien recu du serveur par ce chemin.
+ *
+ * Elle n'est pas retiree parce qu'elle ne marchait pas, mais parce que **son
+ * existence coutait**. Huit domaines ont mis des donnees partagees dans la
+ * base locale du telephone « en attendant la synchro », et le neuvieme — le
+ * catalogue — a montre le prix : une etagere vide qui a l'air complete, alors
+ * que les cours sont en vente ici. Tant qu'une route de descente figure dans
+ * ce fichier, le dixieme fera pareil.
+ *
+ * La regle est maintenant sans ambiguite, et c'est celle de
+ * `frontend/mobile/lib/data/SOURCES.md` : **ca monte par `POST /sync/push`,
+ * ca descend par les routes HTTP du domaine.** La base locale du telephone
+ * est un tampon d'ecriture et un cache de lecture, jamais un miroir.
+ *
+ * La montee reste, et elle marche : neuf entites, listees dans le `WRITABLE`
+ * de `_lib/sync.ts`.
+ *
+ * Le jour ou une vraie descente se construit, il faudra des declencheurs sur
+ * une dizaine de tables, une portee par compte, le traitement des conflits et
+ * celui des suppressions. Ce commentaire partira avec cette decision, pas
+ * avant. `sync_events` reste en base : la table est vide et ne gene personne,
+ * et une migration de suppression coute plus que ce qu'elle rapporte.
+ */
 
-  const changes = data ?? []
-  return c.json({
-    changes,
-    cursor: changes.length > 0 ? String(changes[changes.length - 1].id) : String(cursor),
-  })
-})
+/**
+ * Le prenom du titulaire d'une fiche `students` jointe.
+ *
+ * PostgREST rend un objet lie tantot seul, tantot dans un tableau selon la
+ * cardinalite qu'il deduit : on accepte les deux plutot que de parier. Deux
+ * niveaux ici, `students` puis `profiles`.
+ */
+function prenomDeLEleve(lie: unknown): string | null {
+  const eleve = (Array.isArray(lie) ? lie[0] : lie) as Record<
+    string,
+    unknown
+  > | null
+  const profil = (
+    Array.isArray(eleve?.profiles) ? eleve?.profiles[0] : eleve?.profiles
+  ) as Record<string, unknown> | null
+  const prenom = profil?.first_name
+  return typeof prenom === 'string' && prenom !== '' ? prenom : null
+}
 
 // --- Helpers ---------------------------------------------------------------
 
 function shapeEnrolment(row: any) {
   const institution = one<any>(row.institution)
-  const child = one<any>(row.child)
   return {
     id: row.id,
-    child: child
-      ? { id: child.id, firstName: child.first_name, levelId: child.level_id }
-      : null,
     status: row.status,
     schoolYear: row.school_year,
     message: row.message ?? undefined,
@@ -5420,7 +7012,7 @@ function toCandidate(profile: Awaited<ReturnType<typeof loadTeacher>>): Candidat
 
 app.get('/points/balance', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   // Sous le jeton de l'appelant : RLS garantit qu'il ne lit que sa ligne.
   const { data, error } = await asUser(tokenOf(c))
@@ -5442,7 +7034,7 @@ app.get('/points/balance', async (c) => {
 
 app.get('/points/ledger', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('point_ledger')
@@ -5488,7 +7080,7 @@ app.get('/contests', async (c) => {
  */
 app.post('/contests/:id/enter', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('contest_entries')
@@ -5537,7 +7129,7 @@ const submitContestSchema = z.object({
  */
 app.post('/contests/:id/submit', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const corps = submitContestSchema.safeParse(await c.req.json().catch(() => null))
   if (!corps.success) return c.json({ error: 'Reponses illisibles.' }, 400)
@@ -5570,7 +7162,7 @@ app.post('/contests/:id/submit', async (c) => {
   // Une copie se rend une fois : sans cela on recommencerait jusqu'a obtenir un
   // bon score, et le classement ne voudrait plus rien dire.
   if (participation.submitted_at) {
-    return c.json({ error: 'Votre copie est deja rendue.' }, 409)
+    return c.json({ error: 'Ta copie est deja rendue.' }, 409)
   }
 
   const { data: questions } = await service
@@ -5633,7 +7225,7 @@ app.post('/contests/:id/submit', async (c) => {
  */
 app.get('/contests/:id/leaderboard', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const contestId = c.req.param('id')
   const service = asService()
@@ -5806,9 +7398,835 @@ const nouveauProfesseurSchema = z.object({
  * rarement. Un ecran qui dirait « identifiants envoyes » laisserait un
  * directeur devant un professeur qui ne recevra rien.
  */
+/**
+ * L'école a-t-elle accès au service ?
+ *
+ * --- Ce qui se ferme, et ce qui reste ---------------------------------
+ *
+ * Au bout des trente jours (ou de l'année), le **service** s'arrête. Les
+ * données restent : les classes, les élèves, les groupes, les
+ * conversations. Rien n'est supprimé, rien n'est à reconstruire, et tout
+ * reprend au paiement suivant.
+ *
+ * C'est une distinction qui compte pour une école guinéenne : un retard de
+ * paiement de deux semaines en début d'année est ordinaire, et perdre ses
+ * classes pour cela ferait fuir le client au lieu de le faire payer.
+ *
+ * --- Pourquoi une seule fonction -------------------------------------
+ *
+ * `ecole_a_acces` vit dans la base et répond à tout le monde pareil. Chaque
+ * route qui redéciderait ce que « abonné » veut dire finirait par se
+ * tromper sur un cas — et le cas qui se trompe est toujours celui qui laisse
+ * passer.
+ */
+async function ecoleAbonnee(institutionId: string): Promise<boolean> {
+  const { data, error } = await asService().rpc('ecole_a_acces', {
+    p_institution: institutionId,
+  })
+
+  if (error) {
+    /*
+     * Une panne **laisse passer**.
+     *
+     * Le sens du refus suit la même règle que pour les trois appareils :
+     * entre laisser une école travailler une journée de trop et fermer le
+     * produit à un client qui a payé, le choix n'est pas difficile. La
+     * facturation, elle, est tenue par les lignes, pas par cette porte.
+     */
+    console.error('[abonnement] etat illisible', error.message)
+    return true
+  }
+
+  return data === true
+}
+
+/** Le refus, écrit une fois : il doit dire quoi faire, pas seulement non. */
+const REFUS_ABONNEMENT = {
+  error:
+    'L’abonnement de ton établissement est arrivé à échéance. Tes classes '
+    + 'et tes élèves sont conservés : renouvelle pour reprendre.',
+  motif: 'abonnement-echu',
+} as const
+
+/*
+ * --- Les classes d'une ecole (29/10) ----------------------------------
+ *
+ * « Terminale A », et dedans un groupe par matiere.
+ *
+ * --- Pourquoi l'ecriture passe par une fonction SQL --------------------
+ *
+ * Poser une classe de sept matieres demande seize ecritures : la classe,
+ * sept liens, le groupe de la classe, sept groupes de matiere. PostgREST
+ * n'a pas de transaction, donc seize appels — et seize occasions de
+ * s'arreter au milieu sur un reseau guineen.
+ *
+ * Ce que laisserait un import a moitie fait : une classe avec trois groupes
+ * sur sept, **et personne pour savoir lesquels manquent**. Le directeur voit
+ * sa classe creee ; les quatre professeurs ne voient rien apparaitre.
+ *
+ * `creer_classe` est une transaction : elle aboutit entiere ou ne laisse
+ * rien. Et elle est rejouable — le directeur reappuiera.
+ */
+const classeSchema = z.object({
+  nom: z.string().min(1).max(60),
+  niveauId: z.string().max(64).optional(),
+  matieres: z
+    .array(
+      z.object({
+        subjectId: z.string().min(1).max(64),
+        teacherId: z.string().min(1).max(64),
+      }),
+    )
+    .max(20),
+})
+
+/**
+ * La visibilité de l'école : privée par défaut, publique sur décision.
+ *
+ * =========================================================================
+ * Ce que la bascule change, et ce qu'elle NE change PAS
+ * =========================================================================
+ *
+ * `PUBLIC` ouvre **une** politique : `etablissement : lecture publique`
+ * (migration 0056), qui rend la fiche de l'établissement lisible par tous.
+ * C'est ce qui le fait apparaître dans la section « Écoles » et dans
+ * « Club de révision ».
+ *
+ * **Les groupes restent privés dans les deux cas, et ce n'est pas un réglage.**
+ *
+ * L'appartenance à un groupe se déduit d'une relation réelle —
+ * `institution_class_subjects`, `institution_class_students` — par
+ * `est_membre_groupe`. Aucune valeur de `visibility` n'entre dans cette
+ * fonction, donc aucune bascule ne peut l'ouvrir. Il n'existe pas de chemin,
+ * même par erreur de code côté client, qui ferait entrer un inconnu dans un
+ * groupe de mineurs.
+ *
+ * Ce paragraphe est la raison d'être de la route plutôt qu'un `PATCH`
+ * générique sur `institutions` : l'écran doit pouvoir dire exactement cela à
+ * un directeur, et le dire de la même façon que le serveur le fait. Sans
+ * cette phrase, un directeur prudent ne cochera jamais — et il aura raison de
+ * ne pas cocher ce qu'on ne lui explique pas.
+ */
+const visibiliteSchema = z.object({
+  visibility: z.enum(['PUBLIC', 'PRIVATE']),
+})
+
+app.get('/institution/visibilite', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const { data, error } = await asService()
+    .from('institutions')
+    .select('visibility')
+    .eq('id', institutionId)
+    .maybeSingle()
+
+  if (error) {
+    console.error('[ecole] visibilite illisible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  return c.json({
+    visibility: (data?.visibility as string | undefined) ?? 'PRIVATE',
+    // Rendu avec la valeur, et pas seulement écrit dans l'écran : les deux
+    // clients afficheraient sinon deux phrases différentes pour une même
+    // garantie, et c'est la garantie qui compte.
+    groupesPrives: true,
+  })
+})
+
+app.post('/institution/visibilite', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const corps = visibiliteSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  /*
+   * Pas de porte d'abonnement sur ce réglage, contrairement aux écritures de
+   * classe.
+   *
+   * Une école dont l'abonnement est échu doit pouvoir **se retirer** du
+   * public. L'en empêcher la laisserait exposée sans pouvoir rien y faire, et
+   * ce serait une rétention déguisée en bogue.
+   */
+  const { data, error } = await asService()
+    .from('institutions')
+    .update({ visibility: corps.data.visibility })
+    .eq('id', institutionId)
+    .select('visibility')
+    .maybeSingle()
+
+  if (error) {
+    console.error('[ecole] bascule impossible', error.message)
+    return c.json({ error: 'Enregistrement impossible.' }, 503)
+  }
+
+  return c.json({
+    visibility: (data?.visibility as string | undefined) ?? corps.data.visibility,
+    groupesPrives: true,
+  })
+})
+
+app.post('/institution/classes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const corps = classeSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  /*
+   * La porte, posée sur les **écritures** seulement.
+   *
+   * Lire reste ouvert : une école dont l'abonnement est échu doit pouvoir
+   * voir ses classes et ses élèves — c'est ce qui la convainc de
+   * renouveler. Fermer la lecture lui montrerait un écran vide, qui
+   * ressemble à des données perdues.
+   */
+  if (!(await ecoleAbonnee(institutionId))) {
+    return c.json(REFUS_ABONNEMENT, 402)
+  }
+
+  const service = asService()
+
+  /*
+   * Les professeurs sont verifies AVANT l'appel : chacun doit appartenir a
+   * cette ecole, et y etre `ACTIVE`.
+   *
+   * Sans ce controle, une ecole poserait n'importe quel `teacherId` dans sa
+   * classe et donnerait a cette personne l'acces au groupe — c'est
+   * `est_membre_groupe` qui lit `institution_class_subjects`, sans
+   * demander si le professeur a jamais accepte. Ce serait l'appropriation
+   * fermee ce matin, revenue par la porte de derriere.
+   */
+  const demandes = [...new Set(corps.data.matieres.map((m) => m.teacherId))]
+  if (demandes.length > 0) {
+    const { data: autorises } = await service
+      .from('institution_teachers')
+      .select('teacher_id')
+      .eq('institution_id', institutionId)
+      .eq('status', 'ACTIVE')
+      .in('teacher_id', demandes)
+
+    const connus = new Set((autorises ?? []).map((l) => String(l.teacher_id)))
+    const inconnus = demandes.filter((t) => !connus.has(t))
+    if (inconnus.length > 0) {
+      return c.json(
+        {
+          error:
+            'Un professeur de cette liste ne fait pas partie de '
+            + 'l’établissement, ou n’a pas encore accepté l’invitation.',
+        },
+        409,
+      )
+    }
+  }
+
+  const { data, error } = await service.rpc('creer_classe', {
+    p_institution: institutionId,
+    p_nom: corps.data.nom,
+    p_niveau: corps.data.niveauId ?? null,
+    p_matieres: corps.data.matieres,
+  })
+
+  if (error) {
+    console.error('[classes] creation impossible', error.message)
+    return c.json({ error: 'Classe non créée.' }, 500)
+  }
+
+  return c.json(data)
+})
+
+/** Les classes de l'ecole, avec le compte de ce qui est facture. */
+app.get('/institution/classes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const service = asService()
+
+  const { data, error } = await service
+    .from('institution_classes')
+    .select(
+      'id, name, level_id, created_at, '
+      + 'institution_class_subjects ( id, subject_id, teacher_id ), '
+      + 'institution_class_students ( id, status )',
+    )
+    .eq('institution_id', institutionId)
+    .order('name')
+
+  if (error) {
+    console.error('[classes] lecture impossible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  const classes = (data ?? []).map((x) => {
+    const ligne = x as unknown as Record<string, unknown>
+    const eleves = (ligne.institution_class_students ?? []) as Record<
+      string,
+      unknown
+    >[]
+    const matieres = (ligne.institution_class_subjects ?? []) as Record<
+      string,
+      unknown
+    >[]
+    return {
+      id: String(ligne.id ?? ''),
+      nom: String(ligne.name ?? ''),
+      niveauId: ligne.level_id ? String(ligne.level_id) : null,
+      matieres: matieres.length,
+      // Seuls les eleves non retires comptent : c'est ce qui est facture.
+      eleves: eleves.filter((e) => e.status !== 'ENDED').length,
+    }
+  })
+
+  return c.json({
+    classes,
+    // Le total facture, calcule ici et pas a l'ecran : deux additions de la
+    // meme chose finissent par differer, et celle-ci porte sur de l'argent.
+    elevesFactures: classes.reduce((n, cl) => n + cl.eleves, 0),
+    prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
+  })
+})
+
+/*
+ * Les eleves d'une classe, colles en bloc.
+ *
+ * --- Une ligne fautive n'arrete pas l'import --------------------------
+ *
+ * Un directeur colle trente lignes, parfois cent. Tout annuler pour une
+ * faute de frappe sur la ligne 57 l'obligerait a tout recommencer — et
+ * c'est ainsi qu'on finit par saisir les eleves un par un.
+ *
+ * Les lignes refusees sont donc **rendues**, avec leur motif, pour qu'il
+ * corrige celles-la seulement.
+ */
+const elevesSchema = z.object({
+  eleves: z
+    .array(
+      z.object({
+        nom: z.string().min(1).max(120),
+        numero: z.string().min(1).max(20),
+      }),
+    )
+    .min(1)
+    .max(200),
+})
+
+app.post('/institution/classes/:id/eleves', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const corps = elevesSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  /*
+   * La porte, posée sur les **écritures** seulement.
+   *
+   * Lire reste ouvert : une école dont l'abonnement est échu doit pouvoir
+   * voir ses classes et ses élèves — c'est ce qui la convainc de
+   * renouveler. Fermer la lecture lui montrerait un écran vide, qui
+   * ressemble à des données perdues.
+   */
+  if (!(await ecoleAbonnee(institutionId))) {
+    return c.json(REFUS_ABONNEMENT, 402)
+  }
+
+  const { data, error } = await asService().rpc('ajouter_eleves', {
+    p_institution: institutionId,
+    p_classe: c.req.param('id'),
+    p_eleves: corps.data.eleves,
+    p_par: userId,
+  })
+
+  if (error) {
+    console.error('[classes] eleves non ajoutes', error.message)
+    return c.json({ error: 'Ajout impossible.' }, 500)
+  }
+
+  /*
+   * --- La difference est facturée tout de suite (30/10) ----------------
+   *
+   * Décision : une école qui dépasse le nombre d'élèves payé **n'est pas
+   * arrêtée**. On lui facture la différence, au même tarif.
+   *
+   * C'est le bon sens du refus. Arrêter l'ajout obligerait un directeur, en
+   * pleine rentrée, à choisir entre payer d'abord et inscrire sa classe —
+   * et ce qu'il ferait, c'est **inscrire moins d'élèves**. Le produit
+   * perdrait l'usage et l'argent.
+   *
+   * --- Pourquoi ici, et pas seulement au cron -------------------------
+   *
+   * Pour que le directeur voie le coût **au moment où il colle sa liste**,
+   * pas en recevant une facture le mois suivant. Un prix découvert après
+   * coup est la meilleure façon de perdre un client qui n'avait rien
+   * compris de travers.
+   *
+   * `facturer_ecole` est rejouable : elle n'émet que la différence entre
+   * les élèves actuels et ceux déjà facturés. L'appeler ici **et** au cron
+   * mensuel n'émet donc rien deux fois.
+   *
+   * Un échec ne fait pas échouer l'import : les élèves sont entrés, et
+   * c'est ce qui compte. Le cron rattrapera la ligne.
+   */
+  const { data: facture, error: erreurFacture } = await asService().rpc(
+    'facturer_ecole',
+    { p_institution: institutionId, p_prix: TARIF_ECOLE_PAR_ELEVE },
+  )
+
+  if (erreurFacture) {
+    console.error('[classes] facturation differee', erreurFacture.message)
+  }
+
+  return c.json({ ...(data as Record<string, unknown>), facture: facture ?? null })
+})
+
+/*
+ * --- La facturation mensuelle, par le cron (30/10) --------------------
+ *
+ * L'import déclenche déjà `facturer_ecole` : une école qui ajoute des
+ * élèves voit la différence tout de suite.
+ *
+ * Ce passage-ci sert **les écoles qui n'ajoutent rien**. Sans lui, une
+ * école stable serait facturée le mois de son import, puis plus jamais :
+ * la facturation ne partirait que d'un geste, alors qu'elle doit partir du
+ * calendrier.
+ *
+ * Réservé a la clé de service, comme la génération des séances : un client
+ * qui pourrait le déclencher pourrait le déclencher mille fois.
+ *
+ * **Rejouable.** `facturer_ecole` n'émet que la différence entre les
+ * élèves actuels et ceux déjà facturés pour la période. Passer deux fois
+ * dans le mois n'émet donc rien la seconde fois, et une exécution manquée
+ * se rattrape au passage suivant.
+ */
+app.post('/institution/facturation/cycle', async (c) => {
+  const cle = c.req.header('X-Service-Key')
+  if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return c.json({ error: 'Non autorise.' }, 401)
+  }
+
+  const service = asService()
+
+  /*
+   * Seules les écoles qui ont au moins une classe. Une école inscrite qui
+   * n'a jamais rien configuré ne doit rien : elle n'utilise pas le produit,
+   * et lui envoyer une facture de zéro franc serait absurde.
+   */
+  const { data: ecoles, error } = await service
+    .from('institution_classes')
+    .select('institution_id')
+
+  if (error) {
+    console.error('[facturation] ecoles illisibles', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  const uniques = [
+    ...new Set((ecoles ?? []).map((e) => String(e.institution_id))),
+  ]
+
+  let emises = 0
+  for (const institutionId of uniques) {
+    const { data, error: echec } = await service.rpc('facturer_ecole', {
+      p_institution: institutionId,
+      p_prix: TARIF_ECOLE_PAR_ELEVE,
+    })
+    // Une ecole qui echoue ne doit pas arreter les autres : la boucle
+    // continue, et le journal dit laquelle.
+    if (echec) {
+      console.error('[facturation] echec', institutionId, echec.message)
+      continue
+    }
+    if (data) emises += 1
+  }
+
+  return c.json({ ecoles: uniques.length, lignesEmises: emises })
+})
+
+/*
+ * --- Souscrire (30/10) ------------------------------------------------
+ *
+ * Deux formules : au mois (trente jours) ou a l'annee (trois cent
+ * soixante-cinq, 5 % de remise).
+ *
+ * **Le montant est calcule par la base**, jamais par le client ni meme ici :
+ * un prix calcule cote appelant est un prix qu'on peut choisir. La route
+ * passe la formule et le tarif de reference ; `souscrire_ecole` compte les
+ * eleves et fait le reste.
+ *
+ * ⚠ **Aucun paiement n'est encaisse ici.** La route ouvre la fenetre d'acces
+ * et emet la facture ; le reglement se fait hors ligne, comme pour les
+ * retraits des professeurs. Brancher Djomy demanderait d'abord un point
+ * d'entree de versement, qui n'existe pas sur ce compte — voir
+ * `chantiers.md`, lot 10.
+ */
+const souscrireSchema = z.object({
+  formule: z.enum(['MOIS', 'ANNEE']),
+})
+
+app.post('/institution/abonnement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const corps = souscrireSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const { data, error } = await asService().rpc('souscrire_ecole', {
+    p_institution: institutionId,
+    p_formule: corps.data.formule,
+    p_prix: TARIF_ECOLE_PAR_ELEVE,
+    p_jours_mois: ECOLE_PERIODES.MOIS.jours,
+    p_jours_annee: ECOLE_PERIODES.ANNEE.jours,
+    p_remise: ECOLE_PERIODES.ANNEE.remise,
+  })
+
+  if (error) {
+    console.error('[abonnement] souscription impossible', error.message)
+    return c.json({ error: 'Souscription impossible.' }, 500)
+  }
+
+  return c.json(data)
+})
+
+/**
+ * L'etat de l'abonnement : jusqu'a quand, et ce que coute la suite.
+ *
+ * Les deux prix sont rendus **cote a cote**, calcules sur le nombre d'eleves
+ * reel. Une ecole ne peut pas comparer deux formules si elle doit faire la
+ * multiplication elle-meme — et c'est la comparaison qui vend l'annee.
+ */
+app.get('/institution/abonnement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const service = asService()
+
+  const { data: abos } = await service
+    .from('institution_subscriptions')
+    .select('id, formule, commence_le, finit_le, eleves, montant_gnf')
+    .eq('institution_id', institutionId)
+    .order('finit_le', { ascending: false })
+    .limit(1)
+
+  const courant = (abos ?? [])[0] as Record<string, unknown> | undefined
+  const finitLe = courant ? String(courant.finit_le) : null
+  const ouvert = finitLe != null && new Date(finitLe).getTime() > Date.now()
+
+  const { count } = await service
+    .from('institution_class_students')
+    .select('id, institution_classes!inner ( institution_id )', {
+      count: 'exact',
+      head: true,
+    })
+    .eq('institution_classes.institution_id', institutionId)
+    .neq('status', 'ENDED')
+
+  const eleves = count ?? 0
+
+  return c.json({
+    ouvert,
+    finitLe,
+    formule: courant ? String(courant.formule) : null,
+    eleves,
+    prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
+    // Les deux cote a cote, sur le nombre d'eleves reel.
+    mois: {
+      jours: ECOLE_PERIODES.MOIS.jours,
+      montantGnf: eleves * TARIF_ECOLE_PAR_ELEVE,
+    },
+    annee: {
+      jours: ECOLE_PERIODES.ANNEE.jours,
+      remise: ECOLE_PERIODES.ANNEE.remise,
+      montantGnf: Math.ceil(
+        eleves * TARIF_ECOLE_PAR_ELEVE * ECOLE_PERIODES.ANNEE.mois
+          * (1 - ECOLE_PERIODES.ANNEE.remise),
+      ),
+    },
+  })
+})
+
+/**
+ * Ce que l'ecole doit.
+ *
+ * --- Pourquoi la somme des lignes, et pas un solde -------------------
+ *
+ * Un solde devrait etre mis a jour par chaque ajout, chaque retrait, chaque
+ * paiement. Le jour ou l'un des trois chemins oublie, c'est le solde qu'on
+ * croit plutot que les mouvements — et ici ce serait une facture fausse.
+ *
+ * Le du se recalcule donc toujours a partir des lignes, qui sont des faits.
+ * C'est la meme regle que pour les revenus d'un professeur.
+ */
+app.get('/institution/facturation', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const { data, error } = await asService()
+    .from('institution_invoices')
+    .select('id, periode, eleves, prix_unitaire, montant_gnf, motif, created_at')
+    .eq('institution_id', institutionId)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('[facturation] lecture impossible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  const lignes = (data ?? []).map((x) => {
+    const l = x as unknown as Record<string, unknown>
+    return {
+      id: String(l.id ?? ''),
+      periode: String(l.periode ?? ''),
+      eleves: Number(l.eleves ?? 0),
+      prixUnitaireGnf: Number(l.prix_unitaire ?? 0),
+      montantGnf: Number(l.montant_gnf ?? 0),
+      motif: String(l.motif ?? ''),
+      emiseLe: String(l.created_at ?? ''),
+    }
+  })
+
+  const periode = new Date().toISOString().slice(0, 7)
+
+  return c.json({
+    lignes,
+    totalGnf: lignes.reduce((n, l) => n + l.montantGnf, 0),
+    // Le mois en cours, isole : c'est celui sur lequel on peut encore agir.
+    moisEnCoursGnf: lignes
+      .filter((l) => l.periode === periode)
+      .reduce((n, l) => n + l.montantGnf, 0),
+    prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
+  })
+})
+
+/*
+ * --- Inviter un professeur qui a deja un compte (29/10) ---------------
+ *
+ * Le pendant de la decision du meme jour : l'ecole ne s'approprie plus un
+ * compte existant. Il lui faut donc un moyen de **proposer**, et au
+ * professeur un moyen d'**accepter**.
+ *
+ * --- L'ecole n'apprend RIEN -------------------------------------------
+ *
+ * Elle envoie un numero et recoit toujours la meme reponse, dans les trois
+ * cas : compte professeur, compte d'un autre role, numero inconnu.
+ *
+ * Sans cette uniformite, inviter deviendrait le moyen d'interroger
+ * l'annuaire qu'on vient de fermer — on tape des numeros, on lit la
+ * reponse. Le professeur apparait a l'ecole le jour ou il accepte, et pas
+ * avant : jusque-la, la ligne est `INVITED` et la liste du personnel ne
+ * montre que les `ACTIVE`.
+ *
+ * C'est aussi pour cela que la reponse ne dit pas « invitation envoyee »
+ * mais « si ce numero correspond a un professeur, il la verra » : la
+ * premiere formule affirmerait qu'il existe.
+ */
+const inviterSchema = z.object({
+  phone: z.string().min(9).max(20),
+})
+
+app.post('/institution/teachers/inviter', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+
+  const corps = inviterSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  /*
+   * La porte, posée sur les **écritures** seulement.
+   *
+   * Lire reste ouvert : une école dont l'abonnement est échu doit pouvoir
+   * voir ses classes et ses élèves — c'est ce qui la convainc de
+   * renouveler. Fermer la lecture lui montrerait un écran vide, qui
+   * ressemble à des données perdues.
+   */
+  if (!(await ecoleAbonnee(institutionId))) {
+    return c.json(REFUS_ABONNEMENT, 402)
+  }
+
+  const numero = numeroNational(corps.data.phone)
+  if (numero.length !== 9) return c.json({ error: 'Numéro invalide.' }, 400)
+
+  const service = asService()
+
+  /*
+   * La reponse est preparee **avant** toute lecture, et rendue telle quelle
+   * a la fin quoi qu'il arrive. Ecrite ainsi, on ne peut pas introduire par
+   * megarde une branche qui repondrait autre chose — c'est exactement
+   * comme cela qu'un oracle reapparait : un `if (!prof) return ...` ajoute
+   * six mois plus tard pour « mieux expliquer ».
+   */
+  const reponse = c.json({
+    etat: 'proposee',
+    message:
+      'Si ce numéro correspond à un professeur, il verra ton invitation '
+      + 'dans son application.',
+  })
+
+  const { data: profil } = await service
+    .from('profiles')
+    .select('id')
+    .eq('phone', numero)
+    .maybeSingle()
+  if (!profil) return reponse
+
+  const teacherId = await teacherIdOf(profil.id as string)
+  if (!teacherId) return reponse
+
+  // Deja dans l'ecole, ou deja invite : on ne cree pas de doublon, et on ne
+  // reactive pas quelqu'un qui est parti — `ENDED` est une decision.
+  const { data: lien } = await service
+    .from('institution_teachers')
+    .select('id, status')
+    .eq('institution_id', institutionId)
+    .eq('teacher_id', teacherId)
+    .maybeSingle()
+
+  if (lien && lien.status !== 'ENDED') return reponse
+
+  if (lien) {
+    await service
+      .from('institution_teachers')
+      .update({ status: 'INVITED' })
+      .eq('id', lien.id as string)
+    return reponse
+  }
+
+  await service.from('institution_teachers').insert({
+    institution_id: institutionId,
+    teacher_id: teacherId,
+    added_by: userId,
+    status: 'INVITED',
+  })
+
+  return reponse
+})
+
+/**
+ * Les invitations qu'un professeur a recues.
+ *
+ * Il voit le nom de l'ecole : c'est ce qui lui permet de decider. L'ecole,
+ * elle, ne l'a jamais vu — la dissymetrie est voulue, puisque c'est elle qui
+ * a pris l'initiative.
+ */
+app.get('/teacher/invitations', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ invitations: [] })
+
+  const { data, error } = await asService()
+    .from('institution_teachers')
+    .select('id, created_at, institutions ( id, name, city )')
+    .eq('teacher_id', teacherId)
+    .eq('status', 'INVITED')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('[invitations] lecture impossible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  return c.json({
+    invitations: (data ?? []).map((l) => {
+      const ligne = l as unknown as Record<string, unknown>
+      const ecole = (ligne.institutions ?? {}) as Record<string, unknown>
+      return {
+        id: String(ligne.id ?? ''),
+        recueLe: String(ligne.created_at ?? ''),
+        ecole: {
+          id: String(ecole.id ?? ''),
+          nom: String(ecole.name ?? ''),
+          ville: String(ecole.city ?? ''),
+        },
+      }
+    }),
+  })
+})
+
+/**
+ * Accepter ou refuser.
+ *
+ * Le refus ecrit `ENDED` et non une suppression : la ligne dit qu'une
+ * proposition a eu lieu et qu'elle a ete declinee. Supprimer laisserait
+ * l'ecole reinviter en boucle sans jamais savoir qu'elle insiste.
+ */
+const reponseInvitationSchema = z.object({
+  accepte: z.boolean(),
+})
+
+app.post('/teacher/invitations/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const corps = reponseInvitationSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const service = asService()
+
+  /*
+   * `eq('teacher_id', teacherId)` et `eq('status', 'INVITED')` dans la
+   * **mise a jour elle-meme**, et non dans une lecture prealable.
+   *
+   * Lire puis ecrire laisserait passer deux appels simultanes, et surtout
+   * obligerait a se souvenir du controle. Ici, une invitation qui n'est pas
+   * la sienne ne correspond simplement a aucune ligne.
+   */
+  const { data, error } = await service
+    .from('institution_teachers')
+    .update({ status: corps.data.accepte ? 'ACTIVE' : 'ENDED' })
+    .eq('id', c.req.param('id'))
+    .eq('teacher_id', teacherId)
+    .eq('status', 'INVITED')
+    .select('id')
+
+  if (error) {
+    console.error('[invitations] reponse impossible', error.message)
+    return c.json({ error: 'Enregistrement impossible.' }, 503)
+  }
+
+  if (!data || data.length === 0) {
+    return c.json({ error: 'Invitation introuvable.' }, 404)
+  }
+
+  return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
+})
+
 app.post('/institution/teachers', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -5826,12 +8244,36 @@ app.post('/institution/teachers', async (c) => {
 
   const service = asService()
 
-  // Deja inscrit ? On le rattache plutot que de refuser : un professeur peut
-  // enseigner dans deux ecoles, et une deuxieme tentative doit rattacher, pas
-  // creer un doublon de compte.
+  /*
+   * --- Un numero deja pris est SIGNALE, plus jamais attache (29/10) -----
+   *
+   * Ce que ce code faisait jusqu'ici : il rattachait le compte existant a
+   * l'ecole. La raison etait bonne — « un professeur peut enseigner dans
+   * deux ecoles » — et la consequence ne l'etait pas : une ecole pouvait
+   * ajouter a son personnel quelqu'un qui n'avait rien demande, et ce
+   * professeur le decouvrait en ouvrant son application.
+   *
+   * Decision du 29/10 : **l'ecole cree un compte neuf, ou elle ne fait
+   * rien.** Rattacher un compte existant demande le consentement de son
+   * titulaire, et ce consentement n'existe nulle part dans ce produit.
+   *
+   * --- Ce que la reponse ne dit pas -------------------------------------
+   *
+   * Ni le nom, ni le role, ni la date. **Uniquement que le numero est
+   * pris.** La version d'avant distinguait « compte qui n'est pas
+   * professeur » du cas professeur : cela revenait a donner le role de
+   * n'importe qui a qui tape des numeros, et une ecole en tape des
+   * dizaines par import.
+   *
+   * ⚠ CE QUE CETTE DECISION CASSE, et qui reste a construire : un
+   * professeur **deja inscrit** devient hors d'atteinte pour les ecoles. Il
+   * lui faut un chemin pour demander a rejoindre, ou accepter une demande.
+   * Tant qu'il n'existe pas, une ecole dont les professeurs ont deja un
+   * compte ne peut pas les inscrire. Voir `chantiers-ecoles.md` §1.
+   */
   const { data: existant } = await service
     .from('profiles')
-    .select('id, role')
+    .select('id')
     .eq('phone', numero)
     .maybeSingle()
 
@@ -5839,15 +8281,18 @@ app.post('/institution/teachers', async (c) => {
   let motDePasse: string | null = null
 
   if (existant) {
-    if (existant.role !== 'TEACHER') {
-      return c.json(
-        { error: 'Ce numero appartient deja a un compte qui n’est pas professeur.' },
-        409,
-      )
-    }
-    teacherId = await teacherIdOf(existant.id as string)
-    if (!teacherId) return c.json({ error: 'Compte professeur introuvable.' }, 409)
-  } else {
+    return c.json(
+      {
+        error:
+          'Ce numéro a déjà un compte EduQuali. Demandez à la personne de '
+          + 'te rejoindre depuis son application.',
+        motif: 'numero-deja-pris',
+      },
+      409,
+    )
+  }
+
+  {
     motDePasse = motDePasseProvisoire()
     const adresse = email ?? `${numero}@telephone.eduquali.gn`
 
@@ -5917,7 +8362,7 @@ app.post('/institution/teachers', async (c) => {
       .maybeSingle()
     const gabarit = gabaritIdentifiants({
       prenom: firstName,
-      ecole: (ecole?.name as string) ?? 'Votre etablissement',
+      ecole: (ecole?.name as string) ?? 'Ton etablissement',
       identifiant: numero,
       motDePasse,
     })
@@ -5943,12 +8388,12 @@ app.post('/institution/teachers', async (c) => {
 /** Les professeurs de l'etablissement. */
 app.get('/institution/teachers', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('institution_teachers')
     .select(
-      'id, created_at, status, teachers ( id, headline, profiles ( first_name, last_name, phone ) )',
+      'id, created_at, status, teachers ( id, headline, profiles!teachers_user_id_fkey ( first_name, last_name, phone ) )',
     )
     .eq('status', 'ACTIVE')
     .order('created_at', { ascending: false })
@@ -5993,7 +8438,7 @@ const nouvelEleveSchema = z.object({
  */
 app.post('/teachers/:id/students', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = c.req.param('id')
   const service = asService()
@@ -6050,7 +8495,7 @@ app.post('/teachers/:id/students', async (c) => {
     // `23505` : il est deja dans cette classe. Le dire plutot que de rendre
     // 500 — le professeur a appuye deux fois, ce n'est pas une panne.
     if (error.code === '23505') {
-      return c.json({ error: 'Cet eleve est deja dans votre classe.' }, 409)
+      return c.json({ error: 'Cet eleve est deja dans ta classe.' }, 409)
     }
     console.error('[classe] eleve non ajoute', error)
     return c.json({ error: 'Eleve non ajoute.' }, 500)
@@ -6059,7 +8504,7 @@ app.post('/teachers/:id/students', async (c) => {
   // Le groupe, si personne ne l'a encore ouvert. Rejouable sans risque.
   const { data: prof } = await service
     .from('teachers')
-    .select('profiles ( first_name, last_name )')
+    .select('profiles!teachers_user_id_fkey ( first_name, last_name )')
     .eq('id', teacherId)
     .maybeSingle()
   const p = (prof?.profiles ?? null) as Record<string, unknown> | null
@@ -6074,7 +8519,7 @@ app.post('/teachers/:id/students', async (c) => {
     // de choisir par quoi.
     sms: gabaritInvitationSms({
       prenom: corps.data.name.trim().split(' ')[0],
-      professeur: nom || 'Votre professeur',
+      professeur: nom || 'Ton professeur',
     }),
   })
 })
@@ -6082,7 +8527,7 @@ app.post('/teachers/:id/students', async (c) => {
 /** Les eleves d'une classe. */
 app.get('/teachers/:id/students', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('teacher_students')
@@ -6108,6 +8553,436 @@ app.get('/teachers/:id/students', async (c) => {
   })
 })
 
+// --- Les devoirs, les notes et les exercices (26/10) ------------------------
+//
+// Le modele et la raison de chaque choix vivent dans la migration 0047. Le
+// resume qui sert a lire ces routes :
+//
+//   * une note porte sur un **devoir**, parce que c'est le seul des trois
+//     modeles qui porte son denominateur, donc le seul qui permette une
+//     moyenne ;
+//   * elle designe un **`teacher_students`**, la liste du professeur, qui
+//     marche avant que l'eleve ait un compte ;
+//   * `student_user_id` est « le compte par lequel cet eleve est joint » :
+//     le sien pour un universitaire, celui de son parent pour un ecolier. La
+//     porte de la famille est donc la meme colonne.
+//
+// Tout passe par `asUser` : les politiques de 0047 expriment exactement qui
+// lit et qui ecrit, donc aucune de ces routes n'a besoin de la cle de
+// service. Une route qui l'emploierait pourrait se tromper ; une politique
+// se trompe une fois et pour tout le monde.
+
+const devoirSchema = z.object({
+  title: z.string().min(1).max(120),
+  instructions: z.string().max(2000).optional(),
+  subjectId: z.string().optional(),
+  levelId: z.string().optional(),
+  kind: z.enum(['NOTE', 'EXERCISE']).default('NOTE'),
+  exerciseKind: z.enum(['MATCH_CARDS', 'MULTIPLE_CHOICE']).optional(),
+  // Le contenu d'un exercice. Bouchon par demande explicite du 25/10 : la
+  // forme est figee, le contenu se completera plus tard.
+  content: z.record(z.string(), z.unknown()).optional(),
+  maxScore: z.number().int().min(1).max(100).default(20),
+  dueAt: z.string().optional(),
+})
+
+const notesSchema = z.object({
+  grades: z
+    .array(
+      z.object({
+        studentId: z.string().min(1),
+        score: z.number().min(0),
+        comment: z.string().max(500).optional(),
+      }),
+    )
+    .min(1)
+    .max(100),
+})
+
+/** Un devoir, mis en forme pour l'ecran. */
+function ficheDuDevoir(ligne: Record<string, unknown>) {
+  const matiere = ligne.subjects as { name?: string } | null
+  const niveau = ligne.levels as { name?: string } | null
+  return {
+    id: ligne.id,
+    title: ligne.title,
+    instructions: ligne.instructions ?? null,
+    kind: ligne.kind,
+    exerciseKind: ligne.exercise_kind ?? null,
+    content: ligne.content ?? {},
+    maxScore: ligne.max_score,
+    dueAt: ligne.due_at ?? null,
+    createdAt: ligne.created_at,
+    subject: matiere?.name ?? null,
+    level: niveau?.name ?? null,
+  }
+}
+
+/*
+ * Les colonnes d'un devoir, en un endroit : trois routes les lisent, et trois
+ * listes qui s'ecartent rendent trois formes de la meme fiche.
+ *
+ * --- Le transtypage qui suit chaque lecture, et pourquoi ---------------
+ *
+ * `supabase-js` analyse la chaine de `select` **au niveau du type** pour
+ * deduire la forme de la ligne. Une chaine concatenee lui echappe : il rend
+ * alors `GenericStringError`, et chaque acces a un champ ne compile pas.
+ *
+ * On concatene quand meme, pour deux raisons qui pesent plus lourd : la ligne
+ * tiendrait sinon sur cent-cinquante colonnes, et `check-jointures.mjs`
+ * n'accepte que les arguments faits de litteraux et de `+` — un `select`
+ * construit autrement sort de la sonde qui le rejoue contre la vraie base.
+ *
+ * Donc : chaque lecture est suivie d'un `as unknown as`, comme ailleurs dans
+ * ce fichier pour les jointures imbriquees. Le compilateur ne verifie plus la
+ * forme, mais la sonde verifie que la requete resout — ce qui est la seule
+ * garantie qui compte ici, puisque PostgREST resout a l'execution.
+ */
+const COLONNES_DEVOIR =
+  'id, title, instructions, kind, exercise_kind, content, max_score, ' +
+  'due_at, created_at, subjects ( name ), levels ( name )'
+
+/**
+ * Creer un devoir, ou un exercice.
+ *
+ * Le refus d'un `EXERCISE` sans forme est fait **ici**, bien que la base le
+ * tienne aussi : la contrainte rendrait une erreur Postgres qu'aucun ecran ne
+ * sait lire, et le professeur verrait « 500 » pour une case oubliee.
+ */
+app.post('/assignments', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const corps = devoirSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const d = corps.data
+  if (d.kind === 'EXERCISE' && !d.exerciseKind) {
+    return c.json({ error: 'Choisissez la forme de l’exercice.' }, 400)
+  }
+  if (d.kind === 'NOTE' && d.exerciseKind) {
+    return c.json(
+      { error: 'Un devoir ordinaire n’a pas de forme d’exercice.' },
+      400,
+    )
+  }
+
+  const { data: ligne, error } = await asUser(tokenOf(c))
+    .from('assignments')
+    .insert({
+      teacher_id: teacherId,
+      title: d.title.trim(),
+      instructions: d.instructions?.trim() || null,
+      subject_id: d.subjectId ?? null,
+      level_id: d.levelId ?? null,
+      kind: d.kind,
+      exercise_kind: d.exerciseKind ?? null,
+      content: d.content ?? {},
+      max_score: d.maxScore,
+      due_at: d.dueAt ?? null,
+    })
+    .select(COLONNES_DEVOIR)
+    .single()
+
+  if (error) {
+    console.error('[devoirs] creation impossible', error)
+    return c.json({ error: 'Devoir non cree.' }, 500)
+  }
+
+  return c.json(
+    ficheDuDevoir(ligne as unknown as Record<string, unknown>),
+    201,
+  )
+})
+
+/**
+ * Les devoirs du professeur appelant.
+ *
+ * Pas de pagination : un professeur donne quelques dizaines de devoirs par
+ * an, et la politique de lecture le borne a ses propres lignes. Le jour ou
+ * cette liste depasse une page, elle meritera un curseur comme `/courses`.
+ */
+app.get('/assignments', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ assignments: [] })
+
+  const { data, error } = await asUser(tokenOf(c))
+    .from('assignments')
+    .select(COLONNES_DEVOIR)
+    .eq('teacher_id', teacherId)
+    .order('created_at', { ascending: false })
+    .limit(200)
+
+  if (error) {
+    console.error('[devoirs] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  return c.json({
+    assignments: (data ?? []).map((l) =>
+      ficheDuDevoir(l as unknown as Record<string, unknown>),
+    ),
+  })
+})
+
+/**
+ * Les notes d'un devoir, cote professeur.
+ *
+ * Rend **toute sa classe**, notee ou non : l'ecran de saisie a besoin de la
+ * liste entiere, et un eleve absent de la reponse serait un eleve qu'on
+ * oublie de noter sans jamais le remarquer.
+ */
+app.get('/assignments/:id/grades', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const db = asUser(tokenOf(c))
+  const devoirId = c.req.param('id')
+
+  const { data: devoir } = await db
+    .from('assignments')
+    .select('id, title, max_score, teacher_id')
+    .eq('id', devoirId)
+    .maybeSingle()
+
+  if (!devoir || devoir.teacher_id !== teacherId) {
+    return c.json({ error: 'Devoir introuvable.' }, 404)
+  }
+
+  const { data: listeBrute } = await db
+    .from('teacher_students')
+    .select('id, student_name')
+    .eq('teacher_id', teacherId)
+    .neq('status', 'ENDED')
+    .order('student_name')
+
+  const { data: notes } = await db
+    .from('assignment_grades')
+    .select('student_id, score, comment, graded_at')
+    .eq('assignment_id', devoirId)
+
+  const eleves = (listeBrute ?? []) as unknown as Record<string, unknown>[]
+
+  const parEleve = new Map<string, Record<string, unknown>>()
+  for (const note of notes ?? []) {
+    parEleve.set(note.student_id as string, note as Record<string, unknown>)
+  }
+
+  return c.json({
+    assignment: {
+      id: devoir.id,
+      title: devoir.title,
+      maxScore: devoir.max_score,
+    },
+    grades: eleves.map((e) => {
+      const note = parEleve.get(e.id as string)
+      return {
+        studentId: e.id,
+        name: e.student_name,
+        // `null` et non `0` : « pas encore note » et « a eu zero » sont deux
+        // choses, et les confondre accuse un enfant.
+        score: note ? Number(note.score) : null,
+        comment: (note?.comment as string | null) ?? null,
+        gradedAt: (note?.graded_at as string | null) ?? null,
+      }
+    }),
+  })
+})
+
+/**
+ * Poser ou corriger les notes d'un devoir, en une fois.
+ *
+ * `upsert` sur `(assignment_id, student_id)` : corriger une note est le geste
+ * courant, pas l'exception. Un professeur relit une copie, change un 12 en
+ * 14, et la route doit accepter le meme envoi deux fois.
+ *
+ * Le bareme est tenu par un declencheur de la base (0047), pas ici : une
+ * note au-dessus de son bareme ne se voit pas dans une liste et se voit dans
+ * une moyenne, ou elle est deja melangee aux autres.
+ */
+app.put('/assignments/:id/grades', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const corps = notesSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const db = asUser(tokenOf(c))
+  const devoirId = c.req.param('id')
+
+  const { error } = await db.from('assignment_grades').upsert(
+    corps.data.grades.map((n) => ({
+      assignment_id: devoirId,
+      student_id: n.studentId,
+      score: n.score,
+      comment: n.comment?.trim() || null,
+      graded_at: new Date().toISOString(),
+    })),
+    { onConflict: 'assignment_id,student_id' },
+  )
+
+  if (error) {
+    // `42501` : la politique a refuse. Le devoir n'est pas le sien, ou
+    // l'eleve a quitte sa classe. Les deux sont des situations normales.
+    if (error.code === '42501') {
+      return c.json(
+        { error: 'Ce devoir ou cet eleve n’est pas le votre.' },
+        403,
+      )
+    }
+    // Le declencheur du bareme leve un message en clair : on le transmet.
+    if (error.message?.includes('bareme')) {
+      return c.json({ error: 'Une note depasse le bareme du devoir.' }, 400)
+    }
+    console.error('[notes] ecriture impossible', error)
+    return c.json({ error: 'Notes non enregistrees.' }, 500)
+  }
+
+  return c.json({ saved: corps.data.grades.length })
+})
+
+/**
+ * La porte de la famille : les notes des eleves joints par ce compte.
+ *
+ * --- Pourquoi la moyenne est calculee ici ------------------------------
+ *
+ * En `sum(score) / sum(max_score)`, et **non** en moyenne des pourcentages.
+ * La difference n'est pas academique : 18/20 et 1/5 donnent 19/25 = 76 % par
+ * la somme, et 55 % par la moyenne des taux. Le second est faux, et il est
+ * faux **au detriment de l'enfant**.
+ *
+ * Et le telephone ne peut pas la faire : il ne connait pas tous les devoirs.
+ */
+app.get('/students/grades', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const db = asUser(tokenOf(c))
+
+  // Les eleves que ce compte represente. `ENDED` compris : les notes d'un
+  // trimestre fini restent lisibles — une note donnee appartient a l'eleve.
+  const { data: mesEleves, error: souci } = await db
+    .from('teacher_students')
+    .select(
+      'id, student_name, teacher_id, ' +
+        'teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) )',
+    )
+    .eq('student_user_id', userId)
+
+  if (souci) {
+    console.error('[notes] eleves illisibles', souci)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  const eleves = (mesEleves ?? []) as unknown as Record<string, unknown>[]
+  if (eleves.length === 0) return c.json({ students: [] })
+
+  const { data: notesBrutes, error } = await db
+    .from('assignment_grades')
+    .select(
+      'student_id, score, comment, graded_at, ' +
+        'assignments ( id, title, kind, max_score, subjects ( name ) )',
+    )
+    .in(
+      'student_id',
+      eleves.map((e) => e.id as string),
+    )
+    .order('graded_at', { ascending: false })
+
+  if (error) {
+    console.error('[notes] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  const notes = (notesBrutes ?? []) as unknown as Record<string, unknown>[]
+
+  const parEleve = new Map<string, Record<string, unknown>[]>()
+  for (const note of notes) {
+    const cle = note.student_id as string
+    const deja = parEleve.get(cle) ?? []
+    deja.push(note as Record<string, unknown>)
+    parEleve.set(cle, deja)
+  }
+
+  return c.json({
+    students: eleves.map((eleve) => {
+      const lie = eleve.teachers as unknown
+      const prof = (Array.isArray(lie) ? lie[0] : lie) as Record<
+        string,
+        unknown
+      > | null
+      const compte = prof?.profiles as unknown
+      const identite = (Array.isArray(compte) ? compte[0] : compte) as {
+        first_name?: string
+        last_name?: string
+      } | null
+
+      const siennes = parEleve.get(eleve.id as string) ?? []
+      const chiffrees: NoteChiffree[] = []
+
+      const notees = siennes.map((note) => {
+        const d = note.assignments as unknown
+        const devoir = (Array.isArray(d) ? d[0] : d) as Record<
+          string,
+          unknown
+        > | null
+        const matiere = devoir?.subjects as { name?: string } | null
+        const bareme = Number(devoir?.max_score ?? 0)
+        const score = Number(note.score)
+        chiffrees.push({ score, maxScore: bareme })
+        return {
+          assignmentId: devoir?.id ?? null,
+          title: devoir?.title ?? null,
+          kind: devoir?.kind ?? 'NOTE',
+          subject: matiere?.name ?? null,
+          score,
+          maxScore: bareme,
+          comment: note.comment ?? null,
+          gradedAt: note.graded_at,
+        }
+      })
+
+      return {
+        studentId: eleve.id,
+        name: eleve.student_name,
+        teacherName:
+          [identite?.first_name, identite?.last_name].filter(Boolean).join(' ')
+          || null,
+        grades: notees,
+        /*
+         * La moyenne sur vingt, calculee par `_lib/moyenne`.
+         *
+         * **Le rapport des sommes**, et non la moyenne des rapports : 18/20
+         * et 1/5 font 15,20 par la premiere et 11,00 par la seconde. Quatre
+         * points d'ecart, au detriment de l'eleve — et les deux formules
+         * rendent le meme nombre des que tous les baremes sont egaux, donc
+         * l'erreur ne se voit pas sur un jeu d'essai ordinaire.
+         *
+         * Dans un module plutot qu'ici, pour qu'une epreuve puisse choisir le
+         * cas qui les separe. `moyenne.test.ts` le fait, et verifie aussi que
+         * cette route l'appelle vraiment.
+         */
+        average: moyenneSur20(chiffrees),
+        // Le detail, pour que l'ecran puisse expliquer le chiffre plutot que
+        // de demander qu'on lui fasse confiance : « 15,20 — 19 points sur 25 ».
+        ...cumul(chiffrees),
+      }
+    }),
+  })
+})
+
 // --- Le professeur et sa classe ---------------------------------------------
 
 /** L'identifiant professeur de l'appelant, ou null. */
@@ -6130,7 +9005,7 @@ async function teacherIdOf(userId: string): Promise<string | null> {
  */
 app.get('/live/teacher/sessions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ sessions: [] })
@@ -6194,7 +9069,7 @@ app.get('/live/teacher/sessions', async (c) => {
  */
 app.get('/live/sessions/:id/roster', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -6221,7 +9096,7 @@ app.get('/live/sessions/:id/roster', async (c) => {
 
   const { data: places } = await service
     .from('session_enrolments')
-    .select('id, status, parent_id, children ( first_name )')
+    .select('id, status, student_id, students ( profiles ( first_name ) )')
     .eq('session_id', sessionId)
     .eq('status', 'CONFIRMED')
 
@@ -6245,12 +9120,11 @@ app.get('/live/sessions/:id/roster', async (c) => {
     expected: (places ?? []).length,
     present: enSalle.size,
     roster: (places ?? []).map((place) => {
-      const enfant = place.children as { first_name?: string } | null
       return {
         enrolmentId: place.id,
-        // Le prenom de l'eleve, et rien d'autre : le professeur n'a pas besoin
-        // du compte de la famille pour faire son cours.
-        name: enfant?.first_name ?? 'Élève',
+        // Le prenom de l'eleve, et rien d'autre : le professeur n'a pas
+        // besoin du reste du compte pour faire son cours.
+        name: prenomDeLEleve(place.students) ?? 'Élève',
         present: enSalle.has(place.id as string),
         minutes: enSalle.get(place.id as string) ?? 0,
       }
@@ -6278,7 +9152,7 @@ const notifySchema = z.object({
 
 app.post('/live/sessions/:id/notify', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -6308,7 +9182,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
 
   let requete = service
     .from('session_enrolments')
-    .select('id, parents!inner ( user_id )')
+    .select('id, students!inner ( user_id )')
     .eq('session_id', sessionId)
     .eq('status', 'CONFIRMED')
 
@@ -6331,8 +9205,8 @@ app.post('/live/sessions/:id/notify', async (c) => {
   // un bogue.
   const comptes = new Set<string>()
   for (const place of places ?? []) {
-    const parent = place.parents as unknown
-    const ligne = (Array.isArray(parent) ? parent[0] : parent) as Record<
+    const eleve = place.students as unknown
+    const ligne = (Array.isArray(eleve) ? eleve[0] : eleve) as Record<
       string,
       unknown
     > | null
@@ -6348,7 +9222,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
       user_id: compte,
       kind: 'LIVE_STARTING',
       title: `${titre} commence`,
-      body: 'Le professeur vous attend dans la salle.',
+      body: 'Le professeur t’attend dans la salle.',
       // Le chemin exact de l'application mobile : la notification n'existe que
       // pour ouvrir la salle, et go_router ne resout rien d'autre. Une
       // notification dont le lien ne mene nulle part est pire qu'absente — on
@@ -6394,7 +9268,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
  */
 app.get('/live/teacher/contacts', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ contacts: [] })
@@ -6405,7 +9279,7 @@ app.get('/live/teacher/contacts', async (c) => {
   const { data: parMesSeances } = await service
     .from('session_enrolments')
     .select(
-      'parent_id, parents!inner ( user_id, profiles!inner ( first_name, last_name ) ), ' +
+      'student_id, students!inner ( user_id, profiles!inner ( first_name, last_name ) ), ' +
         'live_sessions!inner ( live_courses!inner ( teacher_id ) )',
     )
     .eq('live_sessions.live_courses.teacher_id', teacherId)
@@ -6415,19 +9289,19 @@ app.get('/live/teacher/contacts', async (c) => {
   // Celles sous contrat avec moi.
   const { data: parContrat } = await service
     .from('work_contracts')
-    .select('parent_id, parents ( user_id, profiles ( first_name, last_name ) )')
+    .select('student_id, students ( user_id, profiles ( first_name, last_name ) )')
     .eq('teacher_id', teacherId)
     .in('status', ['PENDING', 'ACTIVE'])
     .limit(200)
 
   const repertoire = new Map<
     string,
-    { parentId: string; name: string; sources: Set<string> }
+    { studentId: string; name: string; sources: Set<string> }
   >()
 
   const ajouter = (ligne: Record<string, unknown>, source: string) => {
-    const parent = ligne.parents as unknown
-    const p = (Array.isArray(parent) ? parent[0] : parent) as Record<
+    const eleve = ligne.students as unknown
+    const p = (Array.isArray(eleve) ? eleve[0] : eleve) as Record<
       string,
       unknown
     > | null
@@ -6437,20 +9311,20 @@ app.get('/live/teacher/contacts', async (c) => {
       string,
       unknown
     > | null
-    const parentId = ligne.parent_id as string
-    if (!parentId) return
+    const studentId = ligne.student_id as string
+    if (!studentId) return
 
     const nom = [pr?.first_name, pr?.last_name]
       .filter(Boolean)
       .join(' ')
       .trim()
-    const existant = repertoire.get(parentId)
+    const existant = repertoire.get(studentId)
     if (existant) {
       existant.sources.add(source)
       return
     }
-    repertoire.set(parentId, {
-      parentId,
+    repertoire.set(studentId, {
+      studentId,
       name: nom.length > 0 ? nom : 'Famille',
       sources: new Set([source]),
     })
@@ -6470,7 +9344,7 @@ app.get('/live/teacher/contacts', async (c) => {
   return c.json({
     contacts: [...repertoire.values()]
       .map((contact) => ({
-        parentId: contact.parentId,
+        studentId: contact.studentId,
         name: contact.name,
         // D'ou je le connais : « a suivi vos seances » se lit mieux qu'une
         // liste de noms sans contexte.
@@ -6565,7 +9439,7 @@ const FORMULE_PROMOTION: CodeFormule = 'MASTER'
  */
 app.post('/promotions/media', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   if (!documents) {
     return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
@@ -6618,6 +9492,20 @@ const promotionSchema = z.object({
   // adresse exterieure sortirait du depot ferme, et rien ne la signerait.
   mediaKeys: z.array(z.string().trim().min(1)).min(1).max(4),
   durationDays: z.number().int().min(7).max(90).optional(),
+  /*
+   * Prive ou public, et **prive par defaut** (25/10).
+   *
+   * `.default` et non `.optional` : un champ absent prend donc la valeur
+   * sure, et la route n'a pas a se souvenir de choisir. C'est la meme
+   * raison que le `default 'PRIVATE'` de la colonne — deux endroits
+   * decident, et tous les deux decident de cacher.
+   *
+   * Un defaut qui publie se decouvre toujours trop tard : une ecole qui
+   * partage un conseil de classe a ses parents n'a pas demande que la ville
+   * entiere le lise. Un defaut qui cache se decouvre tout de suite, et se
+   * corrige d'une bascule.
+   */
+  visibility: z.enum(['PRIVATE', 'PUBLIC']).default('PRIVATE'),
 })
 
 /**
@@ -6630,7 +9518,7 @@ const promotionSchema = z.object({
  */
 app.post('/promotions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -6696,11 +9584,12 @@ app.post('/promotions', async (c) => {
       // La table garde une chaine separee par des virgules : elle precede la
       // convention actuelle, comme `video_courses.level_ids`.
       media_paths: recu.data.mediaKeys.join(','),
+      visibility: recu.data.visibility,
       status: 'ACTIVE',
       starts_at: maintenant.toISOString(),
       ends_at: fin.toISOString(),
     })
-    .select('id, status, starts_at, ends_at')
+    .select('id, status, visibility, starts_at, ends_at')
     .single()
 
   if (error || !ligne) {
@@ -6718,9 +9607,315 @@ app.post('/promotions', async (c) => {
  * serveur, qui le compte. Le telephone l'affichait depuis sa base locale, ou
  * il restait a zero pour toujours.
  */
+/*
+ * --- Ce qu'une ecole et un professeur voient de leur vitrine (25/10) -------
+ *
+ * Trois routes d'ecriture et deux de lecture, posees ensemble parce qu'elles
+ * n'ont aucun sens separees : un compteur qu'on n'ecrit pas reste a zero, et
+ * un zero se lit comme « personne ne regarde ».
+ *
+ * Les trois ecritures passent par les fonctions de la migration 0046, sous le
+ * **jeton du lecteur** et non la cle de service. Ce n'est pas un detail :
+ * chacune lit `auth.uid()` pour savoir qui regarde, et sous la cle de service
+ * `auth.uid()` est nul — la fonction rendrait `false` sans rien compter.
+ *
+ * C'est exactement le defaut que 0037 et 0044 ont introduit sur
+ * `redeem_shop_item` et `enregistrer_affichage`, et que
+ * `_lib/roles-appelants.test.ts` garde desormais.
+ */
+
+/*
+ * La fenetre des deux chiffres « nouveaux ».
+ *
+ * Trente jours glissants et non le mois civil, arrete le 25/10 : un
+ * directeur qui ouvre son application le 2 du mois verrait deux jours
+ * d'activite et croirait que tout s'est arrete.
+ *
+ * Nomme une fois, et rendu au client dans la reponse (`windowDays`) : l'ecran
+ * ecrit « sur 30 jours » a partir de ce chiffre plutot que de le retaper, et
+ * le jour ou la fenetre change, la phrase suit.
+ */
+const FENETRE_JOURS = 30
+
+/** Une vue de la fiche d un etablissement. */
+app.post('/institutions/:id/profile-view', async (c) => {
+  // Un visiteur sans compte ne compte pas — decide le 25/10. On refuse ici
+  // plutot que de laisser la fonction rendre `false` : le client saura que
+  // son appel n'avait pas lieu d'etre, au lieu de croire a un doublon.
+  //
+  // Le refus tient sur la ligne qui suit la liaison, sans rien entre les
+  // deux : `auth-context.test.ts` l'exige, et la raison est bonne — un
+  // commentaire glisse la decale, et une decision qui s'eloigne de sa
+  // liaison finit par manquer.
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asUser(tokenOf(c)).rpc(
+    'enregistrer_vue_ecole',
+    { ecole: c.req.param('id') },
+  )
+
+  if (error) {
+    console.error('[ecole] vue de fiche non comptee', error)
+    return c.json({ error: 'Enregistrement impossible.' }, 500)
+  }
+
+  // `counted: false` n'est pas une erreur : la personne avait deja ouvert
+  // cette fiche aujourd'hui.
+  return c.json({ counted: data === true })
+})
+
+/** Une vue de la fiche d'un professeur. */
+app.post('/teachers/:id/profile-view', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asUser(tokenOf(c)).rpc(
+    'enregistrer_vue_prof',
+    { prof: c.req.param('id') },
+  )
+
+  if (error) {
+    console.error('[professeur] vue de fiche non comptee', error)
+    return c.json({ error: 'Enregistrement impossible.' }, 500)
+  }
+
+  return c.json({ counted: data === true })
+})
+
+/** Un clic sur une mise en avant. */
+app.post('/promotions/:id/click', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asUser(tokenOf(c)).rpc('enregistrer_clic', {
+    promo: c.req.param('id'),
+  })
+
+  if (error) {
+    console.error('[promotions] clic non compte', error)
+    return c.json({ error: 'Enregistrement impossible.' }, 500)
+  }
+
+  return c.json({ counted: data === true })
+})
+
+/**
+ * Les cinq chiffres du tableau de bord d'une ecole.
+ *
+ * --- Pourquoi ces cinq et pas les trois d'avant --------------------------
+ *
+ * Le bandeau portait « postes pourvus », « en attente » et « GNF par mois ».
+ * Un directeur sait ce que ses contrats lui coutent — il les a signes. Ce
+ * qu'il ne sait pas, c'est **si on le voit**.
+ *
+ * --- Trente jours glissants, et non le mois civil -----------------------
+ *
+ * Un directeur qui ouvre son application le 2 du mois verrait deux jours
+ * d'activite et croirait que tout s'est arrete. Une fenetre glissante dit
+ * toujours la meme duree.
+ *
+ * --- Les inscriptions **acceptees**, et non les demandes recues ---------
+ *
+ * Une ecole qui lit « douze nouveaux eleves » et n'en voit arriver que trois
+ * ne fait plus confiance au chiffre — ni aux quatre autres. Un tableau de
+ * bord se juge en entier.
+ */
+/*
+ * --- L'ordre de ces deux routes compte (25/10) ---------------------------
+ *
+ * `/institutions/stats` est declaree **avant** `/institutions/:id`, et ce
+ * n'est pas un detail de mise en page : Hono resout dans l'ordre de
+ * declaration, donc un `:id` pose en premier capture `stats` comme
+ * identifiant.
+ *
+ * Je l'avais ecrit dans le mauvais ordre. Le tableau de bord d'une ecole
+ * aurait recu « Etablissement introuvable » a la place de ses cinq chiffres —
+ * un 404 parfaitement credible, sur une route qui existe, et personne
+ * n'aurait pense a l'ordre des declarations.
+ *
+ * La regle generale : **un chemin fixe passe toujours avant un parametre qui
+ * pourrait l'avaler.** Elle vaut aussi pour `/courses/counters` avant
+ * `/courses/:id`, deja pose ainsi.
+ *
+ * `_lib/ordre-des-routes.test.ts` garde cette regle pour toutes les routes
+ * du fichier, et non pour ces deux-la seulement.
+ */
+
+app.get('/institutions/stats', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  }
+
+  const service = asService()
+  const depuis = new Date(Date.now() - FENETRE_JOURS * 86_400_000).toISOString()
+
+  const [fiche, promos, profs, eleves] = await Promise.all([
+    service
+      .from('institutions')
+      .select('profile_view_count')
+      .eq('id', institutionId)
+      .maybeSingle(),
+    // Les deux compteurs de toutes ses mises en avant, actives ou non : une
+    // campagne terminee a quand meme ete vue, et l'ecole l'a payee.
+    service
+      .from('promotions')
+      .select('views, click_count')
+      .eq('institution_id', institutionId),
+    service
+      .from('work_contracts')
+      .select('id')
+      .eq('institution_id', institutionId)
+      .gte('created_at', depuis),
+    /*
+     * --- « Nouveaux élèves » valait STRUCTURELLEMENT zéro (30/10) ------
+     *
+     * Ce compte lisait `enrolment_requests` avec `status = 'ACCEPTED'`.
+     *
+     * **Rien ne peut créer une ligne dans cette table.** Les seules routes
+     * qui l'écrivent — `POST /enrolments`, `PATCH /enrolments/:id` — ne sont
+     * appelées par aucun client, sur aucune des deux applications. La
+     * fonctionnalité existe en base depuis la migration `0004` et n'a jamais
+     * eu d'écran.
+     *
+     * Le tableau de bord d'une école affichait donc une tuile « Nouveaux
+     * élèves », en vert, qui ne pouvait jamais dire autre chose que **0**.
+     *
+     * Et le pire n'est pas le zéro : c'est qu'une école qui vient d'importer
+     * trente élèves par la page de configuration le lisait juste après. Le
+     * chiffre ne manquait pas d'information — il **contredisait** ce qu'elle
+     * venait de faire, et la conclusion naturelle est que l'import a échoué.
+     *
+     * On compte donc là où les élèves arrivent réellement :
+     * `institution_class_students`, rempli par `ajouter_eleves`. Le lien à
+     * l'école passe par la classe, qui est ce qui porte `institution_id`.
+     *
+     * Les `INVITED` comptent, et ce n'est pas une facilité : un élève inscrit
+     * par son école **est** un élève nouveau pour elle, qu'il ait déjà ouvert
+     * l'application ou non. Ne compter que les `ACTIVE` ferait réapparaître
+     * le même défaut en plus discret — un chiffre qui reste à zéro pendant
+     * que le travail est fait.
+     *
+     * `ENDED` est exclu : un élève parti n'est pas une arrivée.
+     */
+    service
+      .from('institution_class_students')
+      .select('id, institution_classes!inner(institution_id)')
+      .eq('institution_classes.institution_id', institutionId)
+      .neq('status', 'ENDED')
+      .gte('created_at', depuis),
+  ])
+
+  const lignes = (promos.data ?? []) as { views: number; click_count: number }[]
+
+  return c.json({
+    windowDays: FENETRE_JOURS,
+    profileViews: fiche.data?.profile_view_count ?? 0,
+    promotionViews: lignes.reduce((n, p) => n + (p.views ?? 0), 0),
+    promotionClicks: lignes.reduce((n, p) => n + (p.click_count ?? 0), 0),
+    newTeachers: (profs.data ?? []).length,
+    newStudents: (eleves.data ?? []).length,
+  })
+})
+
+/**
+ * La fiche complete d'un etablissement.
+ *
+ * --- Pourquoi cette route existe (25/10) --------------------------------
+ *
+ * `GET /institutions` rend sept champs : de quoi dessiner une carte dans une
+ * liste, et pas de quoi remplir un ecran de detail. Celui du telephone lit
+ * quatorze champs — systeme scolaire, diplomes delivres, specialites,
+ * installations, telephones, courriel, site — et les lisait **dans la base
+ * locale**, garnie par le jeu de demonstration.
+ *
+ * Les colonnes existent depuis la migration 0005. Elles n'etaient servies par
+ * aucune route : la fiche d'un etablissement reel etait donc impossible a
+ * afficher, et seuls les six etablissements inventes avaient une fiche.
+ *
+ * --- Pourquoi `maybeSingle` et un 404 explicite ------------------------
+ *
+ * Un etablissement supprime laisse des liens partages derriere lui. Un 404
+ * nomme le cas ; une reponse vide avec 200 ferait afficher une fiche sans
+ * nom, et personne ne saurait si c'est l'ecole ou l'application qui a un
+ * probleme.
+ *
+ * --- Pourquoi publique ---------------------------------------------------
+ *
+ * Aucune verification de compte. La fiche d'un etablissement est une vitrine
+ * — c'est ce qu'une famille lit **avant** de creer un compte, et le lui
+ * fermer serait fermer la porte a l'entree.
+ *
+ * Elle ne rend donc que ce qui est public : ni `owner_id`, ni les contrats,
+ * ni les eleves inscrits. Le nom du responsable y est, parce qu'une ecole
+ * l'affiche sur sa facade.
+ */
+app.get('/institutions/:id', async (c) => {
+  const { data, error } = await asService()
+    .from('institutions')
+    .select(
+      'id, name, type, city, address, manager_name, description, logo_path, '
+        + 'verification_status, phone, phone_alt, email, website, '
+        + 'founded_year, ownership, academic_system, degrees, specialties, '
+        + 'facilities',
+    )
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  if (error) {
+    console.error('[etablissement] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+  if (!data) return c.json({ error: 'Etablissement introuvable.' }, 404)
+
+  // `select` concatene : voir la note au-dessus de `COLONNES_DEVOIR`, qui
+  // explique pourquoi l'inference de supabase-js y renonce et pourquoi on
+  // concatene quand meme.
+  const fiche = data as unknown as Record<string, unknown>
+
+  /*
+   * Les trois listes sont stockees en chaines separees par des virgules
+   * (migration 0005) : c'est la convention de cette table, comme
+   * `video_courses.level_ids`. On les decoupe **ici** et non chez le client,
+   * pour que les deux clients n'en fassent pas deux decoupages differents —
+   * le web avait deja ce defaut sur `level_ids`.
+   */
+  const liste = (brut: unknown): string[] =>
+    String(brut ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter((v) => v !== '')
+
+  return c.json({
+    id: fiche.id,
+    name: fiche.name,
+    type: fiche.type,
+    city: fiche.city,
+    address: fiche.address ?? null,
+    managerName: fiche.manager_name ?? null,
+    description: fiche.description ?? null,
+    logoPath: fiche.logo_path ?? null,
+    verificationStatus: fiche.verification_status,
+    phone: fiche.phone ?? null,
+    phoneAlt: fiche.phone_alt ?? null,
+    email: fiche.email ?? null,
+    website: fiche.website ?? null,
+    foundedYear: fiche.founded_year ?? null,
+    ownership: fiche.ownership ?? null,
+    academicSystem: fiche.academic_system ?? null,
+    degrees: liste(fiche.degrees),
+    specialties: liste(fiche.specialties),
+    facilities: liste(fiche.facilities),
+  })
+})
+
 app.get('/promotions/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ promotions: [] })
@@ -6756,7 +9951,7 @@ app.get('/promotions/mine', async (c) => {
 /** Arrete une promotion avant son terme. */
 app.post('/promotions/:id/end', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -6783,9 +9978,68 @@ app.post('/promotions/:id/end', async (c) => {
   return c.json({ id: data.id, status: 'ENDED' })
 })
 
+/**
+ * Les etablissements dont quelqu'un fait partie.
+ *
+ * Deux liens, et deux seulement : un professeur sous contrat actif, et un
+ * parent dont un enfant a une inscription acceptee. Ce sont les deux
+ * relations que le produit sait etablir, et elles ont toutes les deux une
+ * ligne en base — rien n'est devine.
+ *
+ * Une demande d'inscription **en attente** ne compte pas : une famille qui a
+ * ecrit a six ecoles n'est pas pour autant dans la confidence des six.
+ *
+ * Rend une liste vide pour tout le monde d'autre, ce qui donne le bon defaut
+ * sans cas particulier : le flux ne sert alors que les mises en avant
+ * publiques.
+ */
+async function ecolesDeMesRelations(
+  service: ReturnType<typeof asService>,
+  userId: string,
+): Promise<string[]> {
+  // Il n'existe pas d'aide `studentIdOf` dans ce fichier : le motif y est
+  // ecrit en ligne a deux endroits. On le suit plutot que d'en inventer une
+  // troisieme forme.
+  const teacherId = await teacherIdOf(userId)
+  const { data: parent } = await service
+    .from('students')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  const studentId = (parent?.id as string | undefined) ?? null
+
+  const [contrats, inscriptions] = await Promise.all([
+    teacherId
+      ? service
+          .from('work_contracts')
+          .select('institution_id')
+          .eq('teacher_id', teacherId)
+          .eq('status', 'ACTIVE')
+      : Promise.resolve({ data: [] as { institution_id: string }[] }),
+    studentId
+      ? service
+          .from('enrolment_requests')
+          .select('institution_id')
+          .eq('student_id', studentId)
+          .eq('status', 'ACCEPTED')
+      : Promise.resolve({ data: [] as { institution_id: string }[] }),
+  ])
+
+  const ids = new Set<string>()
+  for (const ligne of (contrats.data ?? []) as { institution_id: string }[]) {
+    ids.add(ligne.institution_id)
+  }
+  for (const ligne of (inscriptions.data ?? []) as {
+    institution_id: string
+  }[]) {
+    ids.add(ligne.institution_id)
+  }
+  return [...ids]
+}
+
 app.get('/promotions/feed', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
 
@@ -6802,13 +10056,41 @@ app.get('/promotions/feed', async (c) => {
     return c.json({ promotions: [], reason: 'PAID_PLAN' })
   }
 
-  const { data, error } = await service
+  /*
+   * --- La portee, depuis le 25/10 ------------------------------------
+   *
+   * Une mise en avant est **privee par defaut** (migration 0046). Privee ne
+   * veut pas dire invisible : ca veut dire visible par les relations de
+   * l'etablissement — ses professeurs sous contrat, et les familles dont un
+   * enfant y est inscrit.
+   *
+   * Le defaut qui publie se decouvre toujours trop tard : une ecole qui
+   * partage un conseil de classe a ses parents n'a pas demande que la ville
+   * entiere le lise. L'inverse — un defaut qui cache — se decouvre tout de
+   * suite, et se corrige d'une bascule.
+   *
+   * Les relations se lisent **ici** et non dans une politique RLS : le flux
+   * passe par la cle de service, donc aucune politique ne s'applique. Les
+   * calculer dans la requete demanderait un `or` sur deux sous-requetes, que
+   * `postgrest` n'exprime pas, et un `rpc` de plus a fermer.
+   */
+  const relations = await ecolesDeMesRelations(service, userId)
+
+  let requete = service
     .from('promotions')
     .select(
-      'id, title, message, media_paths, views, ' +
+      'id, title, message, media_paths, views, institution_id, ' +
         'institutions!inner ( name, city, type )',
     )
     .eq('status', 'ACTIVE')
+
+  requete = relations.length > 0
+    ? requete.or(
+        `visibility.eq.PUBLIC,institution_id.in.(${relations.join(',')})`,
+      )
+    : requete.eq('visibility', 'PUBLIC')
+
+  const { data, error } = await requete
     // La moins vue d'abord : une promotion achetee ne doit pas rester derriere
     // une autre indefiniment. C'est l'etalement le plus simple qui soit juste.
     .order('views', { ascending: true })
@@ -6855,7 +10137,7 @@ app.get('/promotions/feed', async (c) => {
  */
 app.post('/promotions/:id/view', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc(
     'enregistrer_affichage',
@@ -6891,51 +10173,71 @@ app.post('/promotions/:id/view', async (c) => {
  */
 app.get('/chat/groups', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
-  const db = asUser(tokenOf(c))
-
-  const { data: groupes, error } = await db
-    .from('chat_groups')
-    .select('id, kind, source_id, name, updated_at')
-    .order('updated_at', { ascending: false })
+  /*
+   * --- Une seule lecture, depuis le 30/10 ----------------------------
+   *
+   * Cette route faisait deux requêtes et assemblait : les groupes, puis les
+   * **deux cents** derniers messages tous groupes confondus, dont on
+   * gardait le premier de chacun.
+   *
+   * Ce dernier point était un défaut silencieux : une personne dans sept
+   * groupes bavards voyait les deux cents messages venir des deux plus
+   * actifs, et les cinq autres s'affichaient « Pas encore de message »
+   * alors qu'ils en avaient. Rien ne l'aurait signalé.
+   *
+   * `groupes_de` rend l'arbre, le dernier message **de chaque** groupe et
+   * le compte de non-lus, en une lecture. Le compte de non-lus ne
+   * s'exprime d'ailleurs pas en PostgREST : c'est un `count(*) where seq >
+   * curseur`, par groupe.
+   */
+  const { data, error } = await asService().rpc('groupes_de', {
+    p_user: userId,
+  })
 
   if (error) {
     console.error('[chat] lecture des groupes impossible', error)
     return c.json({ error: 'Lecture impossible.' }, 500)
   }
 
-  // Le dernier message de chacun, en une requete plutot qu'une par groupe :
-  // quinze groupes feraient quinze allers-retours sur une connexion lente.
-  const ids = (groupes ?? []).map((g) => g.id as string)
-  const derniers = new Map<string, { body: string; at: string }>()
-  if (ids.length > 0) {
-    const { data: messages } = await db
-      .from('chat_messages')
-      .select('group_id, body, created_at')
-      .in('group_id', ids)
-      .order('created_at', { ascending: false })
-      .limit(200)
-    for (const message of messages ?? []) {
-      const groupe = message.group_id as string
-      if (derniers.has(groupe)) continue
-      derniers.set(groupe, {
-        body: message.body as string,
-        at: message.created_at as string,
-      })
-    }
+  return c.json({ groups: data ?? [] })
+})
+
+/**
+ * Marquer un groupe comme lu.
+ *
+ * Le client envoie le `seq` du dernier message qu'il affiche. Le curseur ne
+ * **recule** jamais : deux écrans ouverts, ou deux réponses dans le
+ * désordre, et des messages déjà lus redeviendraient non lus. Une pastille
+ * qui revient sans raison apprend à l'ignorer, et c'est la seule chose qu'on
+ * ne peut pas se permettre avec un signal dont tout l'intérêt est qu'on y
+ * croie.
+ */
+const luSchema = z.object({ seq: z.number().int().min(0) })
+
+app.post('/chat/groups/:id/lu', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = luSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const { data, error } = await asService().rpc('marquer_lu', {
+    p_groupe: c.req.param('id'),
+    p_user: userId,
+    p_seq: corps.data.seq,
+  })
+
+  if (error) {
+    // `42501` vient de la fonction : ce groupe n'est pas le sien.
+    const refuse = error.code === '42501' || /inaccessible/.test(error.message)
+    if (refuse) return c.json({ error: 'Groupe inaccessible.' }, 403)
+    console.error('[chat] marquage impossible', error.message)
+    return c.json({ error: 'Enregistrement impossible.' }, 503)
   }
 
-  return c.json({
-    groups: (groupes ?? []).map((g) => ({
-      id: g.id,
-      kind: g.kind,
-      sourceId: g.source_id,
-      name: g.name,
-      lastBody: derniers.get(g.id as string)?.body ?? null,
-      lastAt: derniers.get(g.id as string)?.at ?? null,
-    })),
-  })
+  return c.json({ lastSeq: data })
 })
 
 /**
@@ -6947,31 +10249,64 @@ app.get('/chat/groups', async (c) => {
  */
 app.get('/chat/groups/:id/messages', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const db = asUser(tokenOf(c))
   const groupId = c.req.param('id')
   const avant = c.req.query('before')
+  const depuis = Number(c.req.query('since') ?? 0)
 
   let requete = db
     .from('chat_messages')
-    .select('id, group_id, author_id, body, created_at')
+    .select(
+      'id, group_id, author_id, body, created_at, client_id, seq, '
+        + 'assignments ( id, title, kind, exercise_kind, max_score )',
+    )
     .eq('group_id', groupId)
-    .order('created_at', { ascending: false })
-    .limit(50)
 
-  if (avant) requete = requete.lt('created_at', avant)
+  /*
+   * --- Deux lectures, et la premiere est neuve (27/10) ----------------
+   *
+   * **En delta** (`?since=<seq>`) : ce qui suit, par ordre croissant. C'est
+   * la lecture que le telephone fait toutes les dix secondes, et elle passe
+   * de 14,5 Ko a une vingtaine d'octets quand rien n'a bouge.
+   *
+   * L'idee vient d'*Iris*, la file de synchronisation de Messenger : une
+   * suite totalement ordonnee et un curseur par lecteur. Meta a publie
+   * −40 % de donnees hors media sur ce seul changement.
+   *
+   * **Par page vers le passe** (`?before=<date>`, ou rien) : les cinquante
+   * derniers, par date decroissante. C'est le comportement d'avant, garde
+   * tel quel — le site l'attend et n'a pas a changer en meme temps.
+   *
+   * Pourquoi `seq` et pas `created_at` pour le delta : `created_at` a des
+   * egalites. Deux messages dans la meme milliseconde portent la meme date,
+   * et un curseur sur la date en saute un **definitivement et en silence**.
+   * Voir la migration 0050, qui ne parle que de cela.
+   */
+  if (depuis > 0) {
+    requete = requete
+      .gt('seq', depuis)
+      .order('seq', { ascending: true })
+      .limit(200)
+  } else {
+    requete = requete.order('created_at', { ascending: false }).limit(50)
+    if (avant) requete = requete.lt('created_at', avant)
+  }
 
-  const { data: messages, error } = await requete
+  const { data: brutes, error } = await requete
   if (error) {
     console.error('[chat] lecture des messages impossible', error)
     return c.json({ error: 'Lecture impossible.' }, 500)
   }
 
+  // `select` concatene : voir la note au-dessus de `COLONNES_DEVOIR`.
+  const messages = (brutes ?? []) as unknown as Record<string, unknown>[]
+
   // Un groupe dont on n'est pas membre rend zero message, pas une erreur :
   // c'est RLS qui filtre, et il n'a pas a dire si le groupe existe.
   const auteurs = [
-    ...new Set((messages ?? []).map((m) => m.author_id as string)),
+    ...new Set(messages.map((m) => m.author_id as string)),
   ]
   const noms = new Map<string, { name: string; role: string }>()
   if (auteurs.length > 0) {
@@ -6986,19 +10321,59 @@ app.get('/chat/groups/:id/messages', async (c) => {
     for (const profil of profils ?? []) {
       noms.set(profil.id as string, {
         name: (profil.first_name as string) ?? 'Quelqu’un',
-        role: (profil.role as string) ?? 'PARENT',
+        role: (profil.role as string) ?? 'STUDENT',
       })
     }
   }
 
+  /*
+   * L'exercice joint, s'il y en a un.
+   *
+   * Lu dans la meme requete que le message : un second appel par message
+   * ferait cinquante requetes pour peindre une discussion, sur une connexion
+   * guineenne. La politique de `assignments` (0047) ouvre les devoirs d'un
+   * professeur a ses eleves, donc l'embarquement sort naturellement vide pour
+   * quelqu'un qui n'y a pas droit — et le message reste lisible sans sa
+   * piece, ce qui est le bon degrade.
+   */
+  const exerciceDe = (m: Record<string, unknown>) => {
+    const lie = m.assignments as unknown
+    const devoir = (Array.isArray(lie) ? lie[0] : lie) as Record<
+      string,
+      unknown
+    > | null
+    if (!devoir) return null
+    return {
+      id: devoir.id,
+      title: devoir.title,
+      kind: devoir.kind,
+      exerciseKind: devoir.exercise_kind ?? null,
+      maxScore: devoir.max_score,
+    }
+  }
+
   return c.json({
-    messages: (messages ?? [])
+    messages: messages
       .map((m) => ({
+        exercise: exerciceDe(m),
         id: m.id,
+        /*
+         * La sequence, rendue au client.
+         *
+         * Il en garde le maximum **par groupe, dans sa base locale** et le
+         * renvoie en `?since=`. Gardee dans l'etat de l'ecran, elle serait
+         * perdue a la fermeture et la conversation entiere repartirait a
+         * chaque ouverture — exactement ce qu'on cherche a eviter.
+         */
+        seq: Number(m.seq ?? 0),
+        // L'identifiant que le client avait donne, renvoye tel quel : c'est
+        // ainsi qu'un telephone retire de sa file d'attente **exactement** le
+        // bon message, au lieu de comparer des textes.
+        clientId: m.client_id ?? null,
         groupId: m.group_id,
         authorId: m.author_id,
         authorName: noms.get(m.author_id as string)?.name ?? 'Quelqu’un',
-        authorRole: noms.get(m.author_id as string)?.role ?? 'PARENT',
+        authorRole: noms.get(m.author_id as string)?.role ?? 'STUDENT',
         body: m.body,
         sentAt: m.created_at,
       }))
@@ -7008,7 +10383,26 @@ app.get('/chat/groups/:id/messages', async (c) => {
   })
 })
 
-const chatEnvoiSchema = z.object({ body: z.string().min(1).max(2000) })
+const chatEnvoiSchema = z.object({
+  body: z.string().min(1).max(2000),
+  // Un exercice joint, facultatif. L'identifiant seul : le contenu vit dans
+  // `assignments`, et le recopier dans le message en ferait deux versions
+  // dont une se fige le jour ou le professeur corrige l'enonce.
+  assignmentId: z.string().min(1).optional(),
+  /*
+   * L'identifiant que le client a donne a son message (27/10).
+   *
+   * **Facultatif**, et c'est voulu : le site n'en envoie pas encore, et
+   * l'exiger casserait sa messagerie le temps qu'il soit mis a jour. Un
+   * message sans `clientId` se comporte exactement comme avant.
+   *
+   * Ce qu'il apporte : le serveur voit deux requetes identiques, mais seul le
+   * telephone sait qu'il **reessaie**. Sur un reseau guineen, un delai
+   * depasse est le cas courant — le texte revient dans le champ, la personne
+   * appuie encore, et le message partait deux fois.
+   */
+  clientId: z.string().min(8).max(64).optional(),
+})
 
 /**
  * Ecrire dans un groupe.
@@ -7019,7 +10413,7 @@ const chatEnvoiSchema = z.object({ body: z.string().min(1).max(2000) })
  */
 app.post('/chat/groups/:id/messages', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const corps = chatEnvoiSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Message vide ou trop long.' }, 400)
@@ -7027,22 +10421,80 @@ app.post('/chat/groups/:id/messages', async (c) => {
   const db = asUser(tokenOf(c))
   const groupId = c.req.param('id')
 
+  /*
+   * L'exercice joint doit etre **le sien**.
+   *
+   * La politique de lecture de `assignments` ouvre les devoirs d'un
+   * professeur a tous ses eleves (0047), ce qui est voulu : un eleve doit
+   * pouvoir ouvrir l'exercice qu'on lui partage. Mais cela veut dire qu'un
+   * eleve pourrait coller dans le groupe un exercice qu'il n'a pas ecrit, et
+   * qu'un professeur pourrait y coller celui d'un collegue.
+   *
+   * La cle etrangere ne dit rien de la propriete, et il n'existe pas de
+   * politique d'insertion sur `chat_messages` qui puisse l'exprimer : elle
+   * porterait sur une colonne d'une autre table. Donc le controle est ici,
+   * explicitement, et il refuse plutot que d'ignorer la piece jointe — une
+   * piece silencieusement perdue est pire qu'un refus.
+   */
+  if (corps.data.assignmentId) {
+    const teacherId = await teacherIdOf(userId)
+    const { data: devoir } = await db
+      .from('assignments')
+      .select('id, teacher_id')
+      .eq('id', corps.data.assignmentId)
+      .maybeSingle()
+
+    if (!devoir || !teacherId || devoir.teacher_id !== teacherId) {
+      return c.json(
+        { error: 'Cet exercice n\u2019est pas le votre.' },
+        403,
+      )
+    }
+  }
+
   const { data: ligne, error } = await db
     .from('chat_messages')
     .insert({
       group_id: groupId,
       author_id: userId,
       body: corps.data.body.trim(),
+      assignment_id: corps.data.assignmentId ?? null,
+      client_id: corps.data.clientId ?? null,
     })
     .select('id, created_at')
     .maybeSingle()
+
+  /*
+   * --- Le reessai, et pourquoi il ne rend PAS une erreur ------------
+   *
+   * `23505` sur `chat_messages_client_idx` (migration 0049) veut dire : ce
+   * message est deja la. C'est un reessai, pas une faute.
+   *
+   * On relit la ligne et on rend **la meme reponse qu'un premier envoi
+   * reussi**. Un reessai doit etre indiscernable d'une reussite : rendre un
+   * 409 ferait reessayer encore, et afficher une erreur sur un message qui
+   * est bien arrive est la pire des deux fautes possibles ici.
+   */
+  if (error?.code === '23505' && corps.data.clientId) {
+    const { data: deja } = await db
+      .from('chat_messages')
+      .select('id, created_at')
+      .eq('group_id', groupId)
+      .eq('author_id', userId)
+      .eq('client_id', corps.data.clientId)
+      .maybeSingle()
+
+    if (deja) {
+      return c.json({ id: deja.id, sentAt: deja.created_at, repris: true })
+    }
+  }
 
   if (error) {
     // `42501` : la politique a refuse. Le compte n'est pas membre — place
     // annulee, contrat termine. Le dire franchement vaut mieux qu'une erreur
     // technique, parce que c'est une situation normale.
     if (error.code === '42501') {
-      return c.json({ error: 'Vous ne faites plus partie de ce groupe.' }, 403)
+      return c.json({ error: 'Tu ne fais plus partie de ce groupe.' }, 403)
     }
     console.error('[chat] envoi impossible', error)
     return c.json({ error: 'Envoi impossible.' }, 500)
@@ -7071,7 +10523,7 @@ app.post('/chat/groups/:id/messages', async (c) => {
  */
 app.get('/shop/items', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const db = asUser(tokenOf(c))
 
@@ -7141,7 +10593,7 @@ app.get('/shop/items', async (c) => {
  */
 app.get('/shop/favorites', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('shop_favorites')
@@ -7169,7 +10621,7 @@ app.get('/shop/favorites', async (c) => {
  */
 app.put('/shop/items/:id/favorite', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { error } = await asUser(tokenOf(c))
     .from('shop_favorites')
@@ -7184,7 +10636,7 @@ app.put('/shop/items/:id/favorite', async (c) => {
 
 app.delete('/shop/items/:id/favorite', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { error } = await asUser(tokenOf(c))
     .from('shop_favorites')
@@ -7211,7 +10663,7 @@ app.delete('/shop/items/:id/favorite', async (c) => {
  */
 app.post('/shop/items/:id/redeem', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc('redeem_shop_item', {
     item: c.req.param('id'),
@@ -7235,11 +10687,11 @@ app.post('/shop/items/:id/redeem', async (c) => {
    * tel quel serait du jargon sur un ecran d'enfant.
    */
   const motifs: Record<string, string> = {
-    NOT_ENOUGH_POINTS: 'Il vous manque des points pour ce lot.',
+    NOT_ENOUGH_POINTS: 'Il te manque des points pour ce lot.',
     OUT_OF_STOCK: 'Ce lot vient d’etre pris. Il revient bientot.',
     UNKNOWN_ITEM: 'Ce lot n’existe plus.',
     DRAW_CLOSED: 'Le tirage de ce lot est deja passe.',
-    NOT_SIGNED_IN: 'Connectez-vous.',
+    NOT_SIGNED_IN: 'Connecte-toi.',
   }
   const motif = String(resultat?.reason ?? 'UNKNOWN_ITEM')
   return c.json({ error: motifs[motif] ?? 'Echange refuse.', reason: motif }, 409)
@@ -7248,7 +10700,7 @@ app.post('/shop/items/:id/redeem', async (c) => {
 /** Ses propres demandes, en cours ou traitees. */
 app.get('/shop/redemptions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('redemptions')
@@ -7496,7 +10948,7 @@ const EXTENSIONS: Record<string, string> = {
 /** Les pieces deja deposees, et leur etat de verification. */
 app.get('/teacher/documents', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ documents: [] })
@@ -7535,7 +10987,7 @@ app.get('/teacher/documents', async (c) => {
  */
 app.post('/teacher/documents', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -7617,7 +11069,7 @@ app.post('/teacher/documents', async (c) => {
  */
 app.post('/teacher/documents/:id/uploaded', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -7670,7 +11122,7 @@ const RETRAIT_MINIMUM = 50_000
 
 app.get('/teacher/revenue', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -7754,7 +11206,7 @@ const retraitSchema = z.object({
  */
 app.post('/teacher/payouts', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -7827,7 +11279,7 @@ app.post('/teacher/payouts', async (c) => {
       return c.json(
         {
           error:
-            'Vous avez déjà une demande en cours. Elle doit être réglée '
+            'Tu as déjà une demande en cours. Elle doit être réglée '
             + 'avant la suivante.',
         },
         409,
@@ -7934,10 +11386,29 @@ app.get('/tutoring/offers', async (c) => {
        * plafond est absent, ce qui veut dire « prix unique », et c'est
        * exactement ce qu'il faut afficher.
        */
+    /*
+     * --- La septieme requete ambigue de la 0046 (trouvee le 26/10) ------
+     *
+     * `profiles!inner` sans nommer la cle. La migration 0046 a cree un
+     * **second** chemin de `teachers` vers `profiles`, et PostgREST refuse
+     * alors de choisir : `PGRST201`, 300, et cette route rend 500.
+     *
+     * Six requetes ont ete corrigees le 25/10. Celle-ci ne l'a pas ete, et
+     * la sonde ne la voyait pas : son argument finissait par une virgule, ce
+     * qui la faisait classer parmi les requetes « composees autrement que
+     * par des litteraux » et donc **ignorer en silence**.
+     *
+     * C'est l'onglet principal d'une famille, d'un eleve, d'une ecole et
+     * d'un visiteur. Il est vide en production depuis la 0046.
+     *
+     * `!inner` est garde **apres** le nom de la cle : c'est lui qui permet
+     * de filtrer sur `teachers.profiles.suspended` juste en dessous.
+     */
     .select(
       '*, subjects ( id, name ), '
         + 'teachers!inner ( id, headline, city, years_experience, '
-        + 'profiles!inner ( first_name, last_name, suspended ) )',
+        + 'profiles!teachers_user_id_fkey!inner '
+        + '( first_name, last_name, suspended ) )',
     )
     .eq('active', true)
     // Un compte suspendu ne doit pas rester au catalogue : la jointure
@@ -7992,7 +11463,7 @@ app.get('/tutoring/offers', async (c) => {
 /** Mes offres a domicile. */
 app.get('/tutoring/services/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ services: [] })
@@ -8052,7 +11523,7 @@ app.get('/tutoring/services/mine', async (c) => {
 /** Publier une offre a domicile. */
 app.post('/tutoring/services', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -8126,7 +11597,7 @@ app.post('/tutoring/services', async (c) => {
 /** Retirer ou remettre une offre. */
 app.patch('/tutoring/services/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -8183,7 +11654,7 @@ app.patch('/tutoring/services/:id', async (c) => {
  */
 app.get('/tutoring/requests', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ requests: [] })
@@ -8202,7 +11673,7 @@ app.get('/tutoring/requests', async (c) => {
     .from('tutoring_requests')
     .select(
       'id, service_id, status, message, preferred_start, created_at, '
-        + 'responded_at, children ( first_name ), '
+        + 'responded_at, students ( profiles ( first_name ) ), '
         + 'tutoring_services ( subjects ( name ) )',
     )
     .in('service_id', ids)
@@ -8218,7 +11689,6 @@ app.get('/tutoring/requests', async (c) => {
 
   return c.json({
     requests: lignes.map((demande) => {
-      const enfant = demande.children as { first_name?: string } | null
       const offre = demande.tutoring_services as {
         subjects?: { name?: string } | null
       } | null
@@ -8230,7 +11700,7 @@ app.get('/tutoring/requests', async (c) => {
         preferredStart: demande.preferred_start,
         createdAt: demande.created_at,
         respondedAt: demande.responded_at,
-        childName: enfant?.first_name ?? 'Élève',
+        studentName: prenomDeLEleve(demande.students) ?? 'Élève',
         subject: offre?.subjects?.name ?? null,
       }
     }),
@@ -8246,7 +11716,7 @@ app.get('/tutoring/requests', async (c) => {
  */
 app.patch('/tutoring/requests/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -8393,7 +11863,7 @@ const CONSIGNES: Record<string, string> = {
  */
 app.get('/entitlements', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
   const { data: profil } = await service
@@ -8470,7 +11940,7 @@ app.get('/entitlements', async (c) => {
 
 app.get('/ai/quota', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   if (!gemini) {
     return c.json({ available: false, used: 0, limit: AI_MESSAGES_PAR_JOUR })
@@ -8491,10 +11961,600 @@ app.get('/ai/quota', async (c) => {
   })
 })
 
+// --- La construction d'un cours (27/10) -------------------------------------
+//
+// `shared/ai/models.json` declarait un modele `build` — « la qualite prime » —
+// que **rien n'appelait**. Le telephone construisait ses cours avec un
+// generateur local deterministe, et le serveur n'en savait rien.
+//
+// Ce qui change : le contenu devient la verite cote serveur, versionne
+// (migration 0052). Ce qui ne change pas : les fichiers Word et Excel restent
+// rendus par le telephone, parce qu'il existe **un** moteur de rendu dans ce
+// produit et qu'en ecrire un second ferait deux mises en page qui divergent.
+
+const PLAN_COURS = schemaCours.outline as Record<string, unknown>
+const CORPS_COURS = schemaCours.course as Record<string, unknown>
+const BORNES_COURS = schemaCours.bornes
+
+const briefSchema = z.object({
+  title: z.string().min(1).max(200),
+  levelNames: z.array(z.string().min(1).max(80)).min(1).max(6),
+  subject: z.string().min(1).max(80).optional(),
+  objectives: z.string().max(2000).optional(),
+  chapterCount: z
+    .number()
+    .int()
+    .min(BORNES_COURS.chapitresMin)
+    .max(BORNES_COURS.chapitresMax),
+  exerciseCount: z.number().int().min(0).max(BORNES_COURS.exercicesMax),
+  withDefinitions: z.boolean().default(true),
+  periodLabel: z.string().max(80).optional(),
+})
+
+/**
+ * La demande, mise en phrase pour le modele.
+ *
+ * Ecrite ici et non cote client : c'est la **consigne**, et une consigne qui
+ * voyage depuis un telephone est une consigne qu'on peut remplacer. Un client
+ * modifie enverrait ce qu'il veut au modele, sur notre facture.
+ */
+function demandeDeCours(d: z.infer<typeof briefSchema>): string {
+  const lignes = [
+    `Titre du cours : ${d.title}`,
+    `Niveau(x) : ${d.levelNames.join(', ')}`,
+    d.subject ? `Matiere : ${d.subject}` : null,
+    d.periodLabel ? `Periode : ${d.periodLabel}` : null,
+    `Nombre de chapitres : ${d.chapterCount}`,
+    `Nombre d'exercices : ${d.exerciseCount}`,
+    d.withDefinitions ? 'Inclure un lexique des termes.' : 'Pas de lexique.',
+    d.objectives ? `Objectifs vises :\n${d.objectives}` : null,
+  ]
+  return lignes.filter(Boolean).join('\n')
+}
+
+/**
+ * Le plafond de sortie d'un cours, calcule sur ce qu'on demande.
+ *
+ * --- Pourquoi un calcul et non une constante -------------------------
+ *
+ * Un cours de deux chapitres et un de douze n'ont pas la meme taille. Une
+ * constante genereuse paierait le plafond du plus gros a chaque fois ; une
+ * constante serree **tronquerait** les gros — et un cours tronque est un
+ * cours paye qu'on jette, qui s'arrete au milieu d'une phrase.
+ *
+ * Mille-deux-cents jetons par chapitre : mesure sur les cours du generateur
+ * local, qui font deux a trois mille signes par chapitre. Plus une reserve
+ * pour les exercices et le lexique, qui ne dependent pas du nombre de
+ * chapitres.
+ */
+function plafondDeSortie(d: z.infer<typeof briefSchema>): number {
+  const chapitres = d.chapterCount * 1200
+  const exercices = d.exerciseCount * 220
+  const lexique = d.withDefinitions ? 600 : 0
+  // Borne haute absolue : au-dela, c'est une demande qu'il faut decouper en
+  // deux cours, et le dire vaut mieux que de payer.
+  return Math.min(chapitres + exercices + lexique + 400, 24000)
+}
+
+/**
+ * Les deux gardes de la facture, avant tout appel au modele.
+ *
+ * Repris mot pour mot de `/ai/chat`, et **pas factorises par paresse** : un
+ * cours coute plusieurs centaines de fois un message, donc c'est la route ou
+ * les sauter couterait le plus cher. Les avoir en clair ici permet de les
+ * lire sans aller voir ailleurs.
+ *
+ * Rend un message de refus, ou `null` si la voie est libre.
+ */
+async function refusDeFacture(userId: string): Promise<string | null> {
+  const service = asService()
+
+  const { data: cout } = await service.rpc('ai_cout_du_mois')
+  if (Number(cout ?? 0) >= AI_PLAFOND_USD) {
+    return 'L’assistant est en pause jusqu’au mois prochain. '
+      + 'Rien ne t’a été débité.'
+  }
+
+  const { data: utilises } = await service.rpc('ai_messages_du_jour', {
+    qui: userId,
+  })
+  if (Number(utilises ?? 0) >= AI_MESSAGES_PAR_JOUR) {
+    return `Tu as atteint ${AI_MESSAGES_PAR_JOUR} demandes aujourd’hui. `
+      + 'Le compteur repart demain.'
+  }
+
+  return null
+}
+
+/** Journalise un appel au modele, reussi ou non. */
+async function journaliser(input: {
+  userId: string
+  feature: string
+  model: string
+  tokensIn: number
+  tokensOut: number
+  dureeMs: number
+  echec?: string
+}): Promise<void> {
+  const dollars = input.echec
+    ? 0
+    : coutUsd({
+        model: input.model,
+        tokensIn: input.tokensIn,
+        tokensOut: input.tokensOut,
+      })
+
+  await asService().from('ai_usage').insert({
+    owner_id: input.userId,
+    feature: input.feature,
+    model: input.model,
+    tokens_in: input.tokensIn,
+    tokens_out: input.tokensOut,
+    cost_usd: dollars,
+    duration_ms: input.dureeMs,
+    error: input.echec ?? null,
+  })
+}
+
+/** Relit le JSON d'un modele, ou leve un message lisible. */
+function lireLeJson(texte: string): Record<string, unknown> {
+  try {
+    const valeur = JSON.parse(texte)
+    if (valeur && typeof valeur === 'object' && !Array.isArray(valeur)) {
+      return valeur as Record<string, unknown>
+    }
+  } catch {
+    // On tombe dans le refus ci-dessous.
+  }
+  /*
+   * Avec `responseSchema`, l'API garantit du JSON valide. Ce chemin ne doit
+   * donc pas arriver — et c'est precisement pour cela qu'il dit quelque chose
+   * d'utile quand il arrive : une garantie qui tombe en silence est pire
+   * qu'une absence de garantie.
+   */
+  throw new GeminiError(
+    'Le modèle a répondu dans une forme inattendue. Rien n’a été enregistré.',
+    502,
+  )
+}
+
+/**
+ * Le plan d'un cours.
+ *
+ * **Rien n'est stocke.** Un plan refuse ne doit rien laisser derriere lui :
+ * c'est une proposition, et le professeur doit pouvoir en demander une autre
+ * sans accumuler des brouillons qu'il n'a pas choisis.
+ */
+app.post('/ai/course/outline', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!gemini) {
+    return c.json(
+      { error: 'L’assistant n’est pas configuré sur ce serveur.' },
+      503,
+    )
+  }
+
+  const corps = briefSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const refus = await refusDeFacture(userId)
+  if (refus) return c.json({ error: refus }, 429)
+
+  const depart = Date.now()
+  try {
+    const reponse = await gemini.courseOutline({
+      brief: demandeDeCours(corps.data),
+      schema: PLAN_COURS,
+    })
+
+    await journaliser({
+      userId,
+      feature: 'COURSE_OUTLINE',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+
+    const plan = lireLeJson(reponse.text)
+    const chapitres = Array.isArray(plan.chapters) ? plan.chapters : []
+    if (chapitres.length === 0) {
+      return c.json(
+        { error: 'Le plan est revenu vide. Réessayez.' },
+        502,
+      )
+    }
+
+    return c.json(plan)
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'COURSE_OUTLINE',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    const message = cause instanceof GeminiError
+      ? cause.message
+      : 'Le plan n’a pas pu être construit. Réessayez dans un moment.'
+    return c.json({ error: message }, 502)
+  }
+})
+
+const constructionSchema = z.object({
+  brief: briefSchema,
+  outline: z.object({
+    title: z.string().min(1).max(200),
+    audience: z.string().max(300).optional(),
+    chapters: z
+      .array(
+        z.object({
+          title: z.string().min(1).max(200),
+          summary: z.string().max(2000).optional(),
+        }),
+      )
+      .min(BORNES_COURS.chapitresMin)
+      .max(BORNES_COURS.chapitresMax),
+  }),
+})
+
+/**
+ * Le cours, a partir d'un plan accepte. **Stocke en version 1.**
+ */
+app.post('/ai/course/build', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!gemini) {
+    return c.json(
+      { error: 'L’assistant n’est pas configuré sur ce serveur.' },
+      503,
+    )
+  }
+
+  const corps = constructionSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const refus = await refusDeFacture(userId)
+  if (refus) return c.json({ error: refus }, 429)
+
+  const { brief, outline } = corps.data
+  const plan = outline.chapters
+    .map((ch, i) => `${i + 1}. ${ch.title}\n   ${ch.summary ?? ''}`)
+    .join('\n')
+
+  const depart = Date.now()
+  try {
+    const reponse = await gemini.courseBuild({
+      prompt:
+        `${demandeDeCours(brief)}\n\nPlan accepte :\n${plan}\n\n`
+        + 'Redige le cours en suivant exactement ce plan.',
+      schema: CORPS_COURS,
+      maxOutputTokens: plafondDeSortie(brief),
+    })
+
+    await journaliser({
+      userId,
+      feature: 'COURSE_BUILD',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+
+    const produit = lireLeJson(reponse.text)
+    const range = await rangerLeCours({
+      userId,
+      courseId: crypto.randomUUID(),
+      version: 1,
+      titre: outline.title,
+      brief,
+      outline,
+      produit,
+      model: reponse.model,
+    })
+    if ('erreur' in range) return c.json({ error: range.erreur }, 500)
+    return c.json(range.cours, 201)
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'COURSE_BUILD',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    const message = cause instanceof GeminiError
+      ? cause.message
+      : 'Le cours n’a pas pu être construit. Rien n’a été enregistré.'
+    return c.json({ error: message }, 502)
+  }
+})
+
+const ameliorationSchema = z.object({
+  instruction: z.string().min(3).max(1000),
+})
+
+/**
+ * Une nouvelle version d'un cours existant.
+ *
+ * **Une version, jamais une mise a jour.** Un professeur doit pouvoir revenir
+ * — une amelioration peut enlever l'exemple qui marchait bien en classe.
+ */
+app.post('/ai/course/:courseId/improve', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!gemini) {
+    return c.json(
+      { error: 'L’assistant n’est pas configuré sur ce serveur.' },
+      503,
+    )
+  }
+
+  const corps = ameliorationSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const courseId = c.req.param('courseId')
+  const db = asUser(tokenOf(c))
+
+  // La derniere version, et elle doit etre la sienne : la politique de lecture
+  // de `ai_courses` ne rend que les cours de l'appelant.
+  const { data: derniere } = await db
+    .from('ai_courses')
+    .select('course_id, version, title, course_json')
+    .eq('course_id', courseId)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (!derniere) return c.json({ error: 'Cours introuvable.' }, 404)
+
+  const refus = await refusDeFacture(userId)
+  if (refus) return c.json({ error: refus }, 429)
+
+  const actuel = derniere.course_json as Record<string, unknown>
+  const brief = (actuel.brief ?? {}) as z.infer<typeof briefSchema>
+  const chapitres = Array.isArray(actuel.chapters) ? actuel.chapters : []
+
+  const depart = Date.now()
+  try {
+    const reponse = await gemini.courseBuild({
+      prompt:
+        `Voici un cours deja redige, en JSON :\n${JSON.stringify({
+          chapters: chapitres,
+          definitions: actuel.definitions ?? [],
+          exercises: actuel.exercises ?? [],
+        })}\n\n`
+        + `Demande du professeur : ${corps.data.instruction}\n\n`
+        + 'Rends le cours entier, revise. Garde ce qui n’est pas concerne '
+        + 'par la demande **a l’identique** : une amelioration qui reecrit '
+        + 'tout fait perdre ce qui marchait.',
+      schema: CORPS_COURS,
+      maxOutputTokens: Math.min(chapitres.length * 1300 + 1200, 24000),
+    })
+
+    await journaliser({
+      userId,
+      feature: 'COURSE_IMPROVE',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+
+    const produit = lireLeJson(reponse.text)
+    const range = await rangerLeCours({
+      userId,
+      courseId,
+      version: Number(derniere.version) + 1,
+      titre: derniere.title as string,
+      brief,
+      outline: (actuel.outline ?? { title: derniere.title, chapters: [] }) as {
+        title: string
+        audience?: string
+        chapters: { title: string; summary?: string }[]
+      },
+      produit,
+      model: reponse.model,
+    })
+    if ('erreur' in range) return c.json({ error: range.erreur }, 500)
+    return c.json(range.cours, 201)
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'COURSE_IMPROVE',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    const message = cause instanceof GeminiError
+      ? cause.message
+      : 'La révision n’a pas abouti. La version précédente est intacte.'
+    return c.json({ error: message }, 502)
+  }
+})
+
+/** Mes cours construits : la derniere version de chacun. */
+app.get('/ai/courses', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asUser(tokenOf(c))
+    .from('ai_courses')
+    .select('id, course_id, version, title, course_json, model, created_at')
+    .order('created_at', { ascending: false })
+    .limit(200)
+
+  if (error) {
+    console.error('[cours ia] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+
+  /*
+   * La derniere version de chaque cours, choisie **ici**.
+   *
+   * PostgREST ne sait pas faire un `distinct on`. Le faire cote serveur sur
+   * deux cents lignes coute moins qu'une vue de plus a tenir — et la liste
+   * reste ordonnee par date, ce qui est l'ordre d'un atelier.
+   */
+  const parCours = new Map<string, Record<string, unknown>>()
+  for (const ligne of (data ?? []) as unknown as Record<string, unknown>[]) {
+    const cle = ligne.course_id as string
+    const deja = parCours.get(cle)
+    if (!deja || Number(ligne.version) > Number(deja.version)) {
+      parCours.set(cle, ligne)
+    }
+  }
+
+  return c.json({
+    courses: [...parCours.values()].map(ficheDeCoursConstruit),
+  })
+})
+
+/** Un cours construit : sa derniere version, ou celle demandee. */
+app.get('/ai/courses/:courseId', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const demandee = Number(c.req.query('version') ?? 0)
+  let requete = asUser(tokenOf(c))
+    .from('ai_courses')
+    .select('id, course_id, version, title, course_json, model, created_at')
+    .eq('course_id', c.req.param('courseId'))
+
+  requete = demandee > 0
+    ? requete.eq('version', demandee)
+    : requete.order('version', { ascending: false }).limit(1)
+
+  const { data, error } = await requete.maybeSingle()
+  if (error) {
+    console.error('[cours ia] lecture impossible', error)
+    return c.json({ error: 'Lecture impossible.' }, 500)
+  }
+  if (!data) return c.json({ error: 'Cours introuvable.' }, 404)
+
+  return c.json(
+    ficheDeCoursConstruit(data as unknown as Record<string, unknown>),
+  )
+})
+
+/** Un cours construit, mis en forme pour le client. */
+function ficheDeCoursConstruit(ligne: Record<string, unknown>) {
+  return {
+    id: ligne.id,
+    courseId: ligne.course_id,
+    version: Number(ligne.version),
+    title: ligne.title,
+    course: ligne.course_json,
+    // `null` pour un cours construit sur l'appareil. Le client l'affiche :
+    // deux cours faits par deux modeles differents ne se comparent pas.
+    model: ligne.model ?? null,
+    createdAt: ligne.created_at,
+  }
+}
+
+/**
+ * Range un cours construit, avec son brief et son plan.
+ *
+ * --- Ce que le serveur ajoute a ce que le modele rend ----------------
+ *
+ * Le modele rend les chapitres, les definitions et les exercices. Deux choses
+ * viennent d'ailleurs :
+ *
+ *   * **le brief**, qui vient du professeur. Le faire renvoyer par le modele
+ *     lui ferait relire ce qu'il vient d'ecrire, avec le risque qu'il soit
+ *     reformule au passage ;
+ *   * **le calendrier**, qui se **calcule**. Un modele qui compterait les
+ *     semaines se tromperait une fois sur dix, et une date fausse dans un
+ *     calendrier de cours se voit devant une classe.
+ *
+ * Ecrit sous la cle de service : `ai_courses` n'a **aucune politique
+ * d'insertion**, a dessein. Un client qui pourrait y ecrire rangerait du
+ * contenu sans qu'un appel soit paye, et le journal d'usage deviendrait faux
+ * — donc le plafond de depense aussi.
+ */
+async function rangerLeCours(input: {
+  userId: string
+  courseId: string
+  version: number
+  titre: string
+  brief: unknown
+  outline: { title: string; audience?: string; chapters: unknown[] }
+  produit: Record<string, unknown>
+  model: string
+}): Promise<{ cours: Record<string, unknown> } | { erreur: string }> {
+  const chapitres = Array.isArray(input.produit.chapters)
+    ? input.produit.chapters
+    : []
+  if (chapitres.length === 0) {
+    return {
+      erreur:
+        'Le cours est revenu sans chapitre. Rien n’a été enregistré.',
+    }
+  }
+
+  const cours = {
+    brief: input.brief,
+    outline: input.outline,
+    chapters: chapitres,
+    definitions: Array.isArray(input.produit.definitions)
+      ? input.produit.definitions
+      : [],
+    exercises: Array.isArray(input.produit.exercises)
+      ? input.produit.exercises
+      : [],
+    // Le calendrier se calcule cote client, qui connait les dates saisies.
+    // Vide ici plutot qu'invente : une liste vide se voit, une date fausse non.
+    schedule: [],
+    // `false` : ce cours vient d'un modele. C'est ce drapeau qui permet a
+    // l'ecran de distinguer un cours construit d'un cours de demonstration.
+    demo: false,
+  }
+
+  const { data, error } = await asService()
+    .from('ai_courses')
+    .insert({
+      owner_id: input.userId,
+      course_id: input.courseId,
+      version: input.version,
+      title: input.titre.slice(0, 200),
+      course_json: cours,
+      model: input.model,
+      // `false` : ce cours vient d'un modele. La colonne existe depuis 0006
+      // avec `default true`, parce qu'a l'epoque tout etait de la
+      // demonstration — ne pas la poser laisserait croire l'inverse.
+      demo: false,
+    })
+    .select('id, course_id, version, title, course_json, model, created_at')
+    .single()
+
+  if (error) {
+    console.error('[cours ia] rangement impossible', error)
+    return {
+      erreur:
+        'Le cours a été construit mais n’a pas pu être enregistré. '
+        + 'Réessayez : il sera reconstruit.',
+    }
+  }
+
+  return {
+    cours: ficheDeCoursConstruit(data as unknown as Record<string, unknown>),
+  }
+}
+
 /** Mes conversations, la plus recente d'abord. */
 app.get('/ai/conversations', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const { data, error } = await asService()
     .from('ai_conversations')
@@ -8521,7 +12581,7 @@ app.get('/ai/conversations', async (c) => {
 /** Les messages d'une conversation. */
 app.get('/ai/conversations/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const service = asService()
   const { data: fil } = await service
@@ -8600,7 +12660,7 @@ const aiSchema = z.object({
 
 app.post('/ai/chat', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   if (!gemini) {
     return c.json(
@@ -8632,7 +12692,7 @@ app.post('/ai/chat', async (c) => {
       {
         error:
           'L’assistant est en pause jusqu’au mois prochain. '
-          + 'Rien ne vous a été débité.',
+          + 'Rien ne t’a été débité.',
       },
       503,
     )
@@ -8646,7 +12706,7 @@ app.post('/ai/chat', async (c) => {
     return c.json(
       {
         error:
-          `Vous avez atteint ${AI_MESSAGES_PAR_JOUR} messages aujourd’hui. `
+          `Tu as atteint ${AI_MESSAGES_PAR_JOUR} messages aujourd’hui. `
           + 'Le compteur repart demain.',
       },
       429,
@@ -8831,16 +12891,20 @@ app.post('/ai/chat', async (c) => {
  * Le fichier ne traverse jamais le Worker.
  */
 
-const PRIX_COURS_MAX = 2_000_000
-
 const coursVideoSchema = z.object({
   title: z.string().min(3).max(140),
   description: z.string().max(4000).optional(),
   subjectId: z.string().min(1),
   levelIds: z.array(z.string().min(1)).min(1).max(12),
   // Zero est permis, et c'est un choix : un cours offert fait venir du monde
-  // sur les suivants. Au-dela de deux millions, c'est un zero de trop.
-  price: z.number().int().min(0).max(PRIX_COURS_MAX),
+  // sur les suivants. Au-dela de deux millions, c'est un zero de trop. Les
+  // deux bornes viennent de `shared/formules/formules.json` (A5), que les
+  // deux clients lisent aussi.
+  price: z
+    .number()
+    .int()
+    .min(PRIX_COURS_VIDEO.minGnf)
+    .max(PRIX_COURS_VIDEO.maxGnf),
   chapters: z
     .array(
       z.object({
@@ -8855,7 +12919,7 @@ const coursVideoSchema = z.object({
 /** Mes cours video, publies ou non. */
 app.get('/courses/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ courses: [] })
@@ -8973,16 +13037,85 @@ app.get('/courses', async (c) => {
     .select(
       'id, teacher_id, title, description, subject_id, level_ids, price, '
         + 'cover_path, purchase_count, view_count, like_count, share_count, '
-        + 'comment_count, trailer_status, created_at, '
+        + 'comment_count, trailer_status, visibility, created_at, '
         + 'subjects ( id, name, code ), '
-        + 'teachers ( id, profiles ( first_name, last_name ) )',
+        + 'teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )',
     )
     .eq('status', 'PUBLISHED')
+    /*
+     * --- L'ordre demande : les publiques d'abord (26/10, lot 6) --------
+     *
+     * `ascending: false` sur `visibility`, et c'est le piege de ce tri :
+     * 'PRIVATE' precede 'PUBLIC' dans l'alphabet, donc un ordre **ascendant**
+     * mettrait les privees devant. Personne ne le remarque en lisant le code,
+     * et le catalogue s'ouvrirait sur ce que la plupart des gens ne peuvent
+     * pas regarder.
+     */
+    .order('visibility', { ascending: false })
     .order('created_at', { ascending: false })
-    // Cent : un catalogue guineen n'en comptera pas mille avant longtemps, et
-    // la page qui les affiche en montre dix. Sans borne, la route grossirait
-    // avec le catalogue sans que personne ne s'en apercoive.
-    .limit(100)
+
+  /*
+   * Une page demandable, et un curseur — ajoutes le 25/10.
+   *
+   * --- Ce qui etait ecrit ici -----------------------------------------
+   *
+   * `.limit(100)`, en dur, avec ce commentaire : « un catalogue guineen n'en
+   * comptera pas mille avant longtemps, et la page qui les affiche en montre
+   * dix ». Le raisonnement etait juste et la borne muette : **aucun client
+   * n'envoyait jamais `limit`**, donc le telephone recevait cent lignes avec
+   * leurs jointures pour en afficher dix, sur une connexion guineenne.
+   *
+   * Et une borne en dur ne se remarque pas quand on la depasse : le cent
+   * unieme cours deviendrait invisible, en silence, et personne ne saurait
+   * pourquoi. C'est la forme de panne que ce depot produit le plus souvent.
+   *
+   * --- Ce que ca vaut aujourd'hui, honnetement ------------------------
+   *
+   * Trois cours en base. Cette pagination ne fait donc rien gagner **que
+   * l'on puisse sentir** : c'est une assurance, pas une optimisation. Elle
+   * est ici parce qu'elle coute dix lignes maintenant et un defaut muet plus
+   * tard, pas parce que la route serait lente.
+   *
+   * Curseur sur `created_at` et non `offset` : la liste est ordonnee par
+   * date descendante, et un cours publie entre deux pages decalerait tout
+   * un `offset` — l'usager verrait deux fois la meme ligne, ou en sauterait
+   * une.
+   */
+  const PAGE_MAX = 100
+  const PAGE_PAR_DEFAUT = 20
+  const demande = Number(c.req.query('limit') ?? 0)
+  const taille = demande > 0 ? Math.min(demande, PAGE_MAX) : PAGE_PAR_DEFAUT
+
+  /*
+   * --- Le curseur porte les DEUX colonnes de l'ordre (26/10) ----------
+   *
+   * Il ne portait que `created_at`. Avec un ordre sur deux colonnes, cela
+   * donnait un cours **prive** de la page 1 affiche avant un cours **public**
+   * de la page 2 : l'ordre juste dans chaque page, faux dans la liste.
+   *
+   * Et rien ne l'aurait signale. La page se peint, les cours sont la, le tri
+   * a l'air fait. Avec trois cours en base, c'est meme invisible — ce qui est
+   * precisement ce qui rend cette faute dangereuse : elle se declarera le
+   * jour ou il y en aura deux cents, et personne ne pensera au curseur.
+   *
+   * La forme et la relecture vivent dans `_lib/vitrine-ordre.ts`, pour que
+   * les cas de frontiere s'eprouvent sans base.
+   */
+  const curseur = lireCurseur(c.req.query('before'))
+  if (curseur) {
+    const filtre = filtreApres(curseur)
+    if (filtre.or) {
+      requete = requete.or(filtre.or)
+    } else {
+      requete = requete
+        .eq('visibility', filtre.visibility!)
+        .lt('created_at', filtre.avant)
+    }
+  }
+
+  // Une ligne de plus que demandee : sa presence seule dit qu'il y a une
+  // suite, sans un second appel pour compter.
+  requete = requete.limit(taille + 1)
 
   if (matiere) requete = requete.eq('subject_id', matiere)
 
@@ -8992,16 +13125,98 @@ app.get('/courses', async (c) => {
     return c.json({ error: 'Le catalogue est indisponible.' }, 500)
   }
 
-  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  const brut = (data ?? []) as unknown as Record<string, unknown>[]
+
+  // La ligne excedentaire sert a savoir qu'il y a une suite, et ne part pas.
+  const suite = brut.length > taille
+  const lignes = suite ? brut.slice(0, taille) : brut
+
   const achetes = await coursAchetesPar(
     c.get('userId'),
     lignes.map((cours) => cours.id as string),
   )
 
+  // Les professeurs dont l'appelant peut ouvrir les cours prives. Voir
+  // `professeursQuiMOuvrent` : un seul appel pour toute la page.
+  const ouvreurs = await professeursQuiMOuvrent(c.get('userId'))
+
+  // L'origine de cette requete : le Worker repond sur deux domaines, et la
+  // vignette doit venir de celui qu'on interroge.
+  const origine = new URL(c.req.url).origin
+
   return c.json({
-    courses: lignes.map((cours) => ficheCourte(cours, achetes)),
+    courses: lignes.map((cours) =>
+      ficheCourte(cours, achetes, origine, ouvreurs),
+    ),
+    /*
+     * Le curseur de la page suivante, ou `null` quand il n'y en a pas.
+     *
+     * `null` explicite et non absent : un client qui lit un champ manquant ne
+     * sait pas s'il est au bout de la liste ou si le serveur a change de
+     * forme, et il choisit en general mal.
+     */
+    /*
+     * Le curseur, avec son groupe. Inseparable par construction : deux champs
+     * separes laisseraient un client renvoyer l'un sans l'autre, et le
+     * serveur devrait deviner — en pratique, retomber sur l'ordre faux.
+     */
+    nextBefore: suite
+      ? ecrireCurseur(
+          (lignes[lignes.length - 1].visibility as string) === 'PRIVATE'
+            ? 'PRIVATE'
+            : 'PUBLIC',
+          lignes[lignes.length - 1].created_at as string,
+        )
+      : null,
   })
 })
+
+/**
+ * Les professeurs dont cet appelant peut ouvrir les cours prives.
+ *
+ * --- Pourquoi un ensemble, et un seul appel -----------------------------
+ *
+ * Une page compte vingt cours. Demander pour chacun « ai-je le droit »
+ * ferait vingt requetes avant le premier pixel, sur une connexion guineenne.
+ * On lit donc une fois la liste des professeurs dont l'appelant est eleve, et
+ * la page se decide en memoire.
+ *
+ * --- Les trois cas tenus, et le quatrieme qui manque -------------------
+ *
+ *   1. **son professeur** — il l'a ecrit (traite dans `ficheCourte`) ;
+ *   2. **qui l'a achete** — un cours devenu prive apres un achat reste
+ *      ouvert. L'inverse serait reprendre ce qui a ete paye (idem) ;
+ *   3. **un eleve de sa classe** — c'est ce que cette fonction lit.
+ *
+ * Le quatrieme est demande par le lot 6 et n'existe pas : un eleve d'une
+ * ecole qui a contracte une **licence**. La notion n'est nulle part dans le
+ * schema, et c'est l'un des points que le lot 6 laisse ouverts.
+ *
+ * `ENDED` exclu : quitter une classe ferme ses cours prives — mais **pas**
+ * ceux qu'on a achetes, qui passent par `achetes`. La difference compte :
+ * l'acces a une classe se perd, un achat non.
+ */
+async function professeursQuiMOuvrent(
+  userId: string | undefined,
+): Promise<Set<string>> {
+  if (!userId) return new Set()
+
+  const { data } = await asService()
+    .from('teacher_students')
+    .select('teacher_id')
+    .eq('student_user_id', userId)
+    .neq('status', 'ENDED')
+
+  const ouvreurs = new Set((data ?? []).map((l) => l.teacher_id as string))
+
+  // Et lui-meme, s'il est professeur : ses propres cours prives ne se
+  // verrouillent pas devant lui. Ajoute ici plutot que teste dans
+  // `ficheCourte`, pour qu'il n'y ait qu'un endroit a tenir d'accord.
+  const sien = await teacherIdOf(userId)
+  if (sien) ouvreurs.add(sien)
+
+  return ouvreurs
+}
 
 /**
  * La fiche d'un cours : de quoi decider de l'acheter.
@@ -9040,7 +13255,7 @@ app.get('/courses/:id/detail', async (c) => {
         + 'cover_path, status, purchase_count, view_count, like_count, '
         + 'share_count, comment_count, trailer_status, created_at, '
         + 'subjects ( id, name, code ), '
-        + 'teachers ( id, profiles ( first_name, last_name ) )',
+        + 'teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )',
     )
     .eq('id', c.req.param('id'))
     .maybeSingle()
@@ -9074,7 +13289,9 @@ app.get('/courses/:id/detail', async (c) => {
   const elements = (elementsLus ?? []) as unknown as Record<string, unknown>[]
 
   return c.json({
-    ...ficheCourte(ligne, achetes),
+    // Meme origine que la liste : la fiche et la tuile doivent montrer la
+    // meme image, sinon l ouverture d un cours fait clignoter sa couverture.
+    ...ficheCourte(ligne, achetes, new URL(c.req.url).origin),
     chapters: (chapitres ?? []).map((chapitre) => ({
       id: chapitre.id,
       title: chapitre.title,
@@ -9099,6 +13316,28 @@ app.get('/courses/:id/detail', async (c) => {
  * Vide sans compte, et c'est le bon defaut : la vitrine se lit sans se
  * connecter, et personne n'a rien achete.
  */
+/*
+ * --- Pourquoi \`profiles!teachers_user_id_fkey\` et non \`profiles\` ---------
+ *
+ * La migration 0046 a cree \`teacher_profile_views(teacher_id, viewer_id)\`,
+ * dont les deux colonnes referencent \`teachers\` et \`profiles\`. PostgREST y
+ * voit donc un **second chemin** entre ces deux tables — un many-to-many a
+ * travers la table de vues — et refuse de choisir : \`PGRST201\`, « more than
+ * one relationship was found ».
+ *
+ * Toute requete qui ecrivait \`teachers ( profiles ( ... ) )\` a cesse de
+ * repondre **le jour ou la migration a ete posee**, avec un 300 que la route
+ * traduit en 500. Le catalogue a rendu « Le catalogue est indisponible » en
+ * production, et rien dans le code du Worker n'avait change.
+ *
+ * C'est la forme de panne la plus desagreable de ce depot : une migration
+ * qui ajoute une table casse une lecture qui ne la mentionne pas. Aucune
+ * epreuve locale ne pouvait le voir — elles lisent du texte, et PostgREST
+ * resout les relations a l'execution, contre le schema reel.
+ *
+ * Nommer la cle etrangere leve l'ambiguite pour de bon : la jointure ne
+ * depend plus de ce qu'on ajoutera a cote.
+ */
 async function coursAchetesPar(
   userId: string | undefined,
   ids: readonly string[],
@@ -9107,7 +13346,7 @@ async function coursAchetesPar(
 
   const service = asService()
   const { data: parent } = await service
-    .from('parents')
+    .from('students')
     .select('id')
     .eq('user_id', userId)
     .maybeSingle()
@@ -9116,7 +13355,7 @@ async function coursAchetesPar(
   const { data } = await service
     .from('course_purchases')
     .select('course_id')
-    .eq('parent_id', parent.id as string)
+    .eq('student_id', parent.id as string)
     .in('course_id', [...ids])
 
   return new Set((data ?? []).map((achat) => achat.course_id as string))
@@ -9126,6 +13365,30 @@ async function coursAchetesPar(
 function ficheCourte(
   cours: Record<string, unknown>,
   achetes: Set<string>,
+  /**
+   * L'origine de la requete en cours, pour composer l'adresse de la
+   * vignette de repli.
+   *
+   * Passee plutot que devinee : le Worker repond sur
+   * `eduquali-api.abder4it.workers.dev` et sur `eduquali.com`, et une
+   * adresse ecrite en dur en servirait une seule — les images du site
+   * viendraient alors d'un autre domaine, ce que la politique de contenu
+   * peut refuser.
+   *
+   * Vide, la vignette de repli est omise : le champ reste nul, et l'ecran
+   * affiche ce qu'il affiche aujourd'hui pour un cours sans couverture.
+   */
+  origine = '',
+  /**
+   * Les professeurs dont l'appelant est eleve, pour decider du verrou.
+   *
+   * Vide par defaut : les autres appelants de cette fonction servent des
+   * fiches ou la question ne se pose pas, et un ensemble vide verrouille
+   * tous les cours prives — ce qui est le bon defaut. Se tromper du cote du
+   * verrou montre un flou a quelqu'un qui aurait pu regarder ; se tromper de
+   * l'autre cote donne une video a quelqu'un qui n'y a pas droit.
+   */
+  ouvreurs: Set<string> = new Set(),
 ): Record<string, unknown> {
   const matiere = cours.subjects as Record<string, unknown> | null
   const prof = one<Record<string, unknown>>(
@@ -9140,8 +13403,49 @@ function ficheCourte(
 
   const prix = nombre(cours.price)
 
+  /*
+   * --- Public ou prive, et verrouille ou non (26/10, lot 6) ----------
+   *
+   * Un cours prive **reste dans la liste**, floute et verrouille : c'est un
+   * dispositif de decouverte, pas une cachotterie. `status = 'HIDDEN'` fait
+   * l'autre chose — il retire le cours de la liste.
+   *
+   * Le verrou se calcule **ici**, cote serveur. Un telephone qui decide seul
+   * s'il a le droit d'ouvrir une video n'est pas une autorisation, c'est une
+   * suggestion : il suffit de modifier la reponse pour la lever.
+   *
+   * Trois portes, et l'ordre compte pour la lecture :
+   *
+   *   * l'avoir **achete** — un cours devenu prive apres un achat reste
+   *     ouvert. L'inverse serait reprendre ce qui a ete paye ;
+   *   * en etre **l'auteur**, ou etre **eleve de son professeur**. Les deux
+   *     passent par `ouvreurs`, qui contient le professeur appelant
+   *     lui-meme : « les professeurs dont je peux ouvrir les cours prives »
+   *     inclut naturellement moi. Un second parametre pour le dire aurait
+   *     laisse deux endroits a tenir d'accord.
+   */
+  const privee = cours.visibility === 'PRIVATE'
+  const verrouille =
+    privee
+    && !achetes.has(cours.id as string)
+    && !ouvreurs.has(cours.teacher_id as string)
+
   return {
     id: cours.id,
+    visibility: privee ? 'PRIVATE' : 'PUBLIC',
+    /*
+     * `locked`, et non une absence.
+     *
+     * Le cours part **entier** — titre, matiere, professeur, prix — parce que
+     * c'est ce qui donne envie d'y avoir droit. Ce qui ne part pas, c'est son
+     * contenu : `course_chapters` et `course_items` sont fermees par RLS
+     * (migration 0010), donc meme un client qui ignorerait ce drapeau
+     * n'obtiendrait aucune video.
+     *
+     * Le drapeau sert a l'ecran : flou leger, cadenas, et pas de bouton de
+     * lecture. Pas a la securite, qui est ailleurs et ne depend pas de lui.
+     */
+    locked: verrouille,
     title: cours.title,
     description: cours.description ?? null,
     teacherId: cours.teacher_id,
@@ -9162,7 +13466,37 @@ function ficheCourte(
     // non par le client : trois endroits l'ecrivaient a la main, et deux
     // disaient autre chose.
     net: Math.round(prix * (1 - COURSE_COMMISSION)),
-    coverPath: cours.cover_path ?? null,
+    /*
+     * --- La vignette de repli, ajoutee le 25/10 ----------------------
+     *
+     * Les trois cours du jeu de demonstration avaient tous
+     * `cover_path: null`, et c'est le cas courant : une couverture qu'un
+     * professeur doit penser a televerser est une couverture absente.
+     *
+     * Cloudflare Stream produit une capture du flux pour chaque video, sans
+     * qu'on la demande. Mais elle **suit le jeton de lecture**, et
+     * `playbackToken` fait un appel reseau : signer vingt vignettes pour une
+     * liste couterait vingt appels avant le premier pixel.
+     *
+     * D'ou cette adresse : une route a nous, stable, qui signe **a la
+     * demande** et redirige. La signature ne coute donc un appel que pour
+     * les images reellement affichees — et une liste n'en affiche qu'une
+     * dizaine, chargees paresseusement par le client.
+     *
+     * Rien n'est stocke. Une vignette rangee dans R2 aurait demande de la
+     * regenerer quand le professeur remplace sa video, et personne n'y
+     * penserait : la couverture montrerait l'ancien cours.
+     *
+     * `trailer_status === 'READY'` est la condition, et c'est un raccourci
+     * assume : une bande-annonce n'existe que si une video a ete prete, donc
+     * c'est le signe le moins cher qu'il y a quelque chose a capturer. Sans
+     * cette garde, chaque tuile d'un cours sans video irait chercher un 404.
+     */
+    coverPath:
+      cours.cover_path
+      ?? (origine !== '' && cours.trailer_status === 'READY'
+        ? `${origine}/courses/${cours.id as string}/cover`
+        : null),
     sales: nombre(cours.purchase_count),
     views: nombre(cours.view_count),
     likes: nombre(cours.like_count),
@@ -9177,7 +13511,7 @@ function ficheCourte(
 /** Creer un cours video, en brouillon, avec ses chapitres. */
 app.post('/courses', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9253,7 +13587,7 @@ app.post('/courses', async (c) => {
 /** Le detail d'un de mes cours, avec ses chapitres et ses elements. */
 app.get('/courses/:id/content', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9282,7 +13616,7 @@ app.get('/courses/:id/content', async (c) => {
     .from('course_items')
     .select(
       'id, chapter_id, kind, title, position, duration_seconds, '
-        + 'provider_status',
+        + 'provider_status, provider_video_id, subtitles_lang',
     )
     .in('chapter_id', ids)
     .order('position', { ascending: true })
@@ -9290,6 +13624,77 @@ app.get('/courses/:id/content', async (c) => {
     string,
     unknown
   >[]
+
+  /*
+   * L'etat d'une video, demande a Stream a la lecture.
+   *
+   * =====================================================================
+   * Pourquoi une video restait « en preparation » pour toujours
+   * =====================================================================
+   *
+   * `provider_status` ne s'ecrivait qu'a trois moments : `PENDING_UPLOAD`
+   * a la creation de l'element, `TRANSFERRING` quand Stream accepte le
+   * fichier, `FAILED` si le transfert echoue.
+   *
+   * **Personne n'ecrivait jamais `READY`.** Il n'existe pas de webhook
+   * Stream — seul LiveKit en a un — le cron ne fait que les seances, les
+   * concours et la facturation des ecoles, et les trois appels a
+   * `videoState` servaient la rediffusion d'une seance, l'extrait et
+   * l'apercu d'un direct. Aucun ne regardait un element de cours.
+   *
+   * Le 15/11, une video deposee etait `ready` chez Stream depuis
+   * plusieurs minutes et `TRANSFERRING` en base. Le professeur lisait
+   * « une video est en preparation chez l'hebergeur, cela prend quelques
+   * minutes » — et c'etait faux : cela prenait l'eternite, et « Mettre en
+   * vente » ne paraissait jamais.
+   *
+   * --- Pourquoi a la lecture, et non par un webhook --------------------
+   *
+   * Un webhook demanderait une route publique, une verification de
+   * signature et un evenement a rejouer. La rediffusion d'une seance
+   * resout deja le meme probleme de la meme facon, dans ce fichier : on
+   * demande l'etat quand il n'est pas `READY`, et on l'ecrit s'il a
+   * change. Deux mecaniques pour une question font deux endroits ou se
+   * tromper.
+   *
+   * Le cout est borne, et il s'eteint de lui-meme : seuls les elements
+   * encore `TRANSFERRING` sont interroges, un element devenu `READY` ne
+   * l'est plus jamais, et `PENDING_UPLOAD` est ecarte faute de video a
+   * nommer. Douze au plus par affichage — les suivants se rattrapent au
+   * prochain, et cinquante videos deposees le meme jour ne partent pas en
+   * cinquante sous-requetes.
+   */
+  const enCours = elements.filter(
+    (element) =>
+      element.provider_status === 'TRANSFERRING'
+      && typeof element.provider_video_id === 'string'
+      && element.provider_video_id !== '',
+  )
+
+  if (video && enCours.length > 0) {
+    const lot = enCours.slice(0, 12)
+    const etats = await Promise.all(
+      lot.map((element) =>
+        video
+          .videoState(String(element.provider_video_id))
+          .catch(() => null),
+      ),
+    )
+
+    for (const [rang, element] of lot.entries()) {
+      const etat = etats[rang]
+      // `null` : l'hebergeur n'a pas repondu. On garde l'etat connu —
+      // ecrire `FAILED` sur un reseau qui tousse condamnerait une video
+      // qui va bien.
+      if (!etat || etat === element.provider_status) continue
+
+      element.provider_status = etat
+      await service
+        .from('course_items')
+        .update({ provider_status: etat })
+        .eq('id', element.id as string)
+    }
+  }
 
   return c.json({
     id: cours.id,
@@ -9310,6 +13715,11 @@ app.get('/courses/:id/content', async (c) => {
           position: element.position,
           durationSeconds: element.duration_seconds,
           status: element.provider_status,
+          // A8 : l'ecran du professeur a besoin de savoir si cette video est
+          // deja sous-titree, pour proposer « deposer » ou « retirer ». Sans
+          // ce champ, les deux actions seraient offertes partout et l'une des
+          // deux ne ferait rien.
+          subtitlesLang: (element.subtitles_lang as string | null) ?? null,
         })),
     })),
   })
@@ -9331,7 +13741,7 @@ const elementSchema = z.object({
 /** Une adresse pour deposer la video d'un chapitre. */
 app.post('/courses/items', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9434,7 +13844,7 @@ app.post('/courses/items', async (c) => {
  */
 app.get('/courses/items/:id/resource', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   if (!documents) {
     return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
@@ -9491,7 +13901,7 @@ app.get('/courses/items/:id/resource', async (c) => {
       return c.json({ error: 'Ressource introuvable.' }, 404)
     }
     const { data: parent } = await service
-      .from('parents')
+      .from('students')
       .select('id')
       .eq('user_id', userId)
       .maybeSingle()
@@ -9500,7 +13910,7 @@ app.get('/courses/items/:id/resource', async (c) => {
           .from('course_purchases')
           .select('course_id')
           .eq('course_id', cours.id as string)
-          .eq('parent_id', parent.id as string)
+          .eq('student_id', parent.id as string)
           .maybeSingle()
       : { data: null }
 
@@ -9532,9 +13942,617 @@ app.get('/courses/items/:id/resource', async (c) => {
   })
 })
 
+/* ===========================================================================
+ * A4 — les ressources d'une seance
+ * ===========================================================================
+ *
+ * « Rattacher plusieurs ressources a une seance, avec ordre. »
+ *
+ * --- Pourquoi UN `PUT` qui remplace, et non trois routes ---------------
+ *
+ * Ajouter, retirer, reordonner : trois routes, trois occasions de laisser la
+ * liste dans un etat que personne n'a voulu. Un `PUT` qui pose la liste
+ * entiere est **idempotent** — le renvoyer deux fois donne le meme resultat —
+ * et l'ordre y est naturel : c'est l'ordre du tableau.
+ *
+ * Le cout : deux professeurs qui composent la meme seance en meme temps se
+ * recouvrent, le dernier gagne. C'est assume — une seance a un professeur, et
+ * c'est verifie.
+ */
+
+/** La seance, et son professeur. */
+const seanceDe = async (sessionId: string, teacherId: string) => {
+  const { data } = await asService()
+    .from('live_sessions')
+    .select('id, live_courses!inner ( teacher_id )')
+    .eq('id', sessionId)
+    .eq('live_courses.teacher_id', teacherId)
+    .maybeSingle()
+  return data as Record<string, unknown> | null
+}
+
+/**
+ * Les ressources posees sur une seance, dans l'ordre voulu.
+ *
+ * Lisible par le professeur et par les inscrits — c'est le meme controle que
+ * la rediffusion, et pour la meme raison : ce qui est pose sur une seance
+ * appartient a ceux qui l'ont payee.
+ */
+app.get('/live/sessions/:id/ressources', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const sessionId = c.req.param('id')
+  const service = asService()
+
+  const { data: seance } = await service
+    .from('live_sessions')
+    .select('id, live_courses ( teacher_id )')
+    .eq('id', sessionId)
+    .maybeSingle()
+  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+
+  const cours = one(seance.live_courses as never) as
+    | Record<string, unknown>
+    | undefined
+
+  const teacherId = await teacherIdOf(userId)
+  let autorise = teacherId != null && cours?.teacher_id === teacherId
+
+  if (!autorise) {
+    const { data: eleve } = await service
+      .from('students')
+      .select('id')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (eleve) {
+      const { data: places } = await service
+        .from('session_enrolments')
+        .select('id')
+        .eq('session_id', sessionId)
+        .eq('student_id', eleve.id as string)
+        .eq('status', 'CONFIRMED')
+        .limit(1)
+      autorise = (places ?? []).length > 0
+    }
+  }
+
+  if (!autorise) {
+    return c.json({ error: 'Cette seance n’est pas accessible.' }, 403)
+  }
+
+  const { data: lignes } = await service
+    .from('session_resources')
+    .select(
+      'position, course_items!inner ( id, kind, title, description, '
+        + 'duration_seconds, provider_status )',
+    )
+    .eq('session_id', sessionId)
+    .order('position', { ascending: true })
+
+  /*
+   * Le `!inner` imbrique depasse l'inference de supabase-js : il rend un
+   * type d’erreur au lieu de la ligne. Le passage par `unknown` est celui
+   * qu'emploie deja `/courses/items/:id/uploaded`, et pour la meme raison.
+   */
+  const posees = (lignes ?? []) as unknown as Array<Record<string, unknown>>
+
+  return c.json({
+    resources: posees.flatMap((ligne) => {
+      const item = one(
+        ligne.course_items as never,
+      ) as Record<string, unknown> | undefined
+      /*
+       * `flatMap` et non `map` : `one()` peut rendre `undefined` — une
+       * ressource posee dont l'element a disparu. La cascade de `0070`
+       * l'empeche, mais la nier par un `as` ferait tomber sur `item.id`
+       * au lieu de la sauter. Une liste a laquelle il manque une ligne se
+       * voit ; un ecran qui leve ne s'affiche pas.
+       */
+      if (!item) return []
+      return [{
+        id: String(item.id),
+        kind: String(item.kind ?? 'VIDEO'),
+        title: String(item.title ?? ''),
+        description: (item.description as string | null) ?? null,
+        durationSeconds: (item.duration_seconds as number | null) ?? null,
+        status: (item.provider_status as string | null) ?? null,
+        position: Number(ligne.position ?? 0),
+      }]
+    }),
+  })
+})
+
+const ressourcesSchema = z.object({
+  /**
+   * Les ressources, dans l'ordre voulu.
+   *
+   * Un tableau et non une table `{ id: position }` : l'ordre est porte par le
+   * tableau lui-meme, et une table d'entiers invite a laisser des trous — qui
+   * se mettent a compter le jour ou quelqu'un les trie.
+   *
+   * Vide est permis : c'est ainsi qu'on detache tout.
+   */
+  itemIds: z.array(z.string().min(1).max(64)).max(50),
+})
+
+/**
+ * Pose la liste des ressources d'une seance.
+ *
+ * --- Les deux controles, et ce qu'ils empechent ------------------------
+ *
+ * 1. **La seance est a moi.** Sans cela, un identifiant devine poserait des
+ *    ressources sur le cours d'un autre — et elles seraient lues par ses
+ *    eleves.
+ *
+ * 2. **Les ressources sont a moi.** Celui-la est le moins evident et le plus
+ *    grave : rattacher la ressource d'un autre professeur la rendrait lisible
+ *    a mes inscrits, qui ne l'ont pas payee. La politique RLS de `0070`
+ *    l'autorise justement — « l'inscrit a une seance ou elle est posee » — et
+ *    c'est exactement pour cela qu'il faut verifier ICI qui l'a posee.
+ */
+app.put('/live/sessions/:id/ressources', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const sessionId = c.req.param('id')
+  const seance = await seanceDe(sessionId, teacherId)
+  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+
+  const corps = ressourcesSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    return c.json(
+      { error: 'Liste de ressources invalide. Cinquante au maximum.' },
+      400,
+    )
+  }
+
+  /*
+   * Les doublons sont refuses plutot que dedupliques.
+   *
+   * La contrainte `unique (session_id, item_id)` les refuserait de toute
+   * facon, mais avec un message de base de donnees. Et les dedupliquer
+   * silencieusement rendrait une liste plus courte que celle envoyee : le
+   * client afficherait la sienne, le serveur garderait l'autre.
+   */
+  const ids = corps.data.itemIds
+  if (new Set(ids).size !== ids.length) {
+    return c.json(
+      { error: 'Une ressource est posee deux fois sur cette seance.' },
+      400,
+    )
+  }
+
+  const service = asService()
+
+  if (ids.length > 0) {
+    const { data: miennes } = await service
+      .from('course_items')
+      .select('id')
+      .eq('owner_teacher_id', teacherId)
+      .in('id', ids)
+
+    const connues = new Set((miennes ?? []).map((r) => String(r.id)))
+    const etrangeres = ids.filter((id) => !connues.has(id))
+    if (etrangeres.length > 0) {
+      /*
+       * 403 et non 404 : la ressource existe peut-etre, et le dire serait
+       * deja une information. Le message ne distingue pas « inconnue » de
+       * « a quelqu'un d'autre » — c'est la meme regle que pour un cours non
+       * achete.
+       */
+      return c.json(
+        {
+          error:
+            'Une de ces ressources n’est pas a toi. Depose-la d’abord, ou '
+            + 'choisis-en une autre.',
+        },
+        403,
+      )
+    }
+  }
+
+  /*
+   * Remplacer, et non comparer puis ajuster.
+   *
+   * Un `delete` suivi d'un `insert` sur une liste de cinquante lignes au
+   * plus : c'est une table de liaison, pas un journal. Calculer la
+   * difference demanderait de lire l'ancienne liste, d'en deduire trois
+   * ensembles et de les appliquer dans le bon ordre — trois fois plus de
+   * code pour le meme resultat, et trois fois plus d'endroits ou se tromper
+   * sur l'ordre.
+   */
+  await service.from('session_resources').delete().eq('session_id', sessionId)
+
+  if (ids.length > 0) {
+    const { error } = await service.from('session_resources').insert(
+      ids.map((itemId, rang) => ({
+        session_id: sessionId,
+        item_id: itemId,
+        // Le rang du tableau, pas un compteur a trous : c'est l'ordre que le
+        // professeur a compose.
+        position: rang,
+      })),
+    )
+    if (error) {
+      console.error('[seance] ressources non posees', error)
+      return c.json({ error: 'Les ressources n’ont pas pu etre posees.' }, 500)
+    }
+  }
+
+  return c.json({ count: ids.length })
+})
+
+/* ===========================================================================
+ * A2 — l'envoi en parties, qui reprend apres une coupure
+ * ===========================================================================
+ *
+ * Le depot d'un bloc reste (`POST /courses/items` rend une adresse `PUT`) :
+ * il convient a un document de deux mega, et le remplacer partout aurait
+ * demande de reecrire les deux clients d'un coup.
+ *
+ * Ces quatre routes ouvrent le chemin reprenable, pour les videos :
+ *
+ *   POST   .../envoi              ouvre, ou REPREND un envoi en cours
+ *   GET    .../envoi/parties/:n   signe une adresse pour une partie
+ *   PUT    .../envoi/parties/:n   note qu'une partie est confirmee
+ *   POST   .../envoi/fermer       recolle, puis fait ingerer par Stream
+ *
+ * Les octets ne traversent jamais le Worker : il signe, le client envoie. Un
+ * Worker a une limite de taille de requete et facture son temps CPU —
+ * recopier 300 Mo d'un tuyau dans un autre coute cher pour ne rien apporter.
+ */
+
+/**
+ * La ressource, et son auteur.
+ *
+ * --- Pourquoi `owner_teacher_id` et non la chaine du chapitre -----------
+ *
+ * Les routes existantes verifient l'appartenance par
+ * `chapter_id -> course_chapters -> video_courses -> teacher_id`. Depuis
+ * `0070`, `chapter_id` peut etre nul — une ressource de bibliotheque — et
+ * cette chaine rend alors zero ligne : la route repondrait « introuvable »
+ * pour une ressource que son auteur vient de creer.
+ *
+ * Une comparaison au lieu d'une jointure a trois tables, et elle marche dans
+ * les deux cas.
+ */
+const ressourceDe = async (itemId: string, teacherId: string) => {
+  const { data } = await asService()
+    .from('course_items')
+    .select('id, local_path, title, upload_id, upload_bytes, provider_status')
+    .eq('id', itemId)
+    .eq('owner_teacher_id', teacherId)
+    .maybeSingle()
+  return data as Record<string, unknown> | null
+}
+
+const envoiSchema = z.object({
+  /** Le poids annonce par le client. Il decide du nombre de parties. */
+  bytes: z.number().int().min(1).max(POIDS_MAXIMAL),
+})
+
+/**
+ * Ouvre un envoi, ou reprend celui qui est en cours.
+ *
+ * --- Les deux cas, et pourquoi c'est la MEME route ---------------------
+ *
+ * Le client ne sait pas s'il reprend : il a ete tue, reinstalle, ou il
+ * change d'appareil. Lui demander de distinguer « ouvrir » de « reprendre »
+ * lui ferait porter un etat qu'il n'a pas.
+ *
+ * La route repond donc toujours la meme chose : l'identifiant de l'envoi, la
+ * taille d'une partie, le nombre de parties, et **celles qui sont deja
+ * faites**. Un depot neuf a une liste vide ; une reprise a la sienne. Le
+ * client boucle sur ce qui manque, dans les deux cas.
+ */
+app.post('/courses/items/:id/envoi', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!documents) {
+    return c.json({ error: 'Le depot video n’est pas configure.' }, 503)
+  }
+
+  const corps = envoiSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    return c.json(
+      { error: 'Poids du fichier manquant, ou au-dela de 600 Mo.' },
+      400,
+    )
+  }
+
+  const element = await ressourceDe(c.req.param('id'), teacherId)
+  if (!element) return c.json({ error: 'Ressource introuvable.' }, 404)
+
+  const cle = element.local_path as string | null
+  if (!cle) return c.json({ error: 'Aucun fichier attendu.' }, 409)
+
+  const service = asService()
+  let uploadId = element.upload_id as string | null
+
+  /*
+   * Un envoi deja ouvert se reprend, et le poids annonce doit correspondre.
+   *
+   * Un poids different veut dire un AUTRE fichier : reprendre dessus
+   * melangerait les parties des deux, et le recollage produirait un fichier
+   * qui se lit jusqu'au premier saut. On abandonne alors l'ancien envoi
+   * plutot que de le poursuivre.
+   */
+  const poidsConnu = element.upload_bytes as number | null
+  if (uploadId && poidsConnu !== corps.data.bytes) {
+    await documents.abandonnerEnvoi(cle, uploadId)
+    await service
+      .from('course_item_parts')
+      .delete()
+      .eq('item_id', element.id as string)
+    uploadId = null
+  }
+
+  if (!uploadId) {
+    try {
+      uploadId = await documents.ouvrirEnvoi(cle)
+    } catch (cause) {
+      console.error('[envoi] ouverture impossible', cause)
+      return c.json({ error: 'Le depot n’a pas pu commencer.' }, 502)
+    }
+    await service
+      .from('course_items')
+      .update({
+        upload_id: uploadId,
+        upload_bytes: corps.data.bytes,
+        provider_status: 'PENDING_UPLOAD',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', element.id as string)
+  }
+
+  const { data: faites } = await service
+    .from('course_item_parts')
+    .select('part_number')
+    .eq('item_id', element.id as string)
+
+  return c.json({
+    uploadId,
+    partSize: TAILLE_DUNE_PARTIE,
+    parts: nombreDeParties(corps.data.bytes),
+    // Les parties deja confirmees. C'est ce qui fait la reprise : le client
+    // boucle sur ce qui n'y est pas.
+    done: (faites ?? []).map((p) => Number(p.part_number)),
+  })
+})
+
+/** L'adresse d'une partie. */
+app.get('/courses/items/:id/envoi/parties/:n', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!documents) {
+    return c.json({ error: 'Le depot video n’est pas configure.' }, 503)
+  }
+
+  const element = await ressourceDe(c.req.param('id'), teacherId)
+  if (!element) return c.json({ error: 'Ressource introuvable.' }, 404)
+
+  const cle = element.local_path as string | null
+  const uploadId = element.upload_id as string | null
+  const octets = element.upload_bytes as number | null
+  if (!cle || !uploadId || octets == null) {
+    return c.json({ error: 'Aucun envoi en cours.' }, 409)
+  }
+
+  /*
+   * Le numero est verifie avant de signer.
+   *
+   * Sans ce controle, un numero trop grand donne une adresse valable pour une
+   * partie qui ne sera jamais recollee : les octets partent, ils sont
+   * factures, et ils n'entrent dans aucun fichier. Personne ne s'en apercoit
+   * — le recollage reussit avec les parties qu'il connait.
+   */
+  const numero = Number(c.req.param('n'))
+  if (!partieValable(numero, octets)) {
+    return c.json(
+      { error: `Partie hors bornes : 1 a ${nombreDeParties(octets)}.` },
+      400,
+    )
+  }
+
+  const url = await documents.urlDUnePartie({
+    key: cle,
+    uploadId,
+    partNumber: numero,
+    // Dix minutes par partie : 5 Mio a 200 kbit/s prennent trois minutes et
+    // demie, et une adresse qui expire au milieu fait recommencer la partie.
+    expiresInSeconds: 600,
+  })
+
+  return c.json({ url, partNumber: numero, expiresInSeconds: 600 })
+})
+
+/**
+ * Note qu'une partie est confirmee.
+ *
+ * L'etiquette arrive entre guillemets dans l'en-tete `ETag` de R2, et le
+ * recollage les veut. On ne les retire pas : les enlever — reflexe naturel en
+ * lisant un en-tete — fait echouer sur `InvalidPart`, apres que tout est
+ * envoye.
+ */
+app.put('/courses/items/:id/envoi/parties/:n', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+
+  const element = await ressourceDe(c.req.param('id'), teacherId)
+  if (!element) return c.json({ error: 'Ressource introuvable.' }, 404)
+
+  const octets = element.upload_bytes as number | null
+  if (element.upload_id == null || octets == null) {
+    return c.json({ error: 'Aucun envoi en cours.' }, 409)
+  }
+
+  const numero = Number(c.req.param('n'))
+  if (!partieValable(numero, octets)) {
+    return c.json({ error: 'Partie hors bornes.' }, 400)
+  }
+
+  const parse = z
+    .object({ etag: z.string().min(1).max(200) })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!parse.success) {
+    return c.json({ error: 'Etiquette de la partie manquante.' }, 400)
+  }
+
+  /*
+   * `upsert` et non `insert` : R2 accepte de renvoyer une partie, et c'est ce
+   * que fait une reprise quand elle doute. La cle primaire
+   * `(item_id, part_number)` rend l'ecriture idempotente, et la DERNIERE
+   * etiquette est la bonne.
+   */
+  const { error } = await asService()
+    .from('course_item_parts')
+    .upsert(
+      {
+        item_id: element.id as string,
+        part_number: numero,
+        etag: parse.data.etag,
+      },
+      { onConflict: 'item_id,part_number' },
+    )
+
+  if (error) {
+    console.error('[envoi] partie non notee', error)
+    return c.json({ error: 'La partie n’a pas pu etre notee.' }, 500)
+  }
+
+  return c.json({ ok: true, partNumber: numero })
+})
+
+/**
+ * Recolle les parties, puis fait ingerer la video par Stream.
+ *
+ * --- Pourquoi le recollage et l'ingestion dans la meme route -----------
+ *
+ * Parce qu'entre les deux, le fichier existe chez R2 et n'est annonce a
+ * personne. Si le client s'arretait la, la video resterait
+ * `PENDING_UPLOAD` pour toujours — exactement la panne du 15/11, ou rien
+ * n'ecrivait jamais `READY` et ou le professeur lisait « en preparation »
+ * jusqu'a l'eternite.
+ */
+app.post('/courses/items/:id/envoi/fermer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!documents || !video) {
+    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+  }
+
+  const element = await ressourceDe(c.req.param('id'), teacherId)
+  if (!element) return c.json({ error: 'Ressource introuvable.' }, 404)
+
+  const cle = element.local_path as string | null
+  const uploadId = element.upload_id as string | null
+  const octets = element.upload_bytes as number | null
+  if (!cle || !uploadId || octets == null) {
+    return c.json({ error: 'Aucun envoi en cours.' }, 409)
+  }
+
+  const service = asService()
+  const { data: faites } = await service
+    .from('course_item_parts')
+    .select('part_number, etag')
+    .eq('item_id', element.id as string)
+
+  const parties = (faites ?? []).map((p) => ({
+    partNumber: Number(p.part_number),
+    etag: String(p.etag),
+  }))
+
+  /*
+   * Toutes les parties, pas seulement quelques-unes.
+   *
+   * R2 recolle ce qu'on lui donne : une partie manquante produit un fichier
+   * troue, qui se lit jusqu'au trou. Le controle est ici parce que c'est le
+   * dernier endroit ou on sait encore combien il en fallait.
+   */
+  const attendues = nombreDeParties(octets)
+  if (parties.length !== attendues) {
+    const manquantes = Array.from({ length: attendues }, (_, i) => i + 1)
+      .filter((n) => !parties.some((p) => p.partNumber === n))
+    return c.json(
+      {
+        error: 'Le depot n’est pas fini.',
+        missing: manquantes,
+        parts: attendues,
+      },
+      409,
+    )
+  }
+
+  const recolle = await documents.fermerEnvoi({ key: cle, uploadId, parties })
+  if (!recolle) {
+    return c.json({ error: 'Les parties n’ont pas pu etre assemblees.' }, 502)
+  }
+
+  // L'envoi est fini : on efface son etat. Le garder ferait croire a un envoi
+  // en cours, et un nouveau depot sur le meme element reprendrait un envoi
+  // que R2 a deja ferme.
+  await service
+    .from('course_items')
+    .update({ upload_id: null, updated_at: new Date().toISOString() })
+    .eq('id', element.id as string)
+  await service
+    .from('course_item_parts')
+    .delete()
+    .eq('item_id', element.id as string)
+
+  const lecture = await documents.presign({
+    method: 'GET',
+    key: cle,
+    expiresInSeconds: 3600,
+  })
+
+  try {
+    const videoId = await video.ingestFromUrl({
+      url: lecture,
+      name: String(element.title ?? 'Cours'),
+    })
+    await service
+      .from('course_items')
+      .update({
+        provider_video_id: videoId,
+        provider_status: 'TRANSFERRING',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', element.id as string)
+    return c.json({ status: 'TRANSFERRING' })
+  } catch (cause) {
+    console.error('[envoi] ingestion impossible', cause)
+    /*
+     * Le fichier est chez R2, complet. Ce qui a echoue est l'ingestion, et
+     * elle se rejoue : `POST /courses/items/:id/uploaded` fait exactement
+     * cela. L'etat reste `PENDING_UPLOAD` pour que l'ecran le propose.
+     */
+    return c.json(
+      { error: 'Le fichier est depose, mais la preparation n’a pas demarre.' },
+      502,
+    )
+  }
+})
+
 app.post('/courses/items/:id/uploaded', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9621,7 +14639,7 @@ app.post('/courses/items/:id/uploaded', async (c) => {
  */
 app.delete('/courses/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9681,7 +14699,7 @@ app.delete('/courses/:id', async (c) => {
 
 app.patch('/courses/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9689,7 +14707,12 @@ app.patch('/courses/:id', async (c) => {
   const corps = z
     .object({
       status: z.enum(['PUBLISHED', 'HIDDEN', 'DRAFT']).optional(),
-      price: z.number().int().min(0).max(PRIX_COURS_MAX).optional(),
+      price: z
+        .number()
+        .int()
+        .min(PRIX_COURS_VIDEO.minGnf)
+        .max(PRIX_COURS_VIDEO.maxGnf)
+        .optional(),
       // Le titre et la description se corrigent : une faute de frappe dans
       // un titre reste a l'ecran de tous ceux qui parcourent le catalogue,
       // et obliger a refaire le cours pour la corriger serait absurde.
@@ -9783,14 +14806,14 @@ app.patch('/courses/:id', async (c) => {
  */
 app.get('/live/sessions/:id/presence', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
 
   // --- Qui demande ? -----------------------------------------------------
   const { data: parent } = await service
-    .from('parents')
+    .from('students')
     .select('id')
     .eq('user_id', userId)
     .maybeSingle()
@@ -9825,9 +14848,9 @@ app.get('/live/sessions/:id/presence', async (c) => {
   const { data: place } = parent
     ? await service
         .from('session_enrolments')
-        .select('id, child_id, children ( first_name )')
+        .select('id, students ( profiles ( first_name ) )')
         .eq('session_id', sessionId)
-        .eq('parent_id', parent.id)
+        .eq('student_id', parent.id)
         .eq('status', 'CONFIRMED')
         .maybeSingle()
     : { data: null }
@@ -9875,9 +14898,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
         .in('checkpoint_id', idsControles)
     : { count: 0 }
 
-  const enfant = place
-    ? ((place.children as { first_name?: string } | null)?.first_name ?? null)
-    : null
+  const eleve = place ? prenomDeLEleve(place.students) : null
   const matiere = cours?.subjects as { name?: string } | null
   const niveau = cours?.levels as { name?: string } | null
 
@@ -9887,7 +14908,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
     durationMinutes: lue.duration_minutes,
     // Le prenom, et rien d'autre : la phrase se lit « Aissatou a suivi 52
     // minutes sur 60 », pas « l'eleve de la place 7 ».
-    childName: enfant,
+    studentName: eleve,
     minutesAttended: minutes,
     /*
      * L'heure d'arrivee, et jamais un retard calcule.
@@ -9985,8 +15006,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
 
 /** Ce qu'on compte, et d'ou. */
 const CATEGORIES = {
-  eleves: { table: 'children', libelle: 'Eleves' },
-  familles: { table: 'parents', libelle: 'Familles' },
+  eleves: { table: 'students', libelle: 'Eleves' },
   professeurs: { table: 'teachers', libelle: 'Professeurs' },
   etablissements: { table: 'institutions', libelle: 'Etablissements' },
   groupes: { table: 'chat_groups', libelle: 'Groupes' },
@@ -10028,13 +15048,15 @@ app.get('/supervision/totaux', async (c) => {
 /** Les listes qu'on peut ouvrir, et les colonnes qu'elles rendent. */
 const LISTES = {
   eleves: {
-    table: 'children',
-    colonnes: 'id, first_name, level_id, school_name, created_at',
+    table: 'students',
+    colonnes: 'id, level_id, school_name, city, created_at',
     tri: 'created_at',
   },
   professeurs: {
     table: 'teachers',
-    colonnes: 'id, headline, city, created_at, profiles ( first_name, last_name, phone )',
+    colonnes:
+      'id, headline, city, created_at, '
+      + 'profiles!teachers_user_id_fkey ( first_name, last_name, phone )',
     tri: 'created_at',
   },
   etablissements: {
@@ -10123,7 +15145,7 @@ app.get('/operations/payouts', async (c) => {
     .from('payout_requests')
     .select(
       `id, amount, method, method_last4, status, requested_at,
-       teachers ( id, profiles ( first_name, last_name, phone ) )`,
+       teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name, phone ) )`,
     )
     .in('status', [...RETRAITS_OUVERTS])
     .order('requested_at', { ascending: true })
@@ -10263,12 +15285,35 @@ app.get('/operations/redemptions', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
   if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
 
+  /*
+   * --- Une jointure impossible, trouvee le 26/10 ----------------------
+   *
+   * Le `select` embarquait `profiles ( ... )`. PostgREST a toujours refuse :
+   * `PGRST200`, « no foreign key relationship between 'redemptions' and
+   * 'profiles' » — et pour une raison definitive. `redemptions.user_id`
+   * reference **`auth.users`**, pas `profiles` (migration 0021). Il n'y a
+   * aucune cle entre ces deux tables, donc aucun embarquement possible.
+   *
+   * Et `if (error) throw error` : cette route rendait donc **500**, depuis
+   * toujours. La file des lots a remettre n'a jamais pu s'ouvrir.
+   *
+   * Elle n'a pas ete vue parce que la sonde l'ignorait : son argument est un
+   * gabarit `\`...\`` multiligne, que l'extracteur ne lisait pas. C'est la
+   * meme famille de trou que la virgule finale, corrigee le meme jour.
+   *
+   * --- Deux lectures, et pourquoi pas une vue ------------------------
+   *
+   * On pourrait poser une cle de `redemptions` vers `profiles` — mais ce
+   * serait une migration pour arranger une requete, alors que `auth.users`
+   * est la bonne reference pour une demande faite par un compte. On lit donc
+   * les profils separement, comme le fait deja la messagerie pour les
+   * auteurs de messages.
+   */
   const { data, error } = await asService()
     .from('redemptions')
     .select(
-      `id, points_spent, status, requested_at,
-       shop_items ( id, name ),
-       profiles ( first_name, last_name, phone, city )`,
+      'id, user_id, points_spent, status, requested_at, '
+        + 'shop_items ( id, name )',
     )
     .eq('status', 'PENDING')
     .order('requested_at', { ascending: true })
@@ -10276,15 +15321,34 @@ app.get('/operations/redemptions', async (c) => {
 
   if (error) throw error
 
+  const demandes = (data ?? []) as unknown as Record<string, unknown>[]
+
+  // Les personnes, en un seul appel. Sous la cle de service : `profiles` est
+  // ferme a tout le monde sauf son proprietaire, et l'exploitation a besoin
+  // du nom et du telephone pour remettre un lot en main propre.
+  const qui = new Map<string, Record<string, unknown>>()
+  const comptes = [...new Set(demandes.map((d) => d.user_id as string))]
+  if (comptes.length > 0) {
+    const { data: profils } = await asService()
+      .from('profiles')
+      .select('id, first_name, last_name, phone, city')
+      .in('id', comptes)
+    for (const profil of profils ?? []) {
+      qui.set(profil.id as string, profil as Record<string, unknown>)
+    }
+  }
+
   const un = (valeur: unknown) => {
     const lie = Array.isArray(valeur) ? valeur[0] : valeur
     return (lie ?? null) as Record<string, unknown> | null
   }
 
   return c.json({
-    redemptions: (data ?? []).map((ligne) => {
-      const lot = un((ligne as Record<string, unknown>).shop_items)
-      const personne = un((ligne as Record<string, unknown>).profiles)
+    redemptions: demandes.map((ligne) => {
+      const lot = un(ligne.shop_items)
+      // La personne vient de la seconde lecture, et non d'un embarquement :
+      // voir le commentaire au-dessus de la requete.
+      const personne = qui.get(ligne.user_id as string) ?? null
       return {
         id: ligne.id as string,
         pointsSpent: Number(ligne.points_spent ?? 0),
@@ -10378,6 +15442,586 @@ app.post('/operations/redemptions/:id/decision', async (c) => {
   }
 
   return c.json({ id: remis.id, status: remis.status })
+})
+
+/*
+ * =========================================================================
+ * Les quiz (lot 13, 30/10)
+ * =========================================================================
+ *
+ * **Aucune de ces routes ne lit `quiz_answers`.**
+ *
+ * `quiz_answers.correcte` est la correction. Si elle part au téléphone, le
+ * quiz ne mesure plus rien : il suffit de lire la réponse de l'API. Et l'APK
+ * circule par Bluetooth — il se décompile en quelques minutes.
+ *
+ * Les tables d'étapes et de réponses n'ont donc aucune politique de lecture
+ * (migration 0062), et tout passe par des fonctions. Celle qui sert un quiz à
+ * passer — `quiz_a_passer` — n'émet pas la colonne.
+ *
+ * C'est pourquoi on ne trouvera ici ni `from('quiz_steps')` ni
+ * `from('quiz_answers')` : une seule de ces deux lectures, écrite un jour par
+ * commodité, suffirait à rendre tous les quiz du produit inutiles, et rien ne
+ * le signalerait — l'écran marcherait très bien.
+ */
+
+/**
+ * Une adresse pour déposer l'image d'une étape.
+ *
+ * Même mécanisme que l'image d'une promotion : une adresse signée dix
+ * minutes, et le client envoie **directement** à R2. Le Worker ne voit jamais
+ * les octets.
+ */
+app.post('/quiz/images', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  if (!documents) {
+    return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
+  }
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Reserve aux professeurs.' }, 403)
+
+  const corps = await c.req
+    .json<{ contentType?: unknown; sizeBytes?: unknown }>()
+    .catch(() => ({}) as { contentType?: unknown; sizeBytes?: unknown })
+
+  const TYPES: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }
+  const extension = TYPES[String(corps.contentType ?? '')]
+  if (!extension) {
+    return c.json({ error: 'Une image JPEG, PNG ou WebP est attendue.' }, 422)
+  }
+
+  const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
+  // Deux méga : une photo de téléphone recompressée passe, et au-delà l'envoi
+  // n'aboutira pas sur une connexion guinéenne — et un quiz en fait une par
+  // étape.
+  if (taille <= 0 || taille > 2 * 1024 * 1024) {
+    return c.json({ error: 'L’image doit peser moins de 2 Mo.' }, 422)
+  }
+
+  const cle = `quiz/${teacherId}/${Date.now()}.${extension}`
+  const url = await documents.presign({
+    method: 'PUT',
+    key: cle,
+    expiresInSeconds: 600,
+  })
+
+  return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
+/** Quinze minutes : le temps de passer un quiz, pas celui de le partager. */
+const QUIZ_IMAGE_SECONDES = 900
+
+/**
+ * Remplace `imagePath` par une adresse de lecture signée, étape par étape.
+ *
+ * --- Pourquoi ici, et pas dans la fonction SQL -------------------------
+ *
+ * `quiz_a_passer` est du SQL : elle ne peut pas signer. Elle rend donc la
+ * **clé** de stockage, qui n'est pas lisible par un téléphone.
+ *
+ * Sans cette étape, le champ arriverait rempli et l'image ne s'afficherait
+ * jamais — et l'écran montrerait le « ? » prévu pour l'absence d'image. Un
+ * dépôt réussi se lirait exactement comme un dépôt qu'on n'a pas fait. C'est
+ * le genre de panne dont personne ne fait de rapport : elle ressemble à un
+ * professeur qui n'a pas mis d'image.
+ *
+ * On retire aussi la clé de la réponse : elle ne sert à rien au client et
+ * dit comment le stockage est rangé.
+ */
+async function signerImagesDuQuiz(quiz: unknown): Promise<unknown> {
+  if (!quiz || typeof quiz !== 'object') return quiz
+  const corps = quiz as Record<string, unknown>
+  const etapes = corps.steps
+  if (!Array.isArray(etapes)) return quiz
+
+  const signees = await Promise.all(
+    etapes.map(async (brut) => {
+      if (!brut || typeof brut !== 'object') return brut
+      const etape = { ...(brut as Record<string, unknown>) }
+      const cle = etape.imagePath
+      delete etape.imagePath
+
+      if (typeof cle !== 'string' || cle.length === 0 || !documents) {
+        return { ...etape, imageUrl: null }
+      }
+
+      try {
+        return {
+          ...etape,
+          imageUrl: await documents.presign({
+            method: 'GET',
+            key: cle,
+            expiresInSeconds: QUIZ_IMAGE_SECONDES,
+          }),
+        }
+      } catch (erreur) {
+        /*
+         * Une signature qui échoue ne doit pas emporter le quiz : les neuf
+         * autres étapes restent passables, et celle-là montrera son « ? ».
+         *
+         * On le journalise parce que c'est un défaut de notre côté, pas une
+         * étape sans image — et sans cette ligne les deux seraient
+         * indistinguables depuis la production.
+         */
+        console.error('[quiz] image non signee', cle, erreur)
+        return { ...etape, imageUrl: null }
+      }
+    }),
+  )
+
+  return { ...corps, steps: signees }
+}
+
+const quizSchema = z.object({
+  titre: z.string().trim().min(1).max(120),
+  // Un seul type aujourd'hui. Le schéma le nomme quand même : un client qui
+  // enverrait autre chose doit être refusé ici, pas par la contrainte.
+  kind: z.enum(['QA']).default('QA'),
+  matiereId: z.string().trim().min(1).max(60).optional(),
+  niveauIds: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
+})
+
+app.post('/quiz', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = quizSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const { data, error } = await asService().rpc('creer_quiz', {
+    p_user: userId,
+    p_titre: corps.data.titre,
+    p_kind: corps.data.kind,
+    p_matiere: corps.data.matiereId ?? null,
+    p_niveaux: corps.data.niveauIds.join(','),
+  })
+
+  if (error) {
+    if (error.code === '42501') {
+      return c.json({ error: 'Reserve aux professeurs.' }, 403)
+    }
+    console.error('[quiz] creation impossible', error.message)
+    return c.json({ error: 'Creation impossible.' }, 503)
+  }
+
+  // Le brouillon est en base dès maintenant : la suite de la saisie ne vit
+  // pas dans la mémoire du téléphone.
+  return c.json({ quizId: data, status: 'DRAFT' }, 201)
+})
+
+/**
+ * Une étape et ses réponses.
+ *
+ * Le client appelle ceci sur « Continuer » **et** sur « Terminer » : dans les
+ * deux cas l'étape affichée doit être enregistrée avant d'aller plus loin.
+ *
+ * Le `position` vient du client parce que c'est lui qui affiche « 2/2 », et
+ * que revenir sur l'étape 1 pour la corriger doit réécrire l'étape 1 — pas en
+ * ajouter une troisième. La fonction s'appuie sur `(quiz_id, position)` pour
+ * que renvoyer deux fois la même étape donne le même état.
+ */
+const etapeSchema = z.object({
+  position: z.number().int().min(1).max(100),
+  // Six secondes par défaut, comme demandé. Les bornes refusent le zéro
+  // qu'un champ de saisie laisse taper, et qui ferait une étape impassable.
+  secondes: z.number().int().min(3).max(300).default(10),
+  // Facultative. Absente, l'écran montre un « ? » à sa place.
+  imagePath: z.string().trim().max(400).optional(),
+  question: z.string().trim().min(1).max(500),
+  reponses: z
+    .array(
+      z.object({
+        libelle: z.string().trim().min(1).max(200),
+        correcte: z.boolean().default(false),
+      }),
+    )
+    .min(2)
+    .max(8),
+})
+
+app.post('/quiz/:id/etapes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = etapeSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const { data, error } = await asService().rpc('enregistrer_etape', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+    p_position: corps.data.position,
+    p_secondes: corps.data.secondes,
+    p_image: corps.data.imagePath ?? null,
+    p_question: corps.data.question,
+    p_reponses: corps.data.reponses,
+  })
+
+  if (error) {
+    if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
+    console.error('[quiz] etape impossible', error.message)
+    return c.json({ error: 'Enregistrement impossible.' }, 503)
+  }
+
+  return c.json({ etapeId: data, position: corps.data.position })
+})
+
+/**
+ * « Terminer » : publier.
+ *
+ * Trois refus viennent de la fonction, et le plus utile est le troisième :
+ * une étape sans aucune réponse vraie ne peut pas être réussie, et cela ne se
+ * voit **qu'en passant le quiz**. L'auteur, lui, voit un quiz complet.
+ *
+ * On traduit son rang en message, au lieu de renvoyer le texte de Postgres :
+ * le rang est ce que le professeur a sous les yeux — « 3/5 » — et le message
+ * de la base n'est pas une interface.
+ */
+app.post('/quiz/:id/publier', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('publier_quiz', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+
+  if (error) {
+    if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
+
+    if (error.code === '23514') {
+      const rang = /etape (\d+)/.exec(error.message)?.[1]
+      return c.json(
+        {
+          error: rang
+            ? `L'etape ${rang} a besoin d'au moins deux reponses, dont une `
+              + 'marquee vraie.'
+            : 'Ajoutez au moins une etape avant de publier.',
+          etape: rang ? Number(rang) : null,
+        },
+        400,
+      )
+    }
+
+    console.error('[quiz] publication impossible', error.message)
+    return c.json({ error: 'Publication impossible.' }, 503)
+  }
+
+  return c.json({ ...(data as Record<string, unknown>), status: 'PUBLISHED' })
+})
+
+/**
+ * Retirer un quiz du catalogue, sans rien detruire.
+ *
+ * `publier_quiz` ne regarde pas l'etat de depart, donc la meme route le
+ * remet en ligne ensuite. Etapes et tentatives restent en place : un quiz
+ * retire est un quiz rangé, pas un quiz perdu.
+ */
+app.post('/quiz/:id/retirer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('retirer_quiz', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+
+  if (error) {
+    if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
+
+    console.error('[quiz] retrait impossible', error.message)
+    return c.json({ error: 'Retrait impossible.' }, 503)
+  }
+
+  return c.json({ ...(data as Record<string, unknown>), status: 'HIDDEN' })
+})
+
+/**
+ * Supprimer un quiz que personne n’a passe.
+ *
+ * Le refus n'est pas une precaution de style. `quiz_attempts.quiz_id`
+ * cascade sur `quizzes` : supprimer un quiz deja passe effacerait la note
+ * de chaque eleve, et c'est la seule trace qu'un professeur en ait — la
+ * correction est `stable` et ne garde rien.
+ *
+ * Le message dit **combien** d'eleves l'ont passe, parce que c'est la
+ * reponse a la question qui suit : « est-ce que je peux le jeter ? ».
+ */
+app.delete('/quiz/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('supprimer_quiz', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+
+  if (error) {
+    if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
+
+    if (error.code === 'P0001') {
+      // Le nombre est dans le message leve par la fonction : on le reprend
+      // plutot que de relire la table, et un `409` dit « pas dans cet
+      // etat » la ou un `400` dirait « demande malformee ».
+      const eleves = /par (\d+) eleve/.exec(error.message)?.[1]
+      return c.json(
+        {
+          error: eleves
+            ? `Ce quiz a deja ete passe par ${eleves} eleve(s). Le `
+              + 'supprimer effacerait leurs notes : retire-le du '
+              + 'catalogue a la place.'
+            : 'Ce quiz a deja ete passe. Retire-le du catalogue a la place.',
+          eleves: eleves ? Number(eleves) : null,
+        },
+        409,
+      )
+    }
+
+    console.error('[quiz] suppression impossible', error.message)
+    return c.json({ error: 'Suppression impossible.' }, 503)
+  }
+
+  return c.json(data as Record<string, unknown>)
+})
+
+/**
+ * Un quiz à passer — sans la correction.
+ *
+ * `quiz_a_passer` n'émet pas `correcte`, et c'est la seule porte de sortie
+ * des étapes vers un client. Elle ne rend que les quiz **publiés** : sans ce
+ * filtre, connaître un identifiant suffirait à lire le quiz de quelqu'un
+ * avant qu'il le publie.
+ */
+app.get('/quiz/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('quiz_a_passer', {
+    p_quiz: c.req.param('id'),
+  })
+
+  if (error) {
+    console.error('[quiz] lecture impossible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  if (!data) return c.json({ error: 'Quiz introuvable.' }, 404)
+
+  return c.json(await signerImagesDuQuiz(data))
+})
+
+/**
+ * « Tester le quiz » : l'auteur passe son propre brouillon.
+ *
+ * Déclaré AVANT `GET /quiz/:id` serait inutile — le chemin a un segment de
+ * plus, donc les deux ne se disputent rien.
+ *
+ * `quiz_pour_essai` n'émet pas la correction, elle non plus. L'auteur la
+ * connaît, donc la cacher ne le protège pas : c'est l'essai qu'on protège. Un
+ * essai sert à voir ce qu'un élève verra, et s'il recevait la correction il
+ * n'exercerait pas le même chemin que le passage réel.
+ */
+app.get('/quiz/:id/essai', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('quiz_pour_essai', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+
+  if (error) {
+    console.error('[quiz] essai impossible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  // Nul veut dire « pas le vôtre », pas « introuvable ». On rend 404 dans les
+  // deux cas : distinguer les deux dirait à un curieux quels identifiants
+  // existent.
+  if (!data) return c.json({ error: 'Quiz introuvable.' }, 404)
+
+  return c.json(await signerImagesDuQuiz(data))
+})
+
+/**
+ * Corriger une étape.
+ *
+ * C'est l'autre moitié du dispositif : le client ne reçoit jamais `correcte`,
+ * donc il ne peut pas corriger lui-même. Il envoie ce qui a été coché, le
+ * serveur dit juste ou faux — **et quelles réponses étaient bonnes**.
+ *
+ * Ce dernier point est volontaire : un quiz qui donne une note sans dire la
+ * bonne réponse n'apprend rien. Elles ne partent qu'en réponse à une
+ * tentative, jamais avec la question.
+ */
+const correctionSchema = z.object({
+  cochees: z.array(z.string().trim().min(1).max(80)).max(8),
+  /*
+   * L'essai du professeur : on corrige, on n'inscrit rien.
+   *
+   * Le client appelle **la meme** correction dans les deux modes — `essai` ne
+   * changeait que le quiz charge et les libelles. C'est donc ici que la
+   * difference se fait, sinon un professeur qui relit son propre quiz
+   * apparaitrait dans ses resultats.
+   *
+   * Par defaut `false` : un appel qui oublie le drapeau inscrit. L'inverse
+   * perdrait des resultats en silence, et un resultat manquant ne se voit
+   * pas — alors qu'un essai inscrit par erreur se voit tout de suite dans la
+   * liste du professeur.
+   */
+  essai: z.boolean().optional().default(false),
+  /*
+   * Le chrono est tombe sans que rien ne soit coche.
+   *
+   * Le client comptait deja trois sorties — justes, faux, manquees — et
+   * appelait pourtant la meme correction dans les trois cas. Inscrire sans
+   * ce drapeau ferait d'une etape expiree une etape FAUSSE, et c'est
+   * exactement la confusion que 0066 refuse : dix fausses a l'etape 9 disent
+   * que la classe a une lacune, dix expirees disent que son chrono est trop
+   * court.
+   *
+   * Une etape expiree n'a donc pas de ligne. On corrige quand meme — l'eleve
+   * doit voir les bonnes reponses — mais on n'inscrit rien.
+   */
+  expire: z.boolean().optional().default(false),
+})
+
+app.post('/quiz/etapes/:id/corriger', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = correctionSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  // `repondre_etape` corrige **et** inscrit ; `corriger_etape` corrige seule.
+  // Les deux rendent le meme verdict, donc l'ecran ne change pas.
+  const sansInscrire = corps.data.essai || corps.data.expire
+  const { data, error } = sansInscrire
+    ? await asService().rpc('corriger_etape', {
+        p_etape: c.req.param('id'),
+        p_cochees: corps.data.cochees,
+      })
+    : await asService().rpc('repondre_etape', {
+        p_etape: c.req.param('id'),
+        p_cochees: corps.data.cochees,
+        p_user: userId,
+      })
+
+  if (error) {
+    // `42704` : l'etape n'existe pas. Un identifiant invente, ou une etape
+    // supprimee pendant qu'on la passait.
+    if (error.code === '42704') {
+      return c.json({ error: 'Cette etape n’existe plus.' }, 404)
+    }
+    console.error('[quiz] correction impossible', error.message)
+    return c.json({ error: 'Correction impossible.' }, 503)
+  }
+
+  return c.json(data)
+})
+
+/**
+ * Qui a passe ce quiz, et comment.
+ *
+ * =========================================================================
+ * Ce que le professeur lit, et ce qu'il ne lit pas
+ * =========================================================================
+ *
+ * Par eleve : son nom, combien d'etapes il a repondues, combien de justes.
+ * Et le total d'etapes du quiz, pour que « 6 sur 8 » ait un denominateur.
+ *
+ * Les etapes **sans reponse** se deduisent : total moins repondues. Elles
+ * n'ont pas de ligne, par choix — voir l'en-tete de 0066. Dix absences a
+ * l'etape 9 disent que son chrono est trop court, pas que la classe a une
+ * lacune, et melanger les deux ferait corriger le mauvais defaut.
+ *
+ * On ne rend **pas** les reponses cochees. Savoir que l'etape 4 n'est pas
+ * passee suffit a corriger ; relire le cheminement d'un eleve de quinze ans
+ * n'est pas du meme ordre.
+ *
+ * --- La propriete est verifiee ici, et pas par RLS ----------------------
+ *
+ * La requete passe sous la cle de service, donc la politique
+ * « tentative : l eleve et son professeur » ne s'applique pas. Sans le
+ * controle explicite ci-dessous, n'importe quel compte connecte lirait les
+ * resultats de n'importe quel quiz.
+ */
+app.get('/quiz/:id/resultats', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  // Tout dans la fonction, rien ici : la regle de 0062 veut qu'aucune route
+  // ne lise `quiz_steps` ni `quiz_answers` en direct, et `les-quiz.test.ts`
+  // la garde. Compter les etapes depuis la route aurait franchi la ligne pour
+  // un comptage.
+  const { data, error } = await asService().rpc('resultats_du_quiz', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+
+  if (error) {
+    // `42501` : pas le professeur de ce quiz, ou quiz inexistant. La fonction
+    // ne distingue pas les deux, pour ne pas devenir un annuaire.
+    if (error.code === '42501') {
+      return c.json({ error: 'Quiz inaccessible.' }, 403)
+    }
+    console.error('[quiz] resultats illisibles', error.message)
+    return c.json({ error: 'Resultats indisponibles.' }, 503)
+  }
+
+  return c.json(data)
+})
+
+/**
+ * Le catalogue : les quiz publiés et publics.
+ *
+ * C'est la section « Quiz gratuits » demandée, et c'est la même liste qui
+ * alimente la section du compte d'un élève — filtrée par son niveau.
+ */
+app.get('/quiz', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('quiz_catalogue', {
+    p_matiere: c.req.query('subjectId') ?? null,
+    p_niveau: c.req.query('levelId') ?? null,
+  })
+
+  if (error) {
+    console.error('[quiz] catalogue illisible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  return c.json({ quizzes: data ?? [] })
+})
+
+/**
+ * Les quiz du professeur, brouillons compris.
+ *
+ * C'est le chemin de retour vers une saisie interrompue. Sans lui, écrire le
+ * brouillon en base n'aurait servi à rien : on aurait pris la peine de ne
+ * rien perdre, et perdu le moyen d'y revenir.
+ */
+app.get('/teacher/quiz', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { data, error } = await asService().rpc('quiz_de_professeur', {
+    p_user: userId,
+  })
+
+  if (error) {
+    console.error('[quiz] liste du professeur illisible', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  return c.json({ quizzes: data ?? [] })
 })
 
 export { app }

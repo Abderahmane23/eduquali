@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'interactions.dart';
+import '../../domain/usecases/reprise_lecture.dart';
 
 /// La colonne de boutons posée à droite de la vidéo.
 ///
@@ -32,10 +33,14 @@ class ColonneLaterale extends StatelessWidget {
     required this.questions,
     required this.partages,
     required this.muet,
+    this.sousTitres = false,
+    this.onSousTitres,
     required this.onJaime,
     required this.onQuestions,
     required this.onPartager,
     required this.onSon,
+    this.vitesse = 1.0,
+    this.onVitesse,
   });
 
   final int jaime;
@@ -53,6 +58,27 @@ class ColonneLaterale extends StatelessWidget {
   final VoidCallback onQuestions;
   final VoidCallback onPartager;
   final VoidCallback onSon;
+
+  /// La vitesse de lecture courante (A8).
+  final double vitesse;
+
+  /// Les sous-titres sont-ils affichés ?
+  final bool sousTitres;
+
+  /// Appelé pour les montrer ou les cacher.
+  ///
+  /// Nul quand la vidéo n'en a pas, et le bouton disparaît alors. Il ne
+  /// devient pas gris : un bouton désactivé promet une action qui arrivera,
+  /// et celle-ci n'arrivera pas — rien ne va apparaître sur ce cours.
+  final VoidCallback? onSousTitres;
+
+  /// Appelé avec la vitesse choisie.
+  ///
+  /// Nul sur un écran où la vitesse n’a pas de sens — un direct se
+  /// regarde à la vitesse où il a lieu. Le bouton disparaît alors,
+  /// plutôt que d’être grisé : un bouton désactivé promet une action
+  /// qui arrivera, et celle-ci n’arrivera pas.
+  final void Function(double)? onVitesse;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -88,8 +114,86 @@ class ColonneLaterale extends StatelessWidget {
         libelle: muet ? 'Rétablir le son' : 'Couper le son',
         onTap: onSon,
       ),
+
+      /*
+        La vitesse (A8).
+
+        Elle porte son chiffre, et non une icône seule : « 1,5× » dit
+        l’état là où un compteur de vitesse demanderait d’ouvrir le menu
+        pour savoir. C’est la règle de la charte — un état se dit avec un
+        mot, jamais par la seule forme.
+
+        Absente quand `onVitesse` est nul : un direct se regarde à la
+        vitesse où il a lieu.
+      */
+      if (onVitesse != null)
+        _Bouton(
+          icon: Icons.speed,
+          libelle: vitesseLisible(vitesse),
+          onTap: () => _choisirLaVitesse(context),
+        ),
+
+      /*
+        Les sous-titres (A8).
+
+        Le libellé dit ce que le geste FERA — « Afficher les sous-titres »,
+        « Cacher les sous-titres » — et non l'état courant. L'état, lui, se
+        voit : le texte est à l'écran ou il n'y est pas. Mettre l'état dans
+        le libellé donnerait « Sous-titres » dans les deux cas, et il
+        faudrait appuyer pour savoir.
+
+        Absent quand la vidéo n'a pas de sous-titres : la plupart n'en ont
+        pas, et un bouton gris sur chaque cours ferait promettre à toute la
+        bibliothèque quelque chose qu'elle n'a pas.
+      */
+      if (onSousTitres != null)
+        _Bouton(
+          icon: sousTitres
+              ? Icons.closed_caption
+              : Icons.closed_caption_off_outlined,
+          libelle: sousTitres
+              ? 'Cacher les sous-titres'
+              : 'Afficher les sous-titres',
+          onTap: onSousTitres!,
+        ),
     ],
   );
+
+  /// La feuille des vitesses.
+  ///
+  /// Une feuille et non un menu ancré : c'est la forme du téléphone selon la
+  /// charte, et elle arrive à portée du pouce — un menu posé sur une colonne
+  /// de droite s'ouvrirait là où la main ne va pas.
+  ///
+  /// La vitesse courante est cochée. Sans cela, on ouvre la feuille pour
+  /// savoir où l'on en est, on ne reconnaît rien, et on rechoisit 1× par
+  /// prudence.
+  Future<void> _choisirLaVitesse(BuildContext context) async {
+    final choisie = await showModalBottomSheet<double>(
+      context: context,
+      showDragHandle: true,
+      builder: (feuille) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final v in vitessesDeLecture)
+              ListTile(
+                title: Text(vitesseLisible(v)),
+                trailing: v == vitesse
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                // `selected` double la coche pour les lecteurs d'écran : la
+                // charte refuse qu'un état soit porté par la seule forme.
+                selected: v == vitesse,
+                onTap: () => Navigator.of(feuille).pop(v),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (choisie != null) onVitesse?.call(choisie);
+  }
 }
 
 /// Un nombre tel qu'il tient sous une icône : « 1,2 k », « 340 ».

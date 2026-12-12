@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
 import { AppGate } from '../components/AppGate'
 import {
@@ -70,15 +71,10 @@ export function Offers() {
         {loading ? (
           <Skeleton height={120} />
         ) : offers.error ? (
-          <Banner tone="warning">{offers.error}</Banner>
+          <Banner tone="danger">{offers.error}</Banner>
         ) : visible.length === 0 ? (
           <EmptyState
             title="Aucune offre pour l’instant"
-            message={
-              mySubjectIds.length > 0
-                ? 'Rien dans vos matières aujourd’hui. De nouvelles offres arrivent chaque semaine.'
-                : 'Ajoutez vos matières pour recevoir les offres qui vous correspondent.'
-            }
             action={
               mySubjectIds.length === 0 ? (
                 <Button variant="ghost" onClick={() => navigate('/profil')}>
@@ -99,6 +95,16 @@ export function Offers() {
           </div>
         )}
       </div>
+
+      {/*
+        Le bouton (+), demande du 07/12.
+
+        Cet ecran est l'accueil d'une ecole (`accueilDe('INSTITUTION')`), et
+        c’est donc la qu’il va. Un professeur le voit aussi — il lit la meme
+        liste d’offres — et le menu lui propose ses trois creations a lui :
+        `AjoutRapide` choisit sur le role, pas sur l’ecran.
+      */}
+      <AjoutRapide role={session?.role} />
     </>
   )
 }
@@ -151,7 +157,7 @@ export function OfferDetail() {
       await api.apply(session.teacherId, id)
       setApplied(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Votre candidature n’est pas partie. Réessayez.')
+      setError(cause instanceof Error ? cause.message : 'Ta candidature n’est pas partie. Réessaie.')
     } finally {
       setApplying(false)
     }
@@ -204,11 +210,11 @@ export function OfferDetail() {
 
         {job.description ? <p className="muted">{job.description}</p> : null}
 
-        {error ? <Banner tone="warning">{error}</Banner> : null}
+        {error ? <Banner tone="danger">{error}</Banner> : null}
 
         {applied ? (
           <Banner tone="accent">
-            Candidature envoyée. Vous serez prévenu dès que l’établissement
+            Candidature envoyée. Tu seras prévenu dès que l’établissement
             l’aura consultée.
           </Banner>
         ) : session?.teacherId ? (

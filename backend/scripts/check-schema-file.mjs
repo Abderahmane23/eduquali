@@ -142,17 +142,66 @@ const avertissements = []
 
 // --- Objets crees deux fois ------------------------------------------------
 
+/**
+ * Cette creation est-elle precedee d'un `drop ... if exists` du meme objet ?
+ *
+ * --- Le faux positif que cela ferme (27/10) -------------------------
+ *
+ * La politique « enseignant : fiche publique » est creee par 0009 **et** par
+ * 0028. Le controleur annonçait un doublon. Or 0028 fait
+ * `drop policy if exists` **deux lignes avant** : c'est un remplacement
+ * voulu, et c'est la seule facon de corriger une politique en SQL — il n'y a
+ * pas de `create or replace policy`.
+ *
+ * Accuser un remplacement de doublon n'est pas un detail : ce rapport se lit
+ * avant de coller 8 500 lignes dans Supabase, et trois faux signalements
+ * apprennent a l'ignorer. Une sonde qui crie au loup est pire qu'aucune
+ * sonde.
+ *
+ * On ne regarde qu'**en arriere**, et dans une fenetre courte : un `drop`
+ * pose trois cents lignes plus haut, dans une autre migration, ne protege
+ * rien — entre les deux, le schema a pu etre colle a moitie.
+ */
+function remplaceApresUnDrop(nom, position) {
+  const avant = sql.slice(Math.max(0, position - 4000), position)
+  // Le nom peut etre entre guillemets ou nu. On cherche la derniere mention
+  // d'un `drop` du meme objet.
+  const echappe = nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(
+    `drop\\s+(?:policy|table|index|view|function)\\s+if\\s+exists\\s+"?${echappe}"?`,
+    'i',
+  ).test(avant)
+}
+
 function doublons(motif, etiquette, cle = (m) => m[1].toLowerCase()) {
   const vus = new Map()
   for (const m of sql.matchAll(motif)) {
     const k = cle(m)
     const lignes = vus.get(k) ?? []
-    lignes.push(ligneDe(m.index))
+    // Le nom nu, pour chercher le `drop` : `m[1]` est le nom, `m[2]` la table
+    // quand il y en a une.
+    lignes.push({
+      ligne: ligneDe(m.index),
+      remplacement: remplaceApresUnDrop(m[1], m.index),
+    })
     vus.set(k, lignes)
   }
-  for (const [k, lignes] of vus) {
-    if (lignes.length > 1) {
-      problemes.push(`${etiquette} ${k} : cree ${lignes.length} fois (lignes ${lignes.join(', ')})`)
+  for (const [k, trouves] of vus) {
+    /*
+     * Un remplacement ne compte pas comme une creation en trop. La derniere
+     * creation gagne, et c'est ce qu'on veut : la version la plus recente de
+     * la politique.
+     *
+     * Ce qui reste un probleme : **deux creations dont aucune n'est precedee
+     * d'un drop**. La seconde echouerait au collage, et le schema
+     * s'arreterait au milieu.
+     */
+    const creations = trouves.filter((t) => !t.remplacement)
+    if (creations.length > 1) {
+      problemes.push(
+        `${etiquette} ${k} : cree ${creations.length} fois sans drop prealable `
+          + `(lignes ${creations.map((t) => t.ligne).join(', ')})`,
+      )
     }
   }
 }
@@ -180,6 +229,31 @@ for (const m of sql.matchAll(
 )) {
   const nom = m[1].toLowerCase()
   if (!creationDe.has(nom)) creationDe.set(nom, m.index)
+}
+
+/*
+ * Une table renommee existe, sous son nouveau nom (30/10).
+ *
+ * 0064 renomme `parents` en `students`. Sans ce passage, le controle voyait
+ * deux `alter table students` sans `create table students` et annoncait
+ * « jamais creee » — deux faux signalements sur une migration juste.
+ *
+ * Un faux signalement coute plus cher qu'il n'y parait ici : ce fichier est
+ * dans la chaine `npm run check`, et un controle qui se trompe se contourne,
+ * puis se desactive, puis ne protege plus de rien.
+ *
+ * Le nouveau nom herite de la date de creation de l'ancien : c'est bien la
+ * meme table, et un `references` vers elle avant le renommage reste valide.
+ */
+for (const m of sql.matchAll(
+  /\balter\s+table\s+(?:if\s+exists\s+)?([a-z_0-9.]+)\s+rename\s+to\s+([a-z_0-9.]+)/gi,
+)) {
+  const avant = m[1].toLowerCase()
+  const apres = m[2].toLowerCase()
+  const neeA = creationDe.get(avant)
+  if (neeA !== undefined && !creationDe.has(apres)) {
+    creationDe.set(apres, neeA)
+  }
 }
 
 for (const m of sql.matchAll(/\breferences\s+([a-z_0-9.]+)/gi)) {
@@ -273,6 +347,79 @@ if (ouvrantes !== fermantes) {
 // texte brut contient : un ecart signifie que l'analyse est aveugle, et c'est
 // un echec, pas un detail.
 
+/**
+ * Le texte prive de ses **commentaires seulement**.
+ *
+ * --- Pourquoi un second nettoyeur, plus betement ---------------------
+ *
+ * Le garde « analyse aveugle » comparait ce que le nettoyeur complet voit a
+ * ce que contient le **texte brut**. Or une instruction ecrite dans un
+ * commentaire — 0028 cite l'ancienne politique qu'elle remplace, 0051 montre
+ * en exemple l'index vectoriel a creer plus tard — est comptee dans le brut
+ * et **correctement** retiree par le nettoyage.
+ *
+ * Le garde criait donc au loup pour deux commentaires parfaitement legitimes,
+ * et son message disait « ne pas se fier au reste de ce rapport ». Trois faux
+ * signalements et on apprend a ne plus lire le rapport du tout.
+ *
+ * Ce nettoyeur-ci ne fait **que** les commentaires : pas de chaines, pas
+ * d'identifiants entre guillemets. Il est donc incapable du defaut que le
+ * garde cherche — une apostrophe egaree qui ouvre une fausse chaine et
+ * blanchit les neuf instructions suivantes. Les deux sont independants, et
+ * c'est la seule facon pour que l'un surveille l'autre.
+ */
+function sansCommentaires(source) {
+  /*
+   * --- Un seul balayage, et pourquoi aucun autre ordre ne marche ------
+   *
+   * Première version : retirer les blocs par expression régulière, puis
+   * couper chaque ligne au premier `--`. Elle a mangé deux tables.
+   *
+   * La cause : un commentaire de ligne du schéma cite un chemin de fichiers
+   * avec une étoile — `onboarding/` puis une étoile et un point. Le motif de
+   * bloc y a vu une ouverture et a tout avalé jusqu'au terminateur suivant,
+   * cinq mille caractères plus loin, emportant `chat_groups` et
+   * `chat_messages`.
+   *
+   * L'ordre inverse n'est pas meilleur : couper les lignes d'abord
+   * tronquerait un bloc qui contient deux tirets, et emporterait le
+   * terminateur qui le ferme — donc le bloc avalerait la suite.
+   *
+   * Un seul balayage, qui prend ce qui ouvre **en premier**. C'est la seule
+   * forme correcte, et elle reste indépendante du nettoyeur complet : elle ne
+   * connaît ni les chaînes ni les identifiants entre guillemets, donc elle ne
+   * peut pas avoir le défaut que ce garde cherche.
+   */
+  const sortie = Array.from(source)
+  const blanchir = (debut, fin) => {
+    for (let k = debut; k < fin && k < sortie.length; k++) {
+      if (sortie[k] !== '\n') sortie[k] = ' '
+    }
+  }
+
+  let i = 0
+  while (i < source.length) {
+    if (source.startsWith('--', i)) {
+      const fin = source.indexOf('\n', i)
+      const stop = fin < 0 ? source.length : fin
+      blanchir(i, stop)
+      i = stop
+      continue
+    }
+    if (source.startsWith('/*', i)) {
+      const fin = source.indexOf('*/', i + 2)
+      const stop = fin < 0 ? source.length : fin + 2
+      blanchir(i, stop)
+      i = stop
+      continue
+    }
+    i += 1
+  }
+  return sortie.join('')
+}
+
+const brutSansCommentaires = sansCommentaires(brut)
+
 const compte = (texte, motif) => (texte.match(motif) ?? []).length
 for (const [etiquette, motif] of [
   ['create table', /create\s+table/gi],
@@ -283,12 +430,13 @@ for (const [etiquette, motif] of [
   // Ce qui vit dans une boucle n'est pas une instruction litterale : on ne le
   // compte pas comme manquant.
   const genere = compte(dansLesCorps, motif)
-  const attendus = compte(brut, motif) - genere
+  const attendus = compte(brutSansCommentaires, motif) - genere
   if (vus !== attendus) {
     problemes.push(
       `ANALYSE AVEUGLE : ${vus} « ${etiquette} » vus sur ${attendus} attendus ` +
-        `(${genere} dans des boucles). Le nettoyage a avale du SQL — ne pas se ` +
-        'fier au reste de ce rapport.',
+        `(${genere} dans des boucles). Le nettoyage a avale du SQL hors ` +
+        'commentaire — une apostrophe egaree, probablement — et il ne faut pas ' +
+        'se fier au reste de ce rapport.',
     )
   }
 }

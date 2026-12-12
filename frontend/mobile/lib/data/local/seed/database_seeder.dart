@@ -1,24 +1,37 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/constants/app_enums.dart';
 import '../database/app_database.dart';
 
-/// Charge le referentiel et les données de démonstration dans la base locale.
+/// Charge le référentiel dans la base locale.
 ///
-/// Le referentiel (matières, niveaux, tests) proviendra du serveur via
-/// `GET /api/v1/sync/pull` (§44) ; il est ici embarque en asset afin que
-/// l'application soit pleinement utilisable des la première ouverture, y
-/// compris sans connexion (§41).
+/// --- Ce qu'il reste, après le 25/10 ---------------------------------------
+///
+/// **Le référentiel seul** : matières, niveaux, cycles, villes, tests
+/// d'orientation. Ce qui ne change pas d'un jour à l'autre et dont
+/// l'application a besoin à la première ouverture, avant la moindre requête.
+///
+/// Les cours, les promotions, les professeurs, les offres de soutien, les
+/// établissements et les offres d'emploi **ne sont plus semés**. Ils
+/// l'étaient, et une famille de Conakry voyait trente professeurs inventés
+/// qu'elle pouvait ouvrir et ne pouvait pas réserver. Ces données viennent du
+/// serveur, et leurs méthodes de semis ont été **supprimées** plutôt que
+/// laissées inertes : six méthodes mortes qui insèrent du contenu feint sont
+/// six occasions de les rebrancher par mégarde.
+///
+/// `_retirerLeContenuFeint` les efface des installations qui les avaient déjà.
+///
+/// Note : il n'y a plus de `GET /sync/pull`. La route lisait `sync_events`, que
+/// rien n'alimente, et la descente était donc un bouchon ouvert —
+/// `sources_test.dart` le garde.
 class DatabaseSeeder {
   DatabaseSeeder(this._db);
 
   final AppDatabase _db;
-  static const _uuid = Uuid();
   static const _seedFlag = 'seed_version';
 
   /// Version du jeu de donnees embarque.
@@ -51,7 +64,7 @@ class DatabaseSeeder {
   /// `test/seed_version_test.dart` compare desormais l'empreinte du
   /// catalogue a cette version : changer l'un sans l'autre fait echouer la
   /// suite au lieu de vider une liste sur le telephone.
-  static const seedVersion = '8';
+  static const seedVersion = '11';
 
   Future<void> seedIfNeeded() async {
     final current = await _db.readMeta(_seedFlag);
@@ -72,20 +85,125 @@ class DatabaseSeeder {
       await _seedLevels(catalog['levels'] as List<dynamic>);
       await _seedFilieres(curriculum['filieres'] as List<dynamic>? ?? const []);
       await _seedTests(catalog['tests'] as List<dynamic>);
-      await _seedInstitutions(catalog['institutions'] as List<dynamic>);
-      await _seedJobs(catalog['jobs'] as List<dynamic>);
-      await _seedDemoTeachers(catalog['demoTeachers'] as List<dynamic>);
-      // Après les professeurs : une offre référence son professeur.
-      await _seedTutoringServices(
-        catalog['tutoringServices'] as List<dynamic>? ?? const [],
-      );
-      await _seedVideoCourses(
-        catalog['videoCourses'] as List<dynamic>? ?? const [],
-      );
-      await _seedPromotions(
-        catalog['promotions'] as List<dynamic>? ?? const [],
-      );
+      /*
+       * --- Etablissements et offres d'emploi, retires du semis (26/10) ----
+       *
+       * Six etablissements inventes et dix-sept offres.
+       *
+       * **Pourquoi c'est sur maintenant.** La liste et la fiche lisaient
+       * cette table locale, et seuls ces six-la avaient donc une fiche — un
+       * etablissement reel etait impossible a afficher. Les deux lisent le
+       * serveur depuis aujourd'hui : `GET /institutions` pour la liste, et
+       * `GET /institutions/:id` pour la fiche, ecrite le 25/10 parce que la
+       * liste ne rend que sept des dix-neuf champs dont l'ecran a besoin.
+       *
+       * **La connexion de demonstration d'une ecole en dependait.**
+       * `loginAsDemoInstitution` lisait `inst_gamal` pour en deriver son
+       * compte. Elle cree desormais les deux, comme celle du professeur
+       * depuis le 25/10 — et l'etablissement cree n'apparait dans aucune
+       * liste, puisqu'elles lisent le serveur.
+       *
+       * Les offres partent avec : elles referencent un etablissement, et une
+       * offre orpheline ne se candidate pas.
+       */
+      /*
+       * --- Les professeurs de demonstration ne sont plus semes (25/10) ---
+       *
+       * Trente professeurs inventes, et leurs offres de cours a domicile.
+       *
+       * **Pourquoi c est sur maintenant.** La recherche lisait
+       * `jobRepository.searchTeachers()` — une requete SQL locale sur cette
+       * table. Elle lit le serveur depuis aujourd hui : `GET /teachers`,
+       * quarante-quatre professeurs reels, avec le classement que le serveur
+       * calcule. Les trois ecrans qui montraient des resultats de recherche
+       * sont adaptes, et les deux carrousels d accueil qui en affichaient
+       * cinq sont partis le meme jour.
+       *
+       * **Ce qu il fallait pour en arriver la**, et qui explique le delai :
+       * `TeacherProfile` porte vingt-quatre champs quand le serveur en
+       * envoie vingt-et-un, et neuf ne correspondent pas — dont le numero de
+       * telephone et les diplomes, absents a dessein. Un mapping dans ce
+       * type aurait rempli neuf champs de vide, en silence.
+       *
+       * Un type a part — `ProfesseurEnVitrine` — porte les onze champs que
+       * les ecrans lisent vraiment, et rien d autre. Le compilateur en a
+       * trouve six que mon comptage avait manques.
+       *
+       * **Ce qui reste seme** : les etablissements, les offres d emploi et le
+       * referentiel. Les deux premiers attendent le meme travail ; le
+       * troisieme reste par principe — `SOURCES.md` : « matieres, classes,
+       * villes : ca ne change pas ».
+       */
+      /*
+       * --- Les cours et promotions feints ne sont plus semes (25/10) -----
+       *
+       * Trois cours video inventes (`vc_math_fonctions`, `vc_phys_meca`,
+       * `vc_fran_dissertation`) et leurs promotions. Retires a la demande du
+       * proprietaire du produit : « verify the videos and dummy data in the
+       * APK, remove them all ».
+       *
+       * **Pourquoi ces deux-la et pas tout le jeu.** Le referentiel reste :
+       * matieres, classes, villes, programmes, filieres. `SOURCES.md` le dit
+       * — « ca ne change pas » — et le retirer reproduirait le defaut du
+       * lot 2, ou les classes du primaire ne s'affichaient pas. Un jeu de
+       * demonstration n'est pas la meme chose qu'un referentiel : l'un
+       * invente des gens, l'autre nomme des matieres.
+       *
+       * **Pourquoi c'est sur maintenant, et pas avant.** Les deux ecrans qui
+       * les affichaient lisent desormais le serveur : la vitrine par
+       * `catalogueApiProvider.vitrine()` depuis le 23/10, et les mises en
+       * avant d'une ecole par `promotionsApiProvider.miennes()` depuis le
+       * 24/10. Retirer le semis avant ces deux deplacements aurait vide les
+       * ecrans au lieu de les corriger.
+       *
+       * **Ce qui reste a faire, et pourquoi ca attend.** Les professeurs, les
+       * etablissements, les offres et les cours a domicile de demonstration
+       * sont encore semes, parce que la recherche de professeurs lit toujours
+       * `jobRepository.searchTeachers()` — une requete SQL locale avec son
+       * propre classement. Le serveur rend exactement la forme attendue
+       * (`GET /teachers` → `{profile, match}`, 44 professeurs reels), mais
+       * `TeacherProfile` porte vingt-quatre champs dont cinq collections
+       * imbriquees : un mapping bacle perdrait des donnees en silence, ce qui
+       * est precisement la famille de pannes que ce depot produit. A faire
+       * avec ses epreuves, pas en passant.
+       *
+       * Les deux carrousels qui montraient ces professeurs inventes en tete
+       * d'accueil — cote ecole et cote famille — sont partis le 25/10. Une
+       * famille ne voit donc plus cinq noms qu'elle ne peut pas reserver ;
+       * il reste la recherche, ou ils figurent encore.
+       */
     });
+
+    /*
+     * --- Le nettoyage, HORS de la transaction et non fatal (30/10) -----
+     *
+     * Il etait dedans, et c'est ce qui a empeche l'application de demarrer.
+     *
+     * Une suppression refusee par une cle etrangere levait
+     * `SQLITE_CONSTRAINT_FOREIGNKEY` (787). Dans la transaction, cela
+     * annulait **tout le semis** — y compris le referentiel, dont
+     * l'application a besoin a la premiere ouverture — et `_seedFlag`
+     * n'etait jamais ecrit. Donc au lancement suivant : meme semis, meme
+     * refus, meme echec. Un etat qui ne se repare pas tout seul.
+     *
+     * Deux changements, et ils repondent a deux questions differentes :
+     *
+     *   * **hors transaction** — le referentiel est commis, et le drapeau
+     *     ecrit. Le semis a fait son travail meme si le menage echoue ;
+     *   * **non fatal** — retirer du contenu de demonstration est du menage,
+     *     pas de la correction. Echouer a l'enlever montre un cours
+     *     invente ; echouer a demarrer ne montre rien du tout. Entre les
+     *     deux, le choix est simple.
+     *
+     * On journalise, parce qu'un menage qui echoue en silence pendant des
+     * mois laisserait croire que le contenu feint est parti.
+     */
+    try {
+      await _retirerLeContenuFeint(catalog);
+    } catch (erreur, trace) {
+      debugPrint('[semis] nettoyage du contenu feint impossible : $erreur');
+      debugPrintStack(stackTrace: trace, label: '[semis]');
+    }
 
     await _db.writeMeta(_seedFlag, seedVersion);
   }
@@ -214,98 +332,6 @@ class DatabaseSeeder {
     );
   }
 
-  Future<void> _seedInstitutions(List<dynamic> items) async {
-    await _db.batch((batch) {
-      batch.insertAllOnConflictUpdate(_db.institutions, [
-        for (final raw in items.cast<Map<String, dynamic>>())
-          InstitutionsCompanion.insert(
-            id: raw['id'] as String,
-            name: raw['name'] as String,
-            type: raw['type'] as String,
-            city: raw['city'] as String,
-            address: Value(raw['address'] as String?),
-            managerName: Value(raw['managerName'] as String?),
-            description: Value(raw['description'] as String?),
-            verificationStatus: Value(raw['verificationStatus'] as String),
-            phone: Value(raw['phone'] as String?),
-            phoneAlt: Value(raw['phoneAlt'] as String?),
-            email: Value(raw['email'] as String?),
-            website: Value(raw['website'] as String?),
-            foundedYear: Value(raw['foundedYear'] as int?),
-            ownership: Value(raw['ownership'] as String?),
-            academicSystem: Value(raw['academicSystem'] as String?),
-            degrees: Value(raw['degrees'] as String? ?? ''),
-            specialties: Value(raw['specialties'] as String? ?? ''),
-            facilities: Value(raw['facilities'] as String? ?? ''),
-          ),
-      ]);
-    });
-  }
-
-  Future<void> _seedJobs(List<dynamic> items) async {
-    final now = DateTime.now();
-    await _db.batch((batch) {
-      batch.insertAllOnConflictUpdate(_db.jobs, [
-        for (final raw in items.cast<Map<String, dynamic>>())
-          JobsCompanion.insert(
-            id: raw['id'] as String,
-            institutionId: raw['institutionId'] as String,
-            title: raw['title'] as String,
-            subjectId: raw['subjectId'] as String,
-            levelIds: Value(
-              (raw['levelIds'] as List<dynamic>).cast<String>().join(','),
-            ),
-            city: raw['city'] as String,
-            contractType: raw['contractType'] as String,
-            description: Value(raw['description'] as String?),
-            salaryMin: Value(raw['salaryMin'] as int?),
-            salaryMax: Value(raw['salaryMax'] as int?),
-            salaryPublished: Value(raw['salaryPublished'] as bool? ?? false),
-            minExperience: Value(raw['minExperience'] as int? ?? 0),
-            requiresCertification: Value(
-              raw['requiresCertification'] as bool? ?? false,
-            ),
-            status: const Value('PUBLISHED'),
-            publishedAt: Value(
-              now.subtract(
-                Duration(days: raw['publishedDaysAgo'] as int? ?? 0),
-              ),
-            ),
-          ),
-      ]);
-    });
-  }
-
-  /// Offres de cours à domicile des professeurs de démonstration.
-  ///
-  /// Sans elles, un parent qui installe l'application ne trouve aucun
-  /// professeur à réserver et ne peut rien tester.
-  Future<void> _seedTutoringServices(List<dynamic> items) async {
-    await _db.batch((batch) {
-      batch.insertAllOnConflictUpdate(_db.tutoringServices, [
-        for (final raw in items.cast<Map<String, dynamic>>())
-          TutoringServicesCompanion.insert(
-            id: raw['id'] as String,
-            teacherId: raw['teacherId'] as String,
-            subjectId: raw['subjectId'] as String,
-            levelIds: Value(
-              (raw['levelIds'] as List<dynamic>).cast<String>().join(','),
-            ),
-            mode: Value(raw['mode'] as String),
-            hourlyRate: Value(raw['hourlyRate'] as int?),
-            city: Value(raw['city'] as String?),
-            districts: Value(
-              (raw['districts'] as List<dynamic>? ?? const [])
-                  .cast<String>()
-                  .join(','),
-            ),
-            availabilityNote: Value(raw['availabilityNote'] as String?),
-            description: Value(raw['description'] as String?),
-          ),
-      ]);
-    });
-  }
-
   /// Mises en avant d'établissements (02/10).
   ///
   /// C'est ce qu'un établissement achète avec la formule Master, et l'onglet
@@ -315,200 +341,172 @@ class DatabaseSeeder {
   ///
   /// Aucun média : une image de démonstration pèserait dans l'APK sans rien
   /// apprendre. Le titre et le message sont ce qui porte l'annonce.
-  Future<void> _seedPromotions(List<dynamic> items) async {
-    await _db.batch((batch) {
-      batch.insertAllOnConflictUpdate(_db.promotions, [
-        for (final raw in items.cast<Map<String, dynamic>>())
-          PromotionsCompanion.insert(
-            id: raw['id'] as String,
-            institutionId: raw['institutionId'] as String,
-            title: raw['title'] as String,
-            message: Value(raw['message'] as String?),
-            status: Value(raw['status'] as String? ?? 'ACTIVE'),
-          ),
-      ]);
-    });
-  }
-
-  /// Cours vidéo de démonstration, avec leur sommaire (02/10).
+  /// Supprime les lignes de demonstration deja posees sur l'appareil.
   ///
-  /// Sans eux, l'onglet « Cours vidéo » était vide sur une installation
-  /// neuve : le lecteur écrit le 02/10 n'était atteignable qu'après qu'un
-  /// professeur ait créé un cours, et personne ne pouvait voir à quoi
-  /// ressemblait le produit.
+  /// --- Pourquoi cesser de semer ne suffit pas ---------------------------
   ///
-  /// **Les vidéos n'ont pas de fichier.** Un fichier de démonstration
-  /// pèserait dans l'APK pour montrer une image noire, et l'écran dit
-  /// honnêtement « Bientôt disponible » sur une vidéo sans source. Ce qui est
-  /// réel ici, c'est la structure : titres, chapitres, descriptions, durées,
-  /// ressources — ce qu'un élève lit avant d'acheter.
-  Future<void> _seedVideoCourses(List<dynamic> items) async {
-    for (final raw in items.cast<Map<String, dynamic>>()) {
-      final courseId = raw['id'] as String;
+  /// `seedIfNeeded` ne resseme que si la version a change, et chaque
+  /// `_seedX` emploie `insertAllOnConflictUpdate` : il **insere ou met a
+  /// jour**, jamais ne supprime. Retirer un appel a `_seedVideoCourses` fait
+  /// donc que les nouvelles installations n'ont plus les faux cours, et que
+  /// **les anciennes les gardent a vie**.
+  ///
+  /// C'est le piege exact de ce depot : une correction qui marche sur une
+  /// installation neuve et pas sur celle de l'utilisateur, et personne ne
+  /// peut le voir depuis le code. L'APK s'installe par-dessus l'ancien — la
+  /// base locale survit, c'est tout son interet — donc le cas courant est
+  /// celui qui ne serait pas corrige.
+  ///
+  /// --- Pourquoi supprimer par identifiant -------------------------------
+  ///
+  /// On relit `catalog.json` et on supprime **exactement** les lignes qu'il
+  /// nomme. Vider la table entiere emporterait les brouillons d'un
+  /// professeur, qui vivent dans la meme table et n'ont jamais ete semes.
+  ///
+  /// Le fichier reste donc la liste de ce qui fut de la demonstration, et le
+  /// nettoyage se maintient tout seul : un identifiant retire du JSON cesse
+  /// d'etre supprime, ce qui est le bon comportement.
+  ///
+  /// Idempotent : supprimer une ligne absente ne fait rien.
+  Future<void> _retirerLeContenuFeint(Map<String, dynamic> catalog) async {
+    Iterable<String> identifiants(String cle) => [
+      for (final brut in (catalog[cle] as List<dynamic>? ?? const []))
+        if (brut is Map<String, dynamic> && brut['id'] is String)
+          brut['id'] as String,
+    ];
 
-      await _db
-          .into(_db.videoCourses)
-          .insertOnConflictUpdate(
-            VideoCoursesCompanion.insert(
-              id: courseId,
-              teacherId: raw['teacherId'] as String,
-              title: raw['title'] as String,
-              description: Value(raw['description'] as String?),
-              subjectId: Value(raw['subjectId'] as String?),
-              levelIds: Value(
-                (raw['levelIds'] as List<dynamic>? ?? const [])
-                    .cast<String>()
-                    .join(','),
-              ),
-              price: Value(raw['price'] as int? ?? 0),
-              status: Value(raw['status'] as String? ?? 'PUBLISHED'),
-            ),
-          );
+    /*
+     * --- SQLITE 787 AU LANCEMENT, corrige le 30/10 --------------------
+     *
+     * Le code precedent supprimait `video_courses` **en premier**, avec ce
+     * commentaire : « Pas de chapitres a supprimer : `_seedVideoCourses`
+     * n'insere que dans `video_courses` ».
+     *
+     * C'etait vrai du SEMIS, et faux de la BASE. Un chapitre n'arrive pas que
+     * par le semis : `course_content_repository` en ecrit en lisant le
+     * serveur, et un achat arrive par la famille. Des qu'une seule de ces
+     * lignes pointait vers un cours de demonstration, la suppression levait
+     * `SQLITE_CONSTRAINT_FOREIGNKEY` (787) — et comme ce nettoyage tourne au
+     * **lancement**, l'application ne demarrait plus du tout.
+     *
+     * La lecon est dans le commentaire d'origine : il decrivait ce que le
+     * semis ecrit, et en deduisait ce que la base contient. Les deux ne sont
+     * pas la meme chose, et la difference est precisement ce qu'une
+     * contrainte de cle etrangere existe pour attraper.
+     *
+     * --- L'ordre, et pourquoi il est entier ---------------------------
+     *
+     * Aucune de ces references ne porte `on delete cascade` dans le schema
+     * local. Il faut donc descendre la chaine a la main, des feuilles vers la
+     * racine :
+     *
+     *     video_courses <- course_chapters <- course_items <- course_comments
+     *     video_courses <- course_purchases
+     *
+     * C'est le meme ordre que pour les professeurs et les etablissements
+     * juste en dessous, et pour la meme raison.
+     *
+     * --- Et chaque `isIn` est garde contre le vide --------------------
+     *
+     * `isIn([])` rend `id IN ()`, que SQLite refuse comme une faute de
+     * syntaxe. Les listes intermediaires sont vides la plupart du temps — un
+     * cours de demonstration n'a en general aucun chapitre — donc le cas
+     * vide est le cas NORMAL ici, pas le cas rare.
+     */
+    final cours = identifiants('videoCourses').toList();
+    if (cours.isNotEmpty) {
+      // 1. Les chapitres de ces cours, et ce qui pend a eux.
+      final chapitres = await (_db.select(
+        _db.courseChapters,
+      )..where((t) => t.courseId.isIn(cours))).map((ligne) => ligne.id).get();
 
-      final chapitres = (raw['chapters'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
-      for (var rang = 0; rang < chapitres.length; rang++) {
-        final chapitre = chapitres[rang];
-        // Identifiant déduit du rang, et non tiré au hasard : le semis se
-        // rejoue à chaque montée de version, et des identifiants neufs
-        // empileraient les chapitres au lieu de les remplacer.
-        final chapitreId = '${courseId}_ch${rang + 1}';
+      if (chapitres.isNotEmpty) {
+        final elements =
+            await (_db.select(_db.courseItems)
+                  ..where((t) => t.chapterId.isIn(chapitres)))
+                .map((ligne) => ligne.id)
+                .get();
 
-        await _db
-            .into(_db.courseChapters)
-            .insertOnConflictUpdate(
-              CourseChaptersCompanion.insert(
-                id: chapitreId,
-                courseId: courseId,
-                title: chapitre['title'] as String,
-                description: Value(chapitre['description'] as String?),
-                position: Value(rang),
-              ),
-            );
+        if (elements.isNotEmpty) {
+          await (_db.delete(
+            _db.courseComments,
+          )..where((t) => t.itemId.isIn(elements))).go();
+          await (_db.delete(
+            _db.courseItems,
+          )..where((t) => t.id.isIn(elements))).go();
+        }
 
-        final elements = (chapitre['items'] as List<dynamic>? ?? const [])
-            .cast<Map<String, dynamic>>();
-        await _db.batch((batch) {
-          batch.insertAllOnConflictUpdate(_db.courseItems, [
-            for (var i = 0; i < elements.length; i++)
-              CourseItemsCompanion.insert(
-                id: '${chapitreId}_it${i + 1}',
-                chapterId: chapitreId,
-                kind: Value(elements[i]['kind'] as String? ?? 'VIDEO'),
-                title: elements[i]['title'] as String,
-                durationSeconds: Value(elements[i]['durationSeconds'] as int?),
-                position: Value(i),
-              ),
-          ]);
-        });
+        await (_db.delete(
+          _db.courseChapters,
+        )..where((t) => t.id.isIn(chapitres))).go();
       }
+
+      /*
+       * 2. Les achats.
+       *
+       * Supprimer l'achat d'une famille est desagreable a ecrire, et c'est
+       * pourtant le bon geste : le cours qu'il designe est un cours de
+       * demonstration qui s'en va. Un achat qui survivrait pointerait vers
+       * rien, et l'ecran « Mes cours » afficherait une ligne qu'on ne peut
+       * pas ouvrir.
+       */
+      await (_db.delete(
+        _db.coursePurchases,
+      )..where((t) => t.courseId.isIn(cours))).go();
+
+      // 3. Les cours eux-memes, maintenant qu'aucune ligne ne les tient.
+      await (_db.delete(_db.videoCourses)..where((t) => t.id.isIn(cours))).go();
     }
-  }
 
-  /// Enseignants de démonstration : ils alimentent la recherche cote
-  /// établissement (§21) et le classement des candidats (§22).
-  Future<void> _seedDemoTeachers(List<dynamic> items) async {
-    final now = DateTime.now();
+    /*
+     * Les professeurs de demonstration, et ce qui pend a eux.
+     *
+     * L ordre compte : une offre de cours a domicile reference son
+     * professeur, et un contrat de travail aussi. Supprimer le professeur
+     * d abord leverait sur la contrainte de cle etrangere — ou, pire,
+     * laisserait des offres orphelines si la contrainte etait absente.
+     *
+     * On ne touche pas aux `users` : `_seedDemoTeachers` en creait un par
+     * professeur (`user_$teacherId`), et c est la table ou vit aussi le
+     * compte reel de l usager. Une ligne orpheline dans `users` ne
+     * s affiche nulle part ; une ligne manquante dans `users` deconnecte
+     * quelqu un.
+     */
+    final profs = identifiants('demoTeachers').toList();
+    if (profs.isNotEmpty) {
+      await (_db.delete(
+        _db.tutoringServices,
+      )..where((t) => t.teacherId.isIn(profs))).go();
+      await (_db.delete(_db.teachers)..where((t) => t.id.isIn(profs))).go();
+    }
 
-    for (final raw in items.cast<Map<String, dynamic>>()) {
-      final teacherId = raw['id'] as String;
-      final userId = 'user_$teacherId';
+    /*
+     * Les etablissements, et ce qui pend a eux.
+     *
+     * L'ordre compte, comme pour les professeurs : une offre d'emploi
+     * reference son etablissement. Supprimer l'etablissement d'abord
+     * leverait sur la contrainte, ou laisserait des offres orphelines.
+     *
+     * `inst_gamal` est **epargne** : la connexion de demonstration d'une
+     * ecole s'en sert, et le retirer casserait la seule porte d'entree sans
+     * compte pour ce role. Il n'apparait dans aucune liste — elles lisent le
+     * serveur — donc il ne derange personne.
+     */
+    final ecoles = identifiants(
+      'institutions',
+    ).where((id) => id != 'inst_gamal').toList();
+    if (ecoles.isNotEmpty) {
+      await (_db.delete(
+        _db.jobs,
+      )..where((t) => t.institutionId.isIn(ecoles))).go();
+      await (_db.delete(
+        _db.institutions,
+      )..where((t) => t.id.isIn(ecoles))).go();
+    }
 
-      await _db
-          .into(_db.users)
-          .insertOnConflictUpdate(
-            UsersCompanion.insert(
-              id: userId,
-              role: UserRole.teacher.code,
-              phone: raw['phone'] as String,
-              firstName: Value(raw['firstName'] as String),
-              lastName: Value(raw['lastName'] as String),
-              city: Value(raw['city'] as String?),
-              phoneVerified: const Value(true),
-            ),
-          );
-
-      await _db
-          .into(_db.teachers)
-          .insertOnConflictUpdate(
-            TeachersCompanion.insert(
-              id: teacherId,
-              userId: userId,
-              headline: Value(raw['headline'] as String?),
-              bio: Value(raw['bio'] as String?),
-              city: Value(raw['city'] as String?),
-              yearsExperience: Value(raw['yearsExperience'] as int? ?? 0),
-              availability: Value(
-                raw['availability'] as String? ?? 'AVAILABLE',
-              ),
-              identityStatus: Value(raw['identityStatus'] as String? ?? 'NONE'),
-              diplomaStatus: Value(raw['diplomaStatus'] as String? ?? 'NONE'),
-              preferredInstitutionTypes: Value(
-                (raw['preferredInstitutionTypes'] as List<dynamic>? ?? [])
-                    .cast<String>()
-                    .join(','),
-              ),
-            ),
-          );
-
-      await _db.batch((batch) {
-        batch.insertAllOnConflictUpdate(_db.teacherSubjects, [
-          for (final subjectId
-              in (raw['subjects'] as List<dynamic>).cast<String>())
-            TeacherSubjectsCompanion.insert(
-              id: '${teacherId}_$subjectId',
-              teacherId: teacherId,
-              subjectId: subjectId,
-            ),
-        ]);
-
-        batch.insertAllOnConflictUpdate(_db.teacherLevels, [
-          for (final pair in (raw['levels'] as List<dynamic>))
-            TeacherLevelsCompanion.insert(
-              id: '${teacherId}_${(pair as List<dynamic>).join("_")}',
-              teacherId: teacherId,
-              subjectId: pair[0] as String,
-              levelId: pair[1] as String,
-            ),
-        ]);
-
-        batch.insertAllOnConflictUpdate(_db.teacherCertifications, [
-          for (final cert
-              in (raw['certifications'] as List<dynamic>? ?? [])
-                  .cast<Map<String, dynamic>>())
-            TeacherCertificationsCompanion.insert(
-              id: '${teacherId}_${cert["subjectId"]}_${cert["levelId"]}',
-              teacherId: teacherId,
-              subjectId: cert['subjectId'] as String,
-              levelId: cert['levelId'] as String,
-              score: cert['score'] as int,
-              issuedAt: Value(now.subtract(const Duration(days: 90))),
-            ),
-        ]);
-
-        batch.insertAllOnConflictUpdate(_db.teacherExperiences, [
-          for (final exp
-              in (raw['experiences'] as List<dynamic>? ?? [])
-                  .cast<Map<String, dynamic>>())
-            TeacherExperiencesCompanion.insert(
-              id: _uuid.v4(),
-              teacherId: teacherId,
-              institutionName: exp['institutionName'] as String,
-              position: exp['position'] as String,
-              city: Value(exp['city'] as String?),
-              startDate: DateTime(exp['startYear'] as int, 9),
-              endDate: Value(
-                exp['endYear'] == null
-                    ? null
-                    : DateTime(exp['endYear'] as int, 7),
-              ),
-              current: Value(exp['endYear'] == null),
-              verificationStatus: Value(
-                (exp['verified'] as bool? ?? false) ? 'VERIFIED' : 'PENDING',
-              ),
-            ),
-        ]);
-      });
+    final promos = identifiants('promotions').toList();
+    if (promos.isNotEmpty) {
+      await (_db.delete(_db.promotions)..where((t) => t.id.isIn(promos))).go();
     }
   }
 }

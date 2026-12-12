@@ -177,7 +177,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                   padding: const EdgeInsets.fromLTRB(20, AppSpacing.lg, 20, 32),
                   child: Text(
                     widget.allowCustom
-                        ? 'Tapez le nom pour l’ajouter.'
+                        ? 'Tape le nom pour l’ajouter.'
                         : 'Aucun résultat pour « ${_query.text.trim()} ».',
                     style: text.bodyMedium,
                   ),

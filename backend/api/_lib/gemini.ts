@@ -146,6 +146,24 @@ export class Gemini {
       temperature?: number
       /** Consignes système, versionnées par l'appelant. */
       system?: string
+      /**
+       * Le schéma que la réponse doit respecter.
+       *
+       * --- Pourquoi ça change tout pour la construction d'un cours ------
+       *
+       * Sans lui, le modèle rend de la prose, et il faut l'analyser : une
+       * expression régulière sur « Chapitre 1 : », un découpage sur les
+       * sauts de ligne. Ça marche neuf fois sur dix, et la dixième produit
+       * un cours à deux chapitres au lieu de six — **sans erreur**, parce
+       * que l'analyse a trouvé ce qu'elle cherchait, juste moins.
+       *
+       * Avec lui, l'API garantit la forme. Ce qui sort est du JSON valide
+       * répondant au schéma, ou c'est une erreur — et une erreur se voit.
+       *
+       * La forme vit dans `shared/cours-ia/schema.json`, parce que le
+       * téléphone et la base ont besoin de la même.
+       */
+      responseSchema?: Record<string, unknown>
     } = {},
   ): Promise<GeminiUsage> {
     const corps = {
@@ -188,6 +206,15 @@ export class Gemini {
         // température haute inventerait des nuances que les données ne portent
         // pas.
         temperature: options.temperature ?? 0.2,
+        // La sortie structurée, quand l'appelant en demande une. Les deux
+        // champs vont ensemble : le type MIME sans le schéma rend du JSON de
+        // forme libre, ce qui ne garantit rien de plus que de la prose.
+        ...(options.responseSchema
+          ? {
+              responseMimeType: 'application/json',
+              responseSchema: options.responseSchema,
+            }
+          : {}),
       },
     }
 
@@ -323,6 +350,73 @@ export class Gemini {
   }
 
   /**
+   * Le plan d'un cours, avant de l'écrire.
+   *
+   * --- Pourquoi deux appels et non un seul -----------------------------
+   *
+   * Parce que le professeur doit pouvoir **refuser le plan** avant qu'on
+   * paie le cours. Un plan coûte quelques centimes ; un cours de six
+   * chapitres coûte cinquante fois plus. Construire d'un trait obligerait à
+   * jeter le tout quand le plan ne va pas — et un professeur qui a payé
+   * d'attente un cours hors sujet ne réessaie pas.
+   *
+   * C'est aussi ce que faisait le générateur local, et c'était juste.
+   *
+   * --- Le modèle : `build`, et non `chat` ------------------------------
+   *
+   * `shared/ai/models.json` déclare un modèle `build` — « la qualité
+   * prime » — **que rien n'utilisait**. Il était déclaré et mort. Un plan de
+   * cours mal structuré gâche les six appels qui suivent, donc c'est
+   * l'endroit où payer plus cher se rentabilise.
+   */
+  async courseOutline(input: {
+    brief: string
+    schema: Record<string, unknown>
+    maxOutputTokens?: number
+  }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.brief, {
+      system: CONSIGNES_PLAN,
+      responseSchema: input.schema,
+      // Un plan, c'est un titre, une audience et six résumés de deux
+      // phrases. Au-delà, le modèle écrit le cours dans le plan.
+      maxOutputTokens: input.maxOutputTokens ?? 1200,
+      // Bas : un plan ne doit pas surprendre. C'est la structure qui compte,
+      // et une température haute invente des chapitres hors programme.
+      temperature: 0.3,
+    })
+  }
+
+  /**
+   * Le cours, à partir d'un plan accepté.
+   *
+   * --- La taille de sortie, et pourquoi elle est la vraie contrainte ----
+   *
+   * Un cours de six chapitres rédigés fait facilement huit mille jetons de
+   * sortie. C'est le poste de dépense le plus lourd du produit — plusieurs
+   * centaines de fois un message de chat.
+   *
+   * D'où le plafond passé par l'appelant, calculé sur le nombre de chapitres
+   * demandés : un cours qui dépasse se fait **tronquer par l'API**, et un
+   * cours tronqué est un cours payé qu'on jette. Mieux vaut un plafond
+   * généreux et un refus net qu'un fichier Word qui s'arrête au milieu d'une
+   * phrase.
+   */
+  async courseBuild(input: {
+    prompt: string
+    schema: Record<string, unknown>
+    maxOutputTokens: number
+  }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.prompt, {
+      system: CONSIGNES_COURS,
+      responseSchema: input.schema,
+      maxOutputTokens: input.maxOutputTokens,
+      // Un peu plus haut que le plan : rédiger demande de choisir un exemple,
+      // une formulation. Trop bas, le cours récite une définition de manuel.
+      temperature: 0.5,
+    })
+  }
+
+  /**
    * Résume ce qui n'est pas passé dans un module, pour le professeur.
    *
    * **Entrée sans aucune donnée personnelle** : la matière, le numéro du module
@@ -374,3 +468,55 @@ export class Gemini {
     return (await this.generate(MODELS.chat, invite)).text
   }
 }
+
+/*
+ * === Les consignes système de la construction de cours ==================
+ *
+ * Versionnées ici, en dur, et **courtes** — moins de 1 500 jetons, comme le
+ * demande le §5 de la feuille de route. Une consigne longue se fait obéir de
+ * moins en moins à mesure qu'elle s'allonge, et celle-ci doit tenir sur six
+ * appels d'affilée.
+ *
+ * Elles sont en français parce que le cours est en français : demander en
+ * anglais d'écrire en français fait traduire, et une traduction se reconnaît.
+ */
+
+/** Pour le plan : la structure, et rien d'autre. */
+const CONSIGNES_PLAN = `Tu prepares le PLAN d'un cours pour un enseignant guineen.
+
+Regles :
+- Le programme guineen, pas un programme generique. Les classes vont de la
+  1ere annee du primaire a la terminale, puis le superieur.
+- Un chapitre = une seance ou deux. Pas un chapitre par notion.
+- Le resume d'un chapitre dit ce qu'il COUVRE, pas son plan interne.
+- N'invente pas de prerequis qui n'existent pas dans le programme du niveau
+  demande.
+- Si la demande est hors programme pour ce niveau, propose le plan le plus
+  proche qui y est, sans commentaire.
+
+Tu rends uniquement le JSON demande.`
+
+/** Pour le cours : le contenu, et ce qui n'y a pas sa place. */
+const CONSIGNES_COURS = `Tu rediges un cours pour un enseignant guineen, a partir d'un plan accepte.
+
+Regles de fond :
+- Prose suivie, comme un manuel. Pas de liste a puces dans le contenu d'un
+  chapitre : ce texte part dans un fichier Word, et des tirets y restent tels
+  quels.
+- AUCUN Markdown. Ni dieses, ni etoiles, ni accolades. Les formules
+  s'ecrivent en texte : « f de x egale x au carre » ou « f(x) = x^2 ».
+- Les exemples sont guineens quand c'est possible : des francs guineens, des
+  villes du pays, des situations locales. Un exercice sur le prix du metro
+  parisien ne sert personne a Kankan.
+- Chaque exercice a un corrige REDIGE, pas une reponse seule. Le professeur
+  le lit avant de le donner.
+- Les definitions sont rattachees au chapitre ou le terme apparait pour la
+  premiere fois.
+
+Regles de forme :
+- Respecte exactement le nombre de chapitres du plan, et leurs titres.
+- Numerote les chapitres a partir de 1, dans l'ordre du plan.
+- N'ajoute ni introduction generale ni conclusion : le fichier les met en
+  page lui-meme.
+
+Tu rends uniquement le JSON demande.`

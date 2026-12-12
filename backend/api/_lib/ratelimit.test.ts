@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'node:test'
 
-import { RULES, hit, identify, reset, ruleFor } from './ratelimit.ts'
+import { RULES, hit, hitPartage, identify, reset, ruleFor } from './ratelimit.ts'
 
 /**
  * Regle critique : « personne ne rejoue un test jusqu'a le reussir, et
@@ -103,5 +103,88 @@ describe('ruleFor — le bareme applique', () => {
   it('est plus severe sur la soumission que sur la lecture', () => {
     assert.ok(RULES.submit.limit < RULES.read.limit)
     assert.ok(RULES.auth.limit < RULES.submit.limit)
+  })
+})
+
+/**
+ * Le plafond partage de `/auth`.
+ *
+ * Le compteur en memoire comptait par isolate : sur Workers, « 5 par minute »
+ * valait 5 x le nombre d'isolates, et `/auth` declenche un SMS facture. Ces
+ * epreuves tiennent les trois proprietes qui comptent — il refuse, il ne
+ * s'applique qu'a `auth`, et son absence ne casse rien.
+ */
+describe('hitPartage — le plafond partage', () => {
+  beforeEach(() => reset())
+
+  /** Un double du binding : il repond ce qu'on lui dit de repondre. */
+  function plafond(reponses: boolean[]) {
+    const vues: string[] = []
+    return {
+      vues,
+      env: {
+        PLAFOND_AUTH: {
+          limit(options: { key: string }) {
+            vues.push(options.key)
+            const r = reponses.length > 0 ? reponses.shift() : true
+            return Promise.resolve({ success: r as boolean })
+          },
+        },
+      },
+    }
+  }
+
+  it('refuse quand le plafond partage refuse, compteur local permissif', async () => {
+    const p = plafond([false])
+    const verdict = await hitPartage(p.env, 'ip:1.2.3.4', 'auth')
+
+    // Le compteur local en est a 1 sur 5 : seul le plafond partage refuse.
+    assert.equal(verdict.allowed, false)
+    assert.equal(verdict.remaining, 0)
+    // Un client doit savoir combien de temps attendre.
+    assert.ok(verdict.retryAfter >= 1)
+    assert.deepEqual(p.vues, ['auth:ip:1.2.3.4'])
+  })
+
+  it('laisse passer quand les deux acceptent', async () => {
+    const p = plafond([true])
+    assert.equal((await hitPartage(p.env, 'ip:5.6.7.8', 'auth')).allowed, true)
+  })
+
+  it('ne consulte pas le plafond pour les autres familles', async () => {
+    const p = plafond([false])
+    for (const regle of ['read', 'write', 'submit', 'webhook'] as const) {
+      const verdict = await hitPartage(p.env, 'ip:9.9.9.9', regle)
+      assert.equal(verdict.allowed, true, regle)
+    }
+    // Le double n'a jamais ete appele : sans cela, un `false` rendu a `read`
+    // fermerait toute l'application.
+    assert.deepEqual(p.vues, [])
+  })
+
+  it('sans binding, le comportement est celui du compteur local', async () => {
+    const { limit } = RULES.auth
+    for (let i = 1; i <= limit; i++) {
+      assert.equal(
+        (await hitPartage(undefined, 'ip:4.4.4.4', 'auth')).allowed,
+        true,
+        `appel ${i}`,
+      )
+    }
+    assert.equal(
+      (await hitPartage(undefined, 'ip:4.4.4.4', 'auth')).allowed,
+      false,
+    )
+  })
+
+  it('un refus local n’interroge pas le plafond partage', async () => {
+    const { limit } = RULES.auth
+    const p = plafond([])
+    for (let i = 0; i <= limit; i++) {
+      await hitPartage(p.env, 'ip:7.7.7.7', 'auth')
+    }
+    // `limit` appels passants consultent le plafond ; le refus local, non :
+    // inutile de payer un appel pour une requete deja perdue.
+    assert.equal(p.vues.length, limit)
   })
 })

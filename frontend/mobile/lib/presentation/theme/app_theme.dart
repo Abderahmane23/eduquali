@@ -64,7 +64,7 @@ abstract final class AppTrait {
 /// l'une pendant que soixante fichiers affichaient l'autre.
 ///
 /// Ce qui n'est **pas** ici ne change pas de theme, et c'est leur definition :
-/// le `surligneur`, le `bonPoint` et les quatre couleurs `marque*`. Un
+/// le `surligneur` et les quatre couleurs `marque*`. Un
 /// surligneur reste un surligneur sur un tableau noir.
 class Palette {
   const Palette({
@@ -83,8 +83,6 @@ class Palette {
     required this.surRouge,
     required this.rougePale,
     required this.rougeFonce,
-    required this.bonPointPale,
-    required this.bonPointFonce,
   });
 
   final Color papier;
@@ -102,8 +100,6 @@ class Palette {
   final Color surRouge;
   final Color rougePale;
   final Color rougeFonce;
-  final Color bonPointPale;
-  final Color bonPointFonce;
 
   /// Cahier : le theme par defaut.
   static const Palette cahier = Palette(
@@ -122,50 +118,43 @@ class Palette {
     surRouge: AppColors.surRouge,
     rougePale: AppColors.rougePale,
     rougeFonce: AppColors.rougeFonce,
-    bonPointPale: AppColors.bonPointPale,
-    bonPointFonce: AppColors.bonPointFonce,
-  );
-
-  /// Tableau : le theme sombre, au choix de l'utilisateur.
-  static const Palette tableau = Palette(
-    papier: AppColors.tableauPapier,
-    feuille: AppColors.tableauFeuille,
-    encre: AppColors.tableauEncre,
-    crayon: AppColors.tableauCrayon,
-    ligne: AppColors.tableauLigne,
-    violette: AppColors.tableauViolette,
-    surViolette: AppColors.tableauSurViolette,
-    violettePale: AppColors.tableauViolettePale,
-    violetteAppuyee: AppColors.tableauVioletteAppuyee,
-    surligneurPale: AppColors.tableauSurligneurPale,
-    vertFonce: AppColors.tableauVertFonce,
-    rouge: AppColors.tableauRouge,
-    surRouge: AppColors.tableauSurRouge,
-    rougePale: AppColors.tableauRougePale,
-    rougeFonce: AppColors.tableauRougeFonce,
-    bonPointPale: AppColors.tableauBonPointPale,
-    bonPointFonce: AppColors.tableauBonPointFonce,
   );
 }
 
 abstract final class AppTheme {
-  /// Le theme Cahier, clair : celui par defaut.
-  static ThemeData get light => _construire(Palette.cahier, Brightness.light);
-
-  /// Le theme Tableau, sombre : le second de la charte.
+  /// Le theme Cahier, clair : **le seul**.
   ///
-  /// Il suit le reglage du telephone. La charte le donne « au choix de
-  /// l'utilisateur » : le reglage systeme **est** ce choix tant qu'il n'y a
-  /// pas de selecteur dans l'application, et c'est le comportement que les
-  /// gens attendent d'un telephone.
-  static ThemeData get dark => _construire(Palette.tableau, Brightness.dark);
+  /// --- Pourquoi il n'y en a plus qu'un ---------------------------------
+  ///
+  /// `AppTheme.dark` existait, bati sur `Palette.tableau`, et il suivait le
+  /// reglage du telephone. Il a produit trois signalements le 21/10 — « les
+  /// champs ont un fond noir », « le texte dedans est invisible », « le fond
+  /// des pages est noir » — parce que la palette Tableau n'a jamais eu son
+  /// travail de contraste : rendue cote a cote avec la claire, elle montre un
+  /// champ ou le texte tape est a peine distinct du fond. On ecrit sans voir
+  /// ce qu'on ecrit.
+  ///
+  /// La correction du 21/10 forcait `ThemeMode.light` et **gardait**
+  /// `AppTheme.dark` « au cas ou le contraste serait repris ». Le defaut a
+  /// tenu quand meme, parce que sa vraie cause etait cote Android
+  /// (`values-night/styles.xml`, et `forceDarkAllowed` jamais declare).
+  ///
+  /// Garder un theme inatteignable a donc coute deux fois : il n'a servi a
+  /// personne, et il a fait croire que la cause etait trouvee. Retire le
+  /// 24/10, a la demande explicite du proprietaire du produit : la charte
+  /// EduQuali est une charte de papier — encre sur papier, surligneur,
+  /// marges — et le sombre n'en est pas une variante, c'est un autre travail.
+  ///
+  /// `theme_clair_test.dart` garde cette decision, des deux cotes.
+  static ThemeData get light => _construire(Palette.cahier);
 
   /// Un theme, a partir d'une palette.
   ///
-  /// Une seule fonction pour les deux : c'est ce qui garantit qu'ils ne
-  /// divergent pas. Ajouter un composant au theme le dote des deux themes
-  /// d'un coup, et il n'y a pas d'endroit ou l'oublier.
-  static ThemeData _construire(Palette p, Brightness brightness) {
+  /// Le parametre `brightness` est parti avec le theme sombre : il n'avait
+  /// plus qu'une valeur possible, et un parametre a une valeur est un
+  /// interrupteur que quelqu'un rebranchera.
+  static ThemeData _construire(Palette p) {
+    const brightness = Brightness.light;
 
     /*
      * La police par defaut, et pourquoi elle manquait.
@@ -314,10 +303,7 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.feuille,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: _fieldBorder(p.ligne, width: AppTrait.fin),
         enabledBorder: _fieldBorder(p.ligne, width: AppTrait.fin),
         focusedBorder: _fieldBorder(p.violette, width: AppTrait.fort),
@@ -331,10 +317,7 @@ abstract final class AppTheme {
           fontSize: 15,
           fontWeight: FontWeight.w700,
         ),
-        labelStyle: TextStyle(
-          color: p.crayon,
-          fontSize: 15,
-        ),
+        labelStyle: TextStyle(color: p.crayon, fontSize: 15),
         floatingLabelStyle: TextStyle(
           color: p.violette,
           fontWeight: FontWeight.w600,
@@ -399,9 +382,8 @@ abstract final class AppTheme {
               : Colors.white,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.violette
-              : p.ligne,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.violette : p.ligne,
         ),
         trackOutlineColor: WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -576,38 +558,174 @@ abstract final class AppTheme {
   );
 }
 
-/// Ombres portées.
+/// Les durees et les courbes de la charte.
 ///
-/// Discrètes et jamais décoratives : elles servent à détacher un élément de
-/// son fond. Sur un écran de téléphone en plein soleil, une bordure fine ne
-/// suffit pas à dire où commence une carte.
-/// Les ombres, en deux couches.
+/// --- Pourquoi une classe, et pas un nombre a chaque appel ------------
 ///
-/// Une seule couche large donne un halo flou qui grise le fond sans poser
-/// l'element. Deux couches — une courte et dense au contact, une longue et
-/// diffuse dessous — donnent une vraie assise : c'est ainsi que la lumiere
-/// se comporte.
-/// Les ombres de la charte : il n'y en a pas.
+/// Il y avait dix-sept durees ecrites a la main dans ce dossier, de 90 a
+/// 1 400 ms : 90 et 150 pour le meme appui, 220 et 250 pour la meme carte
+/// qui se remplit. Personne ne pouvait dire si deux gestes passaient a la
+/// meme vitesse, parce que personne ne les comparait a rien.
 ///
-/// --- Pourquoi la classe reste ------------------------------------------
+/// La charte en nomme quatre. Les reperes des praticiens : appui 100 a 160,
+/// info-bulle 125 a 200, menu 150 a 250, feuille et dialogue 200 a 500 ;
+/// Material compte 300 ms environ sur telephone, et au-dela de 400 « c'est
+/// lent ».
 ///
-/// « Pas d'ombre, pas de degrade, pas de carte a bord colore. » Le relief
-/// vient du contour : [AppTrait.fin] en `ligne`, [AppTrait.fort] en `encre`.
-/// Un trait se voit en plein soleil la ou une ombre de 12 px disparait, et
-/// c'est precisement la condition dans laquelle ce produit sert.
+/// --- Ce que cette classe ne couvre pas -------------------------------
 ///
-/// Les trois listes sont donc **vides**, et non retirees. Huit fichiers les
-/// nomment ; les supprimer d'un coup aurait casse la compilation de huit
-/// ecrans en meme temps que le changement de palette, et l'on n'aurait plus
-/// su laquelle des deux choses avait casse quoi. Vides, elles ne dessinent
-/// rien et l'avertissement dit ou les retirer.
-abstract final class AppShadows {
-  @Deprecated('Charte EduQuali : pas d ombre. Utiliser AppTrait.repos.')
-  static const List<BoxShadow> card = [];
+/// Les BOUCLES : la pulsation d’un squelette (1,1 s), la respiration d’un
+/// chargement. Ce ne sont pas des transitions d'etat, elles tournent sans
+/// fin, et la charte ne leur donne pas de jeton. `prefersLessMotion` les
+/// arrete.
+///
+/// Les ATTENTES simulees non plus (`Future.delayed`) : un ecran d'accueil
+/// qui patiente 600 ms n'anime rien.
+abstract final class AppMouvement {
+  /// Appui, survol, couleur d’un onglet.
+  ///
+  /// « Appui partout en `duree-instant` » : le bouton principal perd son
+  /// bord de 4 px et descend, les autres passent a `scale(0.97)`.
+  static const Duration instant = Duration(milliseconds: 120);
 
-  @Deprecated('Charte EduQuali : pas d ombre. Utiliser AppTrait.marque.')
-  static const List<BoxShadow> raised = [];
+  /// Info-bulle, interrupteur, place qui se remplit, menu.
+  static const Duration courte = Duration(milliseconds: 200);
 
-  @Deprecated('Charte EduQuali : pas d ombre. Un trait en haut de la barre.')
-  static const List<BoxShadow> overlay = [];
+  /// Feuille, dialogue, point de controle, changement d’ecran, surlignage
+  /// de la preuve.
+  static const Duration moyenne = Duration(milliseconds: 320);
+
+  /// « + 10 », coche du paiement. Rien ne dure plus.
+  static const Duration celebration = Duration(milliseconds: 600);
+
+  /// Entre deux cartes d’une liste, huit cartes au plus, puis tout d’un
+  /// coup.
+  static const Duration decalageListe = Duration(milliseconds: 40);
+
+  /// Rien ne s’affiche pendant les 300 premieres millisecondes : en
+  /// dessous, personne n’a eu le temps de se demander si ca marche.
+  static const Duration delaiIndicateur = Duration(milliseconds: 300);
+
+  /// Une fois affiche, un indicateur reste 500 ms : un clignotement est
+  /// pire qu’aucun indicateur, il donne l’impression que quelque chose a
+  /// rate.
+  static const Duration minimumIndicateur = Duration(milliseconds: 500);
+
+  /// Tout chargement finit : au bout de 12 s, « Reessayer ».
+  static const Duration expiration = Duration(seconds: 12);
+
+  /// Le temps qu'un message ephemere reste a l'ecran.
+  ///
+  /// Il etait a 5 s. La charte en veut 4 : assez pour lire une phrase et
+  /// atteindre « Annuler », pas assez pour couvrir le bouton d'un ecran
+  /// pendant que la personne veut continuer.
+  static const Duration message = Duration(seconds: 4);
+
+  /// Tout ce qui entre ou sort.
+  ///
+  /// Jamais d'`ease-in` sur une interface : l'element semble hesiter avant
+  /// de partir.
+  static const Cubic sortie = Cubic(0.23, 1, 0.32, 1);
+
+  /// Ce qui se deplace d’un point a un autre : un defilement anime.
+  static const Cubic deplacement = Cubic(0.77, 0, 0.175, 1);
+
+  /// Le seul depassement de la charte : « + 10 » et la coche du paiement.
+  /// Jamais sur un bouton, une feuille ou un dialogue.
+  static const Cubic celebrationCourbe = Cubic(0.34, 1.56, 0.64, 1);
+
+  /// Ligne du temps, barre de progression, compte a rebours.
+  static const Curve lineaire = Curves.linear;
 }
+/// Les cinq ombres de la charte v2.
+///
+/// --- Ce que la v1 refusait, et pourquoi la v2 l'autorise --------------
+///
+/// La v1 disait « pas d'ombre, pas de degrade, pas de carte a bord
+/// colore » : le relief venait du contour, et un trait se voit en plein
+/// soleil la ou une ombre de 12 px disparait. La raison tenait — c'est la
+/// condition dans laquelle ce produit sert.
+///
+/// La v2 tranche dans l'autre sens : « une carte posee sur `papier` porte
+/// `ombre-repos` et aucun contour ». Le contour reste pour ce qui **se
+/// remplit** : un champ, une place libre, une case a cocher.
+///
+/// Ce qui n'est pas revenu, c'est l'ombre libre. Il y en a CINQ, nommees,
+/// teintees d'`encre` et jamais grises ni noires. `charte_test.dart` refuse
+/// toute autre : sans cette garde on retrouverait « trois ombres
+/// differentes d'un ecran a l'autre », ce que la charte reproche a l'etat
+/// precedent.
+///
+/// --- Le theme Tableau -------------------------------------------------
+///
+/// Une ombre ne se voit pas sur un fond sombre. Dans le theme Tableau, la
+/// charte la remplace par un contour `filet` d'un pixel — c'est pourquoi
+/// les valeurs `tableau` ci-dessous sont des `BoxShadow` a flou nul et
+/// `spreadRadius: 1`, qui dessinent un trait et non un halo.
+abstract final class AppShadows {
+  /// Carte posee sur `papier`, champ au repos, barre de navigation.
+  ///
+  /// Deux couches : une courte et dense au contact, une longue et diffuse
+  /// dessous. Une seule couche large donne un halo flou qui grise le fond
+  /// sans poser l'element.
+  static const List<BoxShadow> repos = [
+    BoxShadow(
+      color: Color(0x0A1E1A3A),
+      offset: Offset(0, 1),
+      blurRadius: 2,
+    ),
+    BoxShadow(
+      color: Color(0x0F1E1A3A),
+      offset: Offset(0, 4),
+      blurRadius: 12,
+    ),
+  ];
+
+  /// Carte enfoncee au doigt, sur `AppMouvement.instant`.
+  ///
+  /// Il n'y a pas de survol sur un telephone : la carte descend aussi d'un
+  /// pixel, et ce decalage est le seul retour qu'un doigt recoive.
+  static const List<BoxShadow> survol = [
+    BoxShadow(
+      color: Color(0x1A1E1A3A),
+      offset: Offset(0, 8),
+      blurRadius: 24,
+    ),
+  ];
+
+  /// Feuille montee du bas de l'ecran, au-dessus du `voile`.
+  ///
+  /// Le decalage est NEGATIF : la lumiere vient du haut, donc une feuille
+  /// qui monte porte son ombre vers le haut, du cote du contenu qu'elle
+  /// recouvre.
+  static const List<BoxShadow> feuille = [
+    BoxShadow(
+      color: Color(0x1F1E1A3A),
+      offset: Offset(0, -4),
+      blurRadius: 24,
+    ),
+  ];
+
+  /// Dialogue centre, menu deroulant, info-bulle.
+  static const List<BoxShadow> dialogue = [
+    BoxShadow(
+      color: Color(0x2E1E1A3A),
+      offset: Offset(0, 16),
+      blurRadius: 48,
+    ),
+  ];
+
+  /// Le bord inferieur du bouton principal — ce n'est pas une ombre portee.
+  ///
+  /// Quatre pixels de `violetteFonce`, sans flou : le bouton a une
+  /// epaisseur. Enfonce, le bord disparait et le bouton descend de 4 px, au
+  /// lieu de changer de teinte. La charte nomme celle-ci parce qu'elle
+  /// porte un sens : ou appuyer.
+  static const List<BoxShadow> bouton = [
+    BoxShadow(
+      color: AppColors.violetteFonce,
+      offset: Offset(0, 4),
+    ),
+  ];
+}
+

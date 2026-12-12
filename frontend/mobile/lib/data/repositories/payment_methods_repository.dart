@@ -105,7 +105,7 @@ class PaymentMethodsRepository {
     final digits = reference.replaceAll(RegExp(r'\D'), '');
     if (kind != PaymentKind.cash && digits.length < 4) {
       throw const PaymentMethodException(
-        'Indiquez le numéro rattaché à ce moyen de paiement.',
+        'Indique le numéro rattaché à ce moyen de paiement.',
       );
     }
 

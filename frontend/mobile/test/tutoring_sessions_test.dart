@@ -50,13 +50,15 @@ void main() {
         .insert(
           UsersCompanion.insert(
             id: 'u_p',
-            role: 'PARENT',
+            role: 'STUDENT',
             phone: '+224600000002',
+            firstName: const Value('Aïssatou'),
+            lastName: const Value('Barry'),
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p1', userId: 'u_p'));
+        .into(db.students)
+        .insert(StudentsCompanion.insert(id: 'p1', userId: 'u_p'));
     await db
         .into(db.subjects)
         .insert(
@@ -70,15 +72,6 @@ void main() {
             name: '11ème année',
             code: 'AN11',
             category: 'SECONDARY',
-          ),
-        );
-    await db
-        .into(db.children)
-        .insert(
-          ChildrenCompanion.insert(
-            id: 'c1',
-            parentId: 'p1',
-            firstName: 'Fatoumata',
           ),
         );
   });
@@ -103,11 +96,7 @@ void main() {
       hourlyRate: 60000,
       city: 'Conakry',
     );
-    return tutoring.requestTutoring(
-      parentId: 'p1',
-      offerId: offerId,
-      childId: 'c1',
-    );
+    return tutoring.requestTutoring(studentId: 'p1', offerId: offerId);
   }
 
   test('une demande envoyée ne crée encore aucune séance', () async {
@@ -129,7 +118,8 @@ void main() {
     expect(planned, hasLength(4));
     expect(planned.first.teacherName, 'Mamadou Barry');
     expect(planned.first.subjectName, 'Maths');
-    expect(planned.first.childName, 'Fatoumata');
+    // Le prenom du titulaire du compte, et non plus d'un enfant.
+    expect(planned.first.studentName, 'Aïssatou');
   });
 
   test('les séances tombent sur les jours déclarés, jamais ailleurs', () async {

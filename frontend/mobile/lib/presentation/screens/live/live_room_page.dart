@@ -365,8 +365,8 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
             InfoBanner(message: _erreur!, tone: StatusTone.warning),
           const Gap(12),
           const Text(
-            'Vous allez rejoindre le cours. Le professeur vous donnera la parole '
-            'quand vous lèverez la main.',
+            'Tu vas rejoindre le cours. Le professeur te donnera la parole '
+            'quand tu lèveras la main.',
           ),
           const Gap(24),
           FilledButton(
@@ -400,7 +400,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
         padding: const EdgeInsets.all(16),
         children: [
           const InfoBanner(
-            message: 'Vous avez quitté la salle.',
+            message: 'Tu as quitté la salle.',
             tone: StatusTone.info,
           ),
           const Gap(12),
@@ -428,9 +428,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   Widget _salleEnCours() {
     final professeur = _role == 'teacher';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(professeur ? 'Votre cours' : 'Cours en direct'),
-      ),
+      appBar: AppBar(title: Text(professeur ? 'Ton cours' : 'Cours en direct')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -535,7 +533,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                     // Anonyme pour la classe, et le dire : c'est la seule raison
                     // pour laquelle la réponse sera vraie.
                     Text(
-                      'Personne dans la classe ne voit votre réponse.',
+                      'Personne dans la classe ne voit ta réponse.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textTertiary,
                       ),
@@ -659,7 +657,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
           if (!professeur && _maMain) ...[
             const Gap(8),
             Text(
-              'Main levée. Le professeur vous donnera la parole.',
+              'Main levée. Le professeur te donnera la parole.',
               style: Theme.of(
                 context,
               ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),

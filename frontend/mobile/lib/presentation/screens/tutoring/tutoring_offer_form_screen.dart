@@ -65,10 +65,10 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
           children: [
             if (subjects.isEmpty)
               InfoBanner(
-                title: 'Ajoutez d’abord vos matières',
+                title: 'Ajoute d’abord tes matières',
                 message:
-                    'Une offre de cours porte sur une matière que vous '
-                    'enseignez.',
+                    'Une offre de cours porte sur une matière que tu '
+                    'enseignes.',
                 tone: StatusTone.warning,
                 icon: Icons.menu_book_outlined,
               ),
@@ -167,7 +167,7 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
               ),
             ],
 
-            _Label('Vos disponibilités (facultatif)', text),
+            _Label('Tes disponibilités (facultatif)', text),
             TextField(
               controller: _availability,
               decoration: const InputDecoration(
@@ -175,7 +175,7 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
               ),
             ),
 
-            _Label('Ce que vous proposez (facultatif)', text),
+            _Label('Ce que tu proposes (facultatif)', text),
             TextField(
               controller: _description,
               maxLines: 3,
@@ -203,7 +203,7 @@ class _FormState extends ConsumerState<TutoringOfferFormScreen> {
         label: 'Publier mon offre',
         busy: _busy,
         note: subjects.isEmpty
-            ? 'Déclarez d’abord les matières que vous enseignez'
+            ? 'Declare d’abord les matières que tu enseignes'
             : null,
         onPressed: subjects.isEmpty ? null : _publish,
       ),

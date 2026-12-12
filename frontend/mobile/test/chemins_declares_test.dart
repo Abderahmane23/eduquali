@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// la famille, toucher un cours ne fait rien — ni erreur, ni message, ni
 /// page blanche. Juste rien.
 ///
-/// Le dépôt avait déjà connu exactement cela : `Routes.parentCatalog`
+/// Le dépôt avait déjà connu exactement cela : `Routes.eleveCatalog`
 /// existait depuis le 21/09 sans route derrière, et le commentaire qui le
 /// corrige est encore dans le routeur. Deux fois le même défaut, et aucune
 /// épreuve entre les deux.
@@ -54,9 +54,33 @@ void main() {
     return motifs;
   }
 
+  /// Le chemin, débarrassé de ce qui ne sert pas au routage.
+  ///
+  /// --- La chaîne de requête ----------------------------------------------
+  ///
+  /// `go_router` apparie sur le **chemin** : `?etapes=3` n'en fait pas
+  /// partie, et `/quiz/42/lancer?etapes=3` atteint `/quiz/:quizId/lancer`.
+  ///
+  /// Cette épreuve l'ignorait, et accusait donc un chemin parfaitement
+  /// valable — ajouté le 30/10 avec les quiz, les premiers chemins du dépôt
+  /// à porter une chaîne de requête. Une épreuve qui crie sur du code correct
+  /// finit désactivée, et c'est alors tout le fichier qui ne garde plus rien.
+  ///
+  /// Ce qu'on perd en la retirant : rien. Un paramètre de requête mal nommé
+  /// n'est pas une route qui manque, et cette épreuve-ci ne parle que de
+  /// routes.
+  String normaliser(String chemin) {
+    final coupe = chemin.indexOf('?');
+    final sansRequete = coupe < 0 ? chemin : chemin.substring(0, coupe);
+    // Une barre finale ne change pas la route non plus.
+    return sansRequete.length > 1 && sansRequete.endsWith('/')
+        ? sansRequete.substring(0, sansRequete.length - 1)
+        : sansRequete;
+  }
+
   /// Vrai si `chemin` correspond à l'un des motifs.
   bool correspond(String chemin, Set<String> motifs) {
-    final morceauxChemin = chemin.split('/');
+    final morceauxChemin = normaliser(chemin).split('/');
     for (final motif in motifs) {
       final morceauxMotif = motif.split('/');
       if (morceauxMotif.length != morceauxChemin.length) continue;
@@ -124,11 +148,12 @@ void main() {
      */
     final fautifs = <String>[];
 
-    for (final fichier in Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        .where((f) => !f.path.endsWith('app_router.dart'))) {
+    for (final fichier
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            .where((f) => !f.path.endsWith('app_router.dart'))) {
       final source = fichier
           .readAsStringSync()
           // Un chemin cité dans un commentaire n'est pas un appel.
@@ -177,5 +202,57 @@ void main() {
       if (!correspond(chemin, motifs)) fautifs.add(chemin);
     }
     expect(fautifs, isEmpty);
+  });
+
+  test('chaque paramètre de requête fabriqué est lu par une route', () {
+    /*
+     * --- Le trou que l'épreuve précédente laisse ouverte -----------------
+     *
+     * `correspond` ignore la chaîne de requête, parce que `go_router`
+     * l'ignore aussi. Conséquence : `?etapesss=3` au lieu de `?etapes=3`
+     * passe toutes les épreuves ci-dessus.
+     *
+     * Et ce que cela donne n'est pas une erreur : `queryParameters['etapes']`
+     * rend nul, le `?? 0` prend le relais, et l'écran affiche « Enregistré »
+     * sans le nombre d'étapes. Rien ne lève, rien ne manque à l'œil — c'est
+     * juste un peu moins vrai qu'avant.
+     *
+     * Cette épreuve compare donc les deux moitiés : les paramètres que les
+     * constructeurs d'URL **écrivent**, et ceux que les routes **lisent**.
+     */
+    final ecrits = <String>{};
+    for (final m in RegExp(
+      r"static String \w+\([^)]*\)\s*=>\s*'([^']+)'",
+    ).allMatches(routeur)) {
+      final chemin = m.group(1)!;
+      final coupe = chemin.indexOf('?');
+      if (coupe < 0) continue;
+      for (final couple in chemin.substring(coupe + 1).split('&')) {
+        final egal = couple.indexOf('=');
+        if (egal > 0) ecrits.add(couple.substring(0, egal));
+      }
+    }
+
+    final lus = {
+      for (final m in RegExp(r"queryParameters\['(\w+)'\]").allMatches(routeur))
+        m.group(1)!,
+    };
+
+    // Sans cela, un changement de motif de lecture rendrait deux ensembles
+    // vides, et l'épreuve passerait en ne comparant rien.
+    expect(
+      ecrits,
+      isNotEmpty,
+      reason: 'aucun paramètre de requête trouvé : motif de lecture changé',
+    );
+
+    expect(
+      ecrits.difference(lus),
+      isEmpty,
+      reason:
+          'ces paramètres sont écrits dans une URL et lus par aucune route. '
+          'Ils arriveront nuls, la valeur par défaut prendra le relais, et '
+          'l’écran sera un peu faux sans que rien ne lève',
+    );
   });
 }

@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { api } from '../api'
+import { quiz as quizApi } from '../api/server'
 import { useSession } from '../app/session'
+import { PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { AppGate } from '../components/AppGate'
-import { PageHead, SegmentedToggle } from '../components/kit'
+import { PageHead } from '../components/kit'
 import {
   AppBar,
   Banner,
@@ -18,9 +20,14 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { money } from '../lib/format'
+import { COMMISSION_VENTE, money, netVente } from '../lib/format'
 import {
   groupByDay,
+  instantDe,
+  instantVers,
+  jourISO,
+  jourLimite,
+  labelInstant,
   loadSlots,
   longDayLabel,
   timeLabel,
@@ -76,10 +83,6 @@ export function LiveGrid() {
         */}
         <PageHead
           title="Cours en direct"
-          lede={
-            'Quinze élèves au maximum, à heure fixe. Vous levez la main ' +
-            'pour parler, et le professeur réexplique avant de continuer.'
-          }
         />
 
         {/* Ses propres séances d'abord : quelqu'un qui a déjà payé vient
@@ -103,15 +106,10 @@ export function LiveGrid() {
         {seances.loading ? (
           <Skeleton height={96} count={3} />
         ) : seances.error ? (
-          <Banner tone="warning">{seances.error}</Banner>
+          <Banner tone="danger">{seances.error}</Banner>
         ) : jours.length === 0 ? (
           <EmptyState
             title="Aucune séance programmée"
-            message={
-              subjectId
-                ? 'Aucune séance dans cette matière pour les quatre prochaines semaines.'
-                : 'Les professeurs n’ont pas encore ouvert de créneau. Revenez bientôt.'
-            }
           />
         ) : (
           jours.map(({ day, items }) => (
@@ -322,7 +320,7 @@ function SessionCard({ seance }: { seance: LiveSession }) {
           </span>
         </div>
 
-        {complet ? null : session?.parentId == null ? (
+        {complet ? null : session?.studentId == null ? (
           <AppGate action="réserver une place" />
         ) : ouvert ? (
           <EnrolForm seance={seance} />
@@ -351,18 +349,13 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
   const [methode, setMethode] = useState<WalletMethod>()
 
   /*
-   * Pour qui ?
+   * « Pour qui ? » est parti le 30/10.
    *
-   * `POST /live/enrol` accepte un `childId` et le site ne l'envoyait jamais :
-   * toute place prise ici partait avec `child_id = null`. Un parent de deux
-   * enfants ne pouvait donc pas reserver deux places sur la meme seance — le
-   * serveur rendait la premiere inscription comme « deja inscrit » — et la
-   * preuve de presence disait « Vous etiez la » au lieu de nommer l'enfant.
+   * Un compte famille pouvait reserver deux places sur la meme seance, une
+   * par enfant, et il fallait dire laquelle. L'eleve a son propre compte :
+   * il reserve pour lui, et l'index unique `(session_id, student_id)` n'en
+   * autorise qu'une.
    */
-  const enfants = useAsync(() => api.children(), [])
-  const liste = enfants.data ?? []
-  const [pourQui, setPourQui] = useState(0)
-
   const reserver = async (choisie: WalletMethod) => {
     setEnvoi(true)
     setErreur(undefined)
@@ -370,7 +363,6 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
     try {
       const r = await api.enrolInSession(seance.id, {
         method: choisie,
-        childId: liste[pourQui]?.id,
         payerPhone: payerPhone.trim() === '' ? undefined : payerPhone.trim(),
       })
       setResultat(r)
@@ -398,15 +390,15 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
         {resultat.payment === 'awaiting_confirmation' ? (
           <>
             <Banner tone="accent">
-              Validez {money(resultat.amount)} sur votre téléphone.{' '}
-              {methode === 'OM' ? 'Orange Money' : 'MTN MoMo'} vous a envoyé une
+              Validez {money(resultat.amount)} sur ton téléphone.{' '}
+              {methode === 'OM' ? 'Orange Money' : 'MTN MoMo'} t’a envoyé une
               demande.
             </Banner>
             {/* Le délai de rétention est l'information qui évite de revenir
                 deux heures plus tard sur une place perdue. */}
             {resultat.holdsMinutes ? (
               <p className="faint micro">
-                Votre place est gardée {resultat.holdsMinutes} minutes, le temps
+                Ta place est gardée {resultat.holdsMinutes} minutes, le temps
                 du paiement.
               </p>
             ) : null}
@@ -414,7 +406,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
         ) : (
           <Banner tone="accent">
             {resultat.alreadyEnrolled
-              ? 'Vous êtes déjà inscrit à cette séance.'
+              ? 'Tu es déjà inscrit à cette séance.'
               : 'Place réservée.'}{' '}
             {resultat.paymentError ?? 'Il reste à régler ' + money(resultat.amount) + '.'}
           </Banner>
@@ -425,27 +417,12 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
 
   return (
     <div className="stack stack--tight">
-      {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
-      {/*
-        Le choix n'apparait qu'a partir de deux enfants.
-        Avec un seul, la question est deja repondue ; la poser quand meme
-        ajouterait un geste a chaque reservation pour ne rien decider.
-      */}
-      {liste.length > 1 ? (
-        <Field label="Pour qui ?">
-          <SegmentedToggle
-            label="L’enfant qui suivra la séance"
-            labels={liste.map((enfant) => enfant.firstName)}
-            selected={pourQui}
-            onSelect={setPourQui}
-          />
-        </Field>
-      ) : null}
 
       <Field
         label="Numéro qui paie"
-        hint="Celui de votre compte par défaut."
+        hint="Celui de ton compte par défaut."
       >
         <TextInput
           type="tel"
@@ -465,8 +442,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
         </Button>
       </div>
       <p className="faint micro">
-        {money(seance.price)} pour cette séance. Rien n’est débité avant votre
-        validation.
+        {money(seance.price)} pour cette séance. Rien n’est débité avant ta validation.
       </p>
     </div>
   )
@@ -485,14 +461,49 @@ export function LiveCourseForm() {
   const [subjectId, setSubjectId] = useState('')
   const [levelId, setLevelId] = useState('')
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
   const [price, setPrice] = useState('')
+  /**
+   * Les séances du cours, en écriture serveur.
+   *
+   * Des chaînes `'2026-11-03T18:30'` depuis le 28/10, et non plus des
+   * identifiants de plage. Le nom reste `slotIds` parce que c'est le nom du
+   * champ de l'API et de la colonne : le renommer ici ferait croire à deux
+   * choses différentes.
+   */
   const [slotIds, setSlotIds] = useState<string[]>([])
+  const [jour, setJour] = useState('')
+  const [heure, setHeure] = useState('')
   const [grille, setGrille] = useState<SlotGrid>()
   const [erreur, setErreur] = useState<string>()
   const [envoi, setEnvoi] = useState(false)
 
+  /**
+   * Le quiz attaché, ou nul (30/10). Facultatif de bout en bout.
+   *
+   * « while creating a direct course a teacher can attach a quizz if one is
+   * available » — et le *if* est la moitié de la demande : la section ne
+   * s'affiche que s'il en existe un de publié.
+   */
+  const [quizId, setQuizId] = useState<string | null>(null)
+
   const subjects = useAsync(() => api.subjects(), [])
   const levels = useAsync(() => api.levels(), [])
+
+  /*
+   * Les quiz du professeur, pour pouvoir en attacher un.
+   *
+   * `catch` vers une liste vide : les quiz demandent le serveur, et sans lui
+   * la section disparaît au lieu d'afficher un échec. Ouvrir un cours en
+   * direct ne doit pas se bloquer sur un champ facultatif.
+   */
+  const mesQuiz = useAsync(
+    () => quizApi.miens().catch(() => ({ quizzes: [] })),
+    [],
+  )
+  const quizPublies = (mesQuiz.data?.quizzes ?? []).filter(
+    (q) => q.status === 'PUBLISHED',
+  )
 
   useEffect(() => {
     loadSlots().then(setGrille).catch(() => setGrille(undefined))
@@ -502,11 +513,59 @@ export function LiveCourseForm() {
 
   /** Ce qui manque, en une phrase. `null` = publiable. */
   const bloquant = (): string | null => {
-    if (!subjectId) return 'Choisissez une matière.'
-    if (!levelId) return 'Choisissez une classe.'
-    if (montant < 1000) return 'Indiquez le prix par élève et par séance.'
-    if (slotIds.length === 0) return 'Choisissez au moins un créneau.'
+    if (!subjectId) return 'Choisis une matière.'
+    if (!levelId) return 'Choisis une classe.'
+    if (!price.trim()) return 'Indique le prix par élève et par séance.'
+    /*
+     * A5 : les deux bornes, et pas seulement la basse.
+     *
+     * Cet écran ne posait aucun maximum. Il annonce pourtant la part du
+     * professeur sous le champ, en direct : on tapait 5 000 000, l'écran
+     * répondait « il te revient 4 000 000 GNF », et le serveur refusait. Le
+     * chiffre rassurait au moment où il était faux.
+     */
+    const hors = prixHorsBornes(montant, PRIX_SEANCE_DIRECT)
+    if (hors) return hors
+    if (slotIds.length === 0) return 'Ajoute au moins une séance.'
     return null
+  }
+
+  /** Le plafond du serveur, écrit ici pour ne pas le découvrir au clic. */
+  const SEANCES_MAX = 12
+
+  /**
+   * Pourquoi la séance en cours de saisie ne peut pas s'ajouter. `null` =
+   * elle peut.
+   *
+   * Un seul contrôle de fond, et c'est celui que le serveur ne peut pas
+   * rendre agréable : **une date passée**. Le serveur la refuse aussi — il
+   * reste l'autorité — mais il la refuse après le clic, et un professeur qui
+   * s'est trompé d'un jour aura déjà rempli tout le formulaire.
+   */
+  const refusDeLaSeance = (): string | null => {
+    if (jour === '' || heure === '') return null
+
+    const brut = instantDe(jour, heure)
+    if (slotIds.includes(brut)) return 'Cette séance est déjà dans la liste.'
+
+    const instant = instantVers(brut)
+    if (!instant) return 'Cette date n’existe pas.'
+    if (instant.getTime() <= Date.now()) {
+      return 'Ce moment est déjà passé.'
+    }
+    return null
+  }
+
+  const refusSeance = refusDeLaSeance()
+
+  const ajouterLaSeance = () => {
+    if (jour === '' || heure === '' || refusSeance) return
+    setSlotIds((actuels) => [...actuels, instantDe(jour, heure)].sort())
+    // L'heure reste, la date se vide : un professeur qui pose quatre séances
+    // le fait presque toujours à la même heure, et lui refaire écrire
+    // « 18:30 » quatre fois est le genre de détail qui fait abandonner au
+    // deuxième.
+    setJour('')
   }
 
   const publier = async () => {
@@ -517,9 +576,12 @@ export function LiveCourseForm() {
         subjectId,
         levelId,
         title: title.trim() === '' ? undefined : title.trim(),
+        description:
+          description.trim() === '' ? undefined : description.trim(),
         price: montant,
         slotIds,
         publish: true,
+        quizId: quizId ?? undefined,
       })
       navigate('/direct', { replace: true })
     } catch (cause) {
@@ -538,7 +600,6 @@ export function LiveCourseForm() {
         <div className="screen">
           <EmptyState
             title="Réservé aux professeurs"
-            message="Seul un compte enseignant peut ouvrir un cours en direct."
           />
         </div>
       </>
@@ -551,7 +612,7 @@ export function LiveCourseForm() {
     <>
       <AppBar title="Ouvrir un cours en direct" onBack />
       <div className="screen stack stack--loose">
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         <Field label="Matière">
           <Select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
@@ -575,7 +636,10 @@ export function LiveCourseForm() {
           </Select>
         </Field>
 
-        <Field label="Titre du cours (facultatif)">
+        <Field
+          label="Titre du cours (facultatif)"
+          hint="Sans titre, l’élève lit le nom de la matière."
+        >
           <TextInput
             value={title}
             maxLength={120}
@@ -584,9 +648,25 @@ export function LiveCourseForm() {
           />
         </Field>
 
+        {/*
+          B1 : la description.
+            
+          La colonne existait depuis le début et personne ne la remplissait :
+          ni cet écran, ni celui du téléphone. Une séance se vend sur ce
+          qu'on y fera, et « Mathématiques · 10e année » ne le dit pas.
+        */}
+        <Field label="Ce qu’on y fera (facultatif)">
+          <TextInput
+            value={description}
+            maxLength={2000}
+            placeholder="Trois exercices corrigés, puis les questions de la classe."
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </Field>
+
         <Field
           label="Prix par élève et par séance"
-          hint="Entre 40 000 et 50 000 GNF selon votre expérience et la matière."
+          hint="Entre 40 000 et 50 000 GNF selon ton expérience et la matière."
         >
           <TextInput
             type="number"
@@ -602,63 +682,189 @@ export function LiveCourseForm() {
         {montant > 0 ? (
           <Card>
             <div className="stack stack--tight">
+              {/*
+                Le taux vient de la constante partagée, et le texte le lit.
+
+                Cet écran annonçait « la plateforme retient 40 % » et
+                multipliait par 0,6 à la main. Le serveur, lui, encaissait la
+                séance au taux des cours vidéo, et le SQL des revenus
+                recomptait 60/100 : trois chiffres pour un seul geste, et un
+                professeur qui lisait 40 % et touchait autre chose.
+
+                Un seul taux depuis le 08/12 — 20 % — tenu par
+                `formules.json`. Le pourcentage est calculé ici plutôt que
+                tapé, pour que ce texte ne puisse plus mentir si le taux
+                bouge encore.
+              */}
               <strong className="small">
-                Sur {money(montant)} par élève, il vous revient{' '}
-                {money(Math.round(montant * 0.6))}.
+                Sur {money(montant)} par élève, il te revient{' '}
+                {money(netVente(montant))}.
               </strong>
               <span className="muted small">
-                La plateforme retient 40 % — hébergement, visioconférence,
-                encaissement Orange Money et MTN MoMo.
+                EduQuali garde {Math.round(COMMISSION_VENTE * 100)} %
+                — hébergement, visioconférence, encaissement Orange Money et
+                MTN MoMo.
               </span>
               <span className="faint micro">
-                Une séance pleine à 15 élèves vous rapporte{' '}
-                {money(Math.round(montant * 0.6) * 15)}.
+                Une séance pleine à 15 élèves te rapporte{' '}
+                {money(netVente(montant) * 15)}.
               </span>
             </div>
           </Card>
         ) : null}
 
+        {/*
+          --- La liste fermée est partie le 28/10 -------------------------
+
+          Six boutons, « Semaine 18 h – 19 h 30 » et les autres. Les six plages
+          existent toujours dans `shared/scheduling/slots.json` et les cours
+          déjà publiés continuent de les porter : elles décrivent **quand les
+          familles sont libres**, le soir après les devoirs et le samedi.
+
+          Ce qu'elles n'offraient pas, c'est d'en sortir. Un professeur qui
+          voulait 16 h 30 le mardi n'avait aucun moyen de le dire, et
+          « choisir dans la liste » devenait « renoncer à son heure ».
+
+          ⚠ **Ce qui se perd, et il faut le dire** : un bouton valait une
+          récurrence — « les mêmes heures chaque semaine, indéfiniment », que
+          le cron regarnissait tout seul pour un mois d'avance. Une date
+          écrite vaut **une** séance. Un professeur qui veut tenir chaque
+          mardi jusqu'aux examens doit donc poser ses dates une par une, et
+          revenir quand les douze sont passées. La récurrence à heure libre —
+          « chaque mardi à 16 h 30 » — demanderait une quatrième forme de
+          créneau, et personne ne l'a demandée.
+        */}
         <section className="stack stack--tight">
-          <h2 className="section-title">Vos créneaux</h2>
+          <h2 className="section-title">Tes séances</h2>
           <p className="muted small">
-            Les mêmes heures chaque semaine. Les séances sont créées
-            automatiquement pour un mois d’avance.
+            Écris la date et l’heure de chaque séance. Chacune dure{' '}
+            {grille?.sessionMinutes ?? 90} minutes, et tes élèves la réservent
+            dès qu’elle est publiée.
           </p>
-          <div className="tags">
-            {(grille?.slots ?? []).map((slot) => {
-              const choisi = slotIds.includes(slot.id)
-              return (
-                <button
-                  key={slot.id}
-                  className="tag"
-                  aria-pressed={choisi}
-                  onClick={() =>
-                    setSlotIds((actuels) =>
-                      choisi
-                        ? actuels.filter((id) => id !== slot.id)
-                        : [...actuels, slot.id],
-                    )
-                  }
-                >
-                  {slot.days.length > 1
-                    ? `Semaine ${slot.label}`
-                    : `Samedi ${slot.label}`}
-                </button>
-              )
-            })}
+
+          <div className="row" style={{ gap: 'var(--espace-2)' }}>
+            <Field label="Date">
+              <TextInput
+                type="date"
+                value={jour}
+                /*
+                 * Les bornes du champ viennent de la même source que le refus
+                 * du serveur : `horizonDays` dans le fichier partagé. Le
+                 * sélecteur du navigateur grise donc exactement ce que le
+                 * serveur refuserait — un refus avant le clic, et sans
+                 * message à lire.
+                 */
+                min={jourISO()}
+                max={grille ? jourLimite(grille.horizonDays) : undefined}
+                onChange={(e) => setJour(e.target.value)}
+              />
+            </Field>
+            <Field label="Heure">
+              <TextInput
+                type="time"
+                value={heure}
+                onChange={(e) => setHeure(e.target.value)}
+              />
+            </Field>
           </div>
+
+          {refusSeance ? (
+            <span className="faint micro">{refusSeance}</span>
+          ) : null}
+
+          <Button
+            variant="ghost"
+            disabled={
+              jour === ''
+              || heure === ''
+              || refusSeance != null
+              || slotIds.length >= SEANCES_MAX
+            }
+            onClick={ajouterLaSeance}
+          >
+            {slotIds.length >= SEANCES_MAX
+              ? `${SEANCES_MAX} séances au plus`
+              : 'Ajouter cette séance'}
+          </Button>
+
           {slotIds.length > 0 ? (
-            <span className="faint micro">
-              {slotIds.reduce(
-                (total, id) =>
-                  total +
-                  ((grille?.slots.find((s) => s.id === id)?.days.length) ?? 0),
-                0,
-              )}{' '}
-              séances par semaine.
-            </span>
+            <div className="stack stack--tight">
+              {slotIds.map((brut) => (
+                <div
+                  className="row"
+                  key={brut}
+                  style={{ justifyContent: 'space-between' }}
+                >
+                  <span className="small">
+                    {labelInstant(brut, grille?.weekdayLabels ?? {})}
+                  </span>
+                  <button
+                    className="tag"
+                    aria-label={`Retirer ${brut}`}
+                    onClick={() =>
+                      setSlotIds((actuels) => actuels.filter((x) => x !== brut))
+                    }
+                  >
+                    Retirer
+                  </button>
+                </div>
+              ))}
+              <span className="faint micro">
+                {slotIds.length} séance{slotIds.length > 1 ? 's' : ''} au
+                programme.
+              </span>
+            </div>
           ) : null}
         </section>
+
+        {/*
+          --- Un quiz attaché au cours (30/10) -------------------------
+
+          La section ne s'affiche QUE si le professeur a au moins un quiz
+          publié — c'est le « if one is available » de la demande.
+
+          Et ce n'est pas une économie de place : une liste vide sous un titre
+          « Quiz » ferait chercher comment en ajouter un depuis cet écran,
+          alors que les quiz se créent ailleurs. Mieux vaut que la section
+          n'existe pas que de proposer un choix vide.
+
+          Les brouillons n'y figurent pas. Le serveur les refuserait de toute
+          façon, mais les écarter ici change ce que la personne vit : elle ne
+          choisit pas quelque chose qui sera rejeté après qu'elle a cliqué sur
+          « Publier ».
+        */}
+        {quizPublies.length > 0 ? (
+          <section className="stack stack--tight">
+            <h2 className="section-title">Quiz (facultatif)</h2>
+            <p className="muted small measure">
+              Tes élèves le trouveront avec la séance.
+            </p>
+            {quizPublies.map((quiz) => (
+              <label className="quizpick" key={quiz.id}>
+                <input
+                  type="radio"
+                  name="quiz-du-direct"
+                  checked={quizId === quiz.id}
+                  onChange={() => setQuizId(quiz.id)}
+                />
+                <span>
+                  {quiz.title}{' '}
+                  <span className="faint micro">
+                    · {quiz.etapes}{' '}
+                    {quiz.etapes === 1 ? 'question' : 'questions'}
+                  </span>
+                </span>
+              </label>
+            ))}
+            {/* Un bouton pour n'en attacher aucun : une série de radios sans
+                sortie ne se décoche pas, et le choix serait irréversible. */}
+            {quizId != null ? (
+              <Button variant="ghost" onClick={() => setQuizId(null)}>
+                N’attacher aucun quiz
+              </Button>
+            ) : null}
+          </section>
+        ) : null}
 
         {manque ? <p className="faint micro">{manque}</p> : null}
 

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 // demande Roboto : rendu avec celui-la, tout sort en carres.
 import 'package:veriprof/presentation/theme/app_theme.dart';
 import 'package:veriprof/domain/entities/onboarding_spec.dart';
+import 'package:veriprof/presentation/controllers/onboarding_flow_controller.dart';
 import 'package:veriprof/presentation/screens/onboarding/onboarding_steps.dart';
 
 /// Les deux écrans `days`, rendus et regardés.
@@ -77,8 +78,8 @@ void main() {
       ('ecole-jours', 'institution_onboarding', 'work_days'),
       ('prof-directs', 'teacher_onboarding', 'live_days'),
       // Le premier ecran de l'inscription, depuis le 23/10 : un seul champ.
-      ('inscription-numero', 'parent_onboarding', 'phone'),
-      ('inscription-mdp', 'parent_onboarding', 'password'),
+      ('inscription-numero', 'student_onboarding', 'phone'),
+      ('inscription-mdp', 'student_onboarding', 'password'),
     ]) {
       final spec = lire(parcours);
       final step = spec.steps.firstWhere((s) => s.id == etape);
@@ -112,7 +113,15 @@ void main() {
                       const SizedBox(height: 8),
                       if (step.body != null) Text(step.body!),
                       const SizedBox(height: 20),
-                      FormStepView(spec: spec, step: step),
+                                            FormStepView(
+                        // La demande, et non la seule specification : le
+                        // fournisseur est indexe par les deux depuis le 08/12.
+                        demande: (
+                          spec: spec,
+                          portion: OnboardingPortion.profil,
+                        ),
+                        step: step,
+                      ),
                     ],
                   ),
                 ),
@@ -132,8 +141,9 @@ void main() {
       final octets = await tester.runAsync(
         () => image.toByteData(format: ui.ImageByteFormat.png),
       );
-      File('test/captures/_$nom.png')
-          .writeAsBytesSync(octets!.buffer.asUint8List());
+      File(
+        'test/captures/_$nom.png',
+      ).writeAsBytesSync(octets!.buffer.asUint8List());
     }
   });
 }

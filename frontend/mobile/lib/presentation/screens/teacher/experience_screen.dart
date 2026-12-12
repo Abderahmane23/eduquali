@@ -46,7 +46,7 @@ class ExperienceScreen extends ConsumerWidget {
               icon: Icons.work_history_outlined,
               title: 'Aucune experience',
               message:
-                  'Renseignez vos postes precedents : ils construisent votre '
+                  'Renseigne tes postes precedents : ils construisent ton '
                   'reputation professionnelle.',
               actionLabel: 'Ajouter une experience',
               onAction: () => _openForm(context, ref),
@@ -350,7 +350,7 @@ class _ExperienceFormState extends ConsumerState<_ExperienceForm> {
                 const FieldLabel('Qui peut confirmer ce poste ?'),
                 const Text(
                   'Le numero ou le courriel de l’etablissement. Nous le '
-                  'contactons pour verifier, et votre fiche porte alors le '
+                  'contactons pour verifier, et ta fiche porte alors le '
                   'badge correspondant.',
                   style: TextStyle(
                     fontSize: 14,

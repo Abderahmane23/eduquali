@@ -22,10 +22,7 @@ void main() {
     });
 
     test('distingue deux séances', () {
-      expect(
-        RappelSeance.idPour('s-42'),
-        isNot(RappelSeance.idPour('s-43')),
-      );
+      expect(RappelSeance.idPour('s-42'), isNot(RappelSeance.idPour('s-43')));
     });
 
     test('reste un entier positif', () {
@@ -40,7 +37,10 @@ void main() {
     final debut = DateTime.utc(2026, 10, 20, 18);
 
     test('une heure avant le début', () {
-      expect(debut.subtract(RappelSeance.avance), DateTime.utc(2026, 10, 20, 17));
+      expect(
+        debut.subtract(RappelSeance.avance),
+        DateTime.utc(2026, 10, 20, 17),
+      );
     });
 
     test('rien n’est programmé dans le passé', () async {

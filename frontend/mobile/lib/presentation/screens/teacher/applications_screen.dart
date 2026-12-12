@@ -35,7 +35,7 @@ class ApplicationsScreen extends ConsumerWidget {
               icon: Icons.description_outlined,
               title: 'Aucune candidature',
               message:
-                  'Parcourez les offres et candidatez en un geste : votre '
+                  'Parcours les offres et candidate en un geste : ton '
                   'profil vérifié est transmis automatiquement.',
               actionLabel: 'Voir les offres',
               onAction: () => context.go(Routes.teacherOffers),
@@ -163,8 +163,8 @@ class _ApplicationCard extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Retirer la candidature ?'),
         content: Text(
-          'Votre candidature pour « ${application.job.title} » sera retiree. '
-          'Vous pourrez candidater a nouveau tant que l’offre est ouverte.',
+          'Ta candidature pour « ${application.job.title} » sera retiree. '
+          'Tu pourras candidater a nouveau tant que l’offre est ouverte.',
         ),
         actions: [
           TextButton(
@@ -205,7 +205,7 @@ class _StatusTimeline extends StatelessWidget {
       return InfoBanner(
         message: status == ApplicationStatus.rejected
             ? 'Cette candidature n’a pas ete retenue.'
-            : 'Vous avez retire cette candidature.',
+            : 'Tu as retire cette candidature.',
         tone: StatusTone.neutral,
         icon: Icons.info_outline,
       );

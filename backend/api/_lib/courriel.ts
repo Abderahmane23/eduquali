@@ -105,34 +105,92 @@ export function gabaritIdentifiants(donnees: {
   motDePasse: string
 }): { sujet: string; html: string; texte: string } {
   const { prenom, ecole, identifiant, motDePasse } = donnees
-  const sujet = `${ecole} vous a inscrit sur EduQuali`
+  const sujet = `${ecole} t’a inscrit sur EduQuali`
 
   const texte = [
     `Bonjour ${prenom},`,
     '',
-    `${ecole} vient de vous inscrire sur EduQuali.`,
+    `${ecole} vient de toi inscrire sur EduQuali.`,
     '',
     `Identifiant : ${identifiant}`,
     `Mot de passe provisoire : ${motDePasse}`,
     '',
-    'Changez-le a votre premiere connexion.',
+    'Change-le a ta premiere connexion.',
     '',
-    "Si vous ne connaissez pas cet etablissement, ignorez ce message : le",
-    "compte reste inutilisable tant que vous ne vous connectez pas.",
+    "Si tu ne connais pas cet etablissement, ignore ce message : le",
+    "compte reste inutilisable tant que te ne tu connectes pas.",
   ].join('\n')
 
   const html = [
     '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
     `<p>Bonjour ${echapper(prenom)},</p>`,
-    `<p><strong>${echapper(ecole)}</strong> vient de vous inscrire sur EduQuali.</p>`,
+    `<p><strong>${echapper(ecole)}</strong> vient de toi inscrire sur EduQuali.</p>`,
     '<p style="background:#F6F5FB;padding:16px;border-radius:12px">',
     `Identifiant : <strong>${echapper(identifiant)}</strong><br>`,
     `Mot de passe provisoire : <strong>${echapper(motDePasse)}</strong>`,
     '</p>',
-    '<p>Changez-le à votre première connexion.</p>',
+    '<p>Change-le à ta première connexion.</p>',
     '<p style="color:#55536F;font-size:13px">',
-    "Si vous ne connaissez pas cet établissement, ignorez ce message : le ",
-    'compte reste inutilisable tant que vous ne vous connectez pas.',
+    "Si tu ne connais pas cet établissement, ignore ce message : le ",
+    'compte reste inutilisable tant que te ne tu connectes pas.',
+    '</p>',
+    '</div>',
+  ].join('')
+
+  return { sujet, html, texte }
+}
+
+/**
+ * Le courriel d'un mot de passe oublie.
+ *
+ * --- Pourquoi un mot de passe provisoire, et pas un lien ----------------
+ *
+ * Un lien de reinitialisation demande une page qui l'accepte, un jeton a
+ * usage unique, une duree de vie, et un ecran de saisie. Quatre pieces de
+ * plus pour un produit ou la recuperation par courriel ne touchera, de toute
+ * facon, qu'une minorite des comptes.
+ *
+ * Un mot de passe provisoire reutilise ce qui existe deja et marche :
+ * `gabaritIdentifiants` fait exactement cela depuis l'invitation d'ecole.
+ *
+ * --- Ce que ce courriel ne fait pas -------------------------------------
+ *
+ * Il ne vante rien et ne propose rien. Quelqu'un qui a perdu son mot de
+ * passe veut entrer, pas lire. Et il dit quoi faire si la demande ne vient
+ * pas de lui — sans cette ligne, un courriel inattendu portant un mot de
+ * passe ressemble a une intrusion.
+ */
+export function gabaritMotDePasseOublie(donnees: {
+  prenom: string
+  motDePasse: string
+}): { sujet: string; html: string; texte: string } {
+  const { prenom, motDePasse } = donnees
+  const sujet = 'Ton mot de passe provisoire EduQuali'
+
+  const texte = [
+    `Bonjour ${prenom},`,
+    '',
+    'Tu as demande a retrouver ton mot de passe.',
+    '',
+    `Mot de passe provisoire : ${motDePasse}`,
+    '',
+    'Change-le des que tu es entre.',
+    '',
+    "Si tu n'as rien demande, ignore ce message : ton ancien mot de",
+    'passe ne fonctionne plus, mais personne ne peut entrer sans celui-ci.',
+  ].join('\n')
+
+  const html = [
+    '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
+    `<p>Bonjour ${echapper(prenom)},</p>`,
+    '<p>Tu as demand\u00e9 \u00e0 retrouver ton mot de passe.</p>',
+    '<p style="background:#F6F5FB;padding:16px;border-radius:12px">',
+    `Mot de passe provisoire : <strong>${echapper(motDePasse)}</strong>`,
+    '</p>',
+    '<p>Change-le d\u00e8s que te \u00eates entr\u00e9.</p>',
+    '<p style="color:#55536F;font-size:13px">',
+    "Si tu n'as rien demand\u00e9, ignore ce message : ton ancien mot de ",
+    'passe ne fonctionne plus, mais personne ne peut entrer sans celui-ci.',
     '</p>',
     '</div>',
   ].join('')
@@ -155,8 +213,8 @@ export function gabaritInvitationSms(donnees: {
   professeur: string
 }): string {
   const texte =
-    `${donnees.prenom}, ${donnees.professeur} vous a ajoute a sa classe sur ` +
-    `EduQuali. Installez l'application et connectez-vous avec ce numero.`
+    `${donnees.prenom}, ${donnees.professeur} t’a ajoute a sa classe sur ` +
+    `EduQuali. Installe l'application et connecte-toi avec ce numero.`
   return texte.length <= 160 ? texte : `${texte.slice(0, 157)}...`
 }
 

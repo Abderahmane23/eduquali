@@ -24,8 +24,7 @@ void main() {
       .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
       .replaceAll(RegExp(r'^[ \t]*//.*$', multiLine: true), '');
 
-  const formulaire =
-      'lib/presentation/screens/catalog/course_form_page.dart';
+  const formulaire = 'lib/presentation/screens/catalog/course_form_page.dart';
   const lecteur = 'lib/presentation/screens/catalog/course_player_page.dart';
 
   test('choisir un fichier ne le prend pas pour un titre', () {

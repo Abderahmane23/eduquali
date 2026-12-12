@@ -129,10 +129,7 @@ void main() {
       );
 
       await poser(tester, forme: FormeVignette.couche);
-      expect(
-        find.bySemanticsLabel('Cours : Les fonctions affines'),
-        findsOne,
-      );
+      expect(find.bySemanticsLabel('Cours : Les fonctions affines'), findsOne);
     });
   });
 
@@ -233,10 +230,7 @@ void main() {
      * gardent un état correct contre la maquette, qui, elle, reste dans le
      * dossier et sera relue.
      */
-    for (final accueil in [
-      'parent_dashboard.dart',
-      'student_dashboard.dart',
-    ]) {
+    for (final accueil in ['student_dashboard.dart']) {
       test('$accueil n’en monte qu’une', () {
         final source = File(
           'lib/presentation/screens/dashboards/$accueil',

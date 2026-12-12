@@ -15,20 +15,53 @@ const css = [
   readFileSync('src/styles/tokens.css', 'utf-8'),
 ].join('\n')
 
-/** Les requetes de largeur, telles qu'elles sont ecrites. */
+const tokens = readFileSync('src/styles/tokens.css', 'utf-8')
+
+/** Les requetes de largeur, telles qu’elles sont ecrites. */
 const largeurs = [...css.matchAll(/@media \(([^)]*width[^)]*)\)/g)].map(
   (m) => m[1],
 )
 
 describe('les points de rupture', () => {
-  it('il n’y en a que deux', () => {
-    // Trois valeurs — 600 côté Flutter, 640 et 720 ici — disaient la même
-    // chose et se contredisaient : le fond bleu de l'accueil ne touchait plus
-    // les bords entre 640 et 720.
+  it('ils sortent tous des quatre paliers de la charte', () => {
+    /*
+     * --- Ce que ce test exigeait, et ce qu’il exige depuis le 08/12 -----
+     *
+     * Il exigeait exactement `{600, 1024}` : « un troisième nombre dirait la
+     * même chose qu’un autre et finirait par le contredire ». La raison
+     * était bonne — trois valeurs (600 côté Flutter, 640 et 720 ici)
+     * disaient la même chose et se contredisaient, et le fond de l'accueil
+     * ne touchait plus les bords entre 640 et 720.
+     *
+     * Mais 1 024 n’est **aucun** des quatre paliers de la charte v2 — 600,
+     * 840, 1 200, 1 600, les classes de taille Android. Une tablette de
+     * 820 px gardait donc la mise en page du téléphone, rangée d’onglets qui
+     * défile comprise, alors que la place du rail était là.
+     *
+     * Le test ne compte donc plus les seuils, il vérifie leur **provenance**:
+     * chacun doit être l’un des quatre jetons. Un palier de plus reste
+     * impossible à inventer, et les quatre sont au même endroit pour les
+     * deux clients.
+     */
+    const paliers = new Set(
+      [...tokens.matchAll(/--format-[a-z-]+:\s*(\d+)px/g)].map((m) => m[1]),
+    )
+    expect([...paliers].sort(), 'les quatre paliers ont bougé').toEqual([
+      '1200',
+      '1600',
+      '600',
+      '840',
+    ])
+
     const seuils = new Set(
       largeurs.map((q) => q.match(/(\d+)px/)?.[1]).filter(Boolean),
     )
-    expect([...seuils].sort()).toEqual(['1024', '600'])
+    const etrangers = [...seuils].filter((v) => !paliers.has(v as string))
+    expect(
+      etrangers,
+      'un seuil ne vient pas de la charte : il dira la même chose '
+        + 'qu’un palier et finira par le contredire',
+    ).toEqual([])
   })
 
   it('600 est le même nombre que côté Flutter', () => {
@@ -67,7 +100,18 @@ describe('les cibles tactiles', () => {
         else if (app[i] === '}') profondeur--
         i++
       }
-      const bloc = app.slice(debut, i)
+      /*
+       * Commentaires retirés avant la vérification.
+       *
+       * La règle se lisait sur le texte brut du bloc, donc **l'expliquer la
+       * violait** : un commentaire qui écrit « la première version posait
+       * min-height: 44px, et c'était faux » faisait échouer l'épreuve. Le
+       * 08/11, le rail de bureau est tombé là-dessus.
+       *
+       * On ne perd rien : une déclaration réelle vit hors commentaire, et
+       * c'est elle qu'on cherche.
+       */
+      const bloc = app.slice(debut, i).replace(/\/\*[\s\S]*?\*\//g, ' ')
       expect(
         bloc,
         'une requête de largeur ne doit pas toucher à min-height',
@@ -105,7 +149,7 @@ describe('la largeur gagnée sert à montrer plus, pas à étirer', () => {
     // marge gauche. C'est la raison pour laquelle un écran large doit porter
     // plus de cartes, et non des phrases plus longues.
     const tokens = readFileSync('src/styles/tokens.css', 'utf-8')
-    expect(tokens).toMatch(/--measure:\s*\d+ch/)
+    expect(tokens).toMatch(/--largeur-lecture:\s*\d+ch/)
 
     const app = readFileSync('src/styles/app.css', 'utf-8')
     for (const classe of ['.page-lede', '.measure', '.flow__body-text']) {
@@ -114,7 +158,7 @@ describe('la largeur gagnée sert à montrer plus, pas à étirer', () => {
       expect(
         app.slice(i, app.indexOf('}', i)),
         `${classe} sans mesure de lecture`,
-      ).toContain('max-width: var(--measure)')
+      ).toContain('max-width: var(--largeur-lecture)')
     }
   })
 
@@ -175,16 +219,22 @@ describe('le cadre cesse d’être un téléphone', () => {
    * produit les deux bandes blanches de l'accueil.
    */
   it('le contenu est borné, et par un jeton', () => {
-    const tokens = readFileSync('src/styles/tokens.css', 'utf-8')
-    expect(tokens).toMatch(/--col:\s*\d+px/)
-    expect(tokens).toMatch(/--col-narrow:\s*\d+px/)
+    /*
+     * `--col` et `--col-narrow` étaient des alias de compatibilité, posés
+     * le temps du passage à la v2 pour ne pas réécrire cent fichiers dans
+     * le même lot que les couleurs. Ils sont partis le 08/12 : la largeur
+     * maximale d’une page est `largeur-contenu`, celle d’un paragraphe
+     * `largeur-lecture`. Un alias qui reste devient le nom qu’on emploie.
+     */
+    expect(tokens).toMatch(/--largeur-contenu:\s*\d+px/)
+    expect(tokens).toMatch(/--largeur-lecture:\s*\d+ch/)
 
     const app = readFileSync('src/styles/app.css', 'utf-8')
     const i = app.indexOf('.screen {')
     expect(i).toBeGreaterThan(-1)
     const bloc = app.slice(i, app.indexOf('}', i))
     expect(bloc, '.screen sans plafond de largeur').toContain(
-      'max-width: var(--col)',
+      'max-width: var(--largeur-contenu)',
     )
     expect(bloc, '.screen non centré').toContain('margin: 0 auto')
   })
@@ -220,7 +270,7 @@ describe('le cadre cesse d’être un téléphone', () => {
 
     const j = app.indexOf('.band {')
     expect(app.slice(j, app.indexOf('}', j))).toContain(
-      'margin-inline: calc(-1 * var(--gutter))',
+      'margin-inline: calc(-1 * var(--gouttiere))',
     )
   })
 })

@@ -6,18 +6,33 @@
 enum UserRole {
   teacher('TEACHER', 'Enseignant'),
   institution('INSTITUTION', 'Établissement'),
-  parent('PARENT', 'Parent d’élève'),
 
-  /// Majeur qui s'inscrit pour lui-meme — affiche « Universitaire ».
+  /// L'eleve, qui tient son propre compte.
   ///
-  /// Distinct du parent : un mineur passe par l'adulte qui consent pour lui,
-  /// un majeur n'a personne a qui demander. Leur donner le meme compte
-  /// forcerait un etudiant de 22 ans a se declarer « enfant » de quelqu'un.
+  /// =====================================================================
+  /// `parent` est parti le 30/10
+  /// =====================================================================
   ///
-  /// Le code reste `STUDENT` : il est ecrit dans SQLite, dans Postgres et dans
-  /// les politiques RLS. Seul le libelle change — c'est precisement pourquoi
-  /// cette enumeration separe les deux.
-  student('STUDENT', 'Universitaire'),
+  /// Il y avait deux roles cote apprenant : `parent`, l'adulte qui suivait
+  /// la scolarite d'un enfant, et `student`, le majeur qui suivait la
+  /// sienne. La raison de les separer etait le consentement : « un mineur
+  /// passe par l'adulte qui consent pour lui, un majeur n'a personne a qui
+  /// demander ».
+  ///
+  /// Demande du 30/10 : « aucun parent n'utilisera l'application, c'est
+  /// pour les eleves seulement ; c'est directement l'eleve qui a un
+  /// compte ». Le role disparait donc, et avec lui l'etape de
+  /// consentement d'un tiers.
+  ///
+  /// ⚠ Ce que cela veut dire : un eleve de 7eme annee ouvre son compte
+  /// lui-meme. C'est une decision de produit, prise en connaissance de
+  /// cause et notee ici parce qu'elle ne se lit nulle part ailleurs.
+  ///
+  /// Le code reste `STUDENT` : il est ecrit dans SQLite, dans Postgres et
+  /// dans les politiques RLS. Le libelle, lui, n'est plus
+  /// « Universitaire » mais « Élève » — ils sont tous eleves
+  /// maintenant.
+  student('STUDENT', 'Élève'),
 
   admin('ADMIN', 'Administrateur');
 
@@ -25,12 +40,13 @@ enum UserRole {
   final String code;
   final String label;
 
-  /// Age minimum d'un compte etudiant. En dessous, le consentement revient
-  /// a l'adulte : c'est le compte parent.
-  static const int studentMinAge = 18;
-
-  /// Les deux roles qui suivent un eleve, vus de l'application.
-  bool get followsAStudent => this == parent || this == student;
+  /// Le seul role qui suit une scolarite, vu de l'application.
+  ///
+  /// Il en valait deux avant le 30/10 : `parent` et `student`.
+  /// `studentMinAge`, qui disait a partir de quel age on pouvait avoir son
+  /// propre compte, est parti avec le role parent : il n'y a plus d'autre
+  /// compte vers lequel renvoyer quelqu'un de plus jeune.
+  bool get followsAStudent => this == student;
 
   static UserRole fromCode(String? code) =>
       UserRole.values.firstWhere((e) => e.code == code, orElse: () => teacher);
@@ -364,7 +380,27 @@ enum SyncItemStatus {
   inFlight('IN_FLIGHT'),
   done('DONE'),
   failed('FAILED'),
-  conflict('CONFLICT');
+  conflict('CONFLICT'),
+
+  /// Le plafond de reessais est atteint : cette operation ne repartira pas
+  /// toute seule.
+  ///
+  /// --- Pourquoi ce statut existe depuis le 25/10 ----------------------
+  ///
+  /// Il n'y en avait pas, et `FAILED` servait pour les deux cas : « a
+  /// reessayer » et « ne repartira jamais ». `_push()` ne selectionne que
+  /// `retryCount < syncMaxRetries`, donc un element epuise n'etait plus
+  /// jamais pris — mais il restait compte dans `hasPendingWork`.
+  ///
+  /// Resultat : « N operation(s) a synchroniser » **a vie**, telephone
+  /// connecte, serveur joignable. Le bandeau accusait le reseau de
+  /// l'utilisateur pour une file que notre code avait cessee de traiter.
+  /// Signale le 24/10 : « meme connecte apres 3 min il montre operation(s)
+  /// a synchroniser ».
+  ///
+  /// Un chiffre qui ne descend jamais est pire qu'aucun chiffre : il dit
+  /// que quelque chose est casse chez vous.
+  abandoned('ABANDONED');
 
   const SyncItemStatus(this.code);
   final String code;

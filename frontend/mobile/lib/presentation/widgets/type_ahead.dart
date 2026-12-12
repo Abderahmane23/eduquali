@@ -20,7 +20,7 @@ class TypeAheadTags extends StatefulWidget {
     required this.options,
     required this.selected,
     required this.onToggle,
-    this.hint = 'Tapez pour chercher…',
+    this.hint = 'Tape pour chercher…',
     this.emptyMessage = 'Aucun résultat',
     this.allowCustom = false,
     this.onCustom,
@@ -233,7 +233,7 @@ class _Suggestions extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
+        boxShadow: AppShadows.repos,
       ),
       // Quatre lignes et demie : on voit qu'il y en a d'autres sans que la
       // liste reprenne tout l'écran.

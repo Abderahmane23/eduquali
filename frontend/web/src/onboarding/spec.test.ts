@@ -81,8 +81,9 @@ describe('showIf et les reponses multiples', () => {
   })
 })
 
-describe('les quatre profils', () => {
-  const roles: Role[] = ['TEACHER', 'INSTITUTION', 'PARENT', 'STUDENT']
+describe('les trois profils', () => {
+  // `PARENT` est parti le 30/10, et son parcours avec lui.
+  const roles: Role[] = ['TEACHER', 'INSTITUTION', 'STUDENT']
 
   it('chacun designe un parcours qui existe', () => {
     // `STUDENT` manquait : la requete partait sur
@@ -123,29 +124,23 @@ describe('les quatre profils', () => {
        * tomberait, comme elle est tombée le jour où `STUDENT` était
        * proposé sans parcours.
        */
-      const reel = roleReel({ role: valeur, is_parent: 'no' })
+      const reel = roleReel({ role: valeur })
       expect(
         AUDIENCE_BY_ROLE[reel],
         `« ${valeur} » est proposé mais n’a pas de parcours`,
       ).toBeDefined()
     }
 
-    // Les deux reponses de la question doivent mener quelque part, elles
-    // aussi : une seule des deux verifiee laisserait l'autre se casser.
-    for (const reponse of ['yes', 'no']) {
-      const reel = roleReel({ role: 'FAMILY', is_parent: reponse })
-      expect(
-        AUDIENCE_BY_ROLE[reel],
-        `« ${reponse} » ne mène à aucun parcours`,
-      ).toBeDefined()
-    }
-    expect(roleReel({ role: 'FAMILY', is_parent: 'yes' })).toBe('PARENT')
-    expect(roleReel({ role: 'FAMILY', is_parent: 'no' })).toBe('STUDENT')
+    // `FAMILY` menait a deux parcours jusqu'au 30/10, departages par
+    // « Etes-vous parent ? ». Le role parent a disparu : la carte ouvre
+    // le parcours eleve, et c'est tout ce qu'il reste a verifier.
+    expect(roleReel({ role: 'FAMILY' })).toBe('STUDENT')
+    expect(AUDIENCE_BY_ROLE[roleReel({ role: 'FAMILY' })]).toBeDefined()
   })
 })
 
 describe('tous les types d etape du JSON sont rendus', () => {
-  const parcours = ['intro', 'teacher', 'institution', 'parent', 'student']
+  const parcours = ['intro', 'teacher', 'institution', 'student']
 
   it('aucun type n arrive sans rendu', () => {
     // `upload` et `day_hours` ont ete ajoutes au JSON le 24/09 sans rendu
@@ -448,7 +443,6 @@ describe('les listes d un champ de formulaire', () => {
    */
   const PARCOURS = [
     'intro',
-    'parent_onboarding',
     'student_onboarding',
     'teacher_onboarding',
     'institution_onboarding',
@@ -610,6 +604,6 @@ describe('les mots de la bascule d accueil', () => {
     const services = flatSteps(prof).find((s) => s.id === 'services') as Step
     const home = (services.options ?? []).find((o) => o.value === 'HOME')!
     expect(home.label).toBe('Cours à domicile')
-    expect(home.description).toContain('déplacez')
+    expect(home.description).toContain('déplaces')
   })
 })

@@ -87,7 +87,7 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
           padding: AppSpacing.page,
           children: [
             Text(
-              'On vous envoie un code, puis vous choisissez un nouveau mot '
+              'On t’envoie un code, puis tu choisis un nouveau mot '
               'de passe.',
               style: text.bodyMedium,
             ),

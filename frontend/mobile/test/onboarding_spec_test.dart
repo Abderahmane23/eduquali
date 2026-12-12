@@ -89,19 +89,48 @@ void main() {
        * mot de passe la precedent, parce qu'un compte se fait de ces deux
        * choses et que le reste est du profil.
        *
-       * Ce qui compte et ne change pas : la fonction de la personne est
-       * demandee, et elle est obligatoire — elle engage une responsabilite.
+       * --- Ce qui a bouge le 08/12, et ce que cela coute ---------------
+       *
+       * « Simplifier les inscriptions : max 3 infos. » Pour une ecole, les
+       * trois sont le nom de l’etablissement, le nom du responsable et le
+       * numero. La FONCTION du responsable est la quatrieme : elle part
+       * dans `institution_details`, a la completion.
+       *
+       * ⚠ **Elle reste obligatoire, mais la completion ne l’est pas.** Une
+       * ecole qui appuie sur « Plus tard » garde donc un responsable sans
+       * fonction declaree — ce qui n’etait pas possible avant. C’est la
+       * consequence directe de la regle des trois informations, et elle est
+       * ecrite ici plutot que decouverte plus tard : la fonction engage une
+       * responsabilite, et on ne l’a plus au moment ou le compte s’ouvre.
+       *
+       * Ce qui ne change pas : elle est demandee, obligatoire dans son
+       * ecran, et choisie dans une liste.
        */
       final spec = load('institution_onboarding');
       expect(spec.audience, 'INSTITUTION');
 
+      // Les trois informations qui creent le compte.
       final identite = spec.steps.firstWhere(
         (s) => s.id == 'institution_identity',
       );
       expect(identite.type, StepType.form);
-      final role = identite.fields.firstWhere((f) => f.id == 'manager_role');
+      expect(
+        identite.fields.map((f) => f.id),
+        ['institution_name', 'manager_name'],
+      );
+
+      // La fonction, repoussee mais toujours exigee.
+      final details = spec.steps.firstWhere(
+        (s) => s.id == 'institution_details',
+      );
+      final role = details.fields.firstWhere((f) => f.id == 'manager_role');
       expect(role.required, isTrue);
       expect(role.optionsSource, 'institution_roles');
+
+      // Et elle est bien hors de l’inscription, pas seulement ailleurs
+      // dans le fichier.
+      expect(spec.inscription, isNot(contains('institution_details')));
+      expect(spec.inscription, contains('institution_identity'));
     });
 
     test('chaque etape de saisie porte une cle de reponse', () {
@@ -169,35 +198,53 @@ void main() {
       expect(subjects.options, isEmpty);
     });
 
-    test('l’offre arrive en dernier, et ne bloque personne', () {
-      // Renversé le 24/09 : l'offre est désormais dans le parcours, mais à
-      // la toute fin — on demande l'argent après l'effort, jamais avant.
-      //
-      // Ce qui protège n'est donc plus son absence, c'est son refus : sans
-      // « Commencer sans abonnement », aucun compte gratuit n'existerait, et
-      // l'inscription deviendrait un péage.
+    test('AUCUN PARCOURS NE DEMANDE D’ARGENT POUR S’INSCRIRE', () {
+      /*
+       * --- Trois états pour une même règle -----------------------------
+       *
+       * Ce qu'on protège n'a pas changé depuis le début : **s'inscrire ne
+       * coûte rien**. Sa forme, si.
+       *
+       *   * avant le 24/09 : l'offre n'était pas dans le parcours ;
+       *   * du 24/09 au 28/10 : elle y était, en **dernière** page, avec un
+       *     « Rester au gratuit » obligatoire — on demande l'argent après
+       *     l'effort, jamais avant, et le refus était ce qui empêchait le
+       *     péage ;
+       *   * depuis le 28/10 : elle n'y est plus du tout.
+       *
+       * La raison du retrait tient en une ligne : **rien n'était encaissé.**
+       * `profiles.pending_plan` porte le commentaire « formule choisie à
+       * l'inscription et pas encore payée », et les droits viennent de
+       * `plan`, qu'aucun code n'écrit. L'écran demandait donc une décision
+       * entre 50 000 et 200 000 GNF qu'il ne pouvait pas honorer, juste
+       * avant d'entrer.
+       *
+       * L'épreuve est **plus forte** qu'avant : il n'y a plus de refus à
+       * vérifier, puisqu'il n'y a plus rien à refuser.
+       *
+       * ⚠ Ce qui se perd : l'intention déclarée. On ne sait plus, à
+       * l'inscription, quelle formule la personne aurait prise. C'était un
+       * signal commercial, et le seul usage de `pending_plan`.
+       */
       for (final name in [
         'teacher_onboarding',
         'institution_onboarding',
-        'parent_onboarding',
         'student_onboarding',
       ]) {
         final etapes = load(name).steps;
-        final offres = [
-          for (var i = 0; i < etapes.length; i++)
-            if (etapes[i].type == StepType.planSelect) i,
-        ];
 
-        expect(offres, hasLength(1), reason: '$name : une seule offre');
+        // Un garde-fou sur le garde : une lecture qui rendrait zéro étape
+        // ferait passer l'assertion suivante en ne regardant rien.
         expect(
-          offres.single,
-          etapes.length - 1,
-          reason: '$name : l’offre n’est pas la dernière étape',
+          etapes.length,
+          greaterThan(5),
+          reason: '$name : parcours illisible',
         );
+
         expect(
-          etapes.last.declineLabel,
-          isNotNull,
-          reason: '$name : l’offre ne se refuse pas',
+          [for (final e in etapes) e.type],
+          isNot(contains(StepType.planSelect)),
+          reason: '$name : une page de formule est revenue dans l’inscription',
         );
       }
     });

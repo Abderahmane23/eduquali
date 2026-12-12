@@ -179,8 +179,26 @@ describe('la vitrine ne montre que ce qui est en vente', () => {
      * Sans borne, la route grossit avec le catalogue sans que personne ne
      * s'en apercoive : elle restera rapide pendant deux ans, puis rendra
      * quatre mille cours sur une connexion guineenne.
+     *
+     * --- Pourquoi cette assertion a change le 25/10 ---------------------
+     *
+     * Elle cherchait `.limit(100)`, c'est-a-dire **la forme** de la borne et
+     * non son existence. Elle etait donc verte en gardant exactement ce qui
+     * posait probleme : une borne que personne ne pouvait demander plus
+     * petite, et au-dela de laquelle un cours disparaissait en silence.
+     *
+     * Une garde qui fige une valeur empeche de la corriger ; une garde qui
+     * exige une borne laisse choisir laquelle. C'est la seconde qu'on veut,
+     * et la premiere qu'on ecrit par reflexe.
+     *
+     * Le detail de la pagination est eprouve plus bas, dans « la vitrine se
+     * demande par page ».
      */
-    assert.match(route('/courses'), /\.limit\(100\)/)
+    assert.match(
+      route('/courses'),
+      /\.limit\(/,
+      'la vitrine n a plus aucune borne : elle rendra tout le catalogue',
+    )
   })
 })
 
@@ -195,13 +213,15 @@ describe('« achete » vient de la base, pas du client', () => {
     assert.match(fonction, /if \(!userId \|\| ids\.length === 0\) return new Set\(\)/)
   })
 
-  it('elle lit course_purchases, et le parent de l’appelant', () => {
+  it('elle lit course_purchases, et l’élève appelant', () => {
     const fonction = code.slice(
       code.indexOf('async function coursAchetesPar'),
       code.indexOf('function ficheCourte'),
     )
     assert.match(fonction, /from\('course_purchases'\)/)
-    assert.match(fonction, /\.eq\('parent_id'/)
+    // `parent_id` jusqu'au 30/10 : la colonne s'appelle `student_id`
+    // depuis 0064, ou la table `parents` est devenue `students`.
+    assert.match(fonction, /\.eq\('student_id'/)
   })
 })
 
@@ -215,5 +235,224 @@ describe('le net est calcule par le serveur', () => {
      */
     const fonction = code.slice(code.indexOf('function ficheCourte'))
     assert.match(fonction, /Math\.round\(prix \* \(1 - COURSE_COMMISSION\)\)/)
+  })
+})
+
+describe('la vitrine se demande par page', () => {
+  /**
+   * Le corps de `GET /courses`, commentaires retires.
+   *
+   * Les commentaires de cette route nomment forcement `.limit(100)` pour
+   * expliquer son retrait : une garde qui leve sur sa propre justification
+   * apprend a desactiver les gardes.
+   */
+  const route = (() => {
+    const debut = code.indexOf("app.get('/courses', async (c) => {")
+    assert.ok(debut > 0, 'GET /courses introuvable')
+    const suite = code.slice(debut + 10).search(/\napp\.(get|post|patch|delete)\(/)
+    return code.slice(debut, suite === -1 ? undefined : debut + 10 + suite)
+  })()
+
+  it('la borne n’est plus ecrite en dur', () => {
+    /*
+     * --- Le defaut, et pourquoi il etait muet --------------------------
+     *
+     * `.limit(100)`, en dur. **Aucun client n'envoyait jamais `limit`** : le
+     * telephone recevait donc cent lignes avec leurs jointures pour en
+     * afficher dix, sur une connexion guineenne.
+     *
+     * Et surtout : le cent-unieme cours publie aurait disparu de la vitrine,
+     * en silence. Un professeur aurait paye, publie, et n'aurait jamais
+     * figure nulle part — sans un mot a l'ecran ni dans un journal.
+     */
+    assert.doesNotMatch(
+      route,
+      /\.limit\(100\)/,
+      'la borne en dur est revenue : le cent-unieme cours redevient '
+        + 'invisible, en silence',
+    )
+    assert.match(route, /const PAGE_MAX = 100/)
+    assert.match(route, /const PAGE_PAR_DEFAUT = 20/)
+    assert.match(route, /Math\.min\(demande, PAGE_MAX\)/)
+  })
+
+  it('un curseur, et non un decalage', () => {
+    /*
+     * La liste est ordonnee par `created_at` descendant. Un cours publie
+     * entre deux pages decalerait tout un `offset` : l'usager verrait deux
+     * fois la meme ligne, ou en sauterait une — et ce genre de defaut passe
+     * pour une impression.
+     */
+    assert.match(route, /c\.req\.query\('before'\)/)
+    assert.doesNotMatch(
+      route,
+      /\.range\(|offset/,
+      'un decalage a remplace le curseur : la pagination sautera des lignes',
+    )
+
+    /*
+     * Et depuis le 26/10, le curseur porte **les deux colonnes de l'ordre**.
+     *
+     * Cette epreuve cherchait `.lt('created_at', avant)` en clair. C'etait
+     * juste tant que l'ordre tenait a une seule colonne — le lot 6 en a
+     * ajoute une seconde (`visibility`), et un curseur sur la seule date
+     * ferait apparaitre un cours prive de la page 1 avant un cours public de
+     * la page 2.
+     *
+     * La forme et ses cas de frontiere vivent dans `vitrine-ordre.test.ts`.
+     * Ici on verifie seulement que la route passe bien par ce module, et non
+     * qu'elle a refait le filtre a la main.
+     */
+    assert.match(route, /lireCurseur\(c\.req\.query\('before'\)\)/)
+    assert.match(route, /filtreApres\(curseur\)/)
+  })
+
+  it('la suite se sait sans un second appel', () => {
+    // Une ligne de plus que demandee : sa presence seule dit qu'il y en a
+    // d'autres. Un `count` exact couterait une seconde requete pour une
+    // information dont l'ecran n'a pas besoin.
+    assert.match(route, /\.limit\(taille \+ 1\)/)
+    assert.match(route, /const suite = brut\.length > taille/)
+    assert.match(route, /brut\.slice\(0, taille\)/)
+  })
+
+  it('et la ligne excedentaire ne part pas au client', () => {
+    /*
+     * Elle sert a compter, pas a afficher. L'envoyer donnerait vingt-et-une
+     * cartes pour une page de vingt, et le defaut ne se verrait qu'en les
+     * comptant a la main.
+     */
+    assert.match(route, /courses: lignes\.map/)
+    assert.doesNotMatch(route, /courses: brut\.map/)
+  })
+
+  it('le curseur suivant est explicite, meme quand il n’y en a pas', () => {
+    /*
+     * `null` et non absent : un client qui lit un champ manquant ne sait pas
+     * s'il est au bout de la liste ou si le serveur a change de forme.
+     */
+    assert.match(route, /nextBefore: suite/)
+    assert.match(route, /: null,/)
+  })
+})
+
+describe('la vitrine a une vignette, tiree de la video', () => {
+  /**
+   * Le corps de `GET /courses/:id/cover`, commentaires retires.
+   */
+  const cover = (() => {
+    const debut = code.indexOf("app.get('/courses/:id/cover'")
+    assert.ok(debut > 0, 'GET /courses/:id/cover introuvable')
+    const suite = code.slice(debut + 10).search(/\napp\.(get|post|patch|delete)\(/)
+    return code.slice(debut, suite === -1 ? undefined : debut + 10 + suite)
+  })()
+
+  it('elle redirige, elle ne relaie pas les octets', () => {
+    /*
+     * Relayer ferait passer chaque image par le Worker, qui facture au temps
+     * de calcul, pour un fichier que Cloudflare sert deja mieux que nous
+     * depuis son reseau.
+     */
+    assert.match(cover, /c\.redirect\(lecture\.thumbnail, 302\)/)
+    assert.doesNotMatch(
+      cover,
+      /arrayBuffer|\.body|fetch\(/,
+      'la route relaie les octets : chaque image devient du temps de calcul',
+    )
+  })
+
+  it('elle prend la premiere video **prete**', () => {
+    /*
+     * `provider_status = 'READY'` : une video en transfert n'a pas encore de
+     * capture, et la demander rendrait un 404 pendant les minutes ou le
+     * professeur regarde justement son cours apparaitre.
+     */
+    assert.match(cover, /\.eq\('provider_status', 'READY'\)/)
+    assert.match(cover, /\.not\('provider_video_id', 'is', null\)/)
+    assert.match(cover, /\.order\('position', \{ ascending: true \}\)/)
+  })
+
+  it('elle est publique, comme le titre et le prix', () => {
+    /*
+     * C'est une vitrine : la couverture d'un cours en vente se voit sans
+     * compte, et c'est ce qui donne envie de l'acheter. Le jeton signe ne
+     * donne acces qu'a cette image, jamais au flux video — qui a sa propre
+     * route et son propre jeton.
+     */
+    assert.doesNotMatch(
+      cover,
+      /if \(!userId\)/,
+      'la vignette demande un compte : un visiteur verrait des tuiles vides, '
+        + 'et c est precisement lui qu il faut convaincre',
+    )
+  })
+
+  it('le cache est court, et pour une raison', () => {
+    /*
+     * Dix minutes. Une redirection mise en cache une heure survivrait au
+     * remplacement de la video par le professeur : la vitrine montrerait
+     * l'ancien cours, et il n'aurait aucun moyen de le corriger.
+     */
+    assert.match(cover, /max-age=600/)
+  })
+
+  it('un echec rend 404, et non 500', () => {
+    /*
+     * Pour un client qui charge une image, les deux se valent — il n'affiche
+     * rien. Mais un 500 remplirait les journaux d'une alerte pour une
+     * couverture manquante, qui n'est pas une panne.
+     */
+    assert.match(cover, /'Vignette indisponible\.' \}, 404/)
+    assert.doesNotMatch(cover, /\}, 500\)/)
+  })
+
+  it('et la liste la propose sans la stocker', () => {
+    /*
+     * Rien n'est range dans R2. Une vignette stockee aurait demande de la
+     * regenerer quand le professeur remplace sa video, et personne n'y
+     * penserait : la couverture montrerait l'ancien cours.
+     *
+     * La condition `trailer_status === 'READY'` est un raccourci assume : une
+     * bande-annonce n'existe que si une video a ete prete, donc c'est le
+     * signe le moins cher qu'il y a quelque chose a capturer. Sans elle,
+     * chaque tuile d'un cours sans video irait chercher un 404.
+     */
+    const faconneur = code.slice(code.indexOf('function ficheCourte'))
+
+    /*
+     * --- Pourquoi l assertion porte sur l expression entiere -----------
+     *
+     * La premiere version cherchait `trailer_status === 'READY'` dans tout
+     * le faconneur. Elle etait **verte en retirant la garde** : la meme
+     * comparaison apparait quelques lignes plus bas, pour le champ
+     * `trailerReady`. L epreuve matchait la mauvaise occurrence.
+     *
+     * Une garde qui passe sur la presence d un mot ailleurs dans le fichier
+     * ne garde rien, et elle rassure. On exige donc l expression composee,
+     * ou la condition et l adresse sont liees.
+     */
+    assert.match(
+      faconneur,
+      /cover_path\s*\?\?\s*\(origine !== '' && cours\.trailer_status === 'READY'/,
+      'la condition de la vignette a change de forme, ou la garde de '
+        + 'disponibilite a disparu : chaque tuile d un cours sans video ira '
+        + 'chercher un 404',
+    )
+    assert.match(faconneur, /\/courses\/\$\{cours\.id as string\}\/cover/)
+  })
+
+  it('et elle vient du domaine interroge', () => {
+    /*
+     * Le Worker repond sur `eduquali-api.abder4it.workers.dev` et sur
+     * `eduquali.com`. Une adresse ecrite en dur en servirait une seule, et
+     * les images du site viendraient alors d'un autre domaine — ce que la
+     * politique de contenu d'un navigateur peut refuser.
+     */
+    assert.match(code, /const origine = new URL\(c\.req\.url\)\.origin/)
+    // Un quatrieme argument depuis le 26/10 : les professeurs dont
+    // l'appelant peut ouvrir les cours prives. On verifie que l'origine est
+    // toujours passee, sans figer le nombre d'arguments — ce qui ferait
+    // casser cette epreuve a chaque ajout sans rien garder de plus.
+    assert.match(code, /ficheCourte\(cours, achetes, origine/)
   })
 })

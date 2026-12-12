@@ -1,7 +1,13 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_enums.dart';
+import '../../core/storage/garde_hors_ligne.dart';
+import '../../domain/usecases/purge_hors_ligne.dart';
+import '../../domain/usecases/telechargement.dart';
+import '../local/positions_de_lecture.dart';
 import '../local/database/app_database.dart';
 import '../sync/sync_engine.dart';
 
@@ -99,6 +105,7 @@ class CourseComment {
   /// le même poids qu'un commentaire d'élève, et l'écran la distingue.
   final bool fromTeacher;
 
+  /// Le commentaire auquel celui-ci repond. Nul au premier niveau.
   final String? parentId;
 }
 
@@ -449,6 +456,122 @@ class CourseContentRepository {
       operation: SyncOperation.delete,
       payload: const {},
     );
+  }
+
+  // --- La purge des copies hors ligne -------------------------------------
+
+  /// Les cours gardés sur l'appareil, et la place qu'ils prennent (A7).
+  ///
+  /// La taille vient du **fichier**, pas d'une colonne. Une colonne se
+  /// désynchronise dès que quelqu'un vide son stockage depuis les réglages
+  /// d'Android : l'écran annoncerait « 420 Mo gardés » sur un téléphone où
+  /// il n'y a plus rien, et « Libérer l'espace » ne rendrait rien.
+  Future<List<FichierGarde>> fichiersGardes(GardeHorsLigne garde) async {
+    final lignes = await (_db.select(
+      _db.courseItems,
+    )..where((t) => t.localPath.isNotNull())).get();
+
+    final gardes = <FichierGarde>[];
+    for (final ligne in lignes) {
+      final octets = await garde.taille(ligne.localPath);
+      // Un fichier disparu n'est pas listé : le montrer à 0 Mo ferait
+      // chercher ce qui n'existe plus.
+      if (octets <= 0) continue;
+      gardes.add(
+        FichierGarde(
+          itemId: ligne.id,
+          titre: ligne.title,
+          octets: octets,
+          // La MÊME règle que la purge : un chemin sans adresse distante est
+          // la seule copie du travail d'un professeur.
+          recuperable: ligne.remoteUrl != null && ligne.remoteUrl!.isNotEmpty,
+        ),
+      );
+    }
+    return gardes;
+  }
+
+  /// Note qu'un cours est désormais gardé sur l'appareil.
+  ///
+  /// La colonne après le fichier, et jamais l'inverse : une ligne qui nomme
+  /// un fichier absent fait ouvrir un lecteur sur du vide, sans rien dire.
+  Future<void> marquerGarde(String itemId, String chemin) async {
+    await (_db.update(
+      _db.courseItems,
+    )..where((t) => t.id.equals(itemId))).write(
+      CourseItemsCompanion(localPath: Value(chemin)),
+    );
+  }
+
+  /// Efface les cours telecharges, sept jours apres la fin de
+  /// l’abonnement.
+  ///
+  /// Le *quand* est decide par `purgeDue` ; le *quoi* par `copiesAEffacer`.
+  /// Cette methode ne fait que les executer, et elle est appelee apres que
+  /// la regle a repondu oui — elle ne la rejoue pas, pour qu’il n’y ait
+  /// qu’un seul endroit ou le delai soit ecrit.
+  ///
+  /// --- Ce qu’elle ne touche pas, et pourquoi c’est le point delicat -----
+  ///
+  /// Un `localPath` sans `remoteUrl` est la seule copie du travail d’un
+  /// professeur : une video filmee, deposee, qui attend du reseau.
+  /// `copiesAEffacer` l’ecarte, et `abonnement_fini_test.dart` le tient.
+  ///
+  /// Rend le nombre de fichiers gardes pour cette raison : l’ecran le dit,
+  /// sinon le professeur croit que tout est parti et refilme.
+  /// [positions] : les positions de lecture, oubliées avec les fichiers.
+  ///
+  /// Facultatif, parce que `SharedPreferences` est un `Future` et que la
+  /// purge ne doit pas l’attendre. Sans lui, la reprise proposerait
+  /// « 42 minutes » dans une vidéo qui n’est plus sur le téléphone.
+  Future<({int effaces, int gardes})> purgerLesCopies({
+    PositionsDeLecture? positions,
+  }) async {
+    final lignes = await (_db.select(
+      _db.courseItems,
+    )..where((t) => t.localPath.isNotNull())).get();
+
+    final fichiers = [
+      for (final l in lignes)
+        FichierLocal(
+          id: l.id,
+          localPath: l.localPath!,
+          remoteUrl: l.remoteUrl,
+        ),
+    ];
+
+    final aEffacer = copiesAEffacer(fichiers);
+    final gardes = gardesCarIrremplacables(fichiers);
+
+    var effaces = 0;
+    for (final f in aEffacer) {
+      /*
+       * Le fichier d’abord, la colonne ensuite.
+       *
+       * Dans l’autre sens, une coupure entre les deux laisserait un
+       * fichier sur la carte SD que plus aucune ligne ne nomme : il
+       * occuperait la place pour toujours, et sur un telephone de 16 Go
+       * c’est ce qui fait desinstaller une application.
+       *
+       * Un fichier deja absent n’est pas une erreur : la personne a pu
+       * vider son stockage elle-meme.
+       */
+      try {
+        final fichier = File(f.localPath);
+        if (fichier.existsSync()) fichier.deleteSync();
+        effaces++;
+        await positions?.oublier(f.id);
+      } on FileSystemException {
+        // Carte SD retiree, dossier protege : la ligne reste, et la purge
+        // repassera. Mieux qu’une colonne videe sur un fichier present.
+        continue;
+      }
+
+      await (_db.update(_db.courseItems)..where((t) => t.id.equals(f.id)))
+          .write(const CourseItemsCompanion(localPath: Value(null)));
+    }
+
+    return (effaces: effaces, gardes: gardes.length);
   }
 
   // --- Commentaires -------------------------------------------------------

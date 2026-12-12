@@ -34,8 +34,8 @@ class SyncScreen extends ConsumerWidget {
             // un bandeau d'alerte sur tous les ecrans.
             const InfoBanner(
               message:
-                  'Cette version fonctionne sans serveur. Votre compte, vos '
-                  'offres et vos cours sont enregistrés sur cet appareil. '
+                  'Cette version fonctionne sans serveur. Ton compte, tes '
+                  'offres et tes cours sont enregistrés sur cet appareil. '
                   'Ils partiront vers le serveur dès qu’il sera en ligne.',
               tone: StatusTone.info,
               icon: Icons.phone_android,
@@ -141,7 +141,7 @@ class SyncScreen extends ConsumerWidget {
                 : const Icon(Icons.sync, size: 19),
             label: Text(
               sync?.running == true
-                  ? 'Synchronisation en cours…'
+                  ? 'Envoi en cours…'
                   : 'Synchroniser maintenant',
             ),
           ),
@@ -159,9 +159,9 @@ class SyncScreen extends ConsumerWidget {
           const InfoBanner(
             title: 'Fonctionnement hors ligne',
             message:
-                'Vos actions sont d’abord enregistrees sur l’appareil, puis '
-                'transmises au serveur des qu’il redevient joignable. Vous '
-                'pouvez continuer a utiliser l’application sans connexion.',
+                'Tes actions sont d’abord enregistrees sur l’appareil, puis '
+                'transmises au serveur des qu’il redevient joignable. Tu '
+                'peux continuer a utiliser l’application sans connexion.',
             tone: StatusTone.info,
             icon: Icons.offline_bolt_outlined,
           ),

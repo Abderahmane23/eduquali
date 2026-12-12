@@ -125,6 +125,76 @@ export function reset(): void {
 }
 
 /**
+ * Le plafond partage de Cloudflare, tel que la plateforme le presente.
+ *
+ * On decrit la forme qu'on appelle plutot que d'importer un type du runtime :
+ * le binding n'existe pas en test, et une interface locale permet de le
+ * remplacer par un double.
+ */
+export interface PlafondPartage {
+  limit(options: { key: string }): Promise<{ success: boolean }>
+}
+
+/** Ce que le Worker recoit. Le binding est absent en local et en test. */
+export interface PlafondEnv {
+  PLAFOND_AUTH?: PlafondPartage
+}
+
+/**
+ * Le verdict, compteur partage compris.
+ *
+ * =========================================================================
+ * Pourquoi le compteur en memoire ne suffisait pas (06/11)
+ * =========================================================================
+ *
+ * Le commentaire en tete de ce fichier raisonne sur Vercel. Ce code tourne
+ * sur Cloudflare Workers depuis, et la difference compte : une instance
+ * Vercel chaude sert des milliers de requetes, un isolate Workers est
+ * nombreux et bref. `auth: 5/60s` comptait donc 5 tentatives **par
+ * isolate**, et le plafond reel valait 5 x un nombre qu'on ne choisit pas.
+ *
+ * Ce que cela ouvrait : `/auth` declenche un SMS **facture** et une tentative
+ * dit si un numero existe. C'est la seule famille de routes ou l'abus coute
+ * de l'argent, et la seule qui recoive ici un compteur partage.
+ *
+ * --- Ce que ce plafond est, et ce qu'il n'est pas -----------------------
+ *
+ * Le binding de Cloudflare compte **par lieu**, pas globalement, et sa
+ * documentation le dit permissif et eventuellement coherent — ce n'est pas
+ * une comptabilite exacte. Pour la Guinee, dont le trafic se concentre sur
+ * une poignee de points de presence, c'est tres au-dessus d'un compte par
+ * isolate, et tres en-dessous d'un verrou global. Un Durable Object
+ * donnerait l'exactitude, au prix d'un aller-retour vers un seul lieu sur
+ * le chemin de la connexion — cher ici, ou la latence est deja le probleme.
+ *
+ * Les quatre autres familles restent comptees en memoire : elles protegent
+ * des ressources, pas une facture, et Cloudflare arrete deja un flot brut en
+ * amont du Worker.
+ *
+ * --- Le compteur local reste, pour les en-tetes ------------------------
+ *
+ * Le binding ne rend qu'un booleen. `X-RateLimit-Remaining` et
+ * `X-RateLimit-Reset` viennent donc toujours du compteur local : ils sont
+ * indicatifs, et ils l'etaient deja.
+ */
+export async function hitPartage(
+  env: PlafondEnv | undefined,
+  identity: string,
+  rule: RuleName,
+  now: number = Date.now(),
+): Promise<RateLimitVerdict> {
+  const local = hit(identity, rule, now)
+
+  const plafond = rule === 'auth' ? env?.PLAFOND_AUTH : undefined
+  if (!plafond || !local.allowed) return local
+
+  const { success } = await plafond.limit({ key: `${rule}:${identity}` })
+  if (success) return local
+
+  return { ...local, allowed: false, remaining: 0 }
+}
+
+/**
  * Identite de l'appelant pour le comptage.
  *
  * Le jeton prime sur l'IP : derriere un operateur mobile guineen, des milliers

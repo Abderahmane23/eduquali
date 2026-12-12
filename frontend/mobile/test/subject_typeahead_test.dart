@@ -287,7 +287,7 @@ void main() {
         ('teacher_onboarding', 'subjects'),
         ('student_onboarding', 'subjects'),
         ('institution_onboarding', 'subjects'),
-        ('parent_onboarding', 'child_subjects'),
+        ('student_onboarding', 'subjects'),
       ]) {
         final etape = load(
           flow,

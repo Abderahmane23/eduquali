@@ -31,9 +31,30 @@
 # d'etre verifiee navigateur ouvert : trop stricte, elle ne casse pas la page
 # mais un appel dans la console, sans rien afficher a l'ecran. Le point de
 # depart a eprouver est note dans documentation/ROADMAP.md.
+#
+# --- La camera et le micro, ouverts le 28/10 ----------------------------
+#
+# Cette ligne disait `microphone=(), camera=()`. Une liste **vide** n'est pas
+# « par defaut » : c'est une interdiction. Le navigateur ne demande donc rien
+# et refuse avant tout code :
+#
+#   Permissions policy violation: microphone is not allowed in this document
+#
+# Resultat : **un cours en direct etait impossible depuis le site.** Et le
+# symptome ne designait pas la cause — il apparaissait dans la console du
+# fichier de la salle, ce qui envoyait chercher dans React, alors que le refus
+# venait d'un en-tete HTTP.
+#
+# `(self)` et non `*` : la page peut demander, une iframe tierce non. C'est la
+# difference qui compte ici, puisque ce site integre un lecteur video et un
+# paiement par redirection.
+#
+# `geolocation` reste **ferme** : rien dans le code ne la demande (verifie), et
+# une permission ouverte qui ne sert a personne est une permission qu'un
+# navigateur affichera un jour sans raison.
 
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'none'
-  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  Permissions-Policy: geolocation=(), microphone=(self), camera=(self)

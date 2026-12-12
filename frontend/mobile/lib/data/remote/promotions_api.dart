@@ -149,6 +149,19 @@ class PromotionsApi {
     required List<String> cles,
     String? message,
     int jours = 30,
+
+    /// Publique, ou reservee aux relations de l'etablissement ?
+    ///
+    /// **Faux par defaut**, et le defaut est le meme des deux cotes : la
+    /// colonne vaut `PRIVATE` par defaut (migration 0046) et le schema de la
+    /// route emploie `.default('PRIVATE')`. Trois endroits decident, et tous
+    /// les trois decident de cacher.
+    ///
+    /// Un defaut qui publie se decouvre toujours trop tard : une ecole qui
+    /// partage un conseil de classe a ses parents n'a pas demande que la
+    /// ville entiere le lise. Un defaut qui cache se decouvre tout de suite,
+    /// et se corrige d'un geste.
+    bool publique = false,
   }) async {
     try {
       final reponse = await _dio.post<Map<String, dynamic>>(
@@ -156,6 +169,7 @@ class PromotionsApi {
         data: {
           'title': titre,
           'mediaKeys': cles,
+          'visibility': publique ? 'PUBLIC' : 'PRIVATE',
           if (message != null && message.trim().isNotEmpty) 'message': message,
           'durationDays': jours,
         },

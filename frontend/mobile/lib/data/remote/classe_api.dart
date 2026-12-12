@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/network/api_client.dart';
 
 /// L'école, ses professeurs, ses élèves.
@@ -21,7 +20,17 @@ class ClasseApi {
 
   final Dio _dio;
 
-  static bool get isConfigured => AppConstants.hasBackend;
+  /// Y a-t-il une adresse a appeler ?
+  ///
+  /// On interroge **le client qu'on tient**, et non `AppConstants.hasBackend`.
+  /// Les deux disaient la meme chose en production et deux choses differentes
+  /// partout ailleurs : la constante de compilation est vide dans une epreuve,
+  /// donc chaque appel echouait avant d'atteindre le faux serveur, et cette
+  /// classe etait **ineprouvable**. C'est comme ca que la confusion des deux
+  /// vides du catalogue a tenu jusqu'au 25/10.
+  ///
+  /// Deux sources pour un seul fait, et c'est la plus eloignee qui tranchait.
+  bool get isConfigured => _dio.options.baseUrl.isNotEmpty;
 
   /// Inscrit un professeur et le rattache à l'établissement.
   ///
@@ -89,6 +98,52 @@ class ClasseApi {
     ];
   }
 
+  /// Les invitations qu'un professeur a reçues d'écoles.
+  ///
+  /// =========================================================================
+  /// Pourquoi cette méthode arrive après coup
+  /// =========================================================================
+  ///
+  /// La route `GET /teacher/invitations` existait depuis le 30/10. **Aucun
+  /// client ne l'appelait.**
+  ///
+  /// Et pendant ce temps, l'écran de l'école disait au directeur, en toutes
+  /// lettres : *« Il verra votre invitation dans son application et décide
+  /// lui-même. »* C'était faux. L'invitation partait, la ligne
+  /// `institution_teachers` passait en `INVITED`, et le professeur ne voyait
+  /// rien — jamais.
+  ///
+  /// Le directeur, lui, voyait son invitation envoyée. Il aurait attendu une
+  /// réponse qui ne pouvait pas venir, et conclu que le professeur l'ignorait.
+  /// Aucune erreur, nulle part : une promesse écrite à l'écran, et rien
+  /// derrière.
+  Future<List<Invitation>> invitations() async {
+    if (!isConfigured) return const [];
+    final corps = await _appel<Map<String, dynamic>>(
+      () => _dio.get<Map<String, dynamic>>('/teacher/invitations'),
+    );
+    final liste = corps['invitations'] as List<dynamic>? ?? const [];
+    return [
+      for (final i in liste) Invitation.fromJson(i as Map<String, dynamic>),
+    ];
+  }
+
+  /// Accepte ou refuse une invitation.
+  ///
+  /// C'est **le professeur** qui décide, et c'est le fond de la chose : une
+  /// école ne s'approprie pas quelqu'un en tapant son numéro. Le serveur ne
+  /// laisse d'ailleurs passer la mise à jour que depuis `INVITED`, et
+  /// seulement sur sa propre ligne.
+  Future<String> repondre(String invitationId, {required bool accepte}) async {
+    final corps = await _appel<Map<String, dynamic>>(
+      () => _dio.post<Map<String, dynamic>>(
+        '/teacher/invitations/$invitationId',
+        data: {'accepte': accepte},
+      ),
+    );
+    return corps['etat']?.toString() ?? (accepte ? 'acceptee' : 'refusee');
+  }
+
   Future<T> _appel<T>(Future<Response<T>> Function() requete) async {
     try {
       final reponse = await requete();
@@ -99,10 +154,7 @@ class ClasseApi {
       return corps;
     } on DioException catch (erreur) {
       if (erreur.error is BackendUnavailable) {
-        throw const ClasseApiException(
-          'Inscrire un professeur demande le serveur, qui n’est pas en ligne.',
-          horsLigne: true,
-        );
+        throw const ClasseApiException('Indisponible.', horsLigne: true);
       }
       // Le message du serveur plutôt qu'un message générique : « Ce numéro
       // appartient déjà à un compte qui n'est pas professeur » dit quoi
@@ -189,7 +241,11 @@ class ProfesseurDeLEcole {
 }
 
 class EleveAjoute {
-  const EleveAjoute({required this.id, required this.inscrit, required this.sms});
+  const EleveAjoute({
+    required this.id,
+    required this.inscrit,
+    required this.sms,
+  });
 
   factory EleveAjoute.fromJson(Map<String, dynamic> json) => EleveAjoute(
     id: json['id'] as String? ?? '',
@@ -229,4 +285,34 @@ class EleveDeLaClasse {
   final String nom;
   final bool inscrit;
   final String? telephone;
+}
+
+/// Une invitation reçue d'un établissement.
+class Invitation {
+  const Invitation({
+    required this.id,
+    required this.ecoleNom,
+    required this.ecoleVille,
+    this.recueLe,
+  });
+
+  final String id;
+  final String ecoleNom;
+
+  /// La ville, affichée sous le nom : deux écoles peuvent porter le même nom
+  /// dans deux villes, et accepter la mauvaise n'est pas rattrapable depuis
+  /// cet écran.
+  final String ecoleVille;
+
+  final DateTime? recueLe;
+
+  factory Invitation.fromJson(Map<String, dynamic> json) {
+    final ecole = json['ecole'] as Map<String, dynamic>? ?? const {};
+    return Invitation(
+      id: json['id']?.toString() ?? '',
+      ecoleNom: ecole['nom']?.toString() ?? '',
+      ecoleVille: ecole['ville']?.toString() ?? '',
+      recueLe: DateTime.tryParse(json['recueLe']?.toString() ?? ''),
+    );
+  }
 }

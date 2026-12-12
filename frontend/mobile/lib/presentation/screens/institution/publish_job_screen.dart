@@ -436,7 +436,7 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
     final ville = _city ?? defauts.ville;
     if (matiere == null || ville == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choisissez la matière et la ville.')),
+        const SnackBar(content: Text('Choisis la matière et la ville.')),
       );
       return;
     }
@@ -541,7 +541,7 @@ class _InvitePicker extends ConsumerWidget {
       return AppCard(
         child: Text(
           'Aucun enseignant disponible pour l’invitation. Affinez d’abord '
-          'votre recherche dans l’onglet Enseignants.',
+          'ta recherche dans l’onglet Enseignants.',
           style: text.bodySmall,
         ),
       );
@@ -558,21 +558,18 @@ class _InvitePicker extends ConsumerWidget {
           const SizedBox(height: 10),
           for (final candidate in candidates.take(8))
             CheckboxListTile(
-              value: selected.contains(candidate.profile.teacherId),
+              value: selected.contains(candidate.teacherId),
               onChanged: (checked) {
                 final next = {...selected};
                 if (checked ?? false) {
-                  next.add(candidate.profile.teacherId);
+                  next.add(candidate.teacherId);
                 } else {
-                  next.remove(candidate.profile.teacherId);
+                  next.remove(candidate.teacherId);
                 }
                 onChanged(next);
               },
-              title: Text(candidate.profile.fullName, style: text.bodyLarge),
-              subtitle: Text(
-                candidate.profile.displayHeadline,
-                style: text.labelSmall,
-              ),
+              title: Text(candidate.fullName, style: text.bodyLarge),
+              subtitle: Text(candidate.headline, style: text.labelSmall),
               contentPadding: EdgeInsets.zero,
               dense: true,
               controlAffinity: ListTileControlAffinity.leading,

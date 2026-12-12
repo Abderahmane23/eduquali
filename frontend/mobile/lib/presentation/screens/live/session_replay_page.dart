@@ -3,10 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../../../data/remote/live_api.dart';
 import '../../../domain/entities/live_models.dart';
 import '../../providers/core_providers.dart';
 import '../../theme/app_theme.dart';
+import '../../../domain/usecases/reprise_lecture.dart';
+import '../../widgets/barre_de_lecture.dart';
 import '../../widgets/common.dart';
 
 /// La rediffusion d'une séance, sur le téléphone (02/10).
@@ -98,7 +101,7 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
       if (!mounted) return;
       setState(() {
         _erreur =
-            'La vidéo n’a pas pu être lue. Vérifiez votre connexion et '
+            'La vidéo n’a pas pu être lue. Vérifie ta connexion et '
             'réessayez.';
       });
       return;
@@ -158,7 +161,29 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
             ),
 
           if (_lecteur != null) ...[
-            _Lecteur(controller: _lecteur!, onPleinEcran: _basculerPleinEcran),
+            _Lecteur(
+              controller: _lecteur!,
+              onPleinEcran: _basculerPleinEcran,
+              /*
+               * Les mêmes modules que les boutons ci-dessous, posés sur la
+               * barre. Le bouton emmène ; le repère dit où l'on en est par
+               * rapport à eux, question qu'on se pose en regardant et qu'on
+               * ne va pas poser à un bouton.
+               *
+               * `repondu` porte la réponse de CET élève à ce point de
+               * contrôle (B3) : plein s'il a répondu, creux sinon. Nul pour
+               * le professeur qui relit sa propre séance, et pour le dernier
+               * module — il n'y avait rien à y répondre.
+               */
+              reperes: [
+                for (final chapitre in etat?.chapters ?? const [])
+                  Repere(
+                    a: chapitre.start,
+                    label: chapitre.label,
+                    repondu: chapitre.answered,
+                  ),
+              ],
+            ),
             const Gap(12),
 
             // Les quatre modules, quand la séance a eu ses points de contrôle.
@@ -188,18 +213,43 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
               ),
               const Gap(12),
             ],
+            /*
+             * D3 : le repère « Direct du 17 octobre » dans le lecteur.
+             *
+             * --- Pourquoi il compte plus qu'une date -----------------------
+             *
+             * Cette vidéo n'est pas un cours enregistré : c'est **un direct
+             * qui a eu lieu**. L'élève y entend le professeur répondre à des
+             * questions, dire « comme on l'a vu lundi », s'arrêter sur ce
+             * qu'un autre n'avait pas compris. Sans repère, il croit regarder
+             * un cours mal monté.
+             *
+             * En toutes lettres, comme la charte l'exige pour une date dans
+             * un texte : « 17 octobre », jamais « 17/10 ». La ligne disait
+             * exactement cela, et personne ne l'avait relue depuis la règle.
+             */
             if (etat?.startsAt != null)
-              Text(
-                'Séance du ${_date(etat!.startsAt!)}.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.podcasts,
+                    size: 16,
+                    color: AppColors.crayon,
+                  ),
+                  const Gap(6),
+                  Text(
+                    'Direct du ${Fmt.date(etat!.startsAt!)}',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: AppColors.crayon),
+                  ),
+                ],
               ),
             const Gap(4),
             // Le lien est signé et temporaire : le dire évite qu'on le partage
             // en croyant offrir le cours, et qu'on s'étonne qu'il expire.
             Text(
-              'Cette vidéo vous est réservée. Le lien expire au bout de '
+              'Cette vidéo t’est réservée. Le lien expire au bout de '
               'quelques heures.',
               style: Theme.of(
                 context,
@@ -226,15 +276,19 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
     }
   }
 
-  String _date(DateTime quand) => '${quand.day}/${quand.month}/${quand.year}';
 }
 
 /// La vidéo et ses commandes.
 class _Lecteur extends StatelessWidget {
-  const _Lecteur({required this.controller, required this.onPleinEcran});
+  const _Lecteur({
+    required this.controller,
+    required this.onPleinEcran,
+    this.reperes = const [],
+  });
 
   final VideoPlayerController controller;
   final VoidCallback onPleinEcran;
+  final List<Repere> reperes;
 
   @override
   Widget build(BuildContext context) {
@@ -255,9 +309,9 @@ class _Lecteur extends StatelessWidget {
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  child: VideoProgressIndicator(
-                    controller,
-                    allowScrubbing: true,
+                  child: BarreDeLecture(
+                    controller: controller,
+                    reperes: reperes,
                   ),
                 ),
               ],
@@ -344,7 +398,7 @@ class _Attente extends StatelessWidget {
         children: [
           const InfoBanner(
             message:
-                'La rediffusion est en préparation. Comptez quelques minutes '
+                'La rediffusion est en préparation. Compte quelques minutes '
                 'après la fin du cours.',
             tone: StatusTone.info,
           ),
@@ -357,7 +411,7 @@ class _Attente extends StatelessWidget {
       ),
       'FAILED' => const InfoBanner(
         message:
-            'L’enregistrement de cette séance n’a pas abouti. Votre professeur '
+            'L’enregistrement de cette séance n’a pas abouti. Ton professeur '
             'peut reprendre les points manqués au prochain cours — '
             'signalez-le-lui.',
         tone: StatusTone.warning,

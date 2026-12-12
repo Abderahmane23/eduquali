@@ -7,6 +7,7 @@ import '../../../core/constants/app_enums.dart';
 import '../../../core/curriculum/stages.dart';
 import '../../../core/storage/document_pipeline.dart';
 import '../../providers/core_providers.dart';
+import '../../controllers/onboarding_flow_controller.dart';
 
 /// Traduit les réponses d'un parcours d'inscription en compte.
 ///
@@ -40,7 +41,7 @@ class SignupCompletion {
       // l'eleve : c'est la meme mecanique — quelqu'un qui suit une
       // scolarite — et lui creer une table a part dupliquerait enfants,
       // contrats et seances pour rien.
-      UserRole.student || UserRole.parent => auth.registerParent(
+      UserRole.student => auth.registerParent(
         firstName: text('first_name'),
         lastName: text('last_name'),
         phone: text('phone'),
@@ -144,21 +145,84 @@ class SignupCompletion {
         .read(teacherRepositoryProvider)
         .setDeclaredProfile(
           teacherId: teacherId,
-          subjectIds: _codes(answers['subject_ids']),
+          subjectIds: await _matieres(answers),
           levelIds: _codes(answers['level_ids']),
           serviceTypes: _codes(answers['service_types']),
           mobility: answers['mobility'] as String?,
           tutoringHours: _hours(answers['home_availability']),
           workHours: _hours(answers['availability']),
-          liveDays: _codes(answers['live_days']),
-          // L'étape est facultative : passée, la réponse est absente et la
-          // colonne reste `null`. C'est bien « non répondu » et non « aucun
-          // direct » — une fiche qui annoncerait « 0 séance par semaine »
-          // serait pire qu'une fiche qui n'en parle pas.
-          liveSessionsPerWeek: int.tryParse(
-            (answers['live_sessions_per_week'] ?? '').toString(),
-          ),
+          /*
+           * --- `live_days` n'est plus demandé (28/10) --------------------
+           *
+           * L'étape « Quels jours êtes-vous en direct ? » a quitté le
+           * parcours. Les deux lectures sont donc retirées : une clé que
+           * personne n'écrit rend toujours `null`, **sans erreur**, et c'est
+           * exactement le genre de ligne qu'on garde des mois en croyant
+           * qu'elle fait quelque chose. `signup_answer_keys_test` refuse
+           * d'ailleurs une lecture sans écriture, et c'est lui qui a
+           * signalé celles-ci.
+           *
+           * **Le chemin d'écriture reste** : `setDeclaredProfile` garde ses
+           * paramètres `liveDays` et `liveSessionsPerWeek`, la colonne
+           * existe, et la fiche publique sait toujours les afficher. Ce qui
+           * manque, c'est quelqu'un pour les renseigner — l'éditeur de
+           * profil ne les propose pas.
+           *
+           * ⚠ Conséquence à assumer : un professeur inscrit après le 28/10
+           * n'a **aucun moyen** de déclarer ses jours de direct, et la
+           * phrase « ses directs » de sa fiche restera vide. Rien ne casse,
+           * parce que la fiche n'affiche rien quand il n'y a rien à dire —
+           * et c'est ce qui rend la perte invisible.
+           */
         );
+  }
+
+  /// Les matières du professeur, même quand on ne les lui a pas demandées.
+  ///
+  /// --- Le trou que cette fonction bouche -------------------------------
+  ///
+  /// Depuis le 28/10, un professeur **du primaire seul** ne voit plus l'étape
+  /// des matières : il enseigne tout, et lui faire cocher une liste fermée
+  /// revient à lui demander d'énumérer ce dont la réponse est « toutes ».
+  ///
+  /// Mais « sauter l'étape » et « n'avoir aucune matière » ne sont pas la
+  /// même chose, et la base ne fait pas la différence. Sans ce rattrapage,
+  /// `teacher_subjects` reste vide, et alors :
+  ///
+  ///   * sa fiche affiche une ligne de matières vide dans la liste des
+  ///     familles ;
+  ///   * `offersInSubjects` rend une liste vide, donc son onglet d'offres
+  ///     reste vide ;
+  ///   * **aucune recherche par matière ne le trouve.**
+  ///
+  /// Trois pannes, aucune erreur, aucun message. Il serait inscrit, visible,
+  /// et introuvable.
+  ///
+  /// --- Pourquoi la même résolution que l'écran ------------------------
+  ///
+  /// On lit `onboardingOptionsProvider('subjects')`, c'est-à-dire **la liste
+  /// exacte que l'étape aurait proposée**, puis on garde celles des cycles
+  /// choisis. Recopier ici une liste de matières du primaire ferait une
+  /// seconde vérité, qui divergerait au premier ajout en back-office — c'est
+  /// l'erreur que `optionsSource` existe pour empêcher.
+  ///
+  /// Ne s'applique **que** si la réponse est absente : un professeur qui a vu
+  /// l'étape et coché trois matières garde ses trois matières.
+  Future<List<String>> _matieres(Map<String, dynamic> answers) async {
+    final declarees = _codes(answers['subject_ids']);
+    if (declarees.isNotEmpty) return declarees;
+
+    final cycles = _codes(answers['cycles']);
+    if (cycles.isEmpty) return const [];
+
+    final toutes = await _ref.read(
+      onboardingOptionsProvider('subjects').future,
+    );
+
+    return [
+      for (final matiere in toutes)
+        if (matiere.groups.any(cycles.contains)) matiere.value,
+    ];
   }
 
   /// Enregistre ce qu'un établissement cherche.
@@ -196,26 +260,25 @@ class SignupCompletion {
         );
   }
 
-  /// Retient la formule choisie au dernier écran, sans l'offrir.
-  ///
-  /// La clé `subscription` n'était lue nulle part : on choisissait PRO et on
-  /// obtenait un compte FREE, à rechoisir depuis la facturation. L'écrire dans
-  /// `plan` offrirait la formule, puisque rien n'est encaissé à l'inscription ;
-  /// on garde donc l'intention, que seul le paiement convertira.
-  Future<void> rememberPlanChoice(
-    String userId,
-    Map<String, dynamic> answers,
-  ) async {
-    final choix = answers['subscription'];
-    if (choix is! String || choix.trim().isEmpty) return;
-
-    // Le refus est une réponse comme une autre, et il ne se garde pas : le
-    // parcours porte `declineValue` sur cette étape.
-    final code = choix.trim().toUpperCase();
-    if (code == 'FREE' || code == 'NONE' || code == 'DECLINE') return;
-
-    await _ref.read(authRepositoryProvider).rememberPlanChoice(userId, code);
-  }
+  /*
+   * --- `rememberPlanChoice` est partie le 28/10 ----------------------
+   *
+   * Elle retenait la formule choisie au dernier écran du parcours — sans
+   * l'offrir, puisque rien n'est encaissé à l'inscription : l'intention
+   * allait dans `pending_plan`, que seul un paiement aurait convertie.
+   *
+   * **Cet écran n'existe plus.** La page de formule a quitté les quatre
+   * parcours, donc la clé `subscription` n'est plus jamais écrite et la
+   * méthode se terminait toujours à sa première ligne. Une fonction qui ne
+   * fait plus rien mais qu'on appelle encore est pire qu'absente : on la lit
+   * en croyant qu'elle agit.
+   *
+   * `AuthRepository.rememberPlanChoice` reste, elle : c'est le chemin
+   * d'écriture, et il servira le jour où un paiement sera branché.
+   *
+   * ⚠ Ce qui se perd : on ne sait plus, à l'inscription, quelle formule la
+   * personne aurait prise. C'était le seul usage de `pending_plan`.
+   */
 
   /// Les jours travaillés, ramenés à une liste de codes de jours.
   ///
@@ -317,33 +380,29 @@ class SignupCompletion {
     String userId,
     Map<String, dynamic> answers,
   ) async {
-    // Le parent décrit un tiers ; tout autre parcours qui arrive ici décrit la
-    // personne elle-même.
-    final prefixe = UserRole.fromCode(role) == UserRole.parent ? 'child_' : '';
-
-    final firstName = answers['${prefixe}first_name'];
-    if (firstName is! String || firstName.trim().isEmpty) return;
-
+    /*
+     * Le prefixe `child_` est parti le 30/10.
+     *
+     * Le parcours parent decrivait un tiers : ses reponses etaient rangees
+     * sous `child_first_name`, `child_level_id`, etc. Ce parcours n'existe
+     * plus — chaque inscrit decrit la personne elle-meme, donc les cles
+     * sont celles sans prefixe.
+     */
     final auth = _ref.read(authRepositoryProvider);
     final session = await auth.sessionForUser(userId);
-    final parentId = session?.parentId;
-    if (parentId == null) return;
+    final studentId = session?.studentId;
+    if (studentId == null) return;
 
     await _ref
-        .read(childrenRepositoryProvider)
-        .add(
-          parentId: parentId,
-          firstName: firstName.trim(),
-          // Aucune étape ne demande le nom de l'enfant : il porte en général
-          // celui du compte. Pour un universitaire, c'est son propre nom.
-          lastName: answers['last_name'] as String?,
-          levelId: await _levelId(answers, prefixe),
-          filiereId: answers['${prefixe}filiere_id'] as String?,
-          schoolName: answers['${prefixe}institution'] as String?,
+        .read(studentRepositoryProvider)
+        .saveSchooling(
+          studentId: studentId,
+          levelId: await _levelId(answers),
+          filiereId: answers['filiere_id'] as String?,
+          schoolName: answers['institution'] as String?,
           subjectIds: [
             for (final id
-                in (answers['${prefixe}subject_ids'] as List<dynamic>? ??
-                    const []))
+                in (answers['subject_ids'] as List<dynamic>? ?? const []))
               id.toString(),
           ],
         );
@@ -356,11 +415,11 @@ class SignupCompletion {
   /// classe. S'arrêter là laisserait ces deux paliers sans niveau, donc hors de
   /// tout filtre par cycle : un élève de CE2 se verrait proposer des
   /// professeurs d'université.
-  Future<String?> _levelId(Map<String, dynamic> answers, String prefixe) async {
-    final classe = answers['${prefixe}level_id'];
+  Future<String?> _levelId(Map<String, dynamic> answers) async {
+    final classe = answers['level_id'];
     if (classe is String && classe.trim().isNotEmpty) return classe.trim();
 
-    final palier = answers['${prefixe}level_stage'];
+    final palier = answers['level_stage'];
     if (palier is! String || palier.trim().isEmpty) return null;
 
     final paliers = await loadStages();

@@ -203,6 +203,36 @@ test('le jeton remplace l’identifiant dans le chemin', () => {
   assert.ok(!urls.hls.includes('video-'))
 })
 
+test('la vignette vient de la video, et suit le jeton', () => {
+  /*
+   * --- Pourquoi une vignette de Cloudflare et pas un fichier a part -------
+   *
+   * Les trois cours du jeu de demonstration avaient tous `cover_path: null`,
+   * et c est le cas courant : une couverture qu un professeur doit penser a
+   * televerser est une couverture absente. Cloudflare en produit une pour
+   * chaque video sans qu on la demande — une capture du flux, donc elle
+   * ressemble toujours au cours.
+   *
+   * --- Pourquoi elle est dans `urlsForToken` ----------------------------
+   *
+   * Parce qu elle **expire avec le jeton**, comme les deux autres adresses.
+   * Elle est donc utilisable la ou un jeton existe deja — la fiche d un
+   * cours — et **pas dans une liste** : `playbackToken` fait un appel
+   * reseau, et signer vingt vignettes couterait vingt appels avant le
+   * premier pixel.
+   *
+   * La vitrine demande donc autre chose : une vignette **stockee une fois**
+   * quand la video passe READY. Lot 8, fournee 2, point 1.
+   */
+  const urls = flux.urlsForToken('jeton-signe-opaque')
+  assert.equal(
+    urls.thumbnail,
+    'https://customer-abc123.cloudflarestream.com/jeton-signe-opaque/thumbnails/thumbnail.jpg',
+  )
+  // Meme garantie que pour HLS : l identifiant de la video n y figure pas.
+  assert.ok(!urls.thumbnail.includes('video-'))
+})
+
 test('les deux clients recoivent chacun sa forme', () => {
   // HLS pour Flutter (`video_player` le lit nativement par ExoPlayer, zero octet
   // de plus dans l'APK) ; `iframe` pour le site, ou Chrome et Firefox ne lisent

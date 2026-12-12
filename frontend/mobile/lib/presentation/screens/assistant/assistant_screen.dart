@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/course_models.dart';
 import '../../../domain/usecases/subscription_rules.dart';
 import '../../../core/constants/app_enums.dart';
+import '../../theme/app_theme.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../widgets/common.dart';
@@ -46,21 +47,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (!_scroll.hasClients) return;
       _scroll.animateTo(
         _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
+        duration: AppMouvement.moyenne,
+        curve: AppMouvement.deplacement,
       );
     });
   }
 
   /// La formule du compte, expiration comprise.
-  SubscriptionPlan get _plan {
-    final session = ref.read(currentSessionProvider);
-    return effectivePlan(
-      SubscriptionPlan.fromCode(session?.plan),
-      session?.planRenewsAt,
-      DateTime.now(),
-    );
-  }
+  SubscriptionPlan get _plan => ref.read(planEffectifProvider);
 
   /// Vrai quand l'abonnement ouvre l'assistant.
   ///
@@ -74,8 +68,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       required: PaidFeature.assistant.requires,
       because:
           'L’assistant fait partie de l’abonnement : il construit '
-          'vos cours, corrige les exercices et répond aux questions de '
-          'vos élèves.',
+          'tes cours, corrige les exercices et répond aux questions de '
+          'tes élèves.',
     );
   }
 
@@ -101,6 +95,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       session?.planRenewsAt,
       DateTime.now(),
     );
+
+    /*
+     * --- Ce que l'assistant a le droit de faire, dit avant d'essayer -----
+     *
+     * Deux informations que l'ecran n'avait pas :
+     *
+     *   * **est-il local ?** `isDemo` etait declare dans l'interface et
+     *     **jamais lu**. Jusqu'au 27/10 l'assistant du telephone etait
+     *     entierement simule, et rien ne le disait a l'ecran — c'etait sa
+     *     reponse elle-meme qui l'annoncait, a chaque message ;
+     *   * **combien de messages reste-t-il ?** Le serveur tient la limite.
+     *     La lire avant permet de fermer le bouton **en disant pourquoi**,
+     *     au lieu de laisser taper une question et rendre un refus.
+     */
+    final ai = ref.watch(aiGatewayProvider);
+    final local = ai?.isDemo ?? false;
+    final quota = ref.watch(quotaAssistantProvider).valueOrNull;
 
     return Scaffold(
       body: Column(
@@ -147,6 +158,56 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     ),
                   ),
           ),
+          /*
+           * Une ligne, une seule fois, quand l'assistant est local.
+           *
+           * La version simulee le disait **dans chaque reponse**, ce qui
+           * transformait la conversation en avertissement repete. Dit une
+           * fois en haut de la barre, c'est une information ; dit a chaque
+           * tour, c'est du bruit.
+           */
+          if (local)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: const InfoBanner(
+                message:
+                    'Aucun serveur configuré : les réponses sont fabriquées '
+                    'sur cet appareil. La construction d’un cours, elle, '
+                    'fonctionne normalement.',
+                tone: StatusTone.info,
+                icon: Icons.phonelink_off,
+              ),
+            )
+          /*
+           * Le refus du serveur, **avant** qu'on tape.
+           *
+           * `restants == 0` seulement : `-1` veut dire « inconnu » — le quota
+           * n'a pas pu etre lu — et fermer dessus empecherait de poser une
+           * question a quelqu'un qui en a le droit. C'est le serveur qui
+           * tient la regle ; cet ecran ne fait que l'annoncer tot.
+           */
+          else if (quota != null && !quota.ouvert)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: InfoBanner(
+                message: !quota.disponible
+                    ? 'L’assistant est en pause. Rien ne t’a été débité.'
+                    : 'Tu as utilisé tes ${quota.limite} messages '
+                          'd’aujourd’hui. Le compteur repart demain.',
+                tone: StatusTone.warning,
+                icon: Icons.hourglass_top_outlined,
+              ),
+            ),
           _Composer(
             controller: _input,
             busy: state.busy,
@@ -409,10 +470,7 @@ class _Bubble extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text(
-                      'Votre cours est prêt',
-                      style: text.titleMedium,
-                    ),
+                    child: Text('Ton cours est prêt', style: text.titleMedium),
                   ),
                   if (course.version > 1)
                     StatusPill(
@@ -542,7 +600,7 @@ class _Composer extends StatelessWidget {
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                hintText: 'Écrivez votre question…',
+                hintText: 'Écris ta question…',
                 isDense: true,
               ),
             ),

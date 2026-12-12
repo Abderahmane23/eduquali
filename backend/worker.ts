@@ -42,6 +42,18 @@ async function scheduled(): Promise<void> {
   const travaux: { nom: string; chemin: string }[] = [
     { nom: 'generation des seances', chemin: '/api/v1/live/sessions/generate' },
     { nom: 'cycle des concours', chemin: '/api/v1/contests/cycle' },
+    /*
+     * La facturation des ecoles (30/10).
+     *
+     * L'import d'eleves facture deja la difference sur-le-champ ; ce
+     * passage sert les ecoles qui n'ajoutent rien. Sans lui, une ecole
+     * stable serait facturee le mois de son import, puis plus jamais.
+     *
+     * Rejouable comme les deux autres : `facturer_ecole` n'emet que la
+     * difference, donc un passage quotidien sur une facturation mensuelle
+     * n'emet rien les jours ou le compte n'a pas bouge.
+     */
+    { nom: 'facturation des ecoles', chemin: '/api/v1/institution/facturation/cycle' },
   ]
 
   const resultats = await Promise.allSettled(

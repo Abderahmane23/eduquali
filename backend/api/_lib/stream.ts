@@ -273,6 +273,135 @@ export class CloudflareStream {
   }
 
   /**
+   * Le MP4 téléchargeable d'une vidéo, demandé puis attendu.
+   *
+   * =========================================================================
+   * Pourquoi un MP4 alors que la lecture se fait en HLS
+   * =========================================================================
+   *
+   * HLS est un manifeste et des centaines de segments. On ne le garde pas dans
+   * un téléphone : `video_player` ne relit pas un dossier de segments de façon
+   * fiable, et un fichier unique se range, se mesure et s'efface.
+   *
+   * Cloudflare fabrique ce MP4 à la demande, **sans coût de stockage** : sa
+   * documentation dit « you will not incur any additional cost for storage
+   * when you enable MP4s », et la page de tarifs liste les MP4 générés parmi
+   * ce qui ne compte pas dans le stockage. Ce qui se paie, c'est la
+   * **livraison** : un téléchargement est facturé comme une lecture, au
+   * prorata du fichier transmis.
+   *
+   * --- Et c'est pourquoi cela coûte moins cher, pas plus ------------------
+   *
+   * Un élève qui regarde cinq fois un cours de 90 minutes en flux paie 450
+   * minutes livrées. Le même élève qui le télécharge une fois en paie 90. Sur
+   * une ligne guinéenne, où la donnée se paie aussi de son côté, le
+   * téléchargement est le mode le moins cher pour les deux.
+   *
+   * **À condition que la reprise marche.** La facturation se fait au prorata
+   * du fichier transmis : trois tentatives coupées à 60 % coûtent 1,8 fois le
+   * fichier et ne donnent rien. La reprise n'est donc pas un confort, c'est
+   * le contrôle de la dépense.
+   */
+  async enableDownload(videoId: string): Promise<{
+    status: 'inprogress' | 'ready' | 'error';
+    percentComplete: number;
+  }> {
+    // `POST` est idempotent côté Cloudflare : demandé deux fois, il rend
+    // l'état du MP4 déjà en fabrication plutôt qu'un second travail.
+    const resultat = await this.call(
+      `/${encodeURIComponent(videoId)}/downloads`,
+      { method: 'POST' },
+    )
+    return CloudflareStream.lireEtatMp4(resultat)
+  }
+
+  /** L'état du MP4, sans le redemander. */
+  async downloadStatus(videoId: string): Promise<{
+    status: 'inprogress' | 'ready' | 'error';
+    percentComplete: number;
+  }> {
+    const resultat = await this.call(
+      `/${encodeURIComponent(videoId)}/downloads`,
+    )
+    return CloudflareStream.lireEtatMp4(resultat)
+  }
+
+  /**
+   * L'état, quelle que soit la forme que Cloudflare rend.
+   *
+   * La réponse place l'objet sous `default` — mais la forme a bougé entre les
+   * versions de l'API, et une lecture rigide rendrait `undefined` sans lever :
+   * le client attendrait un MP4 prêt qui ne vient jamais.
+   */
+  private static lireEtatMp4(resultat: Record<string, unknown>): {
+    status: 'inprogress' | 'ready' | 'error';
+    percentComplete: number;
+  } {
+    const defaut = (resultat.default ?? resultat) as Record<string, unknown>
+    const brut = String(defaut.status ?? 'inprogress')
+    const status =
+      brut === 'ready' || brut === 'error' ? brut : 'inprogress'
+    const pct = Number(defaut.percentComplete ?? (status === 'ready' ? 100 : 0))
+    return {
+      status: status as 'inprogress' | 'ready' | 'error',
+      percentComplete: Number.isFinite(pct) ? pct : 0,
+    }
+  }
+
+  /**
+   * Un jeton qui ouvre **aussi** le MP4.
+   *
+   * `downloadable: true` est ce qui distingue ce jeton de celui de lecture.
+   * Sans ce drapeau, l'adresse du MP4 d'une vidéo signée répond 403 — et
+   * c'est le genre de panne que ce dépôt connaît trop bien : rien ne lève,
+   * le bouton tourne, et personne ne sait pourquoi.
+   *
+   * Cloudflare plafonne ces jetons à **24 heures**. C'est la seule limite qui
+   * compte ici : un cours de 300 Mo sur une connexion coupée toutes les dix
+   * minutes se télécharge en plusieurs fois, et la reprise doit tenir dans
+   * cette fenêtre — au-delà, il faut redemander un jeton, pas recommencer le
+   * fichier.
+   */
+  async downloadToken(
+    videoId: string,
+    options: { ttlSeconds?: number } = {},
+  ): Promise<{ token: string; expiresAt: number }> {
+    const maximum = 24 * 3600
+    const demande = options.ttlSeconds ?? 12 * 3600
+    const ttl = Math.min(demande, maximum)
+    const expiration = Math.floor(Date.now() / 1000) + ttl
+
+    const resultat = await this.call(
+      `/${encodeURIComponent(videoId)}/token`,
+      { method: 'POST', body: { exp: expiration, downloadable: true } },
+    )
+    const token = resultat.token
+    if (typeof token !== 'string' || token === '') {
+      throw new StreamError('Cloudflare Stream n’a pas rendu de jeton.')
+    }
+    return { token, expiresAt: expiration }
+  }
+
+  /**
+   * L'adresse du MP4, à partir d'un jeton `downloadable` (A7).
+   *
+   * --- Pourquoi un MP4, et pas le flux HLS --------------------------------
+   *
+   * HLS est un **manifeste** : un fichier texte qui nomme des centaines de
+   * petits segments. Le « télécharger » voudrait dire les récupérer tous et
+   * les recoller — et le lecteur du téléphone ne lit pas un dossier de
+   * segments, il lit un chemin de fichier.
+   *
+   * Cloudflare fabrique un MP4 unique à la demande (`enableDownload`), et
+   * c'est lui qu'on garde sur l'appareil. C'est aussi pourquoi le
+   * téléchargement n'est pas instantané : le MP4 se fabrique, et
+   * `downloadStatus` dit où il en est.
+   */
+  downloadUrlForToken(token: string): string {
+    return `https://${this.config.customerCode}.cloudflarestream.com/${token}/downloads/default.mp4`
+  }
+
+  /**
    * Les adresses de lecture d'une vidéo signée.
    *
    * Le jeton remplace l'identifiant **dans le chemin** : c'est la forme que
@@ -293,6 +422,12 @@ export class CloudflareStream {
   ): Promise<{
     hls: string
     iframe: string
+    // La vignette passe par `urlsForToken` depuis le 25/10, et ce type ne la
+    // declarait pas : `GET /courses/:id/cover` la lisait quand meme — a
+    // l'execution l'objet la porte — mais `tsc` refusait la ligne. Un type
+    // qui omet ce que la fonction rend n'est pas une imprecision : il force
+    // l'appelant a mentir au compilateur pour lire la verite.
+    thumbnail: string
     signed: boolean
     expiresAt: number
   }> {
@@ -308,16 +443,159 @@ export class CloudflareStream {
    * passe inaperçue — une adresse mal formée rend une vidéo noire, pas une
    * exception.
    */
-  urlsForToken(token: string): { hls: string; iframe: string } {
+  urlsForToken(token: string): {
+    hls: string
+    iframe: string
+    thumbnail: string
+  } {
     const racine = `https://${this.config.customerCode}.cloudflarestream.com/${token}`
     return {
       hls: `${racine}/manifest/video.m3u8`,
       iframe: `${racine}/iframe`,
+      /*
+       * Une image extraite de la video elle-meme, ajoutee le 25/10.
+       *
+       * Cloudflare en produit une pour chaque video, sans qu on la demande :
+       * c est une capture du flux, donc elle ressemble toujours au cours. Une
+       * couverture qu un professeur doit penser a televerser est une
+       * couverture absente — les trois cours du jeu de demonstration avaient
+       * tous `cover_path: null`.
+       *
+       * **Elle suit le jeton**, donc elle expire avec lui. Utilisable la ou
+       * un jeton existe deja — la fiche d un cours — et **pas** dans une
+       * liste : `playbackToken` fait un appel reseau, et signer vingt
+       * vignettes couterait vingt appels avant le premier pixel.
+       *
+       * Pour la vitrine, la vignette doit etre **stockee une fois** quand la
+       * video passe READY, et `cover_path` pointer dessus. Voir le lot 8,
+       * fournee 2, point 1.
+       */
+      thumbnail: `${racine}/thumbnails/thumbnail.jpg`,
     }
   }
 
   /** Supprime une vidéo. */
   async deleteVideo(videoId: string): Promise<void> {
     await this.call(`/${encodeURIComponent(videoId)}`, { method: 'DELETE' })
+  }
+
+  // =======================================================================
+  // Les sous-titres (A8)
+  //
+  // Trois opérations qui ne passent pas par `call` : l'une envoie du
+  // multipart, l'autre reçoit du texte brut. `call` sérialise en JSON et
+  // analyse du JSON — l'y forcer donnerait un `Content-Type` faux à l'aller
+  // et un `JSON.parse` sur du WebVTT au retour.
+  //
+  // Elles gardent en revanche sa discipline : l'API v4 répond 200 avec
+  // `success: false` sur un refus métier, et juger sur le code HTTP seul
+  // laisserait passer un dépôt qui n'a pas eu lieu.
+  // =======================================================================
+
+  /**
+   * Dépose un fichier de sous-titres sur une vidéo.
+   *
+   * Le fichier est **remplacé**, pas ajouté : une langue n'a qu'un fichier.
+   * C'est ce qu'on veut pour corriger une faute — redéposer suffit — et
+   * c'est ce qui évite deux pistes « fr » dont personne ne sait laquelle le
+   * lecteur choisit.
+   */
+  async putCaptions(
+    videoId: string,
+    langue: string,
+    vtt: string,
+  ): Promise<void> {
+    const formulaire = new FormData()
+    formulaire.append(
+      'file',
+      new Blob([vtt], { type: 'text/vtt' }),
+      `${langue}.vtt`,
+    )
+
+    let reponse: Response
+    try {
+      reponse = await fetch(
+        `${this.base}/${encodeURIComponent(videoId)}/captions/${encodeURIComponent(langue)}`,
+        {
+          method: 'PUT',
+          // Pas de `Content-Type` à la main : `FormData` pose le sien, avec
+          // la frontière. L'écrire ici donnerait une frontière absente et un
+          // corps illisible pour Cloudflare.
+          headers: { Authorization: `Bearer ${this.config.apiToken}` },
+          body: formulaire,
+        },
+      )
+    } catch (cause) {
+      throw new StreamError(
+        `Cloudflare Stream injoignable : ${cause instanceof Error ? cause.message : cause}`,
+        503,
+      )
+    }
+
+    const donnees = (await reponse.json().catch(() => ({}))) as Record<
+      string,
+      unknown
+    >
+    if (!reponse.ok || donnees.success === false) {
+      const erreurs = Array.isArray(donnees.errors) ? donnees.errors : []
+      const premier = erreurs[0] as Record<string, unknown> | undefined
+      throw new StreamError(
+        (premier?.message as string) ??
+          `Cloudflare Stream a refusé les sous-titres (${reponse.status}).`,
+        reponse.ok ? 502 : reponse.status,
+      )
+    }
+  }
+
+  /**
+   * Le fichier de sous-titres, tel quel.
+   *
+   * Rendu en texte et non en adresse signée : le lecteur du téléphone prend
+   * un `ClosedCaptionFile` construit depuis une chaîne, et une adresse de
+   * plus à signer serait une adresse de plus à expirer au milieu d'un cours.
+   *
+   * `null` quand la vidéo n'a pas cette langue — un cas courant, pas une
+   * erreur : la plupart des cours n'ont pas de sous-titres.
+   */
+  async getCaptions(videoId: string, langue: string): Promise<string | null> {
+    let reponse: Response
+    try {
+      reponse = await fetch(
+        `${this.base}/${encodeURIComponent(videoId)}/captions/${encodeURIComponent(langue)}/vtt`,
+        { headers: { Authorization: `Bearer ${this.config.apiToken}` } },
+      )
+    } catch (cause) {
+      throw new StreamError(
+        `Cloudflare Stream injoignable : ${cause instanceof Error ? cause.message : cause}`,
+        503,
+      )
+    }
+
+    if (reponse.status === 404) return null
+    if (!reponse.ok) {
+      throw new StreamError(
+        `Cloudflare Stream a refusé la demande (${reponse.status}).`,
+        reponse.status,
+      )
+    }
+
+    const texte = await reponse.text()
+    /*
+     * Un corps vide, ou qui ne commence pas par `WEBVTT`, vaut « pas de
+     * sous-titres ».
+     *
+     * Cloudflare rend parfois un JSON d'erreur avec un 200 : le passer au
+     * lecteur lui ferait afficher `{"success":false...}` en incrustation sur
+     * la vidéo, ce qui est pire que rien.
+     */
+    return texte.trimStart().startsWith('WEBVTT') ? texte : null
+  }
+
+  /** Retire les sous-titres d'une langue. */
+  async deleteCaptions(videoId: string, langue: string): Promise<void> {
+    await this.call(
+      `/${encodeURIComponent(videoId)}/captions/${encodeURIComponent(langue)}`,
+      { method: 'DELETE' },
+    )
   }
 }

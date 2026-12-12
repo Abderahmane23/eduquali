@@ -14,7 +14,7 @@ abstract final class Validators {
         ? cleaned.substring(3)
         : cleaned;
     if (national.length != 9) {
-      return 'Numéro invalide — 9 chiffres attendus (ex. 620 00 00 00)';
+      return '9 chiffres attendus. Exemple : 620 00 00 00';
     }
     return null;
   }
@@ -30,7 +30,10 @@ abstract final class Validators {
   static String? email(String? value, {bool required = false}) {
     final raw = (value ?? '').trim();
     if (raw.isEmpty) return required ? 'L’adresse email est obligatoire' : null;
-    if (!_email.hasMatch(raw)) return 'Adresse email invalide';
+    // « invalide » ne dit pas ce qui manque. L'exemple, si.
+    if (!_email.hasMatch(raw)) {
+      return 'Adresse incomplète. Exemple : nom@exemple.com';
+    }
     return null;
   }
 
@@ -45,7 +48,7 @@ abstract final class Validators {
   }
 
   static String? confirmPassword(String? value, String original) {
-    if ((value ?? '').isEmpty) return 'Confirmez le mot de passe';
+    if ((value ?? '').isEmpty) return 'Confirme le mot de passe';
     if (value != original) return 'Les mots de passe ne correspondent pas';
     return null;
   }
@@ -78,14 +81,16 @@ abstract final class Validators {
     final raw = (value ?? '').trim().replaceAll(' ', '');
     if (raw.isEmpty) return required ? 'Montant obligatoire' : null;
     final parsed = int.tryParse(raw);
-    if (parsed == null || parsed <= 0) return 'Montant invalide';
+    if (parsed == null || parsed <= 0) {
+      return 'Un montant en chiffres, supérieur à zéro';
+    }
     return null;
   }
 
   static String? otp(String? value, int length) {
     final raw = (value ?? '').trim();
     if (raw.length != length) return 'Code a $length chiffres';
-    if (int.tryParse(raw) == null) return 'Code invalide';
+    if (int.tryParse(raw) == null) return 'Des chiffres seulement';
     return null;
   }
 }

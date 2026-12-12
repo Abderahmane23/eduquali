@@ -351,7 +351,7 @@ class _DocumentPicker extends StatelessWidget {
           Text('Justificatif du diplôme', style: text.titleSmall),
           const SizedBox(height: 4),
           Text(
-            'Photographiez votre diplôme, ou importez-le en PDF',
+            'Photographie ton diplôme, ou importe-le en PDF',
             textAlign: TextAlign.center,
             style: text.bodySmall,
           ),

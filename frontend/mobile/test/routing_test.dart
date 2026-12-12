@@ -157,18 +157,18 @@ void main() {
     final start = router.indexOf('static String homeFor');
     final homeFor = router.substring(start, router.indexOf('};', start));
 
-    test('la table d’accueil oriente les quatre rôles', () {
+    test('la table d’accueil oriente les trois rôles', () {
       expect(
         homeFor.contains('UserRole.institution => institutionHome'),
         isTrue,
         reason: 'un établissement tomberait dans l’espace d’un autre profil',
       );
-      // Le parent et l'étudiant majeur partagent le même espace : même
-      // scolarité suivie, mêmes contrats, même calendrier.
+      // Un seul rôle côté apprenant depuis le 30/10 : `parent` a disparu,
+      // et son espace est devenu celui de l'élève.
       expect(
-        homeFor.contains('UserRole.parent || UserRole.student => parentHome'),
+        homeFor.contains('UserRole.student => eleveHome'),
         isTrue,
-        reason: 'l’étudiant tomberait dans l’espace enseignant',
+        reason: 'l’élève tomberait dans l’espace enseignant',
       );
       expect(homeFor.contains('_ => teacherHome'), isTrue);
     });

@@ -155,8 +155,8 @@ void main() {
         filter.apply(options, answers).map((o) => o.label).toSet();
 
     test('choisir un profil réduit à ses matières', () {
-      final filter = OptionsFilter.on('child_filiere_id');
-      final soc = shown(filter, {'child_filiere_id': 'fil_soc'});
+      final filter = OptionsFilter.on('filiere_id');
+      final soc = shown(filter, {'filiere_id': 'fil_soc'});
       expect(soc, contains('Economie'));
       expect(soc, isNot(contains('Physique')));
       expect(soc, isNot(contains('Droit')));
@@ -167,7 +167,7 @@ void main() {
       // filtrer sur « LYCEE » ne doit jamais retenir un profil, et filtrer
       // sur « fil_soc » ne doit jamais retenir un cycle.
       final parCycle = OptionsFilter.on('cycles');
-      final parProfil = OptionsFilter.on('child_filiere_id');
+      final parProfil = OptionsFilter.on('filiere_id');
 
       final lycee = shown(parCycle, {
         'cycles': ['LYCEE'],
@@ -176,7 +176,7 @@ void main() {
       expect(lycee, contains('Informatique'));
       expect(lycee, isNot(contains('Médecine')));
 
-      final math = shown(parProfil, {'child_filiere_id': 'fil_math'});
+      final math = shown(parProfil, {'filiere_id': 'fil_math'});
       expect(math, contains('Mathematiques'));
       // L'informatique est au lycee sans appartenir a un profil : elle ne
       // doit pas ressortir d'un filtre par profil.
@@ -184,17 +184,19 @@ void main() {
     });
   });
 
-  group('Le parcours parent demande le profil au bon moment', () {
+  group('Le parcours élève demande le profil au bon moment', () {
     final spec = OnboardingFlowSpec.fromJson(
       jsonDecode(
-            File('assets/onboarding/parent_onboarding.json').readAsStringSync(),
+            File(
+              'assets/onboarding/student_onboarding.json',
+            ).readAsStringSync(),
           )
           as Map<String, dynamic>,
     );
 
     test('la question n’apparaît qu’en 12ème et en Terminale', () {
-      final step = spec.steps.firstWhere((s) => s.id == 'child_filiere');
-      expect(step.showIf?.field, 'child_level_id');
+      final step = spec.steps.firstWhere((s) => s.id == 'filiere');
+      expect(step.showIf?.field, 'level_id');
       expect(step.showIf?.values, ['lvl_12', 'lvl_terminale']);
 
       expect(step.showIf!.matches('lvl_terminale'), isTrue);
@@ -202,38 +204,35 @@ void main() {
       expect(step.showIf!.matches(null), isFalse);
     });
 
-    test('un enfant de 11ème ne voit pas la question', () {
+    test('un élève de 11ème ne voit pas la question', () {
       final visible = spec
-          .visibleSteps({'child_level_id': 'lvl_11'})
+          .visibleSteps({'level_id': 'lvl_11'})
           .map((s) => s.id);
-      expect(visible, isNot(contains('child_filiere')));
+      expect(visible, isNot(contains('filiere')));
     });
 
-    test('un enfant de Terminale la voit, avant les matières', () {
+    test('un élève de Terminale la voit, avant les matières', () {
       final visible = spec
-          .visibleSteps({'child_level_id': 'lvl_terminale'})
+          .visibleSteps({'level_id': 'lvl_terminale'})
           .map((s) => s.id)
           .toList();
-      expect(visible, contains('child_filiere'));
-      expect(
-        visible.indexOf('child_filiere'),
-        lessThan(visible.indexOf('child_subjects')),
-      );
+      expect(visible, contains('filiere'));
+      expect(visible.indexOf('filiere'), lessThan(visible.indexOf('subjects')));
     });
 
-    test('les matières de l’enfant suivent sa classe, puis son profil', () {
+    test('les matières de l’élève suivent sa classe, puis son profil', () {
       // La classe d'abord : elle existe dès le collège. Le profil ensuite,
       // pour le lycée, où deux élèves de Terminale ne suivent pas le même
       // programme. Le profil seul ne filtrait rien avant la 12ᵉ.
-      final step = spec.steps.firstWhere((s) => s.id == 'child_subjects');
+      final step = spec.steps.firstWhere((s) => s.id == 'subjects');
       // Le palier vient en tete depuis le 03/10 : il est la seule reponse
       // disponible pour le primaire et pour un diplome, ou aucune classe n'est
       // demandee. Sans lui, les matieres de ces deux paliers ne seraient pas
       // filtrees du tout.
       expect(step.optionsFilter?.fields, [
-        'child_level_stage',
-        'child_level_id',
-        'child_filiere_id',
+        'level_stage',
+        'level_id',
+        'filiere_id',
       ]);
     });
 
@@ -243,7 +242,7 @@ void main() {
       // écrans plus haut, et les deux réponses pouvaient diverger sans que
       // rien ne tranche laquelle faisait foi.
       final ids = spec.steps.map((s) => s.id);
-      expect(ids, contains('child_subjects'));
+      expect(ids, contains('subjects'));
       expect(ids, isNot(contains('tutoring_subjects')));
     });
   });
@@ -295,9 +294,7 @@ void main() {
       // arrive, c'est ici qu'on l'apprend, et non en se demandant pourquoi
       // elle ne se coche pas.
       final curriculum =
-          jsonDecode(
-                File('assets/curriculum/guinea.json').readAsStringSync(),
-              )
+          jsonDecode(File('assets/curriculum/guinea.json').readAsStringSync())
               as Map<String, dynamic>;
       expect(etape().maxSelected, (curriculum['filieres'] as List).length);
     });
@@ -319,14 +316,18 @@ void main() {
 
     test('un professeur de college ne voit pas l’ecran', () {
       final visible = spec
-          .visibleSteps({'level_ids': ['lvl_7', 'lvl_8']})
+          .visibleSteps({
+            'level_ids': ['lvl_7', 'lvl_8'],
+          })
           .map((s) => s.id);
       expect(visible, isNot(contains('filieres')));
     });
 
     test('un professeur de Terminale le voit, apres les classes', () {
       final visible = spec
-          .visibleSteps({'level_ids': ['lvl_terminale']})
+          .visibleSteps({
+            'level_ids': ['lvl_terminale'],
+          })
           .map((s) => s.id)
           .toList();
       expect(visible, contains('filieres'));

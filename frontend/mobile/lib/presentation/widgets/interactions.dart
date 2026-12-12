@@ -68,13 +68,13 @@ class _PressableState extends State<Pressable> {
     if (prefersLessMotion(context)) {
       return AnimatedOpacity(
         opacity: _down ? 0.65 : 1,
-        duration: const Duration(milliseconds: 90),
+        duration: AppMouvement.instant,
         child: child,
       );
     }
     return AnimatedScale(
       scale: _down ? 0.97 : 1,
-      duration: const Duration(milliseconds: 90),
+      duration: AppMouvement.instant,
       curve: Curves.easeOut,
       child: child,
     );
@@ -190,7 +190,7 @@ class _SkeletonShell extends StatelessWidget {
       color: AppColors.background,
       borderRadius: AppRadius.card,
       border: Border.all(color: AppColors.border),
-      boxShadow: AppShadows.card,
+      boxShadow: AppShadows.repos,
     ),
     child: child,
   );
@@ -311,7 +311,7 @@ class ValidatedSuffix extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 160),
+    duration: AppMouvement.courte,
     child: !visible || !valid
         ? const SizedBox(width: 1, height: 1)
         : const Icon(
@@ -341,8 +341,8 @@ class LoadingGate extends StatefulWidget {
     required this.loading,
     required this.placeholder,
     required this.child,
-    this.delay = const Duration(milliseconds: 300),
-    this.minimum = const Duration(milliseconds: 400),
+    this.delay = AppMouvement.delaiIndicateur,
+    this.minimum = AppMouvement.minimumIndicateur,
   });
 
   final bool loading;
@@ -481,7 +481,7 @@ void showUndo(
     ..showSnackBar(
       SnackBar(
         content: Text(message),
-        duration: const Duration(seconds: 5),
+        duration: AppMouvement.message,
         action: SnackBarAction(label: label, onPressed: () => onUndo()),
       ),
     );

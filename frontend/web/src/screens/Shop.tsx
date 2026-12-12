@@ -72,7 +72,7 @@ export function Shop() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Boutique</h1>
-        <Banner tone="warning">
+        <Banner tone="danger">
           {catalogue.error ?? 'Lecture impossible pour le moment.'}
         </Banner>
       </div>
@@ -90,8 +90,8 @@ export function Shop() {
       await boutique.echanger(lot.id)
       setFait(
         lot.kind === 'DRAW'
-          ? `Votre chance est enregistrée pour « ${lot.name} ».`
-          : `« ${lot.name} » est réservé. Nous vous contactons pour la remise.`,
+          ? `Ta chance est enregistrée pour « ${lot.name} ».`
+          : `« ${lot.name} » est réservé. Nous te contactons pour la remise.`,
       )
       catalogue.reload()
       echanges.reload()
@@ -115,8 +115,7 @@ export function Shop() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Vos points"
-        lede="Ils se gagnent en suivant des cours : un point toutes les cinq minutes de présence, et des points pour chaque question à laquelle vous répondez en séance."
+        title="Tes points"
         stats={[
           { value: balance, label: 'points' },
           { value: items.filter((lot) => lot.affordable).length, label: 'lots accessibles' },
@@ -132,7 +131,7 @@ export function Shop() {
         <div className="card card--accent">
           <div className="stack stack--tight">
             <strong>
-              Il vous manque {missing} point{missing > 1 ? 's' : ''} pour «{' '}
+              Il te manque {missing} point{missing > 1 ? 's' : ''} pour «{' '}
               {suivant.name} »
             </strong>
             <Progress
@@ -153,7 +152,6 @@ export function Shop() {
         <EmptyState
           icon="gift"
           title="Aucun lot pour l’instant"
-          message="Le catalogue change chaque mois. Continuez à suivre vos cours : les points, eux, ne se perdent pas."
         />
       ) : (
         <section className="stack">

@@ -197,12 +197,12 @@ void main() {
 
   // STUDENT manquait à cette liste, et c'est ce qui a laissé passer tout le
   // reste : son parcours n'était jamais joué de bout en bout.
-  for (final role in ['TEACHER', 'INSTITUTION', 'PARENT', 'STUDENT']) {
+  // Trois roles depuis le 30/10 : PARENT a disparu, et son parcours avec.
+  for (final role in ['TEACHER', 'INSTITUTION', 'STUDENT']) {
     final asset = switch (role) {
       'TEACHER' => 'teacher_onboarding',
       'INSTITUTION' => 'institution_onboarding',
-      'STUDENT' => 'student_onboarding',
-      _ => 'parent_onboarding',
+      _ => 'student_onboarding',
     };
 
     test('$role : chaque question obligatoire est répondable', () async {
@@ -250,10 +250,9 @@ void main() {
   /// cela qu'elle ne disait rien : le niveau, le profil et les matières
   /// pouvaient tous être nuls, la ligne existait quand même. Un contrôle qui
   /// passe pour une raison plus faible que celle qu'on croit.
-  for (final (role, asset) in [
-    ('PARENT', 'parent_onboarding'),
-    ('STUDENT', 'student_onboarding'),
-  ]) {
+  // Un seul parcours depuis le 30/10 : `parent_onboarding` demandait les
+  // memes choses avec un prefixe `child_`, et il a disparu avec le role.
+  for (final (role, asset) in [('STUDENT', 'student_onboarding')]) {
     test(
       '$role : l’apprenant déclaré porte son niveau et ses matières',
       () async {
@@ -264,20 +263,16 @@ void main() {
         final userId = await completion.create(role, answers);
         await completion.attachLearner(role, userId, answers);
 
-        final learners = await db.select(db.children).get();
+        final learners = await db.select(db.students).get();
         expect(
           learners,
           hasLength(1),
-          reason: role == 'STUDENT'
-              // Le défaut d'origine : `attachChild` exigeait `child_first_name`,
-              // que le parcours universitaire ne produit pas. Le compte sortait
-              // sans aucun apprenant, donc sans niveau et sans matière.
-              ? 'un universitaire est lui-même l’élève : il lui faut sa ligne'
-              : 'l’enfant déclaré n’a pas été enregistré',
+          reason:
+              'l’élève est le titulaire du compte : il lui faut sa fiche, '
+              'sinon il sort de l’inscription sans classe ni matière',
         );
 
         final learner = learners.single;
-        expect(learner.firstName, isNotEmpty);
         expect(
           learner.levelId,
           isNotNull,
@@ -406,33 +401,98 @@ void main() {
     expect(institution.maxDistance, isNotNull);
   });
 
-  /// La formule choisie au dernier écran survit-elle à l'inscription ?
+  /// Un professeur du primaire enseigne tout — et la base doit le savoir.
   ///
-  /// Elle était rangée sous `subscription`, une clé que personne ne lisait :
-  /// on choisissait PRO et on obtenait un compte FREE, à rechoisir depuis la
-  /// facturation.
-  test('la formule choisie est retenue, mais pas accordée', () async {
-    final spec = load('teacher_onboarding');
-    final answers = await answerEverything(spec);
-    answers['subscription'] = 'PRO';
+  /// --- Le trou que ce contrôle garde ---------------------------------
+  ///
+  /// Depuis le 28/10, le primaire seul ne voit plus l'étape des matières.
+  /// « Sauter l'étape » et « n'avoir aucune matière » sont alors la même
+  /// chose pour la base, et ce n'est pas la même chose du tout : sans
+  /// matière, sa fiche affiche une ligne vide, son onglet d'offres reste
+  /// vide, et **aucune recherche par matière ne le trouve**.
+  ///
+  /// Trois pannes, aucune erreur. Il serait inscrit, visible, introuvable.
+  test(
+    'PRIMAIRE SEUL : les matières sont remplies sans qu’on les demande',
+    () async {
+      final spec = load('teacher_onboarding');
+      final answers = await answerEverything(spec);
 
-    final completion = SignupCompletion(container.read(refProvider));
-    final userId = await completion.create('TEACHER', answers);
-    await completion.rememberPlanChoice(userId, answers);
+      // On force le cas : primaire seul, et aucune matière déclarée — ce qui
+      // est exactement l'état dans lequel le parcours laisse ces réponses,
+      // puisqu'il ne pose plus la question.
+      answers['cycles'] = ['PRIMAIRE'];
+      answers.remove('subject_ids');
 
-    final user = await (db.select(
-      db.users,
-    )..where((t) => t.id.equals(userId))).getSingle();
+      final completion = SignupCompletion(container.read(refProvider));
+      final userId = await completion.create('TEACHER', answers);
+      await completion.attachTeacherProfile('TEACHER', userId, answers);
 
-    expect(user.pendingPlan, 'PRO', reason: 'le choix ne doit pas se perdre');
-    expect(
-      user.plan,
-      'FREE',
-      reason:
-          'rien n’est encaissé à l’inscription : l’écrire dans `plan` '
-          'offrirait l’abonnement',
-    );
-  });
+      final teacher = (await db.select(db.teachers).get())
+          .where((t) => t.userId == userId)
+          .single;
+
+      final subjects = await (db.select(
+        db.teacherSubjects,
+      )..where((t) => t.teacherId.equals(teacher.id))).get();
+
+      expect(
+        subjects,
+        isNotEmpty,
+        reason:
+            'l’étape n’est plus posée : si personne ne remplit à sa place, le '
+            'professeur du primaire devient introuvable par matière',
+      );
+    },
+  );
+
+  /// Un compte neuf est gratuit, et rien ne lui est facturé.
+  ///
+  /// --- Ce que cette épreuve vérifiait avant le 28/10 -------------------
+  ///
+  /// « la formule choisie est retenue, mais pas accordée » : le dernier écran
+  /// du parcours proposait PRO ou MASTER, la réponse allait dans
+  /// `pending_plan`, et `plan` restait `FREE` — parce que rien n'est encaissé
+  /// à l'inscription.
+  ///
+  /// L'écran a été retiré des quatre parcours, pour cette raison même : il
+  /// demandait un choix entre 50 000 et 200 000 GNF qu'il ne pouvait pas
+  /// honorer.
+  ///
+  /// **Ce qui comptait reste vérifié, et par le chemin réel** : on inscrit un
+  /// professeur de bout en bout, sans toucher à aucune clé de formule, et on
+  /// regarde ce que le compte vaut. `plan` doit être `FREE`, et
+  /// `pending_plan` vide — plus personne ne l'écrit.
+  test(
+    'UN COMPTE NEUF EST GRATUIT, ET N’A AUCUNE FORMULE EN ATTENTE',
+    () async {
+      final spec = load('teacher_onboarding');
+      final answers = await answerEverything(spec);
+
+      // Aucune réponse de formule n'est posée : le parcours n'en demande plus.
+      expect(
+        answers.containsKey('subscription'),
+        isFalse,
+        reason: 'une page de formule est revenue dans le parcours',
+      );
+
+      final completion = SignupCompletion(container.read(refProvider));
+      final userId = await completion.create('TEACHER', answers);
+
+      final user = await (db.select(
+        db.users,
+      )..where((t) => t.id.equals(userId))).getSingle();
+
+      expect(user.plan, 'FREE', reason: 'rien n’est encaissé à l’inscription');
+      expect(
+        user.pendingPlan,
+        anyOf(isNull, ''),
+        reason:
+            'plus rien n’écrit `pending_plan` : une valeur ici voudrait dire '
+            'qu’un écran de formule est revenu quelque part',
+      );
+    },
+  );
 }
 
 /// Un `Ref` utilisable depuis un test.

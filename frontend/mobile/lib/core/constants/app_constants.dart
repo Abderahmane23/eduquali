@@ -5,8 +5,7 @@
 /// disponibles hors ligne.
 abstract final class AppConstants {
   static const String appName = 'Eduquali';
-  static const String appTagline =
-      'Des professeurs vérifiés, près de chez vous';
+  static const String appTagline = 'Des professeurs vérifiés, près de chez toi';
   static const String currency = 'GNF';
   static const String defaultCountry = 'Guinée';
   static const String phonePrefix = '+224';
@@ -150,28 +149,59 @@ abstract final class AppConstants {
   /// evite qu'il derive d'un ecran a l'autre.
   static const int promotionReach = 3000;
 
-  /// Commission retenue sur la vente d'un cours video.
+  /// Commission retenue par la plateforme — cours video ET seances en direct.
   ///
   /// Elle se calcule sur le prix affiche, pas en plus : l'eleve paie ce
   /// qu'il voit, et le professeur sait ce qui lui revient.
   ///
-  /// **0,30 depuis le 22/10**, contre 0,20 auparavant. Le contrat annoncait
-  /// deux prix pour le meme geste — « 30 % de commission » et « paiement
-  /// unique de 100 000 GNF ». C'est la commission qui a ete retenue : un
-  /// professeur guineen ne peut pas avancer 100 000 GNF, soit deux mois
-  /// d'abonnement Decouverte, avant sa premiere vente. Un cours qui ne se
-  /// vend pas ne coute donc rien a personne.
+  /// **0,20, arrete le 08/12.** Elle etait montee a 0,30 le 22/10 : le
+  /// contrat annoncait deux prix pour le meme geste — « 30 % de commission »
+  /// et « paiement unique de 100 000 GNF » — et c'est la commission qui
+  /// avait ete retenue, parce qu'un professeur guineen ne peut pas avancer
+  /// 100 000 GNF, soit deux mois d'abonnement Decouverte, avant sa premiere
+  /// vente. Un cours qui ne se vend pas ne coute rien a personne : ce
+  /// raisonnement tient toujours, le taux est revenu a 0,20.
+  ///
+  /// Le direct se partageait a 60/40 dans `revenus_enseignant` pendant que le
+  /// Worker l'encaissait au taux des cours video. Deux taux pour un meme
+  /// geste ; la migration 0069 n'en laisse qu'un, celui-ci.
   ///
   /// Les achats deja faits gardent la leur : elle est figee a l'instant de
   /// l'achat, dans `course_purchases.commission`.
   ///
   /// La meme valeur vit dans le Worker et dans le site. Elle est tenue par
   /// `shared/formules/formules.json`, que les epreuves des trois comparent.
-  static const double videoCourseCommission = 0.30;
+  static const double videoCourseCommission = 0.20;
 
   /// Ce que touche le professeur sur un cours vendu.
   static int videoCourseNet(int price) =>
       (price * (1 - videoCourseCommission)).round();
+
+  /// Les bornes d'un prix saisi a la main (A5).
+  ///
+  /// --- Ce que cet ecran faisait avant -----------------------------------
+  ///
+  /// Le formulaire de cours video ne posait AUCUN maximum : un professeur
+  /// tapait 5 000 000, l'ecran lui annoncait « il te revient 4 000 000 GNF »
+  /// — A5 demande justement d'afficher la part en direct — puis le serveur
+  /// refusait. Le chiffre affiche etait faux au moment ou il rassurait.
+  ///
+  /// Et il refusait le zero que le serveur accepte : un cours offert etait
+  /// impossible depuis le telephone, possible depuis le site.
+  ///
+  /// --- Le zero, et pourquoi seulement pour une video ---------------------
+  ///
+  /// Un cours offert fait venir du monde sur les suivants. Une seance en
+  /// direct, non : elle coute une salle de visioconference a chaque fois, et
+  /// quinze places offertes se remplissent sans que personne vienne.
+  ///
+  /// Les memes bornes vivent dans le Worker et dans le site. Elles sont
+  /// tenues par `shared/formules/formules.json`, que les epreuves des trois
+  /// comparent.
+  static const int prixCoursVideoMin = 0;
+  static const int prixCoursVideoMax = 2000000;
+  static const int prixSeanceMin = 1000;
+  static const int prixSeanceMax = 1000000;
 
   /// Bareme de mise en relation, fixe le 21/09 — total 100 points.
   ///

@@ -5,6 +5,8 @@ import {
   ESSAI,
   FORMULES,
   JOURS_ESSAI,
+  PRIX_COURS_VIDEO,
+  PRIX_SEANCE_DIRECT,
   dansLEssai,
   debutDePeriode,
   formuleDe,
@@ -38,6 +40,10 @@ const PARTAGE = JSON.parse(
 ) as {
   joursEssai: number
   assistantParJour: number
+  prix: {
+    coursVideo: { minGnf: number; maxGnf: number }
+    seanceEnDirect: { minGnf: number; maxGnf: number }
+  }
   formules: {
     code: 'FREE' | 'PRO' | 'MASTER'
     nom: string
@@ -52,6 +58,39 @@ describe('Le fichier partage et le code disent la meme chose', () => {
   it('les sept jours d’essai, et les trois questions par jour', () => {
     assert.equal(JOURS_ESSAI, PARTAGE.joursEssai)
     assert.equal(ESSAI.quotas.assistant.max, PARTAGE.assistantParJour)
+  })
+
+  it('LES BORNES D’UN PRIX SAISI A LA MAIN', () => {
+    /*
+     * A5. Elles vivaient a cinq endroits, et trois etaient faux : le
+     * telephone sans maximum sur un cours video, le site sans maximum sur une
+     * seance, et le telephone refusant le zero que le serveur accepte.
+     *
+     * Ce que cela donnait : un professeur tape 5 000 000, l'ecran lui annonce
+     * « il te revient 4 000 000 », puis le serveur refuse. Le chiffre affiche
+     * etait faux au moment ou il rassurait.
+     */
+    assert.deepEqual(
+      { minGnf: PRIX_COURS_VIDEO.minGnf, maxGnf: PRIX_COURS_VIDEO.maxGnf },
+      PARTAGE.prix.coursVideo,
+    )
+    assert.deepEqual(
+      {
+        minGnf: PRIX_SEANCE_DIRECT.minGnf,
+        maxGnf: PRIX_SEANCE_DIRECT.maxGnf,
+      },
+      PARTAGE.prix.seanceEnDirect,
+    )
+  })
+
+  it('et seule la video peut valoir zero', () => {
+    /*
+     * Un cours offert fait venir du monde sur les suivants. Une seance en
+     * direct coute une salle de visioconference a chaque fois, et quinze
+     * places offertes se remplissent sans que personne vienne.
+     */
+    assert.equal(PRIX_COURS_VIDEO.minGnf, 0)
+    assert.ok(PRIX_SEANCE_DIRECT.minGnf > 0)
   })
 
   it('chaque formule porte le meme prix et les memes quotas', () => {

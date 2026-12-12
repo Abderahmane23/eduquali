@@ -38,12 +38,12 @@ class KycReviewScreen extends ConsumerWidget {
       children: [
         const StepIndicator(current: 4, total: 4, label: 'Recapitulatif'),
         const Gap(AppSpacing.xl),
-        Text('Vérifiez votre dossier', style: text.headlineSmall),
+        Text('Vérifie ton dossier', style: text.headlineSmall),
         const Gap(AppSpacing.sm),
         Text(
           state.isComplete
-              ? 'Votre dossier est complet. Vous pouvez le transmettre.'
-              : 'Certaines pieces manquent. Vous pouvez les ajouter maintenant '
+              ? 'Ton dossier est complet. Tu peux le transmettre.'
+              : 'Certaines pieces manquent. Tu peux les ajouter maintenant '
                     'ou poursuivre et les fournir plus tard.',
           style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),

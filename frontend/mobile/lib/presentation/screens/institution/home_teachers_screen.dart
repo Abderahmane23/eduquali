@@ -34,7 +34,7 @@ class HomeTeachersScreen extends ConsumerWidget {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Liste indisponible',
-          message: 'Réessayez dans un instant.',
+          message: 'Réessaie dans un instant.',
         ),
         data: (items) => ListView(
           padding: AppSpacing.page,

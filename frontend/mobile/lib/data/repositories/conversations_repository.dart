@@ -11,7 +11,7 @@ class ConversationItem {
   const ConversationItem({
     required this.id,
     required this.teacherId,
-    required this.parentId,
+    required this.studentId,
     required this.institutionId,
     required this.otherName,
     required this.subtitle,
@@ -24,7 +24,7 @@ class ConversationItem {
   final String teacherId;
 
   /// La famille, ou l'etablissement : exactement l'un des deux.
-  final String? parentId;
+  final String? studentId;
   final String? institutionId;
 
   /// Le nom de l'autre partie, vue du lecteur : le parent voit le
@@ -91,7 +91,7 @@ class ConversationsRepository {
     final row = await _db
         .customSelect(
           '''
-      SELECT r.parent_id AS parent_id, sv.teacher_id AS teacher_id
+      SELECT r.student_id AS student_id, sv.teacher_id AS teacher_id
         FROM tutoring_requests r
         JOIN tutoring_services sv ON sv.id = r.service_id
        WHERE r.id = ?1
@@ -109,7 +109,7 @@ class ConversationsRepository {
           ConversationsCompanion.insert(
             id: id,
             teacherId: row.read<String>('teacher_id'),
-            parentId: Value(row.read<String>('parent_id')),
+            studentId: Value(row.read<String>('student_id')),
             requestId: Value(requestId),
             dirty: const Value(true),
           ),
@@ -142,7 +142,7 @@ class ConversationsRepository {
   /// la moitie des messages deviendrait invisible.
   Future<String> openForTeacher({
     required String teacherId,
-    required String parentId,
+    required String studentId,
   }) async {
     /*
      * On cherche le fil **sans demande** : une famille peut avoir un fil lie a
@@ -154,7 +154,7 @@ class ConversationsRepository {
         await (_db.select(_db.conversations)..where(
               (t) =>
                   t.teacherId.equals(teacherId) &
-                  t.parentId.equals(parentId) &
+                  t.studentId.equals(studentId) &
                   t.requestId.isNull(),
             ))
             .getSingleOrNull();
@@ -167,7 +167,7 @@ class ConversationsRepository {
           ConversationsCompanion.insert(
             id: id,
             teacherId: teacherId,
-            parentId: Value(parentId),
+            studentId: Value(studentId),
             dirty: const Value(true),
           ),
         );
@@ -175,7 +175,7 @@ class ConversationsRepository {
       entity: 'conversation',
       entityId: id,
       operation: SyncOperation.create,
-      payload: {'teacherId': teacherId, 'parentId': parentId},
+      payload: {'teacherId': teacherId, 'studentId': studentId},
     );
     return id;
   }
@@ -226,27 +226,26 @@ class ConversationsRepository {
   /// Les fils d'une personne, le plus récent en premier.
   Future<List<ConversationItem>> of({
     String? teacherId,
-    String? parentId,
+    String? studentId,
     String? institutionId,
     required String readerId,
   }) async {
-    if (teacherId == null && parentId == null && institutionId == null) {
+    if (teacherId == null && studentId == null && institutionId == null) {
       return const [];
     }
     final pourLeProfesseur = teacherId != null;
-    final filtreDemandeur = parentId != null
-        ? 'c.parent_id'
+    final filtreDemandeur = studentId != null
+        ? 'c.student_id'
         : 'c.institution_id';
 
     final rows = await _db
         .customSelect(
           '''
-      SELECT c.id, c.teacher_id, c.parent_id, c.institution_id,
+      SELECT c.id, c.teacher_id, c.student_id, c.institution_id,
              tu.first_name  AS t_first, tu.last_name  AS t_last,
              pu.first_name  AS p_first, pu.last_name  AS p_last,
              i.name         AS institution_name,
              s.name         AS subject_name,
-             ch.first_name  AS child_name,
              (SELECT body FROM messages m
                WHERE m.conversation_id = c.id
                ORDER BY m.sent_at DESC LIMIT 1)        AS last_body,
@@ -260,11 +259,10 @@ class ConversationsRepository {
         FROM conversations c
         JOIN teachers t  ON t.id = c.teacher_id
         JOIN users    tu ON tu.id = t.user_id
-        LEFT JOIN parents      p  ON p.id = c.parent_id
+        LEFT JOIN students     p  ON p.id = c.student_id
         LEFT JOIN users        pu ON pu.id = p.user_id
         LEFT JOIN institutions i  ON i.id = c.institution_id
         LEFT JOIN tutoring_requests r  ON r.id = c.request_id
-        LEFT JOIN children          ch ON ch.id = r.child_id
         LEFT JOIN tutoring_services sv ON sv.id = r.service_id
         LEFT JOIN subjects          s  ON s.id = sv.subject_id
        WHERE ${pourLeProfesseur ? 'c.teacher_id' : filtreDemandeur} = ?1
@@ -272,7 +270,7 @@ class ConversationsRepository {
       ''',
           variables: [
             Variable<String>(
-              pourLeProfesseur ? teacherId : (parentId ?? institutionId!),
+              pourLeProfesseur ? teacherId : (studentId ?? institutionId!),
             ),
             Variable<String>(readerId),
           ],
@@ -280,10 +278,9 @@ class ConversationsRepository {
             _db.conversations,
             _db.messages,
             _db.teachers,
-            _db.parents,
+            _db.students,
             _db.users,
             _db.tutoringRequests,
-            _db.children,
             _db.tutoringServices,
             _db.subjects,
             _db.institutions,
@@ -299,7 +296,7 @@ class ConversationsRepository {
         ConversationItem(
           id: r.read<String>('id'),
           teacherId: r.read<String>('teacher_id'),
-          parentId: r.read<String?>('parent_id'),
+          studentId: r.read<String?>('student_id'),
           institutionId: r.read<String?>('institution_id'),
           otherName: pourLeProfesseur
               // Vu du professeur, l'autre partie est la famille ou
@@ -307,10 +304,7 @@ class ConversationsRepository {
               ? (r.read<String?>('institution_name') ??
                     nom(r.read<String?>('p_first'), r.read<String?>('p_last')))
               : nom(r.read<String?>('t_first'), r.read<String?>('t_last')),
-          subtitle: [
-            r.read<String?>('subject_name'),
-            r.read<String?>('child_name'),
-          ].whereType<String>().join(' · '),
+          subtitle: r.read<String?>('subject_name') ?? '',
           lastMessage: r.read<String?>('last_body'),
           lastAt: r.read<DateTime?>('last_at'),
           unread: r.read<int>('unread'),

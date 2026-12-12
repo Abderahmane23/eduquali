@@ -244,7 +244,7 @@ export interface VeriprofApi {
    */
   enrolInSession(
     sessionId: string,
-    options?: { childId?: string; method?: WalletMethod; payerPhone?: string },
+    options?: { method?: WalletMethod; payerPhone?: string },
   ): Promise<EnrolmentResult>
 
   /** Les mises en avant actives, toutes ecoles confondues. */
@@ -392,13 +392,26 @@ export interface RegisterInput {
    * l'espace du parent — meme suivi, memes contrats — mais le role reste
    * distinct : c'est lui qui signe, et la regle des 18 ans s'y rattache.
    */
-  role: 'TEACHER' | 'INSTITUTION' | 'PARENT' | 'STUDENT'
+  role: 'TEACHER' | 'INSTITUTION' | 'STUDENT'
 }
 
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /**
+     * Le corps de la réponse, tel quel.
+     *
+     * Un refus porte parfois plus que sa phrase : la fin d'abonnement
+     * rend `reason`, `endedAt` et `graceDays`, et c’est avec eux que
+     * l’écran compte les sept jours au lieu de les deviner. Sans ce
+     * champ, les trois étaient écrits par le serveur, envoyés, et jetés
+     * à l’arrivée.
+     *
+     * `unknown` et non un type : chaque route a le sien, et c’est
+     * l’appelant qui sait lequel attendre.
+     */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -427,18 +440,18 @@ export class HttpApi implements VeriprofApi {
       // Le message s'adresse a l'utilisateur : il decrit la situation et ne
       // lui reproche rien.
       throw new ApiError(
-        'Pas de connexion au serveur. Vérifiez votre réseau et réessayez.',
+        'Pas de connexion au serveur. Vérifie ton réseau et réessaie.',
       )
     }
 
     // Un message par situation : « erreur » sans suite laisse l'utilisateur
     // sans rien a faire (§5 du design_skill).
     if (response.status === 401) {
-      throw new ApiError('Votre session a expiré. Reconnectez-vous.', 401)
+      throw new ApiError('Ta session a expiré. Reconnecte-toi.', 401)
     }
     if (response.status === 403) {
       throw new ApiError(
-        'Votre compte n’a pas accès à cette page.',
+        'Ton compte n’a pas accès à cette page.',
         403,
       )
     }
@@ -446,17 +459,17 @@ export class HttpApi implements VeriprofApi {
       throw new ApiError('Cette page n’existe plus.', 404)
     }
     if (response.status === 409) {
-      throw new ApiError('Vous avez déjà postulé à cette offre.', 409)
+      throw new ApiError('Tu as déjà postulé à cette offre.', 409)
     }
     if (response.status === 429) {
       throw new ApiError(
-        'Trop de tentatives. Patientez une minute avant de réessayer.',
+        'Trop de tentatives. Patiente une minute avant de réessayer.',
         429,
       )
     }
     if (!response.ok) {
       throw new ApiError(
-        'Le serveur n’a pas pu traiter la demande. Réessayez dans un instant.',
+        'Le serveur n’a pas pu traiter la demande. Réessaie dans un instant.',
         response.status,
       )
     }
@@ -650,7 +663,7 @@ export class HttpApi implements VeriprofApi {
   }
   enrolInSession(
     sessionId: string,
-    options: { childId?: string; method?: WalletMethod; payerPhone?: string } = {},
+    options: { method?: WalletMethod; payerPhone?: string } = {},
   ) {
     return this.post<EnrolmentResult>('/live/enrol', { sessionId, ...options })
   }

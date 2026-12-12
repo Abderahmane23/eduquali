@@ -110,7 +110,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               Text('Vérification\ndu numéro', style: text.headlineMedium),
               const Gap(AppSpacing.sm),
               Text(
-                'Un code a ${AppConstants.otpLength} chiffres vous a ete envoyé '
+                'Un code a ${AppConstants.otpLength} chiffres t’a ete envoyé '
                 'par SMS. Il est valable ${AppConstants.otpValidity.inMinutes} minutes.',
                 style: text.bodyMedium,
               ),

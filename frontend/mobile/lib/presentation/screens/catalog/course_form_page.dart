@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/storage/document_pipeline.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../data/remote/cours_video_api.dart';
 import '../../../data/repositories/course_content_repository.dart';
 import '../../../data/repositories/video_courses_repository.dart';
 import '../../providers/core_providers.dart';
@@ -40,12 +43,7 @@ class CourseFormPage extends ConsumerStatefulWidget {
 
 /// Un fichier ou un lien posé dans un chapitre, avant publication.
 class _Element {
-  _Element({
-    required this.kind,
-    required this.title,
-    this.path,
-    this.fichier,
-  });
+  _Element({required this.kind, required this.title, this.path, this.fichier});
 
   final CourseItemKind kind;
 
@@ -109,6 +107,16 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
   /// comprendre ce qu'est un chapitre avant de pouvoir commencer.
   final List<_Chapitre> _chapitres = [_Chapitre()];
 
+  /// Ou en est la publication, pour le dire pendant qu'elle dure.
+  ///
+  /// Trois etapes, et la deuxieme peut durer des minutes. Un bouton
+  /// « Publication… » sans rien d'autre laisse croire a un blocage, et on
+  /// quitte l'ecran — ce qui interrompt l'envoi.
+  String? _etape;
+
+  /// La fraction envoyee de la video courante, ou `null` hors envoi.
+  double? _avancement;
+
   String? _subjectId;
 
   /// Les classes auxquelles le cours s'adresse.
@@ -139,8 +147,8 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
 
   /// Ce qui manque, en une phrase. `null` = publiable.
   String? get _blocking {
-    if (_title.text.trim().isEmpty) return 'Donnez un titre à votre cours.';
-    if (_nombreDeVideos == 0) return 'Ajoutez au moins une vidéo.';
+    if (_title.text.trim().isEmpty) return 'Donne un titre à ton cours.';
+    if (_nombreDeVideos == 0) return 'Ajoute au moins une vidéo.';
     for (var i = 0; i < _chapitres.length; i++) {
       if (_chapitres[i].titre.text.trim().isEmpty) {
         return 'Donnez un titre au chapitre ${i + 1}.';
@@ -154,7 +162,28 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
             'supprimez-le.';
       }
     }
-    if (_amount <= 0) return 'Indiquez le prix de votre cours.';
+    /*
+     * A5 : les deux bornes, et le zéro permis.
+     *
+     * Le zéro l'est côté serveur depuis le début — « un cours offert fait
+     * venir du monde sur les suivants » — et cet écran le refusait : un
+     * cours gratuit était impossible depuis le téléphone, possible depuis le
+     * site.
+     *
+     * Le maximum, lui, n'existait pas ici. On tapait 5 000 000, l'encadré
+     * au-dessous annonçait « il te revient 4 000 000 GNF », et le serveur
+     * refusait. Le chiffre rassurait au moment où il était faux.
+     */
+    if (_price.text.trim().isEmpty) {
+      return 'Indique le prix de ton cours, ou 0 pour l’offrir.';
+    }
+    if (_amount < AppConstants.prixCoursVideoMin) {
+      return 'Le prix ne peut pas être négatif.';
+    }
+    if (_amount > AppConstants.prixCoursVideoMax) {
+      return 'Le prix maximum est de '
+          '${Fmt.money(AppConstants.prixCoursVideoMax)}.';
+    }
     return null;
   }
 
@@ -190,7 +219,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     textCapitalization: TextCapitalization.sentences,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                      labelText: 'Titre',
+                      labelText: 'Titre · obligatoire',
                       hintText: 'Les fonctions affines, de A à Z',
                     ),
                   ),
@@ -215,7 +244,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     // l'étiquette la retire, c'est le seul moyen de revenir
                     // en arrière.
                     selected: _subjectId == null ? const [] : [_subjectId!],
-                    hint: 'Tapez une matière…',
+                    hint: 'Tape une matière…',
                     emptyMessage: 'Aucune matière ne correspond',
                     onToggle: (id) => setState(
                       () => _subjectId = _subjectId == id ? null : id,
@@ -229,7 +258,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     'Celles à qui ce cours s’adresse. Il n’apparaîtra qu’à '
                     'elles dans le catalogue.',
                     style: text.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.crayon,
                     ),
                   ),
                   const Gap(AppSpacing.sm),
@@ -243,7 +272,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     // obliger à le publier deux fois ferait deux cours à
                     // tenir à jour.
                     selected: _levelIds.toList(),
-                    hint: 'Tapez une classe…',
+                    hint: 'Tape une classe…',
                     emptyMessage: 'Aucune classe ne correspond',
                     onToggle: (id) => setState(
                       () => _levelIds.contains(id)
@@ -259,7 +288,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     'Un chapitre par partie du cours. L’élève les voit dans '
                     'cet ordre.',
                     style: text.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.crayon,
                     ),
                   ),
                   const Gap(AppSpacing.md),
@@ -325,6 +354,41 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
             // Le bouton ne defile plus avec le formulaire : sa raison
             // d'etre desactive — ce qui manque encore — s'affiche juste
             // au-dessus, la ou on la lira.
+            /*
+             * --- Ou en est la publication (27/10) ---------------------
+             *
+             * Elle a trois etapes, et la deuxieme peut durer des minutes :
+             * un cours de quatre videos filmees au telephone, c'est plusieurs
+             * centaines de megaoctets sur une connexion guineenne.
+             *
+             * Un bouton « Publication… » sans rien d'autre laisse croire a
+             * un blocage. Et ce qu'on fait devant un ecran bloque, c'est le
+             * quitter — ce qui **interrompt l'envoi**. La barre dit donc quelle
+             * etape, et ou en est la video courante.
+             */
+            if (_etape case final etape?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MetaText(etape),
+                    const Gap(AppSpacing.xs),
+                    // Indetermine hors envoi : une barre a zero pendant la
+                    // creation du cours se lirait comme un envoi en panne.
+                    LinearProgressIndicator(value: _avancement),
+                    if (_avancement case final part?) ...[
+                      const Gap(AppSpacing.xs),
+                      MetaText('${(part * 100).round()} %'),
+                    ],
+                  ],
+                ),
+              ),
             StickyActionBar(
               label: 'Mettre en vente',
               busy: _busy,
@@ -439,23 +503,23 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
             ),
             const Gap(AppSpacing.md),
             Text(
-              'Vous ne payez rien pour publier. Sur chaque vente, EduQuali '
-              'retient $part % — hébergement des vidéos et encaissement.',
+              'Tu ne paies rien pour publier. Sur chaque vente, EduQuali '
+              'garde $part % — hébergement des vidéos et encaissement.',
             ),
             const Gap(AppSpacing.md),
             AppCard(
-              color: AppColors.infoSurface,
-              borderColor: AppColors.infoSurface,
+              color: AppColors.violettePale,
+              borderColor: AppColors.violettePale,
               child: Text(
-                'Sur ${Fmt.money(_amount)}, il vous revient '
+                'Sur ${Fmt.money(_amount)}, il te revient '
                 '${Fmt.money(net)}.',
                 style: Theme.of(feuille).textTheme.titleSmall,
               ),
             ),
             const Gap(AppSpacing.md),
             const MetaText(
-              'Le prix affiché à l’élève est celui que vous fixez. Vous '
-              'pouvez retirer votre cours de la vente à tout moment ; les '
+              'Le prix affiché à l’élève est celui que tu fixes. Tu '
+              'peux retirer ton cours de la vente à tout moment ; les '
               'élèves qui l’ont déjà acheté le gardent.',
             ),
             const Gap(AppSpacing.lg),
@@ -484,6 +548,36 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
     return accepte == true;
   }
 
+  /*
+   * =====================================================================
+   * Publier : sur le serveur, et dans cet ordre (27/10)
+   * =====================================================================
+   *
+   * --- Ce que faisait cette methode, et pourquoi c'etait sans effet ----
+   *
+   * Elle ecrivait le cours et ses chapitres dans la **base locale**, avec les
+   * chemins des fichiers sur l'appareil. Aucun appel reseau.
+   *
+   * Donc un cours publie depuis le telephone n'existait **que sur ce
+   * telephone** : aucune famille ne le voyait, personne ne pouvait l'acheter,
+   * et son auteur lui-meme ne le retrouvait pas — son catalogue lit le
+   * serveur. Mesure en base avant ce changement : vingt-cinq elements de
+   * cours, **aucun avec un fichier**, et les vingt-cinq venaient du site.
+   *
+   * Et c'est l'APK qui circule de main en main, pas le site : les gens qui
+   * ont le produit ne pouvaient pas le remplir.
+   *
+   * --- L'ordre, et pourquoi il n'est pas interchangeable ---------------
+   *
+   *   1. **le cours et ses chapitres** — le serveur rend des identifiants de
+   *      chapitre qu'on ne peut pas deviner, et le cours nait en `DRAFT` ;
+   *   2. **les videos**, une par une, dans leur chapitre ;
+   *   3. **la mise en vente**, en dernier.
+   *
+   * Publier avant le depot mettrait un cours **en vente et vide**. C'est
+   * pourquoi le serveur le cree en brouillon et que la mise en vente est un
+   * geste separe : l'ordre est tenu par le serveur, pas par cet ecran.
+   */
   Future<void> _publish() async {
     final teacherId = ref.read(currentTeacherIdProvider);
     if (teacherId == null) return;
@@ -492,61 +586,108 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
     if (!await _contratAccepte()) return;
     if (!mounted) return;
 
+    final api = ref.read(coursVideoApiProvider);
+    final matiereId = _subjectId;
+    if (matiereId == null) {
+      setState(() => _error = 'Choisis la matière de ton cours.');
+      return;
+    }
+
     setState(() {
       _busy = true;
       _error = null;
+      _etape = 'Création du cours…';
+      _avancement = null;
     });
-    try {
-      final courseId = await ref
-          .read(videoCoursesRepositoryProvider)
-          .create(
-            teacherId: teacherId,
-            title: _title.text,
-            price: _amount,
-            description: _description.text,
-            subjectId: _subjectId,
-            levelIds: _levelIds.toList(),
-            // La liste plate reste celle du cours comme objet de vente : elle
-            // dit « ce cours contient des vidéos ». Le découpage en chapitres
-            // est écrit juste après.
-            videoPaths: [
-              for (final chapitre in _chapitres)
-                for (final video in chapitre.videos)
-                  video.path ?? '',
-            ].where((c) => c.isNotEmpty).toList(),
-          );
 
-      await ref
-          .read(courseContentRepositoryProvider)
-          .writeChapters(
-            courseId: courseId,
-            chapters: [
-              for (final chapitre in _chapitres)
-                ChapterDraft(
-                  title: chapitre.titre.text,
-                  description: chapitre.description.text,
-                  items: [
-                    for (final element in chapitre.elements)
-                      ItemDraft(
-                        kind: element.kind,
-                        title: element.title,
-                        localPath: element.path,
-                      ),
-                  ],
-                ),
-            ],
-          );
+    try {
+      // --- 1. Le cours et ses chapitres --------------------------------
+      final cree = await api.creer(
+        titre: _title.text,
+        matiereId: matiereId,
+        niveauIds: _levelIds.toList(),
+        prix: _amount,
+        description: _description.text,
+        chapitres: [
+          for (final chapitre in _chapitres)
+            (
+              titre: chapitre.titre.text,
+              description: chapitre.description.text,
+            ),
+        ],
+      );
+
+      // --- 2. Les videos, dans leur chapitre ---------------------------
+      //
+      // Associees **par rang** : les chapitres reviennent dans l'ordre
+      // envoye, et c'est le seul lien possible — les identifiants viennent
+      // du serveur.
+      final aDeposer = <({String chapitreId, _Element element})>[];
+      for (var i = 0; i < _chapitres.length; i++) {
+        if (i >= cree.chapitres.length) break;
+        for (final video in _chapitres[i].videos) {
+          if (video.path == null) continue;
+          aDeposer.add((chapitreId: cree.chapitres[i].id, element: video));
+        }
+      }
+
+      for (var i = 0; i < aDeposer.length; i++) {
+        final quoi = aDeposer[i];
+        if (!mounted) return;
+        setState(() {
+          _etape = 'Envoi de la vidéo ${i + 1} sur ${aDeposer.length}…';
+          _avancement = 0;
+        });
+
+        await api.deposerUneVideo(
+          chapitreId: quoi.chapitreId,
+          titre: quoi.element.title,
+          fichier: File(quoi.element.path!),
+          // L'avancement, et il n'est pas decoratif : un envoi de 400 Mo sur
+          // une connexion guineenne ressemble a un ecran fige, et la personne
+          // quitte l'application au bout de deux minutes.
+          avancement: (part) {
+            if (mounted) setState(() => _avancement = part);
+          },
+        );
+      }
+
+      // --- 3. La mise en vente, en dernier ------------------------------
+      if (!mounted) return;
+      setState(() {
+        _etape = 'Mise en vente…';
+        _avancement = null;
+      });
+      await api.publier(cree.id);
 
       refreshVideoCourses(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Votre cours est en vente.')),
+        SnackBar(
+          content: Text(
+            aDeposer.isEmpty
+                ? 'Ton cours est en vente.'
+                : 'Ton cours est en vente, avec '
+                      '${aDeposer.length} vidéo'
+                      '${aDeposer.length > 1 ? "s" : ""}.',
+          ),
+        ),
       );
       context.pop();
+    } on DepotImpossible catch (refus) {
+      // Le message du serveur tel quel. Il dit quoi faire : « découpez-la en
+      // deux chapitres », « redéposez-la », « matière inconnue ».
+      setState(() => _error = refus.message);
     } on VideoCourseException catch (error) {
       setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _etape = null;
+          _avancement = null;
+        });
+      }
     }
   }
 }
@@ -617,7 +758,7 @@ class _CarteChapitre extends StatelessWidget {
           ),
           subtitle: Text(
             _resume,
-            style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+            style: text.bodySmall?.copyWith(color: AppColors.crayon),
           ),
           children: [
             TextField(
@@ -625,7 +766,7 @@ class _CarteChapitre extends StatelessWidget {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => onChange(),
               decoration: const InputDecoration(
-                labelText: 'Titre du chapitre',
+                labelText: 'Titre du chapitre · obligatoire',
                 hintText: 'Reconnaître une fonction affine',
               ),
             ),
@@ -692,7 +833,7 @@ class _CarteChapitre extends StatelessWidget {
                     icon: const Icon(Icons.delete_outline, size: 18),
                     label: const Text('Supprimer'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.danger,
+                      foregroundColor: AppColors.rouge,
                     ),
                   ),
               ],
@@ -715,12 +856,12 @@ class _LigneElement extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final (icone, couleur) = switch (element.kind) {
-      CourseItemKind.video => (Icons.videocam_outlined, AppColors.success),
+      CourseItemKind.video => (Icons.videocam_outlined, AppColors.vertFonce),
       CourseItemKind.document => (
         Icons.description_outlined,
-        AppColors.primary,
+        AppColors.violette,
       ),
-      CourseItemKind.link => (Icons.link, AppColors.info),
+      CourseItemKind.link => (Icons.link, AppColors.violette),
     };
 
     return Row(
@@ -745,7 +886,9 @@ class _LigneElement extends StatelessWidget {
                   element.fichier!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: AppColors.textTertiary),
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.crayon,
+                  ),
                 ),
             ],
           ),
@@ -774,23 +917,24 @@ class _Commission extends StatelessWidget {
     final part = (AppConstants.videoCourseCommission * 100).round();
 
     return AppCard(
-      color: AppColors.infoSurface,
-      borderColor: AppColors.infoSurface,
+      color: AppColors.violettePale,
+      borderColor: AppColors.violettePale,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sur ${Fmt.money(price)}, il vous revient ${Fmt.money(net)}.',
+            'Sur ${Fmt.money(price)}, il te revient ${Fmt.money(net)}.',
             style: text.titleSmall,
           ),
           const SizedBox(height: 3),
           Text(
             // « Parler d'argent sans detour : le prix, la part du
             // professeur, la part d'EduQuali. » Une « plateforme » qui
-            // retient de l'argent n'a pas de nom ; EduQuali en a un.
-            'EduQuali retient $part % — hébergement des vidéos et '
-            'encaissement. Le prix affiché à l’élève est celui que vous '
-            'fixez.',
+            // garde de l'argent n'a pas de nom ; EduQuali en a un. Et
+            // « garder » se dit ; « retenir » est un mot de bulletin de paie.
+            'EduQuali garde $part % — hébergement des vidéos et '
+            'encaissement. Le prix affiché à l’élève est celui que tu '
+            'fixes.',
             style: text.bodySmall,
           ),
         ],

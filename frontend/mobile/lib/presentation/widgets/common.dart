@@ -44,7 +44,7 @@ class AppCard extends StatelessWidget {
         // Le trait ne revient que si on le demande explicitement — une carte
         // d'avertissement, par exemple, qui doit se distinguer des autres.
         border: borderColor == null ? null : Border.all(color: borderColor!),
-        boxShadow: AppShadows.card,
+        boxShadow: AppShadows.repos,
       ),
       child: child,
     );

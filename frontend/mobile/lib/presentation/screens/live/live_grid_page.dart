@@ -15,6 +15,7 @@ import '../../../core/utils/formatters.dart';
 import '../../theme/app_theme.dart';
 import 'apercu_du_direct.dart';
 import '../../widgets/common.dart';
+import '../../widgets/hero.dart';
 import '../../widgets/kit.dart';
 import '../../widgets/marque.dart';
 
@@ -125,7 +126,8 @@ class _LiveGridPageState extends ConsumerState<LiveGridPage> {
             miennes.map(
               (seance) => (
                 sessionId: seance.sessionId,
-                titre: seance.title ?? seance.subject?.name ?? 'Cours en direct',
+                titre:
+                    seance.title ?? seance.subject?.name ?? 'Cours en direct',
                 debut: seance.startsAt,
                 // Une place annulee, ou une seance annulee : dans les deux
                 // cas le rappel doit partir.
@@ -142,60 +144,105 @@ class _LiveGridPageState extends ConsumerState<LiveGridPage> {
 
   @override
   Widget build(BuildContext context) {
+    /*
+     * --- Cette page est devenue un onglet le 28/10 --------------------
+     *
+     * Elle avait une `AppBar` ordinaire. C'était juste tant qu'on n'y
+     * arrivait que par un lien : on y entrait, on en sortait par la flèche.
+     *
+     * Depuis qu'elle est l'onglet « Direct » du professeur, elle doit porter
+     * l'en-tête commune — et pas par goût de l'uniformité : `GradientHero`
+     * porte **la cloche des notifications**, et ne l'affiche que sur un
+     * onglet. Avec une `AppBar`, un professeur posé là n'aurait eu aucun
+     * moyen d'atteindre ses notifications. `bandeau_constant_test` a attrapé
+     * exactement cela, avant qu'on le voie.
+     *
+     * --- Les deux róles de la même page ------------------------------
+     *
+     * `/direct` reste une route **publique** : on y arrive depuis l'accueil
+     * ou un partage, et là une flèche de retour a un sens.
+     * `/teacher/direct` est un onglet, et un onglet n'a nulle part où
+     * revenir.
+     *
+     * C'est la pile qui tranche, et non un drapeau : `canPop` est vrai quand
+     * on a poussé cette page, faux quand la coquille l'affiche. Un drapeau
+     * passé à la main serait une troisième vérité à tenir d'accord avec les
+     * deux autres.
+     *
+     * Et `onBack == null` est aussi ce qui allume la cloche
+     * (`GradientHero._estUnOnglet`) : les deux décisions tombent ensemble,
+     * ce qui est exactement ce qu'on veut.
+     */
+    final peutRevenir = Navigator.of(context).canPop();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Cours en direct')),
       body: RefreshIndicator(
         onRefresh: _charger,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // L'en-tête touche les bords ; le corps garde son retrait de 16,
+          // porté par le `Padding` ci-dessous plutôt que par la liste.
+          padding: EdgeInsets.zero,
           children: [
-            const Text(
-              'Un professeur, quinze élèves au maximum, à heure fixe. Vous levez '
-              'la main pour parler, et le professeur réexplique ce qui n’est pas '
-              'passé avant de continuer.',
+            GradientHero(
+              title: 'Cours en direct',
+              onBack: peutRevenir
+                  ? () => Navigator.of(context).maybePop()
+                  : null,
             ),
-            const Gap(16),
-
-            if (_erreur != null)
-              InfoBanner(
-                message: _erreur!,
-                tone: _horsLigne ? StatusTone.warning : StatusTone.danger,
-              ),
-
-            if (_chargement) ...[
-              const Gap(16),
-              const Center(child: CircularProgressIndicator()),
-            ],
-
-            if (_miennes.isNotEmpty) ...[
-              const Gap(8),
-              const SectionHeader(title: 'Mes séances'),
-              for (final seance in _mesSeancesTriees)
-                _MaSeanceCard(seance: seance, grille: _grille),
-              const Gap(16),
-            ],
-
-            if (!_chargement && _erreur == null) ...[
-              const SectionHeader(title: 'Prochaines séances'),
-              if (_seances.isEmpty)
-                const KitEmpty(
-                  icon: Icons.event_busy_outlined,
-                  message:
-                      'Aucune séance programmée. Les professeurs n’ont pas '
-                      'encore ouvert de créneau — revenez bientôt.',
-                )
-              else
-                for (final jour in _parJour.entries) ...[
-                  const Gap(8),
-                  Text(
-                    _titreDeJour(jour.key),
-                    style: Theme.of(context).textTheme.titleMedium,
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Tu lèves la main pour parler, et le professeur réexplique ce '
+                    'qui n’est pas passé avant de continuer.',
                   ),
-                  const Gap(8),
-                  for (final seance in jour.value)
-                    _SeanceCard(seance: seance, grille: _grille),
+                  const Gap(16),
+
+                  if (_erreur != null)
+                    InfoBanner(
+                      message: _erreur!,
+                      tone: _horsLigne ? StatusTone.warning : StatusTone.danger,
+                    ),
+
+                  if (_chargement) ...[
+                    const Gap(16),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+
+                  if (_miennes.isNotEmpty) ...[
+                    const Gap(8),
+                    const SectionHeader(title: 'Mes séances'),
+                    for (final seance in _mesSeancesTriees)
+                      _MaSeanceCard(seance: seance, grille: _grille),
+                    const Gap(16),
+                  ],
+
+                  if (!_chargement && _erreur == null) ...[
+                    const SectionHeader(title: 'Prochaines séances'),
+                    if (_seances.isEmpty)
+                      const KitEmpty(
+                        icon: Icons.event_busy_outlined,
+                        message:
+                            'Aucune séance programmée. Les professeurs n’ont pas '
+                            'encore ouvert de créneau — revenez bientôt.',
+                      )
+                    else
+                      for (final jour in _parJour.entries) ...[
+                        const Gap(8),
+                        Text(
+                          _titreDeJour(jour.key),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const Gap(8),
+                        for (final seance in jour.value)
+                          _SeanceCard(seance: seance, grille: _grille),
+                      ],
+                  ],
                 ],
-            ],
+              ),
+            ),
           ],
         ),
       ),
@@ -252,8 +299,18 @@ class _LiveGridPageState extends ConsumerState<LiveGridPage> {
   }
 
   static const _mois = [
-    'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre',
   ];
 }
 
@@ -326,6 +383,23 @@ class _SeanceCard extends StatelessWidget {
                       : '${seance.seatsLeft} place${seance.seatsLeft > 1 ? 's' : ''}',
                   tone: complet ? StatusTone.neutral : StatusTone.success,
                 ),
+
+                /*
+                 * --- « Quiz inclus » (30/10) -------------------------------
+                 *
+                 * A cote des places et non sous la carte : c'est un argument
+                 * de reservation, pas un detail. Une famille qui hesite entre
+                 * deux seances du meme niveau y lit ce qu'elle a de plus.
+                 *
+                 * Rien quand il n'y en a pas — et surtout pas « sans quiz ».
+                 * Une absence annoncee transforme en manque ce qui est le cas
+                 * normal, et ferait paraitre pauvres les cours qui n'en ont
+                 * pas besoin.
+                 */
+                if (seance.aUnQuiz) ...[
+                  const Gap(AppSpacing.espace2),
+                  const StatusPill(label: 'Quiz inclus', tone: StatusTone.info),
+                ],
               ],
             ),
 
@@ -351,9 +425,9 @@ class _SeanceCard extends StatelessWidget {
               const Gap(AppSpacing.espace2),
               Text(
                 'Réservation sur le site',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textTertiary,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
               ),
             ],
 
@@ -408,7 +482,8 @@ class _MaSeanceCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                if (seance.childName != null) TagChip(label: seance.childName!),
+                if (seance.studentName != null)
+                  TagChip(label: seance.studentName!),
               ],
             ),
             const Gap(4),
@@ -480,9 +555,8 @@ class _MaSeanceCard extends StatelessWidget {
               if (seance.minutesAttended > 0) ...[
                 const Gap(AppSpacing.espace3),
                 KitCard(
-                  onTap: () => context.push(
-                    Routes.presenceProof(seance.sessionId),
-                  ),
+                  onTap: () =>
+                      context.push(Routes.presenceProof(seance.sessionId)),
                   child: Row(
                     children: [
                       Expanded(
@@ -490,11 +564,11 @@ class _MaSeanceCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              seance.childName == null
-                                  ? 'Vous avez suivi '
+                              seance.studentName == null
+                                  ? 'Tu as suivi '
                                         '${seance.minutesAttended} minutes '
                                         'sur ${seance.durationMinutes}.'
-                                  : '${seance.childName} a suivi '
+                                  : '${seance.studentName} a suivi '
                                         '${seance.minutesAttended} minutes '
                                         'sur ${seance.durationMinutes}.',
                               style: Theme.of(context).textTheme.titleMedium,

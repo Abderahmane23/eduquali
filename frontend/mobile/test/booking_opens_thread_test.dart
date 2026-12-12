@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:veriprof/core/constants/app_enums.dart';
@@ -65,39 +65,89 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p1', userId: 'u_parent'));
-    await db
-        .into(db.children)
+        .into(db.students)
         .insert(
-          ChildrenCompanion.insert(
-            id: 'c1',
-            parentId: 'p1',
-            firstName: 'Aissatou',
+          StudentsCompanion.insert(
+            id: 'p1',
+            userId: 'u_parent',
             levelId: const Value('lvl_terminale'),
+          ),
+        );
+
+    /*
+     * --- Un professeur et une offre, crees ici (25/10) ------------------
+     *
+     * `uneOffre()` prenait la premiere offre **semee** :
+     * `(await tutoring.allActiveOffers()).first`. Les trente professeurs de
+     * demonstration et leurs offres ont cesse d etre semes le 25/10 — la
+     * recherche lit le serveur — donc la liste est vide et `.first` leve.
+     *
+     * L epreuve ne dependait pas de ce professeur-la : elle dependait de
+     * l existence d un professeur quelconque qui propose du cours a
+     * domicile. Elle le cree donc, et c est mieux ainsi — une epreuve qui
+     * s appuie sur le jeu de demonstration tombe chaque fois qu on y touche,
+     * et on ne sait jamais si c est elle ou le jeu qui a tort.
+     */
+    await db
+        .into(db.users)
+        .insert(
+          UsersCompanion.insert(
+            id: 'u_prof',
+            role: 'TEACHER',
+            phone: '+224620000901',
+            firstName: const Value('Mamadou'),
+            lastName: const Value('Diallo'),
+          ),
+        );
+    await db
+        .into(db.teachers)
+        .insert(TeachersCompanion.insert(id: 'tch_1', userId: 'u_prof'));
+    await db
+        .into(db.subjects)
+        .insert(
+          SubjectsCompanion.insert(
+            id: 'sub_math',
+            name: 'Mathematiques',
+            code: 'MATH',
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    await db
+        .into(db.tutoringServices)
+        .insert(
+          TutoringServicesCompanion.insert(
+            id: 'svc_1',
+            teacherId: 'tch_1',
+            subjectId: 'sub_math',
+            levelIds: const Value('lvl_terminale'),
+            hourlyRate: const Value(50000),
           ),
         );
   });
 
   tearDown(() => db.close());
 
-  /// La première offre de cours semée, et le professeur derrière.
+  /// L'offre créée par `setUp`, et le professeur derrière.
+  ///
+  /// Elle venait du jeu de démonstration jusqu'au 25/10 — voir la note du
+  /// `setUp`. `single` et non `first` : s'il y en avait deux, l'épreuve
+  /// choisirait au hasard et échouerait un jour sur deux sans qu'on sache
+  /// pourquoi.
   Future<TutoringOffer> uneOffre() async =>
-      (await tutoring.allActiveOffers()).first;
+      (await tutoring.allActiveOffers()).single;
 
   test('la demande ouvre un fil, qui porte le premier message', () async {
     final offre = await uneOffre();
 
     final requestId = await tutoring.requestTutoring(
-      parentId: 'p1',
+      studentId: 'p1',
       offerId: offre.id,
-      childId: 'c1',
     );
     final filId = await conversations.openForRequest(requestId);
     await conversations.send(
       conversationId: filId,
       senderId: 'u_parent',
-      senderRole: UserRole.parent,
+      senderRole: UserRole.student,
       body: composeFirstMessage(
         author: FirstMessageAuthor.parent,
         purpose: FirstMessagePurpose.homeCourse,
@@ -120,14 +170,13 @@ void main() {
   test('le fil se retrouve des deux côtés', () async {
     final offre = await uneOffre();
     final requestId = await tutoring.requestTutoring(
-      parentId: 'p1',
+      studentId: 'p1',
       offerId: offre.id,
-      childId: 'c1',
     );
     final filId = await conversations.openForRequest(requestId);
 
     final cotefamille = await conversations.of(
-      parentId: 'p1',
+      studentId: 'p1',
       readerId: 'u_parent',
     );
     expect(cotefamille.map((c) => c.id), contains(filId));
@@ -151,9 +200,8 @@ void main() {
     // messages deviendrait invisible.
     final offre = await uneOffre();
     final requestId = await tutoring.requestTutoring(
-      parentId: 'p1',
+      studentId: 'p1',
       offerId: offre.id,
-      childId: 'c1',
     );
 
     final premier = await conversations.openForRequest(requestId);

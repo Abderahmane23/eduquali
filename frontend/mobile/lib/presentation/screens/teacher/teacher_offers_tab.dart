@@ -71,7 +71,7 @@ class _TeacherOffersTabState extends ConsumerState<TeacherOffersTab> {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Impossible d’afficher les offres',
-          message: 'Réessayez dans un instant.',
+          message: 'Réessaie dans un instant.',
         ),
         data: (all) {
           final shown = [
@@ -87,7 +87,6 @@ class _TeacherOffersTabState extends ConsumerState<TeacherOffersTab> {
             children: [
               GradientHero(
                 title: 'Offres d’emploi',
-                subtitle: 'Trouvez votre prochain poste',
                 search: HeroSearchField(
                   hint: 'Poste, établissement, ville…',
                   controller: _search,
@@ -162,8 +161,8 @@ class _TeacherOffersTabState extends ConsumerState<TeacherOffersTab> {
                       KitEmpty(
                         icon: Icons.work_off_outlined,
                         message:
-                            'Aucune offre dans vos matières. Ajoutez celles '
-                            'que vous enseignez pour voir ce qui vous '
+                            'Aucune offre dans tes matières. Ajoute celles '
+                            'que tu enseignes pour voir ce qui te '
                             'correspond.',
                         actionLabel: 'Ajouter mes matières',
                         onAction: () => context.push('/teacher/subjects'),
@@ -226,7 +225,7 @@ class _FeaturedOffer extends StatelessWidget {
           // Un aplat, pas un degrade.
           color: AppColors.marqueViolette,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: AppShadows.raised,
+          boxShadow: AppShadows.survol,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

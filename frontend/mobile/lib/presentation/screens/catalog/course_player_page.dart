@@ -1,20 +1,31 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/storage/garde_hors_ligne.dart';
+import '../../../data/remote/catalogue_api.dart';
+import '../../../data/remote/telechargements_api.dart';
+import '../../../domain/usecases/telechargement.dart';
 import '../../../data/remote/compteurs_api.dart';
 import '../../../data/repositories/course_content_repository.dart';
+import '../../../domain/usecases/subscription_rules.dart';
+import '../../../data/local/positions_de_lecture.dart';
+import '../../../domain/usecases/reprise_lecture.dart';
 import '../../../domain/usecases/vue_comptee.dart';
+import '../billing/subscription_sheet.dart';
 import '../../../data/repositories/video_courses_repository.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/barre_de_lecture.dart';
 import '../../widgets/colonne_laterale.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
@@ -59,12 +70,58 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   VideoPlayerController? _lecteur;
   bool _pleinEcran = false;
 
+  /// Le droit de garder un cours sur l'appareil (A7).
+  ///
+  /// Demandé une fois à l'ouverture, et non à chaque vidéo : la réponse ne
+  /// change pas pendant qu'on regarde un cours, et la redemander coûterait
+  /// un aller-retour par ligne du sommaire.
+  DroitDeTelecharger? _droit;
+
+  /// L'identifiant de la vidéo en cours de garde, s'il y en a une.
+  ///
+  /// Une à la fois : deux téléchargements de 300 Mo en parallèle sur une
+  /// ligne guinéenne ne vont pas deux fois plus vite, ils échouent deux fois.
+  String? _garde;
+
+  /// Cette vidéo a-t-elle des sous-titres ? (A8)
+  ///
+  /// Remis à faux à chaque vidéo ouverte : une bibliothèque où un cours sur
+  /// dix est sous-titré, et un bouton qui resterait d'une vidéo à l'autre,
+  /// promettrait un texte qui n'arrive jamais.
+  bool _aDesSousTitres = false;
+
+  /// Sont-ils affichés ?
+  ///
+  /// Gardé entre deux vidéos du même cours, comme la vitesse : quelqu'un qui
+  /// lit les sous-titres les lit pour tout le cours. Les recacher au chapitre
+  /// suivant l'oblige à les rallumer six fois.
+  bool _sousTitresVisibles = true;
+
   /// Les compteurs affichés par la colonne latérale.
   ///
   /// Tenus ici plutôt que relus du serveur après chaque geste : un j'aime
   /// doit se voir au doigt, pas au retour du réseau. Le serveur tranche
   /// quand sa réponse arrive, et c'est elle qui est gardée.
   Compteurs _compteurs = const Compteurs();
+
+  /// La vitesse de lecture, gardée entre deux vidéos du même cours.
+  ///
+  /// Gardée, parce que quelqu’un qui écoute à 1,5× le fait pour tout le
+  /// cours, pas pour une vidéo. La remettre à 1× au chapitre suivant
+  /// l’oblige à la rechoisir six fois.
+  ///
+  /// Pas retenue entre deux ouvertures de l’application, en revanche :
+  /// une vitesse choisie la semaine dernière surprend, et on cherche
+  /// pourquoi la voix est bizarre.
+  double _vitesse = 1.0;
+
+  /// Où chaque vidéo s’est arrêtée.
+  ///
+  /// Nul tant que `SharedPreferences` n’est pas ouvert — il l’est en
+  /// `initState`, par un `Future`. Un lecteur ouvert dans la seconde qui
+  /// suit ne reprend donc pas ; c’est préférable à une attente devant un
+  /// écran noir pour gagner cinq secondes de vidéo.
+  PositionsDeLecture? _positions;
 
   /// Le son est coupé.
   ///
@@ -80,7 +137,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   /// Vrai quand il y a quelqu'un à qui écrire : un compte famille, et un
   /// cours dont on connaît l'auteur.
   bool get _peutEcrire =>
-      ref.read(currentSessionProvider)?.parentId != null &&
+      ref.read(currentSessionProvider)?.studentId != null &&
       ref.read(videoCourseProvider(widget.courseId)).valueOrNull != null;
 
   /// La section des questions, pour que le bouton de la colonne y mène.
@@ -91,7 +148,19 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     super.initState();
     _charger();
     _lireLesCompteurs();
-  }
+  
+    /*
+     * Les positions de lecture, ouvertes sans attendre.
+     *
+     * `SharedPreferences.getInstance()` est un `Future` : l'attendre ici
+     * retarderait le premier rendu, et ce que l’on gagnerait est une
+     * reprise cinq secondes plus loin. L’écran s’ouvre, le lecteur part,
+     * et la reprise marche à partir de la vidéo suivante si le fournisseur
+     * n’était pas prêt.
+     */
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) setState(() => _positions = PositionsDeLecture(prefs));
+    });}
 
   Future<void> _lireLesCompteurs() async {
     final lus = await ref.read(compteursApiProvider).lire(widget.courseId);
@@ -108,6 +177,24 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   void _battement() {
     final lecteur = _lecteur;
     if (lecteur == null || !lecteur.value.isInitialized) return;
+    /*
+     * La position est retenue à chaque battement, en secondes.
+     *
+     * `retenir` efface au lieu d’écrire quand la position ne vaut pas
+     * la peine — sous dix secondes, ou à la fin. C’est ce qui fait
+     * qu’un cours revu repart du début, et la règle vit dans
+     * `reprise_lecture.dart` plutôt qu’ici : deux endroits qui
+     * décideraient finiraient par ne plus dire la même chose.
+     */
+    final element = _element;
+    if (element != null) {
+      _positions?.retenir(
+        itemId: element.id,
+        position: lecteur.value.position,
+        duree: lecteur.value.duration,
+      );
+    }
+
     if (!_vue.battement(lecteur.value.position)) return;
 
     ref
@@ -131,6 +218,21 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         .read(courseContentRepositoryProvider)
         .chaptersOf(widget.courseId);
     if (!mounted) return;
+
+    /*
+     * Le droit de garder (A7), demandé une fois.
+     *
+     * Sans `await` bloquant la suite : le sommaire doit s'afficher même si
+     * le serveur est lent, et un bouton qui apparaît une seconde plus tard
+     * vaut mieux qu'un écran vide pendant cette seconde.
+     */
+    if (_droit == null) {
+      unawaited(
+        ref.read(telechargementsApiProvider).droit().then((droit) {
+          if (mounted) setState(() => _droit = droit);
+        }),
+      );
+    }
 
     final premier = chapitres.firstOrNull;
     setState(() {
@@ -160,16 +262,16 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   /// qu'une porte.
   Future<void> _ecrireAuProfesseur() async {
     final cours = ref.read(videoCourseProvider(widget.courseId)).valueOrNull;
-    final parentId = ref.read(currentSessionProvider)?.parentId;
+    final studentId = ref.read(currentSessionProvider)?.studentId;
 
     // Sans compte famille, il n'y a pas de fil à ouvrir. Le bouton n'est
     // affiché que dans le cas contraire ; ceci garde le geste si l'état
     // change entre l'affichage et le doigt.
-    if (cours == null || parentId == null) return;
+    if (cours == null || studentId == null) return;
 
     final filId = await ref
         .read(conversationsRepositoryProvider)
-        .openForTeacher(teacherId: cours.teacherId, parentId: parentId);
+        .openForTeacher(teacherId: cours.teacherId, studentId: studentId);
     if (!mounted) return;
     await context.push('/messages/$filId');
   }
@@ -200,18 +302,34 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
   /// La durée est **annoncée** : une adresse qu'on colle trois minutes plus
   /// tard a pu mourir, et l'apprendre après coup se lit comme une panne.
   Future<void> _ouvrirLaRessource(CourseItem element) async {
-    final adresse = await ref.read(catalogueApiProvider).ressource(element.id);
+    /*
+     * Deux refus, deux phrases — depuis le 25/10.
+     *
+     * `ressource()` rendait `null` pour tout, et ce bloc disait donc
+     * « vérifiez votre connexion » même quand la connexion allait bien et
+     * que le document n'existait pas. Envoyer quelqu'un vérifier son réseau
+     * pour un fichier absent, c'est le faire chercher là où il n'y a rien.
+     *
+     * `null` ne veut plus dire qu'une chose : le serveur a répondu que ça
+     * n'existe pas. Le reste lève, avec une phrase qui dit laquelle.
+     */
+    AdresseDeRessource? adresse;
+    try {
+      adresse = await ref.read(catalogueApiProvider).ressource(element.id);
+    } on CatalogueIndisponible catch (souci) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text('$souci Réessaie.')));
+      return;
+    }
     if (!mounted) return;
 
     if (adresse == null) {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Ce document n’a pas pu être ouvert. Vérifiez votre connexion.',
-            ),
-          ),
+          const SnackBar(content: Text('Ce document n’est plus disponible.')),
         );
       return;
     }
@@ -226,9 +344,9 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         SnackBar(
           content: Text(
             adresse.estUnLien
-                ? 'Lien copié. Collez-le dans votre navigateur.'
+                ? 'Lien copié. Colle-le dans ton navigateur.'
                 : 'Adresse copiée, valable $minutes minutes. Collez-la dans '
-                      'votre navigateur pour ouvrir le document.',
+                      'ton navigateur pour ouvrir le document.',
           ),
         ),
       );
@@ -252,6 +370,8 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
       _chapitre = chapitre;
       _element = element;
       _lecteur = lecteur;
+      // Une autre vidéo, d'autres sous-titres — ou aucun.
+      _aDesSousTitres = false;
     });
 
     try {
@@ -259,8 +379,43 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
       if (!mounted) return;
       lecteur.addListener(_battement);
       await lecteur.setVolume(_muet ? 0 : 1);
+
+      /*
+       * --- A8 : la reprise ----------------------------------------
+       *
+       * Après `initialize`, parce que la durée n’est connue qu’à ce
+       * moment — et c’est elle qui décide si l’on reprend : une
+       * position à trente secondes du bout veut dire « déjà vue ».
+       *
+       * Avant `play`, parce qu’un `seekTo` posé après fait entendre
+       * deux secondes du début avant de sauter. Sur un cours, ces deux
+       * secondes sont le bonjour du professeur, et on l’entend deux
+       * fois.
+       */
+      final reprise = reprendreA(
+        derniere: _positions?.derniere(element.id),
+        duree: lecteur.value.duration,
+      );
+      if (reprise != null) await lecteur.seekTo(reprise);
+
+      await lecteur.setPlaybackSpeed(_vitesse);
       setState(() {});
       await lecteur.play();
+
+      /*
+       * --- A8 : les sous-titres --------------------------------------
+       *
+       * APRÈS `play`, et c'est voulu : la lecture ne doit pas attendre un
+       * aller-retour qui, neuf fois sur dix, rendra « pas de sous-titres ».
+       * Sur une ligne guinéenne, ce serait trois secondes de cadre noir
+       * avant chaque vidéo, payées par tout le monde pour le confort de
+       * quelques-uns.
+       *
+       * Ils apparaissent donc en cours de route quand il y en a. C'est le
+       * bon compromis : un sous-titre en retard d'une seconde se rattrape,
+       * une vidéo en retard de trois ne se rattrape pas.
+       */
+      await _chargerLesSousTitres(lecteur, element.id);
     } catch (erreur) {
       if (!mounted) return;
       // Un fichier absent ou illisible est fréquent : la vidéo a pu être
@@ -271,6 +426,86 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text('Lecture impossible : $erreur')));
     }
+  }
+
+  /// Garde une vidéo sur le téléphone (A7).
+  ///
+  /// Deux étapes, et la première n'est pas instantanée : Cloudflare fabrique
+  /// le MP4 à la demande. Tant qu'il n'est pas prêt, **ce n'est pas un
+  /// échec** — on le dit avec l'avancement, et on laisse réessayer.
+  Future<void> _garder(CourseItem element) async {
+    setState(() => _garde = element.id);
+    try {
+      final etat = await ref
+          .read(telechargementsApiProvider)
+          .preparer(element.id);
+
+      if (!etat.pret || etat.url == null) {
+        if (!mounted) return;
+        _dire(
+          etat.enEchec
+              ? 'La préparation du fichier a échoué. Réessaie dans un '
+                    'instant.'
+              : 'Le fichier se prépare (${etat.avancement.round()} %). '
+                    'Réessaie dans un instant.',
+        );
+        return;
+      }
+
+      final chemin = await GardeHorsLigne().garder(
+        itemId: element.id,
+        url: etat.url!,
+      );
+      if (!mounted) return;
+      await ref
+          .read(courseContentRepositoryProvider)
+          .marquerGarde(element.id, chemin);
+      if (!mounted) return;
+      _dire('Gardé sur le téléphone. Tu peux le revoir sans réseau.');
+      await _charger();
+    } on TelechargementImpossible catch (erreur) {
+      if (!mounted) return;
+      // Quand c'est la porte d'A7 qui refuse, la phrase dit quoi faire —
+      // et les deux refus ne demandent pas le même geste.
+      _dire(
+        erreur.refus != null ? motDuRefus(erreur.refus!) : erreur.message,
+      );
+    } on GardeImpossible catch (erreur) {
+      if (mounted) _dire(erreur.message);
+    } catch (erreur) {
+      if (mounted) {
+        _dire('Le téléchargement s’est interrompu. Réessaie : rien n’est '
+            'perdu.');
+      }
+    } finally {
+      if (mounted) setState(() => _garde = null);
+    }
+  }
+
+  void _dire(String mot) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(mot)));
+  }
+
+  /// Va chercher les sous-titres et les pose, s'il y en a.
+  ///
+  /// Le contrôleur est passé plutôt que relu de `_lecteur` : entre le départ
+  /// de la requête et son retour, l'élève a pu ouvrir une autre vidéo. Poser
+  /// les sous-titres de la précédente sur celle-ci donnerait un texte qui ne
+  /// correspond à rien — et personne ne saurait d'où il vient.
+  Future<void> _chargerLesSousTitres(
+    VideoPlayerController lecteur,
+    String itemId,
+  ) async {
+    final vtt = await ref.read(catalogueApiProvider).sousTitres(itemId);
+    if (!mounted || vtt == null || _lecteur != lecteur) return;
+
+    await lecteur.setClosedCaptionFile(
+      Future<ClosedCaptionFile>.value(WebVTTCaptionFile(vtt)),
+    );
+    if (!mounted || _lecteur != lecteur) return;
+    setState(() => _aDesSousTitres = true);
   }
 
   /// Pose ou retire le j'aime.
@@ -300,7 +535,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
-          const SnackBar(content: Text('Votre j’aime n’est pas parti.')),
+          const SnackBar(content: Text('Ton j’aime n’est pas parti.')),
         );
       return;
     }
@@ -322,7 +557,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     if (cible == null) return;
     await Scrollable.ensureVisible(
       cible,
-      duration: const Duration(milliseconds: 250),
+      duration: AppMouvement.moyenne,
       alignment: 0.1,
     );
   }
@@ -386,6 +621,24 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
   }
 
+  /// Coupe la vidéo dès que la lecture se ferme.
+  ///
+  /// `pause` et non `dispose` : un renouvellement pendant que l’écran est
+  /// ouvert doit redonner la vidéo là où elle était, et non rouvrir un
+  /// lecteur vide.
+  void _arreterSiBloque() {
+    if (!ref.read(sursisProvider).bloquee) return;
+    final lecteur = _lecteur;
+    if (lecteur != null && lecteur.value.isPlaying) lecteur.pause();
+    if (_pleinEcran) _basculerLePleinEcran();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _arreterSiBloque();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_pleinEcran) {
@@ -397,12 +650,14 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
             onFullscreen: _basculerLePleinEcran,
             fullscreen: true,
             colonne: _colonne(),
+            sousTitres: _aDesSousTitres && _sousTitresVisibles,
           ),
         ),
       );
     }
 
     final cours = ref.watch(videoCourseProvider(widget.courseId)).valueOrNull;
+    final sursis = ref.watch(sursisProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -410,7 +665,21 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         title: Text(cours?.title ?? 'Cours'),
       ),
       body: SafeArea(
-        child: _chargement
+        /*
+         * --- Le mur de fin d’abonnement (07/12) ------------------------
+         *
+         * Il remplace la vidéo, il ne se superpose pas à elle : un
+         * dialogue par-dessus un lecteur qui tourne laisse le son passer,
+         * et il se ferme d’un appui à côté. Ici il n’y a rien derrière.
+         *
+         * Le lecteur a déjà été arrêté par `_arreterSiBloque`, appelé
+         * depuis `didChangeDependencies` : couper la vidéo depuis la
+         * méthode de construction serait un effet de bord au milieu d’un
+         * rendu, rejoué à chaque image.
+         */
+        child: sursis.bloquee
+            ? _MurDeFinDAbonnement(jours: sursis.jours)
+            : _chargement
             ? const Center(child: CircularProgressIndicator())
             : _chapitres.isEmpty
             ? const Padding(
@@ -448,6 +717,23 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
     onQuestions: _allerAuxQuestions,
     onPartager: _partager,
     onSon: _basculerLeSon,
+    /*
+      La vitesse (A8).
+
+      Gardée dans l’état de l’écran et réappliquée à chaque vidéo ouverte
+      (`_ouvrir`) : quelqu’un qui écoute à 1,5× le fait pour tout le cours,
+      pas pour une vidéo. La remettre à 1× au chapitre suivant l’oblige à
+      la rechoisir six fois.
+    */
+    vitesse: _vitesse,
+    onVitesse: (v) async {
+      setState(() => _vitesse = v);
+      await _lecteur?.setPlaybackSpeed(v);
+    },
+    sousTitres: _sousTitresVisibles,
+    onSousTitres: _aDesSousTitres
+        ? () => setState(() => _sousTitresVisibles = !_sousTitresVisibles)
+        : null,
   );
 
   /// Téléphone debout : la vidéo d'abord, le sommaire dessous.
@@ -459,6 +745,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         onFullscreen: _basculerLePleinEcran,
         fullscreen: false,
         colonne: _colonne(),
+        sousTitres: _aDesSousTitres && _sousTitresVisibles,
       ),
       _SousLaVideo(
         cours: ref.watch(videoCourseProvider(widget.courseId)).valueOrNull,
@@ -466,7 +753,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         element: _element,
         onEcrire: _peutEcrire ? _ecrireAuProfesseur : null,
       ),
-      const Divider(height: 1, color: AppColors.border),
+      const Divider(height: 1, color: AppColors.ligne),
       Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: _Sommaire(
@@ -474,6 +761,8 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
           courant: _element,
           onChoisir: _ouvrir,
           onRessource: _ouvrirLaRessource,
+          onGarder: _droit?.autorise ?? false ? _garder : null,
+          enCoursDeGarde: _garde,
         ),
       ),
       if (_element != null)
@@ -495,11 +784,13 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
               courant: _element,
               onChoisir: _ouvrir,
               onRessource: _ouvrirLaRessource,
+              onGarder: _droit?.autorise ?? false ? _garder : null,
+              enCoursDeGarde: _garde,
             ),
           ],
         ),
       ),
-      const VerticalDivider(width: 1, color: AppColors.border),
+      const VerticalDivider(width: 1, color: AppColors.ligne),
       Expanded(
         child: ListView(
           padding: EdgeInsets.zero,
@@ -509,6 +800,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
               onFullscreen: _basculerLePleinEcran,
               fullscreen: false,
               colonne: _colonne(),
+              sousTitres: _aDesSousTitres && _sousTitresVisibles,
             ),
             _SousLaVideo(
               cours: ref
@@ -533,11 +825,15 @@ class _Video extends StatelessWidget {
     required this.onFullscreen,
     required this.fullscreen,
     required this.colonne,
+    this.sousTitres = false,
   });
 
   final VideoPlayerController? controller;
   final VoidCallback onFullscreen;
   final bool fullscreen;
+
+  /// Les sous-titres sont-ils à montrer ? (A8)
+  final bool sousTitres;
 
   /// La [ColonneLaterale], posée dans l'image à droite.
   ///
@@ -598,24 +894,39 @@ class _Video extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: VideoProgressIndicator(
-                lecteur,
-                allowScrubbing: true,
-                /*
-                 * Le surligneur, et c'est son emploi : « montrer les minutes
-                 * de presence, votre place, les mots a retenir ». La portion
-                 * vue d'une video est de la meme famille que la ligne du
-                 * temps d'une seance — ce qu'on a suivi.
-                 *
-                 * Un remplissage, pas du texte : la regle est respectee.
-                 */
-                colors: const VideoProgressColors(
-                  playedColor: AppColors.surligneur,
-                  bufferedColor: Colors.white24,
-                  backgroundColor: Colors.white12,
+              /*
+               * Le surligneur, et c'est son emploi : « montrer les minutes
+               * de presence, votre place, les mots a retenir ». La portion
+               * vue d'une video est de la meme famille que la ligne du
+               * temps d'une seance — ce qu'on a suivi. Les couleurs sont
+               * celles par defaut de [BarreDeLecture].
+               *
+               * Aucun repere : un cours depose par un professeur n'a pas de
+               * decoupage. Une barre sans repere est la bonne barre pour
+               * lui — pas une barre avec un repere invente.
+               */
+              child: BarreDeLecture(controller: lecteur),
+            ),
+
+            /*
+             * Les sous-titres (A8), au-dessus de la barre et non dessus.
+             *
+             * `ClosedCaption` les pose en bas de son parent ; sans ce
+             * décalage, la dernière ligne passerait sous le fil de lecture,
+             * qui est jaune — et un texte blanc sur un surligneur ne se lit
+             * pas.
+             */
+            if (sousTitres)
+              Positioned(
+                left: AppSpacing.md,
+                right: AppSpacing.xl,
+                bottom: AppSpacing.lg,
+                child: ValueListenableBuilder(
+                  valueListenable: lecteur,
+                  builder: (context, valeur, _) =>
+                      ClosedCaption(text: valeur.caption.text),
                 ),
               ),
-            ),
 
             // À droite, dans l'image : le pouce d'une main droite y arrive
             // sans lâcher le téléphone, et la vidéo garde toute sa hauteur.
@@ -736,7 +1047,7 @@ class _SousLaVideo extends StatelessWidget {
             style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: AppColors.encre,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -765,7 +1076,7 @@ class _SousLaVideo extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 height: 1.5,
-                color: AppColors.textSecondary,
+                color: AppColors.crayon,
               ),
             ),
           ],
@@ -806,6 +1117,8 @@ class _Sommaire extends StatelessWidget {
     required this.courant,
     required this.onChoisir,
     required this.onRessource,
+    required this.onGarder,
+    required this.enCoursDeGarde,
   });
 
   final List<CourseChapter> chapitres;
@@ -815,6 +1128,16 @@ class _Sommaire extends StatelessWidget {
   /// Ouvrir un exercice ou un lien. Separe de [onChoisir] : une ressource ne
   /// remplace pas la video a l'ecran, elle s'ouvre a cote.
   final void Function(CourseItem) onRessource;
+
+  /// Garder la video sur le telephone (A7).
+  ///
+  /// Nul quand l'etablissement n'est pas abonne — et le bouton disparait
+  /// alors, plutot que de rester gris. Un bouton desactive promet une action
+  /// qui arrivera ; celle-ci n'arrivera pas pour ce compte.
+  final void Function(CourseItem)? onGarder;
+
+  /// L'identifiant de la video en cours de garde, s'il y en a une.
+  final String? enCoursDeGarde;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -834,7 +1157,7 @@ class _Sommaire extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: AppColors.encre,
               ),
             ),
             subtitle: Text(
@@ -848,7 +1171,7 @@ class _Sommaire extends StatelessWidget {
               ].join(' · '),
               style: const TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: AppColors.crayon,
               ),
             ),
             children: [
@@ -862,8 +1185,8 @@ class _Sommaire extends StatelessWidget {
                     },
                     size: 22,
                     color: element.id == courant?.id
-                        ? AppColors.primary
-                        : AppColors.textTertiary,
+                        ? AppColors.violette
+                        : AppColors.crayon,
                   ),
                   title: Text(
                     element.title,
@@ -873,23 +1196,58 @@ class _Sommaire extends StatelessWidget {
                           ? FontWeight.w700
                           : FontWeight.w500,
                       color: element.id == courant?.id
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
+                          ? AppColors.violette
+                          : AppColors.encre,
                     ),
                   ),
-                  // Une ligne grisee sans raison se lit comme une panne. Dire
-                  // « Bientot disponible » dit la verite : le professeur n'a
-                  // pas encore depose ce fichier.
+                  // Une ligne grisee sans raison se lit comme une panne.
+                  // « Indisponible » dit l'etat present : le professeur n'a
+                  // pas encore depose ce fichier. « Bientot » promettait une
+                  // date que personne ne tient (30/10).
                   subtitle: element.source == null
                       ? Text(
                           element.durationSeconds == null
-                              ? 'Bientôt disponible'
+                              ? 'Indisponible'
                               : '${_duree(element.durationSeconds!)} · '
-                                    'Bientôt disponible',
+                                    'Indisponible',
                         )
                       : element.durationSeconds == null
                       ? null
                       : Text(_duree(element.durationSeconds!)),
+                  /*
+                   * Garder sur le telephone (A7).
+                   *
+                   * Seulement sur une video, seulement si elle est lisible,
+                   * et seulement si elle n'est pas deja gardee : `localPath`
+                   * non nul veut dire que le fichier est la, et proposer de
+                   * le reprendre ferait payer deux fois la meme ligne.
+                   */
+                  trailing:
+                      onGarder != null &&
+                          element.kind == CourseItemKind.video &&
+                          element.isPlayable
+                      ? (element.localPath != null
+                            ? const Icon(
+                                Icons.download_done_outlined,
+                                size: 20,
+                                color: AppColors.vertFonce,
+                              )
+                            : enCoursDeGarde == element.id
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : IconButton(
+                                tooltip: 'Garder sur le téléphone',
+                                icon: const Icon(Icons.download_outlined),
+                                onPressed: enCoursDeGarde != null
+                                    ? null
+                                    : () => onGarder!(element),
+                              ))
+                      : null,
                   // Une vidéo sans fichier ne se joue pas : le signaler par
                   // une ligne grisée vaut mieux qu'un cadre noir au clic.
                   enabled: element.source != null,
@@ -994,7 +1352,7 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
             const Text(
               'Aucune question sur cette vidéo. Posez la première : le '
               'professeur reçoit la notification.',
-              style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, color: AppColors.crayon),
             ),
 
           for (final commentaire in commentaires)
@@ -1004,7 +1362,7 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
                 // La réponse du professeur se distingue : sur une question de
                 // cours, qui répond change tout.
                 color: commentaire.fromTeacher
-                    ? AppColors.primarySurface
+                    ? AppColors.violettePale
                     : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1019,7 +1377,7 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: AppColors.encre,
                             ),
                           ),
                         ),
@@ -1036,7 +1394,7 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
                       style: const TextStyle(
                         fontSize: 15,
                         height: 1.45,
-                        color: AppColors.textSecondary,
+                        color: AppColors.crayon,
                       ),
                     ),
                   ],
@@ -1051,7 +1409,7 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
               minLines: 1,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: 'Posez votre question…',
+                hintText: 'Pose ta question…',
                 suffixIcon: IconButton(
                   onPressed: _envoi ? null : _envoyer,
                   tooltip: 'Poser ma question',
@@ -1061,6 +1419,67 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Ce qui s’affiche à la place du cours quand l’abonnement est fini.
+///
+/// --- Les trois choses qu’un état fermé doit dire ---------------------
+///
+/// La charte les nomme dans cet ordre : le **statut**, le **repère**, le
+/// **chemin**. Un écran qui dit seulement « abonnement expiré » laisse la
+/// personne deviner les deux autres.
+///
+///   * statut  : la lecture est fermée ;
+///   * repère  : les fichiers déjà sur le téléphone partent dans N jours ;
+///   * chemin  : un bouton qui mène au renouvellement.
+///
+/// Le délai est le fait qui décide : sans lui, personne ne sait s’il a une
+/// heure ou un mois, et une famille qui a payé un cours apprendrait sa
+/// disparition en l’ouvrant. Le dire est la contrepartie du blocage.
+class _MurDeFinDAbonnement extends StatelessWidget {
+  const _MurDeFinDAbonnement({required this.jours});
+
+  /// Les jours qui restent avant que les fichiers soient effacés.
+  ///
+  /// Nul quand il n’y a rien en sursis : le repère disparaît alors, plutôt
+  /// que d’annoncer « dans null jours ».
+  final int? jours;
+
+  @override
+  Widget build(BuildContext context) {
+    final restants = jours;
+
+    return EtatFerme(
+      icone: Icons.lock_clock,
+      // Le statut, au présent, et sans le mot « expiré » : ce qui intéresse
+      // la personne est ce qu’elle ne peut plus faire.
+      statut: 'Tes cours sont en pause',
+      explication:
+          'Ton abonnement est arrivé à son terme. La lecture reprend dès '
+          'que tu renouvelles.',
+      // Le repère : le seul chiffre de cet écran, et le seul qui compte.
+      // Pluriel juste à un jour près — « 1 jour », pas « 1 jours ».
+      repere: restants == null
+          ? null
+          : restants == 0
+          ? 'Les cours téléchargés ont été retirés de ce téléphone. Ils '
+                'reviennent au renouvellement.'
+          : 'Les cours déjà téléchargés restent sur ce téléphone encore '
+                '$restants ${restants == 1 ? 'jour' : 'jours'}.',
+      iconeDuRepere: Icons.sd_storage_outlined,
+      actionLabel: 'Renouveler mon abonnement',
+      // La feuille d’abonnement, celle que l’assistant ouvre déjà : un
+      // second écran de formules divergerait sur le prix le jour où l’un
+      // des deux change.
+      onAction: () => showSubscriptionSheet(
+        context,
+        required: SubscriptionPlan.recommended,
+        because:
+            'Ton abonnement est arrivé à son terme. Il rouvre la lecture de '
+            'tous tes cours, y compris ceux que tu as déjà payés.',
       ),
     );
   }

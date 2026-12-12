@@ -2,6 +2,18 @@
   "_lire": "Les formes sous lesquelles un numero guineen se tape, et les neuf chiffres qui identifient le compte. Les DEUX clients lisent ce fichier dans leurs epreuves : frontend/web/src/api/numero.test.ts et frontend/mobile/test/numero_test.dart. C'est la seule facon de garantir que les deux formules disent la meme chose. Deux formules qui divergent feraient deux comptes pour une personne, et ce serait invisible jusqu'au jour ou elle change d'appareil.",
   "_defaut": "Avant le 17/10, les deux clients ne gardaient que les chiffres. 620000101, +224620000101 et 0620000101 donnaient donc trois comptes differents. A l'inscription, l'ecran disait « compte cree » et les cours, paiements et enfants de l'autre compte etaient ailleurs. A la connexion, Supabase repondait 400 sur /auth/v1/token pour un numero dont la personne etait sure.",
   "_domaine": "telephone.eduquali.gn",
+  "affichage": {
+    "_lire": "Comment un numero s'ECRIT A L'ECRAN. La colonne, elle, ne porte que `national` — neuf chiffres, sans indicatif ni separateur (contrainte `profiles_phone_national`, 0054).\n\nLes deux sont separes volontairement : l'affichage se lit, le stockage s'indexe. Les melanger a produit sept formes differentes dans `profiles.phone`, donc des comptes en double pour une meme personne selon qu'elle tapait l'indicatif ou non.\n\nLe groupage 3+2+2+2 n'est pas arbitraire : c'est celui que les operateurs guineens impriment, et celui qu'on dicte a voix haute.",
+    "prefixe": "+224",
+    "national": "620121212",
+    "espace": "620 12 12 12",
+    "groupes": [
+      3,
+      2,
+      2,
+      2
+    ]
+  },
   "meme_personne": {
     "national": "620000101",
     "saisies": [
@@ -20,8 +32,14 @@
   "intouchables": {
     "_lire": "Neuf chiffres commencent parfois par 224 ou par 0. Les peler ferait perdre son compte a l'abonne : chaque retrait exige qu'il reste PLUS de neuf chiffres.",
     "cas": [
-      { "saisi": "224000101", "national": "224000101" },
-      { "saisi": "022400010", "national": "022400010" }
+      {
+        "saisi": "224000101",
+        "national": "224000101"
+      },
+      {
+        "saisi": "022400010",
+        "national": "022400010"
+      }
     ]
   }
 }

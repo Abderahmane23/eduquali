@@ -108,8 +108,7 @@ function CoteFamille() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Un professeur chez vous"
-        lede="Trois séances par semaine, à l’heure qui vous arrange. Les tarifs affichés sont un point de départ : on négocie toujours avec les parents."
+        title="Un professeur chez toi"
       />
 
       {/* Les filtres a droite, les offres a gauche : la forme de toutes les
@@ -128,7 +127,7 @@ function CoteFamille() {
         </Field>
         <Field
           label="Dans quelle commune ?"
-          hint="Laissez vide pour voir toute la Guinée."
+          hint="Laisse vide pour voir toute la Guinée."
         >
           <TextInput
             value={ville}
@@ -144,12 +143,11 @@ function CoteFamille() {
       {offres.loading ? (
         <Skeleton height={120} count={3} />
       ) : offres.error ? (
-        <Banner tone="warning">{offres.error}</Banner>
+        <Banner tone="danger">{offres.error}</Banner>
       ) : liste.length === 0 ? (
         <EmptyState
           icon="pin"
           title="Aucune offre ici pour l’instant"
-          message="Élargissez la commune, ou regardez les cours en direct : ils se suivent depuis chez vous, à plusieurs, et coûtent beaucoup moins cher."
           action={
             <Link className="btn btn--ghost" to="/direct">
               Voir les cours en direct
@@ -254,9 +252,20 @@ function CoteProfesseur() {
 
   return (
     <div className="screen stack stack--loose">
+      {/*
+        Le sous-titre est parti le 28/10. Il annonçait « la ligne la mieux
+        payée du produit : de 500 000 à 900 000 GNF ».
+
+        Deux raisons de ne pas le regretter. C'est un argument de **vente** sur
+        un écran de **gestion** : le professeur y est déjà, il n'a plus à être
+        convaincu, et ce qu'il vient chercher est juste en dessous — ses
+        demandes à traiter. Et il promet une fourchette que ses propres offres
+        démentent, puisque c'est **lui** qui fixe son tarif.
+
+        Les trois chiffres du bandeau restent : eux parlent de son activité.
+      */}
       <PageHead
         title="Mes cours à domicile"
-        lede="La ligne la mieux payée du produit : de 500 000 à 900 000 GNF par mois et par élève, selon le niveau et le nombre de matières."
         stats={[
           { value: offres.filter((o) => o.active).length, label: 'offres en ligne' },
           { value: aTraiter, label: 'demandes à traiter' },
@@ -265,7 +274,7 @@ function CoteProfesseur() {
       />
 
       <SegmentedToggle
-        label="Ce que vous regardez"
+        label="Ce que tu regardes"
         labels={[`Demandes${aTraiter > 0 ? ` (${aTraiter})` : ''}`, 'Mes offres']}
         selected={onglet}
         onSelect={setOnglet}
@@ -327,14 +336,13 @@ function Demandes({
   }
 
   if (etat) return <Skeleton height={104} count={3} />
-  if (erreur) return <Banner tone="warning">{erreur}</Banner>
+  if (erreur) return <Banner tone="danger">{erreur}</Banner>
 
   if (liste.length === 0) {
     return (
       <EmptyState
         icon="pin"
         title="Aucune demande pour l’instant"
-        message="Les familles vous trouvent par la matière et par la commune. Une offre sans quartier précisé apparaît moins souvent : c’est le quartier qui décide des professeurs qui peuvent venir."
       />
     )
   }
@@ -410,7 +418,7 @@ function MesOffres({
   const [ouvert, setOuvert] = useState(false)
 
   if (etat) return <Skeleton height={104} count={2} />
-  if (erreur) return <Banner tone="warning">{erreur}</Banner>
+  if (erreur) return <Banner tone="danger">{erreur}</Banner>
 
   return (
     <div className="stack">
@@ -443,7 +451,6 @@ function MesOffres({
         <EmptyState
           icon="plus"
           title="Aucune offre publiée"
-          message="Une offre dit ce que vous enseignez, où vous pouvez vous déplacer et à quel tarif. Les familles cherchent par matière et par commune."
         />
       ) : null}
 
@@ -477,9 +484,7 @@ function FormulaireOffre({
 
   const [subjectId, setSubjectId] = useState('')
   const [choisis, setChoisis] = useState<string[]>([])
-  const [mode, setMode] = useState<ModeDomicile>('AT_STUDENT')
   const [tarif, setTarif] = useState('')
-  const [quartiers, setQuartiers] = useState('')
   const [dispo, setDispo] = useState('')
   const [description, setDescription] = useState('')
   const [envoi, setEnvoi] = useState(false)
@@ -493,7 +498,7 @@ function FormulaireOffre({
   const publier = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!subjectId || choisis.length === 0) {
-      setErreur('Choisissez une matière et au moins un niveau.')
+      setErreur('Choisis une matière et au moins un niveau.')
       return
     }
 
@@ -503,12 +508,10 @@ function FormulaireOffre({
       await domicile.publier({
         subjectId,
         levelIds: choisis,
-        mode,
+        // Ni `mode` ni `districts` : on ne demande plus où le cours a
+        // lieu. Le serveur retient « je me déplace chez l’élève », son
+        // défaut, qui est aussi le cas courant.
         hourlyRate: tarif ? Number(tarif.replace(/\s/g, '')) : undefined,
-        districts: quartiers
-          .split(',')
-          .map((q) => q.trim())
-          .filter((q) => q !== ''),
         availabilityNote: dispo || undefined,
         description: description || undefined,
       })
@@ -540,36 +543,55 @@ function FormulaireOffre({
         </Select>
       </Field>
 
-      <Field label="Pour quels niveaux ?">
-        <div className="tags">
-          {(niveaux.data ?? []).map((niveau) => (
-            <button
-              key={niveau.id}
-              type="button"
-              className="tag"
-              aria-pressed={choisis.includes(niveau.id)}
-              onClick={() => basculer(niveau.id)}
-            >
-              {niveau.name}
-            </button>
-          ))}
-        </div>
-      </Field>
+      {/*
+        Une liste déroulante qui AJOUTE, et les classes retenues en
+        pastilles sous elle.
 
-      <Field label="Où ?">
+        C’était une rangée de boutons. La demande dit « une liste
+        déroulante pour les matières et les classes » ; un
+        `select multiple` natif, lui, ne se manipule pas au doigt —
+        d’où la liste pour choisir et les pastilles pour retirer.
+      */}
+      <Field label="Pour quels niveaux ?">
         <Select
-          value={mode}
-          onChange={(e) => setMode(e.target.value as ModeDomicile)}
+          value=""
+          onChange={(e) => {
+            if (e.target.value) basculer(e.target.value)
+          }}
         >
-          <option value="AT_STUDENT">Je me déplace chez l’élève</option>
-          <option value="AT_TEACHER">L’élève vient chez moi</option>
-          <option value="ONLINE">À distance</option>
+          <option value="">Ajouter une classe…</option>
+          {(niveaux.data ?? [])
+            .filter((niveau) => !choisis.includes(niveau.id))
+            .map((niveau) => (
+              <option key={niveau.id} value={niveau.id}>
+                {niveau.name}
+              </option>
+            ))}
         </Select>
+
+        {choisis.length > 0 ? (
+          <div className="tags">
+            {choisis.map((id) => {
+              const niveau = (niveaux.data ?? []).find((n) => n.id === id)
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="tag"
+                  aria-pressed
+                  onClick={() => basculer(id)}
+                >
+                  {niveau?.name ?? id} ×
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
       </Field>
 
       <Field
-        label="Votre tarif horaire (facultatif)"
-        hint="Un point de départ, pas un prix fixe : on négocie toujours avec les parents. Laissez vide pour en discuter de vive voix."
+        label="Ton tarif horaire (facultatif)"
+        hint="Un point de départ, pas un prix fixe : on négocie toujours avec les parents. Laisse vide pour en discuter de vive voix."
       >
         <TextInput
           inputMode="numeric"
@@ -579,18 +601,7 @@ function FormulaireOffre({
         />
       </Field>
 
-      <Field
-        label="Quels quartiers ?"
-        hint="Séparés par des virgules. C’est le quartier qui décide des familles qui vous trouvent."
-      >
-        <TextInput
-          value={quartiers}
-          onChange={(e) => setQuartiers(e.target.value)}
-          placeholder="Nongo, Kipé, Taouyah"
-        />
-      </Field>
-
-      <Field label="Vos disponibilités (facultatif)">
+      <Field label="Tes disponibilités (facultatif)">
         <TextInput
           value={dispo}
           onChange={(e) => setDispo(e.target.value)}
@@ -599,7 +610,7 @@ function FormulaireOffre({
         />
       </Field>
 
-      <Field label="Quelques mots sur votre façon de travailler">
+      <Field label="Quelques mots sur ta façon de travailler">
         <TextInput
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -608,7 +619,7 @@ function FormulaireOffre({
         />
       </Field>
 
-      {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
       <div className="row">
         <Button type="submit" disabled={envoi}>

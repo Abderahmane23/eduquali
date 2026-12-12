@@ -9,6 +9,7 @@ import {
   gnfCourt,
 } from '../components/kit'
 import {
+  AppBar,
   Banner,
   Button,
   Card,
@@ -61,7 +62,7 @@ export function Revenue() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
         <Banner tone="warning">
-          Cette page calcule vos revenus sur le serveur EduQuali, qui n’est pas
+          Cette page calcule tes revenus sur le serveur EduQuali, qui n’est pas
           relié à ce site.
         </Banner>
       </div>
@@ -80,7 +81,7 @@ export function Revenue() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
-        <Banner tone="warning">
+        <Banner tone="danger">
           {etat.error ?? 'Lecture impossible pour le moment.'}
         </Banner>
       </div>
@@ -96,7 +97,7 @@ export function Revenue() {
     event.preventDefault()
     const somme = Number(montant.replace(/\s/g, ''))
     if (!Number.isFinite(somme) || somme <= 0) {
-      setErreur('Indiquez un montant.')
+      setErreur('Indique un montant.')
       return
     }
 
@@ -117,7 +118,7 @@ export function Revenue() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'La demande n’a pas abouti. Réessayez.',
+          : 'La demande n’a pas abouti. Réessaie.',
       )
     } finally {
       setEnvoi(false)
@@ -125,10 +126,19 @@ export function Revenue() {
   }
 
   return (
+    <>
+      {/*
+        Une flèche de retour, depuis le 28/10.
+
+        Tant que « Revenus » était un onglet, on en sortait par un autre
+        onglet. La page s'atteint maintenant depuis le profil et depuis le
+        tableau de bord : sans retour, on y entre et on cherche comment
+        revenir à l'écran d'où l'on vient.
+      */}
+      <AppBar title="Mes revenus" onBack />
     <div className="screen stack stack--loose">
       <PageHead
         title="Mes revenus"
-        lede="Ce que vos cours ont rapporté, et ce que vous pouvez retirer maintenant."
         stats={[
           { value: argent.seats, label: 'places vendues' },
           { value: argent.purchases, label: 'cours achetés' },
@@ -189,9 +199,9 @@ export function Revenue() {
           ]}
         />
         <p className="faint micro measure">
-          Sur un cours en direct, votre part est de 60 % du prix de chaque
+          Sur un cours en direct, ta part est de 60 % du prix de chaque
           place. Sur un cours vidéo, la commission est figée à l’achat : en
-          baisser le prix plus tard ne change pas ce qui vous a déjà été
+          baisser le prix plus tard ne change pas ce qui t’a déjà été
           compté.
         </p>
       </section>
@@ -212,7 +222,6 @@ export function Revenue() {
           <EmptyState
             icon="wallet"
             title="Pas encore assez"
-            message={`Il faut ${gnf(argent.minimum)} pour qu’un virement vaille sa commission. Continuez : chaque place vendue vous en rapproche.`}
           />
         ) : (
           <form className="card stack form-col" onSubmit={demander}>
@@ -245,8 +254,8 @@ export function Revenue() {
 
             {canal !== 'CASH' ? (
               <Field
-                label="Les 4 derniers chiffres de votre numéro"
-                hint="Pour que vous reconnaissiez le vôtre. Nous n’enregistrons jamais le numéro complet."
+                label="Les 4 derniers chiffres de ton numéro"
+                hint="Pour que tu reconnaisses le tien. Nous n’enregistrons jamais le numéro complet."
               >
                 <TextInput
                   inputMode="numeric"
@@ -260,7 +269,7 @@ export function Revenue() {
               </Field>
             ) : null}
 
-            {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+            {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
             <Button type="submit" block disabled={envoi}>
               {envoi ? 'Envoi…' : 'Demander le retrait'}
@@ -270,7 +279,7 @@ export function Revenue() {
 
         {demande ? (
           <Banner>
-            Demande enregistrée. Vous serez prévenu dès qu’elle est réglée.
+            Demande enregistrée. Tu seras prévenu dès qu’elle est réglée.
           </Banner>
         ) : null}
       </section>
@@ -286,6 +295,7 @@ export function Revenue() {
         </div>
       </div>
     </div>
+    </>
   )
 }
 

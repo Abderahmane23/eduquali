@@ -185,11 +185,30 @@ describe('la grille publique', () => {
   })
 
   it('le professeur voit sa part avant de publier', () => {
-    // Découvrir la retenue au premier virement est la meilleure façon de perdre
-    // quelqu'un.
+    /*
+     * Découvrir la retenue au premier virement est la meilleure façon de
+     * perdre quelqu'un.
+     *
+     * Cette épreuve exigeait la chaîne `montant * 0.6` — c'est-à-dire le taux
+     * tapé à la main dans l’écran. Elle gardait donc exactement ce qui a
+     * menti : l’écran annonçait 40 %, le serveur encaissait au taux des cours
+     * vidéo, et le SQL des revenus recomptait 60/100.
+     *
+     * Elle exige maintenant le contraire : que la part vienne de `netVente`,
+     * et qu’aucun taux ne soit écrit dans l’écran. Un seul taux depuis le
+     * 08/12, tenu par `formules.json`.
+     */
     const ecran = code('src/screens/Live.tsx')
-    expect(ecran).toContain('il vous revient')
-    expect(ecran).toContain('montant * 0.6')
+    expect(ecran).toContain('il te revient')
+    expect(ecran).toContain('netVente(montant)')
+
+    const nu = ecran
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    expect(
+      nu,
+      'un taux est tapé dans l’écran : il mentira au prochain changement',
+    ).not.toMatch(/montant \* 0\.[0-9]+/)
   })
 
   it('les places restantes sont affichées, jamais négatives', () => {

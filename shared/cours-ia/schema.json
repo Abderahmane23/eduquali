@@ -1,0 +1,175 @@
+{
+  "_comment": [
+    "La forme d'un cours construit par l'assistant.",
+    "",
+    "=== Pourquoi ce fichier est dans `shared/` ===========================",
+    "",
+    "Trois endroits ont besoin de connaître cette forme, et ils ne parlent pas",
+    "le même langage :",
+    "",
+    "  * le **Worker**, qui l'impose à Gemini (`responseSchema`) et qui refuse",
+    "    une réponse qui n'y répond pas ;",
+    "  * le **téléphone**, dont `course_models.dart` la lit et l'écrit ;",
+    "  * la **base**, qui la stocke en `jsonb` (migration 0052).",
+    "",
+    "Écrite aux trois endroits, elle diverge à la première colonne ajoutée — et",
+    "le symptôme serait un cours construit par le serveur que le téléphone ne",
+    "sait pas relire, avec un écran vide et aucune erreur. C'est la raison",
+    "d'être de `shared/` dans ce dépôt : les barèmes, les créneaux et les",
+    "formules y vivent pour la même raison.",
+    "",
+    "`cours_ia_schema_test.dart` compare ce fichier aux classes Dart, et",
+    "`cours-ia.test.ts` le compare à ce que le Worker envoie. Un champ ajouté",
+    "ici fait échouer les deux suites tant qu'il n'est pas porté."
+  ],
+
+  "_sortie_structuree": [
+    "`type` et `properties` sont au format que l'API Gemini attend pour",
+    "`responseSchema` — un sous-ensemble d'OpenAPI 3.0, pas du JSON Schema",
+    "complet. Les différences qui comptent :",
+    "",
+    "  * pas de `$ref`, donc tout est écrit à plat, quitte à répéter ;",
+    "  * `propertyOrdering` est lu par Gemini et fixe l'ordre des champs dans",
+    "    sa sortie. Sans lui, l'ordre varie d'un appel à l'autre — ce qui ne",
+    "    casse rien, mais rend deux réponses impossibles à comparer ;",
+    "  * pas de `additionalProperties`, que l'API ignore. La validation du",
+    "    Worker s'en charge."
+  ],
+
+  "version": 1,
+
+  "outline": {
+    "type": "object",
+    "propertyOrdering": [
+      "title",
+      "audience",
+      "chapters",
+      "recommendedExercises",
+      "definitionCount"
+    ],
+    "required": ["title", "audience", "chapters"],
+    "properties": {
+      "title": { "type": "string" },
+      "audience": {
+        "type": "string",
+        "description": "À qui ce cours s'adresse, en une phrase : « Élèves de Terminale, série sciences mathématiques »."
+      },
+      "chapters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "propertyOrdering": ["title", "summary"],
+          "required": ["title", "summary"],
+          "properties": {
+            "title": { "type": "string" },
+            "summary": {
+              "type": "string",
+              "description": "Deux ou trois phrases : ce que le chapitre couvre, pas son plan."
+            }
+          }
+        }
+      },
+      "recommendedExercises": { "type": "integer" },
+      "definitionCount": { "type": "integer" }
+    }
+  },
+
+  "course": {
+    "type": "object",
+    "propertyOrdering": ["chapters", "definitions", "exercises"],
+    "required": ["chapters"],
+    "properties": {
+      "chapters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "propertyOrdering": ["number", "title", "content", "durationHours"],
+          "required": ["number", "title", "content"],
+          "properties": {
+            "number": { "type": "integer" },
+            "title": { "type": "string" },
+            "content": {
+              "type": "string",
+              "description": "Le cours lui-même. Prose suivie, avec les formules en texte. Pas de Markdown : le fichier Word est fabriqué à partir de ce texte, et des dièses y apparaîtraient tels quels."
+            },
+            "durationHours": { "type": "integer" }
+          }
+        }
+      },
+      "definitions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "propertyOrdering": ["term", "definition", "chapter"],
+          "required": ["term", "definition", "chapter"],
+          "properties": {
+            "term": { "type": "string" },
+            "definition": { "type": "string" },
+            "chapter": {
+              "type": "integer",
+              "description": "Le numéro du chapitre où le terme apparaît. Sert à ranger le lexique, donc il doit exister dans `chapters`."
+            }
+          }
+        }
+      },
+      "exercises": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "propertyOrdering": [
+            "number",
+            "chapter",
+            "statement",
+            "solution",
+            "difficulty"
+          ],
+          "required": ["number", "chapter", "statement", "solution"],
+          "properties": {
+            "number": { "type": "integer" },
+            "chapter": { "type": "integer" },
+            "statement": { "type": "string" },
+            "solution": {
+              "type": "string",
+              "description": "Le corrigé, rédigé. Il part dans le fichier Word du professeur et **jamais** dans celui de l'élève — c'est le client qui fait les deux versions."
+            },
+            "difficulty": {
+              "type": "integer",
+              "description": "1 facile, 2 moyen, 3 difficile. Affiché en pastille sur le tableau d'exercices."
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "_ce_que_le_modele_ne_produit_pas": [
+    "**Le calendrier** (`schedule`). Il se calcule : dates de début et de fin,",
+    "nombre de chapitres, et une séance par semaine. Un modèle qui compterait",
+    "les semaines se tromperait une fois sur dix, et une date fausse dans un",
+    "calendrier de cours se voit devant une classe.",
+    "",
+    "**Le brief** (`brief`). Il vient du professeur, et le renvoyer serait lui",
+    "faire relire ce qu'il vient d'écrire — avec le risque que le modèle le",
+    "reformule au passage.",
+    "",
+    "Les deux sont ajoutés par le serveur à la réponse du modèle, et c'est",
+    "pourquoi la forme stockée a plus de champs que celle-ci."
+  ],
+
+  "_bornes": [
+    "Les plafonds que le Worker impose, et la raison de chacun.",
+    "",
+    "Ce ne sont pas des précautions : chaque jeton de sortie se paie, et un",
+    "cours de quarante chapitres coûterait dix fois le prix sans être dix fois",
+    "plus utile. Le plafond haut protège la facture ; le plafond bas évite un",
+    "cours vide qui a quand même coûté un appel."
+  ],
+  "bornes": {
+    "chapitresMin": 1,
+    "chapitresMax": 12,
+    "exercicesMax": 40,
+    "definitionsMax": 60,
+    "titreMax": 200,
+    "contenuMaxParChapitre": 12000
+  }
+}

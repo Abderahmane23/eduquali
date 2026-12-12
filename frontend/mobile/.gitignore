@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Les images de `test/apercu/apercu.dart` sont des brouillons : on les
+# regarde, on ne les compare pas, et elles ne se versionnent pas.
+test/apercu/images/

@@ -22,6 +22,15 @@ export interface Slot {
 
 export interface SlotGrid {
   sessionMinutes: number
+  /**
+   * Jusqu'où une date écrite est acceptée, en jours.
+   *
+   * Lue ici et non écrite en dur parce que le serveur la lit dans **le même
+   * fichier** (`HORIZON_JOURS`). Deux valeurs différentes donneraient un
+   * champ qui accepte une date que le serveur refuse : un refus après le
+   * clic, quand on avait de quoi le dire avant.
+   */
+  horizonDays: number
   slots: Slot[]
   weekdayLabels: Record<string, string>
 }
@@ -120,4 +129,64 @@ export function groupByDay<T>(
   return [...paquets.values()].sort(
     (a, b) => a.day.getTime() - b.day.getTime(),
   )
+}
+
+/**
+ * --- La date et l'heure écrites (28/10) --------------------------------
+ *
+ * Depuis le 28/10, un professeur n'est plus obligé de piocher dans les six
+ * plages : il écrit une date et une heure, et le créneau du cours s'écrit
+ * `'2026-11-03T18:30'`. Le serveur accepte les trois formes dans la même
+ * colonne (`scheduling.ts`, `lireInstant`).
+ *
+ * **Ce module ne valide rien.** Il compose et il nomme ; c'est le serveur qui
+ * refuse, et lui seul. Écrire ici une deuxième fois les règles — le passé,
+ * l'horizon, le 31 février — donnerait deux jugements à maintenir, et le
+ * jour où ils divergeraient le formulaire dirait oui et le serveur non.
+ *
+ * La seule chose que le formulaire juge, c'est ce qu'il peut dire **avant**
+ * le clic : une date passée. Et c'est de l'arithmétique sur deux instants,
+ * pas une relecture de la règle.
+ */
+
+/** `('2026-11-03', '18:30')` → `'2026-11-03T18:30'`. */
+export function instantDe(jour: string, heure: string): string {
+  return `${jour}T${heure}`
+}
+
+/**
+ * L'instant qu'un créneau écrit désigne, ou `null`.
+ *
+ * Le `Z` final n'est pas décoratif : **la Guinée est à UTC+0 toute
+ * l'année**, donc « 18 h 30 à Conakry » est « 18 h 30 UTC ». Sans lui,
+ * `new Date('2026-11-03T18:30')` serait lu dans le fuseau **du navigateur** —
+ * celui du professeur, qui n'a aucune raison d'être celui du serveur. Le
+ * cours ne commencerait pas à l'heure annoncée, et rien ne le signalerait.
+ */
+export function instantVers(brut: string): Date | null {
+  const coupe = brut.indexOf('T')
+  if (coupe < 0) return null
+
+  const date = new Date(`${brut.slice(0, coupe)}T${brut.slice(coupe + 1)}:00.000Z`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** `'2026-11-03T18:30'` → « mardi 3 novembre, 18 h 30 ». */
+export function labelInstant(
+  brut: string,
+  labels: Record<string, string>,
+): string {
+  const date = instantVers(brut)
+  if (!date) return brut
+  return `${longDayLabel(date, labels)}, ${timeLabel(date)}`
+}
+
+/** `'2026-11-03'`, la date du jour à Conakry. Sert de plancher au champ. */
+export function jourISO(date: Date = new Date()): string {
+  return date.toISOString().slice(0, 10)
+}
+
+/** La date la plus lointaine qu'un champ accepte, à `horizonDays` d'ici. */
+export function jourLimite(horizonDays: number, depuis: Date = new Date()): string {
+  return jourISO(new Date(depuis.getTime() + horizonDays * 24 * 60 * 60 * 1000))
 }

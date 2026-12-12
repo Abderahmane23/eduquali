@@ -39,36 +39,133 @@ void main() {
     '../../backend/api/[[...route]].ts',
   ).readAsStringSync().replaceAll('\r\n', '\n');
 
-  group('Aucun bouton de téléchargement', () {
-    test('le lecteur n’en porte aucun', () {
-      for (final mot in [
-        'Télécharger',
-        'Telecharger',
-        'télécharger',
-        'download',
-        'Download',
-      ]) {
+  /*
+   * --- Ce que cette regle protege, et ce qu'elle ne protege pas (11/12) ---
+   *
+   * Elle interdisait le mot `download` partout dans le lecteur et dans les
+   * ecrans du catalogue. A7 a montre que la regle etait plus large que sa
+   * raison.
+   *
+   * La decision du lot 3 porte sur les **ressources** — exercices, corriges,
+   * documents : « ce qu'on gagnerait en forcant la copie est un exercice
+   * qu'on a paye ». Elle ne portait pas sur les **videos**, et pour une
+   * raison qui vaut plus que la copie : en Guinee, un cours qu'on ne peut
+   * pas garder est un cours qu'on ne voit pas quand le reseau tombe.
+   *
+   * A7 ouvre donc la garde d'une video — derriere une porte serveur, reservee
+   * aux eleves d'un etablissement abonne — et laisse la ressource fermee.
+   *
+   * Ce qui reste interdit, et c'est l'essentiel :
+   *
+   *   * le **mot** « Telecharger » a l'ecran. C'est le bouton qu'on ajoute en
+   *     croyant rendre service, et c'est ce que la personne lit. « Garder sur
+   *     le telephone » dit autre chose : un cours garde se purge, s'efface
+   *     depuis les reglages, et disparait sept jours apres l'abonnement ;
+   *   * `OpenFilex` sur un chemin local, qui remet au telephone un fichier
+   *     deja present sans verifier l'achat (voir le groupe suivant) ;
+   *   * toute garde de ressource : la route `/videos/:itemId/telechargement`
+   *     ne sert que les videos, et `onRessource` n'enregistre rien.
+   */
+  /// Le texte que la personne lit, et lui seul.
+  ///
+  /// La regle porte sur un MOT A L'ECRAN, pas sur un identifiant : le type
+  /// `DroitDeTelecharger` porte le mot sans qu'aucun ecran ne l'affiche, et
+  /// le refuser obligerait a nommer les choses de travers pour contenter une
+  /// epreuve. Ce qui compte est ce qui se lit.
+  List<String> textes(String source) => RegExp(r"'([^'\\\n]|\\.)*'")
+      .allMatches(source)
+      .map((m) => m.group(0)!)
+      .toList();
+
+  group('Le mot « Télécharger » ne revient pas', () {
+    test('ni dans le lecteur', () {
+      for (final texte in textes(lecteur)) {
         expect(
-          lecteur.contains(mot),
+          RegExp('[Tt]élécharger|Telecharger').hasMatch(texte),
           isFalse,
           reason:
-              '« $mot » est apparu dans le lecteur : la décision du lot 3 '
-              'était de ne pas en avoir',
+              '$texte : A7 garde une vidéo, et le mot de la charte est '
+              '« Garder sur le téléphone » — un cours gardé s’efface depuis '
+              'les réglages et part avec l’abonnement',
         );
       }
     });
 
-    test('et aucun écran du catalogue non plus', () {
+    test('ni dans un écran du catalogue', () {
       for (final fichier in Directory(
         'lib/presentation/screens/catalog',
       ).listSync().whereType<File>().where((f) => f.path.endsWith('.dart'))) {
-        final source = code(fichier.path);
-        expect(
-          RegExp(r'Télécharger|download').hasMatch(source),
-          isFalse,
-          reason: '${fichier.path.split(RegExp(r"[/\\]")).last} : bouton revenu',
-        );
+        for (final texte in textes(code(fichier.path))) {
+          expect(
+            RegExp('[Tt]élécharger|Telecharger').hasMatch(texte),
+            isFalse,
+            reason:
+                '${fichier.path.split(RegExp(r"[/\\]")).last} : $texte',
+          );
+        }
       }
+    });
+
+    test('ET L’ÉPREUVE VOIT ENCORE LE BOUTON QU’ELLE REFUSE', () {
+      /*
+       * Une garde qu'on vient de retrecir doit prouver qu'elle mord encore.
+       * Sans ceci, « ne cherche que les chaînes » pourrait devenir « ne
+       * cherche nulle part » sans que personne ne s'en aperçoive.
+       */
+      expect(
+        textes("FilledButton(child: Text('Télécharger la vidéo'))").any(
+          (t) => RegExp('[Tt]élécharger').hasMatch(t),
+        ),
+        isTrue,
+      );
+      // Et un identifiant ne la déclenche pas.
+      expect(
+        textes('DroitDeTelecharger? _droit;').any(
+          (t) => RegExp('Telecharger').hasMatch(t),
+        ),
+        isFalse,
+      );
+    });
+
+    test('ET UNE RESSOURCE NE SE GARDE TOUJOURS PAS', () {
+      /*
+       * La porte d'A7 ne vaut que pour une vidéo. Si quelqu'un branchait la
+       * garde sur `onRessource`, un exercice payé partirait sur l'appareil —
+       * exactement ce que le lot 3 a refusé, et rien ne le signalerait :
+       * l'écran serait plus commode.
+       */
+      final garde = lecteur.substring(lecteur.indexOf('Future<void> _garder('));
+      final corps = garde.substring(0, garde.indexOf('\n  }'));
+      expect(
+        corps.contains('onRessource') || corps.contains('CourseItemKind.document'),
+        isFalse,
+        reason: 'la garde hors ligne touche une ressource',
+      );
+
+      // Et le bouton n'apparaît que sur une vidéo.
+      expect(
+        lecteur.contains('element.kind == CourseItemKind.video'),
+        isTrue,
+        reason: 'le bouton « garder » ne vérifie plus qu’il s’agit d’une vidéo',
+      );
+    });
+
+    test('et la garde reste derrière la porte du serveur', () {
+      /*
+       * `onGarder` est nul quand l'établissement n'est pas abonné, et c'est
+       * le serveur qui le dit. Un `true` écrit ici ouvrirait A7 à tout le
+       * monde sans que rien ne lève : le bouton marcherait.
+       */
+      expect(
+        lecteur.contains('_droit?.autorise'),
+        isTrue,
+        reason: 'le bouton « garder » ne consulte plus le droit du serveur',
+      );
+      expect(
+        worker.contains("app.post('/videos/:itemId/telechargement'"),
+        isTrue,
+        reason: 'la route qui garde la porte a disparu',
+      );
     });
   });
 
@@ -126,7 +223,7 @@ void main() {
        * vérification doit être écrite ici.
        */
       expect(route.contains("from('course_purchases')"), isTrue);
-      expect(route.contains("eq('parent_id'"), isTrue);
+      expect(route.contains("eq('student_id'"), isTrue);
     });
 
     test('l’auteur du cours y a droit aussi', () {

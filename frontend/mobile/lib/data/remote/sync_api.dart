@@ -43,13 +43,6 @@ class SyncPushResult {
   final String? message;
 }
 
-class SyncPullResponse {
-  const SyncPullResponse({required this.changes, this.cursor});
-
-  final List<Map<String, dynamic>> changes;
-  final String? cursor;
-}
-
 class SyncApiException implements Exception {
   const SyncApiException(this.message);
   final String message;
@@ -59,7 +52,8 @@ class SyncApiException implements Exception {
 }
 
 /// Client des endpoints de synchronisation (§44) :
-/// `POST /sync/push` et `GET /sync/pull?cursor=...`.
+/// `POST /sync/push`, et rien d'autre : il n'y a pas de descente.
+/// Voir le bloc qui l'explique dans `sync_engine.dart`.
 class SyncApi {
   SyncApi(this._dio);
 
@@ -87,22 +81,6 @@ class SyncApi {
             message: raw['message'] as String?,
           ),
       ];
-    } on DioException catch (error) {
-      throw SyncApiException(_describe(error));
-    }
-  }
-
-  Future<SyncPullResponse> pull(String? cursor) async {
-    try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/sync/pull',
-        queryParameters: {'cursor': ?cursor},
-      );
-      return SyncPullResponse(
-        changes: (response.data?['changes'] as List<dynamic>? ?? const [])
-            .cast<Map<String, dynamic>>(),
-        cursor: response.data?['cursor'] as String?,
-      );
     } on DioException catch (error) {
       throw SyncApiException(_describe(error));
     }

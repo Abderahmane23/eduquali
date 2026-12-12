@@ -84,8 +84,35 @@ android {
                 )
                 signingConfigs.getByName("debug")
             }
-            isMinifyEnabled = false
+            /*
+             * --- R8 active le 25/10 ---------------------------------------
+             *
+             * Il valait `false`, et le decoupage de l APK dit pourquoi c est
+             * la seule piste de reduction : 71,8 Mo de bibliotheques natives
+             * sur deux ABI, 18,8 Mo de dex non minifie, 2,1 Mo de reste.
+             *
+             * On ne peut pas retirer une ABI — un APK qui circule par
+             * Bluetooth doit marcher sur les telephones 32 bits, qui sont la
+             * cible. Le dex, lui, porte du bytecode de greffons dont
+             * l application n emploie qu une part.
+             *
+             * `proguard-rules.pro` garde des paquets entiers plutot que des
+             * classes nommees, et la raison est dans son en-tete : une classe
+             * retiree par R8 ne casse pas la construction, elle casse a
+             * l execution, sur le seul chemin qui l atteint. Le gain est plus
+             * petit et il est sur.
+             *
+             * `isShrinkResources` reste a `false`. Il retire les ressources
+             * qu aucun code ne nomme — et les notres sont nommees depuis
+             * Dart, que R8 ne lit pas. Il emporterait des images que
+             * l application charge par chemin.
+             */
+            isMinifyEnabled = true
             isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 

@@ -35,7 +35,9 @@ class TrustScore {
 
   /// Qualification textuelle, sans survendre le score.
   String get label => switch (value) {
-    >= 85 => 'Profil très complet',
+    // Le chiffre plutot que l'adverbe : « tres complet » ne dit pas
+    // ce qu'il reste a faire, « complet a 85 % » le dit.
+    >= 85 => 'Profil complet à $value %',
     >= 65 => 'Profil solide',
     >= 40 => 'Profil partiellement vérifié',
     _ => 'Profil a completer',

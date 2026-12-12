@@ -53,9 +53,8 @@ export function Teachers() {
    *
    * Un defaut, pas une prison : le bouton l'elargit, exactement comme la ville.
    */
-  const familleOuEtudiant =
-    session?.role === 'PARENT' || session?.role === 'STUDENT'
-  const [domicileSeulement, setDomicileSeulement] = useState(familleOuEtudiant)
+  const estEleve = session?.role === 'STUDENT'
+  const [domicileSeulement, setDomicileSeulement] = useState(estEleve)
 
   const cities = useAsync(() => api.cities(), [])
   const state = useAsync(
@@ -76,10 +75,6 @@ export function Teachers() {
       <div className="screen stack stack--loose">
         <PageHead
           title="Professeurs"
-          lede={
-            'Chaque profil est vérifié pièce par pièce : identité, diplôme, ' +
-            'puis un test sur le programme guinéen.'
-          }
         />
         <Select
           value={city}
@@ -96,7 +91,7 @@ export function Teachers() {
 
         {/* Le defaut se voit et se desactive : une liste filtree en silence fait
             croire qu'il n'y a que trois professeurs dans la ville. */}
-        {familleOuEtudiant ? (
+        {estEleve ? (
           <label className="row" style={{ gap: 'var(--espace-2)' }}>
             <input
               type="checkbox"
@@ -112,15 +107,10 @@ export function Teachers() {
         {state.loading ? (
           <Skeleton height={88} count={3} />
         ) : state.error ? (
-          <Banner tone="warning">{state.error}</Banner>
+          <Banner tone="danger">{state.error}</Banner>
         ) : available.length === 0 ? (
           <EmptyState
             title="Aucun professeur disponible"
-            message={
-              city
-                ? `Aucun professeur disponible à ${city} pour le moment.`
-                : 'Aucun professeur disponible pour le moment.'
-            }
           />
         ) : (
           <div className="stack grid-cards">
@@ -198,7 +188,7 @@ export function TeacherDetail() {
       <>
         <AppBar title="Professeur" onBack />
         <div className="screen">
-          <Banner tone="warning">{state.error}</Banner>
+          <Banner tone="danger">{state.error}</Banner>
         </div>
       </>
     )
@@ -211,7 +201,6 @@ export function TeacherDetail() {
         <AppBar title="Professeur" onBack />
         <EmptyState
           title="Profil introuvable"
-          message="Ce professeur n’est plus référencé."
         />
       </>
     )

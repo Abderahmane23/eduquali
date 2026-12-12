@@ -188,8 +188,15 @@ describe('la commission sur la vente d un cours', () => {
   })
 
   it('le professeur touche bien ce que l ecran annonce', () => {
-    // 50 000 GNF a 30 % : 35 000 pour le professeur, 15 000 pour EduQuali.
-    expect(netVente(50000)).toBe(35000)
+    /*
+     * 50 000 GNF a 20 % : 40 000 pour le professeur, 10 000 pour EduQuali.
+     *
+     * Le taux a fait l’aller-retour : 0,20 jusqu’au 22/10, 0,30 ensuite,
+     * 0,20 de nouveau depuis le 08/12. Le chiffre est ecrit en clair ici
+     * plutot que calcule depuis la constante : une epreuve qui recalcule le
+     * resultat avec la meme constante ne verifie rien.
+     */
+    expect(netVente(50000)).toBe(40000)
     // La commission se calcule SUR le prix affiche, pas en plus : l'eleve
     // paie 50 000, pas 65 000.
     expect(netVente(50000) + Math.round(50000 * COMMISSION_VENTE)).toBe(50000)

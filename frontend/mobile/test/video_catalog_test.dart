@@ -54,8 +54,8 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p1', userId: 'u_p'));
+        .into(db.students)
+        .insert(StudentsCompanion.insert(id: 'p1', userId: 'u_p'));
     await db
         .into(db.subjects)
         .insert(
@@ -163,7 +163,7 @@ void main() {
   group('Acheter un cours', () {
     test('l’achat fige le prix et la commission', () async {
       final id = await unCours();
-      await repo.purchase(courseId: id, parentId: 'p1');
+      await repo.purchase(courseId: id, studentId: 'p1');
 
       final purchase = await db.select(db.coursePurchases).getSingle();
       expect(purchase.amount, 50000);
@@ -171,13 +171,15 @@ void main() {
       // est que l'achat garde les DEUX parts du prix de ce jour-là, pas
       // qu'elles vaillent telle ou telle somme.
       expect(purchase.commission, 50000 - AppConstants.videoCourseNet(50000));
-      expect(purchase.amount - purchase.commission,
-          AppConstants.videoCourseNet(50000));
+      expect(
+        purchase.amount - purchase.commission,
+        AppConstants.videoCourseNet(50000),
+      );
     });
 
     test('changer le prix ne réécrit pas ce qui a été réglé', () async {
       final id = await unCours();
-      await repo.purchase(courseId: id, parentId: 'p1');
+      await repo.purchase(courseId: id, studentId: 'p1');
 
       await (db.update(db.videoCourses)..where((t) => t.id.equals(id))).write(
         const VideoCoursesCompanion(price: Value(90000)),
@@ -189,9 +191,9 @@ void main() {
 
     test('on n’achète pas deux fois le même cours', () async {
       final id = await unCours();
-      await repo.purchase(courseId: id, parentId: 'p1');
+      await repo.purchase(courseId: id, studentId: 'p1');
       expect(
-        () => repo.purchase(courseId: id, parentId: 'p1'),
+        () => repo.purchase(courseId: id, studentId: 'p1'),
         throwsA(isA<VideoCourseException>()),
       );
     });
@@ -200,14 +202,14 @@ void main() {
       final id = await unCours();
       await repo.setStatus(id, VideoCourseStatus.hidden);
       expect(
-        () => repo.purchase(courseId: id, parentId: 'p1'),
+        () => repo.purchase(courseId: id, studentId: 'p1'),
         throwsA(isA<VideoCourseException>()),
       );
     });
 
     test('le compteur de ventes suit', () async {
       final id = await unCours();
-      await repo.purchase(courseId: id, parentId: 'p1');
+      await repo.purchase(courseId: id, studentId: 'p1');
       // `purchaseCount` et non `row.purchaseCount` : la ligne Drift est
       // desormais nulle sur un cours de la vitrine, et l'atelier d'un
       // professeur lit le meme champ que lui.
@@ -228,19 +230,19 @@ void main() {
 
     test('un cours déjà acheté se distingue des autres', () async {
       final id = await unCours();
-      expect((await repo.published(parentId: 'p1')).single.purchased, isFalse);
+      expect((await repo.published(studentId: 'p1')).single.purchased, isFalse);
 
-      await repo.purchase(courseId: id, parentId: 'p1');
-      expect((await repo.published(parentId: 'p1')).single.purchased, isTrue);
+      await repo.purchase(courseId: id, studentId: 'p1');
+      expect((await repo.published(studentId: 'p1')).single.purchased, isTrue);
       // Pour quelqu'un d'autre, il reste à acheter.
-      expect((await repo.published(parentId: 'p2')).single.purchased, isFalse);
+      expect((await repo.published(studentId: 'p2')).single.purchased, isFalse);
     });
   });
 
   group('Les gains du professeur', () {
     test('ils comptent le net, jamais le brut', () async {
       final id = await unCours();
-      await repo.purchase(courseId: id, parentId: 'p1');
+      await repo.purchase(courseId: id, studentId: 'p1');
       expect(await repo.earningsOf('t1'), AppConstants.videoCourseNet(50000));
     });
 
@@ -261,11 +263,11 @@ void main() {
             ),
           );
       await db
-          .into(db.parents)
-          .insert(ParentsCompanion.insert(id: 'p2', userId: 'u_p2'));
+          .into(db.students)
+          .insert(StudentsCompanion.insert(id: 'p2', userId: 'u_p2'));
 
-      await repo.purchase(courseId: id, parentId: 'p1');
-      await repo.purchase(courseId: id, parentId: 'p2');
+      await repo.purchase(courseId: id, studentId: 'p1');
+      await repo.purchase(courseId: id, studentId: 'p2');
       expect(
         await repo.earningsOf('t1'),
         AppConstants.videoCourseNet(50000) * 2,

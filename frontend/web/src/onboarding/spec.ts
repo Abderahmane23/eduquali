@@ -258,9 +258,48 @@ export interface FlowSpec {
   audience: string
   currency: string
   sections: Section[]
+
+  /**
+   * Les écrans qui créent le compte, et rien d’autre.
+   *
+   * « Simplifier les inscriptions : max 3 infos — nom, prénom,
+   * numéro », demande du 07/12. Ce qui suit n’est pas supprimé : les
+   * matières d’un professeur et le niveau d’un élève font marcher le
+   * rapprochement. Elles changent de moment.
+   *
+   * Déclaré dans `shared/onboarding/*.json` et non ici : le site et le
+   * téléphone s’arrêteraient sinon à des endroits différents, ce qui est
+   * exactement ce qui arrivait avant la v2, quand chacun portait sa
+   * copie du parcours.
+   *
+   * Facultatif dans le type : `intro.json` n’en a pas — il ne collecte
+   * qu’un rôle, et il n’y a rien à repousser à plus tard.
+   */
+  inscription?: string[]
+
+  /**
+   * Les écrans posés juste après la création du compte.
+   *
+   * Choix du propriétaire du 08/12. Ce ne sont pas des informations de
+   * plus à l’inscription : la différence est entière. Un champ ajouté à
+   * l’inscription se perd avec tout le reste si la personne abandonne,
+   * parce qu’il n’y a pas encore de compte. Posé après, le compte existe
+   * déjà — quelqu’un qui ferme la page le garde.
+   *
+   * Le critère n’est pas « c’est important » — tout l’est — mais « son
+   * absence rend-elle le premier écran vide ? ». Un professeur sans
+   * matières obtient une liste d’offres vide et n’est trouvé par
+   * personne ; un élève sans classe voit le catalogue non filtré, mal
+   * trié mais utilisable ; une école sans type prend `SCHOOL`.
+   *
+   * Plusieurs écrans et non un seul : les options sont filtrées par la
+   * réponse précédente — les matières viennent des classes, les classes
+   * du niveau.
+   */
+  essentiel?: string[]
 }
 
-export type Audience = 'teacher' | 'institution' | 'parent' | 'student'
+export type Audience = 'teacher' | 'institution' | 'student'
 
 /** `intro` precede le choix du profil ; les autres en decoulent. */
 export type FlowName = 'intro' | Audience
@@ -398,6 +437,61 @@ export function loadStages(): Promise<Stage[]> {
 /** Les ecrans, a plat, dans l'ordre de parcours. */
 export const flatSteps = (spec: FlowSpec): Step[] =>
   spec.sections.flatMap((section) => section.steps)
+
+/**
+ * Les écrans qui créent le compte.
+ *
+ * Trois informations : le numéro, le mot de passe, le nom et le prénom.
+ * Le mot de passe ne compte pas dans les trois — ce n’est pas une
+ * information sur la personne, c’est de quoi revenir.
+ *
+ * Sans frontière déclarée, rend le parcours entier. C’est le cas
+ * d’`intro.json`, et c’est aussi le repli sûr : un parcours dont la
+ * frontière manquerait s’afficherait en entier, ce qui est l’ancien
+ * comportement. L’inverse — rendre une liste vide — donnerait une
+ * inscription sans écran, et un compte impossible à créer.
+ */
+export const etapesInscription = (spec: FlowSpec): Step[] => {
+  const frontiere = spec.inscription
+  if (!frontiere || frontiere.length === 0) return flatSteps(spec)
+  return flatSteps(spec).filter((step) => frontiere.includes(step.id))
+}
+
+/**
+ * Les écrans posés juste après la création du compte.
+ *
+ * Vide quand le parcours n’en déclare pas : une école va directement au
+ * pop-up, et c’est voulu — son premier écran ne dépend d’aucune réponse.
+ *
+ * Les conditions ne sont **pas** appliquées ici : c’est l’écran qui les
+ * applique, avec les réponses du moment. Un professeur du primaire seul
+ * ne verra pas l’étape des matières (`showIf` sur `cycles`), et c’est la
+ * bonne réponse — il n’y a pas de matières au référentiel du primaire.
+ */
+export const etapesEssentielles = (spec: FlowSpec): Step[] => {
+  const noms = spec.essentiel
+  if (!noms || noms.length === 0) return []
+  return flatSteps(spec).filter((step) => noms.includes(step.id))
+}
+
+/**
+ * Ce qui reste à compléter après l’inscription et les écrans essentiels.
+ *
+ * Le pop-up de fin en compte les écrans pour dire combien il en reste.
+ * Les écrans purement informatifs sont écartés : annoncer « 7 questions »
+ * quand trois d’entre elles ne demandent rien ferait reculer.
+ */
+export const etapesProfil = (spec: FlowSpec): Step[] => {
+  const frontiere = spec.inscription
+  if (!frontiere || frontiere.length === 0) return []
+  const essentiels = spec.essentiel ?? []
+  return flatSteps(spec).filter(
+    (step) =>
+      !frontiere.includes(step.id)
+      && !essentiels.includes(step.id)
+      && collectsAnswer(step.type),
+  )
+}
 
 /**
  * Coche ou decoche une valeur, en tenant le plafond de la liste.
@@ -538,7 +632,7 @@ export const RENDERED_STEP_TYPES: readonly StepType[] = [
 ]
 
 /** Profils proposes par `intro.json`. */
-export type Role = 'TEACHER' | 'INSTITUTION' | 'PARENT' | 'STUDENT'
+export type Role = 'TEACHER' | 'INSTITUTION' | 'STUDENT'
 
 /**
  * Le parcours a charger pour chaque profil.
@@ -552,7 +646,6 @@ export type Role = 'TEACHER' | 'INSTITUTION' | 'PARENT' | 'STUDENT'
 export const AUDIENCE_BY_ROLE: Record<Role, Audience> = {
   TEACHER: 'teacher',
   INSTITUTION: 'institution',
-  PARENT: 'parent',
   STUDENT: 'student',
 }
 

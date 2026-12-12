@@ -59,8 +59,8 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p1', userId: 'u_p'));
+        .into(db.students)
+        .insert(StudentsCompanion.insert(id: 'p1', userId: 'u_p'));
     await db
         .into(db.subjects)
         .insert(
@@ -74,15 +74,6 @@ void main() {
             name: '11e année',
             code: 'AN11',
             category: 'SECONDARY',
-          ),
-        );
-    await db
-        .into(db.children)
-        .insert(
-          ChildrenCompanion.insert(
-            id: 'c1',
-            parentId: 'p1',
-            firstName: 'Fatoumata',
           ),
         );
   });
@@ -104,11 +95,7 @@ void main() {
       hourlyRate: 60000,
       city: 'Conakry',
     );
-    return tutoring.requestTutoring(
-      parentId: 'p1',
-      offerId: offerId,
-      childId: 'c1',
-    );
+    return tutoring.requestTutoring(studentId: 'p1', offerId: offerId);
   }
 
   test('accepter ouvre le fil, refuser n’ouvre rien', () async {
@@ -151,11 +138,14 @@ void main() {
       to: TutoringStatus.accepted,
     );
 
-    final vuDuParent = await fils.of(parentId: 'p1', readerId: 'u_p');
+    final vuDuParent = await fils.of(studentId: 'p1', readerId: 'u_p');
     expect(vuDuParent.single.otherName, 'Mamadou Barry');
-    // La matière et l'enfant : de quoi reconnaître le fil sans l'ouvrir.
+    // La matiere suffit a reconnaitre le fil sans l'ouvrir.
+    //
+    // Le prenom de l'enfant y figurait aussi, jusqu'au 30/10. Il n'a plus
+    // de source — l'inscrit est le titulaire du compte — et il n'avait plus
+    // d'utilite : vu du professeur, ce prenom est deja `otherName`.
     expect(vuDuParent.single.subtitle, contains('Maths'));
-    expect(vuDuParent.single.subtitle, contains('Fatoumata'));
 
     final vuDuProf = await fils.of(teacherId: 't1', readerId: 'u_t');
     expect(vuDuProf.single.otherName, 'Aïssatou Diallo');
@@ -207,10 +197,10 @@ void main() {
     );
 
     expect((await fils.of(teacherId: 't1', readerId: 'u_t')).single.unread, 0);
-    expect((await fils.of(parentId: 'p1', readerId: 'u_p')).single.unread, 1);
+    expect((await fils.of(studentId: 'p1', readerId: 'u_p')).single.unread, 1);
 
     await fils.markRead(filId, 'u_p');
-    expect((await fils.of(parentId: 'p1', readerId: 'u_p')).single.unread, 0);
+    expect((await fils.of(studentId: 'p1', readerId: 'u_p')).single.unread, 0);
   });
 
   test('un message de recrutement n’apparaît pas dans un fil', () async {

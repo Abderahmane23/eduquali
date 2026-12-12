@@ -48,7 +48,7 @@ class WorkContractItem {
     required this.row,
     required this.counterpartName,
     this.subjectName,
-    this.childName,
+    this.studentName,
   });
 
   final WorkContractRow row;
@@ -57,7 +57,7 @@ class WorkContractItem {
   /// pour une famille.
   final String counterpartName;
   final String? subjectName;
-  final String? childName;
+  final String? studentName;
 
   String get id => row.id;
   String get label => row.label;
@@ -98,8 +98,8 @@ class ContractsRepository {
   Future<List<WorkContractItem>> ofInstitution(String institutionId) =>
       _read('c.institution_id = ?1', institutionId);
 
-  Future<List<WorkContractItem>> ofParent(String parentId) =>
-      _read('c.parent_id = ?1', parentId);
+  Future<List<WorkContractItem>> ofParent(String studentId) =>
+      _read('c.student_id = ?1', studentId);
 
   Future<List<WorkContractItem>> _read(String where, String value) async {
     final rows = await _db
@@ -109,13 +109,14 @@ class ContractsRepository {
              i.name  AS institution_name,
              tu.first_name AS teacher_first, tu.last_name AS teacher_last,
              s.name  AS subject_name,
-             ch.first_name AS child_name
+             su.first_name AS student_name
       FROM work_contracts c
       LEFT JOIN institutions i ON i.id = c.institution_id
       LEFT JOIN teachers t     ON t.id = c.teacher_id
       LEFT JOIN users tu       ON tu.id = t.user_id
       LEFT JOIN subjects s     ON s.id = c.subject_id
-      LEFT JOIN children ch    ON ch.id = c.child_id
+      LEFT JOIN students st    ON st.id = c.student_id
+      LEFT JOIN users    su    ON su.id = st.user_id
       WHERE $where AND c.status != 'ENDED'
       ORDER BY CASE c.status WHEN 'ACTIVE' THEN 0 ELSE 1 END,
                c.created_at DESC
@@ -127,7 +128,7 @@ class ContractsRepository {
             _db.teachers,
             _db.users,
             _db.subjects,
-            _db.children,
+            _db.students,
           },
         )
         .get();
@@ -143,7 +144,7 @@ class ContractsRepository {
                 row.read<String?>('teacher_last') ?? '',
               ].where((p) => p.isNotEmpty).join(' '),
           subjectName: row.read<String?>('subject_name'),
-          childName: row.read<String?>('child_name'),
+          studentName: row.read<String?>('student_name'),
         ),
     ];
   }
@@ -153,8 +154,8 @@ class ContractsRepository {
       _payments('c.teacher_id = ?1', teacherId);
 
   /// Les échéances dues par un parent.
-  Future<List<ContractPaymentItem>> paymentsOfParent(String parentId) =>
-      _payments('c.parent_id = ?1', parentId);
+  Future<List<ContractPaymentItem>> paymentsOfParent(String studentId) =>
+      _payments('c.student_id = ?1', studentId);
 
   Future<List<ContractPaymentItem>> _payments(
     String where,
@@ -196,8 +197,8 @@ class ContractsRepository {
   }
 
   /// La prochaine échéance non réglée. C'est la seule que le parent regarde.
-  Future<ContractPaymentItem?> nextPaymentOfParent(String parentId) async {
-    final all = await paymentsOfParent(parentId);
+  Future<ContractPaymentItem?> nextPaymentOfParent(String studentId) async {
+    final all = await paymentsOfParent(studentId);
     for (final p in all) {
       if (p.status != ContractPaymentStatus.paid) return p;
     }
@@ -210,8 +211,7 @@ class ContractsRepository {
     required String teacherId,
     required String label,
     String? institutionId,
-    String? parentId,
-    String? childId,
+    String? studentId,
     String? subjectId,
     int monthlyAmount = 0,
     WorkContractStatus status = WorkContractStatus.pending,
@@ -221,7 +221,7 @@ class ContractsRepository {
     }
     // Sans payeur, le contrat n'engage personne et aucune échéance ne peut
     // s'y rattacher.
-    if (institutionId == null && parentId == null) {
+    if (institutionId == null && studentId == null) {
       throw const WorkContractException(
         'Un contrat lie un professeur à un établissement ou à une famille.',
       );
@@ -236,8 +236,7 @@ class ContractsRepository {
             teacherId: teacherId,
             label: label.trim(),
             institutionId: Value(institutionId),
-            parentId: Value(parentId),
-            childId: Value(childId),
+            studentId: Value(studentId),
             subjectId: Value(subjectId),
             monthlyAmount: Value(monthlyAmount),
             status: Value(status.code),
@@ -255,8 +254,7 @@ class ContractsRepository {
       payload: {
         'teacherId': teacherId,
         'institutionId': institutionId,
-        'parentId': parentId,
-        'childId': childId,
+        'studentId': studentId,
         'label': label.trim(),
         'monthlyAmount': monthlyAmount,
         'status': status.code,
@@ -292,7 +290,7 @@ class ContractsRepository {
   Future<void> terminate(String contractId, {required String reason}) async {
     if (reason.trim().isEmpty) {
       throw const WorkContractException(
-        'Indiquez la raison de la résiliation.',
+        'Indique la raison de la résiliation.',
       );
     }
     final now = DateTime.now();
@@ -380,8 +378,7 @@ class ContractsRepository {
     id: row.read<String>('id'),
     teacherId: row.read<String>('teacher_id'),
     institutionId: row.read<String?>('institution_id'),
-    parentId: row.read<String?>('parent_id'),
-    childId: row.read<String?>('child_id'),
+    studentId: row.read<String?>('student_id'),
     subjectId: row.read<String?>('subject_id'),
     label: row.read<String>('label'),
     status: row.read<String>('status'),

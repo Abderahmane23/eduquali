@@ -54,7 +54,7 @@ class KycFlowScreen extends ConsumerWidget {
             AppSpacing.section,
           ),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: AppMouvement.moyenne,
             child: KeyedSubtree(
               key: ValueKey(state.step),
               child: switch (state.step) {

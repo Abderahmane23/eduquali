@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EduQuali — Flyer cabinets de formation</title>
+<style>
+  @font-face { font-family: Gabarito; src: url("Gabarito-700.ttf"); font-weight: 700; }
+  @font-face { font-family: Gabarito; src: url("Gabarito-800.ttf"); font-weight: 800; }
+  @font-face { font-family: Lexend;   src: url("Lexend-400.ttf");   font-weight: 400; }
+  @font-face { font-family: Lexend;   src: url("Lexend-600.ttf");   font-weight: 600; }
+
+  :root {
+    --papier: #FAF7F2;
+    --feuille: #FFFFFF;
+    --encre: #1E1A3A;
+    --crayon: #5E5873;
+    --filet: #E8E4F0;
+    --violette: #3A2FC9;
+    --violette-pale: #ECE9FB;
+    --surligneur: #FFE066;
+  }
+
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--papier);
+    color: var(--encre);
+    font-family: Lexend, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    background: var(--papier);
+    display: flex;
+    flex-direction: column;
+  }
+  .page > * { flex: none; }
+
+  /* ---------- Bandeau de tête ---------- */
+  .hero {
+    background: var(--violette);
+    color: #FFFFFF;
+    padding: 8mm 14mm 7mm;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -30mm; top: -38mm;
+    width: 80mm; height: 80mm;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+  }
+  .hero > * { position: relative; z-index: 1; }
+
+  .logo { height: 7.5mm; display: block; margin-bottom: 4mm; }
+
+  .surtitre {
+    font-weight: 600;
+    font-size: 7.5pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--surligneur);
+    margin-bottom: 2.5mm;
+  }
+
+  h1 {
+    font-family: Gabarito, sans-serif;
+    font-weight: 800;
+    font-size: 23pt;
+    line-height: 1.06;
+    letter-spacing: -0.015em;
+    max-width: 155mm;
+  }
+
+  .accroche-bas {
+    margin-top: 3.5mm;
+    display: flex;
+    align-items: center;
+    gap: 6mm;
+  }
+  .sous-titre {
+    font-size: 9.5pt;
+    line-height: 1.45;
+    color: rgba(255,255,255,0.92);
+    max-width: 108mm;
+  }
+  .offert {
+    flex: none;
+    background: var(--surligneur);
+    color: var(--encre);
+    font-family: Gabarito, sans-serif;
+    font-weight: 700;
+    font-size: 10pt;
+    line-height: 1.15;
+    text-align: center;
+    padding: 3mm 5mm;
+    border-radius: 2.5mm;
+  }
+
+  /* ---------- Les quatre rangées ---------- */
+  .corps { padding: 6mm 14mm 0; }
+
+  .rangee {
+    display: grid;
+    grid-template-columns: 56mm 1fr;
+    column-gap: 8mm;
+    align-items: center;
+    margin-bottom: 4mm;
+  }
+  .rangee.inverse { grid-template-columns: 1fr 56mm; }
+  .rangee.inverse .visuel { order: 2; }
+  .rangee.inverse .texte  { order: 1; }
+
+  .visuel img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 2mm;
+    box-shadow: 0 1mm 3.2mm rgba(30,26,58,0.15);
+  }
+
+  .titre-ligne {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    margin-bottom: 2.5mm;
+  }
+  .numero {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 6mm; height: 6mm;
+    border-radius: 50%;
+    background: var(--violette-pale);
+    color: var(--violette);
+    font-family: Gabarito, sans-serif;
+    font-weight: 700;
+    font-size: 9.5pt;
+  }
+  .texte h2 {
+    font-family: Gabarito, sans-serif;
+    font-weight: 700;
+    font-size: 13pt;
+    line-height: 1.18;
+  }
+  .texte p {
+    font-size: 9.5pt;
+    line-height: 1.55;
+    color: var(--crayon);
+  }
+
+  /* ---------- Ligne des deux faits restants ---------- */
+  .faits {
+    margin: 1mm 14mm 0;
+    padding-top: 4mm;
+    border-top: 0.4mm solid var(--filet);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9mm;
+  }
+  .fait b {
+    font-family: Gabarito, sans-serif;
+    font-weight: 700;
+    font-size: 10pt;
+  }
+  .fait span {
+    display: block;
+    margin-top: 1mm;
+    font-size: 8.5pt;
+    line-height: 1.5;
+    color: var(--crayon);
+  }
+
+  /* ---------- Appel ---------- */
+  .appel {
+    margin: 5mm 14mm 0;
+    background: var(--violette);
+    color: #FFFFFF;
+    border-radius: 3mm;
+    padding: 6mm 9mm;
+    display: flex;
+    align-items: center;
+    gap: 10mm;
+  }
+  .appel-mot { flex: 1 1 auto; }
+  .appel h2 {
+    font-family: Gabarito, sans-serif;
+    font-weight: 800;
+    font-size: 16pt;
+    line-height: 1.08;
+    margin-bottom: 2.5mm;
+  }
+  .appel p {
+    font-size: 9pt;
+    line-height: 1.45;
+    color: rgba(255,255,255,0.9);
+  }
+  .contacts {
+    flex: none;
+    padding-left: 10mm;
+    border-left: 0.4mm solid rgba(255,255,255,0.3);
+  }
+  .contact + .contact { margin-top: 3.5mm; }
+  .contact .etiquette {
+    font-size: 7pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--surligneur);
+    font-weight: 600;
+    margin-bottom: 0.8mm;
+  }
+  .contact .valeur {
+    font-family: Gabarito, sans-serif;
+    font-weight: 700;
+    font-size: 11pt;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .pied {
+    margin-top: auto;
+    padding: 4mm 14mm 6mm;
+    font-size: 7.5pt;
+    color: var(--crayon);
+  }
+</style>
+</head>
+<body>
+
+<section class="page">
+
+  <header class="hero">
+    <img class="logo" src="eduquali-logo-inverse.svg" alt="EduQuali">
+    <div class="surtitre">Pour les cabinets de formation</div>
+    <h1>Tout votre centre tient au même endroit.</h1>
+    <div class="accroche-bas">
+      <p class="sous-titre">
+        Vos classes, vos cours en direct, vos cours vidéo et vos annonces&nbsp;:
+        une seule application, sur le téléphone de vos formateurs et de vos élèves.
+      </p>
+      <div class="offert">Le premier mois<br>est offert</div>
+    </div>
+  </header>
+
+  <div class="corps">
+
+    <div class="rangee">
+      <div class="visuel"><img src="bande-classe.png" alt="Écran : la liste des élèves d’une classe"></div>
+      <div class="texte">
+        <div class="titre-ligne"><span class="numero">1</span><h2>Montez vos classes</h2></div>
+        <p>
+          Vous ajoutez un élève avec son nom et son numéro. C’est par ce numéro
+          qu’il rejoint la classe, et vous voyez qui est inscrit et qui est
+          encore invité.
+        </p>
+      </div>
+    </div>
+
+    <div class="rangee inverse">
+      <div class="visuel"><img src="bande-direct.png" alt="Écran : les prochaines séances en direct"></div>
+      <div class="texte">
+        <div class="titre-ligne"><span class="numero">2</span><h2>Faites vos cours en direct</h2></div>
+        <p>
+          L’élève lève la main pour parler, et le formateur réexplique avant de
+          continuer. Vos séances s’affichent jour par jour, à l’heure que vous
+          fixez.
+        </p>
+      </div>
+    </div>
+
+    <div class="rangee">
+      <div class="visuel"><img src="bande-preuve.png" alt="Écran : la présence d’une élève, minute par minute"></div>
+      <div class="texte">
+        <div class="titre-ligne"><span class="numero">3</span><h2>Des parents rassurés, que l’élève soit là ou non</h2></div>
+        <p>
+          Les minutes suivies, l’heure d’arrivée, les réponses aux points de
+          contrôle. Comptées par EduQuali, pas déclarées par l’élève.
+        </p>
+      </div>
+    </div>
+
+    <div class="rangee inverse">
+      <div class="visuel"><img src="bande-cours.png" alt="Écran : un cours vidéo en vente et ses achats"></div>
+      <div class="texte">
+        <div class="titre-ligne"><span class="numero">4</span><h2>Vendez vos cours enregistrés</h2></div>
+        <p>
+          Vous déposez vos vidéos, vous les rangez en chapitres, vous fixez le
+          prix. Les achats s’affichent sur la même page que les cours.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="faits">
+    <div class="fait">
+      <b>Vos annonces devant les élèves</b>
+      <span>Vos séances et vos cours sont mis en avant dans les listes que les élèves consultent déjà.</span>
+    </div>
+    <div class="fait">
+      <b>Payé par mobile money</b>
+      <span>Orange Money et MTN&nbsp;MoMo. Sans carte bancaire, ni pour vous ni pour les familles.</span>
+    </div>
+  </div>
+
+  <div class="appel">
+    <div class="appel-mot">
+      <h2>Essayez un mois, sans payer.</h2>
+      <p>
+        Ouvrez votre centre sur EduQuali, montez une classe, faites une première
+        séance en direct. Vous décidez après.
+      </p>
+    </div>
+    <div class="contacts">
+      <div class="contact">
+        <div class="etiquette">WhatsApp</div>
+        <div class="valeur">+224 611 72 51 21<br>+224 623 85 63 65</div>
+      </div>
+      <div class="contact">
+        <div class="etiquette">Site et courriel</div>
+        <div class="valeur">eduquali.com<br>contact@eduquali.com</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pied">
+    Les écrans montrés ici sont ceux de l’application. Les noms d’élèves et de
+    formateurs sont des exemples.
+  </div>
+
+</section>
+
+</body>
+</html>

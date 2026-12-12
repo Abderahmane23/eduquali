@@ -13,6 +13,11 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { clock } from '../lib/format'
+import {
+  finDAbonnement,
+  joursAvantEffacement,
+  type FinDAbonnement,
+} from '../lib/abonnement'
 
 /**
  * Lire un cours vidéo acheté.
@@ -79,11 +84,7 @@ export function CoursePlayer() {
         <div className="screen stack stack--loose">
           <EmptyState
             icon="play"
-            title="Ce cours n’est pas encore à vous"
-            message={
-              'Les vidéos s’ouvrent une fois le cours payé. Si vous venez de ' +
-              'payer, le serveur peut mettre une minute à le confirmer.'
-            }
+            title="Ce cours n’est pas encore à toi"
           />
         </div>
       </>
@@ -137,6 +138,15 @@ function Lecteur({ item }: { item: CourseItemPreview }) {
   const adresse = useAsync(() => video.adresse(item.id), [item.id])
 
   if (adresse.loading) return <Skeleton height={220} count={1} />
+
+  /*
+   * La fin d'abonnement se reconnaît à `reason`, et non à la phrase du
+   * serveur : un message retouché ferait retomber l’écran sur le bandeau
+   * d’en dessous, qui dit quelque chose de vrai — il manquerait seulement
+   * les sept jours et le bouton, c’est-à-dire tout ce qui sert.
+   */
+  const fin = finDAbonnement(adresse.details)
+  if (fin) return <MurDeFinDAbonnement fin={fin} />
 
   if (adresse.error || !adresse.data) {
     return (
@@ -214,6 +224,60 @@ function Chapitre({
             </button>
           )
         })}
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * Ce qui s'affiche à la place de la vidéo quand l'abonnement est fini.
+ *
+ * --- Les trois choses qu'un état fermé doit dire ------------------------
+ *
+ * La charte les nomme dans cet ordre : le **statut**, le **repère**, le
+ * **chemin**. Un écran qui dit seulement « abonnement expiré » laisse la
+ * personne deviner les deux autres.
+ *
+ *   * statut  : la lecture est fermée, et l'achat est gardé ;
+ *   * repère  : les copies hors ligne partent dans N jours ;
+ *   * chemin  : un lien vers le renouvellement.
+ *
+ * Le délai est le fait qui décide. Sans lui, personne ne sait s'il a une
+ * heure ou un mois, et une famille qui a payé un cours apprendrait sa
+ * disparition en l'ouvrant — ce qui est exactement la manière de perdre un
+ * client qu'on vient de gagner.
+ */
+function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
+  const jours = joursAvantEffacement(fin, new Date())
+
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <strong>Tes cours sont en pause</strong>
+        <span className="muted small">
+          Ton abonnement est arrivé à son terme. La lecture reprend dès que tu
+          renouvelles, et tes cours achetés sont gardés.
+        </span>
+
+        {/*
+          Le seul chiffre de cet écran, et le seul qui compte. Pluriel juste à
+          un jour près — « 1 jour », pas « 1 jours ».
+        */}
+        {jours !== null ? (
+          <span className="small">
+            {jours === 0
+              ? 'Les cours téléchargés sur ton téléphone ont été retirés. Ils reviennent au renouvellement.'
+              : `Les cours déjà téléchargés sur ton téléphone restent encore ${jours} jour${jours === 1 ? '' : 's'}.`}
+          </span>
+        ) : null}
+
+        {/*
+          Un seul chemin : deux actions sur l'écran qui bloque feraient
+          hésiter, au moment précis où l'hésitation coûte un abonnement.
+        */}
+        <a className="btn btn--primary" href="/profil">
+          Renouveler mon abonnement
+        </a>
       </div>
     </Card>
   )

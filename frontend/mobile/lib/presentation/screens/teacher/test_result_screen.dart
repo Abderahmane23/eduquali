@@ -110,10 +110,10 @@ class _ResultBody extends StatelessWidget {
                     ? 'Compétence certifiée'
                     : 'Seuil non atteint',
                 message: result.passed
-                    ? 'Votre certification a ete ajoutee a votre profil et sera '
+                    ? 'Ta certification a ete ajoutee a ton profil et sera '
                           'visible par les établissements après synchronisation.'
                     : 'Le score minimum requis est de ${result.passingScore} %. '
-                          'Vous pouvez repasser ce test ulterieurement.',
+                          'Tu peux repasser ce test ulterieurement.',
                 tone: result.passed ? StatusTone.success : StatusTone.warning,
                 icon: result.passed
                     ? Icons.workspace_premium

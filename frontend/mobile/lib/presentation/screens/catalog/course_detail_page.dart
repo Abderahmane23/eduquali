@@ -126,7 +126,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
         error: (erreur, _) => KitEmpty(
           icon: Icons.cloud_off_outlined,
           message:
-              'La fiche de ce cours n’a pas pu être lue. Vérifiez votre '
+              'La fiche de ce cours n’a pas pu être lue. Vérifie ta '
               'connexion.\n\n$erreur',
         ),
         data: (donnees) => donnees == null
@@ -221,7 +221,7 @@ class _Corps extends ConsumerWidget {
               const Gap(AppSpacing.xl),
               _Action(cours: cours),
 
-              const Gap(AppSpacing.xl),
+              const Gap(AppSpacing.section),
               KitSectionTitle(
                 title: 'Programme',
                 // Le nombre de chapitres dit tout de suite si le cours est
@@ -404,17 +404,31 @@ class _Action extends StatelessWidget {
         SizedBox(
           height: 56,
           child: FilledButton(
-            // Le prix est DANS le bouton : la règle de la charte pour tout
-            // geste qui déplace de l'argent.
-            onPressed: () => context.push(Routes.coursePlayer(cours.id)),
+            /*
+             * Le prix est DANS le bouton : la règle de la charte pour tout
+             * geste qui déplace de l'argent.
+             *
+             * Et il mène à l'achat (A6). Il poussait vers le lecteur — la
+             * MÊME destination que « Ouvrir le cours » — qui demandait
+             * l'adresse de la vidéo, se la voyait refuser faute d'achat, et
+             * affichait « Vidéo indisponible ». Le geste le plus important
+             * du produit menait à un mur.
+             */
+            onPressed: () => context.push(
+              Routes.courseBuy(
+                cours.id,
+                titre: cours.titre,
+                prix: cours.prix,
+              ),
+            ),
             style: FilledButton.styleFrom(shape: const StadiumBorder()),
             child: Text('Acheter · ${Fmt.money(cours.prix)}'),
           ),
         ),
         const Gap(AppSpacing.sm),
         Text(
-          'Une fois acheté, le cours reste à vous : vous le revoyez autant '
-          'de fois que vous voulez.',
+          'Une fois acheté, le cours reste à toi : tu le revois autant '
+          'de fois que tu veux.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),

@@ -212,21 +212,25 @@ describe('les parcours parent et étudiant', () => {
       (s: { steps: Array<Record<string, unknown>> }) => s.steps,
     )
 
-  it('demandent l’école, le quartier et la commune tôt', () => {
+  it('demandent l’école tôt, et ne demandent plus où l’on habite', () => {
     /*
-     * C'était « dès la deuxième page ». Depuis le 23/10, le numéro et le mot
-     * de passe ouvrent le parcours : un compte se fait de ces deux choses, et
-     * tout le reste est du profil.
+     * --- Ce que ce test exigeait, et pourquoi il a changé (07/12) -------
      *
-     * Ce qui compte n'était pas le rang mais la précocité — le quartier
-     * décide si un professeur peut venir à pied, et une famille qui le donne
-     * à la neuvième page a déjà vu neuf écrans qui ne la concernaient
-     * peut-être pas. On garde donc la borne, sans figer le numéro.
+     * Il exigeait `city` et `district`, et que le quartier soit
+     * obligatoire : « c’est lui qui décide si un professeur peut venir à
+     * pied ». C’était vrai tant qu’on cherchait un répétiteur par
+     * proximité.
+     *
+     * Le propriétaire a demandé de ne plus demander la ville ni le
+     * quartier, ni les zones géographiques. Les colonnes restent en base
+     * et le rapprochement s’en sert quand la donnée existe — on cesse
+     * seulement de la réclamer à l’inscription.
+     *
+     * Le test est donc retourné : il garde la précocité de l’école, et
+     * interdit le retour des trois champs de lieu. Un test qu’on supprime
+     * laisse revenir ce qu’il défendait ; un test retourné le dit.
      */
-    for (const [nom, prefixe] of [
-      ['student_onboarding', ''],
-      ['parent_onboarding', 'child_'],
-    ] as const) {
+    for (const [nom, prefixe] of [['student_onboarding', '']] as const) {
       const liste = etapes(nom)
       const rang = liste.findIndex((e) => e.id === `${prefixe}school`)
       expect(rang, `${nom} : l’école n’est plus demandée`).toBeGreaterThan(-1)
@@ -241,29 +245,45 @@ describe('les parcours parent et étudiant', () => {
       }
       const champs = seconde.fields.map((f) => f.id)
       expect(champs).toContain(`${prefixe}institution`)
-      expect(champs).toContain('city')
-      expect(champs).toContain('district')
 
-      // Le quartier devient obligatoire : c'est lui qui décide si un professeur
-      // peut venir à pied.
-      const quartier = seconde.fields.find((f) => f.id === 'district')
-      expect(quartier?.required).toBe(true)
-
-      // L'école reste facultative, et c'est ce qui remplace « a-t-il déjà une
-      // école ? » : la laisser vide dit qu'on en cherche une.
+      // L’école reste facultative : la laisser vide dit qu’on en cherche
+      // une.
       const ecole = seconde.fields.find((f) => f.id === `${prefixe}institution`)
       expect(ecole?.required).toBe(false)
     }
   })
 
+  it('ne demandent plus la ville, le quartier ni la région', () => {
+    /*
+     * Les trois parcours, et tous leurs champs : un champ de lieu qui
+     * revient dans l’un des trois passerait inaperçu, parce que personne
+     * ne relit les trois fichiers.
+     */
+    const revenus: string[] = []
+    for (const nom of ['student_onboarding', 'teacher_onboarding',
+                       'institution_onboarding']) {
+      for (const etape of etapes(nom)) {
+        const champs = (etape.fields ?? []) as Array<{ id: string }>
+        for (const champ of champs) {
+          if (['city', 'district', 'region'].includes(champ.id)) {
+            revenus.push(`${nom} · ${String(etape.id)} · ${champ.id}`)
+          }
+        }
+      }
+    }
+    expect(
+      revenus,
+      'un champ de lieu est revenu dans l’inscription',
+    ).toEqual([])
+  })
   it('ne redemandent plus l’établissement plus loin dans le parcours', () => {
-    const ids = etapes('parent_onboarding').map((e) => e.id)
-    expect(ids).not.toContain('child_status')
+    const ids = etapes('student_onboarding').map((e) => e.id)
+    expect(ids).not.toContain('status')
     expect(ids).not.toContain('current_school')
   })
 
   it('ne demandent plus où se passent les cours à domicile', () => {
-    expect(etapes('parent_onboarding').map((e) => e.id)).not.toContain(
+    expect(etapes('student_onboarding').map((e) => e.id)).not.toContain(
       'tutoring_mode',
     )
   })
@@ -271,7 +291,6 @@ describe('les parcours parent et étudiant', () => {
   it('proposent les cinq paliers avant la classe', () => {
     for (const [nom, champ] of [
       ['student_onboarding', 'level_stage'],
-      ['parent_onboarding', 'child_level_stage'],
     ] as const) {
       const liste = etapes(nom)
       const palier = liste.find((e) => e.fieldId === champ) as
@@ -325,7 +344,7 @@ describe('les parcours parent et étudiant', () => {
    * pose donc la ou le montant est a l'ecran, pas douze ecrans avant.
    */
   it('ne redemandent pas le numéro de paiement', () => {
-    for (const nom of ['student_onboarding', 'parent_onboarding']) {
+    for (const nom of ['student_onboarding']) {
       const liste = etapes(nom)
       expect(liste.find((e) => e.id === 'payment')).toBeUndefined()
       // Et le numéro du compte, lui, reste demandé une fois.

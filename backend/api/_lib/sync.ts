@@ -99,31 +99,33 @@ interface Writable {
  * avec leur raison, et la liste se complète entité par entité — jamais en bloc.
  */
 export const WRITABLE: Readonly<Record<string, Writable>> = {
-  // --- La famille ---------------------------------------------------------
-  child: {
-    table: 'children',
+  // --- L'eleve ------------------------------------------------------------
+  //
+  // `child` est parti le 30/10 avec la table `children` (0064) : l'eleve est
+  // le titulaire du compte, il n'y a plus personne a declarer. Ce que la
+  // fiche enfant portait — sa classe, son etablissement, ses matieres — est
+  // monte sur `student`, qui s'appelait `parent`.
+  //
+  // `first_name` et `last_name` ne sont pas repris : le nom du titulaire est
+  // dans `profiles`, et le laisser ici en ferait une seconde source.
+  //
+  // Les matieres sont la plus couteuse des colonnes reprises : c'est elle qui
+  // alimente la section « Pour ta classe » de l'accueil et le classement du
+  // catalogue, donc l'accueil se reconstruisait vide sur un autre appareil.
+  student: {
+    table: 'students',
     columns: [
       'id',
-      'parent_id',
-      'first_name',
-      // Tenus par l'application depuis sa v7 et filtrés en silence ici. Les
-      // matières sont la plus coûteuse des deux : c'est elle qui alimente la
-      // section « Pour sa classe » de l'accueil et le classement du catalogue,
-      // donc l'accueil se reconstruisait vide sur un autre appareil.
-      'last_name',
+      'user_id',
+      'city',
+      'district',
+      'region',
       'subject_ids',
       'level_id',
       'school_name',
       'institution_id',
       'status',
-      'notes',
-      'filiere_id',
     ],
-    deletable: true,
-  },
-  parent: {
-    table: 'parents',
-    columns: ['id', 'user_id', 'city', 'district', 'region'],
   },
 
   // --- Le professeur -----------------------------------------------------
@@ -245,9 +247,8 @@ export const WRITABLE: Readonly<Record<string, Writable>> = {
     // donc filtrés en silence.
     columns: [
       'id',
-      'parent_id',
+      'student_id',
       'service_id',
-      'child_id',
       'message',
       'preferred_start',
     ],

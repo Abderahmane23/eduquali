@@ -1,0 +1,181 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+import { Icon, type IconName } from './ui'
+import type { Session } from '../api/types'
+
+/**
+ * Le bouton (+) du tableau de bord, et son menu.
+ *
+ * Demande du propriétaire du 07/12 : « bouton d'ajout (+) sur l'écran
+ * principal du dashboard ».
+ *
+ * --- Ce qu'il y a derrière, et pour qui --------------------------------
+ *
+ * Trois actions pour un professeur, deux pour une école, **aucune pour un
+ * élève** : il ne crée rien. Un (+) posé sur son tableau serait un bouton
+ * décoratif, et la charte les refuse — « jamais d'élément décoratif ».
+ *
+ * Les actions ne sont pas inventées : chacune mène à une route qui existe
+ * déjà. `ajout-rapide.test.ts` le vérifie, parce qu'un bouton qui mène à une
+ * page inexistante s'affiche très bien.
+ */
+
+/** Une action du menu. */
+export interface ActionDAjout {
+  readonly to: string
+  readonly label: string
+  readonly icon: IconName
+  /** Ce que l'action produit, en trois mots. Jamais une promesse. */
+  readonly hint: string
+}
+
+/**
+ * Ce que chaque rôle peut créer.
+ *
+ * Déclaré ici et nulle part ailleurs : un second endroit qui liste les mêmes
+ * actions finirait par en lister d'autres, et le menu du téléphone ne
+ * montrerait plus la même chose que celui du site.
+ */
+export const ACTIONS_PAR_ROLE: Readonly<
+  Partial<Record<Session['role'], readonly ActionDAjout[]>>
+> = {
+  TEACHER: [
+    {
+      to: '/direct/nouveau',
+      label: 'Un cours en direct',
+      icon: 'clock',
+      hint: 'Quinze places, à une date',
+    },
+    {
+      to: '/cours/nouveau',
+      label: 'Un cours vidéo',
+      icon: 'play',
+      hint: 'Des chapitres, au prix que tu fixes',
+    },
+    {
+      to: '/quiz/nouveau',
+      label: 'Un quiz',
+      icon: 'clipboard',
+      hint: 'Des questions chronométrées',
+    },
+  ],
+  INSTITUTION: [
+    {
+      to: '/recruter',
+      label: 'Une offre d’emploi',
+      icon: 'briefcase',
+      hint: 'Un poste, et ses candidatures',
+    },
+    {
+      to: '/configuration',
+      label: 'Une classe',
+      icon: 'user',
+      hint: 'Des élèves, et leur professeur',
+    },
+  ],
+  // STUDENT et ADMIN n'y figurent pas, et c'est un choix : un élève ne crée
+  // rien, un compte d'exploitation traite des files qu'il n'alimente pas.
+}
+
+/**
+ * Le bouton flottant, et le menu qui en sort.
+ *
+ * Rend `null` quand le rôle n'a rien à créer. Pas un bouton grisé : un bouton
+ * désactivé promet une action qui arrivera, et celle-ci n'arrivera pas.
+ */
+export function AjoutRapide({ role }: { role: Session['role'] | undefined }) {
+  const navigate = useNavigate()
+  const [ouvert, setOuvert] = useState(false)
+  const menuId = useId()
+  const cadre = useRef<HTMLDivElement>(null)
+
+  const actions = role ? ACTIONS_PAR_ROLE[role] : undefined
+
+  /*
+   * Échap ferme, et un clic à côté aussi.
+   *
+   * La charte l'exige pour tout ce qui se superpose, et c'est aussi la seule
+   * sortie au clavier : sans elle, le menu ouvert retient le focus et il n'y
+   * a plus qu'à recharger la page.
+   */
+  useEffect(() => {
+    if (!ouvert) return
+
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOuvert(false)
+    }
+    const dehors = (e: MouseEvent) => {
+      if (!cadre.current?.contains(e.target as Node)) setOuvert(false)
+    }
+
+    document.addEventListener('keydown', touche)
+    document.addEventListener('mousedown', dehors)
+    return () => {
+      document.removeEventListener('keydown', touche)
+      document.removeEventListener('mousedown', dehors)
+    }
+  }, [ouvert])
+
+  if (!actions || actions.length === 0) return null
+
+  return (
+    <div className="ajout" ref={cadre}>
+      {/*
+        Le menu avant le bouton dans le DOM, et placé au-dessus de lui à
+        l'écran. C'est l'ordre de lecture : on ouvre le bouton, on lit les
+        choix. Placé après, un lecteur d'écran annoncerait le bouton puis
+        rien, et il faudrait traverser la page pour revenir aux choix.
+      */}
+      {ouvert ? (
+        <div className="ajout__menu" id={menuId} role="menu">
+          {actions.map((action) => (
+            <button
+              key={action.to}
+              type="button"
+              role="menuitem"
+              className="ajout__item"
+              onClick={() => {
+                setOuvert(false)
+                navigate(action.to)
+              }}
+            >
+              <Icon name={action.icon} size={18} />
+              <span className="stack stack--tight">
+                <strong>{action.label}</strong>
+                {/* Ce que l'action produit, pas ce qu'elle promet. */}
+                <span className="faint micro">{action.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        className="ajout__bouton"
+        aria-expanded={ouvert}
+        aria-haspopup="menu"
+        aria-controls={ouvert ? menuId : undefined}
+        /*
+          Un libellé, et pas seulement un signe. « + » seul ne se lit pas :
+          un lecteur d'écran annonce « plus », qui ne dit ni quoi ni où. La
+          charte l'exige — jamais d'information portée par la seule icône.
+        */
+        aria-label={ouvert ? 'Fermer le menu d’ajout' : 'Ajouter'}
+        onClick={() => setOuvert((o) => !o)}
+      >
+        {/*
+          Le même signe, tourné de 45°, et non une croix.
+
+          Il n'y a pas d'icône `x` au jeu de la charte, et c'est une
+          chance : un `+` qui pivote en croix dit que c’est le MÊME bouton
+          qui s’est ouvert, là où deux icônes différentes laissent croire à
+          deux boutons. La rotation est un `transform`, la seule propriété
+          que la charte autorise à s’animer.
+        */}
+        <Icon name='plus' size={24} />
+      </button>
+    </div>
+  )
+}

@@ -19,7 +19,6 @@ enum OnboardingAudience {
   presentation('presentation'),
   teacher('teacher_onboarding'),
   institution('institution_onboarding'),
-  parent('parent_onboarding'),
   student('student_onboarding');
 
   const OnboardingAudience(this.asset);
@@ -31,27 +30,26 @@ enum OnboardingAudience {
   static OnboardingAudience? forRole(Object? role) => switch (role) {
     'TEACHER' => OnboardingAudience.teacher,
     'INSTITUTION' => OnboardingAudience.institution,
-    'PARENT' => OnboardingAudience.parent,
     'STUDENT' => OnboardingAudience.student,
     _ => null,
   };
 
   /// Le profil reel, derriere la carte choisie.
   ///
-  /// « Parent d'eleve » et « Universitaire » ont fusionne en une seule
-  /// carte, `FAMILY`, suivie de la question « Etes-vous parent ? ». Ce code
-  /// ne vit que le temps du choix : il n'est ecrit ni dans `profiles.role`
-  /// ni nulle part ailleurs, parce que `PARENT` et `STUDENT` restent deux
-  /// roles distincts dans les politiques RLS — un parent voit les seances
-  /// de ses enfants, un etudiant majeur voit les siennes.
+  /// La carte s'appelle `FAMILY` et ouvre un compte `STUDENT`. Elle en
+  /// ouvrait deux jusqu'au 30/10 : la question « Etes-vous parent ? »
+  /// departageait `PARENT` et `STUDENT`. Le role parent a disparu, donc la
+  /// question aussi — elle n'avait plus qu'une reponse.
+  ///
+  /// Le nom `FAMILY` reste sur la carte : c'est le mot qui parle a
+  /// quelqu'un qui arrive, et il ne traverse jamais le reseau.
   ///
   /// **Jumelle de `roleReel` du client web** (`src/onboarding/Signup.tsx`).
   /// Sans elle, `forRole('FAMILY')` rendait `null`, l'ecran retournait en
   /// silence, et le bouton « Continuer » ne faisait rien.
   static String roleReel(Map<String, dynamic> reponses) {
     final choisi = reponses['role'];
-    if (choisi != 'FAMILY') return choisi as String;
-    return reponses['is_parent'] == 'yes' ? 'PARENT' : 'STUDENT';
+    return choisi == 'FAMILY' ? 'STUDENT' : choisi as String;
   }
 }
 
@@ -278,6 +276,7 @@ class OnboardingFlowState {
     required this.spec,
     this.index = 0,
     this.answers = const {},
+    this.portion = OnboardingPortion.inscription,
   });
 
   final OnboardingFlowSpec spec;
@@ -288,8 +287,25 @@ class OnboardingFlowState {
   /// repris sur l'autre.
   final Map<String, dynamic> answers;
 
+  /// Quelle moitie du parcours est rendue.
+  final OnboardingPortion portion;
+
   /// Les étapes réellement parcourues, conditions appliquées.
-  List<OnboardingStep> get visible => spec.visibleSteps(answers);
+  ///
+  /// --- La frontiere de l’inscription (08/12) --------------------------
+  ///
+  /// « Simplifier les inscriptions : max 3 infos — nom, prenom, numero. »
+  /// Le parcours ne rend donc que les ecrans qui creent le compte, et un
+  /// pop-up annonce le reste.
+  ///
+  /// Un seul endroit a changer, et c’est voulu : la position, l’etape
+  /// courante, la section et le compteur en decoulent tous, parce que rien
+  /// d’autre ne lit la liste des etapes.
+  List<OnboardingStep> get visible => switch (portion) {
+    OnboardingPortion.inscription => spec.etapesInscription(answers),
+    OnboardingPortion.essentiel => spec.etapesEssentielles(answers),
+    OnboardingPortion.profil => spec.etapesProfil(answers),
+  };
 
   /// Une réponse peut retirer des étapes : on ne sort jamais de la liste.
   int get position {
@@ -394,18 +410,47 @@ class OnboardingFlowState {
     }
   }
 
+  /// ⚠ `portion` est recopiee, et ce n’est pas une precaution.
+  ///
+  /// Sans elle, `OnboardingFlowState` se reconstruit avec son defaut —
+  /// `inscription` — et l’ecran de completion retombait sur la moitie
+  /// inscription des la premiere reponse : la personne repondait a sa
+  /// classe et se retrouvait a taper son numero.
   OnboardingFlowState copyWith({int? index, Map<String, dynamic>? answers}) =>
       OnboardingFlowState(
         spec: spec,
         index: index ?? this.index,
         answers: answers ?? this.answers,
+        portion: portion,
       );
 }
 
+/// Quelle moitie du parcours est rendue.
+///
+/// `inscription` : les ecrans qui creent le compte — trois informations.
+/// `essentiel` : ce qui decide du premier ecran, pose juste apres, quand
+///   le compte existe deja et ne peut plus etre perdu.
+/// `profil` : tout ce qui a ete repousse, et qui se complete ensuite.
+///
+/// Le meme controleur pour les deux. L’alternative etait un ecran de
+/// completion par role : trois a ecrire, trois a tenir a jour, et un
+/// eleve n’en avait **aucun** — sa classe, sa filiere et son ecole ne se
+/// declaraient nulle part apres l’inscription.
+enum OnboardingPortion { inscription, essentiel, profil }
+
 /// Pilote un parcours décrit par un [OnboardingFlowSpec].
+
 class OnboardingFlowController extends StateNotifier<OnboardingFlowState> {
-  OnboardingFlowController(OnboardingFlowSpec spec)
-    : super(OnboardingFlowState(spec: spec, answers: _defaults(spec)));
+  OnboardingFlowController(
+    OnboardingFlowSpec spec, [
+    OnboardingPortion portion = OnboardingPortion.inscription,
+  ]) : super(
+         OnboardingFlowState(
+           spec: spec,
+           answers: _defaults(spec),
+           portion: portion,
+         ),
+       );
 
   /// Valeurs initiales declarees dans le JSON (`default`).
   static Map<String, dynamic> _defaults(OnboardingFlowSpec spec) {
@@ -512,7 +557,20 @@ class OnboardingFlowController extends StateNotifier<OnboardingFlowState> {
   Map<String, dynamic> get answers => Map.unmodifiable(state.answers);
 }
 
+/// La cle du fournisseur : une specification ET une portion.
+///
+/// Par la specification seule, les deux moities partageaient leur etat :
+/// ouvrir la completion apres l’inscription aurait retrouve l’index et
+/// les reponses de l’inscription, sur une liste d’etapes qui n’est pas la
+/// meme. Elles ne coexistent pas aujourd’hui — deux routes distinctes —
+/// mais c’est le genre de piege qui attend qu’on les mette cote a cote.
+typedef ParcoursDemande = ({
+  OnboardingFlowSpec spec,
+  OnboardingPortion portion,
+});
+
 final onboardingFlowProvider = StateNotifierProvider.autoDispose
-    .family<OnboardingFlowController, OnboardingFlowState, OnboardingFlowSpec>(
-      (ref, spec) => OnboardingFlowController(spec),
+    .family<OnboardingFlowController, OnboardingFlowState, ParcoursDemande>(
+      (ref, demande) =>
+          OnboardingFlowController(demande.spec, demande.portion),
     );

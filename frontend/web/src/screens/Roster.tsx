@@ -57,7 +57,7 @@ export function Roster() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'L’envoi n’a pas abouti. Réessayez.',
+          : 'L’envoi n’a pas abouti. Réessaie.',
       )
     } finally {
       setEnvoi(undefined)
@@ -94,7 +94,7 @@ export function Roster() {
       <>
         <AppBar title="Les inscrits" onBack />
         <div className="screen">
-          <Banner tone="warning">{classe.error}</Banner>
+          <Banner tone="danger">{classe.error}</Banner>
         </div>
       </>
     )
@@ -121,7 +121,6 @@ export function Roster() {
           <EmptyState
             icon="user"
             title="Personne d’inscrit"
-            message="Les places se vendent jusqu’au début de la séance. Prévenez votre répertoire : ce sont les familles qui ont déjà suivi un de vos cours."
           />
         ) : (
           <>
@@ -154,7 +153,7 @@ export function Roster() {
             </div>
 
             {fait ? <Banner>{fait}</Banner> : null}
-            {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+            {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
             <section className="stack stack--tight">
               <h2 className="section-title">La classe</h2>

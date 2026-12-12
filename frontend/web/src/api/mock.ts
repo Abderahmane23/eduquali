@@ -243,7 +243,7 @@ export class MockApi implements VeriprofApi {
   async login(phone: string, password: string): Promise<Session> {
     await delay()
     if (!phone || !password) {
-      throw new ApiError('Renseignez votre numéro et votre mot de passe.')
+      throw new ApiError('Renseigne ton numéro et ton mot de passe.')
     }
     const c = await this.load()
     const teacher = c.demoTeachers[0]
@@ -766,7 +766,7 @@ export class MockApi implements VeriprofApi {
     const job = await this.job(jobId)
     if (!job) throw new ApiError('Offre introuvable.', 404)
     if (this.submitted.some((a) => a.job.id === jobId)) {
-      throw new ApiError('Vous avez déjà postule a cette offre.')
+      throw new ApiError('Tu as déjà postule a cette offre.')
     }
 
     const profile = await this.teacher(teacherId)

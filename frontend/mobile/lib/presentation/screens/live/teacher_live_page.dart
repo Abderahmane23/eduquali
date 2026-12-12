@@ -33,6 +33,41 @@ import '../../widgets/marque.dart';
 /// **Aucun SMS.** Chaque message coûte, et prévenir quinze familles deux fois
 /// par séance mangerait la marge du cours. Le jour où le SMS existera, ce sera
 /// une décision avec un budget.
+/// Quand une séance a lieu, en trois mots au plus.
+///
+/// « Aujourd’hui 16:00 » pour celle du jour, « Sam. 16:00 » ensuite. Une date
+/// complète ne tiendrait pas dans une pastille, et le jour de la semaine est
+/// ce avec quoi un professeur raisonne : il connaît son emploi du temps par
+/// jour, pas par date.
+///
+/// --- Pourquoi la date revient au-delà d'une semaine --------------------
+///
+/// « Sam. » d'une séance qui est dans dix jours se lit « ce samedi », et
+/// ferait rater un cours. Le libellé est une **pastille de navigation** : il
+/// n'a pas besoin de dire la date, il a besoin de ne pas en dire une fausse.
+///
+/// Hors de la classe pour être éprouvable : c'est une règle de calendrier, et
+/// une règle de calendrier se vérifie à la frontière, pas à l'œil.
+String libelleDeSeance(DateTime debut, DateTime maintenant) {
+  // Par **jour civil**, et non par heures écoulées : une séance demain à 8 h
+  // vue à 23 h ce soir est à neuf heures d'ici, et « Aujourd'hui » serait faux.
+  final jour = DateTime(debut.year, debut.month, debut.day);
+  final aujourdhui = DateTime(
+    maintenant.year,
+    maintenant.month,
+    maintenant.day,
+  );
+  final ecart = jour.difference(aujourdhui).inDays;
+  final heure = Fmt.time(debut);
+
+  if (ecart == 0) return 'Aujourd’hui $heure';
+  if (ecart == 1) return 'Demain $heure';
+  // Les six jours suivants seulement. Au septième, le nom du jour se
+  // répète et ne distingue plus rien.
+  if (ecart > 1 && ecart < 7) return '${Fmt.weekdayShort(debut)}. $heure';
+  return '${Fmt.dateShort(debut)} $heure';
+}
+
 class TeacherLivePage extends ConsumerStatefulWidget {
   const TeacherLivePage({super.key});
 
@@ -55,6 +90,15 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
     if (profil == null) return null;
     return DossierProfesseur.pourquoiPasEncore(profil);
   }
+
+  /// Toutes les seances a venir, et non seulement celle qu'on ouvre.
+  ///
+  /// Le serveur en rend jusqu'a dix (`/live/teacher/sessions`). L'ecran n'en
+  /// montrait **qu'une** — celle qu'on peut ouvrir maintenant, sinon la
+  /// prochaine — et aucun chemin ne menait aux autres. Un professeur qui tient
+  /// quatre creneaux par semaine ne pouvait donc pas savoir combien de places
+  /// etaient vendues pour samedi, ni prevenir ces familles.
+  List<TeacherSession> _seances = const [];
 
   TeacherSession? _choisie;
   Roster? _classe;
@@ -91,6 +135,7 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
           .where((s) => s.canOpenAt(maintenant))
           .firstOrNull;
       setState(() {
+        _seances = seances;
         _choisie = ouvrable ?? seances.firstOrNull;
         _charge = true;
       });
@@ -102,6 +147,21 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
         _charge = true;
       });
     }
+  }
+
+  /// Passer a une autre seance.
+  ///
+  /// `_classe` est **remise a null** avant la lecture, et c'est le point
+  /// delicat : la garder afficherait la classe de samedi sous le titre de
+  /// jeudi, le temps d'une requete. Ce serait faux, personne ne le verrait, et
+  /// le professeur previendrait les mauvaises familles.
+  Future<void> _choisir(TeacherSession seance) async {
+    if (seance.id == _choisie?.id) return;
+    setState(() {
+      _choisie = seance;
+      _classe = null;
+    });
+    await _relireClasse(seance.id);
   }
 
   Future<void> _relireClasse(String sessionId) async {
@@ -162,8 +222,8 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                   title: 'Aucune séance programmée',
                   message:
                       _erreur ??
-                      'Publiez votre premier cours : choisissez la matière, la '
-                          'classe, le prix et vos créneaux. Les séances se '
+                      'Publie ton premier cours : choisis la matière, la '
+                          'classe, le prix et tes créneaux. Les séances se '
                           'programment ensuite toutes seules.',
                   actionLabel: 'Publier un cours',
                   onAction: () => context.push(Routes.publishCourse),
@@ -177,6 +237,34 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                   AppSpacing.xxl,
                 ),
                 children: [
+                  /*
+                   * Le selecteur, et seulement s'il y a un choix a faire.
+                   *
+                   * Une rangee d'une seule pastille ferait croire a un filtre
+                   * qui ne filtre rien — et prendrait la hauteur qui revient a
+                   * la liste des eleves.
+                   *
+                   * Hors de la marge laterale de la liste : la rangee defile,
+                   * et une pastille coupee au bord de l'ecran est ce qui dit
+                   * qu'il y en a d'autres a droite.
+                   */
+                  if (_seances.length > 1) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: FilterChipsRow(
+                        items: [
+                          for (final s in _seances)
+                            (
+                              label: libelleDeSeance(s.startsAt, maintenant),
+                              icon: null,
+                            ),
+                        ],
+                        selected: _seances.indexWhere((s) => s.id == seance.id),
+                        onSelected: (i) => _choisir(_seances[i]),
+                      ),
+                    ),
+                  ],
+
                   _Entete(seance: seance, classe: classe),
 
                   const Gap(AppSpacing.lg),
@@ -208,7 +296,7 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                     ),
                   ],
 
-                  const Gap(AppSpacing.xl),
+                  const Gap(AppSpacing.section),
                   KitSectionTitle(
                     // La seance passee, la question n'est plus « qui vient »
                     // mais « qui est venu ». Meme liste, meme place : c'est
@@ -253,7 +341,7 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                       icon: Icons.group_outlined,
                       message:
                           'Aucune place vendue pour cette séance. Invitez des '
-                          'familles que vous connaissez déjà.',
+                          'familles que tu connais déjà.',
                       actionLabel: 'Ouvrir mon répertoire',
                       onAction: _ouvrirRepertoire,
                     )
@@ -318,6 +406,15 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                     label: const Text('Ma classe'),
                   ),
                   const Gap(AppSpacing.sm),
+                  // Les devoirs et les notes, poses le 26/10. A cote de
+                  // « Ma classe » parce que c'est la meme liste d'eleves : on
+                  // y ajoute quelqu'un, puis on le note.
+                  OutlinedButton.icon(
+                    onPressed: () => context.push(Routes.devoirs),
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('Devoirs et notes'),
+                  ),
+                  const Gap(AppSpacing.sm),
                   OutlinedButton.icon(
                     onPressed: _ouvrirRepertoire,
                     icon: const Icon(Icons.contacts_outlined),
@@ -334,8 +431,8 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
   /// Trente minutes apres la fin, et non a la minute pile : un cours deborde,
   /// et basculer la page en « qui etait la » pendant que le professeur parle
   /// encore serait faux.
-  static bool _passee(TeacherSession seance, DateTime maintenant) => maintenant
-      .isAfter(
+  static bool _passee(TeacherSession seance, DateTime maintenant) =>
+      maintenant.isAfter(
         seance.startsAt
             .add(Duration(minutes: seance.durationMinutes))
             .add(const Duration(minutes: 30)),
@@ -490,7 +587,7 @@ class _Repertoire extends ConsumerWidget {
               ),
               const Gap(AppSpacing.xs),
               const MetaText(
-                'Les familles que vous connaissez déjà : séances suivies et '
+                'Les familles que tu connais déjà : séances suivies et '
                 'contrats en cours.',
               ),
               const Gap(AppSpacing.lg),
@@ -498,9 +595,9 @@ class _Repertoire extends ConsumerWidget {
                 const KitEmpty(
                   icon: Icons.contacts_outlined,
                   message:
-                      'Votre répertoire se remplit tout seul : une famille y '
-                      'entre dès qu’elle suit une de vos séances ou signe un '
-                      'contrat avec vous.',
+                      'Ton répertoire se remplit tout seul : une famille y '
+                      'entre dès qu’elle suit une de tes séances ou signe un '
+                      'contrat avec toi.',
                 )
               else
                 Flexible(
@@ -527,7 +624,6 @@ class _Repertoire extends ConsumerWidget {
 final teacherContactsProvider = FutureProvider<List<TeacherContact>>(
   (ref) => ref.watch(liveApiProvider).teacherContacts(),
 );
-
 
 /// Le recapitulatif d'une seance finie.
 ///
@@ -565,10 +661,7 @@ class _Recapitulatif extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: _Compte(
-                  value: '$moyenne',
-                  label: 'minutes en moyenne',
-                ),
+                child: _Compte(value: '$moyenne', label: 'minutes en moyenne'),
               ),
             ],
           ),
@@ -678,11 +771,7 @@ class _LigneEleve extends StatelessWidget {
           ? 'En salle depuis ${eleve.minutes} min'
           : 'Pas encore entré',
       trailing: eleve.present
-          ? const Icon(
-              Icons.check_circle,
-              color: AppColors.vertFonce,
-              size: 20,
-            )
+          ? const Icon(Icons.check_circle, color: AppColors.vertFonce, size: 20)
           : TextButton(
               onPressed: envoiEnCours ? null : onPrevenir,
               child: const Text('Prévenir'),

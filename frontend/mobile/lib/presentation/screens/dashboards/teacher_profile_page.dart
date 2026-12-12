@@ -65,136 +65,155 @@ class TeacherProfilePage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // --- Expériences -------------------------------------------
-                KitSectionTitle(
-                  title: 'Expériences',
-                  actionLabel: profile.experiences.isEmpty ? null : 'Ajouter',
-                  onAction: profile.experiences.isEmpty
-                      ? null
-                      : () => context.push('/teacher/experience'),
-                ),
-                if (profile.experiences.isEmpty)
-                  KitEmpty(
-                    icon: Icons.work_outline,
-                    message:
-                        'Aucune expérience déclarée. C’est la première chose '
-                        'qu’une école regarde.',
-                    actionLabel: 'Ajouter une expérience',
-                    onAction: () => context.push('/teacher/experience'),
-                  )
-                else
-                  KitCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < profile.experiences.length; i++)
-                          _Row(
-                            first: i == 0,
-                            icon: Icons.apartment_outlined,
-                            title: profile.experiences[i].institutionName,
-                            subtitle: profile.experiences[i].position,
-                            onTap: () => context.push('/teacher/experience'),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                // --- Diplômes ----------------------------------------------
-                const Gap(AppSpacing.xl),
-                KitSectionTitle(
-                  title: 'Diplômes',
-                  actionLabel: profile.diplomas.isEmpty ? null : 'Ajouter',
-                  onAction: profile.diplomas.isEmpty
-                      ? null
-                      : () => context.push('/teacher/diplomas/add'),
-                ),
-                if (profile.diplomas.isEmpty)
-                  KitEmpty(
-                    icon: Icons.school_outlined,
-                    message: 'Aucun diplôme déposé.',
-                    actionLabel: 'Ajouter un diplôme',
-                    onAction: () => context.push('/teacher/diplomas/add'),
-                  )
-                else
-                  KitCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < profile.diplomas.length; i++)
-                          _Row(
-                            first: i == 0,
-                            icon: Icons.school_outlined,
-                            title: profile.diplomas[i].diplomaType,
-                            subtitle: '${profile.diplomas[i].graduationYear}',
-                            onTap: () => context.push('/teacher/diplomas'),
-                          ),
-                      ],
-                    ),
-                  ),
+                /*
+                 * --- Les deux listes sont devenues deux portes (25/10) ---
+                 *
+                 * « Expériences » et « Diplômes » occupaient le haut de cet
+                 * écran avec leur contenu déplié : un professeur qui a six
+                 * expériences et trois diplômes faisait défiler neuf lignes
+                 * avant d'atteindre quoi que ce soit d'actionnable.
+                 *
+                 * Retirées à la demande du propriétaire du produit, et la
+                 * demande se défend : ce profil n'est pas une fiche qu'on
+                 * lit, c'est un écran depuis lequel on agit. Le contenu se
+                 * consulte sur sa propre page, où il a la place.
+                 *
+                 * **Rien ne devient inatteignable**, et c'est la seule chose
+                 * qui pouvait mal tourner : les deux actions rapides
+                 * ci-dessous mènent aux mêmes pages — `/teacher/experience`
+                 * et `/teacher/diplomas` — et elles portent le **compte**,
+                 * ce que les anciens titres ne faisaient pas. « Voir mes
+                 * 3 diplômes » dit à la fois où ça mène et s'il y a quelque
+                 * chose à y voir.
+                 *
+                 * Le bandeau de l'en-tête garde d'ailleurs les deux
+                 * chiffres, comme avant.
+                 */
 
                 // --- Actions -----------------------------------------------
-                const Gap(AppSpacing.xl),
+                const Gap(AppSpacing.section),
                 const KitSectionTitle(title: 'Actions rapides'),
 
+                /*
+                 * Les deux portes, en premier.
+                 *
+                 * Elles remplacent deux sections dépliées, et elles portent
+                 * le compte : un professeur qui n'a rien déclaré lit « Aucune
+                 * expérience déclarée » sur la carte même, au lieu de
+                 * découvrir une page vide après l'avoir ouverte.
+                 *
+                 * Le ton suit l'état plutôt que la nature du geste : vide,
+                 * c'est un avertissement — « c'est la première chose qu'une
+                 * école regarde », disait l'ancien état vide, et c'est
+                 * toujours vrai.
+                 */
+                ActionRow(
+                  icon: Icons.work_outline,
+                  tone: profile.experiences.isEmpty
+                      ? StatusTone.warning
+                      : StatusTone.neutral,
+                  title: profile.experiences.isEmpty
+                      ? 'Déclarer une expérience'
+                      : 'Voir mes ${profile.experiences.length} expériences',
+                  subtitle: profile.experiences.isEmpty
+                      ? 'Ce qu’une école regarde'
+                      : null,
+                  onTap: () => context.push('/teacher/experience'),
+                ),
+                ActionRow(
+                  icon: Icons.school_outlined,
+                  tone: profile.diplomas.isEmpty
+                      ? StatusTone.warning
+                      : StatusTone.neutral,
+                  title: profile.diplomas.isEmpty
+                      ? 'Déposer un diplôme'
+                      : 'Voir mes ${profile.diplomas.length} diplômes',
+                  onTap: () => context.push('/teacher/diplomas'),
+                ),
+
                 // Les deux gestes qui rapportent le plus de vues, et
-                // seulement tant qu'ils restent à faire : « Ajoutez une
+                // seulement tant qu'ils restent à faire : « Ajoute une
                 // photo » proposé à quelqu'un qui en a déjà une fait douter
                 // de tout le reste de l'écran.
                 //
                 // Ils remplacent « Booster mon compte », qui menait à la même
                 // page de modification sans dire ce qu'il fallait y faire.
                 if ((profile.photoPath ?? '').isEmpty)
-                  _Action(
+                  ActionRow(
                     icon: Icons.add_a_photo_outlined,
                     tone: StatusTone.warning,
-                    label: 'Ajouter une photo de profil',
-                    hint: '20 % de vues en plus',
+                    title: 'Ajouter une photo de profil',
                     onTap: () => context.push(Routes.teacherProfileEdit),
                   ),
                 if (profile.certifications.isEmpty)
-                  _Action(
+                  ActionRow(
                     icon: Icons.workspace_premium_outlined,
                     tone: StatusTone.primary,
-                    label: 'Passer un test de compétence',
-                    hint: '20 % de vues en plus',
+                    // « Passer un test de compétence » passait à deux lignes à
+                    // 360 points. Le verbe part, le mot du produit
+                    // reste : « compétence » est le nom de la
+                    // fonction partout ailleurs, et c'est par lui
+                    // qu'on reconnaît où mène la rangée.
+                    title: 'Test de compétence',
                     onTap: () => context.push(Routes.teacherTests),
                   ),
-                _Action(
+                ActionRow(
                   icon: Icons.note_add_outlined,
                   tone: StatusTone.info,
-                  label: 'Ajouter des documents',
+                  title: 'Ajouter des documents',
                   onTap: () => context.push('/teacher/diplomas'),
                 ),
                 // L'éditeur de CV n'existe pas encore : l'entrée est là,
                 // et le dit. Un bouton qui n'a l'air de rien faire se
                 // retente trois fois avant qu'on renonce ; celui-ci
                 // répond.
-                _Action(
+                ActionRow(
                   icon: Icons.description_outlined,
                   tone: StatusTone.neutral,
-                  label: 'Modifier mon CV',
-                  hint: 'Bientôt disponible',
+                  title: 'Modifier mon CV',
+                  subtitle: 'Indisponible',
                   onTap: () => ScaffoldMessenger.of(context)
                     ..clearSnackBars()
                     ..showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'L’éditeur de CV arrive. En attendant, déposez '
-                          'votre CV dans « Ajouter des documents ».',
+                          'Indisponible. Dépose ton CV dans '
+                          '« Ajouter des documents ».',
                         ),
                       ),
                     ),
                 ),
-                _Action(
+                /*
+                 * L'agenda, depuis le 28/10.
+                 *
+                 * Il avait un onglet ; « Direct » l'a pris, parce qu'on
+                 * regarde ses seances en ligne tous les jours et son agenda
+                 * de cours a domicile quand on a un rendez-vous.
+                 *
+                 * `push` et non `go` : on y entre **depuis** le profil, et on
+                 * en revient par la fleche. Avec `go`, la fleche n'existerait
+                 * pas et il faudrait retrouver le profil dans la barre.
+                 */
+                ActionRow(
+                  icon: Icons.calendar_month_outlined,
+                  tone: StatusTone.info,
+                  title: 'Mon agenda',
+                  // 22 caractères au lieu de 34 : la rangée passait à deux
+                  // lignes. Et « Mes », pas « Vos » : le titre au-dessus dit
+                  // « Mon agenda ».
+                  subtitle: 'Mes séances à domicile',
+                  onTap: () => context.push(Routes.teacherCalendar),
+                ),
+                ActionRow(
                   icon: Icons.credit_card_outlined,
                   tone: StatusTone.success,
-                  label: 'Facturation et moyens de paiement',
+                  title: 'Facturation et paiement',
                   onTap: () => context.push(Routes.paymentMethods),
                 ),
-                _Action(
+                ActionRow(
                   icon: Icons.support_agent_outlined,
                   tone: StatusTone.neutral,
-                  label: 'Nous contacter',
+                  title: 'Nous contacter',
                   onTap: () => context.push(Routes.contact),
                 ),
               ],
@@ -297,134 +316,26 @@ class _Identity extends StatelessWidget {
   );
 }
 
-/// Une ligne dans une carte : pastille, titre, sous-titre, chevron.
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.first,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final bool first;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      if (!first) const Divider(height: 1, color: AppColors.border),
-      InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              IconTile(icon: icon, size: 42),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textTertiary,
-                size: 22,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-/// Une action rapide, en pleine largeur.
-class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.tone,
-    required this.label,
-    required this.onTap,
-    this.hint,
-  });
-
-  final IconData icon;
-  final StatusTone tone;
-  final String label;
-  final VoidCallback onTap;
-
-  /// Ce que l'action rapporte, sous son nom. Le gain écrit à côté du geste
-  /// est ce qui décide de le faire : « Ajouter une photo » tout seul se
-  /// remet à demain.
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-    child: KitCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          IconTile(icon: icon, tone: tone, size: 46),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (hint != null)
-                  Text(
-                    hint!,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: tonePair(tone).ink,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right,
-            color: AppColors.textTertiary,
-            size: 22,
-          ),
-        ],
-      ),
-    ),
-  );
-}
+/*
+ * --- Deux classes privées parties d'ici ----------------------------------
+ *
+ * `_Row`, le 25/10 : elle dessinait une ligne des listes « Expériences » et
+ * « Diplômes », qui sont devenues deux actions rapides. Plus aucun appelant.
+ *
+ * `_Action`, le 30/10 : elle dessinait exactement la rangée du kit, en plus
+ * gros — icône de 46, titre de 17 points, 12 d'écart entre deux rangées.
+ * `ActionRow` la remplace aux mesures du site : icône de 36, titre de 15, 8
+ * d'écart. Sur les neuf actions de cet écran, cela retire 150 points de
+ * défilement.
+ *
+ * Ce qui se perd : le sous-titre portait la couleur du ton — « C'est la
+ * première chose qu'une école regarde » s'écrivait en orange. Il est
+ * maintenant gris comme les autres, et c'est la tuile d'icône qui garde la
+ * couleur. Une page où trois textes sur neuf sont colorés se lit moins bien
+ * qu'une page où la couleur ne sert qu'aux icônes.
+ *
+ * Retirées plutôt que gardées « au cas où » : une classe privée sans
+ * appelant ne se remarque pas, et la prochaine liste de ce genre sera écrite
+ * avec le composant partagé du kit — pas avec une copie locale qui a
+ * survécu.
+ */

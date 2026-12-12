@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/network/api_client.dart';
 
 /// La vitrine des cours vidéo, lue sur le serveur.
@@ -26,18 +25,50 @@ class CatalogueApi {
 
   final Dio _dio;
 
-  static bool get isConfigured => AppConstants.hasBackend;
-
-  /// Les cours en vente. Vide sans serveur, et sans rien signaler.
+  /// Y a-t-il une adresse a appeler ?
   ///
-  /// Un écran qui annoncerait « catalogue indisponible » le ferait à chaque
-  /// ouverture hors réseau, et ce produit s'ouvre souvent hors réseau. C'est
-  /// l'écran qui décide quoi dire d'une liste vide, parce que lui seul sait
-  /// ce qu'il remplaçait.
+  /// On interroge **le client qu'on tient**, et non `AppConstants.hasBackend`.
+  /// Les deux disaient la meme chose en production et deux choses differentes
+  /// partout ailleurs : la constante de compilation est vide dans une epreuve,
+  /// donc chaque appel echouait avant d'atteindre le faux serveur, et cette
+  /// classe etait **ineprouvable**. C'est comme ca que la confusion des deux
+  /// vides du catalogue a tenu jusqu'au 25/10.
+  ///
+  /// Deux sources pour un seul fait, et c'est la plus eloignee qui tranchait.
+  bool get isConfigured => _dio.options.baseUrl.isNotEmpty;
+
+  /// Les cours en vente.
+  ///
+  /// Vide **seulement** quand le serveur répond qu'il n'y en a pas. Si la
+  /// requête ne peut pas aboutir, ça lève [CatalogueIndisponible] — voir
+  /// `_get`, qui explique pourquoi les deux ne doivent pas se confondre.
+  ///
+  /// C'est toujours l'écran qui décide quoi dire, parce que lui seul sait ce
+  /// qu'il remplaçait : la différence est qu'on lui passe désormais de quoi
+  /// décider.
+  /// La page que la vitrine demande.
+  ///
+  /// --- Pourquoi le client nomme sa taille (25/10) -------------------------
+  ///
+  /// `GET /courses` pagine depuis le 25/10 et rend **vingt** cours quand on
+  /// ne demande rien. L'écran, lui, les affiche tous dans une liste sans
+  /// défilement paginé : s'il ne demandait rien, le vingt-et-unième cours
+  /// disparaîtrait de la vitrine en silence — un professeur aurait payé,
+  /// publié, et ne figurerait nulle part.
+  ///
+  /// Un client qui affiche tout doit donc demander tout, et le dire. Cent est
+  /// le plafond du serveur (`PAGE_MAX`) : au-delà il rognerait sans le dire,
+  /// ce qui ramènerait exactement le défaut.
+  ///
+  /// Le jour où le catalogue défile page par page, cette constante part et
+  /// `nextBefore` prend sa place. Tant qu'il affiche tout, elle doit rester —
+  /// et c'est pour ça qu'elle porte ce commentaire plutôt qu'un nombre nu.
+  static const pageDeLaVitrine = 100;
+
   Future<List<CoursEnVitrine>> vitrine({String? matiere}) async {
     final corps = await _get(
       '/courses',
-      parametres: matiere == null ? null : {'subject': matiere},
+      parametres: {'limit': pageDeLaVitrine, 'subject': ?matiere},
     );
     final liste = corps?['courses'] as List<dynamic>? ?? const [];
     return [
@@ -80,11 +111,74 @@ class CatalogueApi {
     );
   }
 
+  /// Les sous-titres d'une vidéo, en WebVTT. `null` quand elle n'en a pas.
+  ///
+  /// --- Pourquoi du texte, et pas une adresse ------------------------------
+  ///
+  /// Le lecteur du téléphone prend un `ClosedCaptionFile` construit depuis
+  /// une chaîne. Une adresse de plus serait une adresse de plus à signer, et
+  /// à voir expirer au milieu d'un cours d'une heure — les sous-titres
+  /// disparaîtraient en cours de route, sans rien dire.
+  ///
+  /// --- Ce que cet appel coûte --------------------------------------------
+  ///
+  /// Un aller-retour par vidéo ouverte, et neuf fois sur dix il rend 404 :
+  /// la plupart des cours n'ont pas de sous-titres. C'est assumé tant que
+  /// `subtitlesLang` ne descend pas jusqu'à la base locale — l'y faire
+  /// descendre demande une colonne Drift, une colonne de synchronisation et
+  /// leur garde, pour économiser une requête de quatre cents octets.
+  Future<String?> sousTitres(String itemId) async {
+    if (!isConfigured) return null;
+    try {
+      final reponse = await _dio.get<String>(
+        '/videos/$itemId/sous-titres',
+        options: Options(responseType: ResponseType.plain),
+      );
+      final texte = reponse.data;
+      return texte == null || texte.isEmpty ? null : texte;
+    } on DioException {
+      // 404 est le cas courant — pas de sous-titres — et une panne réseau ne
+      // vaut pas mieux ici : dans les deux cas, on lit la vidéo sans eux.
+      // Lever ferait échouer une lecture pour un confort absent.
+      return null;
+    }
+  }
+
+  /// Lit une adresse, et **distingue les deux vides**.
+  ///
+  /// --- Le defaut que ce changement corrige (25/10) ------------------------
+  ///
+  /// Cette fonction rendait `null` pour tout : serveur absent, hors ligne,
+  /// delai depasse, 500, 404. `vitrine()` transformait ce `null` en liste
+  /// vide, et l'ecran affichait « aucun cours » — exactement ce qu'il
+  /// affiche quand le serveur repond qu'il n'y en a pas.
+  ///
+  /// **Une etagere vide et une requete qui a echoue etaient
+  /// indistinguables.** Signale le 24/10 : « no videos appears in the
+  /// catalogue », alors que `GET /courses` rendait trois cours.
+  ///
+  /// Le plus couteux n'etait pas le bogue, c'etait que l'ecran avait deja la
+  /// bonne phrase. `catalog_page.dart` porte une branche `error:` qui dit
+  /// « Catalogue indisponible — Reessayez dans un instant » : elle ne
+  /// pouvait pas s'afficher, parce que l'information avait ete jetee ici.
+  ///
+  /// L'ancien commentaire de `vitrine()` deleguait la decision a l'ecran —
+  /// « lui seul sait ce qu'il remplacait » — et le raisonnement est juste.
+  /// Mais la delegation etait nominale : on ne lui passait pas de quoi
+  /// decider.
+  ///
+  /// --- La regle, maintenant ----------------------------------------------
+  ///
+  /// `null` ne veut plus dire qu'une chose : **le serveur a repondu que ca
+  /// n'existe pas.** Tout le reste leve, et Riverpod le porte jusqu'a la
+  /// branche `error:` de l'ecran, qui sait quoi en dire.
   Future<Map<String, dynamic>?> _get(
     String chemin, {
     Map<String, dynamic>? parametres,
   }) async {
-    if (!isConfigured) return null;
+    if (!isConfigured) {
+      throw const CatalogueIndisponible('Indisponible.');
+    }
     try {
       final reponse = await _dio.get<Map<String, dynamic>>(
         chemin,
@@ -92,12 +186,38 @@ class CatalogueApi {
       );
       return reponse.data;
     } on DioException catch (erreur) {
-      if (erreur.error is BackendUnavailable) return null;
-      return null;
-    } catch (_) {
-      return null;
+      // Le seul `null` legitime : le serveur a repondu, et la chose n'existe
+      // pas. `fiche()` et `ressource()` s'en servent.
+      if (erreur.response?.statusCode == 404) return null;
+      throw CatalogueIndisponible(_dire(erreur));
     }
   }
+
+  /// Une phrase pour l'ecran, pas une trace pour nous.
+  static String _dire(DioException erreur) {
+    if (erreur.error is BackendUnavailable) return 'Serveur injoignable.';
+    return switch (erreur.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.sendTimeout => 'La connexion a mis trop de temps.',
+      DioExceptionType.connectionError => 'Serveur injoignable.',
+      _ => 'Le serveur n a pas repondu correctement.',
+    };
+  }
+}
+
+/// La liste n'a pas pu etre demandee — ce qui n'est pas « elle est vide ».
+///
+/// Elle porte une phrase parce que l'ecran l'affiche : « reessayez dans un
+/// instant » apres un delai depasse et apres un 500 ne disent pas la meme
+/// chose a quelqu'un qui est dans un trou de reseau.
+class CatalogueIndisponible implements Exception {
+  const CatalogueIndisponible(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 /// Un cours tel que la vitrine le décrit.
@@ -122,6 +242,8 @@ class CoursEnVitrine {
     this.questions = 0,
     this.extraitPret = false,
     this.achete = false,
+    this.privee = false,
+    this.verrouille = false,
   });
 
   factory CoursEnVitrine.fromJson(Map<String, dynamic> json) {
@@ -160,6 +282,22 @@ class CoursEnVitrine {
           DateTime.tryParse(texte('createdAt') ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       achete: json['purchased'] == true,
+      privee: (json['visibility'] ?? 'PUBLIC').toString() == 'PRIVATE',
+      /*
+       * Le verrou vient du serveur, et **par defaut il est pose**.
+       *
+       * `json['locked'] == true` plutot que `!= false` : une reponse d'un
+       * serveur plus ancien, qui ne connait pas ce champ, laisse donc le
+       * cours ouvert — et c'est le bon arbitrage ici, parce que l'ecran ne
+       * tient aucune securite. Le contenu d'un cours est ferme par RLS
+       * (migration 0010) : un telephone qui ignorerait ce drapeau
+       * n'obtiendrait aucune video.
+       *
+       * Le drapeau sert a l'affichage : flou leger, cadenas, pas de bouton
+       * de lecture. Le faire decider par le client serait une suggestion,
+       * pas une autorisation.
+       */
+      verrouille: json['locked'] == true,
     );
   }
 
@@ -196,6 +334,21 @@ class CoursEnVitrine {
   /// tranche**, pas un drapeau posé par l'écran — et c'est la seule réponse
   /// qu'on ne peut pas contourner depuis un téléphone.
   final bool achete;
+
+  /// Vrai pour un cours prive : reserve aux eleves de son professeur.
+  ///
+  /// **Il reste dans le catalogue**, floute et verrouille. Ce n'est pas une
+  /// cachotterie : c'est un dispositif de decouverte — on voit qu'il existe
+  /// davantage si l'on appartient quelque part. `status = 'HIDDEN'` fait
+  /// l'autre chose, et retire le cours de la liste.
+  final bool privee;
+
+  /// Vrai quand ce compte ne peut pas l'ouvrir. **Calcule par le serveur.**
+  ///
+  /// Un cours prive n'est pas verrouille pour tout le monde : son professeur,
+  /// ses eleves et quiconque l'a achete le gardent ouvert. Un achat survit
+  /// donc au passage en prive — l'inverse serait reprendre ce qui a ete paye.
+  final bool verrouille;
 }
 
 /// La fiche d'un cours : la vitrine, plus le programme.

@@ -38,8 +38,8 @@ export function Recruter() {
   const [resultat, setResultat] = useState<ProfesseurCree>()
 
   const manque = (): string | undefined => {
-    if (!prenom.trim()) return 'Indiquez son prénom.'
-    if (!nom.trim()) return 'Indiquez son nom.'
+    if (!prenom.trim()) return 'Indique son prénom.'
+    if (!nom.trim()) return 'Indique son nom.'
     if (numeroNational(telephone).length !== 9) {
       return 'Le numéro compte neuf chiffres.'
     }
@@ -122,16 +122,16 @@ export function Recruter() {
               <p className="muted small">
                 {resultat.courriel === 'parti'
                   ? 'Ses identifiants lui ont aussi été envoyés par courriel. ' +
-                    'Transmettez-les-lui quand même : un courriel peut ne pas ' +
+                    'Transmets-les-lui quand même : un courriel peut ne pas ' +
                     'arriver.'
-                  : 'Aucun courriel n’est parti. Transmettez-lui ces ' +
+                  : 'Aucun courriel n’est parti. Transmets-lui ces ' +
                     'identifiants : ce mot de passe ne s’affichera plus.'}
               </p>
             </>
           ) : (
             <Banner tone="neutral">
               Ce professeur avait déjà un compte EduQuali. Il est maintenant
-              rattaché à votre établissement, et garde ses identifiants
+              rattaché à ton établissement, et garde ses identifiants
               habituels.
             </Banner>
           )}
@@ -150,63 +150,70 @@ export function Recruter() {
     <>
       <AppBar title="Recruter un professeur" onBack />
       <div className="screen stack">
-        <p className="muted">
-          Il recevra ses identifiants et pourra se connecter tout de suite.
-        </p>
+        {/* Toute la page est un formulaire : rien d'autre ne s'y
+            affiche. On borne quand meme par une section plutot que sur
+            `.screen`, qui porte deja `max-width: var(--largeur-contenu)` — deux
+            largeurs maximales sur un meme element se resolvent par
+            l'ordre du fichier, et cet ordre n'est pas une intention. */}
+        <section className="stack form-col">
+          <p className="muted">
+            Il recevra ses identifiants et pourra se connecter tout de suite.
+          </p>
 
-        <label className="field">
-          <span className="field__label">Prénom</span>
-          <input
-            className="field__input"
-            value={prenom}
-            maxLength={80}
-            onChange={(e) => setPrenom(e.target.value)}
-          />
-        </label>
+          <label className="field">
+            <span className="field__label">Prénom</span>
+            <input
+              className="field__input"
+              value={prenom}
+              maxLength={80}
+              onChange={(e) => setPrenom(e.target.value)}
+            />
+          </label>
 
-        <label className="field">
-          <span className="field__label">Nom</span>
-          <input
-            className="field__input"
-            value={nom}
-            maxLength={80}
-            onChange={(e) => setNom(e.target.value)}
-          />
-        </label>
+          <label className="field">
+            <span className="field__label">Nom</span>
+            <input
+              className="field__input"
+              value={nom}
+              maxLength={80}
+              onChange={(e) => setNom(e.target.value)}
+            />
+          </label>
 
-        <label className="field">
-          <span className="field__label">Numéro</span>
-          <input
-            className="field__input"
-            value={telephone}
-            inputMode="tel"
-            maxLength={9}
-            placeholder="620000101"
-            onChange={(e) => setTelephone(e.target.value)}
-          />
-          <span className="muted small">9 chiffres. C’est son identifiant.</span>
-        </label>
+          <label className="field">
+            <span className="field__label">Numéro</span>
+            <input
+              className="field__input"
+              value={telephone}
+              inputMode="tel"
+              maxLength={9}
+              placeholder="620000101"
+              onChange={(e) => setTelephone(e.target.value)}
+            />
+            <span className="muted small">9 chiffres. C’est son identifiant.</span>
+          </label>
 
-        <label className="field">
-          <span className="field__label">Courriel (facultatif)</span>
-          <input
-            className="field__input"
-            value={courriel}
-            type="email"
-            maxLength={160}
-            onChange={(e) => setCourriel(e.target.value)}
-          />
-          <span className="muted small">
-            S’il en a un, ses identifiants lui sont aussi envoyés.
-          </span>
-        </label>
+          <label className="field">
+            <span className="field__label">Courriel (facultatif)</span>
+            <input
+              className="field__input"
+              value={courriel}
+              type="email"
+              maxLength={160}
+              onChange={(e) => setCourriel(e.target.value)}
+            />
+            <span className="muted small">
+              S’il en a un, ses identifiants lui sont aussi envoyés.
+            </span>
+          </label>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
-        {probleme && !envoi ? <p className="muted small">{probleme}</p> : null}
+          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+          {probleme && !envoi ? <p className="muted small">{probleme}</p> : null}
 
-        <Button onClick={inscrire} disabled={envoi || probleme != null}>
-          {envoi ? 'Inscription…' : 'Inscrire ce professeur'}
-        </Button>
+          <Button onClick={inscrire} disabled={envoi || probleme != null}>
+            {envoi ? 'Inscription…' : 'Inscrire ce professeur'}
+          </Button>
+        </section>
       </div>
     </>
   )

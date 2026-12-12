@@ -180,7 +180,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       bottomNavigationBar: StickyActionBar(
         label: 'Voir le plan',
         note:
-            'Le plan s’affiche avant le cours : vous corrigez le découpage '
+            'Le plan s’affiche avant le cours : tu corriges le découpage '
             'avant qu’il soit écrit.',
         onPressed: _submit,
       ),

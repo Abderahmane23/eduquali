@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/local/database/app_database.dart';
@@ -11,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../data/ai/ai_gateway.dart';
 import '../../data/ai/demo_ai_gateway.dart';
+import '../../data/ai/serveur_ai_gateway.dart';
 import '../../data/repositories/tutoring_repository.dart';
 import '../../data/repositories/contracts_repository.dart';
 import '../../data/repositories/course_content_repository.dart';
@@ -18,6 +18,10 @@ import '../../data/repositories/payment_methods_repository.dart';
 import '../../data/repositories/conversations_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../data/remote/catalogue_api.dart';
+import '../../data/remote/professeurs_api.dart';
+import '../../data/remote/devoirs_api.dart';
+import '../../data/remote/revenus_api.dart';
+import '../../data/remote/vitrine_api.dart';
 import '../../data/remote/promotions_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/repositories/video_courses_repository.dart';
@@ -43,14 +47,63 @@ import 'session_providers.dart';
 /// Une seule implémentation aujourd'hui : celle qui fabrique tout sur
 /// l'appareil, sans modèle. La vraie passera par le serveur — la clé Gemini
 /// n'a rien à faire dans l'APK (docs/AI_ASSISTANT.md, §3).
+/// L'assistant.
+///
+/// --- Ce qui etait ecrit ici, et pourquoi c'etait grave (27/10) ----------
+///
+/// `DemoAiGateway`, toujours. Un assistant qui tourne sur l'appareil, sans
+/// modele, et dont la reponse au chat etait une phrase ecrite en dur :
+/// « Les reponses ecrites arriveront avec la connexion au serveur. »
+///
+/// **Aucune implementation n'appelait `/ai/chat`.** Le site parlait a Gemini
+/// par le Worker depuis des semaines ; le telephone, jamais — et c'est le
+/// telephone que les familles guineennes ont. Le serveur etait pret depuis
+/// longtemps : il manquait le client.
+///
+/// --- Pourquoi la demonstration RESTE, et quand elle sert ---------------
+///
+/// Quand aucune adresse d'API n'est configuree, c'est-a-dire sur un
+/// `flutter run` sans `--dart-define`. Un APK construit par
+/// `tools/build_release.py` en a toujours une : le script **verifie que les
+/// quatre valeurs sont dans le binaire** et refuse de livrer sinon.
+///
+/// La demonstration n'est donc plus ce que recoit un usager. Elle est ce que
+/// voit un developpeur sans serveur, et son `isDemo` le dit a l'ecran.
 final aiGatewayProvider = Provider<AiGateway?>((ref) {
   final userId = ref.watch(currentSessionProvider)?.userId;
   if (userId == null) return null;
-  return DemoAiGateway(
+
+  final local = DemoAiGateway(
     database: ref.watch(databaseProvider),
     ownerId: userId,
     documentsDirectory: getApplicationDocumentsDirectory,
   );
+
+  final dio = ref.watch(dioProvider);
+  if (dio.options.baseUrl.isEmpty) return local;
+
+  /*
+   * Le vrai assistant, avec le generateur local en second.
+   *
+   * `secours` ne sert **pas** au chat : c'est la construction d'un cours qui
+   * lui est deleguee, parce qu'elle fonctionne, qu'elle ecrit de vrais
+   * fichiers Word et Excel, et qu'elle marche **sans reseau** — une promesse
+   * du produit dans un pays ou la connexion tombe.
+   *
+   * Les routes serveur qui la remplaceraient n'existent pas (feuille de
+   * route, §5 item 2).
+   */
+  return ServeurAiGateway(dio: dio, secours: local);
+});
+
+/// Ce qu'il reste de messages d'assistant aujourd'hui.
+///
+/// `null` quand l'assistant est local : il ne compte rien, et afficher une
+/// limite inventee serait pire que de n'en afficher aucune.
+final quotaAssistantProvider = FutureProvider<QuotaAssistant?>((ref) async {
+  final ai = ref.watch(aiGatewayProvider);
+  if (ai is! ServeurAiGateway) return null;
+  return ai.quota();
 });
 
 /// Cours construits, dernière version de chacun.
@@ -113,6 +166,28 @@ final teacherMetricsProvider = FutureProvider<TeacherStats?>((ref) async {
   return ref.watch(statsRepositoryProvider).ofTeacher(id);
 });
 
+/// Les cinq chiffres qu'une ecole voit de sa vitrine.
+///
+/// Pas de `valueOrNull ?? zero` chez l'appelant : l'ecran lit l'`AsyncValue`
+/// entier. Des zeros a la place de chiffres illisibles diraient a une ecole
+/// qui paie que **personne ne la regarde** — c'est la faute du catalogue,
+/// corrigee le meme jour, et elle couterait plus cher ici.
+final chiffresDeLEcoleProvider = FutureProvider<ChiffresEcole>(
+  (ref) => ref.watch(vitrineApiProvider).ecole(),
+);
+
+/// Les deux chiffres qu'un professeur voit de sa vitrine.
+final chiffresDuProfesseurProvider = FutureProvider<ChiffresProfesseur>(
+  (ref) => ref.watch(vitrineApiProvider).professeur(),
+);
+
+/// Apres une publication ou un arret : les chiffres se relisent.
+void refreshChiffres(Ref ref) {
+  ref
+    ..invalidate(chiffresDeLEcoleProvider)
+    ..invalidate(chiffresDuProfesseurProvider);
+}
+
 final institutionMetricsProvider = FutureProvider<InstitutionStats?>((
   ref,
 ) async {
@@ -122,7 +197,7 @@ final institutionMetricsProvider = FutureProvider<InstitutionStats?>((
 });
 
 final familyMetricsProvider = FutureProvider<FamilyStats?>((ref) async {
-  final id = ref.watch(currentSessionProvider)?.parentId;
+  final id = ref.watch(currentSessionProvider)?.studentId;
   if (id == null) return null;
   return ref.watch(statsRepositoryProvider).ofParent(id);
 });
@@ -147,7 +222,7 @@ final conversationsProvider = FutureProvider<List<ConversationItem>>((
       .watch(conversationsRepositoryProvider)
       .of(
         teacherId: session.role == UserRole.teacher ? session.teacherId : null,
-        parentId: session.role.followsAStudent ? session.parentId : null,
+        studentId: session.role.followsAStudent ? session.studentId : null,
         // Un etablissement aussi ecrit aux professeurs depuis le 02/10 :
         // sans cette ligne il ouvrait un fil puis ne le retrouvait plus.
         institutionId: session.isInstitution ? session.institutionId : null,
@@ -300,18 +375,69 @@ final ficheDeCoursProvider = FutureProvider.family<FicheDeCours?, String>(
 );
 
 /// Ce que le professeur a gagne sur ses cours, commission deduite.
-final teacherVideoEarningsProvider = FutureProvider<int>((ref) async {
-  final id = ref.watch(currentTeacherIdProvider);
-  if (id == null) return 0;
-  return ref.watch(videoCoursesRepositoryProvider).earningsOf(id);
-});
+/// Ce qu'un professeur a gagne, **calcule par le serveur**.
+///
+/// --- Ce qui etait ecrit ici, et pourquoi c'etait faux --------------------
+///
+/// `videoCoursesRepository.earningsOf(id)` : la table locale des achats de
+/// cours video. Deux manques, et les deux vont dans le meme sens.
+///
+///   * **Une origine sur trois.** Le serveur additionne les directs, les
+///     cours video et les contrats avec un etablissement
+///     (`revenus_enseignant`, migration 0031). Le local ne connait que la
+///     deuxieme.
+///   * **Seulement cet appareil.** Un achat enregistre hors reseau, ou fait
+///     depuis le site, n'y figure pas.
+///
+/// Le professeur voyait donc **moins que ce qu'il avait gagne**. Le sens de
+/// l'erreur compte : un chiffre trop bas sur ce qu'on doit a quelqu'un n'est
+/// pas une imprecision, c'est une raison de ne plus faire confiance au
+/// produit — et il n'a aucun moyen de verifier.
+final revenusDuProfesseurProvider = FutureProvider<Revenus>(
+  (ref) => ref.watch(revenusApiProvider).lire(),
+);
+
+/// Apres une demande de retrait : les revenus se relisent.
+void refreshRevenus(Ref ref) => ref.invalidate(revenusDuProfesseurProvider);
+
+/// Les notes des eleves que ce compte represente.
+///
+/// Pour un universitaire, les siennes. Pour un parent, celles de ses enfants
+/// — le numero inscrit dans la classe du professeur est le sien, c'est lui
+/// qui a le telephone.
+///
+/// **Leve plutot que de rendre une liste vide.** Une liste vide se dessine
+/// « aucune note », et un parent ne saurait pas s'il doit s'inquieter du
+/// travail de son enfant ou de son reseau.
+final bulletinsProvider = FutureProvider<List<BulletinDUnEleve>>(
+  (ref) => ref.watch(devoirsApiProvider).bulletins(),
+);
+
+/// Les devoirs et exercices du professeur connecte.
+final mesDevoirsProvider = FutureProvider<List<Devoir>>(
+  (ref) => ref.watch(devoirsApiProvider).mesDevoirs(),
+);
+
+/// Les copies d'un devoir : chaque eleve, note ou non.
+final copiesDuDevoirProvider = FutureProvider.family<CopiesDUnDevoir, String>(
+  (ref, devoirId) => ref.watch(devoirsApiProvider).copies(devoirId),
+);
+
+/// Apres une correction : les deux listes se relisent.
+void refreshDevoirs(WidgetRef ref) {
+  ref
+    ..invalidate(mesDevoirsProvider)
+    ..invalidate(copiesDuDevoirProvider);
+}
 
 /// Apres toute ecriture : l'atelier et le catalogue lisent la meme table.
 void refreshVideoCourses(WidgetRef ref) {
   ref
     ..invalidate(teacherVideoCoursesProvider)
     ..invalidate(videoCatalogProvider)
-    ..invalidate(teacherVideoEarningsProvider);
+    // Les revenus aussi : une vente change le total, et c'est maintenant le
+    // serveur qui le calcule.
+    ..invalidate(revenusDuProfesseurProvider);
 }
 
 // --- Contrats et echeances (maquette du 21/09).
@@ -347,7 +473,7 @@ final institutionContractsProvider = FutureProvider<List<WorkContractItem>>((
 final parentContractsProvider = FutureProvider<List<WorkContractItem>>((
   ref,
 ) async {
-  final id = ref.watch(currentSessionProvider)?.parentId;
+  final id = ref.watch(currentSessionProvider)?.studentId;
   if (id == null) return const [];
   return ref.watch(contractsRepositoryProvider).ofParent(id);
 });
@@ -356,7 +482,7 @@ final parentContractsProvider = FutureProvider<List<WorkContractItem>>((
 final parentPaymentsProvider = FutureProvider<List<ContractPaymentItem>>((
   ref,
 ) async {
-  final id = ref.watch(currentSessionProvider)?.parentId;
+  final id = ref.watch(currentSessionProvider)?.studentId;
   if (id == null) return const [];
   return ref.watch(contractsRepositoryProvider).paymentsOfParent(id);
 });
@@ -365,7 +491,7 @@ final parentPaymentsProvider = FutureProvider<List<ContractPaymentItem>>((
 final parentNextPaymentProvider = FutureProvider<ContractPaymentItem?>((
   ref,
 ) async {
-  final id = ref.watch(currentSessionProvider)?.parentId;
+  final id = ref.watch(currentSessionProvider)?.studentId;
   if (id == null) return null;
   return ref.watch(contractsRepositoryProvider).nextPaymentOfParent(id);
 });
@@ -398,16 +524,16 @@ final teacherSessionsProvider = FutureProvider<List<TutoringSessionItem>>((
 final parentSessionsProvider = FutureProvider<List<TutoringSessionItem>>((
   ref,
 ) async {
-  final parentId = ref.watch(currentSessionProvider)?.parentId;
-  if (parentId == null) return const [];
-  return ref.watch(tutoringSessionsRepositoryProvider).ofParent(parentId);
+  final studentId = ref.watch(currentSessionProvider)?.studentId;
+  if (studentId == null) return const [];
+  return ref.watch(tutoringSessionsRepositoryProvider).ofParent(studentId);
 });
 
 final parentTutoringRequestsProvider =
     FutureProvider<List<TutoringRequestItem>>((ref) async {
-      final parentId = ref.watch(currentSessionProvider)?.parentId;
-      if (parentId == null) return const [];
-      return ref.watch(tutoringRepositoryProvider).requestsOfParent(parentId);
+      final studentId = ref.watch(currentSessionProvider)?.studentId;
+      if (studentId == null) return const [];
+      return ref.watch(tutoringRepositoryProvider).requestsOfParent(studentId);
     });
 
 /// Après toute écriture : les quatre listes se rechargent ensemble, sinon le
@@ -457,11 +583,41 @@ final teacherSearchFiltersProvider = StateProvider<TeacherSearchFilters>(
   (ref) => const TeacherSearchFilters(),
 );
 
-final teacherSearchProvider = FutureProvider<List<RankedCandidate>>((
+/// La recherche d'une ecole, **lue sur le serveur**.
+///
+/// --- Ce qui etait ecrit ici, et pourquoi c'etait faux --------------------
+///
+/// `jobRepository.searchTeachers(filters)` — une requete SQL locale avec son
+/// propre classement, sur une table garnie **uniquement par le jeu de
+/// demonstration embarque**. Un directeur de Conakry cherchait un professeur
+/// de maths et recevait des noms inventes, qu'il pouvait ouvrir et jamais
+/// contacter.
+///
+/// --- Les quatre filtres qui ne partent pas ------------------------------
+///
+/// `TeacherSearchFilters` en porte douze, la route en lit huit. Les quatre
+/// qui restent — identite verifiee, diplome verifie, type d'etablissement,
+/// type de contrat — ne sont **pas** passes : un parametre qu'un serveur
+/// ignore est une case a cocher qui ne fait rien, et l'usager coche, recoit
+/// la meme liste, et conclut que la recherche est cassee.
+///
+/// Il vaut mieux une case absente qu'une case morte. Le jour ou la route les
+/// apprend, ils arrivent ici — voir la note de `ProfesseursApi.chercher`.
+final teacherSearchProvider = FutureProvider<List<ProfesseurEnVitrine>>((
   ref,
 ) async {
   final filters = ref.watch(teacherSearchFiltersProvider);
-  return ref.watch(jobRepositoryProvider).searchTeachers(filters);
+  return ref
+      .watch(professeursApiProvider)
+      .chercher(
+        ville: filters.city,
+        matiereId: filters.subjectId,
+        niveauId: filters.levelId,
+        disponible: filters.availability == Availability.available,
+        certifiesSeulement: filters.certifiedOnly,
+        experienceMinimale: filters.minExperience,
+        scoreMinimal: filters.minScore,
+      );
 });
 
 final applicantsProvider = FutureProvider.family<List<RankedCandidate>, String>(
@@ -471,12 +627,12 @@ final applicantsProvider = FutureProvider.family<List<RankedCandidate>, String>(
 /// Fiche parent du compte courant.
 final parentRecordProvider = FutureProvider((ref) async {
   final session = ref.watch(currentSessionProvider);
-  final parentId = session?.parentId;
-  if (parentId == null) return null;
+  final studentId = session?.studentId;
+  if (studentId == null) return null;
   final db = ref.watch(databaseProvider);
   return (db.select(
-    db.parents,
-  )..where((t) => t.id.equals(parentId))).getSingleOrNull();
+    db.students,
+  )..where((t) => t.id.equals(studentId))).getSingleOrNull();
 });
 
 /// La fiche de l'etablissement courant.
@@ -494,31 +650,50 @@ final institutionRecordProvider = FutureProvider((ref) async {
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 });
 
-/// Enfants declares par le parent courant.
-final parentChildrenProvider = FutureProvider((ref) async {
+/// La fiche de l'eleve connecte : sa classe, son profil, son etablissement.
+///
+/// Elle s'appelait `parentChildrenProvider` et rendait une **liste** : les
+/// enfants declares par un compte famille. Depuis le 30/10, l'eleve est le
+/// titulaire du compte — il n'y a qu'une fiche, la sienne.
+final monProfilEleveProvider = FutureProvider<StudentRow?>((ref) async {
   final session = ref.watch(currentSessionProvider);
-  final parentId = session?.parentId;
-  if (parentId == null) return const <ChildRow>[];
+  final studentId = session?.studentId;
+  if (studentId == null) return null;
   final db = ref.watch(databaseProvider);
-  return (db.select(db.children)
-        ..where((t) => t.parentId.equals(parentId))
-        ..orderBy([(t) => OrderingTerm.asc(t.firstName)]))
-      .get();
+  return (db.select(
+    db.students,
+  )..where((t) => t.id.equals(studentId))).getSingleOrNull();
 });
 
-/// Professeurs disponibles, restreints a une ville.
+/// Les professeurs disponibles dans une ville, **lus sur le serveur**.
+///
+/// --- Ce qui etait ecrit ici, et pourquoi c'etait faux --------------------
+///
+/// `jobRepository.searchTeachers()` — une requete SQL locale avec son propre
+/// classement, sur une table garnie **uniquement par le jeu de demonstration
+/// embarque**. Une famille de Conakry voyait donc trente professeurs
+/// inventes, pouvait ouvrir leur fiche, et ne pouvait reserver personne. Le
+/// serveur en a quarante-quatre, reels.
+///
+/// C'est le dixieme domaine a passer par HTTP, et le dernier des gros. La
+/// regle de `SOURCES.md` le disait depuis le 23/10 : « le serveur est la
+/// seule source de verite », et « rien ne se lit aux deux endroits ».
+///
+/// --- Pourquoi la ville part au serveur -----------------------------------
 ///
 /// Un parent cherche quelqu'un qui peut venir chez lui : proposer un
-/// professeur de Kankan a une famille de Conakry ne sert personne. La ville
-/// vient de la fiche parent ; sans ville renseignee, la liste reste large
-/// plutot que vide.
-final availableTeachersProvider = FutureProvider.family(
-  (ref, String? city) async => ref
-      .watch(jobRepositoryProvider)
-      .searchTeachers(
-        TeacherSearchFilters(city: city, availability: Availability.available),
-      ),
-);
+/// professeur de Kankan a une famille de Conakry ne sert personne. Le filtre
+/// s'applique **la-bas** — filtrer apres avoir tout recu ferait voyager
+/// quarante profils avec leurs certifications pour en afficher cinq.
+///
+/// Sans ville renseignee, la liste reste large plutot que vide : une famille
+/// qui n'a pas fini son profil doit quand meme voir des professeurs.
+final availableTeachersProvider =
+    FutureProvider.family<List<ProfesseurEnVitrine>, String?>(
+      (ref, city) => ref
+          .watch(professeursApiProvider)
+          .chercher(ville: city, disponible: true),
+    );
 
 /// Les professeurs qu'une famille peut reellement reserver.
 ///
@@ -531,13 +706,16 @@ final availableTeachersProvider = FutureProvider.family(
 /// des professeurs, et un filtre recopie trois fois diverge a la premiere
 /// correction.
 final homeTeachersProvider =
-    FutureProvider.family<List<RankedCandidate>, String?>((ref, city) async {
+    FutureProvider.family<List<ProfesseurEnVitrine>, String?>((
+      ref,
+      city,
+    ) async {
       final teachers = await ref.watch(availableTeachersProvider(city).future);
       final offers = await ref.watch(allTutoringOffersProvider.future);
       final proposent = {for (final offer in offers) offer.teacherId};
       return [
         for (final candidate in teachers)
-          if (proposent.contains(candidate.profile.teacherId)) candidate,
+          if (proposent.contains(candidate.teacherId)) candidate,
       ];
     });
 
@@ -547,23 +725,23 @@ final homeTeachersProvider =
 // est pure et vit dans `domain/usecases/cycle_match.dart` ; ici on lui fournit
 // le palier et on expose le resultat.
 
-/// L'apprenant dont le niveau sert de filtre.
-///
-/// Nul = le premier de la liste. Un parent peut suivre plusieurs enfants a des
-/// paliers differents, et le filtre n'a alors de sens que rapporte a l'un
-/// d'eux ; l'ecran propose de changer des qu'il y en a deux.
-final selectedLearnerIdProvider = StateProvider<String?>((ref) => null);
+/*
+ * --- Le selecteur d'apprenant est parti le 30/10 ----------------------
+ *
+ * `selectedLearnerIdProvider` retenait lequel des enfants d'un compte
+ * servait de filtre, et `selectedLearnerProvider` rendait sa fiche. Un
+ * compte famille pouvait suivre plusieurs enfants a des paliers
+ * differents, et le filtre n'avait de sens que rapporte a l'un d'eux.
+ *
+ * L'eleve a son propre compte : il n'y a plus qu'un apprenant, et c'est
+ * lui. Choisir entre un seul element est une question qu'on pose pour
+ * rien.
+ */
 
-/// L'apprenant retenu : l'enfant choisi, ou l'universitaire lui-meme.
-final selectedLearnerProvider = FutureProvider<ChildRow?>((ref) async {
-  final apprenants = await ref.watch(parentChildrenProvider.future);
-  if (apprenants.isEmpty) return null;
-  final choisi = ref.watch(selectedLearnerIdProvider);
-  return apprenants.firstWhere(
-    (a) => a.id == choisi,
-    orElse: () => apprenants.first,
-  );
-});
+/// L'apprenant retenu : le titulaire du compte, et lui seul.
+final selectedLearnerProvider = FutureProvider<StudentRow?>(
+  (ref) => ref.watch(monProfilEleveProvider.future),
+);
 
 /// Ce qu'on sait de l'apprenant retenu, pour classer le catalogue.
 ///
@@ -626,28 +804,53 @@ final sortedCatalogProvider = FutureProvider<List<VideoCourseItem>>((
   final taste = await ref.watch(learnerTasteProvider.future);
   final compteurs = await ref.watch(compteursDuCatalogueProvider.future);
 
-  return classer(
-    catalogue,
-    selon: (c) => Classable(
-      pertinence: courseAffinity(
-        taste: taste,
-        subjectId: c.subjectId,
-        levelIds: c.levelIds,
-      ),
-      // Les vues du serveur quand on les a, celles de la base locale
-      // sinon. La table ne se synchronise pas, donc les locales valent zero
-      // tant que la lecture groupee n'a pas repondu — et un classement par
-      // des zeros retombe sur les ventes et la fenetre, ce qui est le bon
-      // repli.
-      vues: compteurs[c.id]?.vues ?? c.viewCount,
-      ventes: c.purchaseCount,
-      creeLe: c.createdAt,
+  /*
+   * --- Les publiques d'abord, les privees ensuite (26/10, lot 6) ------
+   *
+   * Le serveur rend deja cet ordre. Mais ce fournisseur **retrie** par
+   * pertinence et popularite, et un tri efface l'ordre de ce qu'il recoit :
+   * un cours prive bien note du bon niveau remonterait devant les publiques.
+   *
+   * On classe donc chaque groupe separement, puis on les concatene. `classer`
+   * n'a pas a connaitre la notion de verrou — elle ne regarde pas la
+   * pertinence, elle decide **de quel cote** du catalogue un cours se trouve.
+   *
+   * Et le verrou, pas la visibilite : un cours prive qu'on a achete, ou dont
+   * on est eleve, se range avec les publiques. C'est bien ce qu'il faut — il
+   * est ouvert, donc il n'a rien a faire derriere les cadenas.
+   */
+  final ouverts = [
+    for (final c in catalogue)
+      if (!c.verrouille) c,
+  ];
+  final fermes = [
+    for (final c in catalogue)
+      if (c.verrouille) c,
+  ];
+
+  Classable selon(VideoCourseItem c) => Classable(
+    pertinence: courseAffinity(
+      taste: taste,
+      subjectId: c.subjectId,
+      levelIds: c.levelIds,
     ),
-    // La page du catalogue, celle que `Pagination` decoupe : la part
-    // reservee aux nouveautes doit se calculer sur les places qui existent
-    // vraiment, pas sur un nombre choisi ici.
-    parPage: Pagination.parPage,
+    // Les vues du serveur quand on les a, celles de la base locale
+    // sinon. La table ne se synchronise pas, donc les locales valent zero
+    // tant que la lecture groupee n'a pas repondu — et un classement par
+    // des zeros retombe sur les ventes et la fenetre, ce qui est le bon
+    // repli.
+    vues: compteurs[c.id]?.vues ?? c.viewCount,
+    ventes: c.purchaseCount,
+    creeLe: c.createdAt,
   );
+
+  // La page du catalogue, celle que `Pagination` decoupe : la part reservee
+  // aux nouveautes doit se calculer sur les places qui existent vraiment,
+  // pas sur un nombre choisi ici.
+  return [
+    ...classer(ouverts, selon: selon, parPage: Pagination.parPage),
+    ...classer(fermes, selon: selon, parPage: Pagination.parPage),
+  ];
 });
 
 /// Les compteurs du catalogue, lus en un appel.
@@ -707,10 +910,8 @@ final cycleFilterEnabledProvider = StateProvider<bool>((ref) => true);
 ///
 /// Vide quand son profil ne declare aucun niveau : la regle garde alors le
 /// professeur, voir `cycle_match.dart`.
-Set<String> cyclesOfCandidate(RankedCandidate candidate) => {
-  for (final capacite in candidate.profile.capabilities)
-    for (final niveau in capacite.levels) ...niveau.cycles,
-};
+Set<String> cyclesOfCandidate(ProfesseurEnVitrine professeur) =>
+    professeur.cycles;
 
 /// Les professeurs reservables ET qui enseignent au palier de l'apprenant.
 ///
@@ -718,7 +919,10 @@ Set<String> cyclesOfCandidate(RankedCandidate candidate) => {
 /// « par defaut a domicile » ([homeTeachersProvider]) et « pas de prof
 /// universitaire pour des eleves » (celui-ci).
 final bookableTeachersProvider =
-    FutureProvider.family<List<RankedCandidate>, String?>((ref, city) async {
+    FutureProvider.family<List<ProfesseurEnVitrine>, String?>((
+      ref,
+      city,
+    ) async {
       final professeurs = await ref.watch(homeTeachersProvider(city).future);
       if (!ref.watch(cycleFilterEnabledProvider)) return professeurs;
 
@@ -756,15 +960,32 @@ final cycleFilterBitesProvider = FutureProvider.family<bool, String?>((
 });
 
 /// Fiche complete d'un etablissement (§19).
+/// La fiche complete d'un etablissement, **lue sur le serveur**.
+///
+/// --- Ce qui etait ecrit ici, et pourquoi c'etait faux --------------------
+///
+/// `catalogRepository.institutionById()` lisait la table locale
+/// `institutions`, garnie **uniquement par le jeu de demonstration**. Seuls
+/// six etablissements inventes avaient une fiche ; un etablissement reel
+/// etait impossible a afficher.
+///
+/// Et la route de detail n'existait pas : `GET /institutions` rend sept
+/// champs, l'ecran en lit quatorze. Les colonnes etaient en base depuis la
+/// migration 0005 et **aucune route ne les servait**.
+/// `GET /institutions/:id` a ete ecrite le 25/10 pour ca.
 final institutionByIdProvider = FutureProvider.family(
   (ref, String institutionId) async =>
-      ref.watch(catalogRepositoryProvider).institutionById(institutionId),
+      ref.watch(etablissementsApiProvider).fiche(institutionId),
 );
 
 /// Etablissements consultables, filtres par ville le cas echeant.
+/// Les etablissements d'une ville, **lus sur le serveur**.
+///
+/// Le filtre part la-bas : filtrer apres avoir tout recu ferait voyager
+/// toutes les ecoles du pays pour en afficher celles d'une ville.
 final institutionProfilesProvider = FutureProvider.family(
   (ref, String? city) async =>
-      ref.watch(catalogRepositoryProvider).institutionProfiles(city: city),
+      ref.watch(etablissementsApiProvider).liste(ville: city),
 );
 
 final teacherProfileByIdProvider = FutureProvider.family(

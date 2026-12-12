@@ -10,13 +10,13 @@ class TutoringSessionItem {
     required this.session,
     required this.teacherName,
     required this.subjectName,
-    this.childName,
+    this.studentName,
   });
 
   final TutoringSessionRow session;
   final String teacherName;
   final String subjectName;
-  final String? childName;
+  final String? studentName;
 
   DateTime get startsAt => session.startsAt;
   bool get isPast => session.status == 'DONE';
@@ -39,8 +39,8 @@ class TutoringSessionsRepository {
       _read('sv.teacher_id = ?1', teacherId);
 
   /// Les séances d'un parent, la plus proche en premier.
-  Future<List<TutoringSessionItem>> ofParent(String parentId) =>
-      _read('r.parent_id = ?1', parentId);
+  Future<List<TutoringSessionItem>> ofParent(String studentId) =>
+      _read('r.student_id = ?1', studentId);
 
   Future<List<TutoringSessionItem>> _read(String where, String value) async {
     final rows = await _db
@@ -49,14 +49,15 @@ class TutoringSessionsRepository {
       SELECT s.*,
              u.first_name AS teacher_first, u.last_name AS teacher_last,
              sub.name AS subject_name,
-             c.first_name AS child_name
+             su.first_name AS student_name
       FROM tutoring_sessions s
       JOIN tutoring_requests r ON r.id = s.request_id
       JOIN tutoring_services sv ON sv.id = r.service_id
       JOIN teachers t ON t.id = sv.teacher_id
       JOIN users u ON u.id = t.user_id
       JOIN subjects sub ON sub.id = sv.subject_id
-      LEFT JOIN children c ON c.id = r.child_id
+      LEFT JOIN students st ON st.id = r.student_id
+      LEFT JOIN users    su ON su.id = st.user_id
       WHERE $where
       ORDER BY s.starts_at ASC
       ''',
@@ -68,7 +69,7 @@ class TutoringSessionsRepository {
             _db.teachers,
             _db.users,
             _db.subjects,
-            _db.children,
+            _db.students,
           },
         )
         .get();
@@ -95,7 +96,7 @@ class TutoringSessionsRepository {
             row.read<String?>('teacher_last') ?? '',
           ].where((p) => p.isNotEmpty).join(' '),
           subjectName: row.read<String>('subject_name'),
-          childName: row.read<String?>('child_name'),
+          studentName: row.read<String?>('student_name'),
         ),
     ];
   }

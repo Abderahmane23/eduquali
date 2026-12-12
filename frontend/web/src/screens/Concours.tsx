@@ -75,10 +75,6 @@ export function Concours() {
     <div className="screen stack stack--loose">
       <PageHead
         title="Concours"
-        lede={
-          'Un quiz par semaine, sur le programme guinéen. Les points gagnés ' +
-          'se dépensent à la boutique.'
-        }
         stats={
           solde.data
             ? [{ value: solde.data.balance, label: 'points' }]
@@ -86,16 +82,12 @@ export function Concours() {
         }
       />
 
-      {etat.error ? <Banner tone="warning">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
 
       {epreuves.length === 0 ? (
         <EmptyState
           icon="gift"
           title="Aucun concours pour l’instant"
-          message={
-            'Il y en a un par semaine. Celui de la semaine prochaine ' +
-            'apparaîtra ici dès qu’il sera ouvert.'
-          }
         />
       ) : null}
 
@@ -127,9 +119,26 @@ export function Concours() {
       {passes.length > 0 ? (
         <section className="stack stack--tight">
           <h2 className="section-title">Terminés</h2>
-          {passes.map((epreuve) => (
-            <CarteFermee key={epreuve.id} epreuve={epreuve} />
-          ))}
+          {/*
+            Une grille pour les concours terminés, et **pas** pour ceux qui
+            sont ouverts.
+
+            Les terminés sont nombreux, comparables, et on ne fait rien avec :
+            on les parcourt. C'est exactement ce que `grid-cards` sert, et la
+            grille ne paraît qu'à partir de 600 px — un téléphone garde la
+            colonne.
+
+            Un concours ouvert reste pleine largeur. C'est « la seule carte
+            qui porte une action » (voir `CarteOuverte`), et le design_skill
+            demande une action principale par écran, mise en avant. La ranger
+            dans une grille à côté de trois autres cartes lui retirerait
+            précisément ce qui la distingue.
+          */}
+          <div className="stack grid-cards">
+            {passes.map((epreuve) => (
+              <CarteFermee key={epreuve.id} epreuve={epreuve} />
+            ))}
+          </div>
         </section>
       ) : null}
     </div>
@@ -178,7 +187,7 @@ function CarteOuverte({ epreuve }: { epreuve: Epreuve }) {
           points pour le premier
         </p>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         <Button block disabled={envoi} onClick={participer}>
           {envoi ? 'Ouverture…' : 'Participer'}
@@ -210,7 +219,7 @@ function CarteFermee({ epreuve }: { epreuve: Epreuve }) {
           ) : classement.data ? (
             <Tableau classement={classement.data} />
           ) : (
-            <Banner tone="warning">
+            <Banner tone="danger">
               {classement.error ?? 'Classement indisponible.'}
             </Banner>
           )
@@ -244,7 +253,7 @@ function Tableau({ classement }: { classement: Classement }) {
           </span>
         </div>
       ) : (
-        <p className="muted small">Vous n’avez pas rendu de copie.</p>
+        <p className="muted small">Tu n’as pas rendu de copie.</p>
       )}
 
       {classement.published ? (
@@ -256,7 +265,7 @@ function Tableau({ classement }: { classement: Classement }) {
             >
               <span>
                 {rang.rank}<sup>e</sup>
-                {rang.userId === classement.me?.userId ? ' — vous' : ''}
+                {rang.userId === classement.me?.userId ? ' — tu' : ''}
               </span>
               <span className="muted">
                 {rang.score} points · {Math.round(rang.durationSeconds / 60)}{' '}

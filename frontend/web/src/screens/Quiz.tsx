@@ -1,0 +1,1481 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+
+import {
+  quiz as quizApi,
+  serveurDisponible,
+  type EtapeAPasser,
+  type QuizAPasser,
+  type ReponseSaisie,
+} from '../api/server'
+import { PageHead, RowItem, Statut, Steps } from '../components/kit'
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Field,
+  Skeleton,
+  TextInput,
+} from '../components/ui'
+import { useAsync } from '../lib/useAsync'
+
+/**
+ * Les quiz, côté site (lot 13, 30/10).
+ *
+ * =========================================================================
+ * Ce que ce fichier ne fait jamais
+ * =========================================================================
+ *
+ * **Il ne sait pas quelle réponse est la bonne, et ne peut pas le savoir.**
+ *
+ * `quiz_answers.correcte` n'a aucune politique de lecture (migration 0062),
+ * parce que RLS filtre des lignes et non des colonnes : il n'existe pas de
+ * façon de rendre la table lisible en cachant cette colonne. Les étapes
+ * sortent par une fonction qui n'émet pas la correction, et chaque réponse se
+ * fait corriger par le serveur.
+ *
+ * Un navigateur est encore plus ouvert qu'un APK : l'onglet réseau montre
+ * chaque réponse de l'API, sans rien installer. Si la correction descendait,
+ * le quiz ne mesurerait rien du tout.
+ *
+ * Donc pas de mode simulé pour ces écrans : sans serveur, ils le disent.
+ */
+
+/** Les types de quiz. Le premier est le seul qui marche aujourd'hui. */
+const TYPES = [
+  {
+    code: 'QA',
+    titre: 'Question – réponses',
+    quoi: 'Une question, plusieurs réponses, une ou plusieurs vraies.',
+    exemple: 'Quel est ce drapeau ? Combien font 7 × 8 ?',
+    disponible: true,
+  },
+  {
+    code: 'TF',
+    titre: 'Vrai ou faux',
+    quoi: 'Une affirmation, deux réponses.',
+    disponible: false,
+  },
+  {
+    code: 'ORDER',
+    titre: 'Remettre dans l’ordre',
+    quoi: 'Des événements à replacer sur une frise.',
+    disponible: false,
+  },
+  {
+    code: 'MATCH',
+    titre: 'Associer deux colonnes',
+    quoi: 'Un mot, sa définition.',
+    disponible: false,
+  },
+] as const
+
+/**
+ * L'écran des types, en rangées empilées.
+ *
+ * Les types à venir sont **affichés et inertes**, pas cachés. Une liste à un
+ * seul élément n'est pas une liste — c'est un bouton, et on se demande
+ * pourquoi il a fallu un écran. Les nommer dit deux choses utiles : que ce
+ * n'est pas tout ce qu'il y aura, et à quoi s'attendre.
+ */
+export function TypesDeQuiz() {
+  const navigate = useNavigate()
+
+  return (
+    <div className="screen">
+      <PageHead
+        title="Créer un quiz"
+      />
+
+      {!serveurDisponible && (
+        <Banner tone="warning">
+          Les quiz demandent le serveur EduQuali, qui n’est pas relié à ce
+          site.
+        </Banner>
+      )}
+
+      <div className="rows">
+        {TYPES.map((type) => (
+          <RowItem
+            key={type.code}
+            icon="clipboard"
+            tone={type.disponible ? 'accent' : 'neutral'}
+            title={type.titre}
+            end={type.disponible ? undefined : <Chip>Bientôt</Chip>}
+            onClick={
+              type.disponible
+                ? () => navigate(`/quiz/nouveau?type=${type.code}`)
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface LigneReponse {
+  libelle: string
+  correcte: boolean
+}
+
+/**
+ * La saisie, étape par étape.
+ *
+ * --- Le brouillon vit en base dès la première étape -------------------
+ *
+ * Chaque « Continuer » envoie l'étape au serveur avant d'en ouvrir une neuve.
+ * Garder huit étapes dans l'état de React aurait été plus simple, et aurait
+ * tout perdu au premier rafraîchissement de la page — ce qui, dans un
+ * navigateur, arrive par accident : un `F5`, un clic sur un lien, un
+ * téléphone qui recharge l'onglet.
+ *
+ * --- Ce que cet écran refuse, et pourquoi ici --------------------------
+ *
+ * Une étape sans réponse marquée vraie ne peut être réussie par personne, et
+ * **cela ne se voit qu'en passant le quiz** : l'auteur voit un écran complet.
+ *
+ * Le serveur refuse à la publication, et c'est la barrière qui compte.
+ * Refuser dès « Continuer » change ce que la personne vit : elle corrige
+ * l'étape qu'elle a sous les yeux, au lieu d'apprendre vingt minutes plus
+ * tard que la troisième d'entre huit est à reprendre.
+ */
+export function NouveauQuiz() {
+  const navigate = useNavigate()
+  const requete = new URLSearchParams(window.location.search)
+  const type = requete.get('type') ?? 'QA'
+
+  /*
+   * =======================================================================
+   * « Continuer » forkait un second quiz (corrigé le 08/11)
+   * =======================================================================
+   *
+   * Cet écran sert deux routes : `/quiz/nouveau` et `/quiz/:quizId/saisie`.
+   * Il ne lisait **ni** le paramètre de route, **ni** le `?depart=` que
+   * `MesQuiz` lui passe. Donc toucher un brouillon dans « Mes quiz » :
+   *
+   *   * partait sur `quizId = null` → l'écran redemandait un titre et
+   *     `creer()` ouvrait **un deuxième quiz**, laissant le premier intact ;
+   *   * repartait de la position 1 → et comme `enregistrer_etape` fait
+   *     `on conflict (quiz_id, position) do update`, enregistrer là
+   *     **écrasait l'étape 1** du quiz au lieu d'ajouter la suivante.
+   *
+   * Rien ne levait dans les deux cas. Le professeur accumulait des
+   * brouillons et perdait sa première question sans qu'on le lui dise.
+   *
+   * Les deux paramètres étaient passés, écrits dans l'URL, et jamais lus.
+   * Le serveur, lui, sait modifier depuis toujours : c'est l'`on conflict`
+   * ci-dessus. Il ne manquait que de lui dire où.
+   */
+  const { quizId: idDeLaRoute } = useParams()
+  const depart = Number.parseInt(requete.get('depart') ?? '', 10)
+  const premiere = Number.isFinite(depart) && depart >= 1 ? depart : 1
+
+  const [quizId, setQuizId] = useState<string | null>(idDeLaRoute ?? null)
+  const [titre, setTitre] = useState('')
+  const [position, setPosition] = useState(premiere)
+  // Les étapes déjà en base : `depart` est la première **à écrire**, donc il
+  // y en a une de moins derrière. Sans cela, « Étape 5/4 » s'afficherait.
+  const [enregistrees, setEnregistrees] = useState(premiere - 1)
+
+  const [secondes, setSecondes] = useState('10')
+  const [question, setQuestion] = useState('')
+  const [reponses, setReponses] = useState<LigneReponse[]>([
+    { libelle: '', correcte: false },
+    { libelle: '', correcte: false },
+  ])
+
+  const [image, setImage] = useState<File | null>(null)
+  const [imageCle, setImageCle] = useState<string | null>(null)
+  const [apercu, setApercu] = useState<string | null>(null)
+
+  const [occupe, setOccupe] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  // L'aperçu local est une URL d'objet : la révoquer évite de garder le
+  // fichier en mémoire après qu'on l'a remplacé.
+  useEffect(() => {
+    if (!image) {
+      setApercu(null)
+      return
+    }
+    const url = URL.createObjectURL(image)
+    setApercu(url)
+    return () => URL.revokeObjectURL(url)
+  }, [image])
+
+  const total = position > enregistrees ? position : enregistrees
+
+  /**
+   * Ce qui manque, ou `null`. **Une** phrase, la première qui bloque :
+   * énumérer trois manques à la fois donne un pavé qu'on ne lit pas.
+   */
+  function cequiManque(): string | null {
+    if (!quizId && titre.trim() === '') {
+      return 'Donne un titre à ton quiz — c’est ce que les élèves verront.'
+    }
+    if (question.trim() === '') {
+      return 'Écris la question ou le contexte de cette étape.'
+    }
+    const remplies = reponses.filter((r) => r.libelle.trim() !== '')
+    if (remplies.length < 2) {
+      return 'Il faut au moins deux réponses : une seule n’est pas une question.'
+    }
+    if (!remplies.some((r) => r.correcte)) {
+      return (
+        'Marque au moins une réponse comme vraie. Sans cela, personne ne '
+        + 'peut réussir cette étape — et rien ne le montrerait.'
+      )
+    }
+    const n = Number(secondes)
+    if (!Number.isInteger(n) || n < 3 || n > 300) {
+      return 'Le temps doit être un nombre entre 3 et 300 secondes.'
+    }
+    return null
+  }
+
+  async function enregistrer(): Promise<string | null> {
+    const manque = cequiManque()
+    if (manque) {
+      setErreur(manque)
+      return null
+    }
+
+    setOccupe(true)
+    setErreur(null)
+    try {
+      const id =
+        quizId ?? (await quizApi.creer({ titre: titre.trim(), kind: type })).quizId
+
+      /*
+       * L'image part AVANT l'étape, et sa clé n'est posée qu'une fois arrivée.
+       *
+       * L'inverse donnerait une étape qui pointe vers un fichier absent si
+       * l'envoi échoue, et l'écran de passage montrerait le « ? » prévu pour
+       * l'absence d'image : un envoi raté se lirait comme une étape sans
+       * image.
+       */
+      const cle =
+        imageCle ?? (image ? await quizApi.deposerImage(image) : undefined)
+
+      await quizApi.etape(id, {
+        position,
+        secondes: Number(secondes),
+        question: question.trim(),
+        imagePath: cle,
+        reponses: reponses
+          .filter((r) => r.libelle.trim() !== '')
+          .map<ReponseSaisie>((r) => ({
+            libelle: r.libelle.trim(),
+            correcte: r.correcte,
+          })),
+      })
+
+      setQuizId(id)
+      setImageCle(cle ?? null)
+      setEnregistrees((n) => (position > n ? position : n))
+      setOccupe(false)
+      return id
+    } catch (cause) {
+      setOccupe(false)
+      setErreur(
+        cause instanceof Error
+          ? `${cause.message} Ce que tu vois n’est pas perdu, et les `
+            + `étapes précédentes sont enregistrées.`
+          : 'L’étape n’a pas pu être envoyée.',
+      )
+      return null
+    }
+  }
+
+  async function continuer() {
+    if (!(await enregistrer())) return
+    setPosition((n) => n + 1)
+    // Une étape neuve, pas la précédente réécrite : vider les champs est ce
+    // qui distingue « j'en ajoute une » de « je corrige celle-là ».
+    setQuestion('')
+    setSecondes('10')
+    setImage(null)
+    setImageCle(null)
+    setReponses([
+      { libelle: '', correcte: false },
+      { libelle: '', correcte: false },
+    ])
+  }
+
+  async function terminer() {
+    const id = await enregistrer()
+    if (!id) return
+    navigate(`/quiz/${id}/lancer?etapes=${Math.max(enregistrees, position)}`)
+  }
+
+  const manque = cequiManque()
+
+  return (
+    <div className="screen screen--narrow">
+      <PageHead
+        title={`Étape ${position}/${total}`}
+      />
+
+      <Steps
+        labels={Array.from({ length: total }, (_, i) => `${i + 1}`)}
+        current={position - 1}
+      />
+
+      <Card>
+        {!quizId && (
+          <Field label="Titre du quiz">
+            <TextInput
+              value={titre}
+              maxLength={120}
+              placeholder="Les drapeaux d’Afrique de l’Ouest"
+              onChange={(e) => setTitre(e.target.value)}
+            />
+          </Field>
+        )}
+
+        <Field label="Temps de réponse (secondes)">
+          <TextInput
+            value={secondes}
+            inputMode="numeric"
+            onChange={(e) => setSecondes(e.target.value)}
+          />
+        </Field>
+
+        {/*
+          L'image est facultative, et son absence se montre.
+
+          C'est le troisième croquis : « If no Img showing splash ». Un cadre
+          vide se lirait comme un chargement qui n'aboutit pas ; le « ? » dit
+          qu'il n'y en a pas, et que c'est normal — et l'élève verra
+          exactement la même vignette.
+        */}
+        <Field label="Image (facultative)">
+          <div className="quizimg">
+            <div className="quizimg__cadre">
+              {apercu ? (
+                <img src={apercu} alt="" className="quizimg__apercu" />
+              ) : (
+                <span className="quizimg__splash" aria-hidden="true">
+                  ?
+                </span>
+              )}
+            </div>
+            <div className="stack">
+              <p className="muted">
+                {image
+                  ? 'Image choisie.'
+                  : 'Sans image, les élèves verront ce « ? ».'}
+              </p>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  setImage(e.target.files?.[0] ?? null)
+                  setImageCle(null)
+                  setErreur(null)
+                }}
+              />
+            </div>
+          </div>
+        </Field>
+
+        <Field label="Question ou contexte">
+          <textarea
+            className="field__input quizarea"
+            rows={3}
+            maxLength={500}
+            value={question}
+            placeholder="À quel pays appartient ce drapeau ?"
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+        </Field>
+
+        <Field label="Réponses">
+          <p className="muted">
+            Coche les réponses vraies. Plusieurs peuvent l’être.
+          </p>
+          <div className="stack">
+            {reponses.map((reponse, i) => (
+              <div className="quizrep" key={i}>
+                <label className="quizrep__marque">
+                  <input
+                    type="checkbox"
+                    checked={reponse.correcte}
+                    onChange={() =>
+                      setReponses((liste) =>
+                        liste.map((r, j) =>
+                          j === i ? { ...r, correcte: !r.correcte } : r,
+                        ),
+                      )
+                    }
+                  />
+                  {/* Le mot en clair, et pas qu'une case : sur un écran où
+                      la question aussi se saisit, « vraie » évite
+                      l'hésitation sur ce qu'on coche. */}
+                  <span>{reponse.correcte ? 'Vraie' : 'Fausse'}</span>
+                </label>
+                <TextInput
+                  value={reponse.libelle}
+                  maxLength={200}
+                  placeholder={`Réponse ${i + 1}`}
+                  onChange={(e) =>
+                    setReponses((liste) =>
+                      liste.map((r, j) =>
+                        j === i ? { ...r, libelle: e.target.value } : r,
+                      ),
+                    )
+                  }
+                />
+                {reponses.length > 2 && (
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      setReponses((liste) => liste.filter((_, j) => j !== i))
+                    }
+                  >
+                    Retirer
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+          {reponses.length < 8 && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                setReponses((liste) => [
+                  ...liste,
+                  { libelle: '', correcte: false },
+                ])
+              }
+            >
+              Ajouter une réponse
+            </Button>
+          )}
+        </Field>
+
+        {erreur && <Banner tone="danger">{erreur}</Banner>}
+        {!erreur && manque && <p className="muted">{manque}</p>}
+
+        {/*
+          « Continuer » est l'action principale, et non « Terminer ».
+
+          Sur un quiz de six étapes, « Continuer » est cliqué cinq fois et
+          « Terminer » une. Mettre en avant le geste rare ferait terminer par
+          mégarde des quiz d'une étape.
+        */}
+        <div className="row-actions">
+          <Button onClick={continuer} disabled={occupe}>
+            Continuer
+          </Button>
+          <Button variant="ghost" onClick={terminer} disabled={occupe}>
+            Terminer
+          </Button>
+        </div>
+      </Card>
+    </div>
+  )
+}
+
+/**
+ * Après « Terminer » : tester, ou lancer.
+ *
+ * **« Lancer » veut dire publier.** La demande ne définissait pas le mot, et
+ * deux lectures tenaient — publier, ou ouvrir une séance en direct à la
+ * manière d'un Kahoot. C'est publier qui est fait, parce que la demande dit
+ * aussi « le quiz apparaît dans le compte des élèves et au catalogue » : un
+ * quiz en direct ne vit pas dans un catalogue, il vit pendant six minutes.
+ *
+ * Le bouton dit donc ce qu'il fait. Un mot qui peut vouloir dire deux choses
+ * n'informe personne.
+ */
+export function LancerQuiz() {
+  const { quizId = '' } = useParams()
+  const navigate = useNavigate()
+  const etapes = Number(
+    new URLSearchParams(window.location.search).get('etapes') ?? '0',
+  )
+
+  const [occupe, setOccupe] = useState(false)
+  const [publie, setPublie] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  async function lancer() {
+    setOccupe(true)
+    setErreur(null)
+    try {
+      await quizApi.publier(quizId)
+      setPublie(true)
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error ? cause.message : 'La publication a échoué.',
+      )
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <div className="screen">
+      <PageHead title="Ton quiz" />
+
+      <Banner tone={publie ? 'accent' : 'neutral'}>
+        {publie
+          ? 'Ton quiz est en ligne. Il apparaît maintenant dans le compte '
+            + 'de tes élèves et au catalogue, dans la section des quiz '
+            + 'gratuits.'
+          : `Enregistré${
+              etapes > 0
+                ? ` : ${etapes} ${etapes === 1 ? 'étape' : 'étapes'}`
+                : ''
+            }. Rien n’est encore visible par tes élèves.`}
+      </Banner>
+
+      <div className="rows">
+        <RowItem
+          icon="play"
+          tone="accent"
+          title="Tester le quiz"
+          onClick={() => navigate(`/quiz/${quizId}/essai`)}
+        />
+        <RowItem
+          icon={publie ? 'search' : 'send'}
+          tone="success"
+          title={publie ? 'Voir au catalogue' : 'Lancer le quiz'}
+          onClick={
+            occupe ? undefined : publie ? () => navigate('/quiz') : lancer
+          }
+        />
+      </div>
+
+      {erreur && <Banner tone="danger">{erreur}</Banner>}
+
+      <p className="muted">
+        Un quiz publié reste modifiable : tes élèves verront la nouvelle
+        version la prochaine fois qu’ils l’ouvriront.
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Passer un quiz.
+ *
+ * --- Ce que « le temps est écoulé » veut dire -------------------------
+ *
+ * À zéro, l'étape se ferme et compte comme **non répondue**, pas comme
+ * fausse. « 3 sur 10 » et « 3 sur 10, dont 5 fois le temps a manqué » ne
+ * disent pas la même chose : le premier dit qu'on ne sait pas, le second
+ * qu'on est trop lent, et le remède n'est pas le même.
+ *
+ * Rien n'est enregistré : voir `corriger_etape`, qui est `stable`. Écrire des
+ * notes avant que ce barème soit confirmé mettrait la décision dans des
+ * données, et une donnée fausse est la chose la plus chère à corriger.
+ */
+/**
+ * Ce qu-une etape laisse derriere elle.
+ *
+ * `manquee` n-est pas `fausse` : le chrono est tombe sans rien de coche,
+ * et le serveur ne l-inscrit pas (voir `expire` dans `corriger`). Dix
+ * absences disent que le temps est trop court ; dix erreurs disent que la
+ * question est mal comprise. Les confondre efface la difference.
+ */
+type Passage = {
+  question: string
+  statut: 'juste' | 'fausse' | 'manquee'
+  choisies: string[]
+  correctes: string[]
+}
+
+export function PasserQuiz({ essai = false }: { essai?: boolean }) {
+  const { quizId = '' } = useParams()
+
+  const charger = useCallback(
+    () => (essai ? quizApi.pourEssai(quizId) : quizApi.aPasser(quizId)),
+    [essai, quizId],
+  )
+  const quiz = useAsync<QuizAPasser>(charger)
+
+  const [index, setIndex] = useState(0)
+  const [cochees, setCochees] = useState<string[]>([])
+  const [correction, setCorrection] = useState<{
+    juste: boolean
+    correctes: string[]
+  } | null>(null)
+  const [tempsEcoule, setTempsEcoule] = useState(false)
+  const [restant, setRestant] = useState(0)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [fini, setFini] = useState(false)
+  /*
+   * La trace du passage, et non trois compteurs.
+   *
+   * L-ecran final montrait `justes / total` et trois nombres. Un eleve
+   * qui lit « 4 / 7 » ne sait pas lesquelles, et c-est la seule chose
+   * qu-il vienne chercher : la question ratee, et ce qu-il fallait
+   * repondre. Les trois nombres se deduisent de la liste ; la liste ne
+   * se deduit pas des trois nombres.
+   *
+   * Les libelles sont gardes, pas les identifiants : l-etape a disparu
+   * de l-ecran quand on lit le resultat, et un `uuid` dans une colonne
+   * « bonne reponse » n-apprend rien.
+   */
+  const [parcours, setParcours] = useState<Passage[]>([])
+
+  const etape: EtapeAPasser | undefined = quiz.data?.steps[index]
+
+  /*
+   * La validation dans une ref, et appelée par l'horloge.
+   *
+   * Sans cela, l'effet qui porte le compte à rebours dépendrait de la
+   * fonction, qui change à chaque frappe — et l'horloge redémarrerait à zéro
+   * à chaque rendu. Le compte à rebours ne descendrait jamais.
+   */
+  const validerRef = useRef<(parLeTemps: boolean) => void>(() => {})
+
+  const valider = useCallback(
+    async (parLeTemps: boolean) => {
+      if (!etape || correction || envoi) return
+      setEnvoi(true)
+      setTempsEcoule(parLeTemps)
+      try {
+        // `essai` passe au serveur : c'est lui qui décide d'inscrire ou non.
+        // Sans ce troisième argument, la relecture de l'auteur comptait comme
+        // un passage et il apparaissait dans ses propres résultats.
+        // `expire` : le chrono est tombe sans rien de coche. On corrige —
+        // l'eleve voit les bonnes reponses — mais rien ne s'inscrit, sinon
+        // l'etape compterait comme fausse.
+        const resultat = await quizApi.corriger(etape.id, cochees, {
+          essai,
+          expire: parLeTemps && cochees.length === 0,
+        })
+        setCorrection(resultat)
+
+        // Des identifiants vers des libelles, tant que l-etape est la.
+        const libelles = (ids: string[]) =>
+          etape.answers
+            .filter((reponse) => ids.includes(reponse.id))
+            .map((reponse) => reponse.libelle)
+
+        setParcours((liste) => [
+          ...liste,
+          {
+            question: etape.question,
+            statut:
+              parLeTemps && cochees.length === 0
+                ? 'manquee'
+                : resultat.juste
+                  ? 'juste'
+                  : 'fausse',
+            choisies: libelles(cochees),
+            correctes: libelles(resultat.correctes),
+          },
+        ])
+      } catch (cause) {
+        /*
+         * On ne compte rien quand la correction n'aboutit pas : compter faux
+         * donnerait une note qui dépend du réseau.
+         */
+        setErreur(
+          cause instanceof Error
+            ? `${cause.message} Un quiz se corrige sur le serveur : la bonne `
+              + `réponse n’est pas dans ton navigateur.`
+            : 'La correction a échoué.',
+        )
+      } finally {
+        setEnvoi(false)
+      }
+    },
+    [cochees, correction, envoi, etape],
+  )
+
+  validerRef.current = (parLeTemps) => void valider(parLeTemps)
+
+  useEffect(() => {
+    if (!etape) return
+    setRestant(etape.secondes)
+    setCochees([])
+    setCorrection(null)
+    setTempsEcoule(false)
+
+    const horloge = window.setInterval(() => {
+      setRestant((n) => {
+        if (n <= 1) {
+          window.clearInterval(horloge)
+          validerRef.current(true)
+          return 0
+        }
+        return n - 1
+      })
+    }, 1000)
+
+    return () => window.clearInterval(horloge)
+  }, [etape])
+
+  /*
+   * Le nombre d-etapes, lu avant les retours anticipes.
+   *
+   * Il se lisait apres, ou il ne servait qu-a l-affichage. L-effet qui
+   * suit en a besoin, et un crochet place sous un `return` conditionnel
+   * casse l-ordre des crochets : c-est l-erreur React #310, celle qui a
+   * blanchi `/inscription` le 08/11. Le `?? 0` tient la premiere passe,
+   * ou les donnees ne sont pas encore la.
+   */
+  const total = quiz.data?.steps.length ?? 0
+
+  /*
+   * Le temps ecoule passe a la suite tout seul.
+   *
+   * Demande du 15/11. Le chrono corrigeait l-etape et s-arretait la :
+   * l-ecran attendait un clic sur « Suivant » qui ne venait pas, et un
+   * quiz minute se terminait sur une etape figee.
+   *
+   * --- Pourquoi deux secondes et demie, et non zero ------------------
+   *
+   * Passer a l-instant ou le chrono tombe ferait disparaitre la bonne
+   * reponse avant qu-on l-ait lue. Elle vient de s-afficher en vert, et
+   * c-est ce qu-on vient apprendre — l-ecran des reponses le dit deja :
+   * « la bonne reponse est verte qu-on l-ait cochee ou non ».
+   *
+   * Le delai ne s-applique qu-au temps ecoule. Une reponse donnee a la
+   * main garde son bouton : on choisit alors quand on a fini de lire.
+   */
+  useEffect(() => {
+    if (!tempsEcoule || !correction) return
+
+    const suite = window.setTimeout(() => {
+      if (index + 1 >= total) setFini(true)
+      else setIndex((n) => n + 1)
+    }, 2500)
+
+    return () => window.clearTimeout(suite)
+  }, [tempsEcoule, correction, index, total])
+
+  if (quiz.loading) return <Skeleton />
+  if (quiz.error || !quiz.data) {
+    return (
+      <div className="screen screen--narrow">
+        <Banner tone="danger">
+{quiz.error ?? 'Ce quiz n’a pas pu être chargé.'}
+        </Banner>
+      </div>
+    )
+  }
+
+  if (fini) {
+    /*
+     * Le score, puis chaque question avec son verdict.
+     *
+     * Les trois nombres se deduisent de la liste, et ne sont plus tenus a
+     * part : deux sources pour la meme note finissent par se contredire —
+     * une correction qui echoue n-etait comptee nulle part, et le total
+     * des trois ne faisait alors plus le nombre d-etapes.
+     */
+    const compte = (statut: Passage['statut']) =>
+      parcours.filter((passage) => passage.statut === statut).length
+
+    return (
+      <div className="screen screen--narrow stack stack--loose">
+        <PageHead title={quiz.data.title} />
+
+        <Card>
+          <p className="quizscore">
+            {compte('juste')} / {total}
+          </p>
+          <div className="rows">
+            <RowItem title="Justes" end={`${compte('juste')}`} />
+            <RowItem title="Fausses" end={`${compte('fausse')}`} />
+            {compte('manquee') > 0 && (
+              <RowItem title="Temps écoulé" end={`${compte('manquee')}`} />
+            )}
+          </div>
+        </Card>
+
+        {/*
+          Chaque etape, dans l-ordre ou elle a ete passee.
+
+          La bonne reponse est montree meme quand elle a ete trouvee : on
+          relit un quiz pour reviser, et une ligne absente sur les bonnes
+          reponses se lit comme une donnee manquante.
+
+          « Ta reponse » ne parait que sur une erreur. Sur une etape juste
+          elle repeterait la ligne du dessus ; sur une etape dont le temps
+          est ecoule, il n-y a rien a montrer.
+        */}
+        <div className="stack stack--tight">
+          {parcours.map((passage, rang) => (
+            <Card key={`${rang}-${passage.question}`}>
+              <div className="stack stack--tight">
+                <div className="row row--between">
+                  <strong>
+                    {rang + 1}. {passage.question}
+                  </strong>
+                  <Statut
+                    ton={
+                      passage.statut === 'juste'
+                        ? 'ok'
+                        : passage.statut === 'fausse'
+                          ? 'ko'
+                          : 'attente'
+                    }
+                    icon={
+                      passage.statut === 'juste'
+                        ? 'check'
+                        : passage.statut === 'manquee'
+                          ? 'clock'
+                          : undefined
+                    }
+                  >
+                    {passage.statut === 'juste'
+                      ? 'Juste'
+                      : passage.statut === 'fausse'
+                        ? 'Faux'
+                        : 'Temps écoulé'}
+                  </Statut>
+                </div>
+
+                <RowItem
+                  icon="check"
+                  title="Bonne réponse"
+                  sub={passage.correctes.join(' · ') || '—'}
+                />
+
+                {passage.statut === 'fausse' && (
+                  <RowItem
+                    title="Ta réponse"
+                    sub={passage.choisies.join(' · ') || '—'}
+                  />
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {essai && <Banner>Essai : rien n’a été enregistré.</Banner>}
+      </div>
+    )
+  }
+
+  if (!etape) {
+    return (
+      <div className="screen screen--narrow">
+        <Banner tone="warning">Ce quiz n’a encore aucune étape.</Banner>
+      </div>
+    )
+  }
+
+  const corrige = correction !== null
+
+  /*
+   * Les bonnes réponses, en toutes lettres.
+   *
+   * `correction.correctes` ne porte que des identifiants, et l’étape
+   * est encore à l’écran : c’est le seul endroit où on peut les
+   * traduire en mots.
+   */
+  const bonnes = corrige
+    ? etape.answers
+        .filter((reponse) => correction.correctes.includes(reponse.id))
+        .map((reponse) => `« ${reponse.libelle} »`)
+        .join(' et ')
+    : ''
+
+  return (
+    <div className="screen screen--narrow">
+      <PageHead
+        title={`${index + 1}/${total}`}
+      />
+
+      {/* Un nombre ET une barre : sur six secondes, lire est déjà du temps
+          perdu. */}
+      <div className="quizclock" data-urgent={!corrige && restant <= 3}>
+        <span className="quizclock__n">{corrige ? '—' : restant}</span>
+        <progress value={corrige ? 0 : restant} max={etape.secondes} />
+      </div>
+
+      <div className="quizimg__cadre quizimg__cadre--grand">
+        {etape.imageUrl ? (
+          <img src={etape.imageUrl} alt="" className="quizimg__apercu" />
+        ) : (
+          <span className="quizimg__splash" aria-hidden="true">
+            ?
+          </span>
+        )}
+      </div>
+
+      <h2 className="quizq">{etape.question}</h2>
+
+      <div className="stack">
+        {etape.answers.map((reponse) => {
+          // Trois états après correction, et non deux : la bonne réponse est
+          // verte qu'on l'ait cochée ou non — c'est ce qu'on vient apprendre.
+          const vraie = corrige && correction.correctes.includes(reponse.id)
+          const choisie = cochees.includes(reponse.id)
+          const etat = !corrige
+            ? choisie
+              ? 'choisie'
+              : 'libre'
+            : vraie
+              ? 'vraie'
+              : choisie
+                ? 'fausse'
+                : 'neutre'
+
+          return (
+            <button
+              type="button"
+              key={reponse.id}
+              className="quizans"
+              data-etat={etat}
+              aria-pressed={choisie}
+              disabled={corrige || envoi}
+              onClick={() =>
+                setCochees((liste) =>
+                  liste.includes(reponse.id)
+                    ? liste.filter((id) => id !== reponse.id)
+                    : [...liste, reponse.id],
+                )
+              }
+            >
+              {reponse.libelle}
+              {/*
+                Le verdict en toutes lettres, et pas seulement en couleur.
+
+                Entre « vraie » et une réponse non corrigée il y a 1,13
+                contre 1 de contraste : l’indice n’est pas faible, il est
+                absent pour qui ne distingue pas ces deux teintes — et les
+                boutons passent `disabled`, donc on ne peut pas non plus
+                les parcourir au clavier pour s’en sortir.
+
+                C’est le moment où le quiz enseigne quelque chose.
+              */}
+              {corrige && etat !== 'neutre' ? (
+                <span className="quizans__verdict">
+                  {etat === 'vraie' ? 'Bonne réponse' : 'Ton choix — faux'}
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+
+      {corrige && (
+        <Banner
+          tone={
+            tempsEcoule && cochees.length === 0
+              ? 'warning'
+              : correction.juste
+                ? 'accent'
+                : 'warning'
+          }
+        >
+          {/*
+            On NOMME la bonne réponse.
+
+            Ces phrases disaient « la bonne réponse est en vert ». Elle
+            est en `--bon-point-pale`, un jaune pâle : le texte envoyait
+            chercher une couleur absente de l’écran.
+          */}
+          {tempsEcoule && cochees.length === 0
+            ? `Le temps est écoulé. Cette étape compte comme non répondue. La bonne réponse : ${bonnes}.`
+            : correction.juste
+              ? 'Juste.'
+              : `Ce n’est pas ça. La bonne réponse : ${bonnes}.`}
+        </Banner>
+      )}
+
+      {erreur && !corrige && <Banner tone="danger">{erreur}</Banner>}
+
+      <div className="row-actions">
+        {corrige ? (
+          <Button
+            onClick={() =>
+              index + 1 >= total ? setFini(true) : setIndex((n) => n + 1)
+            }
+          >
+            {index + 1 >= total ? 'Voir le résultat' : 'Suivant'}
+          </Button>
+        ) : (
+          <Button
+            onClick={() => void valider(false)}
+            disabled={envoi || cochees.length === 0}
+          >
+            Valider
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Les quiz du professeur, brouillons compris.
+ *
+ * C'est la conséquence d'une décision prise ailleurs : la saisie est
+ * enregistrée dès la première étape. Sans chemin de retour, la précaution
+ * serait une fuite — le brouillon en sécurité dans une table que personne ne
+ * peut ouvrir.
+ *
+ * Une reprise continue **à l'étape suivante** ; revenir corriger l'étape 2
+ * n'est pas possible par ce chemin, et c'est dit à l'écran.
+ */
+export function MesQuiz() {
+  const navigate = useNavigate()
+  const liste = useAsync(() => quizApi.miens())
+
+  if (liste.loading) return <Skeleton />
+  if (liste.error) {
+    return (
+      <div className="screen">
+        <Banner tone="danger">
+{liste.error ?? 'Tes quiz n’ont pas pu être chargés.'}
+        </Banner>
+      </div>
+    )
+  }
+
+  const quizzes = liste.data?.quizzes ?? []
+
+  return (
+    <div className="screen">
+      <PageHead
+        title="Mes quiz"
+        action={
+          <Button onClick={() => navigate('/quiz/types')}>Nouveau quiz</Button>
+        }
+      />
+
+      {quizzes.length === 0 ? (
+        <EmptyState
+          title="Aucun quiz"
+        />
+      ) : (
+        <div className="rows">
+          {quizzes.map((q) => (
+            <RowItem
+              key={q.id}
+              icon="clipboard"
+              tone={
+                q.status === 'DRAFT'
+                  ? 'warning'
+                  : q.status === 'PUBLISHED'
+                    ? 'success'
+                    : 'neutral'
+              }
+              title={q.title}
+              sub={
+                q.status === 'DRAFT'
+                  ? q.etapes === 0
+                    ? 'Commencé, aucune étape enregistrée'
+                    : `${q.etapes} ${q.etapes === 1 ? 'étape' : 'étapes'} enregistrées — reprendra à la ${q.etapes + 1}e`
+                  : `${q.etapes} ${q.etapes === 1 ? 'question' : 'questions'}`
+              }
+              end={
+                /*
+                  Trois états, parce qu'il y en a trois.
+
+                  Ce libellé ne regardait que `DRAFT` : tout le reste
+                  s’annonçait « En ligne ». C’était exact tant que
+                  `HIDDEN` n’était écrit par personne — aucune fonction
+                  ne l’y mettait. `retirer_quiz` (0068) le rend
+                  atteignable, et un quiz retiré se serait donc présenté
+                  comme publié dans sa propre liste.
+                */
+                <Chip>
+                  {q.status === 'DRAFT'
+                    ? 'Brouillon'
+                    : q.status === 'PUBLISHED'
+                      ? 'En ligne'
+                      : 'Retiré'}
+                </Chip>
+              }
+              /*
+               * Vers l'écran qui tient le quiz, et non vers un geste.
+               *
+               * Un clic menait droit dans l'éditeur d'étapes pour un
+               * brouillon, et droit dans les résultats pour un quiz en
+               * ligne. Les deux sont des gestes, choisis à la place de
+               * l'auteur par la seule lecture de `status` — et celui du
+               * brouillon était le plus engageant des deux : ouvrir un
+               * quiz pour le regarder ajoutait une étape.
+               *
+               * Demande du 15/11 : « he should not go directly to the
+               * steps (editing it) when clicking on one ».
+               */
+              onClick={() => navigate(`/quiz/${q.id}/gerer`)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Un quiz et ce qu'on peut en faire.
+ *
+ * =======================================================================
+ * Pourquoi un clic n'ouvre plus la saisie
+ * =======================================================================
+ *
+ * Demande du 15/11 : « he should not go directly to the steps (editing it)
+ * when clicking on one ».
+ *
+ * La liste menait droit dans l'editeur d'etapes, a la position suivante.
+ * C'etait le seul chemin de retour vers un brouillon interrompu, et a ce
+ * titre il fallait bien qu’il existe — mais il faisait du geste le plus
+ * banal, ouvrir un quiz pour le regarder, le geste le plus engageant :
+ * ajouter une etape.
+ *
+ * Un auteur qui touche son quiz veut d'abord savoir ou il en est. Les
+ * quatre choses qu’il peut en faire sont donc posees cote a cote, et
+ * aucune ne part sans etre nommee.
+ *
+ * --- Pourquoi la liste de ses quiz, et non une route par quiz ---------
+ *
+ * `GET /quiz/:id` ne rend que les quiz **publies** : un brouillon y est
+ * invisible, et c’est voulu — sans ce filtre, connaitre un identifiant
+ * suffirait a lire le quiz de quelqu’un avant qu’il le publie. Lire
+ * `miens()` et y chercher celui-la demande un appel de plus mais aucune
+ * porte de plus, et une porte est ce qui coute cher.
+ */
+export function GererQuiz() {
+  const { quizId = '' } = useParams()
+  const navigate = useNavigate()
+  const liste = useAsync(() => quizApi.miens())
+
+  const [envoi, setEnvoi] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  /*
+   * La suppression se confirme sur place, et non dans un `confirm()`.
+   *
+   * Une fenetre du navigateur se clique sans la lire. Le bouton qui change
+   * de mot oblige a viser deux fois le meme endroit, et la phrase dit ce
+   * qui part.
+   */
+  const [confirme, setConfirme] = useState(false)
+
+  const quiz = liste.data?.quizzes.find((q) => q.id === quizId)
+
+  const agir = async (quoi: "publier" | "retirer" | "supprimer") => {
+    setEnvoi(quoi)
+    setErreur(null)
+    try {
+      if (quoi === 'publier') await quizApi.publier(quizId)
+      else if (quoi === 'retirer') await quizApi.retirer(quizId)
+      else {
+        await quizApi.supprimer(quizId)
+        navigate('/quiz/mes-quiz', { replace: true })
+        return
+      }
+      liste.reload()
+      setConfirme(false)
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error
+          ? cause.message
+          : 'La demande n’a pas abouti.',
+      )
+    } finally {
+      setEnvoi(null)
+    }
+  }
+
+  if (liste.loading) return <Skeleton />
+
+  if (liste.error || !quiz) {
+    return (
+      <div className="screen screen--narrow">
+        <Banner tone="danger">
+          {liste.error ?? 'Ce quiz n’est pas dans tes quiz.'}
+        </Banner>
+      </div>
+    )
+  }
+
+  const enLigne = quiz.status === 'PUBLISHED'
+  const brouillon = quiz.status === 'DRAFT'
+
+  return (
+    <div className="screen screen--narrow stack stack--loose">
+      <PageHead
+        title={quiz.title}
+        stats={[
+          {
+            value: quiz.etapes,
+            label: quiz.etapes === 1 ? 'étape' : 'étapes',
+          },
+        ]}
+      />
+
+      <div className="row row--between">
+        <Statut
+          ton={enLigne ? 'ok' : brouillon ? 'attente' : 'point'}
+          icon="clipboard"
+        >
+          {enLigne ? 'En ligne' : brouillon ? 'Brouillon' : 'Retiré'}
+        </Statut>
+      </div>
+
+      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+
+      <div className="rows">
+        <RowItem
+          icon="plus"
+          title="Modifier les étapes"
+          sub={`Reprend à la ${quiz.etapes + 1}e`}
+          onClick={() =>
+            navigate(
+              `/quiz/${quizId}/saisie?depart=${quiz.etapes + 1}`,
+            )
+          }
+        />
+
+        {/*
+          L'essai avant la mise en ligne, et apres : c'est le seul moyen de
+          relire ses propres etapes, puisque le quiz publie ne se lit que
+          par la porte des eleves — et qu’un auteur qui la passe
+          apparaitrait dans ses propres resultats.
+        */}
+        <RowItem
+          icon="play"
+          title="Essayer"
+          onClick={() => navigate(`/quiz/${quizId}/essai`)}
+        />
+
+        {brouillon ? null : (
+          <RowItem
+            icon="gauge"
+            title="Résultats"
+            onClick={() => navigate(`/quiz/${quizId}/resultats`)}
+          />
+        )}
+      </div>
+
+      <div className="row-actions">
+        {enLigne ? (
+          <Button
+            variant="ghost"
+            disabled={envoi !== null}
+            onClick={() => void agir('retirer')}
+          >
+            {envoi === 'retirer' ? 'Retrait…' : 'Retirer du catalogue'}
+          </Button>
+        ) : (
+          <Button
+            disabled={envoi !== null}
+            onClick={() => void agir('publier')}
+          >
+            {envoi === 'publier' ? 'Mise en ligne…' : 'Mettre en ligne'}
+          </Button>
+        )}
+      </div>
+
+      {/*
+        La suppression en dernier, et seule sur sa ligne.
+
+        Le serveur la refuse des qu'un eleve a passe le quiz : la cascade
+        effacerait sa note. Le message rendu dit combien, et propose le
+        retrait — on n’essaie donc pas de le devenir ici, ou ce compte
+        vivrait a deux endroits.
+      */}
+      <div className="row-actions">
+        {/*
+          Le bouton de confirmation reste `primary` : le jeu ne compte que
+          primary, ghost et quiet, et inventer une variante « danger » pour
+          un seul bouton donnerait une couleur qui ne vit nulle part
+          ailleurs. Ce qui porte le poids ici, c’est le second geste et le
+          titre du quiz ecrit dans le libelle.
+        */}
+        {confirme ? (
+          <>
+            <Button
+              variant="ghost"
+              disabled={envoi !== null}
+              onClick={() => setConfirme(false)}
+            >
+              Annuler
+            </Button>
+            <Button
+              disabled={envoi !== null}
+              onClick={() => void agir('supprimer')}
+            >
+              {envoi === 'supprimer'
+                ? 'Suppression…'
+                : `Supprimer « ${quiz.title} »`}
+            </Button>
+          </>
+        ) : (
+          <Button variant="ghost" onClick={() => setConfirme(true)}>
+            Supprimer
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Qui a passé ce quiz, et comment.
+ *
+ * =======================================================================
+ * Pourquoi cet écran n'existait pas
+ * =======================================================================
+ *
+ * Rien n'était inscrit. `corriger_etape` est `stable` : elle disait juste ou
+ * faux à l'élève et n'en gardait rien. Un professeur publiait un quiz et ne
+ * savait jamais s'il avait été passé.
+ *
+ * Son commentaire posait la question qui bloquait : « conserver une tentative
+ * demande d'abord de trancher ce que vaut une étape dont le temps est
+ * écoulé ». La réponse retenue (0066) : une étape sans réponse **n'a pas de
+ * ligne**. Elle n'est ni juste ni fausse, elle est absente.
+ *
+ * C'est pourquoi cet écran affiche trois nombres et non deux. Dix fausses à
+ * l'étape 9 disent que la classe a une lacune ; dix absences à la même étape
+ * disent que son chrono est trop court. Les confondre ferait corriger le
+ * mauvais défaut.
+ */
+export function ResultatsQuiz() {
+  const navigate = useNavigate()
+  const { quizId = '' } = useParams()
+  const resultats = useAsync(() => quizApi.resultats(quizId), [quizId])
+
+  // Jamais d'état vide pendant le chargement : « personne ne l'a passé »
+  // s'afficherait à un professeur dont la classe entière l'a passé.
+  if (resultats.loading) {
+    return (
+      <div className="screen">
+        <Skeleton height={96} count={3} />
+      </div>
+    )
+  }
+
+  if (resultats.error || !resultats.data) {
+    return (
+      <div className="screen stack">
+        <Banner tone="warning">
+          Les résultats n’ont pas pu être lus. Réessaie dans un instant.
+        </Banner>
+        <Button variant="ghost" onClick={() => navigate('/quiz/mes-quiz')}>
+          Retour à mes quiz
+        </Button>
+      </div>
+    )
+  }
+
+  const { titre, etapes, eleves } = resultats.data
+
+  return (
+    <div className="screen stack stack--loose">
+      <PageHead
+        title={titre}
+        stats={[
+          { value: eleves.length, label: eleves.length === 1 ? 'élève' : 'élèves' },
+        ]}
+      />
+
+      {eleves.length === 0 ? (
+        <EmptyState
+          icon="clipboard"
+          title="Personne ne l’a passé"
+        />
+      ) : (
+        <div className="rows">
+          {eleves.map((e) => {
+            const sans = etapes - e.repondues
+            return (
+              <RowItem
+                key={e.userId}
+                icon="user"
+                title={e.nom ?? 'Élève'}
+                /*
+                 * Le compté plutôt que le pourcentage : « 6 sur 8 » se compare
+                 * d'un coup d'œil, « 75 % » demande de savoir sur combien.
+                 *
+                 * Les sans-réponse ne sont dites que s'il y en a : « 0 sans
+                 * réponse » occupe la ligne sans rien apprendre.
+                 */
+                sub={
+                  sans > 0
+                    ? `${e.justes} juste${e.justes === 1 ? '' : 's'} sur ${etapes}`
+                      + ` · ${sans} sans réponse`
+                    : `${e.justes} juste${e.justes === 1 ? '' : 's'} sur ${etapes}`
+                }
+                end={<Chip>{`${e.justes}/${etapes}`}</Chip>}
+              />
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+
+/**
+ * La section « Quiz gratuits » du catalogue.
+ *
+ * *« Gratuits » est écrit bien que tous le soient : au milieu de choses
+ * payantes, une liste non étiquetée se lit comme payante, et on ne clique
+ * pas. Le mot ne promet pas qu'il existe une version payante — il dit qu'on
+ * n'a pas à sortir sa carte.*
+ */
+export function QuizGratuits() {
+  const navigate = useNavigate()
+  const liste = useAsync(() => quizApi.catalogue())
+
+  if (liste.loading) return <Skeleton />
+  if (liste.error) {
+    return (
+      <div className="screen">
+        <Banner tone="danger">
+{liste.error ?? 'Les quiz n’ont pas pu être chargés.'}
+        </Banner>
+      </div>
+    )
+  }
+
+  const quizzes = liste.data?.quizzes ?? []
+
+  return (
+    <div className="screen">
+      <PageHead
+        title="Quiz gratuits"
+      />
+
+      {quizzes.length === 0 ? (
+        <EmptyState
+          title="Aucun quiz pour l’instant"
+        />
+      ) : (
+        <div className="rows">
+          {quizzes.map((q) => (
+            <RowItem
+              key={q.id}
+              icon="clipboard"
+              tone="accent"
+              title={q.title}
+              /* Le nombre de questions ET la durée : « 10 questions » ne dit
+                 pas si on a le temps, et c'est la durée qui décide si on
+                 commence maintenant. */
+              sub={`${q.etapes} ${q.etapes === 1 ? 'question' : 'questions'}${
+                q.secondes > 0 ? ` · ${duree(q.secondes)}` : ''
+              }`}
+              end={<Chip>Gratuit</Chip>}
+              onClick={() => navigate(`/quiz/${q.id}`)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function duree(secondes: number): string {
+  if (secondes < 60) return `${secondes} s`
+  return `${Math.ceil(secondes / 60)} min`
+}

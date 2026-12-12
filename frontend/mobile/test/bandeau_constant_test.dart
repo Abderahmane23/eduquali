@@ -123,7 +123,8 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => const Scaffold(body: GradientHero(title: 'Accueil')),
+          builder: (_, _) =>
+              const Scaffold(body: GradientHero(title: 'Accueil')),
         ),
         GoRoute(
           path: '/notifications',
@@ -136,10 +137,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [unreadNotificationsProvider.overrideWithValue(0)],
-        child: MaterialApp.router(
-          theme: AppTheme.light,
-          routerConfig: routeur,
-        ),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: routeur),
       ),
     );
     await tester.tap(find.byIcon(Icons.notifications_none));
@@ -203,7 +201,7 @@ void main() {
 
     // La famille : la coquille aiguille directement sur des widgets.
     final parent = File(
-      'lib/presentation/screens/parent/parent_shell.dart',
+      'lib/presentation/screens/eleve/eleve_shell.dart',
     ).readAsStringSync();
     final aiguillage = RegExp(
       r'body: switch \(_tab\) \{(.*?)\n      \},',
@@ -219,7 +217,8 @@ void main() {
     expect(
       onglets.length,
       greaterThanOrEqualTo(12),
-      reason: 'la lecture des coquilles n’a presque rien trouvé : '
+      reason:
+          'la lecture des coquilles n’a presque rien trouvé : '
           'elle a cessé de dire quoi que ce soit',
     );
 
@@ -236,7 +235,11 @@ void main() {
             ).hasMatch(f.readAsStringSync()),
           )
           .toList();
-      expect(trouves, hasLength(1), reason: '$classe : un seul fichier attendu');
+      expect(
+        trouves,
+        hasLength(1),
+        reason: '$classe : un seul fichier attendu',
+      );
       return trouves.single;
     }
 

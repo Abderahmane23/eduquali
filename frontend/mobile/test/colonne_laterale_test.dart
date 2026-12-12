@@ -85,10 +85,9 @@ void main() {
         Icons.volume_up,
       ]) {
         final cible = tester.getSize(
-          find.ancestor(
-            of: find.byIcon(icone),
-            matching: find.byType(SizedBox),
-          ).first,
+          find
+              .ancestor(of: find.byIcon(icone), matching: find.byType(SizedBox))
+              .first,
         );
         expect(cible.width, greaterThanOrEqualTo(48), reason: '$icone');
         expect(cible.height, greaterThanOrEqualTo(48), reason: '$icone');
@@ -126,9 +125,7 @@ void main() {
       expect(find.text('2,4M'), findsOne);
 
       // Et rien ne dépasse de sa colonne.
-      final largeur = tester
-          .getSize(find.byType(ColonneLaterale))
-          .width;
+      final largeur = tester.getSize(find.byType(ColonneLaterale)).width;
       for (final texte in ['9,9k', '1,2k', '2,4M']) {
         expect(
           tester.getSize(find.text(texte)).width,

@@ -15,8 +15,8 @@
         {
           "id": "social_proof",
           "type": "statement",
-          "title": "Votre compte est créé",
-          "body": "Vous rejoignez des professeurs et des établissements qui travaillent déjà ensemble ici.",
+          "title": "Ton compte est créé",
+          "body": "Tu rejoins des professeurs et des établissements qui travaillent déjà ensemble ici.",
           "image": {
             "name": "welcome",
             "alt": "Une enseignante, un directeur et un parent avec son enfant, devant une école"
@@ -41,12 +41,12 @@
     },
     {
       "id": "value",
-      "label": "Pour vous",
+      "label": "Pour toi",
       "steps": [
         {
           "id": "value_teacher",
           "type": "statement",
-          "title": "Ce que ça change pour vous",
+          "title": "Ce que ça change pour toi",
           "showIf": {
             "field": "role",
             "equals": "TEACHER"
@@ -58,7 +58,7 @@
           "highlights": [
             {
               "value": "Vos matières",
-              "label": "seules les offres qui vous concernent"
+              "label": "seules les offres qui te concernent"
             },
             {
               "value": "Votre niveau",
@@ -66,7 +66,7 @@
             },
             {
               "value": "Près de chez vous",
-              "label": "des cours à domicile dans votre quartier"
+              "label": "des cours à domicile"
             }
           ],
           "cta": "Continuer"
@@ -74,7 +74,7 @@
         {
           "id": "value_institution",
           "type": "statement",
-          "title": "Ce que ça change pour vous",
+          "title": "Ce que ça change pour toi",
           "showIf": {
             "field": "role",
             "equals": "INSTITUTION"
@@ -102,7 +102,7 @@
         {
           "id": "value_parent",
           "type": "statement",
-          "title": "Ce que ça change pour vous",
+          "title": "Ce que ça change pour toi",
           "showIf": {
             "field": "role",
             "equals": "PARENT"
@@ -117,12 +117,12 @@
               "label": "des professeurs qui enseignent son niveau"
             },
             {
-              "value": "Votre quartier",
+              "value": "À domicile",
               "label": "quelqu’un qui peut vraiment se déplacer"
             },
             {
               "value": "Vérifiés",
-              "label": "vous savez qui entre chez vous"
+              "label": "tu sais qui entre chez toi"
             }
           ],
           "cta": "Continuer"
@@ -136,7 +136,7 @@
         {
           "id": "howto_teacher",
           "type": "steps_preview",
-          "title": "Vos trois premiers gestes",
+          "title": "Tes trois premiers gestes",
           "showIf": {
             "field": "role",
             "equals": "TEACHER"
@@ -151,7 +151,7 @@
         {
           "id": "howto_institution",
           "type": "steps_preview",
-          "title": "Vos trois premiers gestes",
+          "title": "Tes trois premiers gestes",
           "showIf": {
             "field": "role",
             "equals": "INSTITUTION"
@@ -166,14 +166,14 @@
         {
           "id": "howto_parent",
           "type": "steps_preview",
-          "title": "Vos trois premiers gestes",
+          "title": "Tes trois premiers gestes",
           "showIf": {
             "field": "role",
             "equals": "PARENT"
           },
           "items": [
             "Vérifiez la fiche de votre enfant : classe et matières",
-            "Parcourez les professeurs de votre quartier",
+            "Parcourez les professeurs disponibles",
             "Réservez : le professeur vous répond dans l’application"
           ],
           "cta": "Commencer"

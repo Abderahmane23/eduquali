@@ -141,7 +141,7 @@ const APPLICATION_STATUS: readonly ApplicationStatus[] = [
 const ROLES: readonly Session['role'][] = [
   'TEACHER',
   'INSTITUTION',
-  'PARENT',
+  'STUDENT',
   'ADMIN',
 ]
 
@@ -379,7 +379,15 @@ export const toTestQuestion = (row: Row): TestQuestion => ({
 
 export const toSession = (
   profile: Row,
-  ids: { teacherId?: string; institutionId?: string; parentId?: string },
+  ids: { teacherId?: string; institutionId?: string; studentId?: string },
+  /**
+   * Les écrans essentiels sont-ils répondus ?
+   *
+   * Calculé par l’appelant, qui seul peut interroger la base. Vrai par
+   * défaut : un barrage posé par erreur enferme quelqu’un dehors de son
+   * compte, un barrage manquant le laisse passer.
+   */
+  essentielRepondu = true,
 ): Session => {
   const firstName = text(profile, 'first_name')
   const lastName = text(profile, 'last_name')
@@ -390,10 +398,11 @@ export const toSession = (
     role: oneOf(profile.role, ROLES, 'TEACHER'),
     teacherId: ids.teacherId,
     institutionId: ids.institutionId,
-    parentId: ids.parentId,
+    studentId: ids.studentId,
     city: maybeText(profile, 'city'),
     // Sans nom saisi, le telephone identifie quand meme le compte : un
     // en-tete vide laisse croire qu'on est connecte a autre chose.
     displayName: displayName !== '' ? displayName : text(profile, 'phone'),
+    essentielRepondu,
   }
 }

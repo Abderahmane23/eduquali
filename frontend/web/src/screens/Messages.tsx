@@ -69,7 +69,7 @@ export function Messages() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Messages</h1>
-        <Banner tone="warning">{groupes.error}</Banner>
+        <Banner tone="danger">{groupes.error}</Banner>
       </div>
     )
   }
@@ -83,7 +83,6 @@ export function Messages() {
         <EmptyState
           icon="chat"
           title="Aucune discussion"
-          message="Un groupe s’ouvre tout seul autour d’un cours en direct ou d’un contrat signé : vous et les familles inscrites. Publiez un cours, ou acceptez une demande de cours à domicile, et la discussion apparaîtra ici."
         />
       </div>
     )
@@ -238,7 +237,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'Message non envoyé. Réessayez.',
+          : 'Message non envoyé. Réessaie.',
       )
     } finally {
       setEnvoi(false)
@@ -264,7 +263,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
           <strong>{groupe.name}</strong>
           <span className="faint micro">
             {groupe.kind === 'COURSE'
-              ? 'Le groupe du cours : vous et les familles inscrites'
+              ? 'Le groupe du cours : toi et les familles inscrites'
               : 'Le groupe du contrat'}
           </span>
         </div>
@@ -300,7 +299,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
         <div ref={bas} />
       </div>
 
-      {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
       <form className="chat__compose" onSubmit={envoyer}>
         <TextInput
@@ -308,7 +307,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
           onChange={(e) => setTexte(e.target.value)}
           placeholder="Écrire au groupe…"
           maxLength={2000}
-          aria-label="Votre message"
+          aria-label="Ton message"
         />
         <Button type="submit" disabled={envoi || texte.trim() === ''}>
           <Icon name="send" size={18} />

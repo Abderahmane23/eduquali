@@ -159,6 +159,22 @@ class LiveApi {
     return SessionReplay.fromJson(reponse);
   }
 
+  /// Les seances passees de l'eleve, et ou en est leur rediffusion (B3).
+  ///
+  /// Les trois etats sont rendus, pas seulement les rediffusions pretes : une
+  /// liste vide juste apres le cours — c'est-a-dire au moment ou on la
+  /// consulte — ferait conclure qu'il n'y en a pas.
+  Future<List<SeanceARattraper>> rattrapage() async {
+    final reponse = await _appel<Map<String, dynamic>>(
+      () => _dio.get<Map<String, dynamic>>('/live/rattrapage'),
+    );
+    final liste = reponse['sessions'] as List<dynamic>? ?? const [];
+    return [
+      for (final brut in liste)
+        if (brut is Map<String, dynamic>) SeanceARattraper.fromJson(brut),
+    ];
+  }
+
   /// L'apercu public d'un cours en direct : ses quinze premieres minutes.
   ///
   /// --- Pourquoi deux appels ---------------------------------------------
@@ -342,6 +358,11 @@ class LiveApi {
     String? description,
     int seats = 15,
     bool publish = true,
+
+    /// Un quiz publié à attacher, ou nul. Le serveur vérifie qu'il est bien
+    /// le sien et publié — un brouillon attaché serait annoncé aux familles
+    /// qui réservent, et refusé au moment de le passer.
+    String? quizId,
   }) async {
     final corps = await _appel(
       () => _dio.post<Map<String, dynamic>>(
@@ -356,10 +377,27 @@ class LiveApi {
           if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
           if (description != null && description.trim().isNotEmpty)
             'description': description.trim(),
+          'quizId': ?quizId,
         },
       ),
     );
     return CreatedCourse.fromJson(corps);
+  }
+
+  /// Attache ou détache le quiz d'un cours en direct.
+  ///
+  /// Un cours existe souvent avant son quiz : on publie le cours du mardi,
+  /// puis on écrit le quiz le lendemain. Sans ce chemin, il faudrait recréer
+  /// le cours — donc perdre ses séances et les places réservées.
+  ///
+  /// `null` détache.
+  Future<void> attacherQuiz(String coursId, String? quizId) async {
+    await _appel(
+      () => _dio.post<Map<String, dynamic>>(
+        '/live/courses/${Uri.encodeComponent(coursId)}/quiz',
+        data: {'quizId': quizId},
+      ),
+    );
   }
 
   /// Mes cours déjà publiés, pour ne pas republier le même.
@@ -373,6 +411,54 @@ class LiveApi {
               .whereType<Map<String, dynamic>>())
         MyCourse.fromJson(ligne),
     ];
+  }
+
+  /* =====================================================================
+   * A4 — les ressources d'une seance
+   * =====================================================================
+   *
+   * « Rattacher plusieurs ressources a une seance, avec ordre. »
+   *
+   * Deux methodes, et une seule ecriture : le serveur prend la liste
+   * entiere. Trois appels — ajouter, retirer, reordonner — seraient trois
+   * occasions de laisser la liste dans un etat que personne n'a voulu.
+   */
+
+  /// Les ressources posees sur une seance, dans l'ordre voulu.
+  ///
+  /// Lisible par le professeur et par les inscrits : ce qui est pose sur une
+  /// seance appartient a ceux qui l'ont payee.
+  Future<List<RessourceDeSeance>> ressourcesDeLaSeance(String seanceId) async {
+    final corps = await _appel(
+      () => _dio.get<Map<String, dynamic>>(
+        '/live/sessions/${Uri.encodeComponent(seanceId)}/ressources',
+      ),
+    );
+    return [
+      for (final ligne
+          in (corps['resources'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>())
+        RessourceDeSeance.fromJson(ligne),
+    ];
+  }
+
+  /// Pose la liste des ressources d'une seance, dans cet ordre.
+  ///
+  /// L'ordre est celui de la liste : c'est le professeur qui decide de la
+  /// suite — l'enonce avant le corrige, et non l'ordre de depot.
+  ///
+  /// Une liste vide detache tout, et c'est voulu : il n'y a pas d'autre geste
+  /// pour cela.
+  Future<void> poserLesRessources(
+    String seanceId,
+    List<String> itemIds,
+  ) async {
+    await _appel(
+      () => _dio.put<Map<String, dynamic>>(
+        '/live/sessions/${Uri.encodeComponent(seanceId)}/ressources',
+        data: {'itemIds': itemIds},
+      ),
+    );
   }
 
   /// Le repertoire : les familles que je connais deja.
@@ -425,9 +511,9 @@ class LiveApi {
     return switch (erreur.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
-      DioExceptionType.receiveTimeout => 'Délai dépassé. Réessayez.',
+      DioExceptionType.receiveTimeout => 'Délai dépassé. Réessaie.',
       DioExceptionType.connectionError =>
-        'Serveur injoignable. Vérifiez votre connexion.',
+        'Serveur injoignable. Vérifie ta connexion.',
       _ => 'Le serveur n’a pas pu traiter la demande.',
     };
   }
@@ -547,13 +633,13 @@ class Roster {
 /// Une famille du répertoire, et d'où le professeur la connaît.
 class TeacherContact {
   const TeacherContact({
-    required this.parentId,
+    required this.studentId,
     required this.name,
     required this.sources,
   });
 
   factory TeacherContact.fromJson(Map<String, dynamic> json) => TeacherContact(
-    parentId: (json['parentId'] ?? '').toString(),
+    studentId: (json['studentId'] ?? '').toString(),
     name: (json['name'] ?? 'Famille').toString(),
     sources: [
       for (final s in (json['sources'] as List<dynamic>? ?? const []))
@@ -561,15 +647,15 @@ class TeacherContact {
     ],
   );
 
-  final String parentId;
+  final String studentId;
   final String name;
 
   /// `SESSION` : a suivi une de mes séances. `CONTRACT` : sous contrat.
   final List<String> sources;
 
   String get origin => sources.contains('CONTRACT')
-      ? 'Sous contrat avec vous'
-      : 'A suivi vos séances';
+      ? 'Sous contrat avec toi'
+      : 'A suivi tes séances';
 }
 
 /// Un créneau de la liste fermée du serveur.
@@ -602,6 +688,28 @@ class LiveSlot {
   final List<String> days;
   final String start;
   final String end;
+
+  /// Les sept jours, dans l'ordre de la semaine, avec leur nom court.
+  ///
+  /// --- Pourquoi ici et non dans l'ecran ---------------------------------
+  ///
+  /// Deux endroits en ont besoin : `resume`, juste en dessous, et le
+  /// selecteur « Quand » depuis le 25/10. Recopier la liste dans l'ecran
+  /// aurait donne deux tables de noms, et celle qui ne sert qu'a l'affichage
+  /// aurait fini par differer — un « Mer » devenu « Mercredi » d'un cote.
+  ///
+  /// L'ordre est celui de la semaine guineenne, lundi en premier. Dart n'a
+  /// pas de constante pour ca, et `DateTime.weekday` compte lundi = 1 : la
+  /// liste suit cette numerotation pour qu'un index s'y lise sans calcul.
+  static const List<({String code, String nom})> semaine = [
+    (code: 'MON', nom: 'Lundi'),
+    (code: 'TUE', nom: 'Mardi'),
+    (code: 'WED', nom: 'Mercredi'),
+    (code: 'THU', nom: 'Jeudi'),
+    (code: 'FRI', nom: 'Vendredi'),
+    (code: 'SAT', nom: 'Samedi'),
+    (code: 'SUN', nom: 'Dimanche'),
+  ];
 
   /// « Lun–Ven · 18 h – 19 h 30 » : ce qu'une case à cocher doit afficher.
   String get resume {
@@ -706,4 +814,100 @@ class ApercuDuDirect {
 
   /// Sa duree : quinze minutes, sauf si la seance a ete plus courte.
   final int secondes;
+}
+
+/// Une ressource posée sur une séance (A4).
+///
+/// --- Pourquoi `position` est portée, alors que la liste est déjà ordonnée ---
+///
+/// Parce que la liste rendue par le serveur est triée, mais qu'un écran qui
+/// réordonne a besoin du rang pour dire ce qu'il déplace. Sans elle, le
+/// glisser-déposer renverrait la liste dans l'ordre de l'affichage — ce qui
+/// marche jusqu'au jour où l'affichage filtre.
+class RessourceDeSeance {
+  const RessourceDeSeance({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.position,
+    this.description,
+    this.durationSeconds,
+    this.status,
+  });
+
+  factory RessourceDeSeance.fromJson(Map<String, dynamic> json) =>
+      RessourceDeSeance(
+        id: (json['id'] ?? '').toString(),
+        kind: (json['kind'] ?? 'VIDEO').toString(),
+        title: (json['title'] ?? 'Ressource').toString(),
+        position: (json['position'] as num?)?.toInt() ?? 0,
+        description: json['description']?.toString(),
+        durationSeconds: (json['durationSeconds'] as num?)?.toInt(),
+        status: json['status']?.toString(),
+      );
+
+  final String id;
+
+  /// VIDEO, DOCUMENT ou LINK — les trois codes de `course_items.kind`.
+  final String kind;
+
+  final String title;
+
+  /// Le rang voulu par le professeur : l'énoncé avant le corrigé.
+  final int position;
+
+  final String? description;
+  final int? durationSeconds;
+
+  /// L'état du transcodage, pour une vidéo. Nul pour un document ou un lien :
+  /// ils n'en ont pas, et afficher « prêt » sur un PDF laisserait croire
+  /// qu'il y avait quelque chose à attendre.
+  final String? status;
+
+  /// Une vidéo se lit-elle maintenant ?
+  ///
+  /// `READY` et rien d'autre : ouvrir un lecteur sur une vidéo en transcodage
+  /// donne un cadre noir, et c'est la panne du 15/11 vue de l'autre côté.
+  bool get lisible => kind != 'VIDEO' || status == 'READY';
+}
+
+/// Une seance passee, telle que l'ecran de rattrapage la montre (B3).
+class SeanceARattraper {
+  const SeanceARattraper({
+    required this.id,
+    required this.debut,
+    required this.titre,
+    required this.matiere,
+    required this.niveau,
+    required this.etatRediffusion,
+    required this.disponible,
+  });
+
+  final String id;
+  final DateTime? debut;
+
+  /// Le titre de la seance, ou nul : la grille retombe alors sur la matiere,
+  /// et cet ecran fait pareil. Deux ecrans qui nomment la meme seance
+  /// autrement font croire a deux seances.
+  final String? titre;
+  final String? matiere;
+  final String? niveau;
+
+  /// `READY`, `TRANSFERRING`, `RECORDING`, `FAILED`, ou nul.
+  final String? etatRediffusion;
+
+  final bool disponible;
+
+  factory SeanceARattraper.fromJson(Map<String, dynamic> json) =>
+      SeanceARattraper(
+        id: json['id'] as String? ?? '',
+        debut: json['startsAt'] is String
+            ? DateTime.tryParse(json['startsAt'] as String)
+            : null,
+        titre: json['title'] as String?,
+        matiere: json['subject'] as String?,
+        niveau: json['level'] as String?,
+        etatRediffusion: json['recordingStatus'] as String?,
+        disponible: json['available'] == true,
+      );
 }

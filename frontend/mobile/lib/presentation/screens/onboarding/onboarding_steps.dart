@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -7,7 +6,6 @@ import '../../../core/constants/app_enums.dart';
 import '../../../core/storage/document_pipeline.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/entities/onboarding_spec.dart';
-import '../../../domain/entities/teacher_profile.dart';
 import '../../../domain/usecases/tutoring_rules.dart';
 import '../../controllers/onboarding_flow_controller.dart';
 import '../../providers/core_providers.dart';
@@ -18,6 +16,7 @@ import '../../widgets/interactions.dart';
 import '../../widgets/picker_sheet.dart';
 import '../../widgets/type_ahead.dart';
 import '../../widgets/typeform_kit.dart';
+import '../../../data/remote/professeurs_api.dart';
 
 /// Composants de rendu, un par type d'étape declare dans le JSON.
 
@@ -93,20 +92,20 @@ class StatementStepView extends StatelessWidget {
 class RoleSelectStepView extends ConsumerWidget {
   const RoleSelectStepView({
     super.key,
-    required this.spec,
+    required this.demande,
     required this.step,
     required this.onAdvance,
   });
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
   final VoidCallback onAdvance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
     final selected = ref.watch(
-      onboardingFlowProvider(spec).select((s) => s.answers[step.fieldId]),
+      onboardingFlowProvider(demande).select((s) => s.answers[step.fieldId]),
     );
 
     return Column(
@@ -248,7 +247,7 @@ class CarouselStepView extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final candidate in featured) ...[
-              _FeaturedTeacherCard(profile: candidate.profile),
+              _FeaturedTeacherCard(profile: candidate),
               const Gap(AppSpacing.sm),
             ],
           ],
@@ -261,14 +260,11 @@ class CarouselStepView extends ConsumerWidget {
 class _FeaturedTeacherCard extends StatelessWidget {
   const _FeaturedTeacherCard({required this.profile});
 
-  final TeacherProfile profile;
+  final ProfesseurEnVitrine profile;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final certification = profile.certifications.isEmpty
-        ? null
-        : profile.certifications.first;
 
     return AppCard(
       child: Row(
@@ -290,7 +286,7 @@ class _FeaturedTeacherCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  certification?.title ?? profile.displayHeadline,
+                  profile.certification ?? profile.headline,
                   style: text.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -312,9 +308,9 @@ class _FeaturedTeacherCard extends StatelessWidget {
 
 /// Plusieurs champs sur un meme ecran.
 class FormStepView extends ConsumerWidget {
-  const FormStepView({super.key, required this.spec, required this.step});
+  const FormStepView({super.key, required this.demande, required this.step});
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
 
   /// Les raccourcis a poser juste avant le champ de rang [rang].
@@ -330,18 +326,15 @@ class FormStepView extends ConsumerWidget {
       if (preset.values.keys
               .map((id) => step.fields.indexWhere((f) => f.id == id))
               .where((i) => i >= 0)
-              .fold<int?>(
-                null,
-                (min, i) => min == null || i < min ? i : min,
-              ) ==
+              .fold<int?>(null, (min, i) => min == null || i < min ? i : min) ==
           rang)
         preset,
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
-    final state = ref.watch(onboardingFlowProvider(spec));
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
+    final state = ref.watch(onboardingFlowProvider(demande));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,29 +424,11 @@ class _FieldView extends ConsumerWidget {
         );
 
       case FieldType.phone:
-        // La Guinee est le seul pays servi : l'indicatif est donc fixe, et
-        // la saisie bornee a neuf chiffres. Laisser taper plus laissait
-        // croire qu'un numero etranger passerait, alors que la validation
-        // le refusait deux ecrans plus loin.
-        return TextFormField(
-          initialValue: value as String?,
-          keyboardType: TextInputType.phone,
-          maxLength: 9,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            labelText: field.label,
-            prefixText: '${AppConstants.phonePrefix} ',
-            counterText: '',
-            helperText: '9 chiffres, après l’indicatif',
-            // Le champ dit lui-meme qu'il est bon, plutot que de laisser
-            // chercher le bouton pour decouvrir qu'il est encore gris.
-            suffixIcon: ValidatedSuffix(
-              valid: Validators.phone(value as String?) == null,
-              visible: (value as String?)?.isNotEmpty ?? false,
-            ),
-          ),
+        return ChampNumero(
+          label: field.label,
+          autofocus: field.autofocus,
+          value: value as String?,
           onChanged: onChanged,
-          validator: Validators.phone,
         );
 
       case FieldType.password:
@@ -482,16 +457,12 @@ class _FieldView extends ConsumerWidget {
         // la version precedente posait un motif de semaine dans une
         // deroulante et renvoyait a une seconde page pour « Autre ».
         final coches = [
-          for (final v in (value as List<dynamic>? ?? const []))
-            v.toString(),
+          for (final v in (value as List<dynamic>? ?? const [])) v.toString(),
         ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              field.label,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            Text(field.label, style: Theme.of(context).textTheme.labelLarge),
             const Gap(AppSpacing.sm),
             TagWrap(
               children: [
@@ -562,7 +533,7 @@ class _FieldView extends ConsumerWidget {
               value: known || field.allowCustom ? value as String? : null,
               enabled: !waiting,
               helperText: waiting
-                  ? 'Choisissez d’abord : ${filterLabel ?? "la réponse précédente"}'
+                  ? 'Choisis d’abord : ${filterLabel ?? "la réponse précédente"}'
                   : null,
               options: [
                 for (final option in items)
@@ -590,6 +561,136 @@ class _FieldView extends ConsumerWidget {
 /// Ce qui manque s'affiche pendant la saisie et non apres l'envoi : a ce
 /// moment-la le compte existe deja, et le refus laisse un numero pris sans
 /// compte utilisable.
+/// Le numero de telephone : « 620 12 12 12 » a l'ecran, neuf chiffres dedans.
+///
+/// --- Les deux formes, et pourquoi elles restent separees ----------------
+///
+/// Ce que l'on **voit** porte des espaces, parce que c'est ainsi qu'un numero
+/// guineen s'imprime et se dicte : trois chiffres, puis trois paires. Ce que
+/// l'on **garde** n'en porte aucun : `profiles.phone` ne contient que les neuf
+/// chiffres, et la contrainte `profiles_phone_national` (migration 0054) ne
+/// laisse plus passer autre chose.
+///
+/// Melanger les deux a coute cher. Mesure sur la base le 28/10 : sept formes
+/// differentes dans la colonne — avec indicatif, sans, avec espaces, sans —
+/// donc la meme personne pouvait obtenir deux comptes selon sa facon de taper.
+///
+/// `onChanged` ne rend donc **jamais** le texte affiche : il rend les chiffres.
+///
+/// --- Pourquoi un controleur, et non `initialValue` ----------------------
+///
+/// `initialValue` ne vaut qu'a la construction. Le parcours reconstruit cet
+/// ecran a chaque frappe — la reponse remonte au controleur, qui redescend —
+/// et le champ reafficherait alors la valeur brute, sans espaces, en replacant
+/// le curseur au debut. On tape « 6 », le curseur saute ; on tape « 2 », il
+/// saute encore. Le champ garde donc son propre controleur.
+class ChampNumero extends StatefulWidget {
+  const ChampNumero({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.autofocus = false,
+  });
+
+  final String label;
+  final String? value;
+  final ValueChanged<String> onChanged;
+  final bool autofocus;
+
+  @override
+  State<ChampNumero> createState() => ChampNumeroState();
+}
+
+class ChampNumeroState extends State<ChampNumero> {
+  late final TextEditingController _controleur = TextEditingController(
+    text: _enForme(widget.value ?? ''),
+  );
+
+  @override
+  void dispose() {
+    _controleur.dispose();
+    super.dispose();
+  }
+
+  /// « 620121212 » -> « 620 12 12 12 ». Jumelle de `numeroEnForme` du site.
+  ///
+  /// Les groupes viennent de `shared/identite/numeros.json` (3+2+2+2) : c'est
+  /// le decoupage que les operateurs impriment et celui qu'on dicte a voix
+  /// haute. Recopie ici parce qu'un formateur de saisie ne peut pas attendre
+  /// un fichier d'actifs — mais l'epreuve, elle, lit le fichier partage.
+  static String _enForme(String saisi) {
+    final chiffres = saisi.replaceAll(RegExp(r'\D'), '');
+    final neuf = chiffres.length > 9 ? chiffres.substring(0, 9) : chiffres;
+
+    final morceaux = <String>[];
+    for (final (debut, fin) in const [(0, 3), (3, 5), (5, 7), (7, 9)]) {
+      if (neuf.length <= debut) break;
+      morceaux.add(
+        neuf.substring(debut, neuf.length < fin ? neuf.length : fin),
+      );
+    }
+    return morceaux.join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chiffres = _controleur.text.replaceAll(RegExp(r'\D'), '');
+
+    return TextFormField(
+      controller: _controleur,
+      autofocus: widget.autofocus,
+      keyboardType: TextInputType.phone,
+      // Douze : neuf chiffres et trois espaces (3+2+2+2).
+      maxLength: 12,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        prefixText: '${AppConstants.phonePrefix} ',
+        counterText: '',
+        helperText: '9 chiffres : 620 12 12 12',
+        // Le champ dit lui-meme qu'il est bon, plutot que de laisser chercher
+        // le bouton pour decouvrir qu'il est encore gris.
+        suffixIcon: ValidatedSuffix(
+          valid: Validators.phone(chiffres) == null,
+          visible: chiffres.isNotEmpty,
+        ),
+      ),
+      onChanged: (saisi) {
+        final enForme = _enForme(saisi);
+
+        /*
+         * Le curseur est pose a la fin, explicitement.
+         *
+         * Inserer un espace decale tout ce qui suit, et une position laissee
+         * implicite est le genre de detail qui fait ecrire le chiffre suivant
+         * au milieu du numero.
+         *
+         * HONNETEMENT : `EditableText` reconcilie la selection lui-meme, donc
+         * `_controleur.text = …` donnerait vraisemblablement le meme resultat.
+         * Deux epreuves ont ete ecrites pour mesurer la difference — par
+         * `enterText` puis par `updateEditingValue` — et les deux restaient
+         * vertes avec la version sans position. Elles ont ete retirees plutot
+         * que gardees vertes pour rien ; la raison est dans
+         * `test/numero_en_forme_test.dart`.
+         *
+         * La ligne reste parce qu'elle ne coute rien et dit l'intention, pas
+         * parce qu'un controle la defend.
+         */
+        if (enForme != _controleur.text) {
+          _controleur.value = TextEditingValue(
+            text: enForme,
+            selection: TextSelection.collapsed(offset: enForme.length),
+          );
+        }
+
+        // Ce qui sort du champ, ce sont les CHIFFRES. Jamais l'affichage.
+        widget.onChanged(enForme.replaceAll(RegExp(r'\D'), ''));
+      },
+      validator: (_) => Validators.phone(chiffres),
+    );
+  }
+}
+
 class _PasswordField extends StatefulWidget {
   const _PasswordField({
     required this.label,
@@ -703,18 +804,18 @@ class _MonthField extends StatelessWidget {
 class SingleChoiceStepView extends ConsumerWidget {
   const SingleChoiceStepView({
     super.key,
-    required this.spec,
+    required this.demande,
     required this.step,
     required this.onAdvance,
   });
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
   final VoidCallback onAdvance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(onboardingFlowProvider(spec));
+    final state = ref.watch(onboardingFlowProvider(demande));
 
     // `single_choice` ignorait `optionsSource` : une etape comme « Il est en
     // quelle classe ? » n'affichait aucune option et bloquait le parcours.
@@ -735,7 +836,7 @@ class SingleChoiceStepView extends ConsumerWidget {
     OnboardingFlowState state,
     List<OnboardingOption> options,
   ) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
     final selected = state.answers[step.fieldId] as String?;
     // Le filtre s'applique apres resolution : la liste vient du referentiel,
     // la restriction vient d'une reponse deja donnee.
@@ -759,19 +860,19 @@ class SingleChoiceStepView extends ConsumerWidget {
 class MultiChoiceStepView extends ConsumerWidget {
   const MultiChoiceStepView({
     super.key,
-    required this.spec,
+    required this.demande,
     required this.step,
   });
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
-    ref.watch(onboardingFlowProvider(spec));
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
+    ref.watch(onboardingFlowProvider(demande));
 
-    final answers = ref.watch(onboardingFlowProvider(spec)).answers;
+    final answers = ref.watch(onboardingFlowProvider(demande)).answers;
 
     final inline = step.options;
     if (inline.isNotEmpty) {
@@ -838,7 +939,7 @@ class MultiChoiceStepView extends ConsumerWidget {
           allValue: all?.value,
           max: step.maxSelected,
         ),
-        hint: step.searchHint ?? 'Tapez pour chercher…',
+        hint: step.searchHint ?? 'Tape pour chercher…',
       );
     }
 
@@ -907,8 +1008,8 @@ class MultiChoiceStepView extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
           child: InfoBanner(
             message: plafond == 1
-                ? 'Un seul choix. Décochez pour en changer.'
-                : '$plafond choix au maximum. Décochez pour en changer.',
+                ? 'Un seul choix. Décoche pour en changer.'
+                : '$plafond choix au maximum. Décoche pour en changer.',
             tone: StatusTone.info,
             icon: Icons.info_outline,
           ),
@@ -923,19 +1024,19 @@ class MultiChoiceStepView extends ConsumerWidget {
 class BooleanStepView extends ConsumerWidget {
   const BooleanStepView({
     super.key,
-    required this.spec,
+    required this.demande,
     required this.step,
     required this.onAdvance,
   });
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
   final VoidCallback onAdvance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
-    final state = ref.watch(onboardingFlowProvider(spec));
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
+    final state = ref.watch(onboardingFlowProvider(demande));
 
     return YesNoChoice(
       value: state.answers[step.fieldId] as bool?,
@@ -946,15 +1047,15 @@ class BooleanStepView extends ConsumerWidget {
 
 /// Curseur numérique avec estimation de trajet.
 class RangeStepView extends ConsumerWidget {
-  const RangeStepView({super.key, required this.spec, required this.step});
+  const RangeStepView({super.key, required this.demande, required this.step});
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
-    final state = ref.watch(onboardingFlowProvider(spec));
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
+    final state = ref.watch(onboardingFlowProvider(demande));
     final raw = state.answers[step.fieldId];
     final value =
         (raw is num ? raw.toDouble() : step.defaultValue?.toDouble()) ??
@@ -974,15 +1075,15 @@ class RangeStepView extends ConsumerWidget {
 
 /// Choix d'une formule (§35 — Visibilité+).
 class PlanStepView extends ConsumerWidget {
-  const PlanStepView({super.key, required this.spec, required this.step});
+  const PlanStepView({super.key, required this.demande, required this.step});
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
-    final state = ref.watch(onboardingFlowProvider(spec));
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
+    final state = ref.watch(onboardingFlowProvider(demande));
     final selected = state.answers[step.fieldId] as String?;
 
     return Column(
@@ -992,7 +1093,7 @@ class PlanStepView extends ConsumerWidget {
           PlanCard(
             name: plan.name,
             price: plan.price,
-            currency: spec.currency,
+            currency: demande.spec.currency,
             highlight: plan.highlight,
             recommended: plan.recommended,
             selected: selected == plan.value,
@@ -1009,15 +1110,15 @@ class PlanStepView extends ConsumerWidget {
 /// toujours son diplôme sous la main, et le lui réclamer avant de l'inscrire
 /// le ferait abandonner. Il le déposera depuis son profil.
 class UploadStepView extends ConsumerWidget {
-  const UploadStepView({super.key, required this.spec, required this.step});
+  const UploadStepView({super.key, required this.demande, required this.step});
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(onboardingFlowProvider(spec).notifier);
-    final answers = ref.watch(onboardingFlowProvider(spec)).answers;
+    final controller = ref.read(onboardingFlowProvider(demande).notifier);
+    final answers = ref.watch(onboardingFlowProvider(demande)).answers;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1129,9 +1230,9 @@ class _UploadTile extends StatelessWidget {
 /// correspondait — un professeur libre le mardi soir et le samedi matin ne
 /// pouvait pas le dire.
 class DayHoursStepView extends ConsumerStatefulWidget {
-  const DayHoursStepView({super.key, required this.spec, required this.step});
+  const DayHoursStepView({super.key, required this.demande, required this.step});
 
-  final OnboardingFlowSpec spec;
+  final ParcoursDemande demande;
   final OnboardingStep step;
 
   @override
@@ -1145,8 +1246,8 @@ class _DayHoursState extends ConsumerState<DayHoursStepView> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = ref.read(onboardingFlowProvider(widget.spec).notifier);
-    final answers = ref.watch(onboardingFlowProvider(widget.spec)).answers;
+    final controller = ref.read(onboardingFlowProvider(widget.demande).notifier);
+    final answers = ref.watch(onboardingFlowProvider(widget.demande)).answers;
     final field = widget.step.fieldId!;
     final saved = Map<String, dynamic>.from(
       (answers[field] as Map?) ?? const {},
@@ -1199,8 +1300,8 @@ class _DayHoursState extends ConsumerState<DayHoursStepView> {
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: InfoBanner(
               message: manquants == 1
-                  ? 'Choisissez encore un jour.'
-                  : 'Choisissez encore $manquants jours.',
+                  ? 'Choisis encore un jour.'
+                  : 'Choisis encore $manquants jours.',
               tone: StatusTone.info,
               icon: Icons.info_outline,
             ),

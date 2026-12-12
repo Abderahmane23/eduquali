@@ -24,9 +24,7 @@ import 'package:veriprof/presentation/controllers/onboarding_flow_controller.dar
 /// échouer ce test, pas disparaître.
 void main() {
   final intro =
-      jsonDecode(
-            File('assets/onboarding/intro.json').readAsStringSync(),
-          )
+      jsonDecode(File('assets/onboarding/intro.json').readAsStringSync())
           as Map<String, dynamic>;
 
   List<Map<String, dynamic>> etapes() => [
@@ -59,44 +57,39 @@ void main() {
     }
   });
 
-  test('les deux réponses de « Êtes-vous parent ? » mènent quelque part', () {
-    for (final reponse in ['yes', 'no']) {
-      final reel = OnboardingAudience.roleReel({
-        'role': 'FAMILY',
-        'is_parent': reponse,
-      });
-      expect(
-        OnboardingAudience.forRole(reel),
-        isNotNull,
-        reason: '« $reponse » ne mène à aucun parcours',
-      );
-    }
-
+  test('la carte FAMILY mène au parcours élève', () {
+    /*
+     * Elle menait a deux parcours jusqu'au 30/10.
+     *
+     * `FAMILY` est le mot de la carte ; derriere, la question « Etes-vous
+     * parent ? » departageait `PARENT` et `STUDENT`. Le role parent a
+     * disparu — « aucun parent n'utilisera l'application » — donc la
+     * question n'avait plus qu'une reponse, et une question a reponse
+     * unique est une page de plus a franchir pour rien.
+     *
+     * Ce que cette epreuve garde est inchange : la carte doit mener
+     * quelque part. C'est elle qui avait signale que `forRole('FAMILY')`
+     * rendait `null` et que « Continuer » ne faisait rien.
+     */
+    expect(OnboardingAudience.roleReel({'role': 'FAMILY'}), 'STUDENT');
     expect(
-      OnboardingAudience.roleReel({'role': 'FAMILY', 'is_parent': 'yes'}),
-      'PARENT',
-    );
-    expect(
-      OnboardingAudience.roleReel({'role': 'FAMILY', 'is_parent': 'no'}),
-      'STUDENT',
+      OnboardingAudience.forRole(
+        OnboardingAudience.roleReel({'role': 'FAMILY'}),
+      ),
+      isNotNull,
+      reason: 'la carte FAMILY ne mène à aucun parcours',
     );
   });
 
-  test('la question qui départage existe, et n’est posée qu’à la famille', () {
+  test('la question « Êtes-vous parent ? » ne revient pas', () {
+    // Une resynchronisation depuis une sauvegarde la ferait reapparaitre,
+    // et elle poserait une question dont les deux reponses mènent au meme
+    // endroit.
     final question = etapes().firstWhere(
       (e) => e['id'] == 'is_parent',
       orElse: () => <String, dynamic>{},
     );
-    expect(
-      question,
-      isNotEmpty,
-      reason: 'sans cette étape, la carte FAMILY ne se traduit jamais',
-    );
-
-    // Un professeur ne doit pas se voir demander s'il est parent.
-    final condition = question['showIf'] as Map<String, dynamic>?;
-    expect(condition?['field'], 'role');
-    expect(condition?['equals'], contains('FAMILY'));
+    expect(question, isEmpty);
   });
 
   /// Les écrans de promesse ont été retirés le 18/10 : on vérifie qu'ils ne

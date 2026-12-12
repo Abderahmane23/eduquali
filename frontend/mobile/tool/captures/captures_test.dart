@@ -132,7 +132,7 @@ void main() {
               minutesAttended: 52,
               checkpointsAnswered: 3,
               checkpointsTotal: 3,
-              childName: 'Aïssatou',
+              studentName: 'Aïssatou',
               joinedAt: DateTime.utc(2026, 10, 15, 17, 8),
               title: 'Le théorème de Thalès',
               subject: 'Mathématiques',

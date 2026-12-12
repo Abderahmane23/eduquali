@@ -4,7 +4,7 @@
 
 `flutter build apk --release` produit un APK parfaitement fonctionnel et
 **entierement local** : `AppConstants.apiBaseUrl` vaut
-`String.fromEnvironment('ACALIA_API')`, vide par defaut. Sans les trois
+`String.fromEnvironment('ACALIA_API')`, vide par defaut. Sans les quatre
 `--dart-define`, l'application ne joint ni le Worker ni Supabase — elle
 travaille sur sa base SQLite, et rien a l'ecran ne le dit.
 
@@ -20,6 +20,23 @@ compte d'une base vide.
 Ce script retire le choix : il lit les valeurs dans `backend/.env`, verifie
 qu'elles sont la, et refuse de construire sinon.
 
+--- Le code OTP hors ligne, et pourquoi il part a `false` ----------------
+
+`AppConstants.offlineOtpEnabled` vaut **`true` par defaut**, et son propre
+commentaire dit : « A desactiver pour toute version publiee ». Ce script ne le
+passait pas — donc chaque APK qu'il a construit embarquait le contournement,
+avec `offlineOtpCode = '123456'` en clair dans un fichier qui se decompile.
+
+Le risque est borne : le code n'est accepte que si le Worker est injoignable
+(`network.state != serverAvailable`). Il n'ouvre donc rien quand le serveur
+repond. Mais « borne » n'est pas « nul » : un telephone en mode avion accepte
+`123456` pour n'importe quel numero, et ouvre une session locale.
+
+Donc `false` par defaut, et `--otp-hors-ligne` pour le remettre quand on
+construit expressement pour une demonstration sans reseau. Le script dit
+lequel des deux il a fait, parce qu'un APK ne porte pas cette information a
+l'ecran.
+
 --- Ce qu'il ne met jamais dans l'APK ------------------------------------
 
 La cle `service_role` et la cle Gemini. La premiere passe outre RLS, la
@@ -27,8 +44,9 @@ seconde se facture. Un APK circule par Bluetooth et se decompile en quelques
 minutes : seule la cle `anon` y entre, qui est publique par construction.
 
 Usage :
-    python tools/build_release.py           # construit et allege
+    python tools/build_release.py              # construit et allege
     python tools/build_release.py --sans-repack
+    python tools/build_release.py --otp-hors-ligne   # demonstration sans reseau
 """
 
 from __future__ import annotations
@@ -49,6 +67,17 @@ ENV = DEPOT / 'backend' / '.env'
 # appel.
 API = 'https://eduquali-api.abder4it.workers.dev/api/v1'
 
+# L'adresse du site, pour les liens qu'on partage par WhatsApp.
+#
+# `AppConstants.siteUrl` vaut `eduquali.pages.dev` par defaut — le domaine de
+# Pages, pose avant le vrai. Il repondra encore longtemps, donc un APK
+# construit sans ce define partage des liens qui marchent **et** qui portent
+# la mauvaise adresse : le defaut ne se signale jamais.
+#
+# Contrairement a l'API, ce n'est pas un appel : l'application recopie ce lien
+# dans le presse-papiers et n'y touche pas.
+SITE = 'https://eduquali.com'
+
 INTERDITES = ('SERVICE_ROLE', 'GEMINI', 'DJOMY', 'LIVEKIT_API_SECRET')
 
 
@@ -61,6 +90,73 @@ def lire_env(chemin: Path) -> dict[str, str]:
             cle, valeur = ligne.split('=', 1)
             valeurs[cle.strip()] = valeur.strip().strip('"').strip("'")
     return valeurs
+
+
+def verifier_le_binaire(apk: Path, attendues: dict[str, str]) -> list[str]:
+    """Les valeurs sont-elles **dans l'APK**, et non seulement sur la ligne ?
+
+    C'est la seule verification qui attrape le defaut que ce script existe
+    pour empecher. Une faute de frappe dans un nom de define — `ACALIA_APl`,
+    `SUPABASE_UR` — ne fait pas echouer `flutter build` : Dart rend la chaine
+    vide, l'APK se construit, s'installe et travaille en local. Le controle
+    de la ligne de commande, lui, passerait : la valeur y etait bien.
+
+    Les valeurs d'un `const String.fromEnvironment` finissent litterales dans
+    l'instantane AOT (`lib/*/libapp.so`). On les y cherche en octets, sans
+    jamais recopier la cle dans la sortie.
+    """
+    import zipfile
+
+    manquantes: list[str] = []
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            instantanes = [
+                n for n in archive.namelist()
+                if n.endswith('libapp.so')
+            ]
+            if not instantanes:
+                return ['libapp.so introuvable dans l APK']
+            octets = b''.join(archive.read(n) for n in instantanes)
+    except (OSError, zipfile.BadZipFile) as souci:
+        return [f'APK illisible : {souci}']
+
+    for nom, valeur in attendues.items():
+        if valeur.encode('utf-8') not in octets:
+            manquantes.append(nom)
+    return manquantes
+
+
+# Les paquets que R8 ne doit jamais retirer.
+#
+# Chacun est atteint autrement que par un appel Java visible : `org.webrtc`
+# depuis le C++ par JNI, `io.flutter.plugins` par nom depuis Dart,
+# `com.dexterous` par reflexion pour rejouer les notifications programmees.
+# R8 ne voit aucun appelant et les croirait morts.
+#
+# Les retirer ne casse pas la construction : ca casse a l execution, sur le
+# seul chemin qui les atteint. Un direct qui ne s ouvre plus se decouvre
+# devant quinze eleves qui ont paye.
+GARDES = ('org/webrtc', 'io/livekit', 'com/dexterous', 'io/flutter/plugins')
+
+
+def verifier_les_gardes(apk: Path) -> list[str]:
+    """Les paquets gardes ont-ils survecu a la minification ?
+
+    On lit le dex **de l APK livre**, et non le fichier de regles : une regle
+    mal ecrite est silencieuse, et `proguard-rules.pro` peut tres bien
+    nommer un paquet qui n existe plus sous ce nom.
+    """
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            octets = b''.join(
+                archive.read(n) for n in archive.namelist() if n.endswith('.dex')
+            )
+    except (OSError, zipfile.BadZipFile) as souci:
+        return [f'dex illisible : {souci}']
+
+    return [p for p in GARDES if p.encode('ascii') not in octets]
 
 
 def main(argv: list[str]) -> int:
@@ -95,6 +191,11 @@ def main(argv: list[str]) -> int:
         r'C:\Users\HP\Desktop\App_Maison_Blanche\_toolchain\android-sdk',
     )
 
+    # `true`/`false` en minuscules : `bool.fromEnvironment` ne lit que ces
+    # deux mots, et `True` de Python serait lu comme... rien, donc `false`.
+    # Un silence qui aurait l'air d'une desactivation voulue.
+    otp_hors_ligne = 'true' if '--otp-hors-ligne' in argv else 'false'
+
     commande = [
         'flutter',
         'build',
@@ -107,11 +208,22 @@ def main(argv: list[str]) -> int:
         f'--dart-define=ACALIA_API={API}',
         f'--dart-define=SUPABASE_URL={url}',
         f'--dart-define=SUPABASE_ANON_KEY={anon}',
+        f'--dart-define=EDUQUALI_SITE={SITE}',
+        f'--dart-define=OFFLINE_OTP={otp_hors_ligne}',
     ]
 
     print('  API       :', API)
+    print('  Site      :', SITE)
     print('  Supabase  :', url)
     print('  Cle anon  :', f'{anon[:12]}… ({len(anon)} caracteres)')
+    if otp_hors_ligne == 'true':
+        print(
+            '  OTP       : ⚠ CODE HORS LIGNE ACTIF — 123456 ouvre une session\n'
+            '              quand le serveur est injoignable. A ne pas '
+            'distribuer.'
+        )
+    else:
+        print('  OTP       : code hors ligne desactive (version publiable)')
     print('  Gradle met de neuf a dix-huit minutes.\n')
 
     # `shell=True` sur Windows : `flutter` est un .bat.
@@ -129,11 +241,50 @@ def main(argv: list[str]) -> int:
         return 0
 
     print('\n  Allegement et signature…\n')
-    return subprocess.run(
+    code = subprocess.run(
         [sys.executable, str(ICI / 'repack_apk.py')],
         cwd=str(MOBILE),
         env=outils,
     ).returncode
+    if code != 0:
+        return code
+
+    apk = MOBILE / 'build' / 'app' / 'outputs' / 'flutter-apk' / 'app-release.apk'
+    print('\n  Verification dans le binaire…')
+    manquantes = verifier_le_binaire(
+        apk,
+        {
+            'ACALIA_API': API,
+            'EDUQUALI_SITE': SITE,
+            'SUPABASE_URL': url,
+            'SUPABASE_ANON_KEY': anon,
+        },
+    )
+    if manquantes:
+        print(
+            '\n  ECHEC : ces valeurs ne sont pas dans l APK — '
+            + ', '.join(manquantes)
+            + '\n  L APK est construit mais il ne parle a aucun serveur. '
+            'Ne pas le livrer.',
+            file=sys.stderr,
+        )
+        return 1
+
+    manquants = verifier_les_gardes(apk)
+    if manquants:
+        print(
+            '\n  ECHEC : R8 a retire des paquets gardes — '
+            + ', '.join(manquants)
+            + '\n  L APK se construit et s installe ; il plantera a '
+            'l execution, sur le chemin qui les atteint. Ne pas le livrer.',
+            file=sys.stderr,
+        )
+        return 1
+
+    taille = apk.stat().st_size / (1024 * 1024)
+    print(f'  Les quatre valeurs sont dans l instantane. {taille:.0f} Mo.')
+    print(f'  Les {len(GARDES)} paquets gardes ont survecu a R8.')
+    return 0
 
 
 if __name__ == '__main__':

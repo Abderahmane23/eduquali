@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 /// Source : le système de design EduQuali, version 1, versionné dans
 /// `design/charte/tokens.json`. Les valeurs sont recopiées, pas
 /// réinterprétées, et les noms sont les siens — `papier`, `encre`, `crayon`,
-/// `violette`, `surligneur`, `rouge` pour le stylo rouge, `bonPoint` pour la
-/// récompense.
+/// `violette`, `surligneur`, `rouge` pour le stylo rouge.
 ///
 /// **Chaque couleur garde un seul rôle**, écrit à côté d'elle. C'est la règle
 /// qui a le plus de valeur ici : l'application portait trois violets
@@ -32,22 +31,22 @@ abstract final class AppColors {
 
   /// Fond des écrans et des documents. Un blanc à peine violet, comme une
   /// page de cahier.
-  static const Color papier = Color(0xFFF6F5FB);
+  static const Color papier = Color(0xFFFAF7F2);
 
   /// Surface des cartes, des champs et des feuilles posées sur [papier].
   static const Color feuille = Color(0xFFFFFFFF);
 
   /// Texte courant, titres et trait des icônes. Toujours sur [papier],
   /// [feuille] ou un fond pâle. 15,8:1 sur [papier].
-  static const Color encre = Color(0xFF141038);
+  static const Color encre = Color(0xFF1E1A3A);
 
   /// Texte secondaire, couleur de crayon à papier : précisions, dates,
   /// légendes. **Jamais sous 14 px.**
-  static const Color crayon = Color(0xFF55536F);
+  static const Color crayon = Color(0xFF5E5873);
 
   /// Contour des cartes et des champs, places libres, fond de la ligne du
   /// temps. Au moins 3:1 sur [papier] et [feuille].
-  static const Color ligne = Color(0xFF8B89A8);
+  static const Color ligne = Color(0xFF8F89A6);
 
   /// L'encre violette de la marque : bouton principal, lien, onglet actif,
   /// place prise. **Un seul bouton [violette] par écran.** 8:1 sur [papier].
@@ -58,7 +57,7 @@ abstract final class AppColors {
 
   /// Fond de ce qui est choisi ou en attente : tuile sélectionnée, bloc
   /// d'information, statut « En attente ».
-  static const Color violettePale = Color(0xFFE8E6FA);
+  static const Color violettePale = Color(0xFFECE9FB);
 
   /// Le violet d'un bouton pressé.
   ///
@@ -67,25 +66,25 @@ abstract final class AppColors {
   /// second violet de marque — c'est le même, assombri de 12 %, et il
   /// n'apparaît que sous le doigt. Sans lui, un bouton ne répond pas au
   /// toucher, et l'on appuie deux fois.
-  static const Color violetteAppuyee = Color(0xFF2E25A1);
+  static const Color violetteAppuyee = Color(0xFF2A2196);
 
   /// Le surligneur : ce qui compte. Minutes de présence, place à vous, mot
   /// clé d'une phrase, coup de surligneur des icônes.
   ///
   /// **Jamais un bouton. Jamais du texte.** S'il devient une couleur de
   /// bouton, il cesse de dire « voici ce qui compte » et dit « appuyez ici ».
-  static const Color surligneur = Color(0xFF4FE39A);
+  static const Color surligneur = Color(0xFFFFE066);
 
   /// Texte posé sur [surligneur]. Fixe dans les deux thèmes : l'encre
   /// s'éclaircit sur le thème Tableau et deviendrait illisible sur le vert.
-  static const Color surSurligneur = Color(0xFF141038);
+  static const Color surSurligneur = Color(0xFF1E1A3A);
 
   /// Fond des statuts favorables : « Présent », « Payé », « Disponible ».
-  static const Color surligneurPale = Color(0xFFDBF8E8);
+  static const Color surligneurPale = Color(0xFFFFF5CC);
 
   /// Texte et icône des statuts favorables, sur [surligneurPale], [papier]
   /// ou [feuille].
-  static const Color vertFonce = Color(0xFF0A6B3E);
+  static const Color vertFonce = Color(0xFF1E7A4C);
 
   /// Le stylo rouge : pastille « En direct », erreur, absence.
   /// **Jamais décoratif.**
@@ -98,15 +97,6 @@ abstract final class AppColors {
   /// Texte et icône sur [rougePale].
   static const Color rougeFonce = Color(0xFF93192A);
 
-  /// Le bon point : points gagnés, récompenses, tirages. **Rien d'autre** —
-  /// ce n'est pas une couleur d'alerte.
-  static const Color bonPoint = Color(0xFFF5C61A);
-  static const Color surBonPoint = Color(0xFF141038);
-  static const Color bonPointPale = Color(0xFFFCF1C6);
-
-  /// Texte et icône couleur bon point sur fond clair.
-  static const Color bonPointFonce = Color(0xFF6B5000);
-
   // =========================================================================
   // Les couleurs fixes de la marque
   //
@@ -115,42 +105,35 @@ abstract final class AppColors {
   // noir, et un logo imprimé ne connaît pas le réglage du téléphone.
   // =========================================================================
 
+  /// Séparateur fin entre deux lignes, bord d’un tableau de données, et
+  /// contour des cartes dans le thème Tableau, où l’ombre ne se voit pas.
+  static const Color filet = Color(0xFFE8E4F0);
+
+  /// Le bord inférieur de 4 px du bouton principal, et son fond enfoncé.
+  static const Color violetteFonce = Color(0xFF2A2196);
+
+  /// Statut favorable : « Présent », « Payé », « Disponible ». Texte et
+  /// icône seulement — jamais un fond plein, jamais un bouton.
+  static const Color vert = Color(0xFF1E7A4C);
+
+  /// Fond des pastilles de statut favorable, sous [vert].
+  static const Color vertPale = Color(0xFFE3F5E8);
+
+  /// Le voile derrière une feuille ou un dialogue.
+  static const Color voile = Color(0x731E1A3A);
+
   static const Color marqueViolette = Color(0xFF3A2FC9);
-  static const Color marqueSurligneur = Color(0xFF4FE39A);
-  static const Color marqueEncre = Color(0xFF141038);
-  static const Color marquePapier = Color(0xFFF6F5FB);
+  static const Color marqueSurligneur = Color(0xFFFFE066);
+  static const Color marqueEncre = Color(0xFF1E1A3A);
+  static const Color marquePapier = Color(0xFFFAF7F2);
 
   // =========================================================================
   // Le thème Tableau
   //
   // Le second thème de la charte, au choix de l'utilisateur. Cahier reste le
-  // thème par défaut. Les quatre couleurs `marque*`, le [surligneur] et le
-  // [bonPoint] n'y figurent pas : ils ne changent pas.
+  // thème par défaut. Les quatre couleurs `marque*` et le [surligneur]
+  // n'y figurent pas : ils ne changent pas.
   // =========================================================================
-
-  static const Color tableauPapier = Color(0xFF0F0D26);
-  static const Color tableauFeuille = Color(0xFF1A1740);
-  static const Color tableauEncre = Color(0xFFF3F2FB);
-  static const Color tableauCrayon = Color(0xFFB7B5D2);
-  static const Color tableauLigne = Color(0xFF74729B);
-  static const Color tableauViolette = Color(0xFFB0AAFF);
-  static const Color tableauSurViolette = Color(0xFF120E3A);
-  static const Color tableauViolettePale = Color(0xFF2A2668);
-
-  /// La violette d'un bouton presse, sur le theme Tableau.
-  ///
-  /// Eclaircie et non assombrie : assombrir une violette deja pale la ferait
-  /// disparaitre dans le fond marine. Comme [violetteAppuyee], elle n'est pas
-  /// un second violet de marque — c'est le meme, sous le doigt.
-  static const Color tableauVioletteAppuyee = Color(0xFFC8C4FF);
-  static const Color tableauSurligneurPale = Color(0xFF11392A);
-  static const Color tableauVertFonce = Color(0xFF8FF0BF);
-  static const Color tableauRouge = Color(0xFFFF6F78);
-  static const Color tableauSurRouge = Color(0xFF2E0509);
-  static const Color tableauRougePale = Color(0xFF4A141B);
-  static const Color tableauRougeFonce = Color(0xFFFFB5BA);
-  static const Color tableauBonPointPale = Color(0xFF3D3206);
-  static const Color tableauBonPointFonce = Color(0xFFF8DD74);
 
   // =========================================================================
   // Les anciens noms
@@ -214,6 +197,29 @@ abstract final class AppColors {
   static const Color onHeroBorder = Color(0x57FFFFFF);
   static const Color onHeroMuted = Color(0xD1FFFFFF);
 
+  /// La violette de marque **éclaircie**, pour un lien posé sur du marine.
+  ///
+  /// --- Pourquoi elle porte ce nom depuis le 24/10 ------------------------
+  ///
+  /// Elle s'appelait `tableauViolette` et appartenait à la palette du thème
+  /// sombre. Ce thème a été retiré, et sa suppression a cassé la compilation
+  /// de `kit.dart` : le bandeau `BandTone.dark` — une bande à fond
+  /// [marqueEncre] dans une application claire — l'empruntait pour son lien
+  /// « voir tout ».
+  ///
+  /// L'emprunt était juste et le nom était faux. Un bandeau sombre dans une
+  /// application claire n'est pas un thème sombre : c'est un composant, et il
+  /// existe toujours. La couleur reste donc, dans la famille `onHero*` qui
+  /// dit exactement cela — « posé sur une surface sombre ».
+  ///
+  /// Et elle n'est pas remplaçable par [violette] : mesuré, la violette de
+  /// marque donne **2,09:1** sur [marqueEncre], ce qui ne se lit pas.
+  /// Celle-ci donne **8,65:1**.
+  ///
+  /// Le surligneur avait été employé ici avant elle — ce que la charte
+  /// interdit : un surligneur n'est jamais une couleur de texte.
+  static const Color onHeroViolette = Color(0xFFB0AAFF);
+
   /// Le voile posé sur les couvertures floutées de l'écran d'arrivée.
   ///
   /// **Où il va** : par-dessus une photo, et nulle part ailleurs. Jamais sur
@@ -276,11 +282,11 @@ abstract final class AppColors {
   @Deprecated('Charte EduQuali : utiliser `surligneurPale`.')
   static const Color successSurface = surligneurPale;
 
-  @Deprecated('Charte EduQuali : utiliser `bonPointFonce`.')
-  static const Color warning = bonPointFonce;
+  @Deprecated('Charte EduQuali : utiliser `surSurligneur`.')
+  static const Color warning = surSurligneur;
 
-  @Deprecated('Charte EduQuali : utiliser `bonPointPale`.')
-  static const Color warningSurface = bonPointPale;
+  @Deprecated('Charte EduQuali : utiliser `surligneurPale`.')
+  static const Color warningSurface = surligneurPale;
 
   @Deprecated('Charte EduQuali : utiliser `rouge`.')
   static const Color danger = rouge;
@@ -313,6 +319,6 @@ abstract final class AppColors {
 
   /// Couleurs des états réseau (§42).
   static const Color networkOffline = crayon;
-  static const Color networkPartial = bonPointFonce;
+  static const Color networkPartial = surSurligneur;
   static const Color networkOnline = vertFonce;
 }

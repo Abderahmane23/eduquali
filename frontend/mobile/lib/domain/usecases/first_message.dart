@@ -103,7 +103,7 @@ String composeFirstMessage({
 
   // La question. Un premier message sans demande n'attend rien, et n'obtient
   // rien.
-  phrases.add('Pourriez-vous me dire vos disponibilités ?');
+  phrases.add('Pourrais-tu me dire tes disponibilités ?');
   phrases.add('Merci d’avance.');
 
   return phrases.join('\n');

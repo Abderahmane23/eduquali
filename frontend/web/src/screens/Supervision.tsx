@@ -73,7 +73,7 @@ export function Supervision() {
           <Skeleton height={64} count={3} />
         ) : totaux.error ? (
           <Banner tone="warning">
-            Les totaux n’ont pas pu être lus. Réessayez dans un instant.
+            Les totaux n’ont pas pu être lus. Réessaie dans un instant.
           </Banner>
         ) : (
           <div className="tags">
@@ -112,7 +112,7 @@ export function Supervision() {
             <p className="muted small">
               {/* Dit à l'écran, et pas seulement écrit dans le journal :
                   savoir qu'on laisse une trace change ce qu'on ouvre. */}
-              Cette consultation est enregistrée à votre nom.
+              Cette consultation est enregistrée à ton nom.
             </p>
 
             {liste.loading ? (
@@ -120,24 +120,10 @@ export function Supervision() {
             ) : !corps || corps.lignes.length === 0 ? (
               <EmptyState
                 title="Rien à afficher"
-                message="Cette liste est vide."
               />
             ) : (
               <>
-                {corps.lignes.map((ligne, rang) => (
-                  <Card key={String(ligne.id ?? rang)}>
-                    <span className="stack stack--tight">
-                      {Object.entries(ligne)
-                        .filter(([, v]) => v !== null && typeof v !== 'object')
-                        .map(([clef, valeur]) => (
-                          <span key={clef} className="row row--between">
-                            <span className="muted small">{clef}</span>
-                            <span className="small">{String(valeur)}</span>
-                          </span>
-                        ))}
-                    </span>
-                  </Card>
-                ))}
+                <TableauDeLignes lignes={corps.lignes} />
 
                 <div className="row" style={{ justifyContent: 'center' }}>
                   <Button
@@ -166,5 +152,83 @@ export function Supervision() {
         ) : null}
       </div>
     </>
+  )
+}
+
+/**
+ * Les lignes d'une liste de supervision, en tableau.
+ *
+ * =========================================================================
+ * Pourquoi un tableau, et pourquoi ici seulement
+ * =========================================================================
+ *
+ * Chaque enregistrement etait une carte, et ses colonnes une pile de paires
+ * « clef — valeur ». Sur un ecran large, cela donne une carte pleine largeur
+ * par enregistrement : pour comparer deux lignes, il faut les lire l'une
+ * apres l'autre et retenir la premiere.
+ *
+ * Or c'est la seule page du site dont la donnee est reellement tabulaire —
+ * des enregistrements qui portent tous les memes clefs, lus pour etre
+ * compares. Un tableau est la forme attendue de cela sur un bureau, et
+ * c'est pour cette raison qu'il n'apparait pas ailleurs : les listes de
+ * cours ou de professeurs sont des fiches qu'on choisit, pas des lignes
+ * qu'on compare.
+ *
+ * --- Les colonnes viennent de la donnee -------------------------------
+ *
+ * Les clefs ne sont pas connues d'avance : le serveur rend ce qu'il veut
+ * selon la liste ouverte. On prend donc l'union des clefs, dans l'ordre ou
+ * elles apparaissent, et une clef compte des qu'**une** ligne en porte une
+ * valeur affichable — sinon une valeur absente sur la premiere ligne
+ * supprimerait la colonne pour toutes les autres.
+ *
+ * Les objets et les tableaux sont ecartes : `[object Object]` dans une
+ * cellule n'apprend rien, et cette page sert a lire.
+ */
+function TableauDeLignes({ lignes }: { lignes: Record<string, unknown>[] }) {
+  const affichable = (v: unknown) => v !== null && typeof v !== 'object'
+
+  const colonnes: string[] = []
+  for (const ligne of lignes) {
+    for (const [clef, valeur] of Object.entries(ligne)) {
+      if (affichable(valeur) && !colonnes.includes(clef)) colonnes.push(clef)
+    }
+  }
+
+  return (
+    /*
+     * Le defilement horizontal vit sur l'enveloppe, et non sur la page : un
+     * tableau de douze colonnes ne rentre pas dans un telephone, et c'est le
+     * tableau qui doit glisser, pas tout l'ecran.
+     *
+     * Pas de requete de largeur pour cela — le depot n'en autorise que deux
+     * (600 et 1024), et un debordement se gere sans en ajouter une.
+     */
+    <div className="tableau">
+      <table>
+        <thead>
+          <tr>
+            {colonnes.map((clef) => (
+              <th key={clef} scope="col">
+                {clef}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((ligne, rang) => (
+            <tr key={String(ligne.id ?? rang)}>
+              {colonnes.map((clef) => (
+                <td key={clef}>
+                  {/* Une cellule vide se dit par un tiret : une case blanche
+                      se lit comme un defaut d'affichage. */}
+                  {affichable(ligne[clef]) ? String(ligne[clef]) : '—'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { adresseDuCompte, numeroNational } from './numero'
+import { adresseDuCompte, numeroEnForme, numeroNational } from './numero'
 
 /*
  * Le tableau des formes vient de `shared/identite/numeros.json`, et pas de ce
@@ -64,5 +64,70 @@ describe('le numero qui identifie un compte', () => {
     // et c'est au champ de le dire.
     expect(numeroNational('')).toBe('')
     expect(numeroNational('abc')).toBe('')
+  })
+})
+
+describe('La mise en forme du numero', () => {
+  it('coupe en 3 puis 2-2-2', () => {
+    expect(numeroEnForme('620000101')).toBe('620 00 01 01')
+  })
+
+  it('se forme au fil de la frappe, sans sauter', () => {
+    /*
+     * Chaque etat intermediaire compte : un champ qui n'affiche rien avant le
+     * neuvieme chiffre donne l'impression de ne pas enregistrer, et on
+     * recommence.
+     */
+    const attendus = [
+      ['6', '6'],
+      ['62', '62'],
+      ['620', '620'],
+      ['6200', '620 0'],
+      ['62000', '620 00'],
+      ['620000', '620 00 0'],
+      ['6200001', '620 00 01'],
+      ['62000010', '620 00 01 0'],
+      ['620000101', '620 00 01 01'],
+    ] as const
+    for (const [saisi, attendu] of attendus) {
+      expect(numeroEnForme(saisi), saisi).toBe(attendu)
+    }
+  })
+
+  it('L HABILLAGE NE CHANGE JAMAIS LE COMPTE TROUVE', () => {
+    /*
+     * **L'epreuve qui compte.** Deux fonctions touchent au meme numero :
+     * l'une l'habille, l'autre decide du compte. Si l'habillage modifiait ce
+     * que `numeroNational` trouve, une personne aurait deux comptes selon
+     * l'ecran par lequel elle est passee — et ce serait invisible jusqu'au
+     * jour ou elle change d'appareil.
+     *
+     * On le verifie sur les dix formes du fichier partage, qui sont toutes la
+     * meme personne.
+     */
+    for (const saisie of TABLE.meme_personne.saisies) {
+      expect(
+        numeroNational(numeroEnForme(saisie)),
+        `${saisie} habille puis identifie`,
+      ).toBe(numeroNational(saisie))
+    }
+  })
+
+  it('ne tronque pas silencieusement un numero trop long', () => {
+    /*
+     * Un abonne dont le numero compte dix chiffres doit pouvoir le taper et
+     * lire un message de champ. Voir ses frappes disparaitre sans explication
+     * le laisserait croire a un clavier casse.
+     *
+     * La mise en forme s'arrete a neuf, donc le dixieme ne s'affiche pas —
+     * mais `numeroNational`, lui, garde tout : c'est a la validation du champ
+     * de parler, pas a l'habillage de decider.
+     */
+    expect(numeroNational('6200001019')).toBe('6200001019')
+  })
+
+  it('une saisie vide ressort vide, pas un espace', () => {
+    expect(numeroEnForme('')).toBe('')
+    expect(numeroEnForme('abc')).toBe('')
   })
 })

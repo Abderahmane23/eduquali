@@ -23,6 +23,37 @@ export function Discover() {
   const { session } = useSession()
   const query = (params.get('q') ?? '').trim()
 
+
+  const [candidates, setCandidates] = useState<RankedCandidate[]>()
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    setCandidates(undefined)
+    setFailed(false)
+    api
+      .searchTeachers({})
+      .then((found) => {
+        if (alive) setCandidates(found)
+      })
+      .catch(() => {
+        if (alive) setFailed(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+  /*
+   * Le detour est **sous** les crochets, et non au-dessus (09/11).
+   *
+   * Il etait pose avant les deux `useState` et le `useEffect` qui
+   * suivent : un rendu avec `?mode=domicile` en appelait trois de moins
+   * qu'un rendu sans. C'est la panne qui a mis `/inscription` par terre
+   * le meme jour — React error #310, « rendered more hooks than during
+   * the previous render » — et elle attendait ici.
+   *
+   * Un crochet ne se saute pas. Le detour, lui, attend trois lignes.
+   */
   /*
    * Le mode, envoye par l'accueil.
    *
@@ -45,31 +76,11 @@ export function Discover() {
     return <Navigate to={`/domicile${query ? `?q=${encodeURIComponent(query)}` : ''}`} replace />
   }
 
-  const [candidates, setCandidates] = useState<RankedCandidate[]>()
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    let alive = true
-    setCandidates(undefined)
-    setFailed(false)
-    api
-      .searchTeachers({})
-      .then((found) => {
-        if (alive) setCandidates(found)
-      })
-      .catch(() => {
-        if (alive) setFailed(true)
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-
   if (failed) {
     return (
       <div className="screen stack stack--loose">
         <Banner tone="warning">
-          Recherche indisponible. Réessayez dans un instant.
+          Recherche indisponible. Réessaie dans un instant.
         </Banner>
       </div>
     )
@@ -110,11 +121,6 @@ export function Discover() {
       {shown.length === 0 ? (
         <EmptyState
           title="Aucun résultat"
-          message={
-            query
-              ? `Aucun professeur ne correspond à « ${query} ». Essayez une autre matière ou une autre ville.`
-              : 'Aucun professeur disponible pour le moment.'
-          }
         />
       ) : (
         <ul
@@ -157,7 +163,7 @@ export function Discover() {
             Créer mon compte
           </Button>
           <p className="centered">
-            <span className="faint">Vous avez déjà un compte ? </span>
+            <span className="faint">Tu as déjà un compte ? </span>
             <Link to="/connexion">Se connecter</Link>
           </p>
         </div>

@@ -116,22 +116,18 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p1', userId: 'u1'));
-    await db
-        .into(db.children)
+        .into(db.students)
         .insert(
-          ChildrenCompanion.insert(
-            id: 'c1',
-            parentId: 'p1',
-            firstName: 'Fatoumata',
+          StudentsCompanion.insert(
+            id: 'p1',
+            userId: 'u1',
             levelId: const Value('lvl_terminale'),
             filiereId: const Value('fil_exp'),
           ),
         );
 
-    final child = await db.select(db.children).getSingle();
-    expect(child.filiereId, 'fil_exp');
+    final eleve = await db.select(db.students).getSingle();
+    expect(eleve.filiereId, 'fil_exp');
   });
 
   test('les clés étrangères existent enfin, et mordent', () async {
@@ -166,35 +162,25 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
-        .insert(ParentsCompanion.insert(id: 'p2', userId: 'u2'));
+        .into(db.students)
+        .insert(StudentsCompanion.insert(id: 'p2', userId: 'u2'));
 
     await expectLater(
-      db
-          .into(db.children)
-          .insert(
-            ChildrenCompanion.insert(
-              id: 'c2',
-              parentId: 'p2',
-              firstName: 'Ibrahima',
-              filiereId: const Value('fil_inexistant'),
-            ),
-          ),
+      (db.update(db.students)..where((t) => t.id.equals('p2'))).write(
+        const StudentsCompanion(filiereId: Value('fil_inexistant')),
+      ),
       throwsA(anything),
     );
   });
 
-  test('un parent inexistant est refusé', () async {
-    // La même garantie sur la relation la plus utilisée du schéma.
+  test('un compte inexistant est refusé', () async {
+    // La même garantie sur la relation la plus utilisée du schéma :
+    // `students.user_id` depuis le 30/10, `children.parent_id` avant.
     await expectLater(
       db
-          .into(db.children)
+          .into(db.students)
           .insert(
-            ChildrenCompanion.insert(
-              id: 'c3',
-              parentId: 'parent_fantome',
-              firstName: 'Mariama',
-            ),
+            StudentsCompanion.insert(id: 'p_fantome', userId: 'compte_fantome'),
           ),
       throwsA(anything),
     );

@@ -61,7 +61,6 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
     return max != null && min != null && max < min;
   }
 
-
   @override
   void dispose() {
     _rate.dispose();
@@ -76,23 +75,23 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
     0 =>
       _days.length >= minTutoringDays
           ? null
-          : 'Choisissez au moins $minTutoringDays jours.',
-    1 => _slots.isEmpty ? 'Choisissez au moins un moment de la journée.' : null,
+          : 'Choisis au moins $minTutoringDays jours.',
+    1 => _slots.isEmpty ? 'Choisis au moins un moment de la journée.' : null,
     2 =>
       _subjectId == null
-          ? 'Choisissez la matière que vous enseignez.'
+          ? 'Choisis la matière que tu enseignes.'
           : _levelIds.isEmpty
-          ? 'Choisissez au moins une classe.'
+          ? 'Choisis au moins une classe.'
           : null,
     _ =>
       (int.tryParse(_rate.text.trim()) ?? 0) <= 0
-          ? 'Indiquez votre tarif horaire.'
+          ? 'Indique ton tarif horaire.'
           // Dit avant l'envoi, et non apres : a ce moment-la l'offre serait
           // refusee par la base avec un message qui ne parle pas francais.
           : _plafondSousLePlancher
           ? 'Le tarif maximum ne peut pas etre sous le minimum.'
           : _city.text.trim().isEmpty
-          ? 'Indiquez votre ville.'
+          ? 'Indique ta ville.'
           : null,
   };
 
@@ -195,21 +194,21 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
   }
 
   static const _titles = [
-    'Quels jours pouvez-vous venir ?',
+    'Quels jours peux-tu venir ?',
     'À quels moments ?',
-    'Qu’enseignez-vous ?',
-    'Vos conditions',
+    'Qu’enseignes-tu ?',
+    'Tes conditions',
   ];
 
   static const _reasons = [
     'Une famille installe un rythme : au moins trois jours par semaine, '
-        'sinon l’élève ne progresse pas et vous perdez la place.',
-    'Les familles filtrent par créneau. Celui que vous cochez est celui '
-        'qu’on vous proposera.',
-    'Seules ces classes verront votre offre. Mieux vaut trois classes que '
-        'vous maîtrisez que dix approximatives.',
-    'Le tarif et la zone s’affichent avant qu’on vous contacte : personne '
-        'ne vous écrira pour négocier ce qui est déjà écrit.',
+        'sinon l’élève ne progresse pas et tu perds la place.',
+    'Les familles filtrent par créneau. Celui que tu coches est celui '
+        'qu’on te proposera.',
+    'Seules ces classes verront ton offre. Mieux vaut trois classes que '
+        'tu maîtrises que dix approximatives.',
+    'Le tarif et la zone s’affichent avant qu’on te contacte : personne '
+        'ne t’écrira pour négocier ce qui est déjà écrit.',
   ];
 
   Widget _content() => switch (_step) {
@@ -373,9 +372,9 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
       );
       refreshTutoring(ref);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Votre offre est en ligne.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Ton offre est en ligne.')));
       context.pop();
     } on TutoringException catch (error) {
       setState(() => _error = error.message);
@@ -431,7 +430,7 @@ class _SubjectAndLevels extends ConsumerWidget {
           // Une seule matière par offre : l'étiquette retenue remplace la
           // précédente au lieu de s'ajouter à elle.
           selected: subjectId == null ? const [] : [subjectId!],
-          hint: 'Tapez une matière…',
+          hint: 'Tape une matière…',
           emptyMessage: 'Aucune matière ne correspond',
           onToggle: onSubject,
         ),

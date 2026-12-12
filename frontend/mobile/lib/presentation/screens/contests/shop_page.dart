@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/remote/points_api.dart';
 import '../../providers/core_providers.dart';
@@ -103,7 +101,7 @@ class _Solde extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const MetaText('Vos points'),
+          const MetaText('Tes points'),
           const Gap(AppSpacing.xs),
           Text(
             Fmt.money(shop.balance, withCurrency: false),
@@ -322,9 +320,9 @@ class _LotCardState extends ConsumerState<_LotCard> {
               // l'apprendre après coup se vit comme un vol.
               ? '${Fmt.money(lot.pointsPrice, withCurrency: false)} points pour '
                     'une chance de gagner ${lot.name}. Les points misés sont '
-                    'dépensés, que vous gagniez ou non.'
+                    'dépensés, que tu gagnes ou non.'
               : '${Fmt.money(lot.pointsPrice, withCurrency: false)} points seront '
-                    'retirés de votre solde. Un responsable vous contactera pour '
+                    'retirés de ton solde. Un responsable te contactera pour '
                     'la remise.',
         ),
         actions: [
@@ -350,7 +348,7 @@ class _LotCardState extends ConsumerState<_LotCard> {
           content: Text(
             lot.isRaffle
                 ? 'Chance enregistrée pour ${lot.name}. Résultat au tirage.'
-                : 'Demande enregistrée. Un responsable vous contactera pour '
+                : 'Demande enregistrée. Un responsable te contactera pour '
                       '${lot.name}.',
           ),
         ),

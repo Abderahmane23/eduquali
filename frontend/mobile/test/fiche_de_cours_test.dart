@@ -216,10 +216,7 @@ void main() {
        */
       await poser(
         tester,
-        fiche: FicheDeCours(
-          cours: cours(achete: true),
-          chapitres: programme,
-        ),
+        fiche: FicheDeCours(cours: cours(achete: true), chapitres: programme),
       );
       expect(find.text('Ouvrir le cours'), findsOne);
       expect(find.textContaining('Acheter'), findsNothing);

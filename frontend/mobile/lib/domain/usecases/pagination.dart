@@ -33,7 +33,11 @@ abstract final class Pagination {
   /// est en page 4 ne doit pas laisser une page blanche. On ne remet pas non
   /// plus en page 1 — qui lisait la fin d'une liste de cent veut la fin de
   /// la liste de trente, pas son début.
-  static int pageValide(int demandee, int total, {int parPage = Pagination.parPage}) {
+  static int pageValide(
+    int demandee,
+    int total, {
+    int parPage = Pagination.parPage,
+  }) {
     final derniere = pages(total, parPage: parPage);
     if (demandee < 1) return 1;
     return demandee > derniere ? derniere : demandee;
@@ -56,7 +60,11 @@ abstract final class Pagination {
   ///
   /// Les bornes et non le numéro de page : « page 2 sur 4 » ne dit pas si
   /// l'on a déjà vu ce cours, « 11–20 sur 34 » le dit.
-  static String? reperes(int page, int total, {int parPage = Pagination.parPage}) {
+  static String? reperes(
+    int page,
+    int total, {
+    int parPage = Pagination.parPage,
+  }) {
     if (total <= 0) return null;
     final p = pageValide(page, total, parPage: parPage);
     final debut = (p - 1) * parPage + 1;

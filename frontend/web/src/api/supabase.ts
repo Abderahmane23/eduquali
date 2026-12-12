@@ -3,7 +3,7 @@ import { messageConnexion, messageInscription } from './auth-erreurs'
 import { ApiError, type RegisterInput, type VeriprofApi } from './client'
 import { netVente } from '../lib/format'
 import { scoreMatch } from './matching'
-import { adresseDuCompte } from './numero'
+import { adresseDuCompte, numeroNational } from './numero'
 import {
   maybeText,
   number as nombre,
@@ -158,18 +158,18 @@ export class SupabaseApi implements VeriprofApi {
 
   private fail(error: { code?: string; message: string }): never {
     if (error.code === '23505') {
-      throw new ApiError('Vous avez déjà postulé à cette offre.', 409)
+      throw new ApiError('Tu as déjà postulé à cette offre.', 409)
     }
     if (error.code === '42501' || error.code === 'PGRST301') {
-      throw new ApiError('Votre compte n’a pas accès à cette donnée.', 403)
+      throw new ApiError('Ton compte n’a pas accès à cette donnée.', 403)
     }
     if (error.message.toLowerCase().includes('failed to fetch')) {
       throw new ApiError(
-        'Pas de connexion au serveur. Vérifiez votre réseau et réessayez.',
+        'Pas de connexion au serveur. Vérifie ton réseau et réessaie.',
       )
     }
     throw new ApiError(
-      'Le serveur n’a pas pu traiter la demande. Réessayez dans un instant.',
+      'Le serveur n’a pas pu traiter la demande. Réessaie dans un instant.',
     )
   }
 
@@ -234,16 +234,51 @@ export class SupabaseApi implements VeriprofApi {
       role === 'INSTITUTION'
         ? this.ownRowId('institutions', 'owner_id', userId)
         : null,
-      role === 'PARENT' || role === 'STUDENT'
-        ? this.ownRowId('parents', 'user_id', userId)
+      role === 'STUDENT'
+        ? this.ownRowId('students', 'user_id', userId)
         : null,
     ])
 
-    return toSession(profile as Row, {
-      teacherId: teacher ?? undefined,
-      institutionId: institution ?? undefined,
-      parentId: parent ?? undefined,
-    })
+    /*
+     * --- Les écrans essentiels sont-ils répondus ? --------------------
+     *
+     * Déduit de ce qui existe, et non lu dans un drapeau : un drapeau
+     * posé à l’inscription resterait vrai après qu’un professeur a
+     * supprimé sa dernière matière.
+     *
+     * Une requête de plus, et une seule — celle du rôle concerné. Un
+     * `head: true` avec `limit(1)` : la question est « y en a-t-il »,
+     * pas « combien ».
+     *
+     * Une école et un administrateur n’ont aucun écran essentiel : rien
+     * n’est demandé pour eux, et rien n’est lu.
+     */
+    let essentielRepondu = true
+    if (role === 'TEACHER' && teacher) {
+      const { count } = await this.db
+        .from('teacher_subjects')
+        .select('id', { count: 'exact', head: true })
+        .eq('teacher_id', teacher)
+        .limit(1)
+      essentielRepondu = (count ?? 0) > 0
+    } else if (role === 'STUDENT' && parent) {
+      const { data: eleve } = await this.db
+        .from('students')
+        .select('level_id')
+        .eq('id', parent)
+        .maybeSingle()
+      essentielRepondu = Boolean((eleve as Row | null)?.level_id)
+    }
+
+    return toSession(
+      profile as Row,
+      {
+        teacherId: teacher ?? undefined,
+        institutionId: institution ?? undefined,
+        studentId: parent ?? undefined,
+      },
+      essentielRepondu,
+    )
   }
 
   private async ownRowId(
@@ -299,7 +334,7 @@ export class SupabaseApi implements VeriprofApi {
     // vide ouvrait le compte avec une valeur ecrite dans le bundle : connaitre
     // un numero suffisait pour entrer.
     if (password.trim() === '') {
-      throw new ApiError('Entrez votre mot de passe.', 400)
+      throw new ApiError('Entre ton mot de passe.', 400)
     }
 
     const { data, error } = await this.db.auth.signInWithPassword({
@@ -333,7 +368,7 @@ export class SupabaseApi implements VeriprofApi {
     // utilisable.
     if (input.password.length < SupabaseApi.minPasswordLength) {
       throw new ApiError(
-        `Votre mot de passe doit faire au moins ${SupabaseApi.minPasswordLength} caractères.`,
+        `Ton mot de passe doit faire au moins ${SupabaseApi.minPasswordLength} caractères.`,
         400,
       )
     }
@@ -362,7 +397,18 @@ export class SupabaseApi implements VeriprofApi {
       {
         id: data.user.id,
         role: input.role,
-        phone: input.phone,
+        /*
+         * Neuf chiffres, et rien d'autre.
+         *
+         * Cette ligne écrivait `input.phone` tel qu'il sortait du formulaire
+         * — donc avec ses espaces de mise en forme, `620 12 12 12`. C'est
+         * une des sept formes trouvées dans la colonne le 28/10.
+         *
+         * `numeroNational` est la même fonction qui décide du compte à la
+         * connexion : écrire autre chose ici ferait d'un seul numéro deux
+         * identités selon la porte d'entrée.
+         */
+        phone: numeroNational(input.phone),
         first_name: input.firstName,
         last_name: input.lastName,
         city: input.city ?? null,
@@ -391,10 +437,10 @@ export class SupabaseApi implements VeriprofApi {
         },
         ['region', 'district'],
       )
-    } else if (input.role === 'PARENT' || input.role === 'STUDENT') {
+    } else if (input.role === 'STUDENT') {
       // Un etudiant majeur partage l'espace de la famille — meme suivi, memes
       // demandes de cours, memes contrats — donc la meme fiche. Sans cette
-      // ligne, son compte s'ouvrait sans `parentId` et chaque ecran du
+      // ligne, son compte s'ouvrait sans `studentId` et chaque ecran du
       // parcours famille le trouvait vide.
       // `region` arrive avec la migration 0026 ; `district` existe depuis
       // 0001. Sans repli, une base pas encore migree faisait echouer
@@ -415,7 +461,7 @@ export class SupabaseApi implements VeriprofApi {
       ]
       for (const ligne of essais) {
         const essai = await this.db
-          .from('parents')
+          .from('students')
           .insert(ligne)
           .select('id')
           .maybeSingle()
@@ -449,7 +495,7 @@ export class SupabaseApi implements VeriprofApi {
         const { error: learnerError } = await this.insererTolerant(
           'children',
           {
-            parent_id: parent.id,
+            student_id: parent.id,
             first_name: input.learner.firstName,
             last_name: input.learner.lastName ?? null,
             level_id: input.learner.levelId ?? null,
@@ -705,7 +751,7 @@ export class SupabaseApi implements VeriprofApi {
     const { data } = await this.db.auth.getSession()
     const jeton = data.session?.access_token
     if (!jeton) {
-      throw new ApiError('Connectez-vous pour continuer.', 401)
+      throw new ApiError('Connecte-toi pour continuer.', 401)
     }
 
     const reponse = await fetch(`${base.replace(/\/$/, '')}${chemin}`, {
@@ -933,7 +979,7 @@ export class SupabaseApi implements VeriprofApi {
    * Les enfants du compte parent.
    *
    * Lus directement : la politique « enfants : geres par le parent » dit
-   * `parent_id = my_parent_id()`, et elle fait tout le travail. Un compte sans
+   * `student_id = my_student_id()`, et elle fait tout le travail. Un compte sans
    * fiche parent — enseignant, etudiant majeur — lit une liste vide, ce qui
    * est la bonne reponse et non une erreur.
    *
@@ -1297,6 +1343,7 @@ export class SupabaseApi implements VeriprofApi {
         publish: input.publish ?? true,
         ...(input.title ? { title: input.title } : {}),
         ...(input.description ? { description: input.description } : {}),
+        ...(input.quizId ? { quizId: input.quizId } : {}),
       },
     })
 
@@ -1320,7 +1367,7 @@ export class SupabaseApi implements VeriprofApi {
   /** S'inscrit a une seance. Passe par le serveur : place et prix. */
   async enrolInSession(
     sessionId: string,
-    options: { childId?: string; method?: WalletMethod; payerPhone?: string } = {},
+    options: { method?: WalletMethod; payerPhone?: string } = {},
   ): Promise<EnrolmentResult> {
     const corps = await this.callApi('/live/enrol', {
       method: 'POST',
@@ -1544,12 +1591,27 @@ export class SupabaseApi implements VeriprofApi {
        * lecture plus bas traite comme zero. La vitrine marche avant la
        * migration, et mieux apres.
        */
+      /*
+       * --- La cle est nommee, depuis le 26/10 -------------------------
+       *
+       * La migration 0046 a cree un second chemin de `teachers` vers
+       * `profiles`, et PostgREST a alors refuse de choisir : `PGRST201`,
+       * 300, et cette vitrine **vide**, sur le site, en production. Mesure
+       * avec la cle publique : la requete ne repondait plus du tout.
+       *
+       * Six requetes du Worker ont ete corrigees le 25/10. Celle-ci ne
+       * l'a pas ete, parce que `check-jointures.mjs` ne lisait que le
+       * Worker — le site a ses propres requetes, et rien ne les verifiait.
+       *
+       * Le commentaire est **hors** du gabarit : ecrit dedans, il partirait
+       * dans le `select` lui-meme. (Essaye, et vu.)
+       */
       let request = this.db
         .from('video_courses')
         .select(
           `*,
            subjects ( id, name, code ),
-           teachers ( id, profiles ( first_name, last_name ) )`,
+           teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )`,
         )
         .eq('status', 'PUBLISHED')
       if (query.subjectId) request = request.eq('subject_id', query.subjectId)
@@ -1811,10 +1873,37 @@ export class SupabaseApi implements VeriprofApi {
 
   // --- Enseignants --------------------------------------------------------
 
+  /*
+   * Les colonnes d'un professeur.
+   *
+   * `profiles!teachers_user_id_fkey` et non `profiles` : depuis la migration
+   * 0046, `teachers` a deux chemins vers `profiles`, et PostgREST refuse de
+   * choisir. Sans le nom de la cle, **l'annuaire des professeurs du site ne
+   * repondait plus** — verifie le 26/10 avec la cle publique.
+   */
+  /**
+   * La meme liste, avec la jointure de matiere en `!inner`.
+   *
+   * Derivee a la declaration et non a l'appel : une seule evaluation, et
+   * surtout une valeur **constante** que la sonde des jointures sait relire.
+   */
+  private readonly teacherColumnsParMatiere = `
+    id, user_id, headline, bio, city, years_experience, availability,
+    identity_status, diploma_status,
+    profiles!teachers_user_id_fkey ( id, first_name, last_name, photo_path ),
+    teacher_subjects!inner ( subjects ( id, name, code ) ),
+    teacher_levels ( levels ( id, name, code, category ) ),
+    teacher_certifications ( id, score, issued_at,
+                             subjects ( id, name, code ),
+                             levels ( id, name, code, category ) ),
+    teacher_experiences ( id, institution_name, position, city,
+                          start_date, end_date, verification_status )
+  `
+
   private readonly teacherColumns = `
     id, user_id, headline, bio, city, years_experience, availability,
     identity_status, diploma_status,
-    profiles ( id, first_name, last_name, photo_path ),
+    profiles!teachers_user_id_fkey ( id, first_name, last_name, photo_path ),
     teacher_subjects ( subjects ( id, name, code ) ),
     teacher_levels ( levels ( id, name, code, category ) ),
     teacher_certifications ( id, score, issued_at,
@@ -1911,15 +2000,40 @@ export class SupabaseApi implements VeriprofApi {
     // La matiere vit dans une table liee : `!inner` transforme la jointure
     // en filtre, donc en restriction cote serveur plutot qu'en tri d'un
     // tableau deja telecharge.
-    const columns = query.subjectId
-      ? this.teacherColumns.replace(
-          'teacher_subjects ( subjects',
-          'teacher_subjects!inner ( subjects',
-        )
-      : this.teacherColumns
+    /*
+     * --- Deux listes ecrites, et non une reecrite (26/10) -------------
+     *
+     * C'etait `this.teacherColumns.replace('teacher_subjects (', ...)`. Le
+     * resultat etait juste, mais **aucune sonde ne pouvait le lire** : une
+     * chaine construite a l'execution n'est pas rejouable contre la base, et
+     * `check-jointures.mjs` la comptait parmi les ignorees.
+     *
+     * Or c'est ici que vit la variante `!inner`, celle qui sert des qu'on
+     * filtre par matiere — donc le cas le plus courant de l'annuaire. Elle
+     * n'a jamais ete verifiee, et l'autre variante de ce meme bloc etait
+     * cassee depuis la migration 0046.
+     *
+     * Deux champs ecrits en clair : les deux se relisent, les deux se
+     * rejouent. Le prix est une duplication que `charte`... non : que le
+     * compilateur ne garde pas. C'est pourquoi la seconde se **derive** de
+     * la premiere a la declaration, une fois, et non a chaque appel.
+     */
+
 
     const rows = await this.rows(() => {
-      let request = this.db.from('teachers').select(columns)
+      /*
+       * Deux branches, et non un `select(columns)` ou `columns` serait un
+       * ternaire : la sonde des jointures rejoue un `select` **litteral**
+       * contre la vraie base, et une valeur choisie a l'execution lui
+       * echappe. Ecrit ainsi, les **deux** variantes sont verifiees.
+       *
+       * C'est le prix de trois lignes pour que la variante `!inner` — celle
+       * qui sert des qu'on filtre par matiere, donc le cas courant — cesse
+       * d'etre le seul endroit de l'annuaire que personne ne regarde.
+       */
+      let request = query.subjectId
+        ? this.db.from('teachers').select(this.teacherColumnsParMatiere)
+        : this.db.from('teachers').select(this.teacherColumns)
       if (query.subjectId) {
         request = request.eq('teacher_subjects.subject_id', query.subjectId)
       }

@@ -493,8 +493,8 @@ class OnboardingPreset {
       OnboardingPreset(
         label: json['label'] as String? ?? '',
         values: {
-          for (final e in (json['values'] as Map<String, dynamic>? ?? const {})
-              .entries)
+          for (final e
+              in (json['values'] as Map<String, dynamic>? ?? const {}).entries)
             e.key: e.value.toString(),
         },
       );
@@ -615,7 +615,7 @@ class OnboardingStep {
   /// une liste le jour ou on lui ajoute une entree.
   final bool searchable;
 
-  /// Ce qui est ecrit dans le champ vide — « Tapez une matiere… ».
+  /// Ce qui est ecrit dans le champ vide — « Tape une matiere… ».
   final String? searchHint;
 
   final bool required;
@@ -741,12 +741,45 @@ class OnboardingFlowSpec {
     required this.audience,
     required this.currency,
     required this.sections,
+    this.inscription = const [],
+    this.essentiel = const [],
   });
 
   final String id;
   final String audience;
   final String currency;
   final List<OnboardingSection> sections;
+
+  /// Les ecrans qui creent le compte, et rien d'autre.
+  ///
+  /// « Simplifier les inscriptions : max 3 infos — nom, prenom,
+  /// numero », demande du 07/12. Ce qui suit n’est pas supprime : les
+  /// matieres d’un professeur et la classe d’un eleve font marcher le
+  /// rapprochement. Elles changent de moment.
+  ///
+  /// Declare dans `shared/onboarding/*.json` et non ici : le site et le
+  /// telephone s’arreteraient sinon a des endroits differents, ce qui est
+  /// exactement ce qui arrivait avant la v2, quand chacun portait sa
+  /// copie du parcours.
+  ///
+  /// Vide pour `intro.json`, qui ne collecte qu'un role : il n'y a rien a
+  /// repousser.
+  final List<String> inscription;
+
+  /// Les ecrans poses juste apres la creation du compte.
+  ///
+  /// Choix du proprietaire du 08/12. Ce ne sont pas des informations de
+  /// plus a l’inscription : la difference est entiere. Un champ ajoute a
+  /// l’inscription se perd avec tout le reste si la personne abandonne,
+  /// parce qu’il n’y a pas encore de compte. Pose apres, le compte existe
+  /// deja — quelqu’un qui ferme l’application le garde.
+  ///
+  /// Le critere n’est pas « c’est important » — tout l’est — mais « son
+  /// absence rend-elle le premier ecran vide ? ». Un professeur sans
+  /// matieres obtient une liste d’offres vide et n’est trouve par
+  /// personne ; un eleve sans classe voit le catalogue non filtre, mal
+  /// trie mais utilisable ; une ecole sans type prend `SCHOOL`.
+  final List<String> essentiel;
 
   factory OnboardingFlowSpec.fromJson(Map<String, dynamic> json) =>
       OnboardingFlowSpec(
@@ -756,6 +789,14 @@ class OnboardingFlowSpec {
         sections: [
           for (final s in (json['sections'] as List<dynamic>))
             OnboardingSection.fromJson(s as Map<String, dynamic>),
+        ],
+        inscription: [
+          for (final e in (json['inscription'] as List<dynamic>? ?? []))
+            e as String,
+        ],
+        essentiel: [
+          for (final e in (json['essentiel'] as List<dynamic>? ?? []))
+            e as String,
         ],
       );
 
@@ -774,6 +815,59 @@ class OnboardingFlowSpec {
           step.showIf!.matches(answers[step.showIf!.field]))
         step,
   ];
+
+  /// Les ecrans qui creent le compte, conditions appliquees.
+  ///
+  /// Trois informations : le numero, le nom et le prenom. Le mot de passe
+  /// ne compte pas dans les trois — ce n’est pas une information sur la
+  /// personne, c’est de quoi revenir.
+  ///
+  /// Sans frontiere declaree, rend le parcours entier. C’est le cas
+  /// d’`intro.json`, et c’est aussi le repli sur : un parcours dont la
+  /// frontiere manquerait s’afficherait en entier, ce qui est l’ancien
+  /// comportement. L’inverse — rendre une liste vide — donnerait une
+  /// inscription sans ecran, et un compte impossible a creer.
+  List<OnboardingStep> etapesInscription(Map<String, Object?> answers) {
+    if (inscription.isEmpty) return visibleSteps(answers);
+    return [
+      for (final step in visibleSteps(answers))
+        if (inscription.contains(step.id)) step,
+    ];
+  }
+
+  /// Les ecrans poses juste apres la creation du compte.
+  ///
+  /// Vide quand le parcours n’en declare pas : une ecole va directement au
+  /// pop-up, et c’est voulu — son premier ecran ne depend d’aucune
+  /// reponse.
+  ///
+  /// Les conditions sont appliquees : un professeur du primaire seul ne
+  /// verra pas l’etape des matieres (`showIf` sur `cycles`), et c’est la
+  /// bonne reponse — il n’y a pas de matieres au referentiel du primaire.
+  List<OnboardingStep> etapesEssentielles(Map<String, Object?> answers) {
+    if (essentiel.isEmpty) return const [];
+    return [
+      for (final step in visibleSteps(answers))
+        if (essentiel.contains(step.id)) step,
+    ];
+  }
+
+  /// Ce qui reste a completer apres l’inscription et les ecrans essentiels.
+  ///
+  /// Le pop-up de fin en compte les ecrans pour dire combien il en reste.
+  /// Les ecrans purement informatifs sont ecartes : annoncer
+  /// « 7 questions » quand trois d’entre elles ne demandent rien ferait
+  /// reculer.
+  List<OnboardingStep> etapesProfil(Map<String, Object?> answers) {
+    if (inscription.isEmpty) return const [];
+    return [
+      for (final step in visibleSteps(answers))
+        if (!inscription.contains(step.id) &&
+            !essentiel.contains(step.id) &&
+            step.type.collectsAnswer)
+          step,
+    ];
+  }
 
   /// Section portant une étape donnée.
   ///

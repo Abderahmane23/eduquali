@@ -63,7 +63,7 @@ void main() {
       // Une route sans porte d'entrée est du code mort : un concours sans
       // public ne publie jamais son classement.
       final dashboard = File(
-        'lib/presentation/screens/dashboards/parent_dashboard.dart',
+        'lib/presentation/screens/dashboards/student_dashboard.dart',
       ).readAsStringSync();
       expect(dashboard.contains('Routes.contests'), isTrue);
 
@@ -303,7 +303,7 @@ void main() {
       // Ce n'est plus la question : l'universitaire a désormais un accueil à
       // lui, et c'est la coquille qui choisit.
       final shell = File(
-        'lib/presentation/screens/parent/parent_shell.dart',
+        'lib/presentation/screens/eleve/eleve_shell.dart',
       ).readAsStringSync();
       expect(shell.contains('UserRole.student'), isTrue);
       expect(shell.contains('StudentDashboard()'), isTrue);
@@ -414,7 +414,7 @@ void main() {
         'lib/presentation/screens/contests/shop_page.dart',
       ).readAsStringSync();
       final dialogue = page.substring(page.indexOf('Tenter ma chance ?'));
-      expect(dialogue.contains('dépensés, que vous gagniez ou non'), isTrue);
+      expect(dialogue.contains('dépensés, que tu gagnes ou non'), isTrue);
     });
   });
 }

@@ -58,11 +58,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 /// trois familles ne valent. `polices_test.dart` fait la comparaison une
 /// fois.
 const policesDuProjet = <(String, List<String>)>[
-  ('Gabarito', [
-    'Gabarito-600.ttf',
-    'Gabarito-700.ttf',
-    'Gabarito-800.ttf',
-  ]),
+  ('Gabarito', ['Gabarito-600.ttf', 'Gabarito-700.ttf', 'Gabarito-800.ttf']),
   ('Lexend', ['Lexend-400.ttf', 'Lexend-500.ttf', 'Lexend-600.ttf']),
   ('Playwrite FR Moderne', ['PlaywriteFRModerne-400.ttf']),
 ];

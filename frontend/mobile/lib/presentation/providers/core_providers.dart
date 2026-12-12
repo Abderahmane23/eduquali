@@ -16,11 +16,23 @@ import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
 import '../../data/remote/classe_api.dart';
 import '../../data/remote/bandes_annonces_api.dart';
+import '../../data/remote/achats_api.dart';
+import '../../data/remote/telechargements_api.dart';
 import '../../data/remote/catalogue_api.dart';
+import '../../data/remote/etablissements_api.dart';
+import '../../data/remote/professeurs_api.dart';
+import '../../data/remote/cours_video_api.dart';
+import '../../data/remote/devoirs_api.dart';
+import '../../data/remote/revenus_api.dart';
+import '../../data/repositories/chat_cache_repository.dart';
+import '../../data/remote/vitrine_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/remote/live_api.dart';
 import '../../data/remote/promotions_api.dart';
 import '../../data/remote/points_api.dart';
+import '../../data/remote/quiz_api.dart';
+import '../../data/remote/appareils_api.dart';
+import '../../data/remote/numero_api.dart';
 import '../../data/remote/sync_api.dart';
 import '../../data/remote/supabase_auth_api.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -33,7 +45,7 @@ import '../../data/repositories/stats_repository.dart';
 import '../../data/repositories/video_courses_repository.dart';
 import '../../data/repositories/tutoring_sessions_repository.dart';
 import '../../data/repositories/catalog_repository.dart';
-import '../../data/repositories/children_repository.dart';
+import '../../data/repositories/student_repository.dart';
 import '../../data/repositories/course_content_repository.dart';
 import '../../data/repositories/job_repository.dart';
 import '../../data/repositories/notification_repository.dart';
@@ -42,6 +54,7 @@ import '../../data/repositories/teacher_repository.dart';
 import '../../data/repositories/test_repository.dart';
 import '../../data/repositories/tutoring_repository.dart';
 import '../../data/repositories/verification_repository.dart';
+import '../../data/repositories/video_likes_repository.dart';
 import '../../data/sync/sync_engine.dart';
 
 /// Injection des dependances (§38, §39).
@@ -79,6 +92,25 @@ final dioProvider = Provider<Dio>(
 
 final syncApiProvider = Provider<SyncApi>(
   (ref) => SyncApi(ref.watch(dioProvider)),
+);
+
+/// La verification « ce numero a-t-il deja un compte ? ».
+///
+/// Pose ici et non dans le controleur du parcours : il sert la premiere page
+/// des quatre parcours, et un client construit a la volee dans un ecran
+/// perdrait le `Dio` configure — donc l'adresse du serveur et les reglages de
+/// delai, qui sont ce qui fait tenir l'application sur un reseau guineen.
+final numeroApiProvider = Provider<NumeroApi>(
+  (ref) => NumeroApi(ref.watch(dioProvider)),
+);
+
+/// Les trois appareils d'un compte.
+///
+/// Pose ici pour la meme raison que `numeroApiProvider` : il sert a
+/// l'ouverture de session, et un client construit a la volee perdrait le
+/// `Dio` configure — donc l'adresse du serveur, le jeton et les delais.
+final appareilsApiProvider = Provider<AppareilsApi>(
+  (ref) => AppareilsApi(ref.watch(dioProvider)),
 );
 
 /// Les cours en direct : grille, inscription, rediffusion, presence.
@@ -144,6 +176,20 @@ final bandesAnnoncesApiProvider = Provider<BandesAnnoncesApi>(
   (ref) => BandesAnnoncesApi(ref.watch(dioProvider)),
 );
 
+/// Les quiz.
+///
+/// Serveur uniquement, et sans rattrapage hors ligne. Ce n'est pas une
+/// facilite : `quiz_answers` n'a aucune politique de lecture, donc la
+/// correction n'existe que sur le serveur. Une copie locale rendrait le
+/// passage possible sans reseau et le quiz inutile — il suffirait de lire la
+/// reponse dans la base du telephone.
+///
+/// Voir `lib/data/SOURCES.md` pour la regle, et l'en-tete de `quiz_api.dart`
+/// pour le raisonnement complet.
+final quizApiProvider = Provider<QuizApi>(
+  (ref) => QuizApi(ref.watch(dioProvider)),
+);
+
 /// La vitrine des cours video.
 ///
 /// Serveur, et c'est la correction du 23/10 : la copie locale de
@@ -156,6 +202,69 @@ final bandesAnnoncesApiProvider = Provider<BandesAnnoncesApi>(
 final catalogueApiProvider = Provider<CatalogueApi>(
   (ref) => CatalogueApi(ref.watch(dioProvider)),
 );
+
+/// Ce qu'une ecole et un professeur voient de leur vitrine.
+final vitrineApiProvider = Provider<VitrineApi>(
+  (ref) => VitrineApi(ref.watch(dioProvider)),
+);
+
+/// Les professeurs, lus sur le serveur et non dans la base locale.
+final professeursApiProvider = Provider<ProfesseursApi>(
+  (ref) => ProfesseursApi(ref.watch(dioProvider)),
+);
+
+/// Les etablissements, lus sur le serveur et non dans la base locale.
+final etablissementsApiProvider = Provider<EtablissementsApi>(
+  (ref) => EtablissementsApi(ref.watch(dioProvider)),
+);
+
+/// Ce qu'un professeur a gagne, calcule par le serveur.
+final revenusApiProvider = Provider<RevenusApi>(
+  (ref) => RevenusApi(ref.watch(dioProvider)),
+);
+
+/// Les devoirs, les notes et les exercices.
+final devoirsApiProvider = Provider<DevoirsApi>(
+  (ref) => DevoirsApi(ref.watch(dioProvider)),
+);
+
+/// Publier un cours video **sur le serveur**, et y deposer ses videos.
+///
+/// Jusqu'au 27/10, le telephone ecrivait ses cours dans la seule base locale :
+/// un cours publie depuis l'application n'existait que sur cet appareil, et
+/// son auteur lui-meme ne le retrouvait pas — son catalogue lit le serveur.
+final coursVideoApiProvider = Provider<CoursVideoApi>(
+  (ref) => CoursVideoApi(ref.watch(dioProvider)),
+);
+
+/// L'achat d'un cours video (A6).
+final achatsApiProvider = Provider<AchatsApi>(
+  (ref) => AchatsApi(ref.watch(dioProvider)),
+);
+
+/// Garder un cours sur l'appareil (A7).
+final telechargementsApiProvider = Provider<TelechargementsApi>(
+  (ref) => TelechargementsApi(ref.watch(dioProvider)),
+);
+
+/// Les messages d'un groupe, gardes sur l'appareil.
+///
+/// C'est **le seul** chemin par lequel l'ecran de groupe lit ses messages :
+/// le reseau ecrit dans Drift, Drift notifie, l'ecran se redessine. Voir le
+/// commentaire du depot, qui explique d'ou vient ce choix et ce qu'il coutait
+/// de ne pas l'avoir.
+final chatCacheProvider = Provider<ChatCacheRepository>(
+  (ref) => ChatCacheRepository(
+    ref.watch(databaseProvider),
+    ref.watch(chatApiProvider),
+  ),
+);
+
+/// Les messages d'un groupe, en flux.
+final messagesDuGroupeProvider =
+    StreamProvider.family<List<ChatMessage>, String>(
+      (ref, groupId) => ref.watch(chatCacheProvider).veille(groupId),
+    );
 
 /// Les compteurs d'un cours, relus a l'ouverture du lecteur.
 ///
@@ -172,11 +281,20 @@ final professeursDeLEcoleProvider = FutureProvider(
   (ref) => ref.watch(classeApiProvider).professeurs(),
 );
 
+/// Les invitations qu'un professeur a recues d'ecoles.
+///
+/// Rend une liste vide sans serveur, et non une erreur : la section du
+/// tableau de bord disparait alors, au lieu d'afficher un bandeau d'echec
+/// pour quelque chose qu'on n'a probablement pas.
+final invitationsRecuesProvider = FutureProvider<List<Invitation>>(
+  (ref) => ref.watch(classeApiProvider).invitations(),
+);
+
 /// Les eleves d'une classe.
-final elevesDeLaClasseProvider = FutureProvider.family<
-  List<EleveDeLaClasse>,
-  String
->((ref, teacherId) => ref.watch(classeApiProvider).eleves(teacherId));
+final elevesDeLaClasseProvider =
+    FutureProvider.family<List<EleveDeLaClasse>, String>(
+      (ref, teacherId) => ref.watch(classeApiProvider).eleves(teacherId),
+    );
 
 /// Points de fidelite et concours.
 ///
@@ -210,6 +328,17 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => CatalogRepository(ref.watch(databaseProvider)),
 );
 
+/// Les coeurs sur les cours video.
+///
+/// Le serveur decide (`POST /courses/:id/like`), la table locale se souvient
+/// pour que les coeurs s'affichent sans reseau. Voir l'en-tete du depot.
+final videoLikesRepositoryProvider = Provider<VideoLikesRepository>(
+  (ref) => VideoLikesRepository(
+    ref.watch(databaseProvider),
+    ref.watch(coursVideoApiProvider),
+  ),
+);
+
 final teacherRepositoryProvider = Provider<TeacherRepository>(
   (ref) => TeacherRepository(
     ref.watch(databaseProvider),
@@ -230,8 +359,8 @@ final jobRepositoryProvider = Provider<JobRepository>(
   ),
 );
 
-final childrenRepositoryProvider = Provider<ChildrenRepository>(
-  (ref) => ChildrenRepository(
+final studentRepositoryProvider = Provider<StudentRepository>(
+  (ref) => StudentRepository(
     ref.watch(databaseProvider),
     ref.watch(syncEngineProvider),
   ),

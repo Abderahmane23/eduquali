@@ -4,16 +4,28 @@
   "audience": "TEACHER",
   "locale": "fr",
   "currency": "GNF",
+  "_inscription": "Les etapes qui creent le compte, et rien d'autre. « Simplifier les inscriptions : max 3 infos -- nom, prenom, numero », demande du 07/12.  Ce qui vient apres n'est pas supprime : les matieres d'un professeur, le niveau d'un eleve et les horaires d'une ecole font marcher le rapprochement, et les jeter rendrait le produit muet. Elles changent de MOMENT -- un pop-up dit ce qui reste et a quoi cela sert, et chaque reponse se donne plus tard.  Le mot de passe n'est pas une des trois informations : ce n'est pas une information sur la personne, c'est de quoi revenir.  La frontiere vit ICI et non dans les clients : le site et le telephone s'arreteraient sinon a des endroits differents, ce qui est exactement ce qui est arrive avant la v2, quand chacun portait sa copie du parcours.",
+  "inscription": [
+    "phone",
+    "password",
+    "identity"
+  ],
+  "_essentiel": "Les ecrans poses JUSTE APRES la creation du compte, avant le premier ecran du produit. Choix du proprietaire du 08/12.  Ce ne sont pas des informations de plus a l'inscription : la difference est entiere. Un champ ajoute a l'inscription se perd avec tout le reste si la personne abandonne, parce qu'il n'y a pas encore de compte. Pose apres, le compte existe deja -- quelqu'un qui ferme l'application le garde, et retrouvera ces questions par le pop-up.  Le critere de cette liste n'est pas « c'est important » -- tout l'est -- mais « son absence rend-elle le premier ecran vide ? ». Un professeur sans matieres declarees obtient une liste d'offres vide et n'est trouve par personne. Un eleve sans classe voit le catalogue non filtre : mal trie, mais utilisable. Une ecole sans type prend `SCHOOL` par defaut.  Plusieurs ecrans et non un seul, parce que les options sont filtrees par la reponse precedente : les matieres viennent des classes, les classes du niveau. C'est une contrainte du modele de donnees.",
+  "essentiel": [
+    "cycles",
+    "levels",
+    "subjects"
+  ],
   "sections": [
     {
       "id": "about_you",
-      "label": "Vous",
+      "label": "Tu",
       "steps": [
         {
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Votre numéro, et c'est tout pour l'instant.",
+          "body": "Ton numéro, et c'est tout pour l'instant.",
           "fields": [
             {
               "id": "phone",
@@ -27,8 +39,8 @@
         {
           "id": "password",
           "type": "form",
-          "title": "Choisissez votre mot de passe",
-          "body": "C'est le même compte sur le site et dans l'application : vous vous connecterez avec ce numéro et ce mot de passe des deux côtés.",
+          "title": "Choisis ton mot de passe",
+          "body": "C'est le même compte sur le site et dans l'application : tu te connecteras avec ce numéro et ce mot de passe des deux côtés.",
           "fields": [
             {
               "id": "password",
@@ -44,7 +56,7 @@
         {
           "id": "identity",
           "type": "form",
-          "title": "Comment vous appelez-vous ?",
+          "title": "Comment t’appelles-tu ?",
           "fields": [
             {
               "id": "first_name",
@@ -64,8 +76,8 @@
         {
           "id": "services",
           "type": "multi_choice",
-          "title": "Sélectionnez vos services",
-          "body": "Vous pouvez choisir les deux.",
+          "title": "Sélectionne tes services",
+          "body": "Tu peux choisir les deux.",
           "fieldId": "service_types",
           "required": true,
           "minSelected": 1,
@@ -73,19 +85,19 @@
             {
               "value": "HOME",
               "label": "Cours à domicile",
-              "description": "Vous vous déplacez chez l’élève"
+              "description": "Tu te déplaces chez l’élève"
             },
             {
               "value": "FULL_TIME",
               "label": "Poste à temps plein",
-              "description": "Vous cherchez un emploi en établissement"
+              "description": "Tu cherches un emploi en établissement"
             }
           ]
         },
         {
           "id": "cycles",
           "type": "multi_choice",
-          "title": "Vous enseignez à quel niveau ?",
+          "title": "Tu enseignes à quel niveau ?",
           "fieldId": "cycles",
           "required": true,
           "options": [
@@ -106,7 +118,7 @@
               "label": "Université / Institut"
             }
           ],
-          "body": "Cela détermine les classes et les matières qu’on vous proposera.",
+          "body": "Cela détermine les classes et les matières qu’on te proposera.",
           "minSelected": 1
         },
         {
@@ -124,8 +136,8 @@
         {
           "id": "filieres",
           "type": "multi_choice",
-          "title": "Quelles séries de lycée enseignez-vous ?",
-          "body": "À partir de la 12ème année, le lycée se partage en trois séries. Cochez celles que vous enseignez.",
+          "title": "Quelles séries de lycée enseignes-tu ?",
+          "body": "À partir de la 12ème année, le lycée se partage en trois séries. Coche celles que tu enseignes.",
           "fieldId": "filiere_ids",
           "required": true,
           "optionsSource": "filieres",
@@ -142,7 +154,7 @@
         {
           "id": "subjects",
           "type": "multi_choice",
-          "title": "Quelles matières enseignez-vous ?",
+          "title": "Quelles matières enseignes-tu ?",
           "fieldId": "subject_ids",
           "required": true,
           "optionsSource": "subjects",
@@ -150,9 +162,17 @@
           "optionsFilter": {
             "field": "level_ids"
           },
-          "body": "Seules les matières enseignées dans les classes que vous avez choisies sont proposées.",
+          "body": "Seules les matières enseignées dans les classes que tu as choisies sont proposées.",
           "searchable": true,
-          "searchHint": "Tapez une matière…"
+          "searchHint": "Tapez une matière…",
+          "showIf": {
+            "field": "cycles",
+            "equals": [
+              "COLLEGE",
+              "LYCEE",
+              "SUPERIEUR"
+            ]
+          }
         }
       ]
     },
@@ -161,39 +181,9 @@
       "label": "Préférences",
       "steps": [
         {
-          "id": "location",
-          "type": "form",
-          "title": "Vous habitez où ?",
-          "fields": [
-            {
-              "id": "region",
-              "type": "dropdown",
-              "label": "Région",
-              "required": true,
-              "optionsSource": "regions"
-            },
-            {
-              "id": "city",
-              "type": "dropdown",
-              "label": "Préfecture ou commune",
-              "required": true,
-              "optionsSource": "prefectures",
-              "optionsFilter": {
-                "field": "region"
-              }
-            },
-            {
-              "id": "district",
-              "type": "text",
-              "label": "Quartier ou secteur (facultatif)",
-              "required": false
-            }
-          ]
-        },
-        {
           "id": "mobility",
           "type": "single_choice",
-          "title": "Vous pouvez bouger ?",
+          "title": "Tu peux bouger ?",
           "fieldId": "mobility",
           "required": true,
           "options": [
@@ -216,8 +206,8 @@
         {
           "id": "availability",
           "type": "day_hours",
-          "title": "Vos disponibilités pour une école",
-          "body": "Cochez les jours où vous pouvez enseigner, puis retirez les moments qui ne vous conviennent pas.",
+          "title": "Tes disponibilités pour une école",
+          "body": "Coche les jours où tu peux enseigner, puis retire les moments qui ne te conviennent pas.",
           "fieldId": "availability",
           "required": true,
           "showIf": {
@@ -230,7 +220,7 @@
         {
           "id": "home_availability",
           "type": "day_hours",
-          "title": "Vos disponibilités pour les cours à domicile",
+          "title": "Tes disponibilités pour les cours à domicile",
           "body": "Trois jours au minimum : en dessous, presque aucune famille ne trouve un créneau qui tombe avec le vôtre.",
           "showIf": {
             "field": "service_types",
@@ -241,88 +231,6 @@
           "fieldId": "home_availability",
           "required": true,
           "minSelected": 3
-        },
-        {
-          "id": "live_days",
-          "type": "form",
-          "title": "Quels jours êtes-vous en direct ?",
-          "body": "Les familles lisent ces jours sur votre fiche avant de vous suivre. Vous les changerez quand vous voudrez.",
-          "optional": true,
-          "fields": [
-            {
-              "id": "live_days",
-              "type": "days",
-              "label": "Jours de direct",
-              "required": true,
-              "minSelected": 1,
-              "options": [
-                {
-                  "value": "MON",
-                  "label": "Lundi"
-                },
-                {
-                  "value": "TUE",
-                  "label": "Mardi"
-                },
-                {
-                  "value": "WED",
-                  "label": "Mercredi"
-                },
-                {
-                  "value": "THU",
-                  "label": "Jeudi"
-                },
-                {
-                  "value": "FRI",
-                  "label": "Vendredi"
-                },
-                {
-                  "value": "SAT",
-                  "label": "Samedi"
-                },
-                {
-                  "value": "SUN",
-                  "label": "Dimanche"
-                }
-              ]
-            },
-            {
-              "id": "live_sessions_per_week",
-              "type": "dropdown",
-              "label": "Séances par semaine",
-              "required": true,
-              "options": [
-                {
-                  "value": "1",
-                  "label": "1 séance"
-                },
-                {
-                  "value": "2",
-                  "label": "2 séances"
-                },
-                {
-                  "value": "3",
-                  "label": "3 séances"
-                },
-                {
-                  "value": "4",
-                  "label": "4 séances"
-                },
-                {
-                  "value": "5",
-                  "label": "5 séances"
-                },
-                {
-                  "value": "6",
-                  "label": "6 séances"
-                },
-                {
-                  "value": "7",
-                  "label": "7 séances"
-                }
-              ]
-            }
-          ]
         }
       ]
     },
@@ -333,7 +241,7 @@
         {
           "id": "documents",
           "type": "upload",
-          "title": "Votre CV et vos diplômes",
+          "title": "Ton CV et tes diplômes",
           "body": "Ce sont eux qui font la différence quand un établissement compare deux candidats.",
           "optional": true,
           "uploads": [
@@ -348,31 +256,6 @@
               "accept": "pdf,image"
             }
           ]
-        },
-        {
-          "id": "subscription",
-          "type": "plan_select",
-          "title": "Après vos sept jours d’essai",
-          "fieldId": "subscription",
-          "plans": [
-            {
-              "value": "PRO",
-              "name": "Découverte",
-              "price": 50000,
-              "highlight": "Vos cours enregistrés en vente, et l’assistant qui bâtit vos séances et corrige les exercices de vos élèves.",
-              "recommended": true
-            },
-            {
-              "value": "MASTER",
-              "name": "Illimité",
-              "price": 200000,
-              "highlight": "Tout Découverte, plus votre fiche mise en avant dans les recherches et la messagerie directe avec les familles."
-            }
-          ],
-          "declineLabel": "Rester au gratuit",
-          "declineValue": "FREE",
-          "cta": "Souscrire",
-          "body": "Les sept premiers jours sont ouverts : directs, cours, et trois questions par jour à l’assistant. Ensuite, vous choisissez — ou vous restez au gratuit."
         }
       ]
     }

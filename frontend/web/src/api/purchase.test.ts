@@ -148,7 +148,7 @@ describe('l’écran dit la vérité', () => {
     // Et ce qui s'affiche avant dit que rien n'est preleve.
     // Fragment court : une phrase entiere se coupe au retour a la ligne
     // de JSX, et le test echouerait au premier reformatage.
-    expect(ecran).toMatch(/est débité avant votre validation/)
+    expect(ecran).toMatch(/est débité avant ta validation/)
   })
 
   it('« ce cours est à vous » n’est dit que sur la foi de la base', () => {
@@ -164,7 +164,7 @@ describe('l’écran dit la vérité', () => {
       ecran.indexOf('function Ouvrir'),
       ecran.indexOf('function BuyCourse'),
     )
-    expect(ouvrir).toContain('cours est à vous')
+    expect(ouvrir).toContain('cours est à toi')
   })
 
   it('l’état affiché vient du serveur, jamais de l’URL', () => {
@@ -189,7 +189,7 @@ describe('l’écran dit la vérité', () => {
   it('n’offre le bouton qu’à un compte qui peut acheter', () => {
     // Un professeur ou un etablissement n'a pas de fiche famille : lui montrer
     // le bouton pour le refuser apres le clic serait pire que la porte.
-    expect(ecran).toContain('session?.parentId != null')
+    expect(ecran).toContain('session?.studentId != null')
     expect(ecran).toContain('AppGate')
   })
 })

@@ -373,9 +373,39 @@ void main() {
      * changement de palette.
      */
     test('les trois listes sont vides', () {
-      expect(AppShadows.card, isEmpty);
-      expect(AppShadows.raised, isEmpty);
-      expect(AppShadows.overlay, isEmpty);
+      /*
+       * Elles étaient vides, et ce test l’exigeait. La charte v2 les
+       * remplit : une carte posée sur `papier` porte `ombre-repos` et
+       * aucun contour.
+       *
+       * Ce qui est vérifié ici n’est donc plus l’absence, c’est la
+       * **teinte** : une ombre de la charte est teintée d’encre, jamais
+       * grise ni noire. Une ombre grise sur un fond ivoire chaud fait une
+       * tache sale, et c’est le défaut que la v1 fuyait en les
+       * interdisant toutes.
+       */
+      for (final liste in [
+        AppShadows.repos,
+        AppShadows.survol,
+        AppShadows.feuille,
+        AppShadows.dialogue,
+      ]) {
+        expect(liste, isNotEmpty);
+        for (final ombre in liste) {
+          final c = ombre.color;
+          expect(
+            c.r == c.g && c.g == c.b,
+            isFalse,
+            reason: 'une ombre grise ou noire : la charte les teinte '
+                'd’encre',
+          );
+        }
+      }
+
+      // Le bord du bouton : pas une ombre portée, mais une épaisseur.
+      // Il porte `violetteFonce`, et aucun flou.
+      expect(AppShadows.bouton.single.blurRadius, 0);
+      expect(AppShadows.bouton.single.color, AppColors.violetteFonce);
     });
 
     test('et le theme ne porte aucune elevation', () {

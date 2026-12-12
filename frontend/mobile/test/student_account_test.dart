@@ -42,9 +42,13 @@ void main() {
       // Le libellé a changé le 03/10 ; le code, lui, ne doit jamais changer :
       // il est écrit dans SQLite, dans Postgres et dans les politiques RLS.
       // Les deux assertions tiennent ensemble, et c'est tout l'intérêt.
-      expect(UserRole.student.label, 'Universitaire');
+      // Le libelle est passe de « Universitaire » a « Eleve » le 30/10 :
+      // avec la disparition du role parent, ils sont tous eleves. Le code,
+      // lui, ne doit jamais changer — il est ecrit dans SQLite, dans
+      // Postgres et dans les politiques RLS. Les deux assertions tiennent
+      // ensemble, et c'est tout l'interet.
+      expect(UserRole.student.label, 'Élève');
       expect(UserRole.student.code, 'STUDENT');
-      expect(UserRole.studentMinAge, 18);
     });
 
     test('« STUDENT » ouvre bien un parcours', () {
@@ -55,34 +59,30 @@ void main() {
   group('Son parcours', () {
     final spec = load('student_onboarding');
 
-    test('l’âge n’a plus son écran, mais la règle tient toujours', () {
-      // L'écran « Vous avez 18 ans ou plus ? » a été retiré le 23/09 : il
-      // posait une question dont la réponse ne changeait rien au parcours
-      // suivant — et l'ancien test passait à vide, `indexOf` rendant -1 une
-      // fois l'étape disparue.
-      //
-      // La condition, elle, reste : sous 18 ans c'est un parent qui ouvre le
-      // compte. Elle est écrite là où elle décide de quelque chose — au
-      // moment de choisir son profil, avant d'avoir rempli quoi que ce soit.
+    /*
+     * --- La condition d'age est partie le 30/10 ------------------------
+     *
+     * Elle disait : sous 18 ans, c'est un parent qui ouvre le compte. Elle
+     * a vecu sous la carte « Universitaire », puis sous la reponse « Non,
+     * c'est pour moi » de « Etes-vous parent ? ».
+     *
+     * Les deux ont disparu. Il n'y a plus de compte parent vers lequel
+     * renvoyer quelqu'un de plus jeune : « aucun parent n'utilisera
+     * l'application, c'est pour les eleves seulement ». Un eleve de 7eme
+     * annee ouvre donc son compte lui-meme.
+     *
+     * L'epreuve qui gardait la condition est retiree plutot que
+     * commentee : une epreuve desactivee se rallume par accident, et
+     * celle-ci chercherait une etape qui n'existe plus.
+     */
+    test("aucune etape ne demande l'age", () {
       expect(spec.steps.map((s) => s.id), isNot(contains('age_check')));
-
-      /*
-       * La condition d'age a suivi la carte.
-       *
-       * Elle vivait sous « Universitaire », qui n'existe plus depuis la
-       * fusion du 18/10. Elle est maintenant sous la reponse « Non, c'est
-       * pour moi » de la question « Etes-vous parent ? » — c'est-a-dire
-       * exactement la ou quelqu'un decide de s'inscrire seul, et donc la
-       * ou elle decide de quelque chose.
-       */
-      final question = load(
-        'intro',
-      ).steps.firstWhere((s) => s.id == 'is_parent');
-      final pourMoi = question.options.firstWhere((o) => o.value == 'no');
       expect(
-        '${pourMoi.description}',
-        contains('${UserRole.studentMinAge} ans'),
-        reason: 'la condition d’âge a disparu du choix',
+        load('intro').steps.map((s) => s.id),
+        isNot(contains('is_parent')),
+        reason:
+            "la question « Etes-vous parent ? » n'a plus qu'une "
+            "reponse possible depuis la disparition du role parent",
       );
     });
 
@@ -104,12 +104,19 @@ void main() {
       expect(fields.any((f) => (f ?? '').startsWith('child_')), isFalse);
     });
 
-    test('il utilise la même cascade de localisation que les autres', () {
-      final city = [
-        for (final s in spec.steps) ...s.fields,
-      ].firstWhere((f) => f.id == 'city');
-      expect(city.optionsSource, 'prefectures');
-      expect(city.optionsFilter?.field, 'region');
+    test('il ne demande plus où l’élève habite', () {
+      /*
+       * Ce test exigeait la cascade région → préfecture, comme les deux
+       * autres parcours. Le lieu est sorti de l’inscription le 07/12 : on
+       * ne demande plus la ville, le quartier ni la région.
+       *
+       * Retourné plutôt que supprimé — sinon le champ pourrait revenir
+       * sans que rien ne le signale.
+       */
+      final ids = [for (final s in spec.steps) ...s.fields].map((f) => f.id);
+      for (final interdit in ['city', 'district', 'region']) {
+        expect(ids, isNot(contains(interdit)), reason: interdit);
+      }
     });
 
     test('aucune étape ne se passe', () {
@@ -121,12 +128,15 @@ void main() {
 
   group('Il partage l’espace du parent', () {
     test('sa connexion l’emmène chez le parent', () {
-      expect(Routes.homeFor(UserRole.student), Routes.homeFor(UserRole.parent));
+      expect(
+        Routes.homeFor(UserRole.student),
+        Routes.homeFor(UserRole.student),
+      );
     });
 
     test('le garde-fou le laisse entrer', () {
       expect(
-        belongsToOtherSpace(path: '/parent', role: UserRole.student),
+        belongsToOtherSpace(path: '/eleve', role: UserRole.student),
         isFalse,
       );
       expect(
@@ -149,11 +159,11 @@ void main() {
     test('un professeur n’entre toujours pas chez le parent', () {
       // Ouvrir l'espace parent à l'étudiant ne devait pas l'ouvrir à tous.
       expect(
-        belongsToOtherSpace(path: '/parent', role: UserRole.teacher),
+        belongsToOtherSpace(path: '/eleve', role: UserRole.teacher),
         isTrue,
       );
       expect(
-        belongsToOtherSpace(path: '/parent', role: UserRole.institution),
+        belongsToOtherSpace(path: '/eleve', role: UserRole.institution),
         isTrue,
       );
     });

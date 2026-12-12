@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Le papier de la charte, cote Android.
+
+  Il est ecrit ici en plus de `AppColors.papier` parce que ces deux-la ne sont
+  pas lus par le meme moteur : Flutter peint l'interface, Android peint la
+  fenetre qui la porte et le temps avant la premiere image. Les faire
+  correspondre est le seul moyen qu'il n'y ait pas de saut de couleur au
+  demarrage.
+
+  `charte_test.dart` compare les deux : si `design/charte/tokens.json` change,
+  l'epreuve tombe ici aussi.
+-->
+<resources>
+    <color name="papier">#FFFAF7F2</color>
+</resources>

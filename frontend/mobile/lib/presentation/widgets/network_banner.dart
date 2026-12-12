@@ -28,15 +28,15 @@ class NetworkBanner extends ConsumerWidget {
         ref.watch(networkServiceProvider).state;
     final sync = ref.watch(syncStateProvider).valueOrNull;
 
-    // Serveur joignable et file vide : aucun bandeau a afficher.
+    // Serveur joignable et rien a dire : aucun bandeau a afficher.
     if (state == NetworkState.serverAvailable &&
-        (sync == null || !sync.hasPendingWork)) {
+        (sync == null || !sync.hasAnything)) {
       return const SizedBox.shrink();
     }
 
     final (message, tone, icon) = switch (state) {
       NetworkState.noNetwork => (
-        'Aucun réseau — vos modifications sont enregistrees sur l’appareil.',
+        'Aucun réseau — tes modifications sont enregistrees sur l’appareil.',
         _Tone.warning,
         Icons.signal_cellular_off,
       ),
@@ -50,10 +50,47 @@ class NetworkBanner extends ConsumerWidget {
         _Tone.info,
         Icons.cloud_off_outlined,
       ),
+      /*
+       * Serveur joignable : deux phrases, et non une.
+       *
+       * --- Ce qui etait ecrit ici, et pourquoi c'etait faux -------------
+       *
+       * Une seule ligne : « N operation(s) a synchroniser ». Elle comptait
+       * `pending + failed`, et `failed` contenait aussi les operations dont
+       * le plafond de reessais etait epuise — que `_push()` ne reprend plus
+       * jamais. Le chiffre ne descendait donc **pas**, telephone connecte,
+       * serveur joignable, pour toujours.
+       *
+       * Signale le 24/10 : « meme connecte apres 3 min il montre
+       * operation(s) a synchroniser ». Le bandeau accusait le reseau de
+       * l'utilisateur pour une file que notre code avait arretee.
+       *
+       * « A synchroniser » est une attente : ca veut dire « patientez ».
+       * L'employer pour quelque chose qui ne repartira jamais fait
+       * patienter indefiniment, et c'est la pire chose qu'une interface
+       * puisse demander. Les deux cas ont donc deux phrases, et celle de
+       * l'arret nomme le geste qui le leve.
+       */
+      NetworkState.serverAvailable when sync!.running => (
+        'Envoi en cours…',
+        _Tone.info,
+        Icons.sync,
+      ),
+      // L'arret passe devant l'attente : c'est le seul des deux qui demande
+      // quelque chose a l'utilisateur.
+      NetworkState.serverAvailable when sync!.abandoned > 0 => (
+        '${sync.abandoned} modification(s) n’ont pas pu partir — '
+            'touchez pour reessayer.',
+        _Tone.warning,
+        Icons.sync_problem,
+      ),
+      NetworkState.serverAvailable when sync!.conflicts > 0 => (
+        '${sync.conflicts} modification(s) a trancher.',
+        _Tone.warning,
+        Icons.call_split,
+      ),
       NetworkState.serverAvailable => (
-        sync!.running
-            ? 'Synchronisation en cours…'
-            : '${sync.pending + sync.failed} operation(s) a synchroniser',
+        '${sync!.pending + sync.failed} operation(s) a synchroniser',
         _Tone.info,
         Icons.sync,
       ),

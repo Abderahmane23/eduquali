@@ -76,10 +76,15 @@ void main() {
 
     test('les sept jours tiennent dans une phrase lisible', () {
       expect(
-        DirectRules.phrase(
-          ['SUN', 'SAT', 'FRI', 'THU', 'WED', 'TUE', 'MON'],
-          7,
-        ),
+        DirectRules.phrase([
+          'SUN',
+          'SAT',
+          'FRI',
+          'THU',
+          'WED',
+          'TUE',
+          'MON',
+        ], 7),
         'Je suis en direct lundi, mardi, mercredi, jeudi, vendredi, samedi '
         'et dimanche — 7 séances par semaine.',
       );

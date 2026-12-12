@@ -30,6 +30,13 @@ class PromotionFormPage extends ConsumerStatefulWidget {
 }
 
 class _PromotionFormState extends ConsumerState<PromotionFormPage> {
+  /// Publique, ou reservee aux relations de l'etablissement ?
+  ///
+  /// Faux par defaut, comme la colonne et comme le schema de la route. Les
+  /// trois decident de cacher, et c'est voulu : un defaut qui publie se
+  /// decouvre trop tard.
+  bool _publique = false;
+
   final _title = TextEditingController();
   final _message = TextEditingController();
   final List<String> _media = [];
@@ -44,26 +51,19 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
   }
 
   /// La formule du compte, expiration comprise.
-  SubscriptionPlan get _plan {
-    final session = ref.watch(currentSessionProvider);
-    return effectivePlan(
-      SubscriptionPlan.fromCode(session?.plan),
-      session?.planRenewsAt,
-      DateTime.now(),
-    );
-  }
+  SubscriptionPlan get _plan => ref.watch(planEffectifProvider);
 
   /// Ce qui s'écrit au-dessus du bouton quand rien ne bloque.
   ///
   /// Dire « comprise dans Master » avant d'appuyer vaut mieux que de le
   /// découvrir sur une feuille au moment de valider un formulaire rempli.
   String get _note => allows(_plan, PaidFeature.promotion)
-      ? 'Comprise dans votre formule Master · 30 jours en ligne'
+      ? 'Comprise dans ta formule Master · 30 jours en ligne'
       : 'Comprise dans la formule Master · 30 jours en ligne';
 
   String? get _blocking {
-    if (_title.text.trim().isEmpty) return 'Donnez un titre à votre annonce.';
-    if (_media.isEmpty) return 'Ajoutez au moins une image ou une vidéo.';
+    if (_title.text.trim().isEmpty) return 'Donne un titre à ton annonce.';
+    if (_media.isEmpty) return 'Ajoute au moins une image ou une vidéo.';
     return null;
   }
 
@@ -74,7 +74,20 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(),
-        title: const Text('Faire ma promotion'),
+        /*
+         * --- « Partager un evenement avec la communaute » (25/10) -------
+         *
+         * C'etait « Faire ma promotion ». Le nouveau titre dit ce que
+         * l'ecole vient faire plutot que ce que la plateforme vend, et il
+         * couvre les deux usages du meme ecran : une mise en avant payante,
+         * et un evenement partage.
+         *
+         * Les deux actions rapides du tableau de bord menent ici — l'une
+         * nue, l'autre avec `?evenement=1`. La bascule prive/public, elle,
+         * attend une colonne en base : voir la note du lot 8, fournee 4,
+         * point 3.
+         */
+        title: const Text('Partager un événement avec la communauté'),
       ),
       body: SafeArea(
         child: Column(
@@ -89,7 +102,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
                     color: AppColors.infoSurface,
                     borderColor: AppColors.infoSurface,
                     child: Text(
-                      'Montrez votre établissement à plus de '
+                      'Montre ton établissement à plus de '
                       '${AppConstants.promotionReach} parents et étudiants.',
                       style: text.titleSmall,
                     ),
@@ -111,9 +124,15 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
                     controller: _message,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      labelText: 'Votre message (facultatif)',
-                      hintText: 'Ce qui distingue votre établissement',
+                      labelText: 'Ton message (facultatif)',
+                      hintText: 'Ce qui distingue ton établissement',
                     ),
+                  ),
+
+                  const Gap(AppSpacing.xl),
+                  _Portee(
+                    publique: _publique,
+                    onChange: (v) => setState(() => _publique = v),
                   ),
 
                   const Gap(AppSpacing.xl),
@@ -245,11 +264,16 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       final cles = await _deposerLesImages(api);
       if (cles == null) return;
 
-      await api.publier(titre: _title.text, cles: cles, message: _message.text);
+      await api.publier(
+        titre: _title.text,
+        cles: cles,
+        message: _message.text,
+        publique: _publique,
+      );
       refreshPromotions(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Votre promotion est en ligne.')),
+        const SnackBar(content: Text('Ta promotion est en ligne.')),
       );
       // Droit sur ses chiffres, et non retour au formulaire vide : la
       // phrase « en ligne » ne dit pas ce que la promotion rapporte, et
@@ -273,7 +297,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
         context,
         required: SubscriptionPlan.master,
         because:
-            'La mise en avant fait partie de la formule Master : votre '
+            'La mise en avant fait partie de la formule Master : ton '
             'établissement apparaît auprès des familles qui cherchent une '
             'école près de chez elles.',
       );
@@ -310,8 +334,8 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       if (adresse == null) {
         setState(
           () => _error =
-              'Le dépôt des images n’a pas répondu. Vérifiez votre '
-              'connexion et réessayez.',
+              'Le dépôt des images n’a pas répondu. Vérifie ta '
+              'connexion et réessaie.',
         );
         return null;
       }
@@ -322,7 +346,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
         contentType: _typeDe(chemin),
       );
       if (!envoye) {
-        setState(() => _error = 'L’envoi d’une image a échoué. Réessayez.');
+        setState(() => _error = 'L’envoi d’une image a échoué. Réessaie.');
         return null;
       }
       cles.add(adresse.key);
@@ -340,5 +364,71 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
     if (bas.endsWith('.png')) return 'image/png';
     if (bas.endsWith('.webp')) return 'image/webp';
     return 'image/jpeg';
+  }
+}
+
+/// Qui verra cet événement : les relations de l'école, ou tout le monde.
+///
+/// --- Pourquoi privé par défaut ------------------------------------------
+///
+/// Un défaut qui publie se découvre toujours trop tard. Une école qui partage
+/// un conseil de classe à ses parents n'a pas demandé que la ville entière le
+/// lise, et une fois lu, c'est lu. Un défaut qui cache se découvre tout de
+/// suite — « pourquoi personne ne le voit ? » — et se corrige d'un geste.
+///
+/// Trois endroits portent ce défaut : la colonne (`default 'PRIVATE'`,
+/// migration 0046), le schéma de la route (`.default('PRIVATE')`) et cet
+/// écran. Les trois décident de cacher, et c'est voulu — un seul endroit qui
+/// se tromperait suffirait à publier.
+///
+/// --- Pourquoi la conséquence est écrite en clair ------------------------
+///
+/// « Public » ne dit rien à personne. Ce qui compte, c'est **qui** le verra :
+/// des élèves et des professeurs qui ne connaissent pas l'école. L'écrire
+/// évite d'avoir à le deviner, et c'est le genre de phrase qu'on regrette de
+/// ne pas avoir mise.
+class _Portee extends StatelessWidget {
+  const _Portee({required this.publique, required this.onChange});
+
+  final bool publique;
+  final ValueChanged<bool> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final texte = Theme.of(context).textTheme;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  publique ? 'Visible par tous' : 'Réservé à mes relations',
+                  style: texte.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              // `Switch` et non une case à cocher : la cible fait quarante-huit
+              // points de haut d'office, et l'état se lit d'un coup d'œil à
+              // deux mètres — ce que deux carrés presque identiques ne font
+              // pas.
+              Switch(value: publique, onChanged: onChange),
+            ],
+          ),
+          const Gap(AppSpacing.xs),
+          Text(
+            publique
+                ? 'Les élèves et les professeurs qui ne connaissent pas '
+                      'encore ton établissement le verront aussi.'
+                : 'Tes professeurs sous contrat et les familles dont un '
+                      'enfant est inscrit chez toi.',
+            style: texte.bodySmall?.copyWith(color: AppColors.crayon),
+          ),
+        ],
+      ),
+    );
   }
 }

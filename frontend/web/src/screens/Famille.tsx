@@ -1,6 +1,11 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import {
+  quiz as quizApi,
+  serveurDisponible,
+  type QuizDuCatalogue,
+} from '../api/server'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
 import {
@@ -140,6 +145,22 @@ export function AccueilFamille() {
    */
   const directs = useAsync(() => api.liveSessions({ days: 1 }), [])
   const catalogue = useAsync(() => api.videoCourses(), [])
+  /*
+   * Les quiz publiés, lus à part comme les deux au-dessus.
+   *
+   * `serveurDisponible` : les quiz ne vivent que sur le serveur
+   * EduQuali — il n'en existe aucune version hors ligne, parce que la
+   * correction se fait côté serveur et nulle part ailleurs. Sans ce
+   * garde, une démonstration sans serveur montrerait une section vide
+   * en haut de son accueil.
+   */
+  const quizzes = useAsync(
+    () =>
+      serveurDisponible
+        ? quizApi.catalogue()
+        : Promise.resolve({ quizzes: [] as QuizDuCatalogue[] }),
+    [],
+  )
   // Les enfants suivis, pour la pertinence du classement. Leur absence
   // n'est pas une panne : elle vaut « aucune classe privilegiee ».
   const enfants = useAsync(
@@ -273,15 +294,10 @@ export function AccueilFamille() {
       <div className="screen stack stack--loose">
         <PageHead
           title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
-          lede="Il n’y a rien à suivre pour le moment."
         />
         <EmptyState
           icon="clock"
           title="Aucune séance réservée"
-          message={
-            'Un professeur guinéen, quinze élèves au plus, en direct et à ' +
-            'heure fixe. Choisissez un créneau, et la séance apparaîtra ici.'
-          }
         />
         <BigButton icon="search" onClick={() => navigate('/direct')}>
           Voir les cours en direct
@@ -294,14 +310,34 @@ export function AccueilFamille() {
     <div className="screen stack stack--loose">
       <PageHead
         title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
-        lede={
-          prochaine
-            ? `Prochaine séance ${quand(prochaine.startsAt)}.`
-            : 'Aucune séance à venir.'
-        }
       />
 
-      {etat.error ? <Banner tone="warning">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
+
+      {/*
+        Les quiz en premier — demande du 15/11.
+
+        C’est la seule section de cet écran qui se joue en une minute et
+        sans rendez-vous : un direct se regarde à l’heure dite, un cours
+        dure, et un quiz se passe maintenant. Ce qui demande le moins
+        d’engagement est ce qu’on ouvre le plus, et c’est pour cela qu’il
+        passe devant ce qui est périssable.
+
+        Une section absente plutôt que vide : `quiz_catalogue` ne rend que
+        les quiz publiés et publics, donc zéro quiz veut dire qu’aucun
+        professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
+        vide ne dirait rien à l’élève.
+      */}
+      {(quizzes.data?.quizzes ?? []).length > 0 ? (
+        <section className="stack stack--tight">
+          <h2 className="section-title">Quiz</h2>
+          <div className="scroller">
+            {(quizzes.data?.quizzes ?? []).map((q) => (
+              <CarteQuiz key={q.id} quiz={q} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/*
         Ce qui se passe maintenant, en premier : c'est perissable. Un direct
@@ -414,6 +450,29 @@ export function AccueilFamille() {
  * La carte dit l'etat avant le titre : « en direct » ou « dans 12 min » est
  * ce qui decide si on clique, et le sujet vient apres.
  */
+/**
+ * Un quiz du catalogue, dans le carrousel de l'accueil.
+ *
+ * Le nombre de questions et le temps total, parce que ce sont les deux
+ * choses qui décident si on le commence tout de suite. « 8 questions ·
+ * 80 s » se lit en un coup d’œil ; « quiz de culture générale » ne dit
+ * pas si on a le temps.
+ */
+function CarteQuiz({ quiz }: { quiz: QuizDuCatalogue }) {
+  return (
+    <Link className="card card-link" to={`/quiz/${quiz.id}`}>
+      <div className="stack stack--tight">
+        <Chip>Quiz</Chip>
+        <strong>{quiz.title}</strong>
+        <span className="faint micro">
+          {quiz.etapes} {quiz.etapes === 1 ? 'question' : 'questions'}
+          {quiz.secondes > 0 ? ` · ${quiz.secondes} s` : null}
+        </span>
+      </div>
+    </Link>
+  )
+}
+
 function CarteDirect({
   seance,
   maintenant,
@@ -535,8 +594,8 @@ function ProchaineSeance({
 /** La dernière séance suivie, et sa ligne du temps. */
 function DerniereSeance({ seance }: { seance: MySession }) {
   const suivies = seance.minutesAttended ?? 0
-  const qui = seance.childName ?? 'Vous'
-  const verbe = seance.childName == null ? 'étiez là' : 'était là'
+  const qui = seance.childName ?? 'Tu'
+  const verbe = seance.childName == null ? 'étais là' : 'était là'
 
   return (
     <Card>
@@ -616,19 +675,14 @@ export function MesSeances() {
     <div className="screen stack stack--loose">
       <PageHead
         title="Mes séances"
-        lede="Ce qui vient, et ce qui a eu lieu."
       />
 
-      {etat.error ? <Banner tone="warning">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
 
       {seances.length === 0 ? (
         <EmptyState
           icon="clock"
           title="Aucune séance"
-          message={
-            'Les séances réservées apparaissent ici, avec les minutes ' +
-            'suivies une fois le cours terminé.'
-          }
         />
       ) : null}
 

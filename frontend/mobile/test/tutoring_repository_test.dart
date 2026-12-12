@@ -78,21 +78,12 @@ void main() {
           ),
         );
     await db
-        .into(db.parents)
+        .into(db.students)
         .insert(
-          ParentsCompanion.insert(
+          StudentsCompanion.insert(
             id: 'p1',
             userId: 'u_p',
             district: const Value('Ratoma'),
-          ),
-        );
-    await db
-        .into(db.children)
-        .insert(
-          ChildrenCompanion.insert(
-            id: 'c1',
-            parentId: 'p1',
-            firstName: 'Fatoumata',
             levelId: const Value('lvl_11'),
           ),
         );
@@ -137,17 +128,19 @@ void main() {
       final offerId = await publish();
 
       await repo.requestTutoring(
-        parentId: 'p1',
+        studentId: 'p1',
         offerId: offerId,
-        childId: 'c1',
         message: 'Elle bloque sur les équations.',
       );
 
       final received = await repo.requestsOfTeacher('t1');
       expect(received, hasLength(1));
       expect(received.single.status, TutoringStatus.sent);
-      expect(received.single.childName, 'Fatoumata');
-      expect(received.single.childLevel, '11e année');
+      // « Fatoumata » etait le prenom de l'enfant declare. L'inscrit
+      // est le titulaire du compte depuis le 30/10 : c'est son prenom
+      // a lui que le professeur lit.
+      expect(received.single.studentName, 'Aïssatou');
+      expect(received.single.studentLevel, '11e année');
       expect(received.single.parentName, 'Aïssatou Barry');
       expect(received.single.parentDistrict, 'Ratoma');
       expect(received.single.message, 'Elle bloque sur les équations.');
@@ -165,41 +158,32 @@ void main() {
     },
   );
 
-  test('pas de deuxième demande en cours pour le même enfant', () async {
+  test('pas de deuxième demande en cours pour la même offre', () async {
     final offerId = await publish();
-    await repo.requestTutoring(parentId: 'p1', offerId: offerId, childId: 'c1');
+    await repo.requestTutoring(studentId: 'p1', offerId: offerId);
 
     expect(
-      () =>
-          repo.requestTutoring(parentId: 'p1', offerId: offerId, childId: 'c1'),
+      () => repo.requestTutoring(studentId: 'p1', offerId: offerId),
       throwsA(isA<TutoringException>()),
     );
   });
 
   test('nouvelle demande possible après annulation', () async {
     final offerId = await publish();
-    final first = await repo.requestTutoring(
-      parentId: 'p1',
-      offerId: offerId,
-      childId: 'c1',
-    );
+    final first = await repo.requestTutoring(studentId: 'p1', offerId: offerId);
     await repo.setStatus(
       requestId: first,
       actor: TutoringActor.parent,
       to: TutoringStatus.cancelled,
     );
 
-    await repo.requestTutoring(parentId: 'p1', offerId: offerId, childId: 'c1');
+    await repo.requestTutoring(studentId: 'p1', offerId: offerId);
     expect(await repo.requestsOfParent('p1'), hasLength(2));
   });
 
   test('le parent ne peut pas accepter sa propre demande', () async {
     final offerId = await publish();
-    final id = await repo.requestTutoring(
-      parentId: 'p1',
-      offerId: offerId,
-      childId: 'c1',
-    );
+    final id = await repo.requestTutoring(studentId: 'p1', offerId: offerId);
 
     expect(
       () => repo.setStatus(
@@ -222,8 +206,7 @@ void main() {
     expect(await repo.offersOf('t1', onlyActive: true), isEmpty);
     expect(await repo.offersOf('t1'), hasLength(1));
     expect(
-      () =>
-          repo.requestTutoring(parentId: 'p1', offerId: offerId, childId: 'c1'),
+      () => repo.requestTutoring(studentId: 'p1', offerId: offerId),
       throwsA(isA<TutoringException>()),
     );
   });
@@ -255,7 +238,7 @@ void main() {
 
   test('chaque écriture part dans la file de synchronisation', () async {
     final offerId = await publish();
-    await repo.requestTutoring(parentId: 'p1', offerId: offerId, childId: 'c1');
+    await repo.requestTutoring(studentId: 'p1', offerId: offerId);
 
     final queued = await db.select(db.syncQueue).get();
     expect(

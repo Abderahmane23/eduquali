@@ -34,7 +34,19 @@ void main() {
       sansCommentaires.indexOf('Future<void> _publish()'),
     );
     final porte = publish.indexOf('_contratAccepte()');
-    final creation = publish.indexOf('.create(');
+    /*
+     * --- `api.creer(` et non `.create(` depuis le 27/10 --------------
+     *
+     * La premiere ecriture n'est plus locale : elle part au **serveur**
+     * (`POST /courses`). Cette epreuve cherchait `.create(`, la methode du
+     * depot local, qui n'est plus appelee par cet ecran.
+     *
+     * Son intention est inchangee, et elle compte davantage : avant, un
+     * refus apres coup laissait une ligne dans une base que personne ne lit.
+     * Maintenant il laisserait un cours **sur le serveur**, visible par
+     * l'equipe, cree sans que son auteur ait accepte le contrat de vente.
+     */
+    final creation = publish.indexOf('api.creer(');
 
     expect(
       porte,
@@ -42,11 +54,18 @@ void main() {
       reason: 'la mise en vente ne demande plus son accord au professeur',
     );
     expect(
+      creation,
+      greaterThan(-1),
+      reason:
+          'la publication ne cree plus le cours sur le serveur : il '
+          'n’existera que sur ce telephone',
+    );
+    expect(
       porte,
       lessThan(creation),
       reason:
           'le contrat est demandé APRÈS la création : le cours serait déjà '
-          'en vente quand le professeur refuse',
+          'sur le serveur quand le professeur refuse',
     );
   });
 
@@ -76,9 +95,9 @@ void main() {
     );
     final fin = feuille.indexOf('\n  }');
     expect(
-      feuille.substring(0, fin == -1 ? feuille.length : fin).contains(
-        "Text('Annuler')",
-      ),
+      feuille
+          .substring(0, fin == -1 ? feuille.length : fin)
+          .contains("Text('Annuler')"),
       isFalse,
       reason:
           'la feuille du contrat dit « Annuler » : le professeur croit '
@@ -106,13 +125,20 @@ void main() {
     );
   });
 
-  test('il annonce ce que le professeur touche, pas seulement ce qu’il perd', () {
-    // « EduQuali retient 30 % » tout seul se lit comme une perte.
-    // « Sur 50 000, il vous revient 35 000 » se lit comme un gain.
-    final contrat = sansCommentaires.substring(
-      sansCommentaires.indexOf('Future<bool> _contratAccepte()'),
-    );
-    expect(contrat, contains('il vous revient'));
-    expect(AppConstants.videoCourseNet(50000), 35000);
-  });
+  test(
+    'il annonce ce que le professeur touche, pas seulement ce qu’il perd',
+    () {
+      // « EduQuali retient 20 % » tout seul se lit comme une perte.
+      // « Sur 50 000, il te revient 40 000 » se lit comme un gain.
+      //
+      // Le taux a fait l’aller-retour : 0,20 jusqu’au 22/10, 0,30 ensuite,
+      // 0,20 de nouveau depuis le 08/12, et il couvre désormais le direct
+      // autant que la vidéo.
+      final contrat = sansCommentaires.substring(
+        sansCommentaires.indexOf('Future<bool> _contratAccepte()'),
+      );
+      expect(contrat, contains('il te revient'));
+      expect(AppConstants.videoCourseNet(50000), 40000);
+    },
+  );
 }

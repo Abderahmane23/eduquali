@@ -50,10 +50,7 @@ class Surlignage extends StatelessWidget {
         color: AppColors.surligneur,
         shape: _BiseauBorder(),
       ),
-      child: Text(
-        texte,
-        style: base.copyWith(color: AppColors.surSurligneur),
-      ),
+      child: Text(texte, style: base.copyWith(color: AppColors.surSurligneur)),
     );
   }
 }
@@ -290,7 +287,7 @@ class Statut extends StatelessWidget {
       TonStatut.ok => (AppColors.surligneurPale, AppColors.vertFonce),
       TonStatut.ko => (AppColors.rougePale, AppColors.rougeFonce),
       TonStatut.attente => (AppColors.violettePale, AppColors.encre),
-      TonStatut.point => (AppColors.bonPoint, AppColors.surBonPoint),
+      TonStatut.point => (AppColors.surligneur, AppColors.surSurligneur),
     };
 
     return Container(
@@ -398,9 +395,7 @@ class LigneDuTemps extends StatelessWidget {
 
     // Un point de contrôle tous les quarts d'heure, et pas celui de la fin :
     // la séance s'arrête, il n'y a rien à vérifier.
-    final controles = <double>[
-      for (var m = 15; m < total; m += 15) m / total,
-    ];
+    final controles = <double>[for (var m = 15; m < total; m += 15) m / total];
 
     /*
      * `container: true` et `excludeSemantics: true`, et les deux comptent.

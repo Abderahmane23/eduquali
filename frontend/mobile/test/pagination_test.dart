@@ -74,18 +74,21 @@ void main() {
       expect(Pagination.tranche(<int>[], 5), isEmpty);
     });
 
-    test('toutes les pages réunies redonnent la liste, sans trou ni doublon', () {
-      // La propriété qui tient l'ensemble : quelle que soit la taille, on ne
-      // perd rien et on ne montre rien deux fois.
-      for (final n in [0, 1, 9, 10, 11, 34, 100]) {
-        final tout = liste(n);
-        final reunies = [
-          for (var p = 1; p <= Pagination.pages(n); p++)
-            ...Pagination.tranche(tout, p),
-        ];
-        expect(reunies, tout, reason: 'liste de $n');
-      }
-    });
+    test(
+      'toutes les pages réunies redonnent la liste, sans trou ni doublon',
+      () {
+        // La propriété qui tient l'ensemble : quelle que soit la taille, on ne
+        // perd rien et on ne montre rien deux fois.
+        for (final n in [0, 1, 9, 10, 11, 34, 100]) {
+          final tout = liste(n);
+          final reunies = [
+            for (var p = 1; p <= Pagination.pages(n); p++)
+              ...Pagination.tranche(tout, p),
+          ];
+          expect(reunies, tout, reason: 'liste de $n');
+        }
+      },
+    );
   });
 
   group('Les repères', () {

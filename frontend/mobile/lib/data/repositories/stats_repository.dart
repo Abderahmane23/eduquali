@@ -288,7 +288,7 @@ class StatsRepository {
     );
   }
 
-  Future<FamilyStats> ofParent(String parentId) async {
+  Future<FamilyStats> ofParent(String studentId) async {
     final start = _monthStart();
     final end = DateTime(start.year, start.month + 1);
 
@@ -297,20 +297,20 @@ class StatsRepository {
           '''
       SELECT
         (SELECT COALESCE(SUM(monthly_amount), 0) FROM work_contracts
-          WHERE parent_id = ?1 AND status = 'ACTIVE')          AS cout,
+          WHERE student_id = ?1 AND status = 'ACTIVE')          AS cout,
         (SELECT COUNT(*)
            FROM tutoring_sessions s
            JOIN tutoring_requests r ON r.id = s.request_id
-          WHERE r.parent_id = ?1 AND s.status = 'DONE'
+          WHERE r.student_id = ?1 AND s.status = 'DONE'
             AND s.starts_at BETWEEN ?2 AND ?3)                 AS faites,
         (SELECT COUNT(*)
            FROM tutoring_sessions s
            JOIN tutoring_requests r ON r.id = s.request_id
-          WHERE r.parent_id = ?1 AND s.status != 'CANCELLED'
+          WHERE r.student_id = ?1 AND s.status != 'CANCELLED'
             AND s.starts_at BETWEEN ?2 AND ?3)                 AS prevues
       ''',
           variables: [
-            Variable<String>(parentId),
+            Variable<String>(studentId),
             Variable<DateTime>(start),
             Variable<DateTime>(end),
           ],
@@ -322,7 +322,7 @@ class StatsRepository {
         )
         .getSingle();
 
-    final next = await _nextPayment('c.parent_id = ?1', parentId);
+    final next = await _nextPayment('c.student_id = ?1', studentId);
 
     return FamilyStats(
       monthlyCost: row.read<int>('cout'),

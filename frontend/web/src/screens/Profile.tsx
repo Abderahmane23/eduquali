@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { droits, serveurDisponible } from '../api/server'
+import { droits, revenus, serveurDisponible } from '../api/server'
 import { useSession } from '../app/session'
 import {
   AppBar,
@@ -14,6 +14,7 @@ import {
   Progress,
   Skeleton,
 } from '../components/ui'
+import { gnf } from '../components/kit'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -29,7 +30,7 @@ export function Profile() {
   const { session } = useSession()
 
   if (session?.role === 'INSTITUTION') return <InstitutionProfile />
-  if (session?.role === 'PARENT') return <ParentProfile />
+  if (session?.role === 'STUDENT') return <EleveProfile />
   return <TeacherProfileView />
 }
 
@@ -85,7 +86,7 @@ function InstitutionProfile() {
               <Chip tone="success">Établissement vérifié</Chip>
             ) : (
               <Banner tone="warning">
-                Votre établissement est en cours de vérification. Vous pouvez
+                Ton établissement est en cours de vérification. Tu peux
                 déjà publier une offre.
               </Banner>
             )}
@@ -109,7 +110,26 @@ function InstitutionProfile() {
   )
 }
 
-function ParentProfile() {
+/**
+ * Le profil d'un élève.
+ *
+ * =========================================================================
+ * « Parent d'élève », et une liste d'enfants à remplir (06/11)
+ * =========================================================================
+ *
+ * Cette vue s'appelait `ParentProfile`, et un compte `STUDENT` y tombait :
+ * l'élève lisait son propre nom surmonté de « Parent d'élève », puis une
+ * section « Mes enfants » vide qui l'invitait à en ajouter un.
+ *
+ * Le modèle parent a été retiré le 30/10 — base migrée, téléphone refait —
+ * mais cet écran-ci est resté. Rien ne levait : c'est une section vide, et
+ * une section vide ressemble à une section qui attend.
+ *
+ * Il n'y a plus de section à la place. La classe de l'élève n'est pas dans
+ * la session (`Session` ne porte ni `levelId` ni `levelName`), et inventer
+ * un appel pour remplir le vide coûterait un aller-retour pour une ligne.
+ */
+function EleveProfile() {
   const { session } = useSession()
 
   return (
@@ -118,18 +138,10 @@ function ParentProfile() {
       <div className="screen stack stack--loose">
         <div>
           <strong>{session?.displayName}</strong>
-          <div className="muted small">Parent d’élève</div>
+          <div className="muted small">Élève</div>
         </div>
 
         <TempsDeCours />
-
-        <section className="stack stack--tight">
-          <h3 className="section-title">Mes enfants</h3>
-          <EmptyState
-            title="Aucun enfant enregistré"
-            message="Ajoutez un enfant pour recevoir des propositions adaptées à sa classe."
-          />
-        </section>
 
         <SignOut />
       </div>
@@ -140,16 +152,16 @@ function ParentProfile() {
 /**
  * « Temps de cours cette semaine ».
  *
- * Le chiffre qui dit à un parent si l'abonnement sert. Il ne demande pas un
- * tableau de bord : il demande si son enfant travaille, et une réponse en une
- * ligne vaut mieux qu'un graphique qu'il n'ouvrira pas.
+ * Le chiffre qui dit à l'élève si sa semaine a servi. Il ne demande pas un
+ * tableau de bord : il demande combien de temps il a suivi, et une réponse en
+ * une ligne vaut mieux qu'un graphique qu'il n'ouvrira pas.
  *
  * Les minutes sont comptées par le serveur de visioconférence, jamais déclarées
  * par un client — un onglet fermé n'envoie pas de départ, et un élève qui
  * voudrait faire croire qu'il suit le cours n'aurait qu'à mentir une fois.
  *
  * Rien ne s'affiche tant qu'il n'y a rien à montrer : une semaine à zéro sur le
- * profil d'une famille qui vient de s'inscrire se lit comme un reproche.
+ * profil de quelqu'un qui vient de s'inscrire se lit comme un reproche.
  */
 function TempsDeCours() {
   const resume = useAsync(() => api.studyMinutes(), [])
@@ -228,7 +240,6 @@ function TeacherProfileView() {
         <div className="screen stack stack--loose">
           <EmptyState
             title="Profil incomplet"
-            message="Votre fiche n’est pas encore créée. Reprenez l’inscription pour la compléter."
           />
           <SignOut />
         </div>
@@ -268,7 +279,7 @@ function TeacherProfileView() {
               </div>
               <Progress value={me.completionRate / 100} />
               <span className="small">
-                Continuez pour etre visible par les établissements.
+                Continue pour être visible par les établissements.
               </span>
             </div>
           </Card>
@@ -278,7 +289,7 @@ function TeacherProfileView() {
           <h3 className="section-title">Verification</h3>
           {badges.map(([label, done]) => (
             <div className="row small" key={label}>
-              <span style={{ color: done ? 'var(--vert-fonce)' : 'var(--crayon)' }}>
+              <span style={{ color: done ? 'var(--vert)' : 'var(--crayon)' }}>
                 <Icon name={done ? 'check' : 'shield'} size={16} />
               </span>
               <span className={done ? '' : 'faint'}>{label}</span>
@@ -323,9 +334,86 @@ function TeacherProfileView() {
           ))}
         </section>
 
+        <RetirerDesFonds />
+
         <SignOut />
       </div>
     </>
+  )
+}
+
+/**
+ * « Retirer des fonds ».
+ *
+ * --- Pourquoi au profil, et pas ailleurs --------------------------------
+ *
+ * L'onglet « Revenus » est parti de la barre le 28/10. Les chiffres se
+ * lisent au tableau de bord — ils s'observent — et le geste vit ici, à
+ * cóté du compte qui reçoit l'argent : sortir de l'argent, c'est un geste de
+ * compte, pas un geste de travail.
+ *
+ * --- Le montant est dans le bouton --------------------------------------
+ *
+ * Et c'est la seule chose qui compte dans ce bloc. Un bouton « Retirer des
+ * fonds » seul oblige à ouvrir la page pour savoir s'il y a de quoi ; avec
+ * la somme, la question est répondue avant le clic. C'est la règle maison
+ * pour tout ce qui déplace de l'argent, et elle coûte ici un appel de plus.
+ *
+ * --- Les trois états, et le quatrième qui n'en est pas un ---------------
+ *
+ * Une demande en cours, un solde sous le minimum, un solde retirable : trois
+ * phrases différentes, parce qu'un bouton gris sans raison visible est la
+ * façon la plus sûre de faire croire à une panne.
+ *
+ * Le quatrième est l'échec de lecture. On n'affiche alors **rien** plutôt
+ * qu'un « 0 GNF » : zéro est une réponse, et ce serait la mauvaise. La page
+ * reste atteignable par le lien du tableau de bord, qui ne dépend pas de cet
+ * appel.
+ */
+function RetirerDesFonds() {
+  const etat = useAsync(
+    () => (serveurDisponible ? revenus.lire() : Promise.resolve(undefined)),
+    [],
+  )
+
+  const argent = etat.data
+  if (!argent) return null
+
+  const enAttente = argent.payouts.find(
+    (r) => r.status === 'REQUESTED' || r.status === 'APPROVED',
+  )
+
+  return (
+    <section className="stack stack--tight">
+      <h3 className="section-title">Mon argent</h3>
+
+      {enAttente ? (
+        <>
+          <span className="muted small">
+            Une demande de {gnf(enAttente.amount)} est en cours. Elle doit être
+            réglée avant la suivante.
+          </span>
+          <Link className="btn btn--ghost btn--block" to="/revenus">
+            Suivre ma demande
+          </Link>
+        </>
+      ) : argent.available < argent.minimum ? (
+        <>
+          <span className="muted small">
+            {gnf(argent.available)} disponibles. Le retrait commence à{' '}
+            {gnf(argent.minimum)} — en dessous, la commission du transfert
+            mange la somme.
+          </span>
+          <Link className="btn btn--ghost btn--block" to="/revenus">
+            Voir mes revenus
+          </Link>
+        </>
+      ) : (
+        <Link className="btn btn--primary btn--block" to="/revenus">
+          Retirer {gnf(argent.available)}
+        </Link>
+      )}
+    </section>
   )
 }
 
@@ -357,8 +445,8 @@ function RappelDossier({
   )
 
   const manque: string[] = []
-  if (!badges.identity) manque.push('votre pièce d’identité')
-  if (!badges.diploma) manque.push('votre diplôme')
+  if (!badges.identity) manque.push('ta pièce d’identité')
+  if (!badges.diploma) manque.push('ton diplôme')
   if (manque.length === 0) return null
 
   const enEssai = etat.data?.essai.enCours ?? true
@@ -369,8 +457,8 @@ function RappelDossier({
       <div className="stack stack--tight">
         <strong>
           {enEssai
-            ? 'Terminez votre inscription'
-            : 'Votre fiche ne remonte pas encore'}
+            ? 'Termine ton inscription'
+            : 'Ta fiche ne remonte pas encore'}
         </strong>
         <p className="muted small">
           {enEssai ? (
@@ -378,7 +466,7 @@ function RappelDossier({
               Il manque {manque.join(' et ')}. Une fiche vérifiée passe
               devant les autres dans les recherches
               {typeof restants === 'number' && restants > 0
-                ? `, et votre essai se termine dans ${restants} jour${
+                ? `, et ton essai se termine dans ${restants} jour${
                     restants > 1 ? 's' : ''
                   }`
                 : null}
@@ -387,7 +475,7 @@ function RappelDossier({
           ) : (
             <>
               Il manque {manque.join(' et ')}. Tant qu’elles ne sont pas
-              déposées, votre fiche reste derrière celles qui le sont — c’est
+              déposées, ta fiche reste derrière celles qui le sont — c’est
               la raison la plus fréquente d’un profil que personne n’appelle.
             </>
           )}
@@ -418,11 +506,10 @@ export function Applications() {
         {state.loading ? (
           <Skeleton height={96} />
         ) : state.error ? (
-          <Banner tone="warning">{state.error}</Banner>
+          <Banner tone="danger">{state.error}</Banner>
         ) : (state.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucune candidature"
-            message="Vos candidatures apparaîtront ici avec leur statut."
             action={
               <Button variant="ghost" onClick={() => navigate('/offres')}>
                 Parcourir les offres

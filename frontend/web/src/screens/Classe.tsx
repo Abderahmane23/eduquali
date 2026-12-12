@@ -41,7 +41,7 @@ export function Classe() {
   const [invitation, setInvitation] = useState<string>()
 
   const manque = (): string | undefined => {
-    if (!nom.trim()) return 'Indiquez son nom.'
+    if (!nom.trim()) return 'Indique son nom.'
     if (numeroNational(telephone).length !== 9) {
       return 'Le numéro compte neuf chiffres.'
     }
@@ -93,46 +93,51 @@ export function Classe() {
     <>
       <AppBar title="La classe" onBack />
       <div className="screen stack">
-        <h2 className="small">Ajouter un élève</h2>
+        {/* Le groupe de saisie est borne a la largeur de lecture ; la
+            liste des eleves, en dessous, garde la largeur de la page.
+            Un champ etale sur 1120 px donne l'impression qu'on attend
+            un paragraphe la ou l'on attend un nom. */}
+        <section className="stack form-col">
+          <h2 className="small">Ajouter un élève</h2>
 
-        <label className="field">
-          <span className="field__label">Nom de l’élève</span>
-          <input
-            className="field__input"
-            value={nom}
-            maxLength={120}
-            onChange={(e) => setNom(e.target.value)}
-          />
-        </label>
+          <label className="field">
+            <span className="field__label">Nom de l’élève</span>
+            <input
+              className="field__input"
+              value={nom}
+              maxLength={120}
+              onChange={(e) => setNom(e.target.value)}
+            />
+          </label>
 
-        <label className="field">
-          <span className="field__label">Numéro</span>
-          <input
-            className="field__input"
-            value={telephone}
-            inputMode="tel"
-            maxLength={9}
-            placeholder="620000101"
-            onChange={(e) => setTelephone(e.target.value)}
-          />
-          <span className="muted small">
-            C’est par lui qu’il rejoindra la classe.
-          </span>
-        </label>
+          <label className="field">
+            <span className="field__label">Numéro</span>
+            <input
+              className="field__input"
+              value={telephone}
+              inputMode="tel"
+              maxLength={9}
+              placeholder="620000101"
+              onChange={(e) => setTelephone(e.target.value)}
+            />
+            <span className="muted small">
+              C’est par lui qu’il rejoindra la classe.
+            </span>
+          </label>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
-        {probleme && !envoi ? <p className="muted small">{probleme}</p> : null}
+          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+          {probleme && !envoi ? <p className="muted small">{probleme}</p> : null}
 
-        <Button onClick={ajouter} disabled={envoi || probleme != null}>
-          {envoi ? 'Ajout…' : 'Ajouter à la classe'}
-        </Button>
+          <Button onClick={ajouter} disabled={envoi || probleme != null}>
+            {envoi ? 'Ajout…' : 'Ajouter à la classe'}
+          </Button>
+        </section>
 
         {invitation ? (
           <div className="card stack stack--tight">
             <strong>Il n’a pas encore de compte</strong>
             <p className="muted small">
-              Il rejoindra la classe dès qu’il s’inscrira avec ce numéro. Vous
-              pouvez le lui dire :
+              Il rejoindra la classe dès qu’il s’inscrira avec ce numéro. Tu peux le lui dire :
             </p>
             <p>{invitation}</p>
             <Button
@@ -142,7 +147,7 @@ export function Classe() {
               Copier le message
             </Button>
             <p className="muted small">
-              EduQuali n’envoie pas encore de SMS : collez-le dans vos messages
+              EduQuali n’envoie pas encore de SMS : colle-le dans tes messages
               ou dans WhatsApp.
             </p>
           </div>
@@ -153,7 +158,6 @@ export function Classe() {
         ) : liste.length === 0 ? (
           <EmptyState
             title="Personne encore"
-            message="Le groupe de discussion s’ouvrira avec le premier élève."
           />
         ) : (
           <>

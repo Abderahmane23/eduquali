@@ -54,18 +54,31 @@ fichier.
 | Points et boutique | `points_api.dart` | ça touche à un solde |
 | Compte, formule | `account_api.dart` | le serveur accorde, le client affiche |
 | École, classes | `classe_api.dart` | ces tables n'ont aucune politique d'écriture |
+| Chiffres de la vitrine | `vitrine_api.dart` | ces chiffres comptent **des gens**, et une base locale ne voit qu'un appareil |
+| Professeurs | `professeurs_api.dart` | la base locale n'en contenait que des inventés ; le serveur en a quarante-quatre, et son classement voit tout le monde |
+| Quiz | `quiz_api.dart` | **la correction n'existe que sur le serveur** : `quiz_answers` n'a aucune politique de lecture, et une copie locale rendrait le quiz inutile — il suffirait de lire la bonne réponse dans la base du téléphone |
+| Établissements | `etablissements_api.dart` | même défaut : six écoles inventées en local, et la fiche d'une école réelle était impossible à afficher — `GET /institutions/:id` a été écrite pour ça |
+| Publication d'un cours vidéo | `cours_video_api.dart` | **le défaut le plus coûteux du produit, corrigé le 27/10.** `videoCoursesRepository.create` n'écrivait que dans Drift : un cours publié depuis le téléphone n'existait **que sur ce téléphone** — aucune famille ne le voyait, personne ne pouvait l'acheter, et son auteur ne le retrouvait pas, son catalogue lisant le serveur. Mesuré avant : 25 éléments de cours, **aucun avec un fichier**, et les 25 venaient du site. Or c'est l'APK qui circule de main en main | oui, `POST /courses` puis le dépôt direct au stockage |
+| Achat d'un cours vidéo | `achats_api.dart` | **rien dans le téléphone ne peut décider qu'un cours est payé.** L'état vient d'un webhook signé par l'opérateur, et un drapeau local ouvrirait un cours que personne n'a réglé. Ce module existe depuis le 11/12 (A6) ; avant lui, le bouton « Acheter · 25 000 GNF » poussait vers le lecteur — la **même** destination que « Ouvrir le cours » — qui répondait « Vidéo indisponible ». Le geste le plus important du produit ne marchait pas sur l'appareil où il se fait | oui, `POST /purchases` puis relecture de `GET /purchases/:id` |
+| Garder un cours hors ligne | `telechargements_api.dart` | **un drapeau pose dans l'APK se change.** L'APK circule de main en main par Bluetooth, la cle publique voyage dedans, et le telechargement est precisement ce qui se revend : un cours garde sur l'appareil se recopie. A7 le reserve aux eleves d'un etablissement abonne, et c'est le serveur qui lit la fenetre d'abonnement — le telephone demande, il ne decide pas. Hors ligne, la reponse est « non » : ouvrir une porte payante sur une panne de reseau est le defaut qu'on ne verrait jamais | oui, `GET /account/telechargement` et `POST /videos/:itemId/telechargement` |
+| Devoirs, notes, exercices | `devoirs_api.dart` | une note est la seule donnée de ce produit qu'un enfant demandera à revoir dans six mois, et une **moyenne** ne peut pas se calculer sur un appareil : le rapport des sommes a besoin de **tous** les barèmes, et le téléphone n'en connaît qu'une partie. Une moyenne trop basse sur le travail d'un enfant est la seule chose de cet écran qu'une famille contestera — et elle aura raison |
+| Revenus d'un professeur | `revenus_api.dart` | le total a **trois** origines — directs, cours vidéo, contrats en établissement — et la base locale n'en connaissait qu'une, sur un seul appareil. Le professeur voyait donc **moins que ce qu'il avait gagné**, et c'est le sens de l'erreur qui interdit le local ici : un chiffre trop bas sur ce qu'on doit à quelqu'un est une raison de ne plus faire confiance au produit |
+| « Ce numéro a-t-il un compte ? » | `numero_api.dart` | la réponse est dans `profiles`, qu'un client **ne peut pas lire** — RLS s'y oppose, et c'est la seule barrière du projet puisque la clé publique voyage dans l'APK, qui circule par Bluetooth. Le serveur regarde avec la clé de service et ne rend qu'un **booléen** : savoir qu'un numéro est pris ne doit rien apprendre sur la personne. Il limite aussi le débit — répondre à cette question, c'est par construction permettre d'énumérer les comptes, et un numéro guinéen tient en neuf chiffres. `null` veut dire « on ne sait pas » et laisse passer : l'unicité est tenue par la base, et un formulaire bloqué par un appel perdu est pire qu'un refus tardif |
+| Trois appareils par compte | `appareils_api.dart` | l'APK circule par Bluetooth et par Xender — c'est le mode de distribution **choisi** — donc un compte payé se partage entre dix personnes sans aucune compétence technique. Le plafond ne peut pas vivre sur l'appareil : c'est précisément l'appareil qu'on compte. Le serveur évince le **moins récemment vu**, jamais le plus ancien — `SecureStore` efface son magasin quand le trousseau Android s'abîme (`resetOnError`, sans quoi l'application ne démarre plus), et une réinstallation fait pareil : l'appareil revient avec un identifiant neuf sans que personne n'ait triché, et évincer le plus ancien enfermerait l'abonné dehors en trois réinstallations. En cas de panne, on **laisse entrer** |
 
 ## Ce qui reste en local
 
 | Domaine | Dépôt | Pourquoi hors ligne | Poussé |
 |---|---|---|---|
+| Messages de groupe | `chat_cache_repository` | **un cache, pas une source.** Le serveur reste la vérité ; l'appareil garde une copie pour que l'écran s'ouvre sans réseau et pour qu'un message écrit hors réseau ne se perde pas. La règle « rien ne se lit aux deux endroits » tient : l'écran ne lit **que** le cache, et seul le réseau y écrit | oui, par `POST /chat/.../messages` |
 | Séances à domicile | `tutoring_sessions_repository` | on les consulte dans un taxi | — |
 | Demandes de cours | `tutoring_repository` | saisies sur l'appareil | oui |
 | Contrats signés | `contracts_repository` | une signature doit survivre à la coupure | — |
 | Preuves de présence | `stats_repository` | c'est la promesse du produit | — |
-| Enfants, profil | `children_repository`, `teacher_repository` | saisis sur l'appareil | oui |
+| Scolarité, profil | `student_repository`, `teacher_repository` | saisis sur l'appareil | oui |
 | Expériences déclarées | `teacher_experiences` (dans `teacher_repository`) | saisies sur l'appareil | oui |
 | Favoris | `favourites_repository` | un geste qui doit marcher sans réseau | oui |
+| J'aime sur un cours vidéo | `video_likes_repository` | les cœurs s'affichent sans réseau — mais **le serveur décide** : `POST /courses/:id/like` sait si la ligne existe, et il tient le compte public `like_count`. La table locale est un cache de lecture, écrit à partir de sa réponse et jamais l'inverse. Aimer hors ligne échoue avec une phrase, et ne s'empile pas | **non** |
 | Candidatures | `job_repository` | écrites sur l'appareil, et relues souvent | oui |
 | Brouillons de cours | `video_courses_repository` | un professeur construit un cours sur plusieurs jours | **non** |
 | Contenu d'un cours acheté | `course_content_repository` | on révise hors réseau | **non** |
@@ -132,3 +145,41 @@ signée qui expire et un compteur dédoublonné par jour n'ont rien à faire dan
 une base locale.
 
 `sources_test.dart` garde ce qui est écrit ici.
+
+---
+
+## Ce que la base locale **ne** copie pas du serveur *(mesuré le 30/10)*
+
+Les deux schémas partagent leurs noms de tables — `npm run check:schema` le
+vérifie, et ils concordent. Mais ils ne sont pas identiques, et c'est voulu.
+
+**Vingt-huit colonnes existent au serveur et pas sur le téléphone.** Elles se
+lisent par une route, elles ne se stockent pas : `institutions.visibility`,
+`institutions.owner_id`, `teachers.profile_view_count`,
+`teacher_documents.storage_path`, `applications.match_factors`…
+
+C'est la règle de cette page appliquée aux colonnes : *ce qui appartient à
+tout le monde vient du serveur*. Une copie locale de `visibility` dirait à un
+téléphone hors ligne si une école est publique — alors que la réponse peut
+avoir changé ce matin, et que c'est RLS qui tranche.
+
+⚠ **`check:schema` promet de vérifier les colonnes et ne le fait pas.** Son
+en-tête dit « les deux schémas partagent leurs noms de tables **et de
+colonnes** » ; il ne compare que les tables. La moitié de sa promesse n'est
+donc gardée par rien, et la liste de vingt-huit ci-dessus a été mesurée à la
+main. À reprendre le jour où l'on voudra que cette page soit tenue par une
+épreuve et non par la mémoire.
+
+## Et ce qui ne se comporte PAS comme le serveur
+
+Les **suppressions**. Les 75 clés étrangères locales n'ont aucune action ;
+Postgres en a 109 en `cascade` et 22 en `set null`.
+
+Conséquence vécue le 30/10 : supprimer un cours vidéo emportait ses chapitres
+sur le serveur et **levait `SQLITE_CONSTRAINT_FOREIGNKEY` (787) au lancement**
+sur le téléphone.
+
+**Aligné le même jour**, migration locale **v31** : les soixante et une
+références portent l'action du serveur, et `npm run check:cascades` dit zéro.
+Les deux schémas suppriment désormais de la même façon — c'est la deuxième
+moitié de la promesse de cette page, et elle est tenue par un script.

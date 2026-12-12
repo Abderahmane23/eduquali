@@ -472,9 +472,28 @@ void main() {
 
     test('collecte des chapitres, pas une liste plate', () {
       expect(formulaire, contains('ExpansionTile'));
-      expect(formulaire, contains('ChapterDraft'));
-      expect(formulaire, contains('ItemDraft'));
-      expect(formulaire, contains('writeChapters'));
+
+      /*
+       * --- Les chapitres partent au SERVEUR depuis le 27/10 -----------
+       *
+       * Cette epreuve cherchait `ChapterDraft`, `ItemDraft` et
+       * `writeChapters` : les trois ecrivaient les chapitres dans la base
+       * **locale**.
+       *
+       * Son intention n'a pas change — le formulaire collecte une structure,
+       * pas une liste plate — mais la destination, si. Et c'etait le defaut
+       * le plus couteux du produit : un cours publie depuis le telephone
+       * n'existait que sur ce telephone. Aucune famille ne le voyait, et son
+       * auteur ne le retrouvait pas, son catalogue lisant le serveur.
+       *
+       * On verifie donc que les chapitres sont **envoyes**, avec leur titre
+       * et leur description, et que chaque video sait dans quel chapitre
+       * elle va — ce qui est le point de la structure.
+       */
+      expect(formulaire, contains('chapitres: ['));
+      expect(formulaire, contains('titre: chapitre.titre.text'));
+      expect(formulaire, contains('api.deposerUneVideo('));
+      expect(formulaire, contains('chapitreId: quoi.chapitreId'));
       // Titre, vidéos et ressources dans chaque déroulant.
       expect(formulaire, contains('Titre du chapitre'));
       expect(formulaire, contains("const Text('Vidéo')"));
@@ -549,7 +568,8 @@ void main() {
       expect(
         lecteur.contains('.ressource('),
         isTrue,
-        reason: 'la ressource doit venir du serveur, par une adresse qui expire',
+        reason:
+            'la ressource doit venir du serveur, par une adresse qui expire',
       );
       // Sans `url_launcher`, copier le lien reste le geste le plus court.
       expect(lecteur, contains('Clipboard.setData'));

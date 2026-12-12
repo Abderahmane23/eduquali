@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_enums.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/job_models.dart';
+import '../../../data/remote/professeurs_api.dart';
+import '../../router/app_router.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feature_providers.dart';
 import '../../theme/app_theme.dart';
@@ -32,10 +34,42 @@ class TeacherSearchScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          // « Rechercher un enseignant » disait ce que la page fait ; le
-          // titre de l'onglet dit ou l'on est, et le panneau juste dessous
-          // dit deja qu'on y cherche.
-          const GradientHero(title: 'Enseignants'),
+          /*
+           * --- Le grand titre est devenu deux sous-onglets (25/10) -------
+           *
+           * C'etait un `GradientHero` pleine largeur portant « Enseignants ».
+           * Demande du proprietaire du produit : un titre rapetissi, en haut
+           * a gauche, et un second sous-onglet a cote menant aux offres.
+           *
+           * Le changement a une raison au-dela du gout : « Offres » a quitte
+           * la barre du bas le meme jour, et une route vivante que plus aucun
+           * bouton n'atteint est un ecran mort — on ne s'en apercoit que le
+           * jour ou quelqu'un la cherche. Les deux mouvements vont donc
+           * ensemble, et ce sous-onglet est ce qui garde la porte ouverte.
+           *
+           * --- Ce que l'invariante a corrige dans ma premiere version ---
+           *
+           * J'avais **supprime** le hero pour rapetissir le titre. La
+           * demande etait « titre reduit, en haut a gauche comme un
+           * sous-onglet », et c'est ce que j'ai fait — sur un seul onglet.
+           *
+           * `bandeau_constant_test.dart` a leve, et il avait raison : les
+           * douze onglets des trois roles portent le meme en-tete, et c'est
+           * ce qui empeche la barre de sauter quand on passe de l'un a
+           * l'autre. Un en-tete qui disparait sur un seul onglet ne rend pas
+           * cet onglet plus sobre, il rend la navigation instable.
+           *
+           * L'en-tete reste donc, et la porte vers les offres vit dedans, a
+           * la place du bandeau de statistiques. Le resultat tient la demande
+           * — une seconde porte visible, a gauche, sans quitter l'ecran — et
+           * l'invariante.
+           *
+           * **Si le titre doit vraiment rapetissir, c'est sur les douze
+           * onglets a la fois**, dans `GradientHero`, et c'est un autre
+           * travail. Le faire ici seul aurait produit un defaut qu'on ne voit
+           * qu'en naviguant, et que personne ne sait nommer.
+           */
+          const GradientHero(title: 'Enseignants', bottom: _PorteDesOffres()),
           // Panneau de recherche, resserré le 26/09.
           //
           // Il prenait la moitié haute de l'écran : trois lignes de menus,
@@ -178,7 +212,7 @@ class TeacherSearchScreen extends ConsumerWidget {
                     icon: Icons.person_search_outlined,
                     title: 'Aucun enseignant trouve',
                     message:
-                        'Élargissez vos critères : matière, niveau, ville ou '
+                        'Élargis tes critères : matière, niveau, ville ou '
                         'exigence de certification.',
                     actionLabel: filters.activeCount > 0
                         ? 'Reinitialiser les filtres'
@@ -230,16 +264,16 @@ class TeacherSearchScreen extends ConsumerWidget {
 class _CandidateCard extends StatelessWidget {
   const _CandidateCard({required this.candidate, required this.rank});
 
-  final RankedCandidate candidate;
+  final ProfesseurEnVitrine candidate;
   final int rank;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final profile = candidate.profile;
-    final bestCert = profile.certifications.isEmpty
-        ? null
-        : profile.certifications.first;
+    // `candidate` **est** le professeur depuis le 25/10 : un resultat de
+    // recherche n'enveloppe plus un profil complet, il porte les huit champs
+    // que les ecrans lisent. Voir `professeurs_api.dart`.
+    final profile = candidate;
 
     return AppCard(
       onTap: () => context.push('/teachers/${profile.teacherId}'),
@@ -295,7 +329,7 @@ class _CandidateCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (profile.hasBoost) ...[
+                        if (profile.misEnAvant) ...[
                           const SizedBox(width: 5),
                           const Icon(
                             Icons.trending_up,
@@ -306,11 +340,11 @@ class _CandidateCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(profile.displayHeadline, style: text.bodySmall),
-                    if (bestCert != null) ...[
+                    Text(profile.headline, style: text.bodySmall),
+                    if (profile.certification != null) ...[
                       const SizedBox(height: 3),
                       Text(
-                        '${bestCert.subject.name} — ${bestCert.level.name}',
+                        profile.certification!,
                         style: text.labelMedium?.copyWith(
                           color: AppColors.primary,
                         ),
@@ -338,14 +372,14 @@ class _CandidateCard extends StatelessWidget {
               Text(profile.city ?? 'Non renseignee', style: text.bodySmall),
               const SizedBox(width: 12),
               Text(
-                Fmt.experience(profile.yearsExperience),
+                Fmt.experience(profile.anneesDExperience),
                 style: text.bodySmall,
               ),
               const Spacer(),
-              if (profile.badges.isNotEmpty)
+              if (profile.verifications > 0)
                 Text(
-                  '${profile.badges.length} vérification'
-                  '${profile.badges.length > 1 ? "s" : ""}',
+                  '${profile.verifications} vérification'
+                  '${profile.verifications > 1 ? "s" : ""}',
                   style: text.bodySmall,
                 ),
             ],
@@ -551,5 +585,67 @@ class _FilterSwitch extends StatelessWidget {
     contentPadding: EdgeInsets.zero,
     dense: true,
     activeThumbColor: AppColors.primary,
+  );
+}
+
+/// La seconde porte du recrutement : publier une offre.
+///
+/// --- Pourquoi elle est ici et plus dans la barre du bas -------------------
+///
+/// « Offres » occupait une des cinq places de la barre, et « Groupes » l'a
+/// prise le 25/10. Le choix se defend par l'usage : une offre se publie
+/// quelques fois par an, une conversation s'ouvre plusieurs fois par jour.
+///
+/// Mais une route vivante que plus aucun bouton n'atteint est un ecran mort,
+/// et ca ne se decouvre que le jour ou quelqu'un la cherche. Cette porte est
+/// donc posee dans le meme mouvement que le retrait de l'onglet, jamais
+/// apres — `chemins_declares_test.dart` garde exactement ca.
+///
+/// Et sa place a un sens : une ecole qui cherche un professeur de maths et
+/// n'en trouve aucun de libre veut publier une offre. La porte est visible au
+/// moment ou la recherche echoue, sans sortir de l'ecran.
+class _PorteDesOffres extends StatelessWidget {
+  const _PorteDesOffres();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Material(
+      // Opaque, et non `onHeroSurface`. Un fond blanc translucide sur
+      // l'aplat violette mesure 4,10:1 pour un libelle blanc — c'est le
+      // defaut corrige sur « Connexion » le 24/10, et le reproduire ici
+      // reviendrait a ne rien avoir appris.
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: InkWell(
+        onTap: () => context.push(Routes.institutionJobs),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          // 48 : le plancher de la charte. Un libelle nu dans un `InkWell`
+          // ferait vingt points de haut, et on ne l'attrape pas au pouce.
+          height: 48,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.work_outline,
+                size: 18,
+                color: AppColors.marqueViolette,
+              ),
+              const Gap(AppSpacing.sm),
+              Text(
+                'Offres',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.marqueViolette,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }

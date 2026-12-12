@@ -1,0 +1,94 @@
+-- Un cours vidéo est public ou privé (26/10, lot 6).
+--
+-- =========================================================================
+-- Ce que « privé » veut dire ici, et ce que ça ne veut pas dire
+-- =========================================================================
+--
+-- Demandé : « les vidéos se rangent, les publiques d'abord, les privées
+-- ensuite, verrouillées, sous un flou léger ».
+--
+-- Donc une vidéo privée **reste dans le catalogue**. Elle s'y voit, floutée et
+-- verrouillée. Ce n'est pas une cachotterie : c'est un dispositif de
+-- découverte — on voit qu'il existe davantage si l'on appartient quelque part.
+--
+-- `status = 'HIDDEN'` existe déjà et fait autre chose : il **retire** le cours
+-- de la liste. Les deux notions sont orthogonales, et c'est pourquoi une
+-- colonne de plus plutôt qu'une valeur de plus dans `status` :
+--
+--   status      | ce qui arrive
+--   ------------|------------------------------------------------------------
+--   DRAFT       | le professeur y travaille, personne ne le voit
+--   PUBLISHED   | il est dans le catalogue
+--   HIDDEN      | il en sort, sans être supprimé
+--
+--   visibility  | ce qui arrive, pour un cours PUBLISHED
+--   ------------|------------------------------------------------------------
+--   PUBLIC      | tout le monde peut l'acheter
+--   PRIVATE     | listé pour tous, ouvrable seulement par ceux qui y ont droit
+--
+-- Entasser les deux dans `status` aurait donné six valeurs dont deux
+-- combinaisons impossibles, et une requête qui en oublie une.
+--
+-- =========================================================================
+-- PUBLIC par défaut — et c'est l'inverse de `promotions`
+-- =========================================================================
+--
+-- `promotions.visibility` (migration 0046) est `PRIVATE` par défaut : une
+-- annonce qu'une école écrit pour ses familles ne doit pas partir au monde
+-- entier parce que quelqu'un a oublié de cocher une case.
+--
+-- Ici, **l'inverse**, et pour une raison dure : les cours déjà en base ont été
+-- publiés pour être vendus. Les basculer en privé par défaut les retirerait
+-- tous du catalogue — en silence, sans message d'erreur, sans qu'aucune
+-- épreuve ne le voie, et le professeur découvrirait que son cours ne se vend
+-- plus sans savoir depuis quand.
+--
+-- Le défaut d'une colonne ajoutée ne décide pas d'une politique : il décide de
+-- ce qui arrive aux lignes qui existent déjà. Les deux se confondent souvent,
+-- et c'est comme ça qu'on casse de la production avec un `alter table`.
+
+alter table video_courses
+  add column if not exists visibility text not null default 'PUBLIC'
+  check (visibility in ('PUBLIC', 'PRIVATE'));
+
+-- --- Pourquoi un index, et pourquoi sur ces deux colonnes -------------------
+--
+-- `/courses` ordonne **publiques d'abord, puis par date** : les deux colonnes
+-- de l'ordre, dans l'ordre de l'ordre. Sans cet index, Postgres trie le
+-- catalogue entier à chaque page.
+--
+-- `where status = 'PUBLISHED'` parce que la route ne lit que ceux-là : un
+-- index partiel sur la seule population interrogée.
+create index if not exists video_courses_vitrine_idx
+  on video_courses (visibility, created_at desc)
+  where status = 'PUBLISHED';
+
+-- === Ce qui reste cote serveur, et n'est pas ici ========================
+--
+--   * `GET /courses` doit ordonner `visibility` puis `created_at`, et rendre
+--     `locked` par cours. **Le curseur doit porter les deux** : un curseur
+--     sur la seule date ferait apparaitre un cours prive de la page 1 avant
+--     un cours public de la page 2, et l'ordre global serait faux sans que
+--     rien ne le signale.
+--   * `locked` se calcule cote serveur, jamais cote client : un telephone
+--     qui decide seul s'il a le droit d'ouvrir une video n'est pas une
+--     autorisation, c'est une suggestion.
+--   * `POST /courses` et la mise a jour doivent accepter la bascule, et
+--     refuser toute valeur hors des deux.
+--
+-- === Qui a le droit d'ouvrir un cours prive ? ============================
+--
+-- Trois cas tenus aujourd'hui :
+--
+--   1. **son professeur** — il l'a ecrit ;
+--   2. **qui l'a achete** — un cours devenu prive apres un achat reste
+--      ouvert. L'inverse serait reprendre ce qui a ete paye ;
+--   3. **un eleve de sa classe** (`teacher_students`, statut vivant) — c'est
+--      le sens de « prive » pour un professeur qui tient une classe.
+--
+-- Un quatrieme cas est demande par le lot 6 et **n'existe pas encore** : un
+-- eleve d'une ecole qui a contracte une licence. La notion de licence
+-- d'ecole n'est nulle part dans ce schema, et c'est l'un des trois points que
+-- le lot 6 laisse ouverts. Tant qu'elle n'existe pas, un cours prive d'un
+-- professeur sous contrat avec une ecole n'est **pas** ouvert aux eleves de
+-- cette ecole, et il vaut mieux que ce soit ecrit ici que suppose ailleurs.

@@ -2,10 +2,12 @@
   "_lire": "Les formules vendues, et ce qu'elles ouvrent. Les DEUX clients et le serveur lisent ce fichier dans leurs epreuves : backend/api/_lib/formules.test.ts et frontend/mobile/test/formules_test.dart. C'est la seule facon de garantir qu'un prix change ici se retrouve partout — un ecran qui annonce 100 000 GNF pendant que le serveur en demande 50 000 est pire qu'un ecran sans prix.",
   "_essai": "L'essai n'est pas un code de formule : c'est l'etat d'un compte FREE de moins de sept jours. Tout est ouvert sauf l'assistant, qui garde son plafond parce que chaque question part chez un fournisseur facture au jeton.",
   "_commission": "La part retenue sur la vente d'un cours video. Elle vit a QUATRE endroits qui ne se parlent pas : les constantes du mobile, celles du Worker, et deux multiplications ecrites en dur dans le site. Le 22/10, trois disaient 0,20 et le quatrieme portait un commentaire annoncant « les constantes partagees » au-dessus d'un 0,8 tape a la main. Les epreuves des deux clients et du serveur comparent desormais leur valeur a celle-ci.",
-  "_commissionPourquoi30": "Le contrat annoncait deux prix pour le meme geste : « 30 % de commission » et « paiement unique de 100 000 GNF ». Tranche le 22/10 pour la commission : un professeur guineen ne peut pas avancer 100 000 GNF — deux mois d'abonnement Decouverte — avant sa premiere vente. Un cours qui ne se vend pas ne coute donc rien a personne. Le taux passe de 0,20 a 0,30 ; les achats deja faits gardent la leur, figee a l'achat.",
+  "_commissionPourquoi20": "Le contrat annoncait deux prix pour le meme geste : « 30 % de commission » et « paiement unique de 100 000 GNF ». Le 22/10 la commission l'avait emporte, et le taux etait monte de 0,20 a 0,30 : un professeur guineen ne peut pas avancer 100 000 GNF — deux mois d'abonnement Decouverte — avant sa premiere vente, et un cours qui ne se vend pas ne doit rien couter a personne. Ce raisonnement tient toujours ; le taux, non. Le proprietaire a tranche le 08/12 : la commission reste a 0,20. Les ecrans annoncaient « 40 % », chiffre qui n'a jamais ete calcule nulle part — ils sont corriges avec cette valeur. Les achats deja faits gardent la leur, figee a l'achat.",
   "joursEssai": 7,
+  "_joursAvantPurge": "Le sursis apres l'echeance, avant que les cours deja telecharges soient effaces du telephone. Decision du proprietaire du 07/12 : « blocage immediat, 7 jours pour renouveler ». La lecture s'arrete des le lendemain de l'echeance ; les fichiers restent sept jours de plus.  Sept, comme l'essai, et c'est voulu : meme ordre de grandeur, rien a expliquer. Mais ce sont DEUX decisions -- l'une ouvre un produit, l'autre ferme une porte -- et les confondre en une seule valeur ferait bouger les deux le jour ou l'une change.  Le serveur ne purge rien : il n'a pas acces au telephone. Il rend ce nombre avec son refus de lecture, pour que le client compte les jours au lieu de les deviner.",
+  "joursAvantPurge": 7,
   "assistantParJour": 3,
-  "commissionVente": 0.3,
+  "commissionVente": 0.2,
   "formules": [
     {
       "code": "FREE",
@@ -88,6 +90,40 @@
         "max": null,
         "periode": "jamais"
       }
+    }
+  },
+  "prix": {
+    "_lire": "Les bornes d'un prix saisi a la main par un professeur. A5 du 07/12 : « prix en GNF saisi a la main, part affichee en direct ». Elles vivaient a CINQ endroits qui ne se parlaient pas, et trois d'entre eux etaient faux : le telephone ne posait AUCUN maximum sur un cours video, le site n'en posait aucun sur une seance, et le telephone refusait le zero que le serveur accepte. Un professeur tapait 5 000 000, l'ecran lui annoncait « il te revient 4 000 000 », et le serveur refusait -- apres. Les epreuves des deux clients et du serveur comparent desormais leurs bornes a celles-ci.",
+    "_lireZero": "Un cours video peut valoir ZERO, et c'est un choix : un cours offert fait venir du monde sur les suivants. Une seance en direct, non -- elle coute une salle de visioconference a chaque fois, et quinze places offertes se remplissent sans que personne vienne. C'est la seule difference entre les deux bornes basses, et elle a une raison.",
+    "coursVideo": {
+      "minGnf": 0,
+      "maxGnf": 2000000
+    },
+    "seanceEnDirect": {
+      "minGnf": 1000,
+      "maxGnf": 1000000
+    }
+  },
+  "ecole": {
+    "_lire": "L'abonnement d'une ecole, d'un lycee ou d'un CLUB DE REVISION : le meme. Un club se distingue par `institutions.type`, et non par un modele a part -- deux modeles pour la meme chose finiraient par diverger sur la facturation, qui est ce qu'on ne peut pas se permettre de voir diverger. Decision du 30/10.  Une ecole paie AU NOMBRE D'ELEVES, pas au forfait : c'est ce qui distingue sa facture de celle d'un eleve, et c'est ce nombre qui ouvre sa page de configuration. Un lycee de huit cents eleves ne se facture pas comme une ecole de quarante.",
+    "_lirePeriodes": "Le mois fait TRENTE JOURS a partir du paiement, pas un mois calendaire : payer le 20 donne acces jusqu'au 19. Un mois calendaire obligerait a decider ce que vaut une souscription le 28 -- et c'est la question que le prorata rend inutile. L'annee porte 5 % de remise, soit 171 000 GNF par eleve (15 000 x 12 x 0,95) : le chiffre qu'une ecole verifiera a la main, et contestera si l'ecran et la facture n'en disent pas le meme.",
+    "prixParEleveGnf": 15000,
+    "minimumEleves": 1,
+    "periodes": {
+      "mois": {
+        "jours": 30,
+        "mois": 1,
+        "remise": 0
+      },
+      "annee": {
+        "jours": 365,
+        "mois": 12,
+        "remise": 0.05
+      }
+    },
+    "prorata": {
+      "arrondi": "SUPERIEUR",
+      "_lire": "Un eleve ajoute ne paie que les jours restants, et l'arrondi va vers le HAUT. Vers le bas, un eleve ajoute le dernier jour serait gratuit -- et le cas zero demanderait un traitement a part. Vers le haut, il coute quelques francs, ce qui est juste. `ceil()` dans la migration 0060."
     }
   }
 }

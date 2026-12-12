@@ -45,7 +45,8 @@ describe('la comparaison de texte', () => {
 })
 
 describe('les etapes a chercher', () => {
-  const parcours = ['teacher', 'institution', 'parent', 'student']
+  // `parent` est parti le 30/10 avec le role.
+  const parcours = ['teacher', 'institution', 'student']
 
   it('les quatre etapes « matieres » portent le drapeau et une invite', () => {
     // La verite est dans le JSON partage : ce test echoue si une etape le perd

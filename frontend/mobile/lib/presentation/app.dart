@@ -4,9 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/startup_report.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/local/positions_de_lecture.dart';
+import 'providers/core_providers.dart';
+import 'providers/session_providers.dart';
 import 'router/app_router.dart';
 import 'screens/shared/startup_failure_screen.dart';
 import 'theme/app_theme.dart';
+import '../domain/usecases/subscription_rules.dart';
 
 class EduqualiApp extends ConsumerWidget {
   const EduqualiApp({super.key, this.startup = const StartupReport.ok()});
@@ -21,6 +27,48 @@ class EduqualiApp extends ConsumerWidget {
     // listes vides, et l'on chercherait un probleme de donnees la ou il y a
     // un probleme de demarrage.
     if (startup.isBroken) return StartupFailureScreen(report: startup);
+
+    /*
+     * --- La purge des cours telecharges (07/12) ------------------------
+     *
+     * Decision du proprietaire : blocage immediat de la lecture, sept
+     * jours pour renouveler, puis les fichiers de l’appareil partent.
+     *
+     * Pose ici, a la racine, et declenche par un changement de session :
+     *
+     *   * pas dans `main()` : la purge a besoin de l’echeance de
+     *     l’abonnement, qui arrive avec la session, donc apres `runApp` ;
+     *   * pas dans un `build` : effacer des fichiers au milieu d’un rendu
+     *     les efface a chaque image.
+     *
+     * `ref.listen` se declenche a la connexion, a la reconnexion et au
+     * renouvellement — les trois moments ou l’etat de l’abonnement peut
+     * avoir change — et nulle part ailleurs.
+     *
+     * Ce qui est efface est decide par `copiesAEffacer` : seules les
+     * copies qu’on sait retrouver chez l’hebergeur. Le fichier qu’un
+     * professeur a filme et pas encore envoye reste, et c’est le point
+     * delicat de toute cette affaire.
+     */
+    ref.listen(sessionProvider, (_, __) {
+      final session = ref.read(currentSessionProvider);
+      if (session == null) return;
+
+      final due = purgeDue(
+        SubscriptionPlan.fromCode(session.plan),
+        session.planRenewsAt,
+        DateTime.now(),
+      );
+      if (!due) return;
+
+      // Sans `await` : rien a l’ecran n’attend ce resultat, et une purge
+      // qui echoue repassera a la prochaine ouverture.
+      SharedPreferences.getInstance().then(
+        (prefs) => ref
+            .read(courseContentRepositoryProvider)
+            .purgerLesCopies(positions: PositionsDeLecture(prefs)),
+      );
+    });
 
     final router = ref.watch(routerProvider);
 
@@ -53,18 +101,30 @@ class EduqualiApp extends ConsumerWidget {
        * explicitement. Le defaut ne vivait que sur un vrai telephone, regle
        * en sombre.
        *
-       * --- Pourquoi forcer plutot que corriger ---------------------------
+       * --- Et pourquoi forcer ne suffisait pas --------------------------
        *
-       * La charte EduQuali est une charte de papier : encre sur papier,
-       * surligneur, marges. Le sombre en est une transposition, et elle
-       * demande son propre travail de contraste — celui-la n'a pas ete
-       * fait. Tant qu'il ne l'est pas, le proposer revient a offrir un
-       * ecran ou l'on ne peut pas lire ce qu'on tape.
+       * Cette ligne a ete posee le 21/10 et **les trois signalements ont
+       * tenu**. La raison est que la cause n'etait pas ici : Android
+       * resolvait `values-night/styles.xml`, dont les themes heritaient de
+       * `Theme.Black.NoTitleBar`, et aucun theme ne declarait
+       * `forceDarkAllowed="false"` — One UI et MIUI etaient donc libres
+       * d'inverser les couleurs de l'application. L'inversion a lieu **sous**
+       * Flutter : ni ce fichier, ni `theme_clair_test.dart` qui rend l'arbre
+       * sous une luminosite systeme sombre, ne pouvaient la voir.
        *
-       * `AppTheme.dark` reste : la charte l'eprouve (`charte_test.dart`),
-       * et le travail n'est pas perdu. Il n'est simplement plus atteignable
-       * depuis l'application. Le rebrancher demande d'abord de reprendre le
-       * contraste de la palette Tableau — champ de saisie en premier.
+       * C'est la lecon du defaut, et elle vaut au-dela du theme : une
+       * correction qui ne reproduit pas le symptome n'est pas une
+       * correction, c'est une hypothese. Celle-ci a coute trois semaines.
+       *
+       * `AppTheme.dark` et `Palette.tableau` sont retires le 24/10, a la
+       * demande explicite du proprietaire du produit. Un theme inatteignable
+       * ne servait personne et faisait croire la cause trouvee.
+       *
+       * `themeMode` reste pose. Sans `darkTheme`, `MaterialApp` rendrait de
+       * toute facon le theme clair — mais le jour ou quelqu'un ajoute un
+       * `darkTheme`, cette ligne le neutralise au lieu de le laisser
+       * s'appliquer en silence. C'est une ceinture par-dessus les bretelles,
+       * et ce defaut-la a montre ce que coute de ne pas en avoir.
        */
       theme: AppTheme.light,
       themeMode: ThemeMode.light,

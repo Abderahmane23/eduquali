@@ -45,7 +45,7 @@ const DEMANDES: {
 }[] = [
   {
     type: 'DIPLOMA',
-    titre: 'Votre diplôme',
+    titre: 'Ton diplôme',
     pourquoi:
       'C’est lui qui fait la différence quand un établissement compare deux candidats.',
     accept: 'application/pdf,image/jpeg,image/png,image/webp',
@@ -54,7 +54,7 @@ const DEMANDES: {
     type: 'ID_FRONT',
     titre: 'Pièce d’identité — recto',
     pourquoi:
-      'Elle confirme que vous êtes bien la personne du profil. Elle n’est jamais montrée aux familles.',
+      'Elle confirme que tu es bien la personne du profil. Elle n’est jamais montrée aux familles.',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   },
   {
@@ -65,14 +65,14 @@ const DEMANDES: {
   },
   {
     type: 'SELFIE',
-    titre: 'Une photo de vous',
+    titre: 'Une photo de toi',
     pourquoi:
-      'Comparée à la pièce d’identité. C’est aussi celle qui s’affiche sur votre fiche.',
+      'Comparée à la pièce d’identité. C’est aussi celle qui s’affiche sur ta fiche.',
     accept: 'image/jpeg,image/png,image/webp',
   },
   {
     type: 'CV',
-    titre: 'Votre CV',
+    titre: 'Ton CV',
     pourquoi:
       'Facultatif, mais il raconte un parcours que quatre pastilles ne disent pas.',
     accept: 'application/pdf,image/jpeg,image/png',
@@ -132,7 +132,7 @@ export function Dossier() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'Le dépôt n’a pas abouti. Réessayez.',
+          : 'Le dépôt n’a pas abouti. Réessaie.',
       )
     } finally {
       setEnCours(undefined)
@@ -160,7 +160,7 @@ export function Dossier() {
               <span className="small">
                 {fiche.data.completionRate < 100
                   ? 'Un profil complet passe devant les autres dans les résultats, parce que les écoles filtrent sur ce qui est vérifié.'
-                  : 'Votre dossier est complet. Il ne reste qu’à attendre la vérification.'}
+                  : 'Ton dossier est complet. Il ne reste qu’à attendre la vérification.'}
               </span>
             </div>
           </section>
@@ -193,8 +193,8 @@ export function Dossier() {
             </>
           ) : (
             <Banner tone="warning">
-              Vous n’apparaissez dans aucune recherche tant que vous n’avez
-              pas déclaré vos matières et vos niveaux.
+              Tu n’apparais dans aucune recherche tant que tu n’as
+              pas déclaré tes matières et tes niveaux.
             </Banner>
           )}
           <Link className="btn btn--ghost btn--block" to="/profil/competences">
@@ -218,7 +218,7 @@ export function Dossier() {
               <div className="row small" key={nom}>
                 <span
                   style={{
-                    color: acquis ? 'var(--vert-fonce)' : 'var(--crayon)',
+                    color: acquis ? 'var(--vert)' : 'var(--crayon)',
                   }}
                 >
                   <Icon name={acquis ? 'check' : 'shield'} size={16} />
@@ -228,8 +228,7 @@ export function Dossier() {
             ))}
             <p className="faint micro">
               La compétence s’obtient en passant un test, pas en déposant une
-              pièce. L’expérience se vérifie auprès de l’établissement que vous
-              avez déclaré.
+              pièce. L’expérience se vérifie auprès de l’établissement que tu as déclaré.
             </p>
           </section>
         ) : null}
@@ -237,7 +236,7 @@ export function Dossier() {
         </aside>
 
         <div className="pagegrid__main">
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         <section className="stack">
           <h2 className="section-title">Les pièces</h2>
@@ -257,7 +256,7 @@ export function Dossier() {
         </section>
 
         <p className="faint micro measure">
-          Vos pièces ne sont jamais visibles par les familles ni par les
+          Tes pièces ne sont jamais visibles par les familles ni par les
           écoles. Elles servent uniquement à la vérification, et le dépôt est
           privé — c’est la règle posée pour toutes les pièces d’identité du
           produit.

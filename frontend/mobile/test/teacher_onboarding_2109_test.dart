@@ -55,8 +55,10 @@ void main() {
   });
 
   group('Ce que la note ajoute', () {
-    test('« Sélectionnez vos services » arrive avant tout le reste du métier', () {
-      /*
+    test(
+      '« Sélectionnez vos services » arrive avant tout le reste du métier',
+      () {
+        /*
        * Elle était en deuxième position. Depuis le 23/10, le numéro et le
        * mot de passe ouvrent le parcours : un compte se fait de ces deux
        * choses, et tout le reste est du profil.
@@ -66,23 +68,24 @@ void main() {
        * disponibilités. Posée après elles, elle rendrait caduques les
        * réponses déjà données.
        */
-      final ids = steps.map((s) => s.id).toList();
-      expect(ids, contains('services'));
+        final ids = steps.map((s) => s.id).toList();
+        expect(ids, contains('services'));
 
-      for (final apres in ['cycles', 'levels', 'subjects', 'availability']) {
-        if (!ids.contains(apres)) continue;
+        for (final apres in ['cycles', 'levels', 'subjects', 'availability']) {
+          if (!ids.contains(apres)) continue;
+          expect(
+            ids.indexOf('services'),
+            lessThan(ids.indexOf(apres)),
+            reason: '« $apres » est demandé avant de savoir ce qu’il propose',
+          );
+        }
+
         expect(
-          ids.indexOf('services'),
-          lessThan(ids.indexOf(apres)),
-          reason: '« $apres » est demandé avant de savoir ce qu’il propose',
+          step('services').options.map((o) => o.value),
+          containsAll(['HOME', 'FULL_TIME']),
         );
-      }
-
-      expect(
-        step('services').options.map((o) => o.value),
-        containsAll(['HOME', 'FULL_TIME']),
-      );
-    });
+      },
+    );
 
     test('le dépôt attend un CV et un diplôme', () {
       final ids = step('documents').uploads.map((u) => u.id);
@@ -114,12 +117,16 @@ void main() {
       'documents':
           'un candidat n’a pas toujours son diplôme sous la main ; le lui '
           'réclamer avant de l’inscrire le ferait abandonner',
-      'live_days':
-          'passer cet écran est une réponse, et non une réponse perdue : un '
-          'professeur qui ne tient aucun direct n’a rien à y dire, et sa '
-          'fiche se tait au lieu d’annoncer « 0 séance par semaine ». Les '
-          'autres écrans n’ont pas cette propriété — personne n’enseigne '
-          '« aucune matière »',
+      // « live_days » est parti de cette liste le 28/10, avec son écran.
+      //
+      // Sa justification tenait et mérite d'être rappelée : passer cet écran
+      // était une **réponse** — un professeur qui ne tient aucun direct n'a
+      // rien à y dire, et sa fiche se tait au lieu d'annoncer « 0 séance par
+      // semaine ». Les autres écrans n'ont pas cette propriété : personne
+      // n'enseigne « aucune matière ».
+      //
+      // Le garde ci-dessous refuse une ligne sans écran, et c'est lui qui a
+      // signalé celle-ci : « la liste survit à sa raison d'être ».
     };
 
     test('les écrans passables sont ceux qu’on a déclarés', () {
@@ -162,14 +169,38 @@ void main() {
       expect(Validators.phone('620000001'), isNull);
     });
 
-    test('la saisie est bornée à neuf chiffres', () {
+    test('la saisie reste bornée à neuf chiffres', () {
+      /*
+       * --- Ce contrôle a changé de forme le 28/10 ----------------------
+       *
+       * Il lisait `maxLength: 9` et `FilteringTextInputFormatter.digitsOnly`
+       * dans le source. Les deux ont disparu, et **la règle n'a pas bougé**.
+       *
+       * Le champ affiche désormais le numéro groupé — « 620 12 12 12 », la
+       * seule forme autorisée — donc il accepte douze caractères à l'écran :
+       * neuf chiffres et trois espaces. Borner à neuf aurait bloqué la
+       * saisie au septième chiffre.
+       *
+       * Ce qui borne vraiment, c'est `ChampNumero._enForme`, qui tronque à
+       * neuf chiffres quoi qu'on tape. **C'est `numero_en_forme_test.dart`
+       * qui le vérifie**, et il le vérifie mieux : il tape treize chiffres
+       * dans un vrai champ et compte ce qui reste, là où cette épreuve-ci
+       * lisait une constante.
+       *
+       * Ce qui reste ici, c'est ce que l'autre fichier ne couvre pas :
+       * l'indicatif fixe.
+       */
       final source = File(
         'lib/presentation/screens/onboarding/onboarding_steps.dart',
       ).readAsStringSync();
-      expect(source.contains('maxLength: 9'), isTrue);
-      expect(source.contains('FilteringTextInputFormatter.digitsOnly'), isTrue);
+
       // L'indicatif n'est plus déduit d'un pays : il est fixe.
       expect(source.contains('_dialPrefix'), isFalse);
+      expect(source.contains('AppConstants.phonePrefix'), isTrue);
+
+      // Le champ dédié existe toujours : sans lui, le groupage disparaîtrait
+      // sans que rien d'autre ne le signale.
+      expect(source.contains('class ChampNumero'), isTrue);
     });
   });
 }

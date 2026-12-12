@@ -82,6 +82,15 @@ function tablesDuServeur() {
       if (m[1].toLowerCase() === 'drop') trouvees.delete(nom)
       else trouvees.add(nom)
     }
+    // Une table renommee existe, sous son nouveau nom : 0064 fait de
+    // `parents` un `students`.
+    for (const m of sql.matchAll(
+      /alter\s+table\s+(?:if\s+exists\s+)?([a-z_."]+)\s+rename\s+to\s+([a-z_."]+)/gi,
+    )) {
+      const avant = nomNu(m[1])
+      const apres = nomNu(m[2])
+      if (trouvees.delete(avant)) trouvees.add(apres)
+    }
   }
   return trouvees
 }

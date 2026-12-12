@@ -70,7 +70,7 @@ class AccountApi {
           if (pendingPlan != null && pendingPlan.isNotEmpty)
             'pendingPlan': pendingPlan,
           // Le même identifiant des deux côtés : les enfants d'une famille
-          // sont poussés avec `parent_id`, et deux identifiants différents
+          // sont poussés avec `student_id`, et deux identifiants différents
           // feraient échouer la clé étrangère.
           if (roleId != null && roleId.isNotEmpty) 'roleId': roleId,
         },
@@ -134,7 +134,7 @@ class AccountApi {
     }
     return switch (erreur.type) {
       DioExceptionType.connectionError =>
-        'Serveur injoignable. Vérifiez votre connexion.',
+        'Serveur injoignable. Vérifie ta connexion.',
       DioExceptionType.connectionTimeout ||
       DioExceptionType.receiveTimeout => 'Délai dépassé.',
       _ => 'Le serveur n’a pas pu enregistrer le compte.',

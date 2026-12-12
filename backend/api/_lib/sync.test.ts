@@ -19,7 +19,10 @@ const item = (
   partiel: Partial<Parameters<typeof planWrite>[0]>,
 ): Parameters<typeof planWrite>[0] => ({
   clientRef: 1,
-  entity: 'child',
+  // `child` jusqu'au 30/10. L'entite a disparu avec la table `children`
+  // (0064) ; `experience` la remplace ici parce qu'elle est `deletable`
+  // comme elle l'etait, ce dont une epreuve plus bas a besoin.
+  entity: 'experience',
   entityId: 'e-1',
   operation: 'UPDATE',
   payload: {},
@@ -122,7 +125,7 @@ describe('la liste blanche des colonnes', () => {
     // le client croit modifier — et il attendrait indéfiniment une confirmation
     // sur la première.
     const plan = planWrite(
-      item({ entityId: 'e-1', payload: { id: 'e-999', first_name: 'Fatou' } }),
+      item({ entityId: 'e-1', payload: { id: 'e-999', position: 'Professeur' } }),
     )
     assert.equal(plan.kind, 'upsert')
     if (plan.kind !== 'upsert') return
@@ -188,7 +191,7 @@ describe('les opérations', () => {
     const plan = planWrite(item({ operation: 'DELETE', entityId: 'e-1' }))
     assert.equal(plan.kind, 'delete')
     if (plan.kind !== 'delete') return
-    assert.equal(plan.table, 'children')
+    assert.equal(plan.table, 'teacher_experiences')
   })
 
   it('une suppression interdite est un conflit, pas un échec', () => {
@@ -254,27 +257,62 @@ describe('le client et le serveur parlent de la même chose', () => {
     return [...vues]
   }
 
+  // Lus une fois pour les deux épreuves qui suivent : elles disent la même
+  // chose dans les deux sens, et les relire deux fois laisserait l'une
+  // regarder un fichier que l'autre n'a pas vu.
+  const worker = readFileSync(
+    new URL('../[[...route]].ts', import.meta.url),
+    'utf-8',
+  )
+  const client = readFileSync(
+    new URL(
+      '../../../frontend/mobile/lib/data/remote/sync_api.dart',
+      import.meta.url,
+    ),
+    'utf-8',
+  )
+
   it('la route existe côté serveur', () => {
     // Le défaut d'origine, figé : le client postait vers `/sync/push` et le
     // Worker ne l'exposait pas.
-    const worker = readFileSync(
-      new URL('../[[...route]].ts', import.meta.url),
-      'utf-8',
+    assert.ok(client.includes("'/sync/push'"), 'le client appelle /sync/push')
+    assert.ok(
+      worker.includes("'/sync/push'"),
+      'le serveur doit exposer /sync/push — le client l’appelle',
     )
-    const client = readFileSync(
-      new URL(
-        '../../../frontend/mobile/lib/data/remote/sync_api.dart',
-        import.meta.url,
-      ),
-      'utf-8',
+  })
+
+  it('et il n’y a pas de descente, des deux côtés à la fois', () => {
+    /*
+     * --- Pourquoi ce contrôle remplace `/sync/pull` le 25/10 ------------
+     *
+     * Le test ci-dessus exigeait `/sync/pull` des deux côtés, et les deux
+     * l'avaient. Il était donc vert — et il gardait un chemin qui rendait
+     * `{ changes: [] }` depuis le premier jour, parce que `sync_events`
+     * n'est écrit par aucun déclencheur ni aucune route.
+     *
+     * C'est la limite exacte de ce genre de contrôle : il vérifie que les
+     * deux côtés **parlent de la même chose**, pas que cette chose serve à
+     * quelque chose. Un accord parfait sur un bouchon reste un bouchon.
+     *
+     * L'intention du test est conservée et son attente inversée : les deux
+     * côtés doivent s'accorder sur le fait qu'il n'y a **pas** de descente.
+     * Si quelqu'un la rebranche d'un seul côté, ceci tombe.
+     *
+     * La rebrancher pour de vrai demande des déclencheurs sur une dizaine de
+     * tables, une portée par compte, les conflits et les suppressions. Ce
+     * jour-là, ce test part avec la décision.
+     */
+    assert.ok(
+      !client.includes("'/sync/pull'"),
+      'le client rappelle une descente qui n’existe pas côté serveur',
     )
-    for (const chemin of ['/sync/push', '/sync/pull']) {
-      assert.ok(client.includes(`'${chemin}'`), `le client appelle ${chemin}`)
-      assert.ok(
-        worker.includes(`'${chemin}'`),
-        `le serveur doit exposer ${chemin} — le client l’appelle`,
-      )
-    }
+    assert.ok(
+      !worker.includes("app.get('/sync/pull'"),
+      'le serveur réexpose une descente que le client n’appelle pas — et '
+        + 'son existence seule fait remettre des données partagées dans la '
+        + 'base locale du téléphone « en attendant la synchro »',
+    )
   })
 
   it('chaque entité poussée est traitée ou refusée explicitement', () => {

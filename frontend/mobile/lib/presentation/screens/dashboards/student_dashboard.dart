@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/usecases/tutoring_rules.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
+import '../quiz/quiz_catalogue_page.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../catalog/fil_extraits_section.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
+import '../../widgets/coeur_cours.dart';
 import '../../widgets/kit.dart';
 import '../contests/contests_page.dart' show pointsBalanceProvider;
 import '../contests/shop_page.dart' show favoritesProvider;
@@ -79,6 +82,46 @@ class StudentDashboard extends ConsumerWidget {
           // composants ne rendent rien quand il n'y a rien à dire.
           const LiveNowSection(),
           const LivePresenceStrip(),
+
+          /*
+           * --- L'ordre de cet ecran (30/10) ---------------------------
+           *
+           * « Le tableau de bord de l'eleve doit montrer les cours reels,
+           * une section pour ca et une autre pour les quiz, en haut. Le
+           * contenu doit venir a l'utilisateur en premier. »
+           *
+           * Donc : ses cours, puis les quiz, avant tout le reste. Ce qui
+           * etait en haut — les actions rapides, le temps d'etude, le fil
+           * d'extraits — descend. Ce sont des gestes et des mesures, pas
+           * du contenu : on les cherche, on ne tombe pas dessus.
+           *
+           * **Et l'ordre suit aussi la vitesse.** Les cours achetes et les
+           * quiz se lisent dans SQLite, donc ils s'affichent hors ligne et
+           * tout de suite. Ce qui vient du serveur — les recommandations,
+           * l'annonce d'un etablissement — est plus bas, et son arrivee
+           * tardive ne decale pas ce qu'on etait en train de lire.
+           */
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenH,
+              AppSpacing.xl,
+              AppSpacing.screenH,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                _MesCours(),
+                _QuizGratuits(),
+                _DemandesEnvoyees(),
+              ],
+            ),
+          ),
+
+          // Les actions rapides, demandees le 25/10 pour les comptes parent
+          // **et eleve**. Cet ecran n'en avait aucune.
+          const _ActionsRapides(),
+
           const WeeklyStudyCard(),
           // Le fil d'extraits : quinze secondes par cours, vignettes
           // debout. La rangee disparait quand aucun cours n'a d'extrait,
@@ -95,19 +138,13 @@ class StudentDashboard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
-                _MesCours(),
-                Gap(AppSpacing.xl),
                 _MesProfesseurs(),
-                Gap(AppSpacing.xl),
+                Gap(AppSpacing.section),
                 _MesFavoris(),
-                // L'annonce d'un etablissement : un universitaire est
-                // exactement la cible d'une ecole qui recrute.
+                // L'annonce d'un etablissement : un eleve est exactement la
+                // cible d'une ecole qui recrute.
                 PromotionSlot(),
-                // Après les trois sections demandées, pour ne pas déranger
-                // leur ordre : elle n'apparaît que lorsqu'elle a quelque chose
-                // à dire. C'est souvent la seule qui en a sur un compte neuf,
-                // dont les cours, les professeurs et les favoris sont vides.
-                Gap(AppSpacing.xl),
+                Gap(AppSpacing.section),
                 _PourVotreNiveau(),
               ],
             ),
@@ -167,44 +204,103 @@ class _SoldePastille extends ConsumerWidget {
   }
 }
 
+/// Les demandes de cours a domicile parties, et sans reponse.
+///
+/// Venue de l'accueil parent, supprime le 30/10. Une demande envoyee
+/// disparaissait de l'ecran : on revenait sur la fiche du professeur pour
+/// voir si quelque chose avait bouge, et on n'y trouvait rien non plus. Le
+/// nom du professeur attendu se lit ici, des l'accueil.
+///
+/// Elle ne rend rien quand il n'y a rien a dire : un titre au-dessus du
+/// vide occupe la premiere place de l'ecran pour annoncer une absence.
+class _DemandesEnvoyees extends ConsumerWidget {
+  const _DemandesEnvoyees();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enAttente = [
+      for (final demande
+          in ref.watch(parentTutoringRequestsProvider).valueOrNull ?? const [])
+        if (demande.status == TutoringStatus.sent) demande,
+    ];
+    if (enAttente.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const KitSectionTitle(title: 'Demandes envoyées'),
+        for (final demande in enAttente)
+          ListItemCard(
+            onTap: () => context.push('/teachers/${demande.offer.teacherId}'),
+            leading: InitialsTile(
+              name: demande.offer.teacherName,
+              tone: StatusTone.info,
+            ),
+            title: demande.offer.teacherName,
+            subtitle: demande.offer.subjectName,
+            chips: const [
+              TagChip(
+                label: 'En attente de confirmation',
+                tone: StatusTone.info,
+              ),
+            ],
+          ),
+        const Gap(AppSpacing.section),
+      ],
+    );
+  }
+}
+
 class _MesCours extends ConsumerWidget {
   const _MesCours();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cours = ref.watch(myPurchasedCoursesProvider).valueOrNull ?? const [];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        KitSectionTitle(
-          title: 'Mes cours',
-          actionLabel: cours.isEmpty ? null : 'Ajouter',
-          onAction: cours.isEmpty
-              ? null
-              : () => context.go(Routes.parentCatalog),
-        ),
-        if (cours.isEmpty)
+    // `SectionChargee` et non `valueOrNull ?? const []` : ce dernier rendait
+    // l'etat vide **pendant le chargement**, donc quelqu'un qui a cinq cours
+    // lisait « aucun cours pour le moment ». Voir le composant.
+    return SectionChargee(
+      valeur: ref.watch(myPurchasedCoursesProvider),
+      vide: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const KitSectionTitle(title: 'Mes cours'),
           KitEmpty(
             icon: Icons.play_circle_outline,
             message:
-                'Vous n’avez pas encore de cours. Le catalogue en propose en '
+                'Aucun cours pour le moment. Le catalogue en propose en '
                 'vidéo, à regarder hors ligne.',
             actionLabel: 'Voir le catalogue',
-            onAction: () => context.go(Routes.parentCatalog),
-          )
-        else
+            onAction: () => context.go(Routes.eleveCatalog),
+          ),
+          const Gap(AppSpacing.section),
+        ],
+      ),
+      enfant: (cours) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KitSectionTitle(
+            title: 'Mes cours',
+            actionLabel: 'Ajouter',
+            onAction: () => context.go(Routes.eleveCatalog),
+          ),
           for (final item in cours.take(4))
             ListItemCard(
-              leading: IconTile(
+              leading: const IconTile(
                 icon: Icons.play_circle_outline,
                 tone: StatusTone.primary,
               ),
               title: item.title,
               subtitle: item.subjectName,
+              // Le coeur a droite, hors du `onTap` de la carte : toucher
+              // le coeur ne doit pas ouvrir le cours, et `trailing` est le
+              // seul endroit de `ListItemCard` qui garde son propre geste.
+              trailing: CoeurCours(courseId: item.id, titre: item.title),
               onTap: () => context.push(Routes.courseDetail(item.id)),
             ),
-      ],
+          const Gap(AppSpacing.section),
+        ],
+      ),
     );
   }
 }
@@ -230,9 +326,9 @@ class _PourVotreNiveau extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KitSectionTitle(
-          title: 'Pour votre niveau',
+          title: 'Pour ton niveau',
           actionLabel: 'Tout le catalogue',
-          onAction: () => context.go(Routes.parentCatalog),
+          onAction: () => context.go(Routes.eleveCatalog),
         ),
         for (final item in cours)
           ListItemCard(
@@ -249,33 +345,79 @@ class _PourVotreNiveau extends ConsumerWidget {
   }
 }
 
-class _MesProfesseurs extends ConsumerWidget {
-  const _MesProfesseurs();
+/// Les quiz gratuits, dans le compte de l'eleve (lot 13, 30/10).
+///
+/// --- Trois, et un lien vers le reste ---------------------------------
+///
+/// La liste complete a son ecran. Ici on en montre trois : une section de
+/// tableau de bord sert a dire qu'il y a quelque chose, pas a tout montrer —
+/// et quinze quiz empiles pousseraient tout le reste hors de l'ecran.
+///
+/// --- Et elle disparait quand il n'y en a pas -------------------------
+///
+/// Pas de bloc « aucun quiz » : sur un compte neuf, trois sections sont deja
+/// vides, et une quatrieme ligne de vide fait un tableau de bord qui ressemble
+/// a une panne. La meme regle que « Pour votre niveau » juste au-dessus.
+class _QuizGratuits extends ConsumerWidget {
+  const _QuizGratuits();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final contrats = ref.watch(parentContractsProvider).valueOrNull ?? const [];
+    final quizzes = ref.watch(quizCatalogueProvider).valueOrNull ?? const [];
+    // Rien a montrer, ou pas encore de reponse : la section disparait. Un
+    // titre « Quiz gratuits » au-dessus du vide occupe la deuxieme place
+    // de l'ecran pour annoncer une absence.
+    if (quizzes.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KitSectionTitle(
-          title: 'Mes professeurs',
-          actionLabel: contrats.isEmpty ? null : 'Chercher',
-          onAction: contrats.isEmpty
-              ? null
-              : () => context.push(Routes.parentTeachers),
+          title: 'Quiz gratuits',
+          actionLabel: quizzes.length > 3 ? 'Tous les quiz' : null,
+          onAction: quizzes.length > 3
+              ? () => context.push(Routes.quizList)
+              : null,
         ),
-        if (contrats.isEmpty)
+        for (final quiz in quizzes.take(3))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: QuizCarte(quiz: quiz),
+          ),
+      ],
+    );
+  }
+}
+
+class _MesProfesseurs extends ConsumerWidget {
+  const _MesProfesseurs();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SectionChargee(
+      valeur: ref.watch(parentContractsProvider),
+      vide: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const KitSectionTitle(title: 'Mes professeurs'),
           KitEmpty(
             icon: Icons.person_search_outlined,
             message:
                 'Aucun professeur pour le moment. Ceux qui se déplacent près '
-                'de chez vous apparaissent dans la recherche.',
+                'de chez toi apparaissent dans la recherche.',
             actionLabel: 'Chercher un professeur',
-            onAction: () => context.push(Routes.parentTeachers),
-          )
-        else
+            onAction: () => context.push(Routes.eleveTeachers),
+          ),
+        ],
+      ),
+      enfant: (contrats) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KitSectionTitle(
+            title: 'Mes professeurs',
+            actionLabel: 'Chercher',
+            onAction: () => context.push(Routes.eleveTeachers),
+          ),
           for (final contrat in contrats.take(4))
             ListItemCard(
               leading: InitialsTile(name: contrat.counterpartName),
@@ -283,7 +425,8 @@ class _MesProfesseurs extends ConsumerWidget {
               subtitle: contrat.subjectName,
               onTap: () => context.push(Routes.contracts),
             ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -320,7 +463,7 @@ class _MesFavoris extends ConsumerWidget {
                   icon: Icons.favorite_border,
                   message:
                       'Mettez un lot de côté dans la boutique : il apparaîtra '
-                      'ici, avec ce qu’il vous reste à gagner.',
+                      'ici, avec ce qu’il te reste à gagner.',
                   actionLabel: 'Voir les lots',
                   onAction: () => context.push(Routes.shop),
                 )
@@ -373,3 +516,93 @@ final myPurchasedCoursesProvider = FutureProvider((ref) async {
       if (cours.purchased) cours,
   ];
 });
+
+/// Les actions rapides d'un élève.
+///
+/// --- Ce qui manquait ----------------------------------------------------
+///
+/// Demandé le 25/10 pour « parents **and students** accounts ». Le parent avait
+/// sa grille ; cet écran n'en avait **aucune**. Un universitaire arrivait sur
+/// ses cours, ses professeurs et ses favoris — trois listes vides sur un compte
+/// neuf — sans une seule porte vers ce qu'il peut faire.
+///
+/// --- Les mêmes portes ---------------------------------------------------
+///
+/// Les cinq demandées — catalogue vidéo, trouver un prof, séances prévues,
+/// notes, assistant IA — puis les deux qui ouvrent les fonctions payantes.
+///
+/// « Notes » avait été laissée de côté le 25/10 parce qu'aucune note n'existait
+/// dans ce dépôt. Elle existe depuis la migration 0047, et la carte avec. Pour
+/// un universitaire, c'est **son** bulletin : le numéro inscrit dans la classe
+/// du professeur est le sien.
+///
+/// --- Et oui, trois d'entre elles doublent un onglet ---------------------
+///
+/// Vidéos, Agenda et Assistant sont déjà dans la barre du bas. Le doublon est
+/// voulu : une barre d'onglets se parcourt quand on sait ce qu'on cherche, une
+/// grille se lit quand on ne le sait pas. C'est le deuxième cas qui fait
+/// découvrir une fonction.
+class _ActionsRapides extends StatelessWidget {
+  const _ActionsRapides();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenH,
+        AppSpacing.xl,
+        AppSpacing.screenH,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const KitSectionTitle(title: 'Actions rapides'),
+          // Des rangees, une par ligne, et non une grille de cartes : voir
+          // [ActionRow].
+          ActionRow(
+            icon: Icons.play_circle_outline,
+            title: 'Voir les cours vidéo',
+            tone: StatusTone.success,
+            onTap: () => context.go(Routes.eleveCatalog),
+          ),
+          ActionRow(
+            icon: Icons.search_outlined,
+            title: 'Trouver un professeur',
+            onTap: () => context.push(Routes.eleveTeachers),
+          ),
+          ActionRow(
+            icon: Icons.event_available_outlined,
+            title: 'Séances prévues',
+            tone: StatusTone.info,
+            onTap: () => context.push(Routes.eleveCalendar),
+          ),
+          ActionRow(
+            icon: Icons.fact_check_outlined,
+            title: 'Mes notes',
+            tone: StatusTone.info,
+            onTap: () => context.push(Routes.notes),
+          ),
+          ActionRow(
+            icon: Icons.auto_awesome_outlined,
+            title: 'Assistant IA',
+            tone: StatusTone.primary,
+            onTap: () => context.go(Routes.eleveAssistant),
+          ),
+          ActionRow(
+            icon: Icons.sensors,
+            title: 'Cours en direct',
+            tone: StatusTone.primary,
+            onTap: () => context.push(Routes.live),
+          ),
+          ActionRow(
+            icon: Icons.emoji_events_outlined,
+            title: 'Concours et points',
+            tone: StatusTone.warning,
+            onTap: () => context.push(Routes.contests),
+          ),
+        ],
+      ),
+    );
+  }
+}

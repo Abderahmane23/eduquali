@@ -30,7 +30,7 @@ String? pourquoiPasEnLigne({
   String? message,
 }) {
   if (titre.trim().isEmpty) {
-    return 'Donnez un titre à votre promotion.';
+    return 'Donne un titre à ta promotion.';
   }
   // Cent vingt : la limite du serveur. La dire ici évite un refus après
   // l'envoi des images, qui est le moment le plus coûteux.
@@ -41,7 +41,7 @@ String? pourquoiPasEnLigne({
   // Sans image ni vidéo, il n'y a rien à montrer : la promotion coûterait une
   // mise en avant pour une ligne de texte.
   if (images.isEmpty) {
-    return 'Ajoutez au moins une image ou vidéo.';
+    return 'Ajoute au moins une image ou vidéo.';
   }
   if (images.length > imagesMax) {
     return 'Quatre images au maximum.';

@@ -60,18 +60,24 @@ void main() {
       'violette': AppColors.violette,
       'sur-violette': AppColors.surViolette,
       'violette-pale': AppColors.violettePale,
+      'violette-fonce': AppColors.violetteFonce,
+      'filet': AppColors.filet,
+      'vert-pale': AppColors.vertPale,
+      'voile': AppColors.voile,
       'surligneur': AppColors.surligneur,
       'sur-surligneur': AppColors.surSurligneur,
       'surligneur-pale': AppColors.surligneurPale,
-      'vert-fonce': AppColors.vertFonce,
+      // La v2 l'appelle `vert` : c'est la couleur des statuts favorables.
+      'vert': AppColors.vertFonce,
       'rouge': AppColors.rouge,
       'sur-rouge': AppColors.surRouge,
       'rouge-pale': AppColors.rougePale,
       'rouge-fonce': AppColors.rougeFonce,
-      'bon-point': AppColors.bonPoint,
-      'sur-bon-point': AppColors.surBonPoint,
-      'bon-point-pale': AppColors.bonPointPale,
-      'bon-point-fonce': AppColors.bonPointFonce,
+      // `bon-point` a disparu de la charte v2 : en v1 le surligneur était
+      // vert et le jaune s’appelait « bon point » ; la v2 les réunit sous
+      // `surligneur`. Les constantes Dart restent en alias le temps que
+      // les écrans migrent, mais elles n’ont plus de jeton de charte à
+      // qui se comparer.
       'marque-violette': AppColors.marqueViolette,
       'marque-surligneur': AppColors.marqueSurligneur,
       'marque-encre': AppColors.marqueEncre,
@@ -85,6 +91,14 @@ void main() {
     });
 
     for (final nom in cahier.keys) {
+      /*
+       * `voile` est la seule couleur de la charte qui porte une
+       * transparence : elle s’y écrit `rgba(30,26,58,0.45)`, pas en
+       * hexadécimal. Le comparateur rend `#rrggbb` ; comparer les deux
+       * reviendrait à comparer deux écritures, pas deux couleurs. Sa
+       * présence est tenue par le test des 24 jetons, au-dessus.
+       */
+      if (nom == 'voile') continue;
       test('`$nom` vaut sa valeur de charte', () {
         expect(
           hex(cahier[nom]!),
@@ -94,33 +108,51 @@ void main() {
       });
     }
 
-    test('le thème Tableau porte les valeurs du second thème', () {
-      final tableau = <String, Color>{
-        'papier': AppColors.tableauPapier,
-        'feuille': AppColors.tableauFeuille,
-        'encre': AppColors.tableauEncre,
-        'crayon': AppColors.tableauCrayon,
-        'ligne': AppColors.tableauLigne,
-        'violette': AppColors.tableauViolette,
-        'sur-violette': AppColors.tableauSurViolette,
-        'violette-pale': AppColors.tableauViolettePale,
-        'surligneur-pale': AppColors.tableauSurligneurPale,
-        'vert-fonce': AppColors.tableauVertFonce,
-        'rouge': AppColors.tableauRouge,
-        'sur-rouge': AppColors.tableauSurRouge,
-        'rouge-pale': AppColors.tableauRougePale,
-        'rouge-fonce': AppColors.tableauRougeFonce,
-        'bon-point-pale': AppColors.tableauBonPointPale,
-        'bon-point-fonce': AppColors.tableauBonPointFonce,
-      };
-      for (final nom in tableau.keys) {
-        expect(hex(tableau[nom]!), tokens[nom]!['tableau']!.toLowerCase());
-      }
+    test('la charte declare toujours les deux, et le code n en rend qu un', () {
+      /*
+       * --- Ce que ce test remplace ------------------------------------
+       *
+       * Il verifiait les seize couleurs de `AppColors.tableau*` contre la
+       * colonne « tableau » de la charte. Ces seize constantes sont parties
+       * le 24/10 avec le theme sombre.
+       *
+       * `design/charte/tokens.json` garde sa colonne, et c'est voulu : la
+       * charte est un document de marque, pas un inventaire du code. Le
+       * sombre y reste decrit pour le jour ou quelqu'un reprendra son
+       * contraste — ce travail n'a jamais ete fait, et c'est pour ca que le
+       * theme a ete retire.
+       *
+       * Ce qui est garde ici, c'est l'ecart : la charte declare deux themes,
+       * l'application n'en rend qu'un. Si quelqu'un reintroduit
+       * `AppColors.tableau*` sans reprendre le contraste, il devra passer par
+       * `theme_clair_test.dart`, qui le refusera.
+       */
+      final couleurs = File(
+        'lib/core/theme/app_colors.dart',
+      ).readAsStringSync();
+
+      expect(
+        couleurs.contains('static const Color tableau'),
+        isFalse,
+        reason:
+            'une couleur du theme sombre est revenue dans app_colors.dart. '
+            'La palette Tableau n a jamais eu son travail de contraste : '
+            'elle rend un champ de saisie ou le texte tape est a peine '
+            'distinct du fond. Reprendre le contraste d abord.',
+      );
+
+      // La charte, elle, les declare encore — deux themes nommes.
+      expect(
+        (charte['color']['themes'] as List).map((t) => t['id']),
+        containsAll(['cahier', 'tableau']),
+      );
     });
 
     test('le surligneur et le bon point ne changent pas de thème', () {
       // Un surligneur reste un surligneur sur un tableau noir.
-      for (final nom in ['surligneur', 'bon-point', 'sur-surligneur']) {
+      // `bon-point` est sorti de la charte en v2 : le surligneur EST le
+      // jaune, et les deux noms n’en font plus qu’un.
+      for (final nom in ['surligneur', 'sur-surligneur']) {
         expect(
           tokens[nom]!['cahier'],
           tokens[nom]!['tableau'],
@@ -190,27 +222,143 @@ void main() {
       );
     });
 
-    test('aucune ombre', () {
+    test('aucune ombre qui ne vienne de la charte', () {
+      /*
+       * --- Ce que cet interdit disait en v1, et ce qu’il dit en v2 ----
+       *
+       * La v1 refusait l'ombre : « le relief vient du contour, un trait se
+       * voit en plein soleil là où une ombre de 12 px disparaît ». Les trois
+       * listes de `AppShadows` étaient vides, et le test tombait sur tout
+       * `BoxShadow(` écrit à la main.
+       *
+       * La v2 inverse la règle — « une carte posée sur `papier` porte
+       * `ombre-repos` et aucun contour » — mais elle n’ouvre pas la porte à
+       * n’importe quelle ombre : il y en a CINQ, nommées, teintées d’encre,
+       * jamais grises ni noires.
+       *
+       * L’interdit change donc d’objet : plus « aucune ombre », mais
+       * « aucune ombre écrite ailleurs que dans la charte ». C’est lui qui
+       * empêche de revenir aux trois ombres différentes d’un écran à
+       * l’autre, ce que « Fondements » reproche à l’état précédent.
+       *
+       * `elevation:` reste interdit partout, y compris dans la charte :
+       * c'est l'ombre de Material, grise, et elle ne passe par aucun jeton.
+       */
       final coupables = <String>[];
       for (final f in sources) {
+        final chemin = f.path.replaceAll(r'\', '/');
         final code = codeDe(f);
-        // `AppShadows` est toléré : les trois listes sont vides, et les
-        // emplois restants ne dessinent rien. Ce qui est interdit, c'est une
-        // ombre écrite à la main ou une élévation Material.
-        if (RegExp(r'BoxShadow\(').hasMatch(code) ||
-            RegExp(r'elevation:\s*[1-9]').hasMatch(code)) {
-          coupables.add(f.path.replaceAll(r'\', '/').replaceFirst('lib/', ''));
+
+        // Les cinq ombres sont déclarées dans ce fichier, et nulle part
+        // ailleurs. C’est le seul endroit où un `BoxShadow(` est voulu.
+        final laCharte = chemin.endsWith(
+          'presentation/theme/app_theme.dart',
+        );
+
+        if (!laCharte && RegExp(r'BoxShadow\(').hasMatch(code)) {
+          coupables.add('${chemin.replaceFirst('lib/', '')} : BoxShadow');
+        }
+        if (RegExp(r'elevation:\s*[1-9]').hasMatch(code)) {
+          coupables.add('${chemin.replaceFirst('lib/', '')} : elevation');
         }
       }
       expect(
         coupables,
         isEmpty,
         reason:
-            'une ombre est revenue dans ${coupables.length} fichier(s) :\n'
+            'une ombre est écrite à la main : la charte en compte cinq, '
+            'toutes dans AppShadows :\n'
             '${coupables.join('\n')}',
       );
     });
 
+    test('aucune durée d’animation écrite à la main', () {
+      /*
+       * Il y avait dix-sept durées en clair dans `lib/`, de 90 à 1 400 ms :
+       * 90 et 150 pour le même appui, 220 et 250 pour la même carte qui se
+       * remplit. Personne ne pouvait dire si deux gestes passaient à la même
+       * vitesse, parce que personne ne les comparait à rien.
+       *
+       * La charte en nomme quatre, dans `AppMouvement`. Ce test tient leur
+       * usage : une `Duration` qui sert de durée à une animation doit venir
+       * de là.
+       *
+       * --- Ce qui reste permis, et pourquoi -------------------------
+       *
+       * Les BOUCLES : la pulsation d’un squelette (1,1 s), la respiration
+       * d’un chargement. Elles tournent sans fin, ce ne sont pas des
+       * transitions d’état, et la charte ne leur donne pas de jeton.
+       *
+       * Les ATTENTES : `Future.delayed`, un `Timer`, le pas d’un analyseur.
+       * Elles n'animent rien.
+       *
+       * Le test porte donc sur la forme `duration:` suivie d’une `Duration`
+       * littérale — c'est exactement l'argument d'un `Animated*`, d'un
+       * `animateTo` ou d'un `AnimationController`.
+       */
+      final coupables = <String>[];
+      for (final f in sources) {
+        final chemin = f.path.replaceAll(r'\', '/');
+        final code = codeDe(f);
+
+        // La classe déclare les jetons : c’est le seul endroit où une
+        // `Duration` littérale est voulue.
+        if (chemin.endsWith('presentation/theme/app_theme.dart')) continue;
+
+        for (final m in RegExp(
+          r'duration:\s*(?:const\s*)?Duration\([^)]*\)',
+        ).allMatches(code)) {
+          final trouve = m.group(0)!;
+
+          // Une boucle se reconnaît à sa durée : au-delà de la
+          // `celebration`, rien dans la charte ne dure aussi longtemps,
+          // donc c’est une respiration.
+          // `Duration(seconds: 2)` autant que
+          // `Duration(milliseconds: 1100)` : la garde ne lisait que la
+          // seconde forme, et une pulsation ecrite en secondes tombait
+          // dans les coupables.
+          final enMs = RegExp(r'milliseconds:\s*(\d+)')
+              .firstMatch(trouve)
+              ?.group(1);
+          final enS = RegExp(r'seconds:\s*(\d+)')
+              .firstMatch(trouve)
+              ?.group(1);
+          final ms = enMs != null
+              ? int.parse(enMs)
+              : (enS != null ? int.parse(enS) * 1000 : null);
+          if (ms != null && ms > 600) continue;
+
+          coupables.add('${chemin.replaceFirst('lib/', '')} : $trouve');
+        }
+      }
+      expect(
+        coupables,
+        isEmpty,
+        reason:
+            'une durée est écrite à la main : la charte en nomme quatre, '
+            'dans AppMouvement :\n'
+            '${coupables.join('\n')}',
+      );
+    });
+
+    test('les cinq ombres de la charte sont déclarées', () {
+      final charte = File(
+        'lib/presentation/theme/app_theme.dart',
+      ).readAsStringSync();
+      for (final nom in [
+        'repos',
+        'survol',
+        'feuille',
+        'dialogue',
+        'bouton',
+      ]) {
+        expect(
+          charte,
+          contains('List<BoxShadow> $nom ='),
+          reason: 'AppShadows.$nom manque',
+        );
+      }
+    });
     test('le surligneur n’est jamais une couleur de texte', () {
       /*
        * « Jamais un bouton. Jamais du texte. » C'est ce qui garde au signe sa
@@ -281,10 +429,10 @@ void main() {
        * rencontre partout, d'où ce test.
        */
       for (final f in (charte['type']['fonts'] as List)) {
-        final nom = (f['file'] as String).split('/').last.replaceAll(
-          '.woff2',
-          '.ttf',
-        );
+        final nom = (f['file'] as String)
+            .split('/')
+            .last
+            .replaceAll('.woff2', '.ttf');
         expect(
           File('assets/fonts/$nom').existsSync(),
           isTrue,
@@ -328,42 +476,43 @@ void main() {
      * deux — un `AppColors.X` oublié dans le corps du thème donnerait une
      * couleur claire sur le thème sombre, et ça s'affiche sans erreur.
      */
-    test('les deux existent et ne sont pas le même', () {
-      expect(AppTheme.light.brightness, Brightness.light);
-      expect(AppTheme.dark.brightness, Brightness.dark);
-      expect(
-        AppTheme.light.scaffoldBackgroundColor,
-        isNot(AppTheme.dark.scaffoldBackgroundColor),
-      );
-    });
-
-    test('chacun porte le papier de sa palette', () {
-      expect(AppTheme.light.scaffoldBackgroundColor, AppColors.papier);
-      expect(AppTheme.dark.scaffoldBackgroundColor, AppColors.tableauPapier);
-    });
-
-    test('aucune couleur de Cahier ne traîne dans Tableau', () {
+    test('il n y en a qu un, et il est clair', () {
       /*
-       * Le vrai piège. Le corps du thème nommait `AppColors.primary` ; s'il
-       * en reste un seul, le thème sombre affiche la violette claire — et
-       * personne ne le voit, parce que personne ne développe en mode sombre.
+       * --- Ce que ces trois tests verifiaient, et pourquoi ils partent ---
        *
-       * On compare donc les couleurs qui doivent différer, une par une.
+       * Que `AppTheme.light` et `AppTheme.dark` existaient tous les deux,
+       * portaient chacun le papier de sa palette, et qu'aucune couleur de
+       * Cahier ne trainait dans Tableau. Ce dernier etait le plus utile :
+       * « personne ne le voit, parce que personne ne developpe en mode
+       * sombre ».
+       *
+       * Il avait raison sur le diagnostic et tort sur la cible. Le theme
+       * sombre n'etait pas mal construit — il etait **mal contraste**, ce
+       * qu'aucune de ces trois epreuves ne regardait. Elles ont donc passe
+       * au vert pendant tout le temps ou l'application rendait un ecran ou
+       * l'on ne peut pas lire ce qu'on tape.
+       *
+       * Une epreuve qui verifie la mecanique d'un theme sans verifier qu'on
+       * peut y lire est une epreuve qui rassure. C'est pire que rien.
        */
-      final sombre = AppTheme.dark;
-      final clair = AppTheme.light;
+      expect(AppTheme.light.brightness, Brightness.light);
+      expect(AppTheme.light.scaffoldBackgroundColor, AppColors.papier);
+      expect(AppTheme.light.colorScheme.primary, AppColors.violette);
 
-      expect(sombre.colorScheme.primary, AppColors.tableauViolette);
-      expect(clair.colorScheme.primary, AppColors.violette);
-      expect(sombre.colorScheme.onSurface, AppColors.tableauEncre);
-      expect(sombre.colorScheme.error, AppColors.tableauRouge);
-      expect(sombre.dividerTheme.color, AppColors.tableauLigne);
-      expect(sombre.cardTheme.color, AppColors.tableauFeuille);
+      final theme = File(
+        'lib/presentation/theme/app_theme.dart',
+      ).readAsStringSync();
+      expect(
+        theme.contains('get dark'),
+        isFalse,
+        reason: 'un theme sombre est revenu : voir theme_clair_test.dart',
+      );
+      expect(theme.contains('Palette tableau'), isFalse);
     });
 
     test('le corps du thème ne nomme plus que la palette', () {
       // Les seize couleurs qui varient passent par `p.` ; celles qui ne
-      // varient pas — surligneur, bon point, couleurs de marque — restent
+      // varient pas — surligneur, couleurs de marque — restent
       // nommées en dur, et c'est correct.
       final theme = File(
         'lib/presentation/theme/app_theme.dart',
@@ -381,8 +530,6 @@ void main() {
                 !n.startsWith('tableau') &&
                 n != 'surligneur' &&
                 n != 'surSurligneur' &&
-                n != 'bonPoint' &&
-                n != 'surBonPoint' &&
                 n != 'onHeroMuted' &&
                 n != 'onHeroSurface' &&
                 n != 'onHeroBorder',
@@ -391,8 +538,7 @@ void main() {
       expect(
         restes,
         isEmpty,
-        reason:
-            'ces couleurs ne suivront pas le thème Tableau : $restes',
+        reason: 'ces couleurs ne suivront pas le thème Tableau : $restes',
       );
     });
   });
@@ -435,10 +581,9 @@ void main() {
       final source = File(
         'lib/presentation/widgets/app_logo.dart',
       ).readAsStringSync();
-      final chemins = RegExp(r"'(assets/logos/[^']+)'")
-          .allMatches(source)
-          .map((m) => m.group(1)!)
-          .toSet();
+      final chemins = RegExp(
+        r"'(assets/logos/[^']+)'",
+      ).allMatches(source).map((m) => m.group(1)!).toSet();
       expect(chemins.length, greaterThanOrEqualTo(6));
       for (final chemin in chemins) {
         expect(
@@ -460,9 +605,9 @@ void main() {
         final svg = File('assets/logos/$nom').readAsStringSync();
         // Le symbole est un anneau et un triangle : deux formes, pas
         // davantage. Une toque en ajouterait au moins une.
-        final formes = RegExp(r'<(circle|rect|path|polygon)')
-            .allMatches(svg)
-            .length;
+        final formes = RegExp(
+          r'<(circle|rect|path|polygon)',
+        ).allMatches(svg).length;
         expect(
           formes,
           lessThanOrEqualTo(3),
@@ -559,7 +704,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(body: Quinze(prises: 3, libelle: 'Il reste 12 places')),
+          home: Scaffold(
+            body: Quinze(prises: 3, libelle: 'Il reste 12 places'),
+          ),
         ),
       );
       expect(
@@ -581,7 +728,8 @@ void main() {
       expect(
         texte.style!.color,
         AppColors.surSurligneur,
-        reason: 'l’encre s’éclaircit sur le thème Tableau et deviendrait '
+        reason:
+            'l’encre s’éclaircit sur le thème Tableau et deviendrait '
             'illisible sur le vert',
       );
     });
@@ -639,7 +787,16 @@ void main() {
          * passer aurait ete de reecrire le code pour tenir sur une ligne,
          * c'est-a-dire de laisser le test commander la mise en forme.
          */
-        .replaceAll(RegExp("'" + r'\s*\n\s*' + "'"), '');
+        // Littéraux adjacents, sans `+` : Dart les concatène, et le `r'…'`
+        // du milieu garde ses antislashs tels quels.
+        .replaceAll(
+          RegExp(
+            "'"
+            r'\s*\n\s*'
+            "'",
+          ),
+          '',
+        );
 
     /*
      * --- Ou vit la preuve depuis le 14/10 -------------------------------
@@ -653,16 +810,12 @@ void main() {
      * reste vit sur `/direct/<id>/presence`. Les deux fichiers sont donc
      * lus ensemble, et c'est ce que `famille` designe maintenant.
      */
-    final carte = codeDe(
-      'lib/presentation/screens/live/live_grid_page.dart',
-    );
+    final carte = codeDe('lib/presentation/screens/live/live_grid_page.dart');
     final ecran = codeDe(
       'lib/presentation/screens/live/presence_proof_page.dart',
     );
     final famille = '$carte $ecran';
-    final prof = codeDe(
-      'lib/presentation/screens/live/teacher_live_page.dart',
-    );
+    final prof = codeDe('lib/presentation/screens/live/teacher_live_page.dart');
 
     test('la famille voit ses minutes, et la ligne du temps', () {
       expect(carte, contains('minutesAttended'));

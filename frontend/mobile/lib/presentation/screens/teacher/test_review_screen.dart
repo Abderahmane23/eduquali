@@ -95,7 +95,7 @@ class TestReviewScreen extends ConsumerWidget {
                       )
                     else if (!item.correct)
                       _AnswerLine(
-                        label: 'Votre réponse',
+                        label: 'Ta réponse',
                         value: _optionText(question.options, item.given!),
                         tone: StatusTone.danger,
                       ),

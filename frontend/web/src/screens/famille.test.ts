@@ -198,33 +198,30 @@ describe('la ligne du temps n’apparaît qu’avec des minutes', () => {
   })
 })
 
-describe('une place est prise pour quelqu’un', () => {
+describe('une place est prise pour soi', () => {
   /*
-   * `POST /live/enrol` accepte un `childId` depuis le premier jour, et le
-   * site ne l'envoyait jamais : toute place prise ici partait avec
-   * `child_id = null`.
+   * --- Ce que ce groupe gardait, et ce qu'il garde -------------------
    *
-   * Le defaut ne levait rien. Il se lisait trois ecrans plus loin, sur la
-   * preuve de presence, en « Vous etiez la » au lieu du prenom — et un
-   * parent de deux enfants ne pouvait pas reserver deux places sur la meme
-   * seance, le serveur rendant la premiere comme « deja inscrit ».
+   * `POST /live/enrol` acceptait un `childId`, et le site ne l'envoyait
+   * jamais : toute place partait avec `child_id = null`. Le defaut ne
+   * levait rien — il se lisait trois ecrans plus loin, sur la preuve de
+   * presence, en « Vous etiez la » au lieu du prenom — et un parent de
+   * deux enfants ne pouvait pas reserver deux places sur la meme seance.
+   *
+   * Depuis le 30/10, l'eleve a son propre compte : il n'y a plus d'enfant
+   * a designer, plus de choix a poser, et l'index unique
+   * `(session_id, student_id)` n'autorise qu'une place par compte.
+   *
+   * Le groupe garde donc l'inverse : que rien ne redemande pour qui.
    */
   const live = readFileSync('src/screens/Live.tsx', 'utf-8')
 
-  it('la réservation transmet l’enfant choisi', () => {
-    expect(code(live)).toContain('childId: liste[pourQui]?.id')
+  it('la réservation ne désigne personne d’autre', () => {
+    expect(code(live)).not.toContain('childId')
   })
 
-  it('et le choix n’est posé qu’à partir de deux enfants', () => {
-    // Avec un seul enfant la question est deja repondue ; la poser ajouterait
-    // un geste a chaque reservation pour ne rien decider.
-    expect(code(live)).toContain('liste.length > 1')
-  })
-
-  it('les enfants viennent du serveur, pas d’une saisie libre', () => {
-    // Un champ « prénom de l'enfant » laisserait ecrire n'importe quoi, et le
-    // serveur refuserait un `childId` inconnu — une erreur a la validation du
-    // paiement, au pire moment.
-    expect(code(live)).toContain('api.children()')
+  it('et la question « pour qui ? » ne revient pas', () => {
+    expect(code(live)).not.toContain('pourQui')
+    expect(code(live)).not.toContain('api.children()')
   })
 })

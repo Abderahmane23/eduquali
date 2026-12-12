@@ -93,7 +93,7 @@ class _LivePresenceStripState extends ConsumerState<LivePresenceStrip> {
                 tone: StatusTone.info,
                 icon: Icons.sensors,
                 message:
-                    '${presence.childName ?? 'Votre place'} suit '
+                    '${presence.studentName ?? 'Ta place'} suit '
                     '${presence.subjectName ?? presence.courseTitle ?? 'un cours'}'
                     ' — ${_duree(presence.minutes)}',
                 actionLabel: 'Voir la séance',

@@ -120,6 +120,18 @@ void main() {
     // au moins une fois après la mise à jour.
     'work_days_custom':
         'repli des inscriptions d’avant le 22/10, encore dans la file',
+
+    // Les trois champs de lieu sont sortis des parcours le 07/12 : on ne
+    // demande plus la ville, le quartier ni la région. Le code continue
+    // de les LIRE, et c’est délibéré — une inscription commencée avant ce
+    // jour et rejouée depuis la file de synchronisation les porte encore,
+    // et le rapprochement s’en sert quand la donnée existe.
+    //
+    // À retirer quand la file ne peut plus contenir d’inscription
+    // d’avant le 07/12.
+    'city': 'lieu retiré des parcours le 07/12 ; encore dans la file',
+    'district': 'lieu retiré des parcours le 07/12 ; encore dans la file',
+    'region': 'lieu retiré des parcours le 07/12 ; encore dans la file',
   };
 
   test('aucune clé n’est lue sans qu’un parcours l’écrive', () {
@@ -169,14 +181,9 @@ void main() {
     // Les noms sous lesquels les réponses sont RANGÉES (`fieldId`), et non les
     // identifiants d'étape : c'est la confusion exacte qui a coûté l'apprenant
     // du compte universitaire.
-    for (final cle in [
-      'child_level_stage',
-      'child_level_id',
-      'child_subject_ids',
-      'level_stage',
-      'level_id',
-      'subject_ids',
-    ]) {
+    // Les trois cles prefixees `child_` sont parties le 30/10 avec le
+    // parcours parent : l'eleve decrit sa propre scolarite.
+    for (final cle in ['level_stage', 'level_id', 'subject_ids']) {
       expect(ecrites, contains(cle), reason: '« $cle » a disparu des parcours');
     }
   });

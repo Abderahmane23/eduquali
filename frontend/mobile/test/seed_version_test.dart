@@ -79,6 +79,39 @@ void main() {
   /// refaire passer cette epreuve est de bouger la version — le geste qui
   /// manquait le 11/10.
   const empreintes = {
+    // La 11 : les etablissements et les offres d emploi ont cesse d etre
+    // semes le 26/10, et un nettoyage les retire des appareils deja semes.
+    // Les fichiers de donnees n ont pas change.
+    '11': {
+      'assets/seed/catalog.json':
+          'db1725470b08b61b11691ed102399a801be3fef2df399022385e28dc5ecbf41d',
+      'assets/curriculum/guinea.json':
+          'bc3270af7af1d9cbf390ebcd80952179f7369b4fa90a0d85d6ea87e889149322',
+    },
+    // La 10 aussi : le 25/10, les professeurs de demonstration ont cesse
+    // d etre semes et un nettoyage les retire des appareils deja semes.
+    // Aucun fichier de donnees n a change — seule la version monte, pour
+    // declencher ce nettoyage.
+    '10': {
+      'assets/seed/catalog.json':
+          'db1725470b08b61b11691ed102399a801be3fef2df399022385e28dc5ecbf41d',
+      'assets/curriculum/guinea.json':
+          'bc3270af7af1d9cbf390ebcd80952179f7369b4fa90a0d85d6ea87e889149322',
+    },
+    // La 9 porte les memes empreintes que la 8, et c'est juste : le 25/10 le
+    // semeur a cesse de poser les cours et promotions de demonstration, mais
+    // **aucun fichier de donnees n'a change**. La version monte pour une
+    // autre raison — declencher le nettoyage des appareils deja semes, que
+    // `seedIfNeeded` ne fait qu'au changement de version.
+    //
+    // C'est le seul cas ou deux versions partagent une empreinte : la borne
+    // de cette table est la donnee embarquee, pas le code du semeur.
+    '9': {
+      'assets/seed/catalog.json':
+          'db1725470b08b61b11691ed102399a801be3fef2df399022385e28dc5ecbf41d',
+      'assets/curriculum/guinea.json':
+          'bc3270af7af1d9cbf390ebcd80952179f7369b4fa90a0d85d6ea87e889149322',
+    },
     '8': {
       'assets/seed/catalog.json':
           'db1725470b08b61b11691ed102399a801be3fef2df399022385e28dc5ecbf41d',
@@ -109,10 +142,9 @@ void main() {
       final variable = entree.key.contains('curriculum')
           ? 'curriculum'
           : 'catalog';
-      final lues = RegExp(variable + r"\['([a-zA-Z]+)'\]")
-          .allMatches(source)
-          .map((m) => m.group(1)!)
-          .toSet();
+      final lues = RegExp(
+        variable + r"\['([a-zA-Z]+)'\]",
+      ).allMatches(source).map((m) => m.group(1)!).toSet();
       expect(
         lues.difference(entree.value.toSet()),
         isEmpty,
@@ -173,9 +205,11 @@ void main() {
     // Le lancement suivant, après mise à jour de l'APK.
     await DatabaseSeeder(db).seedIfNeeded();
 
-    final apres = await (db.select(
-      db.levels,
-    )..where((t) => t.cycle.equals('PRIMAIRE') & t.grouping.equals(false))).get();
+    final apres =
+        await (db.select(db.levels)..where(
+              (t) => t.cycle.equals('PRIMAIRE') & t.grouping.equals(false),
+            ))
+            .get();
     expect(
       apres.map((l) => l.name),
       containsAll(<String>[
@@ -250,10 +284,14 @@ void main() {
     );
 
     final spec = OnboardingFlowSpec.fromJson(
-      jsonDecode(File('assets/onboarding/parent_onboarding.json').readAsStringSync())
+      jsonDecode(
+            File(
+              'assets/onboarding/student_onboarding.json',
+            ).readAsStringSync(),
+          )
           as Map<String, dynamic>,
     );
-    final champ = spec.steps.firstWhere((s) => s.id == 'child_level_class');
+    final champ = spec.steps.firstWhere((s) => s.id == 'level_class');
     expect(
       champ.optionsFilter,
       isNotNull,
@@ -263,7 +301,7 @@ void main() {
     );
 
     final proposees = champ.optionsFilter!
-        .apply(options, {'child_level_stage': 'PRIMAIRE'})
+        .apply(options, {'level_stage': 'PRIMAIRE'})
         .map((o) => o.label)
         .toList();
 

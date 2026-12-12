@@ -113,6 +113,92 @@ SubscriptionPlan effectivePlan(
   DateTime now,
 ) => isActive(plan, renewsAt, now) ? plan : SubscriptionPlan.free;
 
+// --- La fin de l’abonnement -----------------------------------------------
+//
+// Decision du proprietaire, 07/12 : « blocage immediat, 7 jours pour
+// renouveler ».
+//
+// Ce qui precede ne fermait que ce qui se paie : `effectivePlan` retombait
+// sur le gratuit et le compte gardait ses cours. Ce qui suit va plus loin,
+// et il faut le dire franchement : **un cours achete et deja telecharge
+// cesse de se lire** le lendemain de l’echeance, et son fichier est efface
+// du telephone au septieme jour.
+//
+// C’est un choix commercial, pas une contrainte technique. Il se defend --
+// l’abonnement paie l’hebergement et la bande passante d’un catalogue, pas
+// un fichier -- mais il se retourne contre le produit si personne ne
+// l’annonce : une famille qui a paye 45 000 GNF un cours et ne peut plus
+// l’ouvrir sans le dire a l’avance ne renouvelle pas, elle se plaint.
+//
+// D’ou les deux regles ci-dessous, qui existent pour etre AFFICHEES :
+// le jour ou la lecture s’arrete, et le jour ou le fichier part.
+
+/// Le delai avant que les fichiers de l’appareil soient effaces.
+///
+/// Sept jours, comme l’essai : c’est le meme ordre de grandeur, et deux
+/// delais differents dans la meme application obligeraient a expliquer
+/// pourquoi.
+const int joursAvantPurge = 7;
+
+/// La lecture est-elle fermee ?
+///
+/// Vrai des le lendemain de l’echeance -- `isActive` donne le jour meme,
+/// et cette regle ne fait que lire son contraire. Le gratuit n’est jamais
+/// bloque : il n’a rien a renouveler.
+bool lectureBloquee(
+  SubscriptionPlan plan,
+  DateTime? renewsAt,
+  DateTime now,
+) => !isActive(plan, renewsAt, now);
+
+/// Le jour ou les fichiers partent, ou `null` si rien n’est en sursis.
+///
+/// Compte a partir de l’echeance, pas du jour ou l’on s’en apercoit : un
+/// compte rouvert le cinquieme jour doit lire le meme chiffre que celui qui
+/// a regarde chaque matin.
+DateTime? purgeLe(SubscriptionPlan plan, DateTime? renewsAt) {
+  if (plan == SubscriptionPlan.free || renewsAt == null) return null;
+  return DateTime(
+    renewsAt.year,
+    renewsAt.month,
+    renewsAt.day + 1 + joursAvantPurge,
+  );
+}
+
+/// Les jours qui restent avant la purge, arrondis vers le haut.
+///
+/// `null` quand il n’y a rien a purger ; `0` quand c’est fait. Arrondi vers
+/// le haut parce que « 0 jour » se lit « c’est perdu » : tant qu’il reste
+/// une heure, la phrase doit dire 1.
+int? joursAvantEffacement(
+  SubscriptionPlan plan,
+  DateTime? renewsAt,
+  DateTime now,
+) {
+  final jour = purgeLe(plan, renewsAt);
+  if (jour == null) return null;
+  final reste = jour.difference(now);
+  if (reste.isNegative || reste == Duration.zero) return 0;
+  return (reste.inMilliseconds / Duration.millisecondsPerDay).ceil();
+}
+
+/// Les fichiers telecharges doivent-ils etre effaces maintenant ?
+///
+/// ⚠ Ce que cette regle NE dit PAS : *quels* fichiers. Un `localPath` du
+/// telephone est soit la copie d’un cours telecharge -- elle a un
+/// `remoteUrl` a cote d’elle -- soit le fichier qu’un professeur vient de
+/// choisir et qui n’est pas encore parti au serveur. Le second est la SEULE
+/// copie de son travail. L’effacer serait une perte irreparable, et c’est
+/// `purgerLesCopies` qui porte ce tri.
+bool purgeDue(
+  SubscriptionPlan plan,
+  DateTime? renewsAt,
+  DateTime now,
+) {
+  final jour = purgeLe(plan, renewsAt);
+  if (jour == null) return false;
+  return !now.isBefore(jour);
+}
 
 // --- Les quotas, et l'essai ------------------------------------------------
 //
@@ -186,41 +272,13 @@ String periodeEnMots(Periode periode) => switch (periode) {
   Periode.jamais => 'sans limite',
 };
 
-/// Ce que le compte gratuit donne, dit avec ses propres nombres.
-///
-/// --- Pourquoi composee et non ecrite --------------------------------------
-///
-/// C'est une promesse faite a l'arrivee, avant tout compte, sur le seul ecran
-/// que voit quelqu'un qui vient de recevoir l'APK par Bluetooth. Une phrase
-/// tapee a la main y survivrait a un changement de quota, et le produit
-/// annoncerait « un cours par mois » en en accordant zero.
-///
-/// Elle parle de l'essai d'abord, parce que c'est ce qu'un compte neuf obtient
-/// vraiment : sept jours tout ouvert. Annoncer le quota du gratuit a quelqu'un
-/// qui va recevoir l'essai serait exact et sous-vendrait de sept jours.
-String promesseDuGratuit() {
-  final gratuit = quotasDe(SubscriptionPlan.free);
-  final cours = gratuit[Ressource.cours];
-  final direct = gratuit[Ressource.direct];
-
-  final apres = [
-    if (cours?.max case final n?)
-      '$n cours vidéo ${periodeEnMots(cours!.periode)}',
-    if (direct?.max case final n?)
-      '$n cours en direct ${periodeEnMots(direct!.periode)}',
-  ].join(', et ');
-
-  /*
-   * `joursEssai` et non « sept » écrit en lettres : le nombre vit dans
-   * `formules.json`, et une phrase qui l'épelle survivrait à son changement.
-   *
-   * Courte, et raccourcie après l'avoir rendue : la première version faisait
-   * quatre lignes de texte secondaire sur la feuille d'arrivée, et poussait
-   * l'action plus bas que la mi-hauteur. « sans rien payer » disait deux fois
-   * ce que « gratuit » dit une.
-   */
-  return '$joursEssai jours tout ouvert. Ensuite, gratuit : $apres.';
-}
+// `promesseDuGratuit()` a ete retiree le 08/11 avec la ligne qu'elle
+// composait sur l'ecran d'arrivee. Elle annoncait « sept jours tout
+// ouvert. Ensuite, gratuit : … » : une promesse de prix sur le premier
+// ecran, la ou le produit doit dire ce qu'il fait.
+//
+// `periodeEnMots` reste : elle traduit une periode, et cela sert partout
+// ou un quota se lit — la boutique, un plafond atteint.
 
 /// Les quotas d'une formule.
 Map<Ressource, Quota> quotasDe(SubscriptionPlan plan) => switch (plan) {

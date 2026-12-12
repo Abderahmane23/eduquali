@@ -181,9 +181,21 @@ export class R2 {
      * elle-même la clé et la garde courte : un client ne peut pas écrire
      * ailleurs que là où le serveur a décidé.
      */
-    method: 'GET' | 'PUT' | 'DELETE'
+    method: 'GET' | 'PUT' | 'POST' | 'DELETE'
     key: string
     expiresInSeconds: number
+    /**
+     * Les parametres propres a l'operation, hors `X-Amz-*`.
+     *
+     * Un envoi en parties en demande deux — `uploadId` et
+     * `partNumber` — et ils entrent dans la **requete canonique** :
+     * signes sans eux, l'adresse est refusee, et le message de R2 ne
+     * dit pas lequel manque.
+     *
+     * Une valeur vide donne un parametre sans `=`, comme `?uploads`
+     * que S3 attend pour ouvrir un envoi.
+     */
+    query?: Array<[string, string]>
     /** Injectable pour les tests ; l'heure courante sinon. */
     now?: Date
   }): Promise<string> {
@@ -207,6 +219,7 @@ export class R2 {
       ['X-Amz-Date', horodatage],
       ['X-Amz-Expires', String(input.expiresInSeconds)],
       ['X-Amz-SignedHeaders', 'host'],
+      ...(input.query ?? []),
     ]
     parametres.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     const requete = parametres
@@ -257,4 +270,185 @@ export class R2 {
       return false
     }
   }
+
+  /* =======================================================================
+   * A2 — l'envoi en parties, qui reprend apres une coupure
+   * =======================================================================
+   *
+   * Le depot passait par une adresse presignee et un seul `PUT`. Le fichier
+   * part d'un bloc : une coupure a 90 % perd les 90 %, et sur une ligne
+   * guineenne un fichier de 300 Mo ne passe pas souvent d'un bloc.
+   *
+   * Trois operations, et une seule traverse le client :
+   *
+   *   1. `ouvrirEnvoi`  — le Worker demande un identifiant d'envoi ;
+   *   2. `urlDUnePartie` — le Worker signe une adresse PAR PARTIE, et le
+   *      client y envoie les octets directement ;
+   *   3. `fermerEnvoi`  — le Worker recolle les parties.
+   *
+   * Pourquoi 1 et 3 passent par le Worker : l'`uploadId` ne doit pas
+   * circuler avec le droit de l'abandonner, et la liste des parties est ce
+   * qui decide du fichier final. Un client qui la composerait pourrait
+   * recoller les parties d'un autre envoi.
+   *
+   * Pourquoi 2 n'y passe pas : les octets. Un Worker a une limite de taille
+   * de requete et facture son temps CPU — recopier 300 Mo d'un tuyau dans un
+   * autre coute cher pour ne rien apporter.
+   */
+
+  /**
+   * Ouvre un envoi en parties, et rend son identifiant.
+   *
+   * Leve si R2 refuse : sans identifiant il n'y a pas d'envoi, et rendre
+   * `null` ferait croire a un envoi qui n'existe pas — on enverrait les
+   * parties dans le vide.
+   */
+  async ouvrirEnvoi(key: string): Promise<string> {
+    const url = await this.presign({
+      method: 'POST',
+      key,
+      expiresInSeconds: 60,
+      // `?uploads` sans valeur : c'est la forme que S3 attend pour ouvrir.
+      query: [['uploads', '']],
+    })
+
+    const reponse = await fetch(url, { method: 'POST' })
+    const corps = await reponse.text()
+    if (!reponse.ok) {
+      throw new Error(
+        `R2 a refuse d'ouvrir l'envoi (${reponse.status}).`,
+      )
+    }
+
+    /*
+     * La reponse est du XML, et c'est la seule raison pour laquelle ce
+     * fichier en lit : S3 n'a pas d'autre format. Une expression plutot
+     * qu'un analyseur — un Worker n'a pas de `DOMParser`, et ajouter une
+     * bibliotheque pour extraire une balise serait disproportionne.
+     */
+    const trouve = /<UploadId>([^<]+)<\/UploadId>/.exec(corps)
+    if (!trouve) {
+      throw new Error("R2 n'a pas rendu d'identifiant d'envoi.")
+    }
+    return trouve[1]
+  }
+
+  /**
+   * L'adresse d'une partie, que le client emploie directement.
+   *
+   * `partNumber` commence a 1 — c'est le protocole, pas un choix : S3 refuse
+   * la partie 0, et le message ne dit pas pourquoi.
+   */
+  async urlDUnePartie(input: {
+    key: string
+    uploadId: string
+    partNumber: number
+    expiresInSeconds: number
+  }): Promise<string> {
+    if (input.partNumber < 1) {
+      throw new Error('Les parties se comptent a partir de 1.')
+    }
+    return this.presign({
+      method: 'PUT',
+      key: input.key,
+      expiresInSeconds: input.expiresInSeconds,
+      query: [
+        ['partNumber', String(input.partNumber)],
+        ['uploadId', input.uploadId],
+      ],
+    })
+  }
+
+  /**
+   * Recolle les parties, dans l'ordre, et rend l'etiquette du fichier final.
+   *
+   * --- Ce qui se passe mal ici, et comment -----------------------------
+   *
+   * Les parties doivent etre listees **triees par numero**. S3 refuse une
+   * liste desordonnee, et c'est une bonne nouvelle : l'autre comportement
+   * imaginable — recoller dans l'ordre donne — produirait un fichier melange
+   * qui se lit jusqu'au premier saut.
+   *
+   * Le tri est donc fait ici et non laisse a l'appelant : une reprise
+   * confirme les parties dans l'ordre ou elles reviennent, pas dans l'ordre
+   * ou elles sont.
+   */
+  async fermerEnvoi(input: {
+    key: string
+    uploadId: string
+    /** Le numero de chaque partie et l'etiquette rendue par R2. */
+    parties: Array<{ partNumber: number; etag: string }>
+  }): Promise<boolean> {
+    if (input.parties.length === 0) {
+      throw new Error("Un envoi sans partie n'a rien a recoller.")
+    }
+
+    const triees = [...input.parties].sort(
+      (a, b) => a.partNumber - b.partNumber,
+    )
+
+    const corps =
+      '<CompleteMultipartUpload>'
+      + triees
+        .map(
+          (p) =>
+            `<Part><PartNumber>${p.partNumber}</PartNumber>`
+            // L'etiquette arrive entre guillemets dans l'en-tete `ETag`, et
+            // S3 les veut dans le corps : on ne les retire pas.
+            + `<ETag>${p.etag}</ETag></Part>`,
+        )
+        .join('')
+      + '</CompleteMultipartUpload>'
+
+    const url = await this.presign({
+      method: 'POST',
+      key: input.key,
+      expiresInSeconds: 120,
+      query: [['uploadId', input.uploadId]],
+    })
+
+    const reponse = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/xml' },
+      body: corps,
+    })
+    const texte = await reponse.text()
+
+    /*
+     * S3 peut rendre 200 avec une erreur DANS le corps.
+     *
+     * C'est propre au recollage : la reponse part avant que l'operation
+     * finisse, pour ne pas garder la connexion ouverte. Juger sur le seul
+     * code HTTP ferait croire a un fichier complet la ou il n'y a rien — et
+     * la video serait annoncee prete.
+     */
+    if (!reponse.ok || texte.includes('<Error>')) return false
+    return texte.includes('<CompleteMultipartUploadResult')
+  }
+
+  /**
+   * Abandonne un envoi et libere ses parties.
+   *
+   * Appelee quand un depot est annule. Sans elle les parties restent
+   * facturees : R2 les garde jusqu'a ce qu'on le lui dise, et personne ne
+   * les voit puisqu'elles n'ont pas de cle visible.
+   *
+   * Rendue et non levee, comme `remove` : un envoi orphelin coute quelques
+   * centimes, pas un cours.
+   */
+  async abandonnerEnvoi(key: string, uploadId: string): Promise<boolean> {
+    try {
+      const url = await this.presign({
+        method: 'DELETE',
+        key,
+        expiresInSeconds: 60,
+        query: [['uploadId', uploadId]],
+      })
+      const reponse = await fetch(url, { method: 'DELETE' })
+      return reponse.ok || reponse.status === 404
+    } catch {
+      return false
+    }
+  }
 }
+

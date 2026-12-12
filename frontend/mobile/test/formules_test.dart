@@ -14,9 +14,7 @@ import 'package:veriprof/domain/usecases/subscription_rules.dart';
 /// ecran sans prix — la personne decouvre l'ecart au moment de payer.
 void main() {
   final partage =
-      jsonDecode(
-            File('../../shared/formules/formules.json').readAsStringSync(),
-          )
+      jsonDecode(File('../../shared/formules/formules.json').readAsStringSync())
           as Map<String, dynamic>;
 
   final formules = (partage['formules'] as List).cast<Map<String, dynamic>>();
@@ -53,6 +51,32 @@ void main() {
         reason: attendue['code'] as String,
       );
     }
+  });
+
+  test('LES BORNES D’UN PRIX SAISI A LA MAIN', () {
+    /*
+     * A5. Elles vivaient a cinq endroits, et trois etaient faux : cet
+     * ecran-ci ne posait aucun maximum sur un cours video, le site n'en
+     * posait aucun sur une seance, et cet ecran-ci refusait le zero que le
+     * serveur accepte.
+     *
+     * Ce que cela donnait : un professeur tape 5 000 000, l'ecran lui annonce
+     * « il te revient 4 000 000 », puis le serveur refuse. Le chiffre affiche
+     * etait faux au moment ou il rassurait.
+     */
+    final prix = partage['prix'] as Map<String, dynamic>;
+    final video = prix['coursVideo'] as Map<String, dynamic>;
+    final direct = prix['seanceEnDirect'] as Map<String, dynamic>;
+
+    expect(AppConstants.prixCoursVideoMin, video['minGnf']);
+    expect(AppConstants.prixCoursVideoMax, video['maxGnf']);
+    expect(AppConstants.prixSeanceMin, direct['minGnf']);
+    expect(AppConstants.prixSeanceMax, direct['maxGnf']);
+
+    // Un cours offert fait venir du monde sur les suivants. Une seance en
+    // direct coute une salle de visioconference a chaque fois.
+    expect(AppConstants.prixCoursVideoMin, 0);
+    expect(AppConstants.prixSeanceMin, greaterThan(0));
   });
 
   test('les quotas sont ceux du fichier partage', () {
@@ -97,10 +121,7 @@ void main() {
 
     test('un jour entame compte pour un jour entier', () {
       // Vingt-cinq heures restantes : deux jours, pas un.
-      expect(
-        joursDEssaiRestants(inscription, DateTime.utc(2026, 10, 7, 9)),
-        2,
-      );
+      expect(joursDEssaiRestants(inscription, DateTime.utc(2026, 10, 7, 9)), 2);
       expect(
         joursDEssaiRestants(inscription, DateTime.utc(2026, 10, 7, 11)),
         1,
@@ -169,8 +190,11 @@ void main() {
     });
 
     test('le professeur touche ce que l’écran lui annonce', () {
-      // 50 000 GNF à 30 % : 35 000 pour le professeur, 15 000 pour EduQuali.
-      expect(AppConstants.videoCourseNet(50000), 35000);
+      // 50 000 GNF à 20 % : 40 000 pour le professeur, 10 000 pour EduQuali.
+      //
+      // Écrit en clair plutôt que recalculé depuis la constante : une
+      // épreuve qui refait le calcul avec la même constante ne vérifie rien.
+      expect(AppConstants.videoCourseNet(50000), 40000);
     });
 
     test('la commission se prend SUR le prix, jamais en plus', () {

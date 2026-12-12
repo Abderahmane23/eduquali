@@ -80,7 +80,7 @@ const USAGES: {
     value: 'GENERAL',
     label: 'Autre',
     titre: 'Autre question',
-    invite: 'Votre question…',
+    invite: 'Ta question…',
   },
 ]
 
@@ -293,7 +293,7 @@ export function Assistant() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'L’assistant n’a pas répondu. Réessayez.',
+          : 'L’assistant n’a pas répondu. Réessaie.',
       )
       /*
        * La question reste affichée, et c'est voulu : le serveur l'a déjà
@@ -324,7 +324,7 @@ export function Assistant() {
       {indispo ? (
         <Banner tone="warning">
           L’assistant est en pause jusqu’au mois prochain : le budget mensuel
-          est atteint. Rien ne vous a été débité.
+          est atteint. Rien ne t’a été débité.
         </Banner>
       ) : null}
 
@@ -364,13 +364,6 @@ export function Assistant() {
                     : choisi.value === 'COURSE'
                       ? 'Un cours prêt à donner'
                       : 'Une question sur EduQuali'
-                }
-                message={
-                  choisi.value === 'HOMEWORK'
-                    ? 'Posez la question telle qu’elle est dans le cahier. L’assistant ne donne pas la réponse : il montre comment y arriver.'
-                    : choisi.value === 'COURSE'
-                      ? 'Dites la matière, le niveau et la durée. Vous repartez avec un déroulé minute par minute et des exercices corrigés, sur le programme guinéen.'
-                      : 'Les tests, la scolarité en Guinée, le fonctionnement d’EduQuali.'
                 }
               />
               {/*
@@ -418,16 +411,28 @@ export function Assistant() {
                 key={message.id}
                 className={`tour${message.role === 'USER' ? ' tour--moi' : ''}`}
               >
-                <span className="tour__qui" aria-hidden="true">
-                  {message.role === 'USER' ? (
-                    <Icon name="user" size={16} />
-                  ) : (
-                    <img src="/favicon.svg" alt="" />
-                  )}
-                </span>
+                {/*
+                  --- L'avatar et l'étiquette sont partis le 28/10 ----------
+
+                  Chaque tour portait un carré de 28 points — une icóne ou le
+                  favicon — et une étiquette « VOUS » / « EDUQUALI » en
+                  capitales. Dans un fil de dix tours, cela faisait vingt
+                  petits objets répétés autour de la seule chose qu'on vient
+                  lire.
+
+                  Et ils ne disaient rien qu'on ne sache : dans une
+                  conversation à deux, la question est à droite sur son fond,
+                  la réponse à gauche sans fond. La place suffit.
+
+                  **Le nom reste pour les lecteurs d'écran** (`sr-only`), et
+                  ce n'est pas une précaution de forme : sans lui, un fil se
+                  lit à voix haute comme un seul texte continu, où la question
+                  et la réponse se confondent. L'alignement et le fond, eux,
+                  ne s'entendent pas.
+                */}
                 <div className="tour__corps">
-                  <span className="tour__nom">
-                    {message.role === 'USER' ? 'Vous' : 'EduQuali'}
+                  <span className="tour__nom sr-only">
+                    {message.role === 'USER' ? 'Tu' : 'EduQuali'}
                   </span>
                   <div className="tour__texte">{message.body}</div>
                 </div>
@@ -437,11 +442,8 @@ export function Assistant() {
 
           {occupe ? (
             <article className="tour">
-              <span className="tour__qui" aria-hidden="true">
-                <img src="/favicon.svg" alt="" />
-              </span>
               <div className="tour__corps">
-                <span className="tour__nom">EduQuali</span>
+                <span className="tour__nom sr-only">EduQuali</span>
                 {/* Trois points qui respirent : on ne sait pas combien de
                     temps la réponse prendra, et une barre de progression qui
                     ment est pire qu'une attente franche. */}
@@ -453,7 +455,7 @@ export function Assistant() {
           ) : null}
         </div>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         <form
           className="compose"
@@ -507,7 +509,7 @@ export function Assistant() {
             }}
             placeholder={choisi.invite}
             maxLength={4000}
-            aria-label="Votre question"
+            aria-label="Ta question"
             disabled={Boolean(indispo) || Boolean(epuise)}
           />
 

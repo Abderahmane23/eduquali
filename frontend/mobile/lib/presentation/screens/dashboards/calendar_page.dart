@@ -48,7 +48,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       error: (_) => const EmptyState(
         icon: Icons.error_outline,
         title: 'Calendrier indisponible',
-        message: 'Réessayez dans un instant.',
+        message: 'Réessaie dans un instant.',
       ),
       data: (all) {
         final now = DateTime.now();
@@ -127,7 +127,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     _NextSession(item: shown.first, role: role),
 
                   if (shown.length > 1) ...[
-                    const Gap(AppSpacing.xl),
+                    const Gap(AppSpacing.section),
                     const KitSectionTitle(title: 'Ensuite'),
                     for (final s in shown.skip(1).take(8))
                       ListItemCard(
@@ -138,7 +138,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         title: s.subjectName,
                         subtitle: suitUnEleve
                             ? s.teacherName
-                            : (s.childName ?? s.teacherName),
+                            : (s.studentName ?? s.teacherName),
                         meta: [
                           MetaText(
                             Fmt.dateShort(s.startsAt),
@@ -174,7 +174,7 @@ class _NextSession extends ConsumerWidget {
     // Le professeur voit l'élève ; la famille voit le professeur.
     final other = (role?.followsAStudent ?? false)
         ? item.teacherName
-        : (item.childName ?? item.teacherName);
+        : (item.studentName ?? item.teacherName);
 
     return AppCard(
       child: Column(
@@ -218,8 +218,8 @@ class _NextSession extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Le changement d’horaire demande l’accord de l’autre partie. '
-          'Bientôt disponible.',
+          'Indisponible. Le changement d’horaire demande '
+          'l’accord de l’autre partie.',
         ),
       ),
     );

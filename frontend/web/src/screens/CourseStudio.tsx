@@ -17,6 +17,8 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
+import { COMMISSION_VENTE, netVente } from '../lib/format'
+import { PRIX_COURS_VIDEO, prixHorsBornes } from '../lib/prix'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -81,7 +83,6 @@ export function MesCours() {
     <div className="screen stack stack--loose">
       <PageHead
         title="Mes cours vidéo"
-        lede="Un cours vidéo se vend sans vous, autant de fois qu’on l’achète. C’est le seul revenu qui ne dépend pas du temps que vous y passez."
         stats={[
           { value: liste.length, label: 'cours' },
           { value: liste.filter((c) => c.status === 'PUBLISHED').length, label: 'en vente' },
@@ -97,15 +98,26 @@ export function MesCours() {
       {mes.loading ? (
         <Skeleton height={96} count={2} />
       ) : mes.error ? (
-        <Banner tone="warning">{mes.error}</Banner>
+        <Banner tone="danger">{mes.error}</Banner>
       ) : liste.length === 0 ? (
         <EmptyState
           icon="play"
           title="Aucun cours vidéo"
-          message="Un cours se compose d’un titre, d’un prix et de chapitres. Vous déposez les vidéos chapitre par chapitre, et vous publiez quand la première est prête."
         />
       ) : (
-        <section className="stack">
+        <section className="stack grid-cards">
+          {/*
+            La liste des cours du professeur : une grille, pas une colonne.
+
+            Le lot 1 lui avait pose `form-col` (520 px) le 08/11 — une borne
+            faite pour un champ de saisie, appliquee par erreur a une liste.
+            Elle n'a aucun champ : la verification du lot 1 avait echantillonne
+            trois cibles sur neuf, et celle-ci n'en faisait pas partie.
+
+            `grid-cards` est le patron deja eprouve des cinq listes publiques :
+            `repeat(auto-fill, minmax(300px, 1fr))`, donc une colonne sur un
+            telephone et autant que la largeur en porte ensuite.
+          */}
           {liste.map((cours) => {
             const etat = ETATS[cours.status]
             return (
@@ -269,7 +281,24 @@ export function NouveauCours() {
   const niveaux = useAsync(() => api.levels(), [])
 
   const [titre, setTitre] = useState('')
-  const [description, setDescription] = useState('')
+  /*
+   * --- « De quoi parle ce cours ? » est parti le 28/10 ------------------
+   *
+   * Un champ libre de quatre mille signes, facultatif, au milieu d'un
+   * formulaire que le professeur remplit debout. Il allongeait la page pour
+   * un texte que l'élève ne lit pas : ce qui décide d'un achat, c'est le
+   * titre, la matière, la classe et le prix.
+   *
+   * L'état part avec le champ, et pas par goût du rangement :
+   * `noUnusedLocals` est à `true`, donc un `setDescription` que personne
+   * n'appelle **empêche la compilation**.
+   *
+   * Ce qu'on perd, nommé : `description` partait aussi vers
+   * `direct.immediat` — un direct lancé depuis cet écran n'a plus de
+   * résumé. Les deux champs restent **facultatifs cóté serveur**
+   * (`coursVideoSchema`), donc rien ne refuse l'absence, et le jour où une
+   * description redeviendra utile elle se rebranche à un seul endroit.
+   */
   const [subjectId, setSubjectId] = useState('')
   const [choisis, setChoisis] = useState<string[]>([])
   const [prix, setPrix] = useState('')
@@ -292,7 +321,29 @@ export function NouveauCours() {
   }
 
   const propres = chapitres.map((c) => c.trim()).filter((c) => c !== '')
-  const complet = titre.trim().length >= 3 && subjectId && choisis.length > 0 && propres.length > 0
+
+  /*
+   * --- Le chapitre devient facultatif (28/10) -------------------------
+   *
+   * `propres.length > 0` bloquait le bouton tant qu'un chapitre n'était pas
+   * nommé. Or un professeur qui vend **une** vidéo n'a pas à comprendre ce
+   * qu'est un chapitre avant de pouvoir commencer — et un bouton gris sans
+   * raison visible est la façon la plus sûre de perdre quelqu'un.
+   *
+   * Le serveur, lui, exige au moins un chapitre (`coursVideoSchema`,
+   * `.min(1)`) et il a raison : c'est le chapitre qui porte les vidéos, et
+   * un cours sans chapitre n'aurait **nulle part où déposer un fichier**.
+   *
+   * On ne touche donc pas au serveur. Quand aucun chapitre n'est nommé, on
+   * en envoie **un, portant le titre du cours**. C'est ce que « facultatif »
+   * veut dire ici : la personne n'a pas à y penser, la structure existe
+   * quand même. Le titre est déjà garanti long de trois signes par
+   * `complet`, et tronqué à 140 pour la même borne que le serveur.
+   */
+  const chapitresAEnvoyer =
+    propres.length > 0 ? propres : [titre.trim().slice(0, 140)]
+
+  const complet = titre.trim().length >= 3 && subjectId && choisis.length > 0
 
   const montant = () => (prix ? Number(prix.replace(/\s/g, '')) : 0)
 
@@ -306,6 +357,11 @@ export function NouveauCours() {
    */
   const choisir = (event: React.FormEvent) => {
     event.preventDefault()
+    const hors = prixHorsBornes(montant(), PRIX_COURS_VIDEO)
+    if (hors) {
+      setErreur(hors)
+      return
+    }
     if (!complet) {
       setErreur(
         'Il manque le titre, la matière, un niveau ou un premier chapitre.',
@@ -325,7 +381,6 @@ export function NouveauCours() {
         subjectId,
         levelId: choisis[0],
         title: titre.trim(),
-        description: description.trim() || undefined,
         price: montant(),
       })
       /*
@@ -353,11 +408,10 @@ export function NouveauCours() {
     try {
       const cree = await studio.creer({
         title: titre.trim(),
-        description: description.trim() || undefined,
         subjectId,
         levelIds: choisis,
         price: montant(),
-        chapters: propres.map((nom) => ({ title: nom })),
+        chapters: chapitresAEnvoyer.map((nom) => ({ title: nom })),
       })
       // Droit sur l'écran de dépôt : un cours sans vidéo n'est pas un cours,
       // et renvoyer vers la liste laisserait le professeur devant un
@@ -372,7 +426,7 @@ export function NouveauCours() {
   if (etape === 'choix') {
     return (
       <>
-        <AppBar title="Comment donnez-vous ce cours ?" onBack />
+        <AppBar title="Comment donnes-tu ce cours ?" onBack />
         <div className="screen screen--narrow stack stack--loose">
           <Steps labels={['La fiche', 'Le format', 'En ligne']} current={1} />
 
@@ -385,7 +439,7 @@ export function NouveauCours() {
             <div className="stack stack--tight">
               <strong>Démarrer le direct maintenant</strong>
               <p className="muted small">
-                La salle s’ouvre tout de suite. Vous invitez vos élèves, et
+                La salle s’ouvre tout de suite. Tu invites tes élèves, et
                 ceux qui ont installé l’application sont prévenus.
               </p>
               <Button block onClick={demarrerLeDirect} disabled={envoi}>
@@ -398,8 +452,8 @@ export function NouveauCours() {
             <div className="stack stack--tight">
               <strong>Déposer une rediffusion</strong>
               <p className="muted small">
-                Vous avez déjà filmé le cours. Il se vend autant de fois
-                qu’il se regarde, sans que vous le redonniez.
+                Tu as déjà filmé le cours. Il se vend autant de fois
+                qu’il se regarde, sans que tu le redonnes.
               </p>
               <Button
                 block
@@ -412,7 +466,7 @@ export function NouveauCours() {
             </div>
           </Card>
 
-          {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
           <Button variant="quiet" block onClick={() => setEtape('fiche')}>
             Revenir à la fiche
@@ -486,22 +540,39 @@ export function NouveauCours() {
             onChange={(e) => setPrix(e.target.value.replace(/[^0-9\s]/g, ''))}
             placeholder="25 000"
           />
-        </Field>
 
-        <Field label="De quoi parle ce cours ?">
-          <TextInput
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={4000}
-            placeholder="Ce que l’élève saura faire à la fin."
-          />
+          {/*
+            A5 : « prix en GNF saisi à la main, part affichée en direct ».
+
+            En direct, et pas au clic : découvrir la retenue au premier
+            virement est la meilleure façon de perdre quelqu'un. L'écran du
+            direct le faisait déjà ; celui-ci montrait le prix seul.
+
+            Le dépassement se dit ici aussi, pendant la frappe. Sans cela, la
+            part s'affiche pour un prix que le serveur refusera — elle
+            rassure au moment où elle est fausse.
+          */}
+          {prix.trim() && montant() > 0 ? (
+            prixHorsBornes(montant(), PRIX_COURS_VIDEO) ? (
+              <span className="field__error">
+                {prixHorsBornes(montant(), PRIX_COURS_VIDEO)}
+              </span>
+            ) : (
+              <span className="muted small">
+                Sur {gnf(montant())}, il te revient{' '}
+                <strong>{gnf(netVente(montant()))}</strong>. EduQuali garde{' '}
+                {Math.round(COMMISSION_VENTE * 100)} % — hébergement des
+                vidéos et encaissement.
+              </span>
+            )
+          ) : null}
         </Field>
 
         <Field
           label="Les chapitres"
-          hint="Un chapitre = une vidéo, en général. Vous pourrez en ajouter plus tard."
+          hint="Facultatif. Un chapitre = une vidéo, en général, et tu pourras en ajouter plus tard. Sans aucun nom, le cours en reçoit un, au titre du cours."
         >
-          <div className="stack stack--tight">
+          <div className="stack stack--tight form-col">
             {chapitres.map((nom, index) => (
               <div className="row" key={index}>
                 <TextInput
@@ -540,14 +611,14 @@ export function NouveauCours() {
           </div>
         </Field>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         <Button type="submit" block disabled={!complet}>
           Continuer
         </Button>
 
         <p className="faint micro measure">
-          Vous choisirez ensuite entre ouvrir le direct tout de suite, ou
+          Tu choisiras ensuite entre ouvrir le direct tout de suite, ou
           déposer un cours déjà filmé.
         </p>
       </form>
@@ -604,7 +675,7 @@ export function ContenuCours() {
       <>
         <AppBar title="Le contenu" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="danger">
             {contenu.error ?? 'Cours introuvable.'}
           </Banner>
         </div>
@@ -676,7 +747,7 @@ export function ContenuCours() {
           </Chip>
         </div>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         {cours.chapters.map((chapitre) => (
           <Card key={chapitre.id}>
@@ -736,8 +807,8 @@ export function ContenuCours() {
         ) : (
           <Banner>
             {enPreparation > 0
-              ? 'Une vidéo est en préparation chez l’hébergeur. Cela prend quelques minutes ; revenez ensuite pour publier.'
-              : 'Déposez au moins une vidéo pour pouvoir mettre ce cours en vente.'}
+              ? 'Une vidéo est en préparation chez l’hébergeur. Cela prend quelques minutes ; reviens ensuite pour publier.'
+              : 'Dépose au moins une vidéo pour pouvoir mettre ce cours en vente.'}
           </Banner>
         )}
       </div>

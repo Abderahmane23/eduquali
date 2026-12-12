@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -203,7 +204,7 @@ class KitCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.card,
+        boxShadow: AppShadows.repos,
       ),
       child: child,
     );
@@ -423,142 +424,23 @@ class MoneyText extends StatelessWidget {
   }
 }
 
-/// Une action rapide : pastille, titre, sous-titre, parfois un compte.
-///
-/// Le trait de couleur en bas a gauche rattache la carte a son ton sans
-/// teinter toute la surface — une carte entierement coloree se lit moins
-/// bien, et quatre d'entre elles se disputent l'attention.
-class ActionCard extends StatelessWidget {
-  const ActionCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.count,
-    this.tone = StatusTone.primary,
-    this.compact = false,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-
-  /// « 12 offres », « 5 demandes ».
-  final String? count;
-
-  final StatusTone tone;
-
-  /// Version basse : pastille et titre sur une ligne.
-  ///
-  /// Deux cartes hautes en tete d'accueil repoussaient sous la ligne de
-  /// flottaison ce qu'on vient vraiment voir — ses seances, ses paiements.
-  /// Une action rapide doit se toucher, pas se contempler.
-  final bool compact;
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final (:surface, :ink) = tonePair(tone);
-
-    if (compact) {
-      return KitCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            IconTile(icon: icon, tone: tone, size: 36),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return KitCard(
-      onTap: onTap,
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconTile(icon: icon, tone: tone, size: 46),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-                if (count != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(
-                      count!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Container(
-            height: 4,
-            width: 54,
-            decoration: BoxDecoration(
-              color: ink,
-              borderRadius: const BorderRadius.only(
-                topRight: Radius.circular(4),
-                bottomLeft: Radius.circular(AppRadius.lg),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+/*
+ * --- `ActionCard` est partie le 30/10 -----------------------------
+ *
+ * C'etait la carte des actions rapides : pastille, titre,
+ * sous-titre, un trait de couleur en bas a gauche, et une variante
+ * `compact` pour la demi-largeur. Les cinq tableaux de bord qui s'en
+ * servaient utilisent maintenant [ActionRow], une rangee pleine
+ * largeur. Plus aucun appelant.
+ *
+ * Ce qui disparait avec elle : le trait de couleur, et la variante
+ * `compact`. Une rangee n'a pas deux tailles, et sa tuile d'icone
+ * porte deja le ton.
+ *
+ * Retiree plutot que gardee : un composant du kit sans appelant se
+ * fait reutiliser par distraction, et ramene la grille de cartes que
+ * la demande du 30/10 a ecartee.
+ */
 
 /// Un chiffre du bloc « Statistiques » : pastille, ecart, valeur, libelle.
 class MetricCard extends StatelessWidget {
@@ -646,11 +528,125 @@ class MetricCard extends StatelessWidget {
   }
 }
 
+/// Une action, en rangee pleine largeur.
+///
+/// =========================================================================
+/// Pourquoi des rangees et plus des cartes (30/10)
+/// =========================================================================
+///
+/// Les actions rapides etaient des [ActionCard] dans une grille a deux
+/// colonnes. Demande : « n'utilisez pas de carte, un bouton en ligne, un par
+/// ligne, inspirez-vous du site ».
+///
+/// Le site l'ecrit lui-meme, dans son tableau de bord : « des rangees et non
+/// des cartes : six actions en cartes font six objets a comparer, alors qu'il
+/// s'agit d'une liste. »
+///
+/// Et la grille coutait autre chose : a deux colonnes, un libelle de plus de
+/// seize caracteres passe a la ligne ou se rogne. Les titres etaient donc
+/// ecrits court — « Cours a domicile », « Trouver un prof » — et le sens
+/// manquant partait dans un sous-titre. Pleine largeur, le titre dit le geste
+/// entier et le sous-titre devient facultatif.
+///
+/// --- Les mesures viennent du site ---------------------------------------
+///
+/// `.rowitem` : `padding: 12 16`, liseré fin, rayon de carte, fond feuille.
+/// `.rows` : un espace de 8 entre deux rangees.
+///
+/// Soit 60 points de haut — au-dessus des 48 de la charte, et **un quart de
+/// moins** qu'une [ListItemCard], qui en fait 76 avec ses marges. Sur sept
+/// actions, cela change 530 points de defilement en 476.
+class ActionRow extends StatelessWidget {
+  const ActionRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.tone = StatusTone.primary,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final StatusTone tone;
+
+  /// Facultatif, et il doit le rester.
+  ///
+  /// Une rangee pleine largeur porte un titre qui se suffit. Le sous-titre
+  /// sert quand il ajoute un fait — « Il se vend sans vous » — jamais quand
+  /// il paraphrase le titre.
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // 8, l'espace du site entre deux rangees.
+    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+    child: Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            IconTile(icon: icon, tone: tone, size: 36),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      // 15 et non 17 : une rangee se parcourt, elle ne se lit
+                      // pas. Au-dessus du plancher de 14 de la charte pour un
+                      // texte secondaire, et c'est ici un titre.
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.textTertiary,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// Une grille de deux colonnes qui accepte un nombre impair d'elements.
 ///
 /// `GridView` reclame une hauteur bornee et refuse donc de vivre dans une
 /// liste ; et un `Row` en `stretch` y recevrait une hauteur infinie — c'est
 /// exactement ce qui avait fait disparaitre les tableaux de bord le 23/09.
+///
+/// Les actions rapides ne s'en servent plus : voir [ActionRow]. Elle reste
+/// pour les tuiles de chiffres, ou deux colonnes se comparent justement.
 class KitGrid extends StatelessWidget {
   const KitGrid({super.key, required this.children});
 
@@ -807,7 +803,7 @@ class FilterChipsRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: actif ? AppColors.primary : AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              boxShadow: AppShadows.card,
+              boxShadow: AppShadows.repos,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -841,6 +837,75 @@ class FilterChipsRow extends StatelessWidget {
 ///
 /// Dans la carte du bloc, pas a la place de la page : le titre de section
 /// reste lisible, et on voit que le bloc existe et qu'il est simplement vide.
+/// Une section de liste qui distingue **« ça charge »** de **« c'est vide »**.
+///
+/// =========================================================================
+/// Le défaut que ce composant supprime (30/10)
+/// =========================================================================
+///
+/// Les sections des accueils étaient écrites ainsi :
+///
+/// ```dart
+/// final cours = ref.watch(mesCoursProvider).valueOrNull ?? const [];
+/// if (cours.isEmpty) return KitEmpty(message: 'Vous n’avez pas de cours');
+/// ```
+///
+/// `valueOrNull` vaut `null` **tant que la réponse n'est pas là**, donc
+/// `?? const []` rend une liste vide, donc l'écran affiche l'état vide — à
+/// quelqu'un qui a cinq cours. Pendant une fraction de seconde en Wi-Fi ;
+/// pendant plusieurs secondes sur une connexion guinéenne ; **indéfiniment**
+/// quand la lecture échoue, parce qu'une erreur prend aussi le chemin du
+/// `??`.
+///
+/// C'est la forme exacte de panne que ce dépôt traque : l'échec ressemble à
+/// un état normal. « Vous n'avez pas encore de cours » est une phrase
+/// crédible, et personne ne la signale comme un bogue.
+///
+/// Demandé le 30/10 : « l'application ne doit jamais montrer de donnée
+/// indisponible ; si ça ne charge pas encore, privilégier ce qui marche hors
+/// ligne et faire venir le contenu progressivement ».
+///
+/// --- Les trois états, et ce que chacun montre --------------------------
+///
+///   * **en cours** : rien du tout. Pas de titre, pas de cadre, pas de
+///     tourniquet. La section apparaît quand elle a quelque chose à dire, et
+///     celles d'en dessous remontent — c'est le chargement progressif
+///     demandé, et il ne coûte aucune animation.
+///   * **vide, et on en est sûr** : [vide], l'invitation à commencer.
+///   * **des données** : [enfant].
+///
+/// Une erreur se traite comme « en cours » : elle n'invente pas un état vide.
+/// La section réapparaîtra au prochain rafraîchissement, et l'écran ne dit
+/// pas à quelqu'un qu'il n'a rien alors qu'on n'en sait rien.
+class SectionChargee<T> extends StatelessWidget {
+  const SectionChargee({
+    super.key,
+    required this.valeur,
+    required this.enfant,
+    this.vide,
+  });
+
+  final AsyncValue<List<T>> valeur;
+
+  /// Ce qui s'affiche quand la liste a du contenu.
+  final Widget Function(List<T> donnees) enfant;
+
+  /// Ce qui s'affiche quand la liste est vide **et que la réponse est
+  /// arrivée**. Nul : la section disparaît au lieu d'annoncer son vide.
+  final Widget? vide;
+
+  @override
+  Widget build(BuildContext context) {
+    // `valueOrNull` et non `when` : pendant un rafraîchissement, Riverpod
+    // repasse en `loading` tout en gardant la valeur précédente. L'afficher
+    // évite que la section clignote à chaque « tirer pour rafraîchir ».
+    final donnees = valeur.valueOrNull;
+    if (donnees == null) return const SizedBox.shrink();
+    if (donnees.isEmpty) return vide ?? const SizedBox.shrink();
+    return enfant(donnees);
+  }
+}
+
 class KitEmpty extends StatelessWidget {
   const KitEmpty({
     super.key,
@@ -1222,12 +1287,24 @@ class FormSection extends StatelessWidget {
 /// Au-dessus et non dedans : un libelle flottant disparait des qu'on tape, et
 /// il faut alors se rappeler ce qu'on etait en train de remplir.
 class FieldLabel extends StatelessWidget {
-  const FieldLabel(this.text, {super.key, this.optional = false});
+  const FieldLabel(
+    this.text, {
+    super.key,
+    this.optional = false,
+    this.requis = false,
+  });
 
   final String text;
 
   /// Le dire quand ce n'est pas obligatoire evite de faire chercher.
   final bool optional;
+
+  /// Et le dire quand ça l'est, dans un formulaire où la plupart des champs
+  /// ne le sont pas : sinon l'obligation ne se découvre qu'au refus.
+  ///
+  /// Le point médian est le séparateur de la charte — « Titre · obligatoire »,
+  /// comme « soir · 10e année · M. Diallo ».
+  final bool requis;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1246,6 +1323,13 @@ class FieldLabel extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           const Text(
             'facultatif',
+            style: TextStyle(fontSize: 13, color: AppColors.textTertiary),
+          ),
+        ],
+        if (requis) ...[
+          const SizedBox(width: AppSpacing.sm),
+          const Text(
+            '· obligatoire',
             style: TextStyle(fontSize: 13, color: AppColors.textTertiary),
           ),
         ],
@@ -1420,7 +1504,7 @@ class SegmentedToggle extends StatelessWidget {
                         ? AppColors.surface
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    boxShadow: i == selected ? AppShadows.card : null,
+                    boxShadow: i == selected ? AppShadows.repos : null,
                   ),
                   /*
                    * Le libelle retrecit plutot que de se couper.
@@ -1676,12 +1760,18 @@ class Band extends StatelessWidget {
                 TextButton(
                   onPressed: onTrailing,
                   style: TextButton.styleFrom(
-                    // Sur une bande sombre, la violette du theme Tableau :
-                    // c'est la meme couleur de marque, eclaircie pour tenir
-                    // sur du marine. Le surligneur y etait employe comme
-                    // couleur de texte, ce que la charte interdit.
+                    // Sur une bande sombre, la violette de marque eclaircie :
+                    // mesuree, la violette pleine donne 2,09:1 sur
+                    // `marqueEncre` et ne se lit pas ; celle-ci donne 8,65:1.
+                    // Le surligneur y etait employe comme couleur de texte,
+                    // ce que la charte interdit.
+                    //
+                    // Elle s'appelait `tableauViolette` et vivait dans la
+                    // palette du theme sombre, retiree le 24/10. Un bandeau
+                    // sombre n'est pas un theme sombre : la couleur a change
+                    // de nom, pas d'emploi.
                     foregroundColor: _sombre
-                        ? AppColors.tableauViolette
+                        ? AppColors.onHeroViolette
                         : AppColors.violette,
                   ),
                   child: Text(trailingLabel!),
@@ -1974,6 +2064,117 @@ class TeacherMiniCard extends StatelessWidget {
             MetaText(city!, icon: Icons.place_outlined),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Ce qui s'affiche à la place d'un contenu fermé.
+///
+/// D2 de la liste du 07/12 : « écrans au DS : formulaire vidéo, formulaire
+/// direct, fiche ressource, **état non abonné** ».
+///
+/// --- Les trois choses qu'un état fermé doit dire ------------------------
+///
+/// La charte les nomme dans cet ordre, et c'est l'ordre où on les lit :
+///
+///   * le **statut** — ce qu'on ne peut plus faire, au présent. Jamais le
+///     mot « expiré » : ce qui intéresse la personne n'est pas l'état du
+///     contrat, c'est ce qui vient de lui échapper ;
+///   * le **repère** — le fait qui décide. Combien de jours, combien de
+///     places, jusqu'à quand. Sans lui, personne ne sait s'il a une heure ou
+///     un mois ;
+///   * le **chemin** — un bouton, et un seul. Un écran fermé sans sortie se
+///     lit comme une panne.
+///
+/// --- Pourquoi un composant, et pas une page par cas --------------------
+///
+/// Parce que ce mur existait **écrit à la main dans le lecteur**, avec ses
+/// propres tailles de police et ses propres couleurs. Le prochain écran
+/// fermé — la garde hors ligne sans abonnement d'école, un direct complet —
+/// aurait eu les siennes, et aucune n'aurait été fausse séparément.
+///
+/// Le repère est facultatif, et il disparaît alors au lieu d'annoncer
+/// « dans null jours ».
+class EtatFerme extends StatelessWidget {
+  const EtatFerme({
+    super.key,
+    required this.icone,
+    required this.statut,
+    required this.explication,
+    this.repere,
+    this.iconeDuRepere,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icone;
+
+  /// Ce qu'on ne peut plus faire, au présent. Une ligne.
+  final String statut;
+
+  /// Pourquoi, et ce qui le rouvre. Deux lignes au plus.
+  final String explication;
+
+  /// Le fait qui décide — « tes cours partent dans 5 jours ».
+  final String? repere;
+
+  final IconData? iconeDuRepere;
+
+  /// Le chemin. Un seul bouton : deux sorties font hésiter, et on referme.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final texte = Theme.of(context).textTheme;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icone, size: 40, color: AppColors.crayon),
+            const Gap(AppSpacing.md),
+
+            Text(statut, style: texte.headlineSmall),
+            const Gap(AppSpacing.sm),
+            Text(explication, style: texte.bodyMedium),
+
+            if (repere != null) ...[
+              const Gap(AppSpacing.lg),
+              KitCard(
+                color: AppColors.violettePale,
+                child: Row(
+                  children: [
+                    Icon(
+                      iconeDuRepere ?? Icons.schedule,
+                      size: 20,
+                      color: AppColors.violette,
+                    ),
+                    const Gap(AppSpacing.sm),
+                    Expanded(
+                      child: Text(repere!, style: texte.bodyLarge),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            if (actionLabel != null && onAction != null) ...[
+              const Gap(AppSpacing.lg),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -74,14 +74,13 @@ export function Promotions() {
     <div className="screen stack stack--loose">
       <PageHead
         title="Mises en avant"
-        lede="Votre annonce, montrée aux familles qui cherchent une école."
         stats={[
           { value: enLigne.length, label: 'en ligne' },
           { value: vues, label: 'familles atteintes' },
         ]}
       />
 
-      {etat.error ? <Banner tone="warning">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
 
       <Publier onPubliee={() => etat.reload()} />
 
@@ -89,10 +88,6 @@ export function Promotions() {
         <EmptyState
           icon="briefcase"
           title="Aucune mise en avant"
-          message={
-            'Une annonce paraît sur l’écran des familles qui cherchent une ' +
-            'école. Les affichages sont comptés, école par école.'
-          }
         />
       ) : null}
 
@@ -162,10 +157,10 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
 
   return (
     <Card>
-      <div className="stack stack--tight">
+      <div className="stack stack--tight form-col">
         <strong>Une nouvelle annonce</strong>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         <Field
           label="Le titre"
@@ -260,15 +255,15 @@ function Carte({
           {promo.endsAt ? ` · jusqu’au ${formatDate(promo.endsAt)}` : ''}
         </p>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
 
         {promo.status === 'ACTIVE' && onRetiree ? (
           confirme ? (
             <div className="stack stack--tight">
               {/* Retirer est définitif : on le dit avant, pas après. */}
               <p className="small">
-                Elle ne sera plus montrée aux familles. Vous pourrez en
-                publier une autre quand vous voudrez.
+                Elle ne sera plus montrée aux familles. Tu pourras en
+                publier une autre quand tu voudras.
               </p>
               <div className="row row--actions">
                 <Button disabled={envoi} onClick={retirer}>

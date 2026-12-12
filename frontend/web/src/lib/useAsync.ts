@@ -6,6 +6,16 @@ export interface AsyncState<T> {
   data: T | undefined
   loading: boolean
   error: string | undefined
+  /**
+   * Le corps du refus, quand le serveur en a envoyé un.
+   *
+   * Un refus porte parfois plus que sa phrase : la fin d'abonnement
+   * rend `reason`, `endedAt` et `graceDays`, et c’est avec eux que
+   * l’écran compte les sept jours. Garder le seul message obligeait à
+   * reconnaître la situation à sa formulation — une phrase retouchée et
+   * l’écran retombait sur un bandeau générique.
+   */
+  details: Record<string, unknown> | undefined
   reload: () => void
 }
 
@@ -22,6 +32,7 @@ export function useAsync<T>(
   const [data, setData] = useState<T>()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
+  const [details, setDetails] = useState<Record<string, unknown>>()
   const [tick, setTick] = useState(0)
 
   // Une réponse tardive ne doit pas ecraser un chargement plus recent.
@@ -31,6 +42,7 @@ export function useAsync<T>(
     const current = ++runId.current
     setLoading(true)
     setError(undefined)
+    setDetails(undefined)
 
     loader()
       .then((value) => {
@@ -41,8 +53,9 @@ export function useAsync<T>(
         setError(
           cause instanceof ApiError
             ? cause.message
-            : 'Le chargement n’a pas abouti. Réessayez.',
+            : 'Le chargement n’a pas abouti. Réessaie.',
         )
+        if (cause instanceof ApiError) setDetails(cause.details)
       })
       .finally(() => {
         if (runId.current === current) setLoading(false)
@@ -52,5 +65,5 @@ export function useAsync<T>(
 
   const reload = useCallback(() => setTick((t) => t + 1), [])
 
-  return { data, loading, error, reload }
+  return { data, loading, error, details, reload }
 }

@@ -14,6 +14,8 @@ import 'package:veriprof/data/sync/sync_engine.dart';
 import 'package:veriprof/domain/usecases/cycle_match.dart';
 import 'package:veriprof/presentation/providers/core_providers.dart';
 import 'package:veriprof/presentation/providers/feature_providers.dart';
+import 'package:dio/dio.dart';
+import 'package:veriprof/data/remote/professeurs_api.dart';
 
 /// Ce qu'une famille voit d'un professeur, et ce qu'elle peut en faire.
 ///
@@ -29,6 +31,48 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     await DatabaseSeeder(db).seedIfNeeded();
+
+    /*
+     * --- Les offres de cours à domicile, posées ici (25/10) -------------
+     *
+     * `homeTeachersProvider` croise les professeurs **du serveur** avec les
+     * offres de cours à domicile **de la base locale** : seuls ceux qui en
+     * proposent une sont réservables par une famille, et c'est la règle du
+     * 26/09 — « la liste lui promettait quelque chose qu'elle ne pouvait pas
+     * obtenir ».
+     *
+     * Les offres venaient du semis, avec les trente professeurs de
+     * démonstration. Les deux sont partis le 25/10, donc l'épreuve pose les
+     * offres de ses trois professeurs — un par cas du filtre.
+     *
+     * `tch_sans_offre` n'en a **pas**, et c'est volontaire : c'est lui qui
+     * prouve que le croisement sert à quelque chose.
+     */
+    for (final id in ['tch_lycee', 'tch_superieur', 'tch_sans_cycle']) {
+      await db
+          .into(db.users)
+          .insert(
+            UsersCompanion.insert(
+              id: 'u_$id',
+              role: 'TEACHER',
+              phone: '+2246200${id.hashCode.abs() % 100000}',
+            ),
+          );
+      await db
+          .into(db.teachers)
+          .insert(TeachersCompanion.insert(id: id, userId: 'u_$id'));
+      await db
+          .into(db.tutoringServices)
+          .insert(
+            TutoringServicesCompanion.insert(
+              id: 'svc_$id',
+              teacherId: id,
+              subjectId: 'sub_math',
+              levelIds: const Value('lvl_terminale'),
+              hourlyRate: const Value(50000),
+            ),
+          );
+    }
   });
 
   tearDown(() => db.close());
@@ -48,6 +92,24 @@ void main() {
             deviceId: 'test',
           ),
         ),
+        /*
+         * --- Les professeurs viennent d'ici depuis le 25/10 -------------
+         *
+         * Ils venaient du semis, lu par `jobRepository.searchTeachers()`. La
+         * recherche lit le serveur depuis le 25/10 — et un `ProviderContainer`
+         * de test n'a pas d'adresse, donc le vrai client lève « Aucun
+         * serveur configuré ».
+         *
+         * L'épreuve fournit donc les siens, et c'est mieux ainsi : ce qu'elle
+         * teste est le **filtre par palier**, pas la provenance des
+         * professeurs. Elle dépendait du jeu de démonstration pour une raison
+         * qui n'a jamais été la sienne, et elle tombait chaque fois qu'on y
+         * touchait.
+         *
+         * Trois professeurs, et chacun répond à une assertion du groupe : un
+         * de lycée, un du supérieur, un sans cycle déclaré.
+         */
+        professeursApiProvider.overrideWithValue(_FauxProfesseurs()),
       ],
     );
   }
@@ -63,64 +125,54 @@ void main() {
 
       expect(domicile, isNotEmpty, reason: 'le seed en contient');
       expect(
-        [for (final t in domicile) t.profile.teacherId],
+        [for (final t in domicile) t.teacherId],
         everyElement(isIn(proposent)),
         reason: 'un professeur sans offre ouvre une fiche sans rien à réserver',
       );
     });
 
     test('excluent celui qui ne se déplace pas', () async {
-      // Le test reposait sur le seed : il contenait des professeurs sans
-      // offre de cours à domicile, et l'écart suffisait à prouver que le
-      // filtre filtrait. Depuis le 02/10 les trente en proposent tous, donc
-      // l'écart a disparu — et un test qui s'appuie sur la forme des données
-      // de démonstration meurt dès qu'on les étoffe.
-      //
-      // On fabrique donc le cas ici : un professeur disponible, sans offre.
-      // Le test porte alors sur la règle, et plus sur le jeu de données.
+      /*
+       * --- La prémisse a changé deux fois ------------------------------
+       *
+       * D'abord le test reposait sur le semis : il contenait des professeurs
+       * sans offre, et l'écart suffisait. Depuis le 02/10 les trente en
+       * proposaient tous, donc l'écart a disparu — et le test fabriquait son
+       * cas en insérant un professeur dans la base locale.
+       *
+       * Le 25/10, la liste large est passée **au serveur**. Insérer dans la
+       * base locale ne peut donc plus l'y faire apparaître, et le test
+       * échouait en annonçant que le filtre avait cessé de filtrer — alors
+       * que c'était sa propre construction qui ne tenait plus.
+       *
+       * Le cas se fabrique maintenant là où il doit l'être : `tch_sans_offre`
+       * est dans le stub du serveur, et **aucune offre locale ne porte son
+       * identifiant**. C'est exactement la situation réelle — un professeur
+       * inscrit qui n'a pas déclaré de cours à domicile.
+       *
+       * La règle testée, elle, n'a pas bougé depuis le 26/09 : une famille
+       * qui ouvre sa fiche n'y trouverait rien à réserver, et « la liste lui
+       * promettait quelque chose qu'elle ne pouvait pas obtenir ».
+       */
       final c = container();
       addTearDown(c.dispose);
 
-      final avant = await c.read(homeTeachersProvider(null).future);
-      final modele = (await db.select(db.teachers).get()).first;
-      await db
-          .into(db.users)
-          .insert(
-            UsersCompanion.insert(
-              id: 'u_sans_offre',
-              role: 'TEACHER',
-              phone: '+224629999999',
-              firstName: const Value('Sans'),
-              lastName: const Value('Domicile'),
-            ),
-          );
-      await db
-          .into(db.teachers)
-          .insert(
-            TeachersCompanion.insert(
-              id: 't_sans_offre',
-              userId: 'u_sans_offre',
-              city: Value(modele.city),
-              availability: const Value('AVAILABLE'),
-            ),
-          );
-
-      c.invalidate(availableTeachersProvider);
-      c.invalidate(homeTeachersProvider);
       final tous = await c.read(availableTeachersProvider(null).future);
       final domicile = await c.read(homeTeachersProvider(null).future);
 
       expect(
-        tous.map((t) => t.profile.teacherId),
-        contains('t_sans_offre'),
+        tous.map((t) => t.teacherId),
+        contains('tch_sans_offre'),
         reason: 'il est disponible, donc il figure dans la liste large',
       );
       expect(
-        domicile.map((t) => t.profile.teacherId),
-        isNot(contains('t_sans_offre')),
+        domicile.map((t) => t.teacherId),
+        isNot(contains('tch_sans_offre')),
         reason: 'sans offre, sa fiche n’offre rien à réserver',
       );
-      expect(domicile.length, avant.length);
+      // Et les trois autres restent : un filtre qui viderait tout passerait
+      // l'assertion ci-dessus sans rien garder.
+      expect(domicile, hasLength(tous.length - 1));
     });
 
     test('n’en perd aucun qui propose du cours à domicile', () async {
@@ -136,10 +188,10 @@ void main() {
 
       final attendus = [
         for (final t in tous)
-          if (proposent.contains(t.profile.teacherId)) t.profile.teacherId,
+          if (proposent.contains(t.teacherId)) t.teacherId,
       ];
       expect(
-        [for (final t in domicile) t.profile.teacherId],
+        [for (final t in domicile) t.teacherId],
         attendus,
         reason: 'même ordre, mêmes professeurs — le classement est conservé',
       );
@@ -170,7 +222,7 @@ void main() {
     });
 
     test('verrouille la réservation tant que la demande est sans réponse', () {
-      expect(fiche.contains('Ce professeur vous répondra bientôt'), isTrue);
+      expect(fiche.contains('Ce professeur te répondra bientôt'), isTrue);
       expect(
         fiche.contains('TutoringStatus.sent'),
         isTrue,
@@ -189,7 +241,7 @@ void main() {
 
   group('Le tableau de bord de la famille', () {
     final accueil = File(
-      'lib/presentation/screens/dashboards/parent_dashboard.dart',
+      'lib/presentation/screens/dashboards/student_dashboard.dart',
     ).readAsStringSync();
 
     test('nomme le professeur attendu et le dit en bleu', () {
@@ -268,13 +320,17 @@ void main() {
     test('le catalogue côté famille a enfin une route', () {
       // La constante existait depuis le 21/09 sans route derrière : un lien
       // vers elle renvoyait sur l'accueil sans rien dire.
-      expect(router.contains('path: Routes.parentCatalog'), isTrue);
+      expect(router.contains('path: Routes.eleveCatalog'), isTrue);
     });
 
     test('les deux gestes qui font des vues mènent quelque part', () {
       expect(profil.contains('Ajouter une photo de profil'), isTrue);
       expect(profil.contains('Routes.teacherProfileEdit'), isTrue);
-      expect(profil.contains('Passer un test de compétence'), isTrue);
+      // Le libelle a perdu son verbe le 30/10 : « Passer un test de
+      // competence » passait a deux lignes a 360 points. Ce que cette
+      // epreuve garde est inchange — la rangee existe, et elle mene a
+      // `Routes.teacherTests`.
+      expect(profil.contains('Test de compétence'), isTrue);
       expect(profil.contains('Routes.teacherTests'), isTrue);
       expect(router.contains('path: Routes.teacherTests'), isTrue);
     });
@@ -294,7 +350,7 @@ void main() {
     test('« votre promotion est en ligne » mène à ses chiffres', () {
       // Le formulaire revenait en arrière : la phrase était le dernier mot
       // de l'application sur ce que la mise en avant rapporte.
-      expect(promotion.contains('Votre promotion est en ligne.'), isTrue);
+      expect(promotion.contains('Ta promotion est en ligne.'), isTrue);
       expect(
         promotion.contains('context.go(Routes.institutionPromotions)'),
         isTrue,
@@ -378,9 +434,15 @@ void main() {
         reason: 'la porte en double est revenue',
       );
 
+      /*
+       * Les libelles sont ceux du site depuis le 30/10 — « Me connecter » et
+       * « Creer mon compte » — et ils sont descendus en bas de page avec lui.
+       * L'intention de cette epreuve ne change pas : deux portes, chacune
+       * vers la sienne.
+       */
       for (final (libelle, route) in [
-        ('Connexion', 'Routes.login'),
-        ('Inscription', 'Routes.signup'),
+        ('Me connecter', 'Routes.login'),
+        ('Créer mon compte', 'Routes.signup'),
       ]) {
         final bouton = code.indexOf("label: '$libelle'");
         expect(bouton, greaterThan(0), reason: '« $libelle » a disparu');
@@ -443,7 +505,7 @@ void main() {
               siens.isEmpty || siens.contains(cycle),
               isTrue,
               reason:
-                  '${garde.profile.fullName} enseigne ${siens.join('/')} et '
+                  '${garde.fullName} enseigne ${siens.join('/')} et '
                   'reste proposé pour « $cycle »',
             );
           }
@@ -471,10 +533,103 @@ void main() {
       final domicile = await c.read(homeTeachersProvider(null).future);
       final reservables = await c.read(bookableTeachersProvider(null).future);
       expect(
-        reservables.map((t) => t.profile.teacherId),
-        domicile.map((t) => t.profile.teacherId),
+        reservables.map((t) => t.teacherId),
+        domicile.map((t) => t.teacherId),
         reason: 'aucun palier connu : rien ne doit disparaître',
       );
     });
   });
+}
+
+/// Trois professeurs, posés par l'épreuve.
+///
+/// Un par cas que le filtre du palier doit traiter : un de lycée, un du
+/// supérieur, et un qui ne déclare aucun cycle — celui-là doit **rester**
+/// dans la liste, parce qu'un professeur qui n'a pas renseigné ses niveaux
+/// n'est pas un professeur qui enseigne à personne.
+class _FauxProfesseurs extends ProfesseursApi {
+  _FauxProfesseurs() : super(Dio());
+
+  @override
+  Future<List<ProfesseurEnVitrine>> chercher({
+    String? ville,
+    String? matiereId,
+    String? niveauId,
+    String? palier,
+    String? mode,
+    bool? disponible,
+    bool certifiesSeulement = false,
+    int? experienceMinimale,
+    int? scoreMinimal,
+  }) async => const [
+    ProfesseurEnVitrine(
+      teacherId: 'tch_lycee',
+      firstName: 'Mamadou',
+      lastName: 'Diallo',
+      fullName: 'Mamadou Diallo',
+      headline: 'Enseignant en Mathématiques',
+      matieres: ['Mathématiques'],
+      cycles: {'LYCEE'},
+      score: 90,
+      identiteVerifiee: true,
+      anneesDExperience: 8,
+      verifications: 3,
+      misEnAvant: false,
+      city: 'Conakry',
+    ),
+    ProfesseurEnVitrine(
+      teacherId: 'tch_superieur',
+      firstName: 'Binta',
+      lastName: 'Sow',
+      fullName: 'Binta Sow',
+      headline: 'Enseignante en Pharmacie',
+      matieres: ['Pharmacie'],
+      cycles: {'SUPERIEUR'},
+      score: 70,
+      identiteVerifiee: false,
+      anneesDExperience: 13,
+      verifications: 1,
+      misEnAvant: false,
+      city: 'Conakry',
+    ),
+    /*
+     * Celui qui ne propose **pas** de cours a domicile.
+     *
+     * Il est dans la liste large — le serveur le rend, il est disponible —
+     * et doit disparaitre de la liste reservable, parce qu'aucune offre de
+     * la base locale ne porte son identifiant. C'est lui qui prouve que le
+     * croisement sert a quelque chose : sans lui, un filtre qui ne filtre
+     * rien passerait toutes les epreuves de ce groupe.
+     */
+    ProfesseurEnVitrine(
+      teacherId: 'tch_sans_offre',
+      firstName: 'Sekou',
+      lastName: 'Cisse',
+      fullName: 'Sekou Cisse',
+      headline: 'Enseignant en Chimie',
+      matieres: ['Chimie'],
+      cycles: {'LYCEE'},
+      score: 60,
+      identiteVerifiee: false,
+      anneesDExperience: 5,
+      verifications: 0,
+      misEnAvant: false,
+      city: 'Conakry',
+    ),
+    ProfesseurEnVitrine(
+      teacherId: 'tch_sans_cycle',
+      firstName: 'Aissatou',
+      lastName: 'Bah',
+      fullName: 'Aissatou Bah',
+      headline: 'Enseignante',
+      matieres: ['Histoire'],
+      cycles: {},
+      score: 50,
+      identiteVerifiee: false,
+      anneesDExperience: 2,
+      verifications: 0,
+      misEnAvant: false,
+      city: 'Conakry',
+    ),
+  ];
 }

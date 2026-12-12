@@ -8,6 +8,7 @@ abstract final class Fmt {
   static final DateFormat _date = DateFormat('d MMMM yyyy', 'fr');
   static final DateFormat _dateShort = DateFormat('dd/MM/yyyy', 'fr');
   static final DateFormat _dateTime = DateFormat('d MMM yyyy, HH:mm', 'fr');
+
   /// « 17 h 08 ».
   ///
   /// Le francais ecrit l'heure avec un « h » entoure d'espaces, et c'est la
@@ -21,6 +22,44 @@ abstract final class Fmt {
   static String money(num value, {bool withCurrency = true}) {
     final formatted = _amount.format(value);
     return withCurrency ? '$formatted ${AppConstants.currency}' : formatted;
+  }
+
+  /// Un compteur tel qu'il se lit sur une carte : « 1 250 », « 340 ».
+  ///
+  /// --- Pourquoi pas `nombreCourt` ---------------------------------------
+  ///
+  /// Celui-là raccourcit dès mille — « 1,2 k » — parce qu'il vit sous une
+  /// icône de quarante points, dans la colonne latérale du lecteur. Une carte
+  /// de tableau de bord a la place du chiffre entier, et un directeur qui
+  /// compare deux mois a besoin de « 1 250 », pas de « 1,2 k ».
+  ///
+  /// --- Pourquoi ici et non dans un écran -------------------------------
+  ///
+  /// Les deux tableaux de bord l'emploient — celui d'une école et celui d'un
+  /// professeur. Il a d'abord vécu dans le premier, et le second ne pouvait
+  /// pas l'atteindre : un écran qui importe un autre écran est un écran de
+  /// trop. Un formateur partagé par deux vues appartient aux formateurs.
+  ///
+  /// Ce nombre est une **unité de compte** : le lot 6 paie à la vue. Afficher
+  /// le chiffre exact ne promet jamais plus que ce qui s'est passé, ce que
+  /// `nombreCourt` obtient en tronquant.
+  static String compte(int valeur) => money(valeur, withCurrency: false);
+
+  /// Une note : « 13,75 », « 15 », « 0 ».
+  ///
+  /// La virgule, parce qu'un bulletin guineen s'ecrit « 13,75 » et qu'un
+  /// point se lit comme un separateur de milliers par quelqu'un qui a appris
+  /// a l'ecole francaise.
+  ///
+  /// Et les decimales **seulement si elles existent** : « 15,00 » a l'air
+  /// calcule, « 15 » a l'air donne par un professeur. Les deux sont le meme
+  /// nombre, mais pas le meme message.
+  static String note(num valeur) {
+    final arrondie = (valeur * 100).round() / 100;
+    if (arrondie == arrondie.roundToDouble()) {
+      return arrondie.round().toString();
+    }
+    return arrondie.toStringAsFixed(2).replaceAll('.', ',');
   }
 
   /// Fourchette de rémunération ; renvoie `null` si rien n'est publiable.

@@ -75,6 +75,41 @@ function schema(): Map<string, Set<string>> {
       tables.set(nom, colonnes)
     }
 
+    /*
+     * Les renommages (30/10).
+     *
+     * 0064 renomme la table `parents` en `students` et six colonnes
+     * `parent_id` en `student_id`. Sans ce passage, le controle voyait une
+     * table `students` sans colonnes et declarait fautives six colonnes qui
+     * existent — un faux signalement sur une migration juste.
+     *
+     * L'ordre compte : la table d'abord, les colonnes ensuite, et dans
+     * l'ordre du fichier. Une colonne renommee sur une table elle-meme
+     * renommee doit se retrouver sous le nouveau nom de table.
+     */
+    for (const trouve of texte.matchAll(
+      /alter\s+table\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)\s+rename\s+to\s+([a-z_][a-z0-9_]*)/gi,
+    )) {
+      const avant = trouve[1].toLowerCase()
+      const apres = trouve[2].toLowerCase()
+      const colonnes = tables.get(avant)
+      if (colonnes) {
+        const deja = tables.get(apres)
+        if (deja) for (const c of deja) colonnes.add(c)
+        tables.set(apres, colonnes)
+        tables.delete(avant)
+      }
+    }
+
+    for (const trouve of texte.matchAll(
+      /alter\s+table\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)\s+rename\s+column\s+([a-z_][a-z0-9_]*)\s+to\s+([a-z_][a-z0-9_]*)/gi,
+    )) {
+      const colonnes = tables.get(trouve[1].toLowerCase())
+      if (colonnes?.delete(trouve[2].toLowerCase())) {
+        colonnes.add(trouve[3].toLowerCase())
+      }
+    }
+
     // alter table <nom> ... add column [if not exists] <colonne>
     for (const trouve of texte.matchAll(
       /alter\s+table\s+(?:only\s+)?([a-z_][a-z0-9_]*)([\s\S]*?);/gi,

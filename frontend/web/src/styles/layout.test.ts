@@ -189,7 +189,12 @@ describe('la discussion ne montre qu’une chose sur un téléphone', () => {
   })
 
   it('les deux panneaux reviennent sur un ordinateur', () => {
-    const i = regles.indexOf('@media (min-width: 1024px)')
+    /*
+     * 840 px, et non 1 024 : « liste et détail côte à côte » commence à
+     * `format-moyen` dans la charte v2. 1 024 n’était aucun des quatre
+     * paliers, et une tablette de 820 px ne voyait qu’un panneau.
+     */
+    const i = regles.indexOf('@media (min-width: 840px)')
     const bloc = regles.slice(i)
     expect(bloc).toContain(".chat:not([data-ouvert='true']) .chat__room")
     // La flèche de retour ne mènerait nulle part : la liste est déjà là.
@@ -205,6 +210,49 @@ describe('la discussion ne montre qu’une chose sur un téléphone', () => {
     expect(bloc).toContain('overflow-y: auto')
   })
 })
+
+/**
+ * Les blocs `stats={…}` d'un écran, accolades équilibrées.
+ *
+ * --- Pourquoi un compteur et non une expression régulière --------------
+ *
+ * La première version lisait `/stats=\{[\s\S]*?\]\}/g` : « `stats={`, puis
+ * le premier `]}` ». Elle marchait sur un bandeau écrit d'un seul tenant, et
+ * **pas** sur celui du tableau de bord, qui est conditionnel :
+ *
+ *     stats={ argent.data ? [ … ] : undefined }
+ *
+ * Il n'y a aucun `]}` à la fin de celui-là. Le motif continuait donc à
+ * chercher, traversait quatre cents lignes de JSX, et s'arrêtait sur le `]}`
+ * du bandeau **suivant**. Le garde lisait la moitié de l'écran en croyant
+ * lire un bandeau.
+ *
+ * Il passait quand même, et c'est ce qui rend le défaut coûteux : il a tenu
+ * jusqu'au 28/10, où l'ajout d'un `gnf()` hors de tout bandeau l'a fait
+ * tomber — un vrai échec, sur du code correct. Un garde qui accuse le bon
+ * code pour la mauvaise raison finit par être désactivé.
+ */
+function bandeaux(source: string): string[] {
+  const blocs: string[] = []
+  const motif = /stats=\{/g
+  let trouve: RegExpExecArray | null
+
+  while ((trouve = motif.exec(source)) !== null) {
+    let profondeur = 0
+    let i = trouve.index + 'stats='.length
+
+    for (; i < source.length; i++) {
+      if (source[i] === '{') profondeur++
+      else if (source[i] === '}') {
+        profondeur--
+        if (profondeur === 0) break
+      }
+    }
+    blocs.push(source.slice(trouve.index, i + 1))
+  }
+
+  return blocs
+}
 
 describe('un chiffre de bandeau ne déborde pas de sa cellule', () => {
   it('sa taille suit la largeur', () => {
@@ -226,7 +274,7 @@ describe('un chiffre de bandeau ne déborde pas de sa cellule', () => {
      */
     for (const page of ['Dashboard', 'Revenue']) {
       const source = readFileSync(`src/screens/${page}.tsx`, 'utf-8')
-      const strips = [...source.matchAll(/stats=\{[\s\S]*?\]\}/g)].map((m) => m[0])
+      const strips = bandeaux(source)
       expect(strips.length, `${page} : aucun bandeau trouvé`).toBeGreaterThan(0)
       for (const strip of strips) {
         // `gnf(` sans le `Court` : c'est le format long, il déborde.
@@ -245,11 +293,62 @@ describe('un champ de saisie garde une largeur de lecture', () => {
     // paragraphe là où l'on attend un prénom.
     expect(regle('.form-col')).toContain('max-width: 520px')
 
+    /*
+     * Les quatre ecrans ajoutes le 08/11 (lot 1 de la refonte bureau).
+     *
+     * Leurs champs s'etalaient sur toute la largeur de la page — 1120 px, et
+     * depuis le rail 1120 moins le rail. `.form-col` existait et ne servait
+     * que sur deux ecrans.
+     *
+     * Le compte est pose par ecran plutot qu'un simple « au moins un » : un
+     * bloc de saisie qui perd sa borne ne se voit pas, et le nombre dit
+     * lequel.
+     */
     for (const [page, combien] of [
       ['Revenue', 1],
       ['Tutoring', 1],
+      ['Configuration', 4],
+      ['Promotions', 1],
+      /*
+       * Un seul, et non deux : la seconde borne du 08/11 tenait la **liste
+       * des cours** du professeur, qui n'a aucun champ. Une liste bornée à
+       * 520 px sur un écran de 1120 — et ce compte, pendant une journée, a
+       * protégé l'erreur au lieu de la signaler.
+       *
+       * Le compte par écran reste le bon réglage : c'est lui qui a rendu la
+       * correction visible. Il faut seulement qu'il dise le bon nombre.
+       */
+      ['CourseStudio', 1],
+      ['Exploitation', 2],
+      /*
+       * Ces deux-la ecrivent `className="field__input"` a la main, sans
+       * passer par `<Field>`. Le lot 1 ne les avait pas vus : il partait des
+       * composants, et `.field__input` ne porte aucune largeur maximale.
+       *
+       * Leurs champs vivaient **directement** dans `<div className="screen
+       * stack">`, donc il n'y avait aucun conteneur a borner — d'ou une
+       * section ajoutee autour du seul groupe de saisie, et non une classe
+       * posee sur la page : la liste d'eleves de `Classe` garde la largeur.
+       */
+      ['Classe', 1],
+      ['Recruter', 1],
     ] as const) {
+      /*
+       * Commentaires retirés avant de compter.
+       *
+       * Le compte se faisait sur le texte brut, donc **expliquer la borne la
+       * comptait** : un commentaire qui écrit « le lot 1 lui avait posé
+       * form-col par erreur » ajoutait une occurrence, et `CourseStudio`
+       * annonçait deux bornes pour une seule.
+       *
+       * C'est la deuxième fois le 09/11 qu'un commentaire déclenche un
+       * contrôle qui lit du texte — `responsive.test.ts` et son `min-height`
+       * d'abord. Une classe réelle vit hors commentaire ; c'est elle qu'on
+       * compte.
+       */
       const source = readFileSync(`src/screens/${page}.tsx`, 'utf-8')
+        .replace(/\{?\/\*[\s\S]*?\*\/\}?/g, ' ')
+        .replace(/\/\/[^\n]*/g, ' ')
       expect(
         (source.match(/form-col/g) ?? []).length,
         `${page} : formulaire sans largeur de saisie`,

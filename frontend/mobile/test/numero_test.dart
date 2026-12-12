@@ -13,9 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// personne, et ce serait invisible jusqu'au jour ou elle change d'appareil.
 void main() {
   final table =
-      jsonDecode(
-            File('../../shared/identite/numeros.json').readAsStringSync(),
-          )
+      jsonDecode(File('../../shared/identite/numeros.json').readAsStringSync())
           as Map<String, dynamic>;
 
   final domaine = table['_domaine'] as String;
@@ -45,8 +43,8 @@ void main() {
   });
 
   test('un numero de neuf chiffres n est jamais rogne', () {
-    for (final cas in (table['intouchables']
-        as Map<String, dynamic>)['cas'] as List) {
+    for (final cas
+        in (table['intouchables'] as Map<String, dynamic>)['cas'] as List) {
       final c = cas as Map<String, dynamic>;
       expect(
         SupabaseAuthApi.numeroNational(c['saisi'] as String),

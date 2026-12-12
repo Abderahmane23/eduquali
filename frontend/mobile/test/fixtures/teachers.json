@@ -1,0 +1,530 @@
+[
+  {
+    "profile": {
+      "id": "tch_binta_sow",
+      "firstName": "Binta",
+      "lastName": "Sow",
+      "fullName": "Binta Sow",
+      "headline": "Enseignante en Pharmacie",
+      "bio": "12 ans d’enseignement en pharmacie a Conakry. Travail centre sur la methode de travail.",
+      "city": "Conakry",
+      "yearsExperience": 12,
+      "availability": "AVAILABLE",
+      "identityStatus": "VERIFIED",
+      "diplomaStatus": "VERIFIED",
+      "subjects": [
+        {
+          "id": "sub_geol",
+          "name": "Geologie"
+        },
+        {
+          "id": "sub_phar",
+          "name": "Pharmacie"
+        }
+      ],
+      "levels": [
+        {
+          "id": "lvl_m1",
+          "name": "Master 1",
+          "cycle": "SUPERIEUR"
+        },
+        {
+          "id": "lvl_m2",
+          "name": "Master 2",
+          "cycle": "SUPERIEUR"
+        },
+        {
+          "id": "lvl_l2",
+          "name": "L2",
+          "cycle": "SUPERIEUR"
+        },
+        {
+          "id": "lvl_11",
+          "name": "11ème année",
+          "cycle": "LYCEE"
+        },
+        {
+          "id": "lvl_l2",
+          "name": "L2",
+          "cycle": "SUPERIEUR"
+        }
+      ],
+      "levelPairs": [
+        "sub_phar:lvl_m1",
+        "sub_phar:lvl_m2",
+        "sub_phar:lvl_l2",
+        "sub_geol:lvl_11",
+        "sub_geol:lvl_l2"
+      ],
+      "certifications": [
+        {
+          "id": "tch_binta_sow_cert_sub_phar_lvl_m1",
+          "subject": {
+            "id": "sub_phar",
+            "name": "Pharmacie"
+          },
+          "level": {
+            "id": "lvl_m1",
+            "name": "Master 1"
+          },
+          "score": 90,
+          "issuedAt": "2026-10-03T12:59:12.650878+00:00"
+        },
+        {
+          "id": "tch_binta_sow_cert_sub_phar_lvl_m2",
+          "subject": {
+            "id": "sub_phar",
+            "name": "Pharmacie"
+          },
+          "level": {
+            "id": "lvl_m2",
+            "name": "Master 2"
+          },
+          "score": 84,
+          "issuedAt": "2026-10-03T12:59:12.650878+00:00"
+        }
+      ],
+      "experiences": [
+        {
+          "id": "tch_binta_sow_xp1",
+          "institutionName": "Ecole Internationale de Conakry",
+          "position": "Professeur de Pharmacie",
+          "city": "Conakry",
+          "startYear": 2014,
+          "endYear": 2020,
+          "verified": true
+        },
+        {
+          "id": "tch_binta_sow_xp2",
+          "institutionName": "Complexe scolaire Les Lauriers",
+          "position": "Enseignant de Pharmacie",
+          "city": "Conakry",
+          "startYear": 2020,
+          "endYear": null,
+          "verified": true
+        }
+      ],
+      "badges": {
+        "identity": true,
+        "diploma": true,
+        "competency": true,
+        "experience": true,
+        "profile": true
+      },
+      "trustScore": 78,
+      "trustDimensions": [
+        {
+          "key": "identity",
+          "label": "Identite",
+          "earned": 25,
+          "max": 25,
+          "detail": "Identite verifiee"
+        },
+        {
+          "key": "diploma",
+          "label": "Diplome",
+          "earned": 20,
+          "max": 20,
+          "detail": "Diplome verifie"
+        },
+        {
+          "key": "competency",
+          "label": "Competence",
+          "earned": 18,
+          "max": 20,
+          "detail": "2 certification(s), meilleur score 90 %"
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "earned": 15,
+          "max": 15,
+          "detail": "12 an(s)"
+        },
+        {
+          "key": "reputation",
+          "label": "Reputation",
+          "earned": 0,
+          "max": 10,
+          "detail": "Aucune evaluation"
+        },
+        {
+          "key": "history",
+          "label": "Historique",
+          "earned": 0,
+          "max": 10,
+          "detail": "0 recrutement(s) via la plateforme"
+        }
+      ],
+      "boosted": false,
+      "completionRate": 90
+    },
+    "match": {
+      "value": 98,
+      "factors": [
+        {
+          "key": "subject",
+          "label": "Matiere",
+          "points": 30,
+          "max": 30,
+          "detail": "Aucune matiere imposee"
+        },
+        {
+          "key": "level",
+          "label": "Niveau",
+          "points": 20,
+          "max": 20,
+          "detail": "Aucun niveau impose"
+        },
+        {
+          "key": "competency",
+          "label": "Competence evaluee",
+          "points": 18,
+          "max": 20,
+          "detail": "Competence verifiee — 90 %"
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "points": 15,
+          "max": 15,
+          "detail": "12 an(s) d’experience"
+        },
+        {
+          "key": "location",
+          "label": "Localisation",
+          "points": 10,
+          "max": 10,
+          "detail": "Reside a Conakry"
+        },
+        {
+          "key": "availability",
+          "label": "Disponibilite",
+          "points": 5,
+          "max": 5,
+          "detail": "Disponible"
+        }
+      ]
+    }
+  },
+  {
+    "profile": {
+      "id": "tch_kadiatou_bah",
+      "firstName": "Kadiatou",
+      "lastName": "Bah",
+      "fullName": "Kadiatou Bah",
+      "headline": "Enseignante en Génie électrique",
+      "bio": "6 ans d’enseignement en génie électrique a Conakry. Travail centre sur la travaux diriges.",
+      "city": "Conakry",
+      "yearsExperience": 6,
+      "availability": "AVAILABLE",
+      "identityStatus": "VERIFIED",
+      "diplomaStatus": "NONE",
+      "subjects": [
+        {
+          "id": "sub_gele",
+          "name": "Génie électrique"
+        }
+      ],
+      "levels": [
+        {
+          "id": "lvl_l1",
+          "name": "L1",
+          "cycle": "SUPERIEUR"
+        },
+        {
+          "id": "lvl_m2",
+          "name": "Master 2",
+          "cycle": "SUPERIEUR"
+        },
+        {
+          "id": "lvl_l2",
+          "name": "L2",
+          "cycle": "SUPERIEUR"
+        }
+      ],
+      "levelPairs": [
+        "sub_gele:lvl_l1",
+        "sub_gele:lvl_m2",
+        "sub_gele:lvl_l2"
+      ],
+      "certifications": [
+        {
+          "id": "tch_kadiatou_bah_cert_sub_gele_lvl_l1",
+          "subject": {
+            "id": "sub_gele",
+            "name": "Génie électrique"
+          },
+          "level": {
+            "id": "lvl_l1",
+            "name": "L1"
+          },
+          "score": 84,
+          "issuedAt": "2026-10-03T12:59:06.872425+00:00"
+        }
+      ],
+      "experiences": [
+        {
+          "id": "tch_kadiatou_bah_xp1",
+          "institutionName": "Centre de Formation Sonfonia",
+          "position": "Professeur de Génie électrique",
+          "city": "Conakry",
+          "startYear": 2020,
+          "endYear": 2023,
+          "verified": false
+        }
+      ],
+      "badges": {
+        "identity": true,
+        "diploma": false,
+        "competency": true,
+        "experience": false,
+        "profile": false
+      },
+      "trustScore": 50,
+      "trustDimensions": [
+        {
+          "key": "identity",
+          "label": "Identite",
+          "earned": 25,
+          "max": 25,
+          "detail": "Identite verifiee"
+        },
+        {
+          "key": "diploma",
+          "label": "Diplome",
+          "earned": 0,
+          "max": 20,
+          "detail": "Non verifie"
+        },
+        {
+          "key": "competency",
+          "label": "Competence",
+          "earned": 17,
+          "max": 20,
+          "detail": "1 certification(s), meilleur score 84 %"
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "earned": 8,
+          "max": 15,
+          "detail": "6 an(s)"
+        },
+        {
+          "key": "reputation",
+          "label": "Reputation",
+          "earned": 0,
+          "max": 10,
+          "detail": "Aucune evaluation"
+        },
+        {
+          "key": "history",
+          "label": "Historique",
+          "earned": 0,
+          "max": 10,
+          "detail": "0 recrutement(s) via la plateforme"
+        }
+      ],
+      "boosted": false,
+      "completionRate": 75
+    },
+    "match": {
+      "value": 97,
+      "factors": [
+        {
+          "key": "subject",
+          "label": "Matiere",
+          "points": 30,
+          "max": 30,
+          "detail": "Aucune matiere imposee"
+        },
+        {
+          "key": "level",
+          "label": "Niveau",
+          "points": 20,
+          "max": 20,
+          "detail": "Aucun niveau impose"
+        },
+        {
+          "key": "competency",
+          "label": "Competence evaluee",
+          "points": 17,
+          "max": 20,
+          "detail": "Competence verifiee — 84 %"
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "points": 15,
+          "max": 15,
+          "detail": "6 an(s) d’experience"
+        },
+        {
+          "key": "location",
+          "label": "Localisation",
+          "points": 10,
+          "max": 10,
+          "detail": "Reside a Conakry"
+        },
+        {
+          "key": "availability",
+          "label": "Disponibilite",
+          "points": 5,
+          "max": 5,
+          "detail": "Disponible"
+        }
+      ]
+    }
+  },
+  {
+    "profile": {
+      "id": "tch_mamadou_yansane",
+      "firstName": "Mamadou",
+      "lastName": "Yansane",
+      "fullName": "Mamadou Yansane",
+      "headline": "Enseignant en Gestion",
+      "bio": "3 ans d’enseignement en gestion a Conakry. Travail centre sur la exercices et corriges commentes.",
+      "city": "Conakry",
+      "yearsExperience": 3,
+      "availability": "AVAILABLE_SOON",
+      "identityStatus": "VERIFIED",
+      "diplomaStatus": "NONE",
+      "subjects": [
+        {
+          "id": "sub_gest",
+          "name": "Gestion"
+        }
+      ],
+      "levels": [
+        {
+          "id": "lvl_m2",
+          "name": "Master 2",
+          "cycle": "SUPERIEUR"
+        },
+        {
+          "id": "lvl_m1",
+          "name": "Master 1",
+          "cycle": "SUPERIEUR"
+        }
+      ],
+      "levelPairs": [
+        "sub_gest:lvl_m2",
+        "sub_gest:lvl_m1"
+      ],
+      "certifications": [],
+      "experiences": [
+        {
+          "id": "tch_mamadou_yansane_xp1",
+          "institutionName": "Universite de Kindia",
+          "position": "Professeur de Gestion",
+          "city": "Conakry",
+          "startYear": 2023,
+          "endYear": 2024,
+          "verified": false
+        }
+      ],
+      "badges": {
+        "identity": true,
+        "diploma": false,
+        "competency": false,
+        "experience": false,
+        "profile": false
+      },
+      "trustScore": 30,
+      "trustDimensions": [
+        {
+          "key": "identity",
+          "label": "Identite",
+          "earned": 25,
+          "max": 25,
+          "detail": "Identite verifiee"
+        },
+        {
+          "key": "diploma",
+          "label": "Diplome",
+          "earned": 0,
+          "max": 20,
+          "detail": "Non verifie"
+        },
+        {
+          "key": "competency",
+          "label": "Competence",
+          "earned": 0,
+          "max": 20,
+          "detail": "Aucune competence evaluee"
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "earned": 5,
+          "max": 15,
+          "detail": "3 an(s)"
+        },
+        {
+          "key": "reputation",
+          "label": "Reputation",
+          "earned": 0,
+          "max": 10,
+          "detail": "Aucune evaluation"
+        },
+        {
+          "key": "history",
+          "label": "Historique",
+          "earned": 0,
+          "max": 10,
+          "detail": "0 recrutement(s) via la plateforme"
+        }
+      ],
+      "boosted": false,
+      "completionRate": 60
+    },
+    "match": {
+      "value": 77,
+      "factors": [
+        {
+          "key": "subject",
+          "label": "Matiere",
+          "points": 30,
+          "max": 30,
+          "detail": "Aucune matiere imposee"
+        },
+        {
+          "key": "level",
+          "label": "Niveau",
+          "points": 20,
+          "max": 20,
+          "detail": "Aucun niveau impose"
+        },
+        {
+          "key": "competency",
+          "label": "Competence evaluee",
+          "points": 5,
+          "max": 20,
+          "detail": "Competence non evaluee pour ce niveau"
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "points": 9,
+          "max": 15,
+          "detail": "3 an(s) d’experience"
+        },
+        {
+          "key": "location",
+          "label": "Localisation",
+          "points": 10,
+          "max": 10,
+          "detail": "Reside a Conakry"
+        },
+        {
+          "key": "availability",
+          "label": "Disponibilite",
+          "points": 3,
+          "max": 5,
+          "detail": "Bientot disponible"
+        }
+      ]
+    }
+  }
+]

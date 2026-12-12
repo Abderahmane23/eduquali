@@ -148,8 +148,8 @@ class TutoringRequestCard extends StatelessWidget {
     final forTeacher = viewer == TutoringActor.teacher;
 
     final child = [
-      if (item.childName != null) item.childName!,
-      if (item.childLevel != null) item.childLevel!,
+      if (item.studentName != null) item.studentName!,
+      if (item.studentLevel != null) item.studentLevel!,
     ].join(' · ');
 
     return AppCard(
@@ -221,7 +221,7 @@ class TutoringRequestCard extends StatelessWidget {
             const Gap(AppSpacing.md),
             const InfoBanner(
               message:
-                  'Le professeur a accepté. Il vous contacte pour fixer '
+                  'Le professeur a accepté. Il te contacte pour fixer '
                   'le premier cours.',
               tone: StatusTone.success,
               icon: Icons.check_circle_outline,
@@ -236,10 +236,10 @@ class TutoringRequestCard extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onDecline,
                       // « Decliner » plutot que « Refuser » : les deux
-                  // reponses d'un ecran restent aimables, et une
-                  // famille qui lit le refus de son professeur n'a
-                  // pas besoin du mot le plus sec.
-                  child: const Text('Décliner'),
+                      // reponses d'un ecran restent aimables, et une
+                      // famille qui lit le refus de son professeur n'a
+                      // pas besoin du mot le plus sec.
+                      child: const Text('Décliner'),
                     ),
                   ),
                 if (onDecline != null && onAccept != null)

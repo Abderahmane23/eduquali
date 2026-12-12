@@ -12,7 +12,6 @@ import {
  *
  *   intro.json ─ role_select ─┬→ teacher_onboarding.json
  *                             ├→ institution_onboarding.json
- *                             ├→ parent_onboarding.json
  *                             └→ student_onboarding.json
  *
  * Quatre, et non trois : le parcours parent manquait a cette liste alors que
@@ -94,6 +93,9 @@ export function Signup({
  */
 export function roleReel(reponses: Answers): Role {
   const choisi = reponses.role
-  if (choisi !== 'FAMILY') return choisi as Role
-  return reponses.is_parent === 'yes' ? 'PARENT' : 'STUDENT'
+  // `FAMILY` ouvrait deux parcours jusqu'au 30/10 : la question
+  // « Etes-vous parent ? » departageait `PARENT` et `STUDENT`. Le role
+  // parent a disparu, donc la question aussi — elle n'avait plus qu'une
+  // reponse.
+  return choisi === 'FAMILY' ? 'STUDENT' : (choisi as Role)
 }

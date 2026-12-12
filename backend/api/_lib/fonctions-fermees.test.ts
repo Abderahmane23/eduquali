@@ -62,10 +62,49 @@ const code = sql.replace(/^\s*--.*$/gm, '')
  * compte que l'appelant ? Une ligne de code ne la pose pas.
  */
 const OUVERTES: Readonly<Record<string, string>> = {
+  /*
+   * --- Les quatre compteurs, ajoutes le 25/10 -------------------------
+   *
+   * Elles ne sont pas lues par une politique : elles sont appelees par une
+   * route, **sous le jeton du lecteur**. Elles tiennent quand meme la regle
+   * de cette liste, et c'est la regle qui compte — chacune ne prend que la
+   * cible comptee et lit le visiteur dans `auth.uid()`. Le pire qu'un client
+   * puisse en faire est de compter sa propre visite, ce qui est leur objet.
+   *
+   * C'est aussi la correction d'un defaut vivant. 0044 avait revoque
+   * `enregistrer_affichage` de `authenticated` en la rangeant parmi les
+   * fonctions « du Worker » — mais `POST /promotions/:id/view` l'appelle
+   * avec `asUser`, c'est-a-dire la cle anonyme plus le jeton : le role est
+   * `authenticated`. **La route renvoyait 500 depuis que 0044 est posee**, et
+   * le compteur « Affichages », que l'etablissement achete, ne pouvait plus
+   * bouger.
+   *
+   * L'accorder a `service_role` ne reparait rien : la fonction lit
+   * `auth.uid()`, nul sous la cle de service. Elle rendait `false`
+   * immediatement. Elle etait devenue inutilisable par tout le monde, et
+   * aucune epreuve ne pouvait le dire : celle-ci lit du SQL, et ne voit pas
+   * quel role TypeScript emploie pour appeler quoi.
+   *
+   * 0046 la rend a `authenticated`, avec les trois nouvelles.
+   */
+  enregistrer_affichage:
+    'appelee par la route sous le jeton du lecteur ; prend une promotion, '
+    + 'pas un compte — le visiteur est auth.uid()',
+  enregistrer_vue_ecole:
+    'idem ; prend un etablissement, pas un compte',
+  enregistrer_vue_prof:
+    'idem ; prend un professeur, pas un compte',
+  enregistrer_clic:
+    'idem ; prend une promotion, pas un compte',
+
   current_role_is: 'lue par les politiques ; derive de auth.uid()',
   my_teacher_id: 'lue par les politiques ; derive de auth.uid()',
   my_institution_id: 'lue par les politiques ; derive de auth.uid()',
-  my_parent_id: 'lue par les politiques ; derive de auth.uid()',
+  my_student_id: 'lue par les politiques ; derive de auth.uid()',
+  // Alias de `my_student_id` depuis 0064, garde le temps que les
+  // politiques soient renommees. Meme raison, meme exemption : elle ne
+  // prend aucun argument et ne lit que le compte appelant.
+  my_parent_id: 'alias de my_student_id ; derive de auth.uid()',
   has_bought_course:
     'lue par les politiques de course_items ; prend un cours, pas un compte',
   course_of_item:

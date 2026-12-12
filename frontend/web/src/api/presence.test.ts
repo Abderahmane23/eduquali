@@ -113,13 +113,14 @@ describe('une présence n’est pas une surveillance', () => {
       presence.indexOf('})),'),
     )
     const champs = [...corps.matchAll(/^\s{6}(\w+):/gm)].map((m) => m[1]).sort()
+    // Triee : `childName` ouvrait la liste, `studentName` la ferme.
     expect(champs).toEqual([
-      'childName',
       'courseTitle',
       'id',
       'minutes',
       'sessionId',
       'startsAt',
+      'studentName',
       'subjectName',
     ])
   })

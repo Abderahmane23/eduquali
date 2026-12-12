@@ -88,10 +88,14 @@ List<T> classer<T>(
   final sorti = <T>[];
   for (final cle in paquets.keys.toList()..sort((a, b) => b - a)) {
     final paquet = paquets[cle]!;
-    final neufs = [for (final c in paquet) if (estNeuf(selon(c), jour)) c]
-      ..sort((a, b) => selon(b).creeLe.compareTo(selon(a).creeLe));
-    final anciens = [for (final c in paquet) if (!estNeuf(selon(c), jour)) c]
-      ..sort((a, b) => _parPopularite(selon(a), selon(b)));
+    final neufs = [
+      for (final c in paquet)
+        if (estNeuf(selon(c), jour)) c,
+    ]..sort((a, b) => selon(b).creeLe.compareTo(selon(a).creeLe));
+    final anciens = [
+      for (final c in paquet)
+        if (!estNeuf(selon(c), jour)) c,
+    ]..sort((a, b) => _parPopularite(selon(a), selon(b)));
 
     /*
      * Les places réservées ne s'appliquent qu'au premier paquet, et qu'une

@@ -58,9 +58,9 @@ export function Presence() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">La séance</h1>
-        <Banner tone="warning">
+        <Banner tone="danger">
           {etat.error ??
-            'La preuve de présence n’a pas pu être lue. Réessayez dans un ' +
+            'La preuve de présence n’a pas pu être lue. Réessaie dans un ' +
               'instant.'}
         </Banner>
         <Link className="btn btn--ghost" to="/seances">
@@ -92,17 +92,22 @@ export function Presence() {
 
 /** La réponse, en une phrase. */
 function Reponse({ preuve }: { preuve: PresenceProof }) {
-  const qui = preuve.childName ?? 'Vous'
+  const qui = preuve.childName ?? 'Tu'
   const etaitLa = preuve.minutesAttended > 0
 
   /*
    * « Aïssatou était là. » — les deux derniers mots surlignés.
    *
-   * Pour un compte qui suit pour lui-même, « Vous étiez là » : la charte
-   * vouvoie tout le monde, et une phrase à la troisième personne sur son
-   * propre écran se lit comme un dossier.
+   * Pour un compte qui suit pour lui-même, « Tu étais là » — et non
+   * « Tu étiez là », qui s’affichait ici en gros jusqu’au 15/11.
+   *
+   * Ce commentaire disait « la charte vouvoie tout le monde ». Elle ne le
+   * fait plus depuis des semaines, et c’est cette phrase qui a fait
+   * survivre la faute à deux passes de tutoiement : on la lisait, on la
+   * croyait, on laissait le verbe tranquille. Un commentaire qui affirme
+   * une règle abandonnée est plus dangereux que pas de commentaire.
    */
-  const verbe = preuve.childName == null ? 'étiez là.' : 'était là.'
+  const verbe = preuve.childName == null ? 'étais là.' : 'était là.'
 
   if (!etaitLa) {
     /*
@@ -117,7 +122,7 @@ function Reponse({ preuve }: { preuve: PresenceProof }) {
     return (
       <h1 className="affiche">
         {preuve.childName == null
-          ? 'Vous n’étiez pas en cours.'
+          ? 'Tu n’étais pas en cours.'
           : `${qui} n’était pas en cours.`}
       </h1>
     )

@@ -114,8 +114,9 @@ class _FilCourtPageState extends ConsumerState<FilCourtPage> {
             itemCount: catalogue.length,
             onPageChanged: (i) => setState(() => _courante = i),
             itemBuilder: (_, index) => _Extrait(
-              cours: catalogue[(index + (depart < 0 ? 0 : depart)) %
-                  catalogue.length],
+              cours:
+                  catalogue[(index + (depart < 0 ? 0 : depart)) %
+                      catalogue.length],
               actif: index == _courante,
               muet: _muet,
               onSon: _basculerLeSon,
@@ -298,8 +299,10 @@ class _ExtraitState extends ConsumerState<_Extrait> {
             // Les questions vivent sous la vidéo du cours, avec le champ
             // pour en poser une. Ici on ouvre le cours : poser une question
             // sur un extrait de quinze secondes n'aurait pas de réponse.
-            onQuestions: () => context.push(Routes.courseDetail(widget.cours.id)),
-            onPartager: () => context.push(Routes.courseDetail(widget.cours.id)),
+            onQuestions: () =>
+                context.push(Routes.courseDetail(widget.cours.id)),
+            onPartager: () =>
+                context.push(Routes.courseDetail(widget.cours.id)),
             onSon: widget.onSon,
           ),
         ),

@@ -46,7 +46,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
                 Text(
-                  'Votre disponibilité influence directement votre position '
+                  'Ta disponibilité influence directement ta position '
                   'dans les résultats de recherche des établissements.',
                   style: text.bodyMedium,
                 ),
@@ -61,11 +61,11 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                       label: option.label,
                       subtitle: switch (option) {
                         Availability.available =>
-                          'Vous pouvez prendre un poste immediatement',
+                          'Tu peux prendre un poste immediatement',
                         Availability.availableSoon =>
-                          'Vous serez disponible prochainement',
+                          'Tu seras disponible prochainement',
                         Availability.unavailable =>
-                          'Vous ne souhaitez pas etre contacte pour le moment',
+                          'Tu ne souhaites pas etre contacte pour le moment',
                       },
                       selected: _availability == option,
                       onTap: () => setState(() => _availability = option),
@@ -77,7 +77,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 // Types d'établissements souhaites (§15).
                 Text('Types d’établissements', style: text.titleMedium),
                 const SizedBox(height: 4),
-                Text('Ou souhaitez-vous enseigner ?', style: text.bodySmall),
+                Text('Ou souhaites-tu enseigner ?', style: text.bodySmall),
                 const Gap(AppSpacing.md),
                 Wrap(
                   spacing: 8,

@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_enums.dart';
@@ -19,6 +18,7 @@ class SyncState {
     this.pending = 0,
     this.conflicts = 0,
     this.failed = 0,
+    this.abandoned = 0,
     this.lastSyncAt,
     this.lastError,
   });
@@ -27,16 +27,32 @@ class SyncState {
   final int pending;
   final int conflicts;
   final int failed;
+
+  /// Ce qui ne repartira plus sans un geste de l'utilisateur.
+  ///
+  /// Compte a part de [failed] **a dessein** : les deux meritaient deux
+  /// phrases, et les confondre a produit un bandeau permanent.
+  final int abandoned;
+
   final DateTime? lastSyncAt;
   final String? lastError;
 
+  /// Du travail qui va effectivement repartir.
+  ///
+  /// [abandoned] n'en fait pas partie : une operation qui a epuise ses
+  /// reessais n'est pas « a synchroniser », elle est arretee. Elle se dit,
+  /// mais pas avec le mot d'une attente.
   bool get hasPendingWork => pending > 0 || failed > 0;
+
+  /// Quelque chose a montrer a l'utilisateur, attente ou arret.
+  bool get hasAnything => hasPendingWork || abandoned > 0 || conflicts > 0;
 
   SyncState copyWith({
     bool? running,
     int? pending,
     int? conflicts,
     int? failed,
+    int? abandoned,
     DateTime? lastSyncAt,
     String? lastError,
     bool clearError = false,
@@ -45,12 +61,15 @@ class SyncState {
     pending: pending ?? this.pending,
     conflicts: conflicts ?? this.conflicts,
     failed: failed ?? this.failed,
+    abandoned: abandoned ?? this.abandoned,
     lastSyncAt: lastSyncAt ?? this.lastSyncAt,
     lastError: clearError ? null : (lastError ?? this.lastError),
   );
 }
 
-/// File de synchronisation et moteur de push/pull (§43, §44).
+/// File de synchronisation, et moteur de montee (§43, §44).
+///
+/// Il n'y a **pas** de descente : voir le bloc qui l'explique, plus bas.
 ///
 /// Principe appliqué : « Local first → Sync later » (§41). Toute action
 /// utilisateur est écrite en base locale puis empilee ici ; la
@@ -72,7 +91,6 @@ class SyncEngine {
   final SyncApi _api;
   final String _deviceId;
 
-  static const _cursorKey = 'sync_cursor';
   static const _lastSyncKey = 'sync_last_at';
 
   final _stateController = StreamController<SyncState>.broadcast();
@@ -123,7 +141,7 @@ class SyncEngine {
     if (_network.state.canSync) unawaited(synchronize());
   }
 
-  /// Cycle complet : push des modifications locales puis pull serveur (§44).
+  /// Montee des modifications locales. Il n'y a pas de descente.
   Future<void> synchronize() async {
     if (_busy) return;
     if (!_network.state.canSync) return;
@@ -133,7 +151,6 @@ class SyncEngine {
 
     try {
       await _push();
-      await _pull();
       final now = DateTime.now();
       await _db.writeMeta(_lastSyncKey, now.toIso8601String());
       _emit(_state.copyWith(running: false, lastSyncAt: now));
@@ -205,12 +222,29 @@ class SyncEngine {
 
         case SyncOutcome.failed:
           final row = batch.firstWhere((e) => e.id == result.localId);
+          /*
+           * Le plafond se constate **ici**, au moment ou on l'atteint.
+           *
+           * `_push()` ne selectionne que `retryCount < syncMaxRetries` : un
+           * element arrive au plafond n'etait donc plus jamais pris, tout en
+           * restant marque `FAILED` et compte comme du travail en attente.
+           * Le bandeau restait donc affiche a vie.
+           *
+           * Le compter ici plutot que de le deduire ailleurs evite que deux
+           * endroits aient un avis sur la meme borne.
+           */
+          final essais = row.retryCount + 1;
+          final epuise = essais >= AppConstants.syncMaxRetries;
           await (_db.update(
             _db.syncQueue,
           )..where((t) => t.id.equals(result.localId))).write(
             SyncQueueCompanion(
-              status: Value(SyncItemStatus.failed.code),
-              retryCount: Value(row.retryCount + 1),
+              status: Value(
+                epuise
+                    ? SyncItemStatus.abandoned.code
+                    : SyncItemStatus.failed.code,
+              ),
+              retryCount: Value(essais),
               lastError: Value(result.message ?? 'Echec inconnu'),
               updatedAt: Value(DateTime.now()),
             ),
@@ -219,26 +253,31 @@ class SyncEngine {
     }
   }
 
-  /// Recuperation des changements serveur depuis le dernier curseur (§44).
-  Future<void> _pull() async {
-    final cursor = await _db.readMeta(_cursorKey);
-    final response = await _api.pull(cursor);
-    if (response.changes.isEmpty) {
-      if (response.cursor != null) {
-        await _db.writeMeta(_cursorKey, response.cursor!);
-      }
-      return;
-    }
-
-    // L'application des changements serveur est confiee aux depots concernes
-    // lorsque l'API sera disponible ; le curseur n'avance qu'après succes.
-    if (kDebugMode) {
-      debugPrint('[sync] ${response.changes.length} changement(s) recu(s)');
-    }
-    if (response.cursor != null) {
-      await _db.writeMeta(_cursorKey, response.cursor!);
-    }
-  }
+  /*
+   * --- La descente a quitte ce fichier le 25/10 -----------------------
+   *
+   * `_pull()` lisait `GET /sync/pull`, qui lit la table `sync_events` —
+   * **qu'aucun declencheur et aucune route n'ecrit**. Elle rendait donc une
+   * liste vide depuis le premier jour. Et quand elle aurait rendu quelque
+   * chose, son propre commentaire disait quoi en faire : « l'application des
+   * changements serveur est confiee aux depots concernes lorsque l'API sera
+   * disponible ». Un bouchon aux deux bouts.
+   *
+   * Elle n'est pas supprimee parce qu'elle ne marchait pas, mais parce que
+   * **son existence coutait**. Huit domaines ont mis des donnees partagees
+   * dans la base locale « en attendant la synchro », et le neuvieme — le
+   * catalogue — a montre le prix : une etagere vide qui a l'air complete.
+   * Tant que la descente figure dans le code, le dixieme fera pareil.
+   *
+   * La regle est maintenant sans ambiguite, et c'est celle de `SOURCES.md` :
+   * **ca monte par `push`, ca descend par HTTP.** La base locale est un
+   * tampon d'ecriture et un cache de lecture, jamais un miroir.
+   *
+   * Le jour ou une vraie descente se construit, il faudra des declencheurs
+   * sur une dizaine de tables, une portee par compte, le traitement des
+   * conflits et celui des suppressions. Ce jour-la, ce commentaire part avec
+   * la decision — pas avant.
+   */
 
   /// Retire le drapeau « modification locale non poussee ».
   Future<void> _clearDirtyFlag(String entity, String entityId) async {
@@ -277,6 +316,7 @@ class SyncEngine {
     var pending = 0;
     var conflicts = 0;
     var failed = 0;
+    var abandoned = 0;
     for (final row in rows) {
       final status = row.read<String>('status');
       final total = row.read<int>('total');
@@ -287,6 +327,8 @@ class SyncEngine {
         conflicts += total;
       } else if (status == SyncItemStatus.failed.code) {
         failed += total;
+      } else if (status == SyncItemStatus.abandoned.code) {
+        abandoned += total;
       }
     }
 
@@ -296,22 +338,31 @@ class SyncEngine {
         pending: pending,
         conflicts: conflicts,
         failed: failed,
+        abandoned: abandoned,
         lastSyncAt: lastRaw == null ? null : DateTime.tryParse(lastRaw),
       ),
     );
   }
 
-  /// Remet en file les operations en echec — action manuelle de l'utilisateur.
+  /// Remet en file ce qui a echoue, **abandonnes compris**.
+  ///
+  /// C'est tout l'objet de ce geste : les `failed` repartent d'eux-memes au
+  /// cycle suivant, donc une action manuelle qui ne reprendrait qu'eux ne
+  /// servirait a rien. Ce que l'utilisateur veut debloquer, c'est justement
+  /// ce qui ne repart plus.
   Future<void> retryFailed() async {
-    await (_db.update(
-      _db.syncQueue,
-    )..where((t) => t.status.equals(SyncItemStatus.failed.code))).write(
-      SyncQueueCompanion(
-        status: Value(SyncItemStatus.pending.code),
-        retryCount: const Value(0),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    await (_db.update(_db.syncQueue)..where(
+          (t) =>
+              t.status.equals(SyncItemStatus.failed.code) |
+              t.status.equals(SyncItemStatus.abandoned.code),
+        ))
+        .write(
+          SyncQueueCompanion(
+            status: Value(SyncItemStatus.pending.code),
+            retryCount: const Value(0),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
     await _refreshCounters();
     await synchronize();
   }

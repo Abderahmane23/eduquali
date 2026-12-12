@@ -8,6 +8,7 @@ import '../../../domain/entities/job_models.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
+import '../../widgets/ajout_rapide.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/hero.dart';
 import '../../widgets/kit.dart';
@@ -38,11 +39,30 @@ class InstitutionShell extends ConsumerWidget {
       active: Icons.groups,
       label: 'Enseignants',
     ),
+    /*
+     * --- « Offres » a cede sa place a « Groupes » le 25/10 --------------
+     *
+     * Demande du proprietaire du produit : la barre du bas doit porter les
+     * conversations des professeurs que l'ecole a ajoutes, pas le formulaire
+     * de publication d'offre.
+     *
+     * Et le choix se defend par l'usage : une offre se publie quelques fois
+     * par an, une conversation s'ouvre plusieurs fois par jour. La barre du
+     * bas compte cinq places — c'est la limite de lisibilite — donc elle
+     * doit porter ce qu'on ouvre souvent.
+     *
+     * **Les offres ne deviennent pas inatteignables**, et c'est la seule
+     * chose qui pouvait mal tourner ici : `Routes.institutionJobs` est
+     * desormais un sous-onglet de l'ecran « Enseignants », pose en meme
+     * temps que ce changement. Retirer l'onglet sans poser le sous-onglet
+     * aurait laisse une route vivante que plus aucun bouton n'atteint —
+     * `chemins_declares_test.dart` garde exactement ca.
+     */
     (
-      path: Routes.institutionJobs,
-      icon: Icons.work_outline,
-      active: Icons.work,
-      label: 'Offres',
+      path: Routes.institutionMessages,
+      icon: Icons.forum_outlined,
+      active: Icons.forum,
+      label: 'Groupes',
     ),
     // La mise en avant est le seul poste de depense recurrent d'un
     // etablissement : elle a son onglet, pas un lien au fond du profil.
@@ -74,6 +94,17 @@ class InstitutionShell extends ConsumerWidget {
           Expanded(child: child),
         ],
       ),
+      /*
+       * Le bouton (+), demande du 07/12.
+       *
+       * Pose dans la coquille parce que c’est elle qui porte le `Scaffold`,
+       * et **sur l’accueil seulement** : « sur l’ecran principal du
+       * dashboard ». Sur les autres onglets il recouvrirait leurs propres
+       * actions.
+       */
+      floatingActionButton: location == Routes.institutionHome
+          ? AjoutRapide(role: ref.watch(currentSessionProvider)?.role)
+          : null,
       bottomNavigationBar: KitBottomNav(
         currentIndex: _currentIndex,
         onTap: (index) => context.go(_tabs[index].path),
@@ -106,7 +137,7 @@ class InstitutionJobsTab extends ConsumerWidget {
               HeroIconButton(
                 icon: Icons.add,
                 tooltip: 'Publier une offre',
-                onPressed: () => context.push('/institution/jobs/new'),
+                onPressed: () => context.push(Routes.institutionJobsNew),
               ),
             ],
           ),
@@ -125,33 +156,33 @@ class _Offres extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return jobsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => EmptyState(
-          icon: Icons.error_outline,
-          title: 'Chargement impossible',
-          message: '$error',
-        ),
-        data: (jobs) {
-          if (jobs.isEmpty) {
-            return EmptyState(
-              icon: Icons.work_off_outlined,
-              title: 'Aucune offre',
-              message:
-                  'Publiez une offre pour recevoir des candidatures '
-                  'd’enseignants vérifiés et evalues.',
-              actionLabel: 'Publier une offre',
-              onAction: () => context.push('/institution/jobs/new'),
-            );
-          }
-
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            itemCount: jobs.length,
-            separatorBuilder: (_, _) => const Gap(AppSpacing.md),
-            itemBuilder: (_, index) =>
-                _InstitutionJobCard(job: jobs[index], showActions: true),
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => EmptyState(
+        icon: Icons.error_outline,
+        title: 'Chargement impossible',
+        message: '$error',
+      ),
+      data: (jobs) {
+        if (jobs.isEmpty) {
+          return EmptyState(
+            icon: Icons.work_off_outlined,
+            title: 'Aucune offre',
+            message:
+                'Publiez une offre pour recevoir des candidatures '
+                'd’enseignants vérifiés et evalues.',
+            actionLabel: 'Publier une offre',
+            onAction: () => context.push(Routes.institutionJobsNew),
           );
-        },
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          itemCount: jobs.length,
+          separatorBuilder: (_, _) => const Gap(AppSpacing.md),
+          itemBuilder: (_, index) =>
+              _InstitutionJobCard(job: jobs[index], showActions: true),
+        );
+      },
     );
   }
 }
@@ -311,71 +342,71 @@ class InstitutionProfileTab extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySurface,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: const Icon(
-                    Icons.apartment,
-                    color: AppColors.primary,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                AppCard(
+                  child: Row(
                     children: [
-                      Text(
-                        session?.firstName ?? 'Établissement',
-                        style: text.titleMedium,
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySurface,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: const Icon(
+                          Icons.apartment,
+                          color: AppColors.primary,
+                          size: 26,
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(session?.phone ?? '', style: text.bodySmall),
+                      const SizedBox(width: AppSpacing.lg),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              session?.firstName ?? 'Établissement',
+                              style: text.titleMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(session?.phone ?? '', style: text.bodySmall),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
 
-          const Gap(AppSpacing.xl),
+                const Gap(AppSpacing.xl),
 
-          Text('Recrutement', style: text.titleMedium),
-          const Gap(AppSpacing.md),
-          AppCard(
-            child: Column(
-              children: [
-                InfoRow(
-                  label: 'Offres actives',
-                  value: '${stats['activeJobs'] ?? 0}',
+                Text('Recrutement', style: text.titleMedium),
+                const Gap(AppSpacing.md),
+                AppCard(
+                  child: Column(
+                    children: [
+                      InfoRow(
+                        label: 'Offres actives',
+                        value: '${stats['activeJobs'] ?? 0}',
+                      ),
+                      const Divider(height: 20),
+                      InfoRow(
+                        label: 'Candidatures reçues',
+                        value: '${stats['applications'] ?? 0}',
+                      ),
+                      const Divider(height: 20),
+                      InfoRow(
+                        label: 'Recrutements en cours',
+                        value: '${stats['ongoing'] ?? 0}',
+                      ),
+                      const Divider(height: 20),
+                      InfoRow(
+                        label: 'Recrutements termines',
+                        value: '${stats['completed'] ?? 0}',
+                      ),
+                    ],
+                  ),
                 ),
-                const Divider(height: 20),
-                InfoRow(
-                  label: 'Candidatures reçues',
-                  value: '${stats['applications'] ?? 0}',
-                ),
-                const Divider(height: 20),
-                InfoRow(
-                  label: 'Recrutements en cours',
-                  value: '${stats['ongoing'] ?? 0}',
-                ),
-                const Divider(height: 20),
-                InfoRow(
-                  label: 'Recrutements termines',
-                  value: '${stats['completed'] ?? 0}',
-                ),
-              ],
-            ),
-          ),
 
-          const Gap(AppSpacing.xl),
+                const Gap(AppSpacing.xl),
 
                 // Les conditions commerciales ont quitte le profil (24/09) :
                 // la remuneration passe par l'abonnement mensuel, et un

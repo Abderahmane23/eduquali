@@ -32,10 +32,7 @@ void main() {
         'assets/fonts/Gabarito-600.ttf',
         'assets/fonts/Gabarito-700.ttf',
       ],
-      'Lexend': [
-        'assets/fonts/Lexend-400.ttf',
-        'assets/fonts/Lexend-500.ttf',
-      ],
+      'Lexend': ['assets/fonts/Lexend-400.ttf', 'assets/fonts/Lexend-500.ttf'],
     }.entries) {
       final chargeur = FontLoader(entree.key);
       for (final c in entree.value) {
@@ -48,10 +45,7 @@ void main() {
       await chargeur.load();
     }
 
-    for (final (nom, theme) in [
-      ('clair', AppTheme.light),
-      ('sombre', AppTheme.dark),
-    ]) {
+    for (final (nom, theme) in [('clair', AppTheme.light)]) {
       tester.view.physicalSize = const Size(420, 360);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -74,9 +68,7 @@ void main() {
                     const SizedBox(height: 8),
                     TextField(
                       controller: TextEditingController(text: 'Aissatou'),
-                      decoration: const InputDecoration(
-                        hintText: 'Votre nom',
-                      ),
+                      decoration: const InputDecoration(hintText: 'Votre nom'),
                     ),
                     const SizedBox(height: 12),
                     const Text('Un paragraphe ordinaire, pour comparer.'),
@@ -98,8 +90,9 @@ void main() {
       final octets = await tester.runAsync(
         () => image.toByteData(format: ui.ImageByteFormat.png),
       );
-      File('test/captures/_theme-$nom.png')
-          .writeAsBytesSync(octets!.buffer.asUint8List());
+      File(
+        'test/captures/_theme-$nom.png',
+      ).writeAsBytesSync(octets!.buffer.asUint8List());
     }
   });
 }

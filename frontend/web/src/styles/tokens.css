@@ -1,44 +1,37 @@
 /*
- * La trousse d'EduQuali.
+ * Les jetons d'EduQuali — design system v2 (décembre 2026).
+ * =========================================================================
  *
- * Source : le système de design EduQuali, version 1. Les valeurs sont
- * recopiées de `tokens.json`, pas réinterprétées, et les noms sont les siens —
- * `papier`, `encre`, `crayon`, `violette`, `surligneur`, `rouge` pour le stylo
- * rouge, `bon-point` pour la récompense. Chaque couleur garde un seul rôle,
- * écrit à côté d'elle.
+ * Ce fichier est GÉNÉRÉ à la main `design/charte/tokens.json`, qui est la source de vérité. Toute valeur changée ici sans
+ * l'être là-bas repartira à la prochaine reprise du système.
  *
- * --- Ce qui change par rapport au 11/10 ---------------------------------
+ * --- Ce que la v2 change, et pourquoi ------------------------------------
  *
- * Tout, et pour des raisons dites dans « Fondements » :
+ * Des neutres chauds, un surligneur jaune, de la profondeur, de l'air.
  *
- *   * le bleu #1E40AF devient `violette` #3A2FC9. Une couleur de marque ne se
- *     reconnaît que si elle est la même partout ;
- *   * Inter et Poppins laissent la place à Lexend et Gabarito, dessinées pour
- *     l'enseignement, plus un mot d'écriture de cahier ;
- *   * **plus un seul dégradé, plus une seule ombre.** Un aplat s'imprime, pèse
- *     moins et vieillit mieux ; le dégradé violet est le décor par défaut de
- *     milliers d'applications. Le relief vient désormais du contour ;
- *   * le jaune de mise en avant devient `surligneur`, un vert, et il ne sert
- *     plus qu'à **montrer** — jamais un bouton, jamais du texte.
+ *   * `papier` passe d'un lilas froid à un ivoire chaud (#FAF7F2) : c'est
+ *     une page de cahier à la lumière du jour, pas un écran d'application.
+ *   * les OMBRES reviennent. La v1 les refusait et posait un contour sur
+ *     chaque carte ; la v2 pose `ombre-repos` et retire le contour. Le
+ *     contour ne sert plus qu'à un champ, une place libre, une case.
+ *   * quatre formats au lieu de deux : 600, 840, 1200, 1600.
+ *   * `--bon-point` disparaît au profit de `surligneur`, son vrai nom : il
+ *     reste ici en alias le temps que les écrans migrent (lot 3).
  *
- * --- Les cinq signes, dont trois vivent ici -----------------------------
+ * --- Les deux thèmes ------------------------------------------------------
  *
- * Le surlignage en biseau (`.surlignage`), le couple violette / surligneur, et
- * la classe de quinze (`.quinze`). Le nom en deux temps et le Q à la queue
- * surlignée vivent dans les fichiers du logo.
+ * Cahier (clair) par défaut, Tableau (sombre) sur `[data-theme='tableau']`.
+ * Le DS demande que Tableau suive le réglage du téléphone ; il n'est PAS
+ * branché sur `prefers-color-scheme` ici, parce que le thème sombre avait
+ * été retiré le 24/10 après trois plaintes de contraste. Le brancher est
+ * une ligne, et c'est une décision de produit, pas de feuille de style.
  */
 
-/* --- Les trois polices, embarquées -------------------------------------
+/* --- Polices ------------------------------------------------------------
  *
- * Embarquées et non chargées depuis Google : l'application se transmet d'un
- * téléphone à l'autre et doit s'afficher sans réseau. 140 Ko pour les sept
- * fichiers.
- *
- * `font-display: swap` : sur une connexion guinéenne, mieux vaut lire le texte
- * dans la police du système pendant deux secondes que de regarder une page
- * blanche.
+ * Les trois familles sont libres et embarquées : l'application doit
+ * s'afficher sans réseau.
  */
-
 @font-face {
   font-family: 'Gabarito';
   src: url('/polices/Gabarito-600.woff2') format('woff2');
@@ -57,7 +50,6 @@
   font-weight: 800;
   font-display: swap;
 }
-
 @font-face {
   font-family: 'Lexend';
   src: url('/polices/Lexend-400.woff2') format('woff2');
@@ -76,7 +68,6 @@
   font-weight: 600;
   font-display: swap;
 }
-
 @font-face {
   font-family: 'Playwrite FR Moderne';
   src: url('/polices/PlaywriteFRModerne-400.woff2') format('woff2');
@@ -85,359 +76,282 @@
 }
 
 :root {
-  /* === La trousse ===================================================== */
+  /* === Couleur — thème Cahier ========================================= */
 
-  /* Fond des écrans et des documents. Un blanc à peine violet, comme une
-     page de cahier. */
-  --papier: #f6f5fb;
-
-  /* Surface des cartes, des champs et des feuilles posées sur `papier`. */
+  /* Le fond : un ivoire chaud, comme une page de cahier au jour. */
+  --papier: #faf7f2;
+  /* Cartes, champs, feuilles et dialogues posés sur le papier. */
   --feuille: #ffffff;
+  /* Texte courant, titres, trait des icônes. 15,6:1 sur papier. */
+  --encre: #1e1a3a;
+  /* Texte secondaire, couleur de crayon à papier. 6,3:1. Jamais sous 14 px. */
+  --crayon: #5e5873;
+  /* Contour d'un champ, d'une place libre, d'une case. Jamais d'une carte. */
+  --ligne: #8f89a6;
+  /* Séparateur entre deux lignes, et contour des cartes en thème Tableau. */
+  --filet: #e8e4f0;
 
-  /* Texte courant, titres et trait des icônes. Toujours sur `papier`,
-     `feuille` ou un fond pâle. */
-  --encre: #141038;
-
-  /* Texte secondaire, couleur de crayon à papier : précisions, dates,
-     légendes. Jamais sous 14 px. */
-  --crayon: #55536f;
-
-  /* Contour des cartes et des champs, places libres, fond de la ligne du
-     temps. Au moins 3:1 sur `papier` et `feuille`. */
-  --ligne: #8b89a8;
-
-  /* L'encre violette de la marque : bouton principal, lien, onglet actif,
-     place prise. Un seul bouton `violette` par écran. 8:1 sur `papier`. */
+  /* La violette : agir. Un seul bouton violette par écran. */
   --violette: #3a2fc9;
   --sur-violette: #ffffff;
+  --violette-pale: #ece9fb;
+  /* Le bord inférieur du bouton principal, et son fond enfoncé. */
+  --violette-fonce: #2a2196;
 
-  /* Fond de ce qui est choisi ou en attente : tuile sélectionnée, bloc
-     d'information, statut « En attente ». */
-  --violette-pale: #e8e6fa;
+  /* Le surligneur : montrer. Jamais un bouton, jamais du texte. */
+  --surligneur: #ffe066;
+  --sur-surligneur: #1e1a3a;
+  --surligneur-pale: #fff5cc;
 
-  /*
-   * Le violet d'un bouton pressé.
-   *
-   * Il n'est pas dans la trousse : la charte en tient un seul, et interdit
-   * « trois violets différents d'un écran à l'autre ». Celui-ci n'est pas un
-   * second violet de marque — c'est le même, assombri de 12 %, et il
-   * n'apparaît que sous le doigt ou le curseur. Sans lui, un bouton ne
-   * répond pas au clic, et l'on clique deux fois.
-   */
-  --violette-appuyee: #2e25a1;
+  /* Le vert : statut favorable. Jamais un fond plein, jamais un bouton. */
+  --vert: #1e7a4c;
+  --vert-pale: #e3f5e8;
 
-  /* Le surligneur : ce qui compte. Minutes de présence, place à vous, mot
-     clé d'une phrase, coup de surligneur des icônes.
-     **Jamais un bouton. Jamais du texte.** */
-  --surligneur: #4fe39a;
-  --sur-surligneur: #141038;
-
-  /* Fond des statuts favorables : « Présent », « Payé », « Disponible ». */
-  --surligneur-pale: #dbf8e8;
-
-  /* Texte et icône des statuts favorables. */
-  --vert-fonce: #0a6b3e;
-
-  /* Le stylo rouge : pastille « En direct », erreur, absence.
-     Jamais décoratif. */
+  /* Le stylo rouge : en direct, absent, erreur. Jamais décoratif. */
   --rouge: #ce2d3b;
   --sur-rouge: #ffffff;
   --rouge-pale: #fbe1e3;
   --rouge-fonce: #93192a;
 
-  /* Le bon point : points gagnés, récompenses, tirages. Rien d'autre —
-     ce n'est pas une couleur d'alerte. */
-  --bon-point: #f5c61a;
+  /* Le voile derrière une feuille ou un dialogue. */
+  --voile: rgba(30,26,58,0.45);
 
-  /* La surface d'une vidéo : noire, et nommée.
-   *
-   * Elle était écrite en dur à trois endroits, hors palette. Une couleur
-   * sans jeton se recopie, dérive, et finit à trois valeurs voisines —
-   * c'est ce que « Fondements » reproche à l'état d'avant.
-   *
-   * Pourquoi pas `encre` : une vidéo se regarde sur du noir, c'est la
-   * convention de tous les lecteurs, et l'encre de la marque est un bleu
-   * nuit qui teinterait l'image. */
-  --scene: #0b0b10;
-  --sur-bon-point: #141038;
-  --bon-point-pale: #fcf1c6;
-  --bon-point-fonce: #6b5000;
-
-  /* Les couleurs fixes de la marque : logo, icône de l'application,
-     affiches, supports imprimés. Elles ne changent pas avec le thème. */
+  /* Les couleurs de marque ne changent pas avec le thème. */
   --marque-violette: #3a2fc9;
-  --marque-surligneur: #4fe39a;
-  --marque-encre: #141038;
-  --marque-papier: #f6f5fb;
+  --marque-surligneur: #ffe066;
+  --marque-encre: #1e1a3a;
+  --marque-papier: #faf7f2;
 
-  /* === Les polices ==================================================== */
+  /* === Typographie ==================================================== */
+  --font-titre: "Gabarito", system-ui, sans-serif;
+  --font-texte: "Lexend", system-ui, sans-serif;
+  --font-annotation: "Playwrite FR Moderne", cursive;
 
-  /* Titres, chiffres et prix. Ronde, ferme, chiffres lisibles de loin. */
-  --font-titre: 'Gabarito', system-ui, sans-serif;
-
-  /* Tout le reste. Lettres larges, bien espacées. */
-  --font-texte: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* Un mot ou deux, comme une annotation dans la marge. */
-  --font-annotation: 'Playwrite FR Moderne', cursive;
-
-  /* === Les styles de texte ============================================
-   *
-   * Les tailles de la charte, telles quelles. Le texte courant n'est jamais
-   * sous 16 px, le texte secondaire jamais sous 14.
-   *
-   * `clamp()` sur les deux plus grands seulement : une affiche de 44 px ne
-   * tient pas sur un téléphone de 360, et un titre d'écran de 26 px est déjà
-   * à sa taille partout.
-   */
-
-  /* affiche — une phrase courte, un seul mot surligné. */
-  --t-affiche: clamp(2rem, 1.4rem + 2.6vw, 2.75rem);
-
-  /* chiffre — le nombre que l'on lit d'abord. */
-  --t-chiffre: clamp(2.5rem, 1.9rem + 3vw, 3.5rem);
-
-  /* titre-ecran */
+  /* Titres et chiffres — Gabarito. 700 partout ; 800 pour le chiffre seul. */
+  --t-affiche: 2.75rem;
+  --t-chiffre: 3.5rem;
+  --t-titre-bureau: 2rem;
   --t-titre-ecran: 1.625rem;
-
-  /* titre-carte */
   --t-titre-carte: 1.25rem;
-
-  /* prix — toujours avec « GNF » et une espace entre les milliers. */
   --t-prix: 1.75rem;
 
-  /* corps — jamais sous 16 px. */
+  /* Texte — Lexend. Jamais sous 16 px pour le corps, 14 px pour le reste. */
   --t-corps: 1rem;
-
-  /* secondaire — dates, précisions, légendes. Jamais plus petit. */
+  --t-corps-fort: 1rem;
+  --t-bouton: 1.0625rem;
+  --t-donnee: 0.9375rem;
   --t-secondaire: 0.875rem;
-
-  /* etiquette — sur-titre en capitales, quatre mots au plus. C'est le seul
-     style autorisé sous 14 px, et le seul en capitales continues. */
   --t-etiquette: 0.75rem;
 
-  /* annotation — « Présent ! », « Vu », « Bravo ». Une fois par écran. */
+  /* L'écriture du cahier : un mot ou deux, une fois par écran. */
   --t-annotation: 1.375rem;
 
-  --ls-etiquette: 0.07em;
   --lh-titre: 1.15;
-  --lh-corps: 1.5;
+  --lh-corps: 1.55;
   --lh-secondaire: 1.45;
+  --ls-etiquette: 0.07em;
 
-  /* === Les espaces ==================================================== */
+  /* === Espaces ======================================================== */
   --espace-1: 4px;
   --espace-2: 8px;
   --espace-3: 12px;
   --espace-4: 16px;
-  --espace-5: 24px;
-  --espace-6: 32px;
-  --espace-7: 48px;
+  --espace-5: 20px;
+  --espace-6: 24px;
+  --espace-7: 32px;
+  --espace-8: 48px;
+  --espace-9: 64px;
 
-  /* Deux pas au-delà de la charte, pour le bas d'une page longue et les
-     respirations d'un grand écran. Ils ne portent aucun rôle de marque. */
-  --espace-8: 64px;
-  --espace-9: 96px;
-
-  /* Hauteur minimale de tout ce qui se touche, et du bouton principal. */
+  /* Tout ce qui se touche au doigt. */
   --cible: 48px;
   --cible-principale: 56px;
+  /* À la souris seulement. Dès que l'écran est tactile, `cible`. */
+  --cible-pointeur: 32px;
 
-  /* === Les formes ===================================================== */
+  /* === Rayons ========================================================= */
   --rayon-place: 8px;
   --rayon-champ: 12px;
   --rayon-bouton: 16px;
   --rayon-carte: 20px;
+  --rayon-feuille: 24px;
   --rayon-pastille: 999px;
 
-  /* Épaisseurs de contour. **Pas d'ombre, pas de dégradé** : c'est le trait
-     qui pose un élément, et il se voit en plein soleil là où une ombre de
-     12 px disparaît. */
+  /* === Traits ========================================================= */
+  --trait-filet: 1px;
   --trait-fin: 1.5px;
   --trait-fort: 2.5px;
+  --bord-bouton: 4px;
 
-  /* === La mise en page ================================================ */
+  /* === Ombres =========================================================
+   *
+   * Teintées d'encre, jamais grises, jamais noires. Deux suffisent à une
+   * carte ; la troisième et la quatrième servent la feuille et le dialogue.
+   */
+  --ombre-repos: 0 1px 2px rgba(30, 26, 58, 0.04),
+    0 4px 12px rgba(30, 26, 58, 0.06);
+  --ombre-survol: 0 8px 24px rgba(30, 26, 58, 0.1);
+  --ombre-feuille: 0 -4px 24px rgba(30, 26, 58, 0.12);
+  --ombre-dialogue: 0 16px 48px rgba(30, 26, 58, 0.18);
+  --ombre-bouton: 0 4px 0 0 #2a2196;
 
-  /* Gouttière d'un écran de téléphone, élargie dès qu'il y a la place. */
-  --gutter: clamp(16px, 2.5vw, 40px);
+  /* === Mouvement ======================================================
+   *
+   * Quatre durées, trois courbes. Seules `transform` et `opacity` bougent.
+   */
+  --duree-instant: 120ms;
+  --duree-courte: 200ms;
+  --duree-moyenne: 320ms;
+  --duree-celebration: 600ms;
 
-  /* Au-delà d'environ 70 caractères, l'œil perd la ligne en revenant à la
-     marge gauche : un écran large porte PLUS de cartes, pas des phrases plus
-     longues. */
-  --measure: 64ch;
+  --courbe-sortie: cubic-bezier(0.23, 1, 0.32, 1);
+  --courbe-deplacement: cubic-bezier(0.77, 0, 0.175, 1);
+  --courbe-celebration: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --courbe-lineaire: linear;
 
-  /* La colonne de contenu. */
-  --col: 1120px;
-  --col-narrow: 720px;
+  --decalage-liste: 40ms;
+  --delai-indicateur: 300ms;
+  --duree-minimale-indicateur: 500ms;
+  --delai-expiration: 12s;
+  --duree-message: 4s;
+  --delai-infobulle: 150ms;
 
-  /* L'anneau de focus de la charte : le trait fort, en encre, décollé. */
-  --focus-ring: var(--trait-fort) solid var(--encre);
+  /* === Formats ========================================================
+   *
+   * Quatre paliers : 600, 840, 1200, 1600. La mise en page suit la largeur
+   * disponible, jamais le type d'appareil.
+   */
+  --format-compact: 600px;
+  --format-moyen: 840px;
+  --format-large: 1200px;
+  --format-tres-large: 1600px;
+  --hauteur-compacte: 480px;
 
-  /* Le surlignage se trace en 300 ms, une place se prend en 200. */
-  --motion-fast: 200ms;
-  --motion-surlignage: 300ms;
-  --motion-panel: 250ms;
+  --largeur-contenu: 1200px;
+  --largeur-lecture: 65ch;
+  --largeur-dialogue: 480px;
+  --largeur-panneau: 360px;
+  --largeur-rail: 80px;
+  --largeur-barre-laterale: 256px;
+  --largeur-bouton-bureau: 360px;
+  --tampon-chargement: 256px;
+
+  /* La gouttière : `espace-5` sur téléphone, `espace-7` sur ordinateur.
+     C’est la règle de la charte, pas une interpolation — elle bascule à
+     `format-moyen`, dans `app.css`. */
+  --gouttiere: var(--espace-5);
+
+  /* La barre du haut n’existe que sous `format-compact` : au-dessus, la
+     navigation passe sur le côté et sa hauteur tombe à zéro. Les écrans
+     qui calculent une hauteur restante la soustraient. */
+  --hauteur-barre: 60px;
+
+  /* L'anneau de focus : trait fort, en violette, décalé de 3 px. */
+  --focus-ring: var(--trait-fort) solid var(--violette);
 }
 
-/*
- * Le thème Tableau.
+/* === Thème Tableau ======================================================
  *
- * Le second thème de la charte, au choix de l'utilisateur. Cahier reste le
- * thème par défaut.
- *
- * Les quatre couleurs `marque-*` n'y sont pas : elles ne changent pas avec le
- * thème, c'est leur définition. Le `surligneur` et le `bon-point` non plus —
- * un surligneur reste un surligneur sur un tableau noir.
- */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='cahier']) {
-    --papier: #0f0d26;
-    --feuille: #1a1740;
-    --encre: #f3f2fb;
-    --crayon: #b7b5d2;
-    --ligne: #74729b;
-
-    --violette: #b0aaff;
-    --sur-violette: #120e3a;
-    --violette-pale: #2a2668;
-    --violette-appuyee: #c8c4ff;
-
-    --surligneur-pale: #11392a;
-    --vert-fonce: #8ff0bf;
-
-    --rouge: #ff6f78;
-    --sur-rouge: #2e0509;
-    --rouge-pale: #4a141b;
-    --rouge-fonce: #ffb5ba;
-
-    --bon-point-pale: #3d3206;
-    --bon-point-fonce: #f8dd74;
-  }
-}
-
-/*
- * Le choix manuel. Dupliqué et non partagé par une liste de sélecteurs :
- * `:root:not([data-theme='cahier'])` ne vaut que dans la requête média, et un
- * sélecteur groupé invalide ferait tomber le bloc entier chez un navigateur
- * qui ne comprend pas l'un des deux.
+ * Le sombre. Les cours ont lieu le soir. L'ombre ne se voit pas sur un fond
+ * sombre : elle devient un contour `filet`, et c'est pour cela que les
+ * ombres de ce bloc sont des `box-shadow` d'un seul pixel.
  */
 :root[data-theme='tableau'] {
-  --papier: #0f0d26;
-  --feuille: #1a1740;
-  --encre: #f3f2fb;
-  --crayon: #b7b5d2;
-  --ligne: #74729b;
+  --papier: #16122a;
+  --feuille: #211c3b;
+  --encre: #f5f1ea;
+  --crayon: #bdb7cf;
+  --ligne: #7a7399;
+  --filet: #332c55;
 
   --violette: #b0aaff;
   --sur-violette: #120e3a;
-  --violette-pale: #2a2668;
-  --violette-appuyee: #c8c4ff;
+  --violette-pale: #2c2660;
+  --violette-fonce: #8680e0;
 
-  --surligneur-pale: #11392a;
-  --vert-fonce: #8ff0bf;
+  /* `surligneur` et `sur-surligneur` sont fixes dans les deux thèmes :
+     les redéfinir ici les ferait dériver. Seul le pâle change. */
+  --surligneur-pale: #4a3e0e;
+
+  --vert: #8fe0b4;
+  --vert-pale: #143a27;
 
   --rouge: #ff6f78;
   --sur-rouge: #2e0509;
   --rouge-pale: #4a141b;
   --rouge-fonce: #ffb5ba;
 
-  --bon-point-pale: #3d3206;
-  --bon-point-fonce: #f8dd74;
+  --voile: rgba(0,0,0,0.6);
+
+  --ombre-repos: 0 0 0 1px #332c55;
+  --ombre-survol: 0 0 0 1px #4a4275;
+  --ombre-feuille: 0 0 0 1px #4a4275;
+  --ombre-dialogue: 0 0 0 1px #4a4275, 0 16px 48px rgba(0, 0, 0, 0.5);
+  --ombre-bouton: 0 4px 0 0 #8680e0;
 }
 
-* {
-  box-sizing: border-box;
+/*
+ * Contraste renforcé : on fonce le trait.
+ *
+ * Une propriété personnalisée qui se référence elle-même est un cycle : elle
+ * devient invalide, et chaque `border: ... var(--ligne)` retombe à
+ * `border-style: none`. C'est ce qui était écrit ici, et cela retirait toute
+ * bordure aux personnes qui avaient demandé PLUS de contraste.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --ligne: #4a4463;
+    --crayon: #3f3a52;
+    --filet: #c9c3d8;
+  }
+}
+
+/*
+ * « Réduire les animations » est une demande médicale (troubles
+ * vestibulaires) : les déplacements disparaissent, les fondus restent.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-instant: 1ms;
+    --duree-courte: 1ms;
+    --duree-moyenne: 1ms;
+    --duree-celebration: 1ms;
+    --decalage-liste: 0ms;
+  }
 }
 
 html {
-  /* Cases à cocher, ascenseurs et selects natifs suivent le thème. */
-  color-scheme: light dark;
-}
-
-html,
-body,
-#root {
-  height: 100%;
+  color-scheme: light;
 }
 
 body {
-  margin: 0;
+  background: var(--papier);
+  color: var(--encre);
   font-family: var(--font-texte);
   font-size: var(--t-corps);
   line-height: var(--lh-corps);
-  color: var(--encre);
-  background: var(--papier);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  /* Chiffres de même chasse : les montants et les minutes ne sautent pas. */
-  font-variant-numeric: tabular-nums;
 }
 
-h1,
-h2,
-h3,
-p,
-figure {
-  margin: 0;
-}
-
-/* Titres, chiffres et prix en Gabarito. Titres en minuscules avec une
-   capitale initiale : les capitales continues sont réservées à `etiquette`. */
-h1,
-h2,
-h3 {
-  font-family: var(--font-titre);
-  line-height: var(--lh-titre);
-  font-weight: 700;
-}
-
-h1 {
-  font-size: var(--t-titre-ecran);
-}
-h2 {
-  font-size: var(--t-titre-carte);
-}
-h3 {
-  font-size: var(--t-titre-carte);
-}
-
-p {
-  max-width: var(--measure);
-}
-
-button {
-  font: inherit;
-  cursor: pointer;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-/* L'anneau de la charte : trait fort, en encre, décollé de 3 px. */
+/* L'anneau de la charte : trait fort, en violette, décollé de 3 px. */
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
 
 /*
- * « Réduire les animations » est une demande médicale (troubles
- * vestibulaires) : on neutralise les transitions au lieu de les raccourcir.
- * La charte le demande aussi, et pour une seconde raison — ne rien animer qui
- * coûte des données.
+ * Chiffres tabulaires partout où des nombres s'alignent ou changent :
+ * minutes, prix, compteurs, tableaux.
  */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+.chiffre,
+.prix,
+.donnee,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+  color: inherit;
 }
