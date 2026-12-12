@@ -57,7 +57,7 @@ export function Dashboard() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Tableau de bord</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cette page lit tes séances et tes revenus sur le serveur EduQuali,
           qui n’est pas relié à ce site. Les listes publiques restent
           consultables.
@@ -146,10 +146,11 @@ export function Dashboard() {
       {seances.loading ? (
         <Skeleton height={88} count={2} />
       ) : seances.error ? (
-        <Banner tone="danger">{seances.error}</Banner>
+        <Banner tone="ko">{seances.error}</Banner>
       ) : liste.length === 0 ? (
         <EmptyState
           title="Aucune séance programmée"
+          description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
         />
       ) : (
         <section className="stack">
@@ -168,7 +169,17 @@ export function Dashboard() {
                   <div className="stack stack--tight">
                     <div className="row row--between">
                       <strong>{seance.subject ?? seance.title ?? 'Cours'}</strong>
-                      <Chip tone={complet ? 'success' : undefined}>
+                      {/*
+                        * « Complet » s'ecrit.
+                        *
+                        * La pastille portait le ton favorable pour une salle
+                        * pleine — le vert disait « tout va bien » la ou il
+                        * faut lire « plus de place » — et le mot n'etait
+                        * nulle part : qui ne distingue pas les deux teintes
+                        * ne lisait que « 15 / 15 ».
+                        */}
+                      <Chip tone={complet ? 'ko' : undefined}>
+                        {complet ? 'Complet · ' : ''}
                         {seance.seatsTaken} / {seance.seats}
                       </Chip>
                     </div>
@@ -245,13 +256,13 @@ export function Dashboard() {
         */}
         <RowItem
           icon="file"
-          tone="neutral"
+          tone="neutre"
           title="Mes cours"
           onClick={() => navigate('/cours/mes-cours')}
         />
         <RowItem
           icon="pin"
-          tone="success"
+          tone="ok"
           title="Proposer des cours à domicile"
           onClick={() => navigate('/domicile')}
         />
@@ -271,19 +282,19 @@ export function Dashboard() {
         */}
         <RowItem
           icon="clipboard"
-          tone="accent"
+          tone="violette"
           title="Créer un quiz"
           onClick={() => navigate('/quiz/types')}
         />
         <RowItem
           icon="check"
-          tone="neutral"
+          tone="neutre"
           title="Mes quiz"
           onClick={() => navigate('/quiz/mes-quiz')}
         />
         <RowItem
           icon="sparkle"
-          tone="warning"
+          tone="attente"
           title="Préparer un cours avec l’assistant"
           onClick={() => navigate('/assistant')}
         />
@@ -297,7 +308,7 @@ export function Dashboard() {
         */}
         <RowItem
           icon="diploma"
-          tone="neutral"
+          tone="neutre"
           title="Compléter mon dossier"
           sub={
             fiche.data

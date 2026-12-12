@@ -71,10 +71,11 @@ export function Courses() {
         {courses.loading ? (
           <Skeleton height={120} count={3} />
         ) : courses.error ? (
-          <Banner tone="danger">{courses.error}</Banner>
+          <Banner tone="ko">{courses.error}</Banner>
         ) : (courses.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucun cours ici"
+            description="Aucun cours vidéo ne correspond à ce filtre. Essaie une autre matière ou un autre niveau."
           />
         ) : (
           <div className="stack grid-cards">
@@ -88,7 +89,7 @@ export function Courses() {
                 <div className="stack stack--tight">
                   <div className="row row--between">
                     <strong>{course.title}</strong>
-                    <Chip tone="accent">{money(course.price)}</Chip>
+                    <Chip tone="violette">{money(course.price)}</Chip>
                   </div>
                   <div className="muted small">{course.teacherName}</div>
                   <div
@@ -165,7 +166,7 @@ export function CourseDetail() {
       <>
         <AppBar title="Cours" onBack />
         <div className="screen">
-          <Banner tone="danger">{course.error}</Banner>
+          <Banner tone="ko">{course.error}</Banner>
         </div>
       </>
     )
@@ -177,6 +178,7 @@ export function CourseDetail() {
         <AppBar title="Cours" onBack />
         <EmptyState
           title="Cours introuvable"
+          description="Le lien est peut-être périmé, ou le cours a été retiré de la vente."
         />
       </>
     )
@@ -196,7 +198,7 @@ export function CourseDetail() {
             <h1 className="page-title">{c.title}</h1>
             <p className="muted small">Par {c.teacherName}</p>
             <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-              <Chip tone="accent">{money(c.price)}</Chip>
+              <Chip tone="violette">{money(c.price)}</Chip>
               {c.subject ? <Chip>{c.subject.name}</Chip> : null}
               {c.levels.length > 0 ? (
                 <Chip>{c.levels.map((l) => l.name).join(' · ')}</Chip>
@@ -406,7 +408,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
      * pour une vente — et on ne cherche l'argent que des semaines plus tard.
      */
     const bandeauTest = demande.sandbox ? (
-      <Banner tone="warning">
+      <Banner tone="attente">
         Paiement de test : aucun argent n’est prélevé ni reçu.
       </Banner>
     ) : null
@@ -415,7 +417,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
       return (
         <div className="stack stack--tight">
           {bandeauTest}
-          <Banner tone="accent">
+          <Banner tone="violette">
             Paiement confirmé. Le cours est à toi : tu le revois autant de
             fois que tu veux.
           </Banner>
@@ -427,7 +429,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
       return (
         <div className="stack stack--tight">
           {bandeauTest}
-          <Banner tone="warning">
+          <Banner tone="attente">
             Le paiement n’a pas abouti. Rien n’a été débité.
           </Banner>
           <Button
@@ -449,7 +451,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
         {bandeauTest}
         {demande.payment === 'awaiting_confirmation' ? (
           <>
-            <Banner tone="accent">
+            <Banner tone="violette">
               Valide le paiement de {money(demande.amount)} sur ton téléphone. {method === 'OM' ? 'Orange Money' : 'MTN MoMo'} t’a
               envoyé une demande de confirmation.
             </Banner>
@@ -461,7 +463,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
           </>
         ) : (
           <>
-            <Banner tone="accent">
+            <Banner tone="violette">
               {demande.alreadyRequested
                 ? 'Tu as déjà demandé ce cours.'
                 : 'Demande enregistrée.'}{' '}
@@ -485,7 +487,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
 
   return (
     <div className="stack stack--tight">
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       <Field
         label="Numéro qui paie"

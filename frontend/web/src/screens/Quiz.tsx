@@ -90,7 +90,7 @@ export function TypesDeQuiz() {
       />
 
       {!serveurDisponible && (
-        <Banner tone="warning">
+        <Banner tone="attente">
           Les quiz demandent le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -101,7 +101,7 @@ export function TypesDeQuiz() {
           <RowItem
             key={type.code}
             icon="clipboard"
-            tone={type.disponible ? 'accent' : 'neutral'}
+            tone={type.disponible ? 'violette' : 'neutre'}
             title={type.titre}
             end={type.disponible ? undefined : <Chip>Bientôt</Chip>}
             onClick={
@@ -457,7 +457,7 @@ export function NouveauQuiz() {
           )}
         </Field>
 
-        {erreur && <Banner tone="danger">{erreur}</Banner>}
+        {erreur && <Banner tone="ko">{erreur}</Banner>}
         {!erreur && manque && <p className="muted">{manque}</p>}
 
         {/*
@@ -522,7 +522,7 @@ export function LancerQuiz() {
     <div className="screen">
       <PageHead title="Ton quiz" />
 
-      <Banner tone={publie ? 'accent' : 'neutral'}>
+      <Banner tone={publie ? 'violette' : 'neutre'}>
         {publie
           ? 'Ton quiz est en ligne. Il apparaît maintenant dans le compte '
             + 'de tes élèves et au catalogue, dans la section des quiz '
@@ -537,13 +537,13 @@ export function LancerQuiz() {
       <div className="rows">
         <RowItem
           icon="play"
-          tone="accent"
+          tone="violette"
           title="Tester le quiz"
           onClick={() => navigate(`/quiz/${quizId}/essai`)}
         />
         <RowItem
           icon={publie ? 'search' : 'send'}
-          tone="success"
+          tone="ok"
           title={publie ? 'Voir au catalogue' : 'Lancer le quiz'}
           onClick={
             occupe ? undefined : publie ? () => navigate('/quiz') : lancer
@@ -551,7 +551,7 @@ export function LancerQuiz() {
         />
       </div>
 
-      {erreur && <Banner tone="danger">{erreur}</Banner>}
+      {erreur && <Banner tone="ko">{erreur}</Banner>}
 
       <p className="muted">
         Un quiz publié reste modifiable : tes élèves verront la nouvelle
@@ -758,7 +758,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   if (quiz.error || !quiz.data) {
     return (
       <div className="screen screen--narrow">
-        <Banner tone="danger">
+        <Banner tone="ko">
 {quiz.error ?? 'Ce quiz n’a pas pu être chargé.'}
         </Banner>
       </div>
@@ -862,7 +862,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   if (!etape) {
     return (
       <div className="screen screen--narrow">
-        <Banner tone="warning">Ce quiz n’a encore aucune étape.</Banner>
+        <Banner tone="attente">Ce quiz n’a encore aucune étape.</Banner>
       </div>
     )
   }
@@ -966,10 +966,10 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         <Banner
           tone={
             tempsEcoule && cochees.length === 0
-              ? 'warning'
+              ? 'attente'
               : correction.juste
-                ? 'accent'
-                : 'warning'
+                ? 'violette'
+                : 'attente'
           }
         >
           {/*
@@ -987,7 +987,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         </Banner>
       )}
 
-      {erreur && !corrige && <Banner tone="danger">{erreur}</Banner>}
+      {erreur && !corrige && <Banner tone="ko">{erreur}</Banner>}
 
       <div className="row-actions">
         {corrige ? (
@@ -1030,7 +1030,7 @@ export function MesQuiz() {
   if (liste.error) {
     return (
       <div className="screen">
-        <Banner tone="danger">
+        <Banner tone="ko">
 {liste.error ?? 'Tes quiz n’ont pas pu être chargés.'}
         </Banner>
       </div>
@@ -1051,6 +1051,7 @@ export function MesQuiz() {
       {quizzes.length === 0 ? (
         <EmptyState
           title="Aucun quiz"
+          description="Crée un quiz : tes élèves le passent, et tu vois leurs réponses question par question."
         />
       ) : (
         <div className="rows">
@@ -1060,10 +1061,10 @@ export function MesQuiz() {
               icon="clipboard"
               tone={
                 q.status === 'DRAFT'
-                  ? 'warning'
+                  ? 'attente'
                   : q.status === 'PUBLISHED'
-                    ? 'success'
-                    : 'neutral'
+                    ? 'ok'
+                    : 'neutre'
               }
               title={q.title}
               sub={
@@ -1189,7 +1190,7 @@ export function GererQuiz() {
   if (liste.error || !quiz) {
     return (
       <div className="screen screen--narrow">
-        <Banner tone="danger">
+        <Banner tone="ko">
           {liste.error ?? 'Ce quiz n’est pas dans tes quiz.'}
         </Banner>
       </div>
@@ -1220,7 +1221,7 @@ export function GererQuiz() {
         </Statut>
       </div>
 
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       <div className="rows">
         <RowItem
@@ -1357,7 +1358,7 @@ export function ResultatsQuiz() {
   if (resultats.error || !resultats.data) {
     return (
       <div className="screen stack">
-        <Banner tone="warning">
+        <Banner tone="attente">
           Les résultats n’ont pas pu être lus. Réessaie dans un instant.
         </Banner>
         <Button variant="ghost" onClick={() => navigate('/quiz/mes-quiz')}>
@@ -1382,6 +1383,7 @@ export function ResultatsQuiz() {
         <EmptyState
           icon="clipboard"
           title="Personne ne l’a passé"
+          description="Les réponses apparaîtront ici dès le premier élève."
         />
       ) : (
         <div className="rows">
@@ -1432,7 +1434,7 @@ export function QuizGratuits() {
   if (liste.error) {
     return (
       <div className="screen">
-        <Banner tone="danger">
+        <Banner tone="ko">
 {liste.error ?? 'Les quiz n’ont pas pu être chargés.'}
         </Banner>
       </div>
@@ -1450,6 +1452,7 @@ export function QuizGratuits() {
       {quizzes.length === 0 ? (
         <EmptyState
           title="Aucun quiz pour l’instant"
+          description="Tes professeurs en proposeront après leurs séances."
         />
       ) : (
         <div className="rows">
@@ -1457,7 +1460,7 @@ export function QuizGratuits() {
             <RowItem
               key={q.id}
               icon="clipboard"
-              tone="accent"
+              tone="violette"
               title={q.title}
               /* Le nombre de questions ET la durée : « 10 questions » ne dit
                  pas si on a le temps, et c'est la durée qui décide si on

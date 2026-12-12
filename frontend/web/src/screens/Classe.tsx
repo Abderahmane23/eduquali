@@ -77,7 +77,7 @@ export function Classe() {
       <>
         <AppBar title="La classe" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             Cette page lit la classe sur le serveur EduQuali, qui n’est pas
             relié à ce site.
           </Banner>
@@ -125,11 +125,14 @@ export function Classe() {
             </span>
           </label>
 
-          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
           {probleme && !envoi ? <p className="muted small">{probleme}</p> : null}
 
-          <Button onClick={ajouter} disabled={envoi || probleme != null}>
-            {envoi ? 'Ajout…' : 'Ajouter à la classe'}
+          <Button onClick={ajouter} disabled={envoi || probleme != null}
+            occupe={envoi}
+            libelleOccupe="Ajout…"
+          >
+            Ajouter à la classe
           </Button>
         </section>
 
@@ -158,6 +161,7 @@ export function Classe() {
         ) : liste.length === 0 ? (
           <EmptyState
             title="Personne encore"
+            description="Les élèves ajoutés à cette classe apparaîtront ici."
           />
         ) : (
           <>
@@ -170,7 +174,7 @@ export function Classe() {
                   <strong>{eleve.name}</strong>
                   <span className="muted small">{eleve.phone}</span>
                 </span>
-                <Chip tone={eleve.inscrit ? 'accent' : 'neutral'}>
+                <Chip tone={eleve.inscrit ? 'violette' : 'neutre'}>
                   {eleve.inscrit ? 'Inscrit' : 'Invité'}
                 </Chip>
               </div>

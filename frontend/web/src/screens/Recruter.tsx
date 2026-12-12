@@ -78,7 +78,7 @@ export function Recruter() {
       <>
         <AppBar title="Recruter un professeur" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             Inscrire un professeur demande le serveur EduQuali, qui n’est pas
             relié à ce site.
           </Banner>
@@ -92,7 +92,7 @@ export function Recruter() {
       <>
         <AppBar title="Professeur inscrit" />
         <div className="screen stack">
-          <Chip tone="accent">Professeur inscrit</Chip>
+          <Chip tone="violette">Professeur inscrit</Chip>
 
           {resultat.motDePasse ? (
             <>
@@ -129,7 +129,7 @@ export function Recruter() {
               </p>
             </>
           ) : (
-            <Banner tone="neutral">
+            <Banner tone="neutre">
               Ce professeur avait déjà un compte EduQuali. Il est maintenant
               rattaché à ton établissement, et garde ses identifiants
               habituels.
@@ -207,11 +207,14 @@ export function Recruter() {
             </span>
           </label>
 
-          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
           {probleme && !envoi ? <p className="muted small">{probleme}</p> : null}
 
-          <Button onClick={inscrire} disabled={envoi || probleme != null}>
-            {envoi ? 'Inscription…' : 'Inscrire ce professeur'}
+          <Button onClick={inscrire} disabled={envoi || probleme != null}
+            occupe={envoi}
+            libelleOccupe="Inscription…"
+          >
+            Inscrire ce professeur
           </Button>
         </section>
       </div>

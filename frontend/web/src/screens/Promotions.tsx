@@ -50,7 +50,7 @@ export function Promotions() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mises en avant</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cet écran est réservé aux établissements.
         </Banner>
       </div>
@@ -80,7 +80,7 @@ export function Promotions() {
         ]}
       />
 
-      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
       <Publier onPubliee={() => etat.reload()} />
 
@@ -88,6 +88,7 @@ export function Promotions() {
         <EmptyState
           icon="briefcase"
           title="Aucune mise en avant"
+          description="Tes cours mis en avant s’afficheront ici, avec le temps qui leur reste."
         />
       ) : null}
 
@@ -160,7 +161,7 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
       <div className="stack stack--tight form-col">
         <strong>Une nouvelle annonce</strong>
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         <Field
           label="Le titre"
@@ -186,8 +187,11 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
         </Field>
 
         <div className="row row--actions">
-          <Button disabled={envoi || titre.trim() === ''} onClick={publier}>
-            {envoi ? 'Publication…' : 'Mettre en ligne'}
+          <Button disabled={envoi || titre.trim() === ''} onClick={publier}
+            occupe={envoi}
+            libelleOccupe="Publication…"
+          >
+            Mettre en ligne
           </Button>
           <Button variant="ghost" onClick={() => setOuvert(false)}>
             Annuler
@@ -255,7 +259,7 @@ function Carte({
           {promo.endsAt ? ` · jusqu’au ${formatDate(promo.endsAt)}` : ''}
         </p>
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         {promo.status === 'ACTIVE' && onRetiree ? (
           confirme ? (
@@ -266,8 +270,9 @@ function Carte({
                 publier une autre quand tu voudras.
               </p>
               <div className="row row--actions">
-                <Button disabled={envoi} onClick={retirer}>
-                  {envoi ? 'Retrait…' : 'Retirer'}
+                <Button occupe={envoi}
+        libelleOccupe="Retrait…" onClick={retirer}>
+                  Retirer
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirme(false)}>
                   Garder en ligne

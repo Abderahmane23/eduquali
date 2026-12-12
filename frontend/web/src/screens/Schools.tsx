@@ -76,10 +76,11 @@ export function Schools() {
         {schools.loading ? (
           <Skeleton height={112} />
         ) : schools.error ? (
-          <Banner tone="danger">{schools.error}</Banner>
+          <Banner tone="ko">{schools.error}</Banner>
         ) : (schools.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucun établissement ici"
+            description="Aucun établissement n’est encore inscrit dans cette préfecture."
             action={
               <Button
                 variant="ghost"
@@ -105,7 +106,7 @@ export function Schools() {
                   <div className="row row--between">
                     <strong>{school.name}</strong>
                     {school.verified ? (
-                      <Chip tone="success">Vérifié</Chip>
+                      <Chip tone="ok">Vérifié</Chip>
                     ) : null}
                   </div>
                   <div
@@ -166,7 +167,7 @@ export function SchoolDetail() {
       <>
         <AppBar title="Établissement" onBack />
         <div className="screen">
-          <Banner tone="danger">{state.error}</Banner>
+          <Banner tone="ko">{state.error}</Banner>
         </div>
       </>
     )
@@ -178,6 +179,7 @@ export function SchoolDetail() {
         <AppBar title="Établissement" onBack />
         <EmptyState
           title="Établissement introuvable"
+          description="Le lien est peut-être périmé, ou la fiche a été retirée."
         />
       </>
     )
@@ -192,7 +194,7 @@ export function SchoolDetail() {
             <div className="stack stack--tight">
               <div className="row row--between">
                 <strong>{school.name}</strong>
-                {school.verified ? <Chip tone="success">Vérifié</Chip> : null}
+                {school.verified ? <Chip tone="ok">Vérifié</Chip> : null}
               </div>
               <div className="row" style={{ gap: 'var(--espace-2)' }}>
                 <Chip>{institutionTypeLabel(school.type)}</Chip>

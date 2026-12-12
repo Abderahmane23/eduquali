@@ -69,7 +69,7 @@ export function Roster() {
       <>
         <AppBar title="Les inscrits" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             Cette page lit la liste sur le serveur EduQuali, qui n’est pas
             relié à ce site.
           </Banner>
@@ -94,7 +94,7 @@ export function Roster() {
       <>
         <AppBar title="Les inscrits" onBack />
         <div className="screen">
-          <Banner tone="danger">{classe.error}</Banner>
+          <Banner tone="ko">{classe.error}</Banner>
         </div>
       </>
     )
@@ -121,6 +121,7 @@ export function Roster() {
           <EmptyState
             icon="user"
             title="Personne d’inscrit"
+            description="Les élèves qui réservent une place apparaîtront ici, avec leurs minutes de présence."
           />
         ) : (
           <>
@@ -153,7 +154,7 @@ export function Roster() {
             </div>
 
             {fait ? <Banner>{fait}</Banner> : null}
-            {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+            {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
             <section className="stack stack--tight">
               <h2 className="section-title">La classe</h2>
@@ -161,7 +162,7 @@ export function Roster() {
                 <div className="rowitem" key={inscrit.enrolmentId}>
                   <Tile
                     icon="user"
-                    tone={inscrit.present ? 'success' : 'neutral'}
+                    tone={inscrit.present ? 'ok' : 'neutre'}
                   />
                   <span className="rowitem__body">
                     <span className="rowitem__title">{inscrit.name}</span>
@@ -173,7 +174,7 @@ export function Roster() {
                   </span>
                   <span className="rowitem__end">
                     {inscrit.present ? (
-                      <Chip tone="success">Présent</Chip>
+                      <Chip tone="ok">Présent</Chip>
                     ) : (
                       <Button
                         variant="quiet"

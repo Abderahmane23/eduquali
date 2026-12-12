@@ -85,6 +85,7 @@ export function CoursePlayer() {
           <EmptyState
             icon="play"
             title="Ce cours n’est pas encore à toi"
+            description="Achète-le depuis le catalogue pour en ouvrir les chapitres."
           />
         </div>
       </>
@@ -150,7 +151,7 @@ function Lecteur({ item }: { item: CourseItemPreview }) {
 
   if (adresse.error || !adresse.data) {
     return (
-      <Banner tone="warning">
+      <Banner tone="attente">
         {/*
           Le message du serveur, pas un message générique : il distingue
           « pas encore déposée » de « en préparation », et ces deux-là

@@ -87,7 +87,7 @@ function CoteFamille() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Cours à domicile</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Le catalogue passe par le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -143,11 +143,12 @@ function CoteFamille() {
       {offres.loading ? (
         <Skeleton height={120} count={3} />
       ) : offres.error ? (
-        <Banner tone="danger">{offres.error}</Banner>
+        <Banner tone="ko">{offres.error}</Banner>
       ) : liste.length === 0 ? (
         <EmptyState
           icon="pin"
           title="Aucune offre ici pour l’instant"
+          description="Essaie une autre commune, ou une autre matière."
           action={
             <Link className="btn btn--ghost" to="/direct">
               Voir les cours en direct
@@ -238,7 +239,7 @@ function CoteProfesseur() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Cours à domicile</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -301,10 +302,10 @@ function CoteProfesseur() {
 
 const ETATS_DEMANDE: Record<
   string,
-  { texte: string; ton?: 'success' | 'warning' | 'danger' }
+  { texte: string; ton?: 'ok' | 'attente' | 'ko' }
 > = {
-  SENT: { texte: 'à traiter', ton: 'warning' },
-  ACCEPTED: { texte: 'acceptée', ton: 'success' },
+  SENT: { texte: 'à traiter', ton: 'attente' },
+  ACCEPTED: { texte: 'acceptée', ton: 'ok' },
   DECLINED: { texte: 'refusée' },
 }
 
@@ -336,20 +337,21 @@ function Demandes({
   }
 
   if (etat) return <Skeleton height={104} count={3} />
-  if (erreur) return <Banner tone="danger">{erreur}</Banner>
+  if (erreur) return <Banner tone="ko">{erreur}</Banner>
 
   if (liste.length === 0) {
     return (
       <EmptyState
         icon="pin"
         title="Aucune demande pour l’instant"
+        description="Les familles qui cherchent un répétiteur près de chez toi arriveront ici."
       />
     )
   }
 
   return (
     <div className="stack">
-      {souci ? <Banner tone="warning">{souci}</Banner> : null}
+      {souci ? <Banner tone="attente">{souci}</Banner> : null}
       {liste.map((demande) => {
         const etatLu = ETATS_DEMANDE[demande.status] ?? { texte: demande.status }
         return (
@@ -418,13 +420,13 @@ function MesOffres({
   const [ouvert, setOuvert] = useState(false)
 
   if (etat) return <Skeleton height={104} count={2} />
-  if (erreur) return <Banner tone="danger">{erreur}</Banner>
+  if (erreur) return <Banner tone="ko">{erreur}</Banner>
 
   return (
     <div className="stack">
       {liste.map((offre) => (
         <div className="rowitem" key={offre.id}>
-          <Tile icon="pin" tone={offre.active ? 'success' : 'neutral'} />
+          <Tile icon="pin" tone={offre.active ? 'ok' : 'neutre'} />
           <span className="rowitem__body">
             <span className="rowitem__title">{offre.subject.name}</span>
             <span className="rowitem__sub">
@@ -451,6 +453,7 @@ function MesOffres({
         <EmptyState
           icon="plus"
           title="Aucune offre publiée"
+          description="Publie une annonce : ta commune, ta matière et ton tarif, et les familles te trouvent."
         />
       ) : null}
 
@@ -619,11 +622,12 @@ function FormulaireOffre({
         />
       </Field>
 
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       <div className="row">
-        <Button type="submit" disabled={envoi}>
-          {envoi ? 'Publication…' : 'Publier'}
+        <Button type="submit" occupe={envoi}
+        libelleOccupe="Publication…">
+          Publier
         </Button>
         <Button variant="ghost" onClick={onCancel}>
           Annuler

@@ -9,7 +9,6 @@ import {
   gnfCourt,
 } from '../components/kit'
 import {
-  AppBar,
   Banner,
   Button,
   Card,
@@ -61,7 +60,7 @@ export function Revenue() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cette page calcule tes revenus sur le serveur EduQuali, qui n’est pas
           relié à ce site.
         </Banner>
@@ -81,7 +80,7 @@ export function Revenue() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
-        <Banner tone="danger">
+        <Banner tone="ko">
           {etat.error ?? 'Lecture impossible pour le moment.'}
         </Banner>
       </div>
@@ -135,9 +134,9 @@ export function Revenue() {
         tableau de bord : sans retour, on y entre et on cherche comment
         revenir à l'écran d'où l'on vient.
       */}
-      <AppBar title="Mes revenus" onBack />
     <div className="screen stack stack--loose">
       <PageHead
+        onBack
         title="Mes revenus"
         stats={[
           { value: argent.seats, label: 'places vendues' },
@@ -222,6 +221,7 @@ export function Revenue() {
           <EmptyState
             icon="wallet"
             title="Pas encore assez"
+            description="Tes revenus montent à chaque place vendue et à chaque cours acheté."
           />
         ) : (
           <form className="card stack form-col" onSubmit={demander}>
@@ -269,10 +269,11 @@ export function Revenue() {
               </Field>
             ) : null}
 
-            {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+            {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
-            <Button type="submit" block disabled={envoi}>
-              {envoi ? 'Envoi…' : 'Demander le retrait'}
+            <Button type="submit" block occupe={envoi}
+        libelleOccupe="Envoi…">
+              Demander le retrait
             </Button>
           </form>
         )}
@@ -301,12 +302,12 @@ export function Revenue() {
 
 const ETATS: Record<
   Retrait['status'],
-  { texte: string; ton?: 'success' | 'warning' | 'danger' }
+  { texte: string; ton?: 'ok' | 'attente' | 'ko' }
 > = {
   REQUESTED: { texte: 'en attente' },
   APPROVED: { texte: 'validée, virement en route' },
-  PAID: { texte: 'versée', ton: 'success' },
-  REJECTED: { texte: 'refusée', ton: 'danger' },
+  PAID: { texte: 'versée', ton: 'ok' },
+  REJECTED: { texte: 'refusée', ton: 'ko' },
 }
 
 const CANAUX: Record<Retrait['method'], string> = {
@@ -323,10 +324,10 @@ function LigneRetrait({ retrait }: { retrait: Retrait }) {
         icon="wallet"
         tone={
           retrait.status === 'PAID'
-            ? 'success'
+            ? 'ok'
             : retrait.status === 'REJECTED'
-              ? 'danger'
-              : 'neutral'
+              ? 'ko'
+              : 'neutre'
         }
       />
       <span className="rowitem__body">

@@ -53,10 +53,10 @@ import { useAsync } from '../lib/useAsync'
 
 const ETATS: Record<
   MonCoursVideo['status'],
-  { texte: string; ton?: 'success' | 'warning' }
+  { texte: string; ton?: 'ok' | 'attente' }
 > = {
-  DRAFT: { texte: 'brouillon', ton: 'warning' },
-  PUBLISHED: { texte: 'en vente', ton: 'success' },
+  DRAFT: { texte: 'brouillon', ton: 'attente' },
+  PUBLISHED: { texte: 'en vente', ton: 'ok' },
   HIDDEN: { texte: 'retiré' },
 }
 
@@ -68,7 +68,7 @@ export function MesCours() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes cours vidéo</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -98,11 +98,12 @@ export function MesCours() {
       {mes.loading ? (
         <Skeleton height={96} count={2} />
       ) : mes.error ? (
-        <Banner tone="danger">{mes.error}</Banner>
+        <Banner tone="ko">{mes.error}</Banner>
       ) : liste.length === 0 ? (
         <EmptyState
           icon="play"
           title="Aucun cours vidéo"
+          description="Dépose une première vidéo : tu fixes son prix, et elle rejoint le catalogue."
         />
       ) : (
         <section className="stack grid-cards">
@@ -124,7 +125,7 @@ export function MesCours() {
               <div className="rowitem" key={cours.id}>
                 <Tile
                   icon="play"
-                  tone={cours.status === 'PUBLISHED' ? 'success' : 'neutral'}
+                  tone={cours.status === 'PUBLISHED' ? 'ok' : 'neutre'}
                 />
                 <span className="rowitem__body">
                   <span className="rowitem__title">{cours.title}</span>
@@ -228,8 +229,9 @@ function ActionsCours({
           maxLength={120}
         />
         <span className="row" style={{ gap: 'var(--espace-2)' }}>
-          <Button onClick={renommer} disabled={occupe}>
-            {occupe ? 'Enregistrement…' : 'Enregistrer'}
+          <Button onClick={renommer} occupe={occupe}
+        libelleOccupe="Enregistrement…">
+            Enregistrer
           </Button>
           <Button
             variant="quiet"
@@ -241,7 +243,7 @@ function ActionsCours({
             Annuler
           </Button>
         </span>
-        {souci ? <Banner tone="warning">{souci}</Banner> : null}
+        {souci ? <Banner tone="attente">{souci}</Banner> : null}
       </span>
     )
   }
@@ -265,7 +267,7 @@ function ActionsCours({
           {mode === 'confirme' ? 'Confirmer la suppression' : 'Supprimer'}
         </Button>
       </span>
-      {souci ? <Banner tone="warning">{souci}</Banner> : null}
+      {souci ? <Banner tone="attente">{souci}</Banner> : null}
     </span>
   )
 }
@@ -311,7 +313,7 @@ export function NouveauCours() {
       <>
         <AppBar title="Créer un cours" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             La création d’un cours passe par le serveur EduQuali, qui relit le
             prix. Il n’est pas relié à ce site.
           </Banner>
@@ -442,8 +444,9 @@ export function NouveauCours() {
                 La salle s’ouvre tout de suite. Tu invites tes élèves, et
                 ceux qui ont installé l’application sont prévenus.
               </p>
-              <Button block onClick={demarrerLeDirect} disabled={envoi}>
-                {envoi ? 'Ouverture…' : 'Ouvrir la salle'}
+              <Button block onClick={demarrerLeDirect} occupe={envoi}
+        libelleOccupe="Ouverture…">
+                Ouvrir la salle
               </Button>
             </div>
           </Card>
@@ -459,14 +462,15 @@ export function NouveauCours() {
                 block
                 variant="quiet"
                 onClick={deposerUneRediffusion}
-                disabled={envoi}
+                occupe={envoi}
+                libelleOccupe="Création…"
               >
-                {envoi ? 'Création…' : 'Déposer les vidéos'}
+                Déposer les vidéos
               </Button>
             </div>
           </Card>
 
-          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
           <Button variant="quiet" block onClick={() => setEtape('fiche')}>
             Revenir à la fiche
@@ -611,7 +615,7 @@ export function NouveauCours() {
           </div>
         </Field>
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         <Button type="submit" block disabled={!complet}>
           Continuer
@@ -630,11 +634,11 @@ export function NouveauCours() {
  * Le contenu : déposer les vidéos, puis publier
  * =========================================================================*/
 
-const ETATS_VIDEO: Record<string, { texte: string; ton?: 'success' | 'warning' }> = {
-  PENDING_UPLOAD: { texte: 'envoi interrompu', ton: 'warning' },
+const ETATS_VIDEO: Record<string, { texte: string; ton?: 'ok' | 'attente' }> = {
+  PENDING_UPLOAD: { texte: 'envoi interrompu', ton: 'attente' },
   TRANSFERRING: { texte: 'préparation en cours' },
-  READY: { texte: 'prête', ton: 'success' },
-  FAILED: { texte: 'échec, à reprendre', ton: 'warning' },
+  READY: { texte: 'prête', ton: 'ok' },
+  FAILED: { texte: 'échec, à reprendre', ton: 'attente' },
 }
 
 export function ContenuCours() {
@@ -650,7 +654,7 @@ export function ContenuCours() {
       <>
         <AppBar title="Le contenu" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
             site.
           </Banner>
@@ -675,7 +679,7 @@ export function ContenuCours() {
       <>
         <AppBar title="Le contenu" onBack />
         <div className="screen">
-          <Banner tone="danger">
+          <Banner tone="ko">
             {contenu.error ?? 'Cours introuvable.'}
           </Banner>
         </div>
@@ -741,13 +745,13 @@ export function ContenuCours() {
             {pretes} vidéo{pretes > 1 ? 's' : ''} prête{pretes > 1 ? 's' : ''}
             {enPreparation > 0 ? `, ${enPreparation} en préparation` : ''}
           </span>
-          <Chip tone={cours.status === 'PUBLISHED' ? 'success' : 'warning'}>
+          <Chip tone={cours.status === 'PUBLISHED' ? 'ok' : 'attente'}>
             {ETATS[cours.status as MonCoursVideo['status']]?.texte
               ?? cours.status}
           </Chip>
         </div>
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         {cours.chapters.map((chapitre) => (
           <Card key={chapitre.id}>
@@ -784,7 +788,7 @@ export function ContenuCours() {
                   onFichier={(fichier) =>
                     deposer(chapitre.id, chapitre.title, fichier)
                   }
-                  occupe={envoi !== undefined}
+          occupe={envoi !== undefined}
                 />
               )}
             </div>

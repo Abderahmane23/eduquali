@@ -16,6 +16,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
+import { StatStrip } from '../components/kit'
 import { useAsync } from '../lib/useAsync'
 import { formatDate } from '../lib/format'
 
@@ -61,7 +62,7 @@ export function Supervision() {
       <>
         <AppBar title="Supervision" />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             Cet écran passe par le serveur EduQuali, qui n’est pas relié à ce
             site.
           </Banner>
@@ -82,38 +83,57 @@ export function Supervision() {
         {totaux.loading ? (
           <Skeleton height={64} count={3} />
         ) : totaux.error ? (
-          <Banner tone="warning">
+          <Banner tone="attente">
             Les totaux n’ont pas pu être lus. Réessaie dans un instant.
           </Banner>
         ) : (
-          <div className="tags">
-            {chiffres.map(([clef, t]) => (
-              <Card key={clef}>
-                <span className="stack stack--tight">
-                  <strong style={{ fontSize: '1.4rem' }}>
-                    {/* Un total manquant est dit, pas remplacé par zéro :
-                        « 0 élève » ressemble à une plateforme vide. */}
-                    {t.total < 0 ? '—' : t.total}
-                  </strong>
-                  <span className="muted small">{t.libelle}</span>
-                </span>
-              </Card>
-            ))}
-          </div>
+          /*
+           * Le bandeau de chiffres du système, et non une métrique écrite ici.
+           *
+           * L'écran posait cinq `Card` avec un `fontSize: '1.4rem'` en ligne
+           * — une taille qui n'est aucun pas de l'échelle — là où
+           * `StatStrip` existe et tient déjà le rythme. Cinq cartes faisaient
+           * aussi cinq objets à comparer pour une seule ligne de lecture.
+           *
+           * Un total manquant est dit, pas remplacé par zéro : « 0 élève »
+           * ressemble à une plateforme vide.
+           */
+          <StatStrip
+            plain
+            stats={chiffres.map(([, t]) => ({
+              value: t.total < 0 ? '—' : t.total,
+              label: t.libelle,
+            }))}
+          />
         )}
 
-        <div className="tags">
+        {/*
+          * Des pastilles à bascule, et non cinq boutons principaux.
+          *
+          * L'écran posait cinq `Button variant="primary"` — cinq aplats de
+          * violette sur une page, alors que la règle est un seul geste
+          * principal par écran — et rien ne disait lequel était ouvert à qui
+          * ne distingue pas les teintes. `aria-pressed` le dit.
+          *
+          * Ce n'est pas un `SegmentedToggle` : celui-ci garde toujours une
+          * sélection, donc une liste s'ouvrirait au chargement. Or ouvrir une
+          * liste est journalisé, parce qu'elle contient des données d'élèves.
+          * On doit pouvoir tout refermer.
+          */}
+        <div className="tags" role="group" aria-label="La liste à consulter">
           {LISTES.map((l) => (
-            <Button
+            <button
               key={l.clef}
-              variant={ouverte === l.clef ? 'primary' : 'ghost'}
+              type="button"
+              className="tag"
+              aria-pressed={ouverte === l.clef}
               onClick={() => {
                 setOuverte(ouverte === l.clef ? undefined : l.clef)
                 setPage(1)
               }}
             >
               {l.libelle}
-            </Button>
+            </button>
           ))}
         </div>
 
@@ -129,7 +149,9 @@ export function Supervision() {
               <Skeleton height={48} count={5} />
             ) : !corps || corps.lignes.length === 0 ? (
               <EmptyState
-                title="Rien à afficher"
+                icon="user"
+                title="Aucun compte dans cette liste"
+                description="Elle se remplira dès la première inscription. Les autres listes sont peut-être renseignées."
               />
             ) : (
               <>
@@ -301,14 +323,17 @@ function ChercherUnCompte() {
           />
         </Field>
 
-        <Button type="submit" disabled={occupe || q.trim().length < 2}>
-          {occupe ? 'Recherche…' : 'Chercher'}
+        <Button type="submit" disabled={occupe || q.trim().length < 2}
+          occupe={occupe}
+          libelleOccupe="Recherche…"
+        >
+          Chercher
         </Button>
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="attente">{erreur}</Banner> : null}
 
         {resultats?.length === 0 ? (
-          <Banner tone="neutral">
+          <Banner tone="neutre">
             Aucun compte ne correspond. Un numéro se cherche sur ses chiffres,
             avec ou sans espaces.
           </Banner>
@@ -376,7 +401,7 @@ function Fiche({ id }: { id: string }) {
 
   if (charge.loading) return <Skeleton height={120} />
   if (!vue) {
-    return <Banner tone="warning">Cette fiche n’a pas pu être lue.</Banner>
+    return <Banner tone="attente">Cette fiche n’a pas pu être lue.</Banner>
   }
 
   return (
@@ -436,7 +461,7 @@ function Fiche({ id }: { id: string }) {
           </Field>
         ) : null}
 
-        {erreur ? <Banner tone="warning">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="attente">{erreur}</Banner> : null}
 
         <Button
           variant={vue.suspendu ? 'quiet' : 'ghost'}

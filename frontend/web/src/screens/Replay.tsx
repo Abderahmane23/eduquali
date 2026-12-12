@@ -71,7 +71,7 @@ export function Replay() {
     <>
       <AppBar title={etat?.title ?? 'Rediffusion'} onBack />
       <div className="screen stack stack--loose">
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         {!etat && !erreur ? <Skeleton height={200} count={1} /> : null}
 
@@ -153,7 +153,7 @@ function Attente({
 }) {
   if (etat === 'RECORDING') {
     return (
-      <Banner tone="accent">
+      <Banner tone="violette">
         La séance est en cours. La rediffusion sera prête peu après la fin.
       </Banner>
     )
@@ -162,7 +162,7 @@ function Attente({
   if (etat === 'TRANSFERRING') {
     return (
       <div className="stack stack--tight">
-        <Banner tone="accent">
+        <Banner tone="violette">
           La rediffusion est en préparation. Compte quelques minutes après la fin
           du cours.
         </Banner>
@@ -175,7 +175,7 @@ function Attente({
 
   if (etat === 'FAILED') {
     return (
-      <Banner tone="warning">
+      <Banner tone="attente">
         L’enregistrement de cette séance n’a pas abouti. Ton professeur peut
         reprendre les points manqués au prochain cours — signale-le-lui.
       </Banner>
@@ -183,7 +183,7 @@ function Attente({
   }
 
   return (
-    <Banner tone="accent">
+    <Banner tone="violette">
       Cette séance n’a pas d’enregistrement.
     </Banner>
   )

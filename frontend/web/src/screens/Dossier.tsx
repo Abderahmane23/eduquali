@@ -79,11 +79,11 @@ const DEMANDES: {
   },
 ]
 
-const ETATS: Record<string, { texte: string; ton?: 'success' | 'warning' }> = {
-  PENDING_UPLOAD: { texte: 'envoi interrompu', ton: 'warning' },
+const ETATS: Record<string, { texte: string; ton?: 'ok' | 'attente' }> = {
+  PENDING_UPLOAD: { texte: 'envoi interrompu', ton: 'attente' },
   UPLOADED: { texte: 'reçu, en attente de vérification' },
-  VERIFIED: { texte: 'vérifié', ton: 'success' },
-  REJECTED: { texte: 'refusé, à reprendre', ton: 'warning' },
+  VERIFIED: { texte: 'vérifié', ton: 'ok' },
+  REJECTED: { texte: 'refusé, à reprendre', ton: 'attente' },
 }
 
 export function Dossier() {
@@ -106,7 +106,7 @@ export function Dossier() {
       <>
         <AppBar title="Mon dossier" onBack />
         <div className="screen">
-          <Banner tone="warning">
+          <Banner tone="attente">
             Le dépôt de pièces passe par le serveur EduQuali, qui n’est pas
             relié à ce site.
           </Banner>
@@ -192,7 +192,7 @@ export function Dossier() {
               </div>
             </>
           ) : (
-            <Banner tone="warning">
+            <Banner tone="attente">
               Tu n’apparais dans aucune recherche tant que tu n’as
               pas déclaré tes matières et tes niveaux.
             </Banner>
@@ -236,7 +236,7 @@ export function Dossier() {
         </aside>
 
         <div className="pagegrid__main">
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         <section className="stack">
           <h2 className="section-title">Les pièces</h2>
@@ -288,7 +288,7 @@ function Depot({
         <div className="row">
           <Tile
             icon={demande.type === 'DIPLOMA' ? 'diploma' : 'file'}
-            tone={piece?.status === 'VERIFIED' ? 'success' : 'neutral'}
+            tone={piece?.status === 'VERIFIED' ? 'ok' : 'neutre'}
           />
           <div className="rowitem__body">
             <strong>{demande.titre}</strong>

@@ -231,7 +231,7 @@ export function Assistant() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Assistant</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           L’assistant passe par le serveur EduQuali, qui détient l’unique clé
           du modèle. Il n’est pas relié à ce site.
         </Banner>
@@ -322,7 +322,7 @@ export function Assistant() {
     */
     <div className="screen screen--narrow assistant">
       {indispo ? (
-        <Banner tone="warning">
+        <Banner tone="attente">
           L’assistant est en pause jusqu’au mois prochain : le budget mensuel
           est atteint. Rien ne t’a été débité.
         </Banner>
@@ -455,7 +455,7 @@ export function Assistant() {
           ) : null}
         </div>
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         <form
           className="compose"

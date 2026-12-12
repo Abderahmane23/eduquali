@@ -50,7 +50,7 @@ export function Concours() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Concours</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Les concours passent par le serveur EduQuali, qui n’est pas relié à
           ce site.
         </Banner>
@@ -82,12 +82,13 @@ export function Concours() {
         }
       />
 
-      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
       {epreuves.length === 0 ? (
         <EmptyState
           icon="gift"
           title="Aucun concours pour l’instant"
+          description="Les concours sont ouverts par EduQuali. Cette page se remplira au prochain."
         />
       ) : null}
 
@@ -107,7 +108,7 @@ export function Concours() {
             <RowItem
               key={epreuve.id}
               icon="clock"
-              tone="neutral"
+              tone="neutre"
               title={epreuve.title}
               sub={`Ouvre le ${formatDate(epreuve.opens_at)}`}
               end={<Chip>{epreuve.points_prize} pts</Chip>}
@@ -187,10 +188,11 @@ function CarteOuverte({ epreuve }: { epreuve: Epreuve }) {
           points pour le premier
         </p>
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
-        <Button block disabled={envoi} onClick={participer}>
-          {envoi ? 'Ouverture…' : 'Participer'}
+        <Button block occupe={envoi}
+        libelleOccupe="Ouverture…" onClick={participer}>
+          Participer
         </Button>
       </div>
     </Card>
@@ -219,7 +221,7 @@ function CarteFermee({ epreuve }: { epreuve: Epreuve }) {
           ) : classement.data ? (
             <Tableau classement={classement.data} />
           ) : (
-            <Banner tone="danger">
+            <Banner tone="ko">
               {classement.error ?? 'Classement indisponible.'}
             </Banner>
           )

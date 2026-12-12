@@ -71,10 +71,11 @@ export function Offers() {
         {loading ? (
           <Skeleton height={120} />
         ) : offers.error ? (
-          <Banner tone="danger">{offers.error}</Banner>
+          <Banner tone="ko">{offers.error}</Banner>
         ) : visible.length === 0 ? (
           <EmptyState
             title="Aucune offre pour l’instant"
+            description="Les établissements publient ici les postes qu’ils cherchent à pourvoir."
             action={
               mySubjectIds.length === 0 ? (
                 <Button variant="ghost" onClick={() => navigate('/profil')}>
@@ -126,10 +127,10 @@ function OfferCard({
           {offer.city}
         </div>
         <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-          <Chip tone="accent">{offer.levels.map((l) => l.name).join(' · ')}</Chip>
+          <Chip tone="violette">{offer.levels.map((l) => l.name).join(' · ')}</Chip>
           <Chip>{contractLabel(offer.contractType)}</Chip>
           {offer.requiresCertification ? (
-            <Chip tone="success">Certification requise</Chip>
+            <Chip tone="ok">Certification requise</Chip>
           ) : null}
         </div>
         <span className="micro faint">{publishedOn(offer.publishedAt)}</span>
@@ -178,7 +179,10 @@ export function OfferDetail() {
     return (
       <>
         <AppBar title="Offre" onBack />
-        <EmptyState title="Offre introuvable" />
+        <EmptyState
+      title="Offre introuvable"
+      description="Elle a peut-être été pourvue, ou retirée par l’établissement."
+    />
       </>
     )
   }
@@ -193,7 +197,7 @@ export function OfferDetail() {
         <div className="stack stack--tight">
           <h1 className="page-title">{job.title}</h1>
           <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-            <Chip tone="accent">{job.subject.name}</Chip>
+            <Chip tone="violette">{job.subject.name}</Chip>
             <Chip>{job.levels.map((l) => l.name).join(' · ')}</Chip>
             <Chip>{contractLabel(job.contractType)}</Chip>
           </div>
@@ -210,16 +214,17 @@ export function OfferDetail() {
 
         {job.description ? <p className="muted">{job.description}</p> : null}
 
-        {error ? <Banner tone="danger">{error}</Banner> : null}
+        {error ? <Banner tone="ko">{error}</Banner> : null}
 
         {applied ? (
-          <Banner tone="accent">
+          <Banner tone="violette">
             Candidature envoyée. Tu seras prévenu dès que l’établissement
             l’aura consultée.
           </Banner>
         ) : session?.teacherId ? (
-          <Button block onClick={apply} disabled={applying}>
-            {applying ? 'Envoi…' : 'Envoyer ma candidature'}
+          <Button block onClick={apply} occupe={applying}
+        libelleOccupe="Envoi…">
+            Envoyer ma candidature
           </Button>
         ) : (
           // Sans fiche enseignant, `apply` sortait sans rien faire : le

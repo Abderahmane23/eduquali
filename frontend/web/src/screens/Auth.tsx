@@ -209,8 +209,9 @@ export function Login() {
         />
       </Field>
 
-      <Button type="submit" block disabled={busy}>
-        {busy ? 'Connexion…' : 'Me connecter'}
+      <Button type="submit" block occupe={busy}
+        libelleOccupe="Connexion…">
+        Me connecter
       </Button>
 
       {/*
@@ -223,13 +224,14 @@ export function Login() {
         type="button"
         variant="quiet"
         block
-        disabled={envoiOubli}
+        occupe={envoiOubli}
+        libelleOccupe="Envoi…"
         onClick={retrouver}
       >
-        {envoiOubli ? 'Envoi…' : 'Mot de passe oublié ?'}
+        Mot de passe oublié ?
       </Button>
 
-      {oubli ? <Banner tone="warning">{oubli}</Banner> : null}
+      {oubli ? <Banner tone="attente">{oubli}</Banner> : null}
 
         {/*
           La porte vers l'inscription, en bas et non en haut : on ne la

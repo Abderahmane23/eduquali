@@ -94,6 +94,19 @@
   /* La violette : agir. Un seul bouton violette par écran. */
   --violette: #3a2fc9;
   --sur-violette: #ffffff;
+  /*
+   * Ce qui se pose sur la violette, par metier et non par opacite.
+   *
+   * La feuille portait neuf opacites de blanc pour quatre besoins : cinq
+   * pour du texte (0,55 / 0,72 / 0,78 / 0,82 / 0,9) et quatre pour un bord
+   * ou un voile. Personne ne pouvait dire laquelle employer, et aucune ne
+   * suivait le theme : en theme Tableau, ou `--sur-violette` devient encre
+   * sombre, un blanc en dur tombait a 2,09:1.
+   */
+  --sur-violette-doux: rgba(255, 255, 255, 0.82);
+  --ligne-sur-violette: rgba(255, 255, 255, 0.34);
+  --voile-sur-violette: rgba(255, 255, 255, 0.14);
+  --voile-sur-violette-fort: rgba(255, 255, 255, 0.24);
   --violette-pale: #ece9fb;
   /* Le bord inférieur du bouton principal, et son fond enfoncé. */
   --violette-fonce: #2a2196;
@@ -128,7 +141,12 @@
   --font-annotation: "Playwrite FR Moderne", cursive;
 
   /* Titres et chiffres — Gabarito. 700 partout ; 800 pour le chiffre seul. */
-  --t-affiche: 2.75rem;
+  /*
+   * 44 px est la valeur de la charte, et elle reste le plafond. En dessous
+   * de 517 px elle cede : figee, elle donnait un titre sur cinq lignes et
+   * un pave de violette sur un ecran de 320 px.
+   */
+  --t-affiche: clamp(2rem, 8.5vw, 2.75rem);
   --t-chiffre: 3.5rem;
   --t-titre-bureau: 2rem;
   --t-titre-ecran: 1.625rem;
@@ -230,6 +248,18 @@
   --largeur-lecture: 65ch;
   --largeur-dialogue: 480px;
   --largeur-panneau: 360px;
+  /*
+   * La colonne de contenu au-dela de 1 600 px. `--largeur-contenu` borne la
+   * lecture ; passe 1 600, s'y tenir laissait 720 px de marge vide et
+   * plafonnait la rangee a trois cartes pour toujours.
+   */
+  --largeur-contenu-large: 1520px;
+  /*
+   * Le decalage d'une colonne laterale collante. Un seul nombre : les deux
+   * asides en employaient deux differents, dont l'un ajoutait la hauteur
+   * d'une barre qui vaut 0 des 600 px.
+   */
+  --decalage-collant: var(--espace-6);
   --largeur-rail: 80px;
   --largeur-barre-laterale: 256px;
   --largeur-bouton-bureau: 360px;
@@ -265,6 +295,12 @@
 
   --violette: #b0aaff;
   --sur-violette: #120e3a;
+  /* Les quatre derives suivent l'encre du theme, sans quoi du blanc a 82 %
+     se posait sur une violette claire. */
+  --sur-violette-doux: rgba(18, 14, 58, 0.82);
+  --ligne-sur-violette: rgba(18, 14, 58, 0.34);
+  --voile-sur-violette: rgba(18, 14, 58, 0.14);
+  --voile-sur-violette-fort: rgba(18, 14, 58, 0.24);
   --violette-pale: #2c2660;
   --violette-fonce: #8680e0;
 
@@ -386,6 +422,9 @@ input,
 select,
 textarea,
 button {
-  font-family: inherit;
+  /* `font-family` seul laissait les controles sans taille retomber sur le
+     defaut du navigateur, soit 13,33 px : toute `Card` cliquable rendait un
+     `<button>` et son intitule passait sous le plancher de 14 px. */
+  font: inherit;
   color: inherit;
 }

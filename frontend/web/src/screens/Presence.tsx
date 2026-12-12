@@ -58,7 +58,7 @@ export function Presence() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">La séance</h1>
-        <Banner tone="danger">
+        <Banner tone="ko">
           {etat.error ??
             'La preuve de présence n’a pas pu être lue. Réessaie dans un ' +
               'instant.'}
@@ -240,7 +240,7 @@ function TroisFaits({ preuve }: { preuve: PresenceProof }) {
     <ul className="stack stack--tight liste-nue">
       {faits.map((fait) => (
         <li className="row" key={fait.texte}>
-          <Tile icon={fait.icon} tone="neutral" size={18} />
+          <Tile icon={fait.icon} tone="neutre" size={18} />
           <span>{fait.texte}</span>
         </li>
       ))}

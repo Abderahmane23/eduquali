@@ -65,7 +65,7 @@ export function Configuration() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Configuration</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cette page écrit sur le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -159,6 +159,7 @@ export function Configuration() {
         <EmptyState
           icon="clipboard"
           title="Aucune classe"
+          description="Crée une classe pour y affecter tes professeurs et tes élèves."
         />
       )}
     </div>
@@ -257,7 +258,7 @@ function Abonnement() {
             c'est aussi la seule raison honnête de payer : on dit ce qu'on
             achète, pas ce qu'on perd.
           */
-          <Banner tone="warning">
+          <Banner tone="attente">
             <strong>Aucun abonnement actif.</strong> Tu peux saisir tes
             professeurs, mais la création de classes et l’ajout d’élèves sont
             bloqués jusqu’au paiement. Tes données restent lisibles — rien
@@ -288,7 +289,7 @@ function Abonnement() {
               />
               <RowItem
                 icon="wallet"
-                tone="success"
+                tone="ok"
                 title="À l’année"
                 /* La remise est annoncée en pourcentage ET en montant : un
                    pourcentage ne se compare pas, un montant si. */
@@ -322,7 +323,7 @@ function Abonnement() {
           </>
         ) : null}
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         {fait ? <Banner>{fait}</Banner> : null}
       </div>
     </Card>
@@ -414,7 +415,7 @@ function Visibilite() {
           </Banner>
         ) : null}
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         <Button onClick={basculer} disabled={occupe}>
           {publique ? 'Repasser en privé' : 'Rendre visible de tous'}
@@ -543,12 +544,13 @@ function AjouterProfesseur() {
             />
           </span>
         </Field>
-        <Button disabled={envoi} onClick={ajouter}>
-          {envoi ? 'Inscription…' : 'Ajouter'}
+        <Button occupe={envoi}
+        libelleOccupe="Inscription…" onClick={ajouter}>
+          Ajouter
         </Button>
       </div>
 
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       {cree ? (
         <Banner>
@@ -635,8 +637,9 @@ function InviterProfesseur() {
             />
           </span>
         </Field>
-        <Button variant="ghost" disabled={envoi} onClick={inviter}>
-          {envoi ? 'Envoi…' : 'Inviter'}
+        <Button variant="ghost" occupe={envoi}
+        libelleOccupe="Envoi…" onClick={inviter}>
+          Inviter
         </Button>
       </div>
 
@@ -782,10 +785,13 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
         Ajouter une matière
       </Button>
 
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
-      <Button block disabled={!complet || envoi} onClick={creer}>
-        {envoi ? 'Création…' : 'Créer la classe et ses groupes'}
+      <Button block disabled={!complet || envoi} onClick={creer}
+        occupe={envoi}
+        libelleOccupe="Création…"
+      >
+        Créer la classe et ses groupes
       </Button>
     </section>
   )
@@ -894,8 +900,10 @@ function ClasseCard({
           variant="ghost"
           disabled={lignes.length === 0 || envoi}
           onClick={importer}
+          occupe={envoi}
+          libelleOccupe="Import…"
         >
-          {envoi ? 'Import…' : `Ajouter ${lignes.length} élèves`}
+          {`Ajouter ${lignes.length} élèves`}
         </Button>
 
         {/*
@@ -907,7 +915,7 @@ function ClasseCard({
         */}
         {bilan ? (
           <div className="stack stack--tight">
-            <Banner tone={bilan.refuses.length > 0 ? 'warning' : undefined}>
+            <Banner tone={bilan.refuses.length > 0 ? 'attente' : undefined}>
               {bilan.ajoutes} élève{bilan.ajoutes > 1 ? 's' : ''} ajouté
               {bilan.ajoutes > 1 ? 's' : ''}.
               {bilan.montantGnf

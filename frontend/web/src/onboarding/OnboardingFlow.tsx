@@ -500,13 +500,13 @@ export function OnboardingFlow({
 
       {refusNumero ? (
         <div className="flow__erreur">
-          <Banner tone="warning">{refusNumero}</Banner>
+          <Banner tone="attente">{refusNumero}</Banner>
         </div>
       ) : null}
 
       {erreur ? (
         <div className="flow__erreur">
-          <Banner tone="danger">{erreur}</Banner>
+          <Banner tone="ko">{erreur}</Banner>
         </div>
       ) : null}
 
@@ -1036,7 +1036,7 @@ function DayHours({
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="chip chip--accent">{children}</span>
+  return <span className="chip chip--violette">{children}</span>
 }
 
 /**

@@ -3,6 +3,19 @@ import { useNavigate } from 'react-router-dom'
 
 /** Primitives d'interface, alignees sur les composants du mobile. */
 
+/**
+ * La barre d'un ecran sans rien a annoncer : un titre, un retour.
+ *
+ * --- Quand l'employer, et quand employer `PageHead` ---------------------
+ *
+ * `AppBar` est la barre mince d'une vue de detail — une fiche, un
+ * formulaire, une erreur. `PageHead` est l'en-tete d'une page qui annonce
+ * quelque chose : un titre en grand sur la violette, et ses chiffres.
+ *
+ * **Jamais les deux sur une meme vue.** Les revenus les empilaient et
+ * ecrivaient « Mes revenus » deux fois ; `PageHead` porte desormais le
+ * retour, et c'est lui qu'on prend des qu'il y a un chiffre a poser.
+ */
 export function AppBar({
   title,
   onBack,
@@ -56,6 +69,8 @@ export function Button({
   block,
   disabled,
   type = 'button',
+  occupe,
+  libelleOccupe = 'Envoi…',
 }: {
   children: ReactNode
   onClick?: () => void
@@ -63,28 +78,38 @@ export function Button({
   block?: boolean
   disabled?: boolean
   type?: 'button' | 'submit'
+  /*
+   * L'etat occupe, porte par le composant.
+   *
+   * Le motif `occupe ? 'Envoi…' : 'Envoyer'` etait recopie onze fois dans
+   * les ecrans, et oublie la ou le bouton n'est qu'une icone : pendant
+   * l'envoi d'un message, seule l'opacite changeait — ni mot, ni annonce.
+   */
+  occupe?: boolean
+  libelleOccupe?: string
 }) {
   return (
     <button
       type={type}
       className={`btn btn--${variant}${block ? ' btn--block' : ''}`}
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || occupe}
+      aria-busy={occupe || undefined}
     >
-      {children}
+      {occupe ? libelleOccupe : children}
     </button>
   )
 }
 
 export function Chip({
   children,
-  tone = 'neutral',
+  tone = 'neutre',
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'accent'
+  tone?: 'neutre' | 'ok' | 'attente' | 'ko' | 'violette'
 }) {
   return (
-    <span className={`chip${tone === 'neutral' ? '' : ` chip--${tone}`}`}>
+    <span className={`chip${tone === 'neutre' ? '' : ` chip--${tone}`}`}>
       {children}
     </span>
   )
@@ -167,6 +192,7 @@ export function Avatar({
 export function EmptyState({
   icon,
   title,
+  description,
   action,
 }: {
   /*
@@ -178,6 +204,14 @@ export function EmptyState({
    */
   icon?: IconName
   title: string
+  /*
+   * La phrase qui dit quoi faire.
+   *
+   * Le composant n'avait que son titre : « Rien a afficher » laissait le
+   * lecteur devant un constat, sans savoir si la page est cassee, si le
+   * filtre est trop etroit, ou s'il n'y a simplement rien encore.
+   */
+  description?: string
   action?: ReactNode
 }) {
   return (
@@ -186,6 +220,7 @@ export function EmptyState({
         {icon ? <Icon name={icon} size={28} /> : '—'}
       </div>
       <h3>{title}</h3>
+      {description ? <p className="empty__texte">{description}</p> : null}
       {action}
     </div>
   )
@@ -193,10 +228,10 @@ export function EmptyState({
 
 export function Banner({
   children,
-  tone = 'neutral',
+  tone = 'neutre',
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'accent' | 'warning' | 'danger'
+  tone?: 'neutre' | 'violette' | 'attente' | 'ko'
 }) {
   /*
    * Un avertissement ou une erreur est annonce au lecteur d'ecran : sans
@@ -208,10 +243,10 @@ export function Banner({
    * contredisent donnent un seul comportement, et laissent croire que le
    * second a servi.
    */
-  const alerting = tone === 'warning' || tone === 'danger'
+  const alerting = tone === 'attente' || tone === 'ko'
   return (
     <div
-      className={`banner${tone === 'neutral' ? '' : ` banner--${tone}`}`}
+      className={`banner${tone === 'neutre' ? '' : ` banner--${tone}`}`}
       role={alerting ? 'alert' : undefined}
     >
       {children}
@@ -219,11 +254,28 @@ export function Banner({
   )
 }
 
-export function Skeleton({ height = 72, count = 3 }: { height?: number; count?: number }) {
+export function Skeleton({
+  height = 72,
+  count = 3,
+  libelle = 'Chargement…',
+}: {
+  height?: number
+  count?: number
+  libelle?: string
+}) {
+  /*
+   * L'attente se dit, elle ne se devine pas.
+   *
+   * Le composant rendait un `aria-hidden` : pour qui n'a que la voix, la
+   * page etait vide et rien n'annonçait qu'elle travaillait. Les pavés
+   * restent décoratifs, et un mot les accompagne — dans un `role="status"`,
+   * donc annoncé sans voler le focus.
+   */
   return (
-    <div className="stack" aria-hidden>
+    <div className="stack" role="status" aria-busy="true">
+      <span className="sr-only">{libelle}</span>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="skeleton" style={{ height }} />
+        <div key={i} className="skeleton" style={{ height }} aria-hidden />
       ))}
     </div>
   )

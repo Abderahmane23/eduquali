@@ -61,6 +61,7 @@ export function Tests() {
         ) : (state.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucun test disponible"
+            description="Les tests s’afficheront ici dès qu’un professeur en ouvre un."
           />
         ) : (
           <div className="stack grid-cards">
@@ -75,7 +76,7 @@ export function Tests() {
                 <div className="row row--between">
                   <strong>{test.title}</strong>
                   {test.certification ? (
-                    <Chip tone="success">{test.certification.score} %</Chip>
+                    <Chip tone="ok">{test.certification.score} %</Chip>
                   ) : null}
                 </div>
                 <div className="row muted small" style={{ gap: 'var(--espace-4)' }}>
@@ -187,7 +188,10 @@ export function TestRunner() {
 
   const list = questions.data ?? []
   const question = list[index]
-  if (!question) return <EmptyState title="Question indisponible" />
+  if (!question) return <EmptyState
+      title="Question indisponible"
+      description="Cette question a été retirée du test."
+    />
 
   const selected = answers[question.id]
   const isLast = index === list.length - 1
@@ -260,7 +264,7 @@ function Result({ test, result }: { test: string; result: TestResult }) {
           </p>
         </div>
 
-        <Banner tone={result.passed ? 'accent' : 'warning'}>
+        <Banner tone={result.passed ? 'violette' : 'attente'}>
           {result.passed
             ? `${test} — compétence vérifiée.`
             : `Il faut ${result.passingScore} % pour valider. Tu pourras repasser ce test.`}

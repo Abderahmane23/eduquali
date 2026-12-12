@@ -392,7 +392,7 @@ export function LiveRoom() {
       <>
         <AppBar title="Séance terminée" onBack />
         <div className="screen stack">
-          <Banner tone="accent">
+          <Banner tone="violette">
             Tu as quitté la salle.
           </Banner>
           {/* Le lien, et non une phrase qui promet : quelqu'un dont la connexion
@@ -414,7 +414,7 @@ export function LiveRoom() {
       <>
         <AppBar title="Avant d’entrer" onBack />
         <div className="screen stack stack--loose">
-          {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
           <Preflight />
 
@@ -457,14 +457,14 @@ export function LiveRoom() {
             serveur, pas d'une supposition de cet écran.
          */}
         {enregistrement === 'RECORDING' ? (
-          <Banner tone="accent">
+          <Banner tone="violette">
             Cette séance est enregistrée. La rediffusion sera disponible pour les
             élèves inscrits.
           </Banner>
         ) : null}
 
         {qualite && qualite !== 'excellent' ? (
-          <Banner tone="warning">
+          <Banner tone="attente">
             Connexion {qualite === 'poor' ? 'faible' : 'moyenne'}. Coupe ta caméra pour alléger.
           </Banner>
         ) : null}
@@ -639,7 +639,8 @@ export function LiveRoom() {
           {role === 'teacher' ? (
             <Button
               variant="ghost"
-              disabled={fermeture}
+              occupe={fermeture}
+              libelleOccupe="Fermeture…"
               onClick={async () => {
                 if (
                   !window.confirm(
@@ -659,7 +660,7 @@ export function LiveRoom() {
                 }
               }}
             >
-              {fermeture ? 'Fermeture…' : 'Terminer la séance'}
+              Terminer la séance
             </Button>
           ) : null}
         </div>
@@ -727,7 +728,7 @@ function Preflight() {
 
   if (etat === 'refus') {
     return (
-      <Banner tone="warning">
+      <Banner tone="attente">
         Ton navigateur n’autorise pas la caméra ou le micro. Tu peux
         entrer en audio seulement, ou autoriser l’accès puis recharger.
       </Banner>

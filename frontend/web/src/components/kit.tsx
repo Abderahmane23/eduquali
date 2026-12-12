@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+
 import { Icon, type IconName } from './ui'
 
 /*
@@ -291,14 +293,14 @@ export function SegmentedToggle({
 /** Un carré de couleur très claire portant une icône de la couleur pleine. */
 export function Tile({
   icon,
-  tone = 'accent',
+  tone = 'violette',
   size = 22,
 }: {
   icon: IconName
-  tone?: 'accent' | 'success' | 'warning' | 'danger' | 'neutral'
+  tone?: 'violette' | 'ok' | 'attente' | 'ko' | 'neutre'
   size?: number
 }) {
-  const suffixe = tone === 'accent' ? '' : ` tile--${tone}`
+  const suffixe = tone === 'violette' ? '' : ` tile--${tone}`
   return (
     <span className={`tile${suffixe}`} aria-hidden="true">
       <Icon name={icon} size={size} />
@@ -351,16 +353,36 @@ export function PageHead({
   title,
   stats,
   action,
+  onBack,
 }: {
   title: string
   stats?: Stat[]
   action?: ReactNode
+  /*
+   * Le retour, porté par l'en-tête lui-même.
+   *
+   * Sans lui, une page qui a des chiffres à annoncer **et** un retour devait
+   * empiler `AppBar` au-dessus de `PageHead` : les revenus affichaient
+   * « Mes revenus » deux fois, l'un sous l'autre. Un seul en-tête par page.
+   */
+  onBack?: boolean | (() => void)
 }) {
+  const navigate = useNavigate()
   // En deux colonnes dès qu'il y a des chiffres à poser à côté du titre.
   const split = stats && stats.length > 0 ? ' pagehead--split' : ''
   return (
     <header className={`pagehead${split}`}>
       <div className="stack stack--tight">
+        {onBack ? (
+          <button
+            type="button"
+            className="pagehead__retour"
+            onClick={typeof onBack === 'function' ? onBack : () => navigate(-1)}
+            aria-label="Retour"
+          >
+            <Icon name="back" />
+          </button>
+        ) : null}
         <h1 className="pagehead__title">{title}</h1>
         {action}
       </div>
@@ -417,7 +439,7 @@ export function RowItem({
   onClick,
 }: {
   icon?: IconName
-  tone?: 'accent' | 'success' | 'warning' | 'danger' | 'neutral'
+  tone?: 'violette' | 'ok' | 'attente' | 'ko' | 'neutre'
   title: ReactNode
   sub?: ReactNode
   end?: ReactNode

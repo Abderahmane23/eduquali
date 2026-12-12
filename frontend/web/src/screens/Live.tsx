@@ -106,10 +106,11 @@ export function LiveGrid() {
         {seances.loading ? (
           <Skeleton height={96} count={3} />
         ) : seances.error ? (
-          <Banner tone="danger">{seances.error}</Banner>
+          <Banner tone="ko">{seances.error}</Banner>
         ) : jours.length === 0 ? (
           <EmptyState
             title="Aucune séance programmée"
+            description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
           />
         ) : (
           jours.map(({ day, items }) => (
@@ -225,14 +226,14 @@ function MaSeanceCard({
         </div>
 
         {!payee ? (
-          <Banner tone="warning">
+          <Banner tone="attente">
             Place réservée, paiement non confirmé. Elle sera relâchée si le
             paiement n’aboutit pas.
           </Banner>
         ) : null}
 
         {seance.status === 'CANCELLED' ? (
-          <Banner tone="warning">Cette séance a été annulée.</Banner>
+          <Banner tone="attente">Cette séance a été annulée.</Banner>
         ) : payee && ouvrable ? (
           <Link className="card-link" to={`/direct/${seance.sessionId}/salle`}>
             {seance.status === 'LIVE' ? 'Rejoindre maintenant' : 'Entrer dans la salle'}
@@ -291,7 +292,7 @@ function SessionCard({ seance }: { seance: LiveSession }) {
       <div className="stack stack--tight">
         <div className="row row--between">
           <strong>{seance.title || seance.subject.name}</strong>
-          <Chip tone="accent">{money(seance.price)}</Chip>
+          <Chip tone="violette">{money(seance.price)}</Chip>
         </div>
 
         <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
@@ -382,14 +383,14 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
     return (
       <div className="stack stack--tight">
         {resultat.sandbox ? (
-          <Banner tone="warning">
+          <Banner tone="attente">
             Paiement de test : aucun argent n’est prélevé ni reçu.
           </Banner>
         ) : null}
 
         {resultat.payment === 'awaiting_confirmation' ? (
           <>
-            <Banner tone="accent">
+            <Banner tone="violette">
               Validez {money(resultat.amount)} sur ton téléphone.{' '}
               {methode === 'OM' ? 'Orange Money' : 'MTN MoMo'} t’a envoyé une
               demande.
@@ -404,7 +405,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
             ) : null}
           </>
         ) : (
-          <Banner tone="accent">
+          <Banner tone="violette">
             {resultat.alreadyEnrolled
               ? 'Tu es déjà inscrit à cette séance.'
               : 'Place réservée.'}{' '}
@@ -417,7 +418,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
 
   return (
     <div className="stack stack--tight">
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
 
       <Field
@@ -600,6 +601,7 @@ export function LiveCourseForm() {
         <div className="screen">
           <EmptyState
             title="Réservé aux professeurs"
+            description="Cet écran sert à ouvrir une salle. Un compte professeur y donne accès."
           />
         </div>
       </>
@@ -612,7 +614,7 @@ export function LiveCourseForm() {
     <>
       <AppBar title="Ouvrir un cours en direct" onBack />
       <div className="screen stack stack--loose">
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
         <Field label="Matière">
           <Select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
@@ -868,8 +870,11 @@ export function LiveCourseForm() {
 
         {manque ? <p className="faint micro">{manque}</p> : null}
 
-        <Button block disabled={manque != null || envoi} onClick={publier}>
-          {envoi ? 'Publication…' : 'Publier le cours'}
+        <Button block disabled={manque != null || envoi} onClick={publier}
+          occupe={envoi}
+          libelleOccupe="Publication…"
+        >
+          Publier le cours
         </Button>
       </div>
     </>

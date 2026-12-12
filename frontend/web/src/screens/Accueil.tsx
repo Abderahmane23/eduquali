@@ -47,23 +47,29 @@ import { Affiche } from '../components/kit'
 /** Les trois écrans qui montrent que le produit existe. */
 const APERCUS = [
   {
-    image: '/apercus/ecran-direct.png',
+    image: '/apercus/ecran-direct.webp',
+    largeur: 780,
+    hauteur: 1800,
     alt: 'Écran de l’application : les prochaines séances en direct',
     titre: 'Le cours a lieu en direct',
     phrase:
       'Quinze places par séance, pas une de plus. L’élève lève la main pour parler, et le professeur reprend avant de continuer.',
   },
   {
-    image: '/apercus/ecran-preuve.png',
+    image: '/apercus/ecran-preuve.webp',
+    largeur: 780,
+    hauteur: 1688,
     alt: 'Écran de l’application : les minutes de présence d’une élève',
     titre: 'La présence se compte, elle ne se déclare pas',
     phrase:
       'Les minutes suivies, l’heure d’arrivée, les réponses aux points de contrôle toutes les quinze minutes.',
   },
   {
-    image: '/apercus/ecran-cours.png',
+    image: '/apercus/ecran-cours.webp',
+    largeur: 780,
+    hauteur: 1733,
     alt: 'Écran de l’application : des cours vidéo en vente',
-    titre: 'Les cours enregistrés se vendent',
+    titre: 'Vendez vos cours enregistrés',
     phrase:
       'Le professeur dépose ses vidéos et fixe son prix. Les achats s’affichent sur la même page.',
   },
@@ -89,7 +95,7 @@ const PUBLICS = [
   {
     pour: 'Vous tenez un cabinet de formation',
     phrase:
-      'Vos classes, vos séances et vos annonces au même endroit. Le premier mois est offert.',
+      'Vos classes, vos séances et vos annonces au même endroit, et vos cours mis en avant devant les élèves.',
   },
 ]
 
@@ -126,9 +132,9 @@ export function Accueil() {
               after="."
             />
             <p className="accueil__promesse">
-              Quinze places par séance, un professeur qui répond, et des
-              minutes de présence comptées par EduQuali — pas déclarées par
-              l’élève.
+              Quinze places par séance, et un professeur qui répond. Les
+              minutes de présence sont comptées par EduQuali, pas déclarées
+              par l’élève.
             </p>
 
             {/*
@@ -168,7 +174,7 @@ export function Accueil() {
 
       {/* --- I : l'intérêt, en captures --------------------------------- */}
       <section className="accueil__section">
-        <h2 className="accueil__titre">Ce que fait EduQuali</h2>
+        <h2 className="accueil__titre">Le professeur est là, et ça se vérifie.</h2>
         <div className="accueil__apercus">
           {APERCUS.map((apercu) => (
             <article className="accueil__apercu" key={apercu.titre}>
@@ -177,8 +183,8 @@ export function Accueil() {
                 src={apercu.image}
                 alt={apercu.alt}
                 loading="lazy"
-                width={390}
-                height={250}
+                width={apercu.largeur}
+                height={apercu.hauteur}
               />
               <h3>{apercu.titre}</h3>
               <p>{apercu.phrase}</p>
@@ -203,10 +209,11 @@ export function Accueil() {
       {/* --- A : l'action, et c'est la même qu'en haut ------------------ */}
       <section className="accueil__final">
         <div className="accueil__final-inner stack">
-          <h2>Ouvrez votre compte aujourd’hui.</h2>
+          <h2>Ouvrez votre compte.</h2>
           <p>
             Trois champs suffisent&nbsp;: votre nom, votre numéro, et ce que
-            vous venez faire.
+            vous venez faire. Puis soixante jours, tout ouvert, sans rien
+            payer.
           </p>
           <div className="accueil__actions">
             <Link className="btn btn--inverse btn--grand" to="/inscription">

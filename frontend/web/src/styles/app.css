@@ -143,9 +143,12 @@
   color: var(--encre);
 }
 
-.iconbtn:hover {
-  background: var(--papier);
+@media (hover: hover) and (pointer: fine) {
+  .iconbtn:hover {
+    background: var(--papier);
+  }
 }
+
 
 /* --- Titres d'ecran -------------------------------------------------- */
 
@@ -217,32 +220,40 @@
  */
 .card--tap {
   display: block;
-  transition: box-shadow var(--duree-instant) var(--courbe-sortie),
-    transform var(--duree-instant) var(--courbe-sortie);
   width: 100%;
   text-align: left;
-  transition: border-color var(--duree-courte) ease;
+  /*
+   * Une seule declaration : la seconde ecrasait la premiere, et le
+   * soulevement au survol sautait sur la carte la plus cliquee du produit.
+   */
+  transition: box-shadow var(--duree-instant) var(--courbe-sortie),
+    transform var(--duree-instant) var(--courbe-sortie),
+    border-color var(--duree-courte) var(--courbe-sortie);
+  -webkit-tap-highlight-color: transparent;
 }
 
-/*
- * Une carte qu'on peut toucher, au survol.
- *
- * Le trait passe de `trait-fin` en `ligne` a `trait-fort` en `encre` : c'est
- * la meme distinction que la charte emploie pour la carte du prochain cours,
- * et elle se voit sans ombre.
- */
-/*
- * Au survol, la carte se soulève : `ombre-survol`, et un pixel vers le
- * haut au doigt.
- *
- * C’était un épaississement de contour, compensé par un pixel de marge
- * pour que la rangée ne sursaute pas. La carte n’a plus de contour en v2,
- * et une ombre ne pousse rien : la compensation n’a plus lieu d’être.
- */
-.card--tap:hover {
-  box-shadow: var(--ombre-survol);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  /*
+   * Une carte qu'on peut toucher, au survol.
+   *
+   * Le trait passe de `trait-fin` en `ligne` a `trait-fort` en `encre` : c'est
+   * la meme distinction que la charte emploie pour la carte du prochain cours,
+   * et elle se voit sans ombre.
+   */
+  /*
+   * Au survol, la carte se soulève : `ombre-survol`, et un pixel vers le
+   * haut au doigt.
+   *
+   * C’était un épaississement de contour, compensé par un pixel de marge
+   * pour que la rangée ne sursaute pas. La carte n’a plus de contour en v2,
+   * et une ombre ne pousse rien : la compensation n’a plus lieu d’être.
+   */
+  .card--tap:hover {
+    box-shadow: var(--ombre-survol);
+    transform: translateY(-1px);
+  }
 }
+
 
 .card--accent {
   background: var(--violette-pale);
@@ -274,8 +285,8 @@
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  transition: background var(--duree-courte) ease,
-    border-color var(--duree-courte) ease;
+  transition: background var(--duree-courte) var(--courbe-sortie),
+    border-color var(--duree-courte) var(--courbe-sortie);
 }
 
 /* Un seul bouton `violette` par ecran, et il mesure `cible-principale`. */
@@ -297,9 +308,12 @@
     box-shadow var(--duree-instant) var(--courbe-sortie);
 }
 
-.btn--primary:hover:not(:disabled) {
-  background: var(--violette-fonce);
+@media (hover: hover) and (pointer: fine) {
+  .btn--primary:hover:not(:disabled) {
+    background: var(--violette-fonce);
+  }
 }
+
 
 .btn--primary:active:not(:disabled) {
   box-shadow: none;
@@ -314,9 +328,12 @@
   color: var(--encre);
 }
 
-.btn--ghost:hover:not(:disabled) {
-  background: var(--papier);
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:hover:not(:disabled) {
+    background: var(--papier);
+  }
 }
+
 
 .btn--quiet {
   background: transparent;
@@ -324,16 +341,30 @@
   padding-inline: var(--espace-3);
 }
 
-.btn--quiet:hover:not(:disabled) {
-  color: var(--encre);
+@media (hover: hover) and (pointer: fine) {
+  .btn--quiet:hover:not(:disabled) {
+    color: var(--encre);
+  }
 }
+
 
 .btn--block {
   width: 100%;
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  /*
+   * Une palette, et non une opacite.
+   *
+   * `opacity: 0.4` ramenait le mot a 2,38:1 sur un bouton principal : le
+   * libelle d'un bouton desactive est precisement ce qu'il faut pouvoir
+   * lire, puisqu'il dit ce qui manque. Ici 6,3:1 en clair, 9,39:1 en
+   * Tableau, et l'etat se voit a la teinte eteinte comme au curseur.
+   */
+  background: var(--papier);
+  border-color: var(--ligne);
+  color: var(--crayon);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -450,19 +481,21 @@
   white-space: nowrap;
 }
 
-.chip--success {
-  background: var(--surligneur-pale);
+.chip--ok {
+  /* Le vert sur fond vert : `attente` gardait le surligneur, et les deux
+     etats ne se distinguaient plus que par la couleur du texte. */
+  background: var(--vert-pale);
   color: var(--vert);
 }
-.chip--warning {
+.chip--attente {
   background: var(--surligneur-pale);
   color: var(--sur-surligneur);
 }
-.chip--danger {
+.chip--ko {
   background: var(--rouge-pale);
   color: var(--rouge);
 }
-.chip--accent {
+.chip--violette {
   background: var(--violette-pale);
   color: var(--violette);
 }
@@ -489,6 +522,14 @@
   background: var(--violette-pale);
   color: var(--violette-fonce);
   font-weight: 600;
+}
+
+/* La coche dit « retenu » sans la teinte : le remplissage et la graisse se
+   voient mal l'un sans l'autre. */
+.choice[aria-pressed='true']::before {
+  content: '✓';
+  margin-right: var(--espace-2);
+  font-weight: 700;
 }
 
 .choice__check {
@@ -727,6 +768,8 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   text-decoration: none;
+  /* L'enseigne est un lien vers l'accueil : elle se touche. */
+  min-height: var(--cible);
 }
 
 /*
@@ -807,13 +850,16 @@
   font-weight: 600;
   color: var(--crayon);
   white-space: nowrap;
-  transition: background var(--duree-courte) ease, color var(--duree-courte) ease;
+  transition: background var(--duree-courte) var(--courbe-sortie), color var(--duree-courte) var(--courbe-sortie);
 }
 
-.navlinks__item:hover {
-  background: var(--papier);
-  color: var(--encre);
+@media (hover: hover) and (pointer: fine) {
+  .navlinks__item:hover {
+    background: var(--papier);
+    color: var(--encre);
+  }
 }
+
 
 /*
  * L'onglet courant : une pastille teintée, pas seulement une couleur de
@@ -840,7 +886,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--espace-2);
-  min-height: 38px;
+  /* 38 px etait ecrit en dur sous la cible de la charte, sur le bouton
+     present sur tous les ecrans connectes. */
+  min-height: var(--cible);
   padding: 0 var(--espace-4);
   border-radius: var(--rayon-pastille);
   background: var(--violette);
@@ -891,10 +939,20 @@
   font-weight: 600;
 }
 
+.empty__texte {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-corps, 1.5);
+}
+
 .empty {
   padding: var(--espace-8) var(--espace-5);
   text-align: center;
   color: var(--crayon);
+  /* Un texte centre sur 1 136 px ne se lit pas : il se cherche. */
+  max-width: var(--largeur-lecture);
+  margin-inline: auto;
 }
 
 .empty__icon {
@@ -911,7 +969,7 @@
   font-size: var(--t-secondaire);
 }
 
-.banner--accent {
+.banner--violette {
   background: var(--violette-pale);
   color: var(--violette-fonce);
 }
@@ -919,7 +977,7 @@
  * Un avertissement : quelque chose demande de l'attention, rien n'est
  * casse. Le bon point convient — il attire sans alarmer.
  */
-.banner--warning {
+.banner--attente {
   background: var(--surligneur-pale);
   color: var(--sur-surligneur);
 }
@@ -935,7 +993,7 @@
  *
  * Une lecture qui echoue avait donc exactement la teinte d'un lot gagne.
  */
-.banner--danger {
+.banner--ko {
   background: var(--rouge-pale);
   color: var(--rouge-fonce);
 }
@@ -1136,7 +1194,7 @@ a:focus-visible,
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-120%);
-  transition: transform var(--duree-courte) ease-out;
+  transition: transform var(--duree-courte) var(--courbe-sortie);
 }
 
 .skip-link:focus-visible {
@@ -1281,13 +1339,16 @@ a:focus-visible,
   border-radius: var(--rayon-carte);
   background: var(--feuille);
   text-align: left;
-  transition: border-color var(--duree-courte) ease,
-    background var(--duree-courte) ease;
+  transition: border-color var(--duree-courte) var(--courbe-sortie),
+    background var(--duree-courte) var(--courbe-sortie);
 }
 
-.rolebtn:hover {
-  border-color: var(--violette);
+@media (hover: hover) and (pointer: fine) {
+  .rolebtn:hover {
+    border-color: var(--violette);
+  }
 }
+
 
 .rolebtn[aria-checked='true'] {
   /* Le trait de marque, et non une bordure doublee d'une ombre interieure.
@@ -1324,7 +1385,6 @@ a:focus-visible,
   margin-top: calc(var(--espace-5) * -1);
   margin-bottom: var(--espace-5);
   color: var(--crayon);
-  max-width: var(--largeur-lecture);
 }
 
 /* Pictogramme d'un chiffre cle. */
@@ -1396,7 +1456,7 @@ a:focus-visible,
 }
 
 .hero__lede {
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--sur-violette-doux);
   font-size: var(--t-corps);
   line-height: 1.55;
   margin: var(--espace-3) 0 0;
@@ -1411,7 +1471,7 @@ a:focus-visible,
 .demo-note {
   background: var(--surligneur-pale);
   color: var(--encre);
-  font-size: 13px;
+  font-size: var(--t-secondaire);
   line-height: 1.45;
   margin: 0;
   padding: var(--espace-2) var(--espace-4);
@@ -1483,10 +1543,12 @@ a:focus-visible,
   align-items: center;
   color: inherit;
   display: flex;
-  font-size: 13px;
+  /* C'est le lien vers la salle en direct, le geste le plus urgent du
+     produit : il etait a 13 px dans une cible de 28. */
+  font-size: var(--t-secondaire);
   gap: var(--espace-2);
   line-height: 1.4;
-  min-height: 28px;
+  min-height: var(--cible);
   text-decoration: none;
 }
 
@@ -1690,9 +1752,12 @@ a:focus-visible,
   color: inherit;
 }
 
-.door:hover {
-  border-color: var(--violette);
+@media (hover: hover) and (pointer: fine) {
+  .door:hover {
+    border-color: var(--violette);
+  }
 }
+
 
 .door__title {
   font-weight: 700;
@@ -1723,15 +1788,19 @@ a:focus-visible,
   min-height: 36px;
 }
 
-.chip--action:hover {
-  border-color: var(--violette);
-  color: var(--violette);
+@media (hover: hover) and (pointer: fine) {
+  .chip--action:hover {
+    border-color: var(--violette);
+    color: var(--violette);
+  }
 }
+
 
 /* Les titres passent en Poppins, comme sur mobile. Le corps reste sur Inter,
  * dessinee pour les petites tailles. */
 h1,
 h2,
+h3,
 .page-title,
 .hero__title {
   font-family: var(--font-titre);
@@ -1743,15 +1812,18 @@ h2,
  * Points de rupture
  * ======================================================================
  *
- * Deux seulement, et ils sont ici — tous ensemble. Les regles dispersees sont
- * exactement ce qui avait produit trois seuils concurrents.
+ * Les quatre paliers de la charte, et ils sont ici — tous ensemble. Les
+ * regles dispersees sont exactement ce qui avait produit trois seuils
+ * concurrents.
  *
  *   600 px  — la meme valeur que `_largeurPourDeuxColonnes` du lecteur de
  *             cours Flutter. Un seul nombre pour « ca ne tient plus sur une
  *             colonne », dans les deux clients.
- *   1024 px — l'ordinateur. C'est la que le dessin change vraiment : la
- *             tablette n'est pas un usage courant ici, elle recoit la
- *             transition et rien de plus.
+ *    840 px — la tablette en paysage, le petit portable. Le rail prend la
+ *             navigation.
+ *   1200 px — l'ordinateur. Liste et detail cote a cote, la colonne de
+ *             contenu atteint sa largeur de lecture.
+ *   1600 px — le grand ecran. Plus d'air, une carte de plus par rangee.
  *
  * **Toutes les requetes sont `min-width`.** Le telephone est le cas par
  * defaut, inconditionnel : aucun travail sur grand ecran ne peut le casser,
@@ -1868,17 +1940,20 @@ h2,
   min-height: 40px;
   padding: 0 var(--espace-4);
   border-radius: var(--rayon-pastille);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--ligne-sur-violette);
+  background: var(--voile-sur-violette);
   color: var(--sur-violette);
   font-size: var(--t-secondaire);
   font-weight: 700;
   white-space: nowrap;
 }
 
-.pill-ghost:hover {
-  background: rgba(255, 255, 255, 0.24);
+@media (hover: hover) and (pointer: fine) {
+  .pill-ghost:hover {
+    background: var(--voile-sur-violette-fort);
+  }
 }
+
 
 /*
  * Le titre à deux tons.
@@ -1939,9 +2014,12 @@ h2,
   border: 1.6px solid var(--sur-violette);
 }
 
-.pill-outline:hover {
-  background: rgba(255, 255, 255, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .pill-outline:hover {
+    background: var(--voile-sur-violette);
+  }
 }
+
 
 /* --- Le bouton d'ajout, et son menu -----------------------------------
  *
@@ -1961,7 +2039,9 @@ h2,
   /* Au-dessus de la barre de gestes du système : la charte veut le bouton
      au-dessus, et non dessous où le doigt rate. */
   right: var(--gouttiere);
-  bottom: calc(var(--gouttiere) + env(safe-area-inset-bottom, 0px));
+  /* La barre basse mesure 73 px : le bouton se pose au-dessus d'elle, sans
+     quoi il recouvre l'onglet « Compte ». */
+  bottom: calc(var(--gouttiere) + 73px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -2039,9 +2119,12 @@ h2,
   transition: background var(--duree-instant) var(--courbe-sortie);
 }
 
-.ajout__item:hover {
-  background: var(--violette-pale);
+@media (hover: hover) and (pointer: fine) {
+  .ajout__item:hover {
+    background: var(--violette-pale);
+  }
 }
+
 
 /* --- Le dialogue centré ----------------------------------------------
  *
@@ -2136,7 +2219,7 @@ h2,
   color: var(--crayon);
   font-size: var(--t-secondaire);
   font-weight: 600;
-  transition: background var(--duree-courte) ease, color var(--duree-courte) ease;
+  transition: background var(--duree-courte) var(--courbe-sortie), color var(--duree-courte) var(--courbe-sortie);
 }
 
 .segmented__item[aria-pressed='true'] {
@@ -2169,12 +2252,15 @@ h2,
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transition: background var(--duree-courte) ease;
+  transition: background var(--duree-courte) var(--courbe-sortie);
 }
 
-.bigbtn:hover:not(:disabled) {
-  background: var(--violette-fonce);
+@media (hover: hover) and (pointer: fine) {
+  .bigbtn:hover:not(:disabled) {
+    background: var(--violette-fonce);
+  }
 }
+
 
 .bigbtn:disabled {
   opacity: 0.45;
@@ -2205,6 +2291,29 @@ h2,
   gap: var(--espace-4);
 }
 
+/* Le retour, dans l'en-tete de marque : un contour sur la violette, et une
+   cible pleine. */
+.pagehead__retour {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  margin-bottom: var(--espace-2);
+  border: var(--trait-fin) solid var(--ligne-sur-violette);
+  border-radius: var(--rayon-bouton);
+  background: var(--voile-sur-violette);
+  color: var(--sur-violette);
+  cursor: pointer;
+  transition: background var(--duree-instant) var(--courbe-sortie);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pagehead__retour:hover {
+    background: var(--voile-sur-violette-fort);
+  }
+}
+
 .pagehead__title {
   font-family: var(--font-titre);
   font-size: var(--t-titre-ecran);
@@ -2215,7 +2324,7 @@ h2,
 }
 
 .pagehead__lede {
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--sur-violette-doux);
   font-size: var(--t-secondaire);
   margin: 0;
   max-width: 52ch;
@@ -2230,9 +2339,11 @@ h2,
  */
 .statstrip {
   display: flex;
-  border-radius: var(--rayon-carte);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.14);
+  /* Concentrique : 20 px de rayon dans un cadre de 20 px de rayon et 20 px
+     de remplissage donnait deux courbes qui se contredisent. */
+  border-radius: var(--rayon-champ);
+  border: 1px solid var(--ligne-sur-violette);
+  background: var(--voile-sur-violette);
   overflow: hidden;
 }
 
@@ -2244,7 +2355,7 @@ h2,
 }
 
 .statstrip__cell + .statstrip__cell {
-  border-left: 1px solid rgba(255, 255, 255, 0.34);
+  border-left: 1px solid var(--ligne-sur-violette);
 }
 
 /*
@@ -2277,7 +2388,7 @@ h2,
   display: block;
   margin-top: var(--espace-1);
   font-size: var(--t-secondaire);
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--sur-violette-doux);
 }
 
 /* La même bande, posée sur du blanc plutôt que sur le dégradé. */
@@ -2312,19 +2423,21 @@ h2,
   color: var(--violette-fonce);
 }
 
-.tile--success {
-  background: var(--surligneur-pale);
+.tile--ok {
+  /* Le vert sur fond vert : `attente` gardait le surligneur, et les deux
+     etats ne se distinguaient plus que par la couleur du texte. */
+  background: var(--vert-pale);
   color: var(--vert);
 }
-.tile--warning {
+.tile--attente {
   background: var(--surligneur-pale);
   color: var(--sur-surligneur);
 }
-.tile--danger {
+.tile--ko {
   background: var(--rouge-pale);
   color: var(--rouge);
 }
-.tile--neutral {
+.tile--neutre {
   background: var(--papier);
   color: var(--crayon);
 }
@@ -2344,12 +2457,15 @@ h2,
   color: inherit;
   /* Plus d'ombre a animer : la charte n'en laisse aucune, et la regle qui
    * en posait une a disparu avec le theme d'avant. */
-  transition: border-color var(--duree-courte) ease;
+  transition: border-color var(--duree-courte) var(--courbe-sortie);
 }
 
-.rowitem:hover {
-  border-color: var(--ligne);
+@media (hover: hover) and (pointer: fine) {
+  .rowitem:hover {
+    border-color: var(--ligne);
+  }
 }
+
 
 .rowitem__body {
   flex: 1;
@@ -2397,7 +2513,9 @@ h2,
 }
 
 .money__unit {
-  font-size: 0.45em;
+  /* Une valeur absolue : le `0.45em` suivait la taille du montant et
+     tombait a 12,6 px. */
+  font-size: var(--t-secondaire);
   font-weight: 700;
   letter-spacing: 0.04em;
   margin-left: 0.25em;
@@ -2409,6 +2527,9 @@ h2,
  * Bleu très pâle, pleine largeur. Elle alterne avec le blanc pour découper
  * une page longue sans tracer une seule ligne de séparation.
  */
+/* Aucun composant ne l'emploie encore (12/12), et la regle reste : son
+   debordement est tenu par `responsive.test.ts`, et c'est la forme que
+   prendra la premiere bande de section. */
 .band {
   background: var(--violette-pale);
   padding-block: var(--espace-6);
@@ -2460,7 +2581,7 @@ h2,
 }
 
 .surlignage--anime {
-  animation: surligner var(--duree-moyenne) ease-out;
+  animation: surligner var(--duree-moyenne) var(--courbe-sortie);
 }
 
 /* --- 2. L'annotation ---------------------------------------------------
@@ -2638,7 +2759,9 @@ h2,
 .ligne-temps__libelle {
   position: absolute;
   top: 30px;
-  font-size: var(--t-etiquette);
+  /* `etiquette` est reserve aux sur-titres en capitales : ce libelle n'en
+     est pas un, et 12 px de bas-de-casse passent sous le plancher. */
+  font-size: var(--t-secondaire);
   line-height: 1;
   color: var(--crayon);
   transform: translateX(-50%);
@@ -3024,11 +3147,12 @@ h2,
   padding: var(--espace-3) var(--espace-4);
 }
 
-/* L'habillage descend à `etiquette` : c'est lui qui paraîssait gros, pas le
-   texte de la conversation. */
+/* L'habillage reste plus discret que le texte de la conversation — c'est
+   lui qui paraissait gros — mais sans descendre sous le plancher : ni l'aide
+   ni une pastille ne sont des sur-titres en capitales. */
 .assistant .compose__aide,
 .assistant .suggests .chip {
-  font-size: var(--t-etiquette);
+  font-size: var(--t-secondaire);
 }
 
 .compose__champ {
@@ -3075,7 +3199,7 @@ h2,
 /* L'aide disparaît sous 600 px : au doigt, on n'a pas de touche Maj. */
 .compose__aide {
   flex: 1;
-  font-size: var(--t-etiquette);
+  font-size: var(--t-secondaire);
   color: var(--crayon);
   display: none;
 }
@@ -3151,7 +3275,7 @@ h2,
 }
 
 .bubble--mine .bubble__time {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--sur-violette-doux);
 }
 
 /* --- L'assistant -------------------------------------------------------
@@ -3288,14 +3412,22 @@ h2,
   text-align: center;
   color: var(--crayon);
   width: 100%;
-  transition: border-color var(--duree-courte) ease,
-    background var(--duree-courte) ease;
+  transition: border-color var(--duree-courte) var(--courbe-sortie),
+    background var(--duree-courte) var(--courbe-sortie);
 }
 
-.dropzone:hover,
+/* `[data-over]` reste hors de la garde : un glissement au doigt le pose
+   aussi, et c'est le seul retour qu'il recoit. */
 .dropzone[data-over='true'] {
   border-color: var(--violette);
   background: var(--violette-pale);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dropzone:hover {
+    border-color: var(--violette);
+    background: var(--violette-pale);
+  }
 }
 
 /* --- La grille de la boutique ----------------------------------------- */
@@ -3536,17 +3668,6 @@ h2,
     padding-top: var(--espace-6);
   }
 
-  /* Une fiche se lit a gauche, on agit a droite. L'action reste visible
-     pendant qu'on parcourt le parcours d'un professeur ou le programme d'un
-     cours — c'est la raison d'etre d'une colonne laterale, et c'est la regle
-     que suit deja le lecteur de cours du telephone. */
-  .detail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: var(--espace-7);
-    align-items: start;
-  }
-
   /* Placement explicite des deux blocs. L'`aside` est premier dans le DOM —
      c'est l'ordre qu'il faut sur un telephone, l'identite et l'action avant le
      detail — et en placement automatique il tomberait dans la colonne large. */
@@ -3556,21 +3677,6 @@ h2,
     min-width: 0;
   }
 
-  /* Le titre d'un cours vit dans la colonne etroite : a 2,5 rem il s'y
-     casserait sur cinq lignes. Le nom complet reste affiche dans l'en-tete de
-     page juste au-dessus. */
-  .detail__aside .page-title {
-    font-size: var(--t-titre-carte);
-  }
-
-  .detail__aside {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    /* Sous l'en-tete devenu haut : sans ce decalage, la colonne se glisse
-       derriere la barre de navigation. */
-    top: calc(var(--cible) + var(--espace-5));
-  }
 }
 
 /* --- L'accueil sur un ordinateur -------------------------------------- */
@@ -3625,13 +3731,6 @@ h2,
     padding: var(--espace-6);
   }
 
-  .pagehead--split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-    align-items: center;
-    column-gap: var(--espace-6);
-  }
-
   /* Un bouton d'action majeur cesse de prendre toute la largeur : a 1 100 px
      de long, une pastille ne se lit plus comme un bouton. */
   .bigbtn {
@@ -3641,17 +3740,6 @@ h2,
   }
 
   /* --- Les deux structures prennent leur forme ------------------------ */
-
-  .pagegrid {
-    display: grid;
-    /* 360 px : la largeur d'une carte de montant avec son formulaire de
-       retrait. Plus etroit, le champ et son libelle ne tiennent plus sur une
-       ligne ; plus large, la colonne principale perd la place de deux
-       cartes. */
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: var(--espace-7);
-    align-items: start;
-  }
 
   /*
    * Placement explicite des deux colonnes, et non automatique.
@@ -3686,17 +3774,6 @@ h2,
    * Le decalage est la hauteur de la barre de navigation, qui colle elle
    * aussi : sans lui, la colonne se glisse dessous.
    */
-  .pagegrid__aside {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    top: calc(var(--hauteur-barre) + var(--espace-5));
-    /* Une colonne laterale plus haute que la fenetre ne peut plus coller :
-       elle doit pouvoir defiler dans la sienne. */
-    max-height: calc(100dvh - var(--hauteur-barre) - var(--espace-6));
-    overflow-y: auto;
-  }
-
   /*
    * La boutique : des vignettes plus larges, pas plus nombreuses.
    *
@@ -3735,40 +3812,6 @@ h2,
      a annoncer, et il mangerait le premier et le dernier libelle. */
   .navlinks {
     mask-image: none;
-  }
-
-  /*
-   * La discussion passe a deux colonnes : la liste des groupes a gauche,
-   * le fil a droite, tous les deux visibles. Sur un telephone on entre dans
-   * un fil et l'on en sort ; sur un ordinateur, passer d'un groupe a l'autre
-   * en perdant la liste a chaque fois serait une regression.
-   */
-  .chat {
-    display: grid;
-    /* 320 px : la largeur d'une rangee avec sa tuile, un nom de groupe de
-       trente signes et l'heure du dernier message. A 300, le nom se coupait. */
-    grid-template-columns: 320px minmax(0, 1fr);
-    gap: var(--espace-5);
-    /* Meme calcul que sur telephone : la fenetre moins la barre et le
-       remplissage de cet ecran, qui passe a `--espace-6` au-dessus de 600 px. */
-    height: calc(100dvh - var(--hauteur-barre) - var(--espace-6) - var(--espace-5));
-  }
-
-  /* Les deux panneaux reviennent : passer d'un groupe a l'autre en perdant
-     la liste a chaque fois serait une regression. Les regles de `data-ouvert`
-     ne valent donc que sous ce seuil. */
-  .chat:not([data-ouvert='true']) .chat__room,
-  .chat[data-ouvert='true'] .chat__list {
-    display: flex;
-  }
-
-  .chat__list {
-    padding-right: var(--espace-1);
-  }
-
-  /* La fleche de retour ne menerait nulle part : la liste est deja la. */
-  .chat__back {
-    display: none;
   }
 
   /* --- La bande deborde de l'ecran depuis la barre laterale (12/12) ----
@@ -4167,6 +4210,8 @@ h2,
   /* Sans rail, pas de place a lui laisser. Le lecteur prend la largeur. */
   .shell--plein {
     padding-left: 0;
+    /* Et la variable suit : une barre absente ne se compense pas. */
+    --largeur-nav: 0px;
   }
 
   .topbar {
@@ -4259,6 +4304,7 @@ h2,
 
   .shell--plein {
     padding-left: 0;
+    --largeur-nav: 0px;
   }
 
   .topbar {
@@ -4345,8 +4391,9 @@ h2,
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    /* 44 px datait du minimum de la v1 ; la charte v2 a releve la cible. */
+    width: var(--cible);
+    height: var(--cible);
     margin-bottom: var(--espace-2);
     border: 0;
     border-radius: var(--rayon-bouton);
@@ -4356,14 +4403,16 @@ h2,
     cursor: pointer;
   }
 
-  .topbar__plier:hover {
-    background: var(--violette-pale);
-    color: var(--violette);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    .topbar__plier:hover {
+      background: var(--violette-pale);
+      color: var(--violette);
+    }
+}
 
   .topbar__plier:focus-visible {
-    outline: 2px solid var(--violette);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: 3px;
   }
 }
 
@@ -4514,7 +4563,7 @@ h2,
 
 .accueil__hero {
   background: var(--violette);
-  color: #ffffff;
+  color: var(--sur-violette);
   padding: var(--espace-8) var(--espace-4);
   position: relative;
   overflow: hidden;
@@ -4522,17 +4571,11 @@ h2,
 
 /* Le cercle pale, comme sur le bandeau du flyer : il donne de la
    profondeur sans ombre portee, que la charte refuse. */
-.accueil__hero::after {
-  content: '';
-  position: absolute;
-  right: -10%;
-  top: -40%;
-  width: min(60vw, 520px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
-  pointer-events: none;
-}
+/*
+ * Le cercle translucide qui vivait ici a ete retire : la charte v2 ne garde
+ * aucune forme posee derriere le texte sans rien dire. L'aplat de violette
+ * et le surligneur portent le hero a eux seuls.
+ */
 
 .accueil__hero-inner {
   position: relative;
@@ -4544,7 +4587,7 @@ h2,
 .accueil__promesse {
   font-size: var(--t-corps);
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--sur-violette-doux);
   max-width: 52ch;
 }
 
@@ -4567,7 +4610,7 @@ h2,
 .accueil__rassure {
   margin-top: var(--espace-3);
   font-size: var(--t-secondaire);
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--sur-violette-doux);
 }
 
 /* --- Les sections --------------------------------------------------- */
@@ -4592,10 +4635,12 @@ h2,
 .accueil__apercus,
 .accueil__publics {
   display: grid;
-  /* `auto-fit` + `minmax` : trois colonnes, puis deux, puis une, sans
-     qu'aucun seuil ne soit ecrit — et le `1fr` du haut empeche une carte
-     de depasser sa colonne, donc de sortir de l'ecran. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  /*
+   * Quatre publics, donc quatre colonnes ou deux rangees de deux — jamais
+   * trois. `auto-fit` donnait trois colonnes a 1 100 px et laissait la
+   * quatrieme carte seule sur sa rangee, ce qui se lit comme un oubli.
+   */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espace-5);
   max-width: 1100px;
   margin: 0 auto;
@@ -4655,7 +4700,7 @@ h2,
 
 .accueil__final {
   background: var(--violette);
-  color: #ffffff;
+  color: var(--sur-violette);
   padding: var(--espace-8) var(--espace-4);
 }
 
@@ -4671,19 +4716,36 @@ h2,
 }
 
 .accueil__final p {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--sur-violette-doux);
 }
 
 .accueil__final .accueil__actions {
   justify-content: center;
 }
 
-/* Le lien sur fond violette est blanc et souligne. PAS le surligneur : la
-   charte en fait un FOND, jamais une couleur de texte, et `charte.test.ts`
-   le refuse. */
-.accueil__final a {
-  color: #ffffff;
+/* --- Le bouton final etait blanc sur blanc (12/12) -------------------
+ *
+ * Cette regle visait `a` TOUT COURT, donc elle attrapait aussi le bouton
+ * `.btn--inverse` — qui porte un fond blanc et un texte violette. Avec une
+ * specificite de 0,1,1 contre 0,1,0, elle gagnait : le seul bouton de
+ * l'appel final devenait une pastille blanche vide.
+ *
+ * Rien ne levait. Le bouton etait la, cliquable, a la bonne taille — et
+ * invisible. Le « A » d'AIDA ne menait nulle part pour qui avait tout lu.
+ *
+ * Elle ne vise donc plus que le lien DANS un paragraphe. Le surligneur
+ * n'est pas une couleur de texte : la charte en fait un fond, et
+ * `charte.test.ts` le refuse. */
+.accueil__final p a {
+  color: var(--sur-violette);
   text-decoration: underline;
+}
+
+/* Un bouton n'est jamais souligne : le soulignement dit « lien de texte »,
+   et les cinq `.btn` de l'accueil le portaient parce qu'ils sont des `a`.
+   Le meme controle changeait d'aspect selon sa balise. */
+.btn {
+  text-decoration: none;
 }
 
 @media (min-width: 840px) {
@@ -4829,6 +4891,11 @@ h2,
     padding: var(--espace-3) var(--espace-5);
   }
 
+  /* Deux rangees de deux : quatre publics ne se rangent jamais par trois. */
+  .accueil__publics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .entete__actions .btn {
     padding: var(--espace-2) var(--espace-4);
     font-size: var(--t-bouton);
@@ -4865,6 +4932,11 @@ h2,
 }
 
 .accueil__pied a {
+  display: inline-flex;
+  align-items: center;
+  /* Un lien de pied se touche au pouce comme le reste. */
+  min-height: var(--cible);
+  padding-inline: var(--espace-2);
   color: var(--crayon);
   font-size: var(--t-secondaire);
 }
@@ -4872,7 +4944,7 @@ h2,
 .accueil__pied p {
   margin: 0;
   color: var(--crayon);
-  font-size: var(--t-annotation);
+  font-size: var(--t-secondaire);
 }
 
 /* --- Les boutons sur un fond de marque (12/12) ------------------------
@@ -4887,29 +4959,35 @@ h2,
  * que fait toute interface qui pose une action sur sa propre couleur.
  */
 .btn--inverse {
-  background: #ffffff;
+  background: var(--sur-violette);
   color: var(--violette);
   border: 0;
   font-weight: 700;
 }
 
-.btn--inverse:hover:not(:disabled) {
-  background: var(--papier);
+@media (hover: hover) and (pointer: fine) {
+  .btn--inverse:hover:not(:disabled) {
+    background: var(--papier);
+  }
 }
+
 
 /* Le second geste : un contour blanc, pas un aplat. Deux boutons pleins
    cote a cote ne disent plus lequel est le principal. */
 .btn--contour {
   background: transparent;
-  color: #ffffff;
-  border: 2px solid rgba(255, 255, 255, 0.55);
+  color: var(--sur-violette);
+  border: 2px solid var(--ligne-sur-violette);
   font-weight: 600;
 }
 
-.btn--contour:hover:not(:disabled) {
-  border-color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+@media (hover: hover) and (pointer: fine) {
+  .btn--contour:hover:not(:disabled) {
+    border-color: var(--sur-violette);
+    background: var(--voile-sur-violette);
+  }
 }
+
 
 /* --- Les captures sont des ecrans entiers (12/12) ---------------------
  *
@@ -4968,24 +5046,42 @@ h2,
   align-items: center;
   justify-content: center;
   gap: 2px;
-  /* 56 px : la hauteur d'une cible confortable au pouce, au-dessus du
-     minimum de 44 px de la charte. */
-  min-height: 56px;
+  /* 72 px : une cible confortable au pouce, au-dessus du minimum de la
+     charte, et de quoi tenir une etiquette de 14 px sur deux lignes. */
+  min-height: 72px;
   padding: var(--espace-2) 2px;
   color: var(--crayon);
   text-decoration: none;
   min-width: 0;
 }
 
+html {
+  /* La barre du haut colle : une ancre ou un champ qui prend le focus
+     atterrissait dessous. `--hauteur-barre` retombe a 0 des 600 px. */
+  scroll-padding-block-start: calc(var(--hauteur-barre) + var(--espace-2));
+}
+
 .barre-basse__mot {
-  font-size: var(--t-annotation);
+  /*
+   * 14 px, le plancher de la charte. Les barres d'onglets du telephone
+   * descendent d'ordinaire a 12, mais `--t-etiquette` est reserve aux
+   * sur-titres en capitales : c'est le passage a la ligne qui reglait la
+   * troncature, pas la taille.
+   */
+  font-size: var(--t-secondaire);
   line-height: 1.1;
-  /* Un mot qui ne tient pas se coupe proprement plutot que de pousser ses
-     voisins : « À domicile » sur un ecran de 320 px. */
+  /*
+   * « À domicile » et « Professeurs » demandent plus que leur cinquieme
+   * d'ecran : les couper donnait « À domicil… ». Deux lignes passent, et
+   * la hauteur de l'onglet les reserve d'avance pour que la barre ne
+   * change pas de taille d'une page a l'autre.
+   */
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: break-word;
+  /* Les deux lignes sont reservees d'avance : sans quoi la barre passait de
+     61 a 67 px selon que le mot de la page ouverte tient sur une ligne. */
+  min-height: 2.2em;
 }
 
 /* Le trait du surligneur, au-dessus de l'onglet courant. Invisible au
@@ -5024,7 +5120,8 @@ h2,
 
 /* Le contenu ne passe pas sous la barre. */
 .shell:has(.barre-basse) main {
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  /* La barre mesure 73 px, plus de quoi respirer. */
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Des 600 px : le rail reprend la navigation, la barre basse s'efface, et
@@ -5040,5 +5137,136 @@ h2,
 
   .shell:has(.barre-basse) main {
     padding-bottom: 0;
+  }
+
+  /* La barre basse a disparu : le bouton (+) n'a plus a la surplomber. */
+  .ajout {
+    bottom: calc(var(--gouttiere) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* =====================================================================
+   1 200 px — l'ordinateur
+   =====================================================================
+
+   --- Ce qui manquait ---------------------------------------------------
+
+   La feuille s'arretait a 840 px. De 840 a 2 560 px, un seul jeu de regles,
+   et les trois structures deux-colonnes basculaient des 840 : a cette
+   largeur, la barre de navigation prend 256 px, la colonne de contenu n'en
+   garde que 489, et une colonne laterale de 360 en laissait 97 au contenu.
+   Le rapport etait inverse — 21/79 la ou on voulait 70/30.
+
+   Liste et detail cote a cote appartiennent donc a ce palier, celui ou la
+   charte (07-formats) les place, et ou la place existe vraiment.
+   ===================================================================== */
+
+@media (min-width: 1200px) {
+  /* Une fiche se lit a gauche, on agit a droite. L'action reste visible
+     pendant qu'on parcourt le parcours d'un professeur ou le programme d'un
+     cours — c'est la raison d'etre d'une colonne laterale. */
+  /*
+   * La colonne laterale est proportionnelle, bornee des deux cotes : une
+   * largeur fixe de 360 px donnait 57/43 a 1 200 px (la barre de navigation
+   * prend 256 px sur la fenetre) et 26 % seulement a 1 920. Entre 280 px et
+   * le jeton de panneau, elle garde le meme tiers a toutes les largeurs.
+   */
+  .detail,
+  .pagegrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 30%, var(--largeur-panneau));
+    gap: var(--espace-7);
+    align-items: start;
+  }
+
+  /* Les deux colonnes laterales collent au meme endroit, et ce qui depasse
+     la fenetre defile dans la sienne. */
+  .detail__aside,
+  .pagegrid__aside {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--decalage-collant);
+    max-height: calc(100dvh - var(--decalage-collant) - var(--espace-6));
+    overflow-y: auto;
+  }
+
+  /* Le titre d'un cours vit dans la colonne etroite : a la taille de bureau
+     il s'y casserait. Le nom complet reste dans l'en-tete juste au-dessus. */
+  .detail__aside .page-title {
+    font-size: var(--t-titre-carte);
+  }
+
+  .pagehead--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--largeur-dialogue));
+    align-items: center;
+    column-gap: var(--espace-6);
+  }
+
+  /*
+   * La discussion passe a deux colonnes : la liste des groupes a gauche, le
+   * fil a droite, tous les deux visibles. Sur un telephone on entre dans un
+   * fil et l'on en sort ; ici, perdre la liste a chaque groupe serait une
+   * regression.
+   */
+  .chat {
+    display: grid;
+    grid-template-columns: clamp(280px, 28%, var(--largeur-panneau)) minmax(0, 1fr);
+    gap: var(--espace-5);
+    height: calc(100dvh - var(--hauteur-barre) - var(--espace-6) - var(--espace-5));
+  }
+
+  .chat:not([data-ouvert='true']) .chat__room,
+  .chat[data-ouvert='true'] .chat__list {
+    display: flex;
+  }
+
+  .chat__list {
+    padding-right: var(--espace-1);
+  }
+
+  /* La fleche de retour ne menerait nulle part : la liste est deja la. */
+  .chat__back {
+    display: none;
+  }
+
+  /*
+   * Le titre de page prend sa taille de bureau. `--t-titre-bureau` (32 px)
+   * etait defini et ne servait nulle part : le titre restait a 26 px sur un
+   * ecran de 1 600, et le chiffre d'un bandeau de statistiques, plafonne par
+   * son `vw`, finissait plus petit que lui.
+   */
+  .pagehead__title,
+  .page-title {
+    font-size: var(--t-titre-bureau);
+  }
+
+  .statstrip__value {
+    font-size: var(--t-prix);
+  }
+
+  /* Quatre publics, quatre colonnes. */
+  .accueil__publics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* =====================================================================
+   1 600 px — le grand ecran
+   =====================================================================
+
+   La colonne s'arretait a `--largeur-contenu` quelle que soit la fenetre :
+   a 1 920 px, 720 px de marge vide et toujours trois cartes par rangee.
+   Ici elle s'elargit, la gouttiere respire, et la rangee en gagne une.
+   ===================================================================== */
+
+@media (min-width: 1600px) {
+  :root {
+    --gouttiere: var(--espace-8);
+  }
+
+  .screen {
+    max-width: var(--largeur-contenu-large);
   }
 }

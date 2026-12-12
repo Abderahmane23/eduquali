@@ -52,7 +52,7 @@ export function Shop() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Boutique</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           La boutique passe par le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -72,7 +72,7 @@ export function Shop() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Boutique</h1>
-        <Banner tone="danger">
+        <Banner tone="ko">
           {catalogue.error ?? 'Lecture impossible pour le moment.'}
         </Banner>
       </div>
@@ -146,12 +146,13 @@ export function Shop() {
       ) : null}
 
       {fait ? <Banner>{fait}</Banner> : null}
-      {souci ? <Banner tone="warning">{souci}</Banner> : null}
+      {souci ? <Banner tone="attente">{souci}</Banner> : null}
 
       {items.length === 0 ? (
         <EmptyState
           icon="gift"
           title="Aucun lot pour l’instant"
+          description="Tes points sont gardés en attendant les prochains lots."
         />
       ) : (
         <section className="stack">
@@ -166,7 +167,7 @@ export function Shop() {
                        images avant d'afficher la première ligne. */
                     <img src={lot.image} alt="" loading="lazy" />
                   ) : (
-                    <Tile icon="gift" tone="neutral" />
+                    <Tile icon="gift" tone="neutre" />
                   )}
                 </div>
 
@@ -216,7 +217,7 @@ export function Shop() {
                       : ''}
                   </span>
                 ) : lot.stock !== null && lot.stock <= 3 ? (
-                  <Chip tone="warning">
+                  <Chip tone="attente">
                     {lot.stock === 0
                       ? 'épuisé'
                       : `${lot.stock} restant${lot.stock > 1 ? 's' : ''}`}
@@ -256,7 +257,7 @@ export function Shop() {
             <div className="rowitem" key={echange.id}>
               <Tile
                 icon="gift"
-                tone={echange.status === 'DELIVERED' ? 'success' : 'neutral'}
+                tone={echange.status === 'DELIVERED' ? 'ok' : 'neutre'}
               />
               <span className="rowitem__body">
                 <span className="rowitem__title">
@@ -271,7 +272,7 @@ export function Shop() {
               </span>
               <span className="rowitem__end">
                 <Chip
-                  tone={echange.status === 'DELIVERED' ? 'success' : undefined}
+                  tone={echange.status === 'DELIVERED' ? 'ok' : undefined}
                 >
                   {echange.status === 'DELIVERED'
                     ? 'remis'

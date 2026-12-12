@@ -49,7 +49,7 @@ export function Messages() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Messages</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           La messagerie passe par le serveur EduQuali, qui n’est pas relié à ce
           site.
         </Banner>
@@ -69,7 +69,7 @@ export function Messages() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Messages</h1>
-        <Banner tone="danger">{groupes.error}</Banner>
+        <Banner tone="ko">{groupes.error}</Banner>
       </div>
     )
   }
@@ -83,6 +83,7 @@ export function Messages() {
         <EmptyState
           icon="chat"
           title="Aucune discussion"
+          description="Un groupe s’ouvre autour d’une séance : il apparaît ici dès que ta place est confirmée."
         />
       </div>
     )
@@ -147,7 +148,7 @@ function GroupeLigne({
     >
       <Tile
         icon={groupe.kind === 'COURSE' ? 'clock' : 'briefcase'}
-        tone={groupe.kind === 'COURSE' ? 'accent' : 'neutral'}
+        tone={groupe.kind === 'COURSE' ? 'violette' : 'neutre'}
       />
       <span className="rowitem__body">
         <span className="rowitem__title">{groupe.name}</span>
@@ -299,7 +300,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
         <div ref={bas} />
       </div>
 
-      {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       <form className="chat__compose" onSubmit={envoyer}>
         <TextInput
@@ -309,7 +310,19 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
           maxLength={2000}
           aria-label="Ton message"
         />
-        <Button type="submit" disabled={envoi || texte.trim() === ''}>
+        {/*
+          * L'attente se lit sur ce bouton-la aussi.
+          *
+          * C'est une icone avec son libelle cache : pendant l'envoi, seule
+          * l'opacite changeait — ni mot a l'ecran, ni annonce. `occupe`
+          * remplace l'icone par le mot et pose `aria-busy`.
+          */}
+        <Button
+          type="submit"
+          disabled={texte.trim() === ''}
+          occupe={envoi}
+          libelleOccupe="Envoi…"
+        >
           <Icon name="send" size={18} />
           <span className="sr-only">Envoyer</span>
         </Button>

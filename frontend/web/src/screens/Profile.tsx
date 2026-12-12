@@ -83,9 +83,9 @@ function InstitutionProfile() {
             </div>
 
             {mine?.verified ? (
-              <Chip tone="success">Établissement vérifié</Chip>
+              <Chip tone="ok">Établissement vérifié</Chip>
             ) : (
-              <Banner tone="warning">
+              <Banner tone="attente">
                 Ton établissement est en cours de vérification. Tu peux
                 déjà publier une offre.
               </Banner>
@@ -240,6 +240,7 @@ function TeacherProfileView() {
         <div className="screen stack stack--loose">
           <EmptyState
             title="Profil incomplet"
+            description="Ajoute ta matière, ton niveau et une photo : c’est ce que les familles regardent d’abord."
           />
           <SignOut />
         </div>
@@ -307,7 +308,7 @@ function TeacherProfileView() {
                     <strong>{cert.subject.name}</strong>
                     <span className="muted"> — {cert.level.name}</span>
                   </span>
-                  <Chip tone="success">{cert.score} %</Chip>
+                  <Chip tone="ok">{cert.score} %</Chip>
                 </div>
               </Card>
             ))}
@@ -506,10 +507,11 @@ export function Applications() {
         {state.loading ? (
           <Skeleton height={96} />
         ) : state.error ? (
-          <Banner tone="danger">{state.error}</Banner>
+          <Banner tone="ko">{state.error}</Banner>
         ) : (state.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucune candidature"
+            description="Tes candidatures aux offres des établissements se suivent ici."
             action={
               <Button variant="ghost" onClick={() => navigate('/offres')}>
                 Parcourir les offres
@@ -527,7 +529,7 @@ export function Applications() {
                 <div className="row row--between">
                   <strong>{application.job.title}</strong>
                   {application.matchScore != null ? (
-                    <Chip tone="accent">{application.matchScore} %</Chip>
+                    <Chip tone="violette">{application.matchScore} %</Chip>
                   ) : null}
                 </div>
                 <span className="muted small">

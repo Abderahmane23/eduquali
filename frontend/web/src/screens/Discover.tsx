@@ -79,7 +79,7 @@ export function Discover() {
   if (failed) {
     return (
       <div className="screen stack stack--loose">
-        <Banner tone="warning">
+        <Banner tone="attente">
           Recherche indisponible. Réessaie dans un instant.
         </Banner>
       </div>
@@ -121,6 +121,7 @@ export function Discover() {
       {shown.length === 0 ? (
         <EmptyState
           title="Aucun résultat"
+          description="Essaie moins de mots, ou une autre matière."
         />
       ) : (
         <ul

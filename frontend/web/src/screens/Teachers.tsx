@@ -107,10 +107,11 @@ export function Teachers() {
         {state.loading ? (
           <Skeleton height={88} count={3} />
         ) : state.error ? (
-          <Banner tone="danger">{state.error}</Banner>
+          <Banner tone="ko">{state.error}</Banner>
         ) : available.length === 0 ? (
           <EmptyState
             title="Aucun professeur disponible"
+            description="Essaie une autre matière, un autre niveau, ou retire un filtre."
           />
         ) : (
           <div className="stack grid-cards">
@@ -144,7 +145,7 @@ export function Teachers() {
                     </div>
                   </div>
                   {profile.badges.identity ? (
-                    <Chip tone="success">Vérifié</Chip>
+                    <Chip tone="ok">Vérifié</Chip>
                   ) : null}
                 </div>
                 </Card>
@@ -188,7 +189,7 @@ export function TeacherDetail() {
       <>
         <AppBar title="Professeur" onBack />
         <div className="screen">
-          <Banner tone="danger">{state.error}</Banner>
+          <Banner tone="ko">{state.error}</Banner>
         </div>
       </>
     )
@@ -201,6 +202,7 @@ export function TeacherDetail() {
         <AppBar title="Professeur" onBack />
         <EmptyState
           title="Profil introuvable"
+          description="Ce professeur n’est plus inscrit, ou le lien est périmé."
         />
       </>
     )
@@ -309,7 +311,7 @@ export function TeacherDetail() {
                   <strong className="small">{xp.position}</strong>
                   {/* Une experience verifiee n'a pas le meme poids qu'une
                       ligne saisie : la distinguer est tout l'interet. */}
-                  {xp.verified ? <Chip tone="success">Vérifiée</Chip> : null}
+                  {xp.verified ? <Chip tone="ok">Vérifiée</Chip> : null}
                 </div>
                 <div className="muted small">
                   {xp.institutionName}
@@ -334,7 +336,7 @@ export function TeacherDetail() {
                 <span>
                   {cert.subject.name} — {cert.level.name}
                 </span>
-                <Chip tone="success">{cert.score} %</Chip>
+                <Chip tone="ok">{cert.score} %</Chip>
               </div>
             ))}
           </section>
@@ -376,7 +378,7 @@ function TutoringOffers({ teacherId }: { teacherId: string }) {
             <div className="row row--between">
               <strong className="small">{offre.subject.name}</strong>
               {hourlyRange(offre.hourlyRate, offre.hourlyRateMax) ? (
-                <Chip tone="accent">
+                <Chip tone="violette">
                   {hourlyRange(offre.hourlyRate, offre.hourlyRateMax)}
                 </Chip>
               ) : null}

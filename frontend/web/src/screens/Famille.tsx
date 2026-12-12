@@ -298,6 +298,7 @@ export function AccueilFamille() {
         <EmptyState
           icon="clock"
           title="Aucune séance réservée"
+          description="Cherche un cours en direct et réserve une place : elle est gardée jusqu’à l’heure."
         />
         <BigButton icon="search" onClick={() => navigate('/direct')}>
           Voir les cours en direct
@@ -312,7 +313,7 @@ export function AccueilFamille() {
         title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
       />
 
-      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
       {/*
         Les quiz en premier — demande du 15/11.
@@ -488,7 +489,7 @@ function CarteDirect({
     <Link className="card card-link" to={`/direct/${seance.id}`}>
       <div className="stack stack--tight">
         <div className="row row--between">
-          <Chip tone={commence ? 'accent' : undefined}>
+          <Chip tone={commence ? 'violette' : undefined}>
             {commence ? 'En direct' : `Dans ${minutes} min`}
           </Chip>
           {seance.seatsLeft > 0 ? (
@@ -677,12 +678,13 @@ export function MesSeances() {
         title="Mes séances"
       />
 
-      {etat.error ? <Banner tone="danger">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
       {seances.length === 0 ? (
         <EmptyState
           icon="clock"
           title="Aucune séance"
+          description="Les séances passées et à venir de cet élève s’afficheront ici."
         />
       ) : null}
 

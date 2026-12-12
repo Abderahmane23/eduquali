@@ -91,7 +91,7 @@ export function Competences() {
     return (
       <div className="screen stack stack--loose">
         <h1 className="page-title">Ce que j’enseigne</h1>
-        <Banner tone="warning">
+        <Banner tone="attente">
           Cet écran est réservé aux professeurs.
         </Banner>
       </div>
@@ -160,7 +160,7 @@ export function Competences() {
           title="Ce que j’enseigne"
         />
 
-        {erreur ? <Banner tone="danger">{erreur}</Banner> : null}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         {fait ? (
           <Banner>
             C’est enregistré. Tu apparais maintenant dans les recherches
@@ -199,7 +199,7 @@ export function Competences() {
                        on le dit avant d'enregistrer, pas après. */
                     <Statut ton="attente">Choisis un niveau</Statut>
                   ) : (
-                    <Chip tone="success">
+                    <Chip tone="ok">
                       {pris.size} niveau{pris.size > 1 ? 'x' : ''}
                     </Chip>
                   )}
@@ -232,8 +232,11 @@ export function Competences() {
         })}
 
         <div className="row row--actions">
-          <Button disabled={envoi || !prete} onClick={enregistrer}>
-            {envoi ? 'Enregistrement…' : 'Enregistrer'}
+          <Button disabled={envoi || !prete} onClick={enregistrer}
+            occupe={envoi}
+            libelleOccupe="Enregistrement…"
+          >
+            Enregistrer
           </Button>
           <Button variant="ghost" onClick={() => navigate('/profil/dossier')}>
             Revenir au dossier
