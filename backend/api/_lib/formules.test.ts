@@ -10,6 +10,8 @@ import {
   PRIX_SEANCE_DIRECT,
   dansLEssai,
   debutDePeriode,
+  estLEssai,
+  estPayante,
   formuleDe,
   formuleEffective,
   jourDe,
@@ -222,6 +224,112 @@ describe('L’essai de soixante jours', () => {
     assert.equal(formule.nom, 'Gratuit')
     assert.equal(formule.quotas.direct.max, 1)
     assert.equal(formule.quotas.cours.max, 1)
+  })
+})
+
+describe('L’essai n’est pas le gratuit', () => {
+  /*
+   * --- Ce que ce bloc tient, et pourquoi il existe ----------------------
+   *
+   * `ESSAI.code` valait `'FREE'`, parce qu'aucun compte n'ecrit « ESSAI »
+   * dans `profiles.plan` : l'essai se deduit de `created_at`. Mais `code`
+   * n'est pas qu'une relecture de colonne, c'est ce que les portes
+   * comparent — et **trois portes refusaient donc l'essai en croyant
+   * refuser le gratuit** :
+   *
+   *   * `GET /videos/:itemId/url` fermait la lecture d'un cours video
+   *     pendant les soixante jours ;
+   *   * `POST /institution/promotions` repondait « La mise en avant fait
+   *     partie de la formule Illimite », contre son propre commentaire ;
+   *   * `relanceDue` se taisait pendant l'essai, le seul moment ou elle
+   *     sert.
+   *
+   * Les deux predicats disent desormais la chose exacte, et ce bloc refuse
+   * qu'on les reconfonde.
+   */
+
+  const LE = (iso: string) => new Date(iso)
+  const inscription = LE('2026-10-01T08:00:00Z')
+
+  it('porte son propre code', () => {
+    assert.equal(ESSAI.code, 'ESSAI')
+    assert.equal(FORMULES.FREE.code, 'FREE')
+    assert.notEqual(ESSAI.code, FORMULES.FREE.code)
+  })
+
+  it('n’est jamais ce qu’une colonne `plan` contient', () => {
+    // `formuleDe` relit la base, qui ne connait que les trois codes vendus.
+    assert.equal(formuleDe('ESSAI').code, 'FREE')
+    assert.equal(formuleDe('FREE').code, 'FREE')
+    assert.equal(formuleDe('PRO').code, 'PRO')
+  })
+
+  it('se reconnait, et ne se confond pas avec un compte qui paie', () => {
+    const pendant = formuleEffective({
+      plan: 'FREE',
+      renouvelleLe: null,
+      creeLe: inscription,
+      maintenant: LE('2026-10-03T10:00:00Z'),
+    })
+    assert.equal(estLEssai(pendant), true)
+    assert.equal(estPayante(pendant), false)
+
+    const apres = formuleEffective({
+      plan: 'FREE',
+      renouvelleLe: null,
+      creeLe: inscription,
+      maintenant: LE('2026-12-20T10:00:00Z'),
+    })
+    assert.equal(estLEssai(apres), false)
+    assert.equal(estPayante(apres), false)
+
+    assert.equal(estPayante(FORMULES.PRO), true)
+    assert.equal(estPayante(FORMULES.MASTER), true)
+    assert.equal(estLEssai(FORMULES.MASTER), false)
+  })
+
+  it('ouvre la lecture d’un cours video, que le gratuit ferme', () => {
+    /*
+     * La porte de `GET /videos/:itemId/url` est `formule.code === 'FREE'`.
+     * Ce test tient la porte telle qu'elle est ecrite la-bas : si elle
+     * redevenait vraie pendant l'essai, un compte de deux jours ne pourrait
+     * plus lire le cours qu'il vient d'acheter.
+     */
+    const pendant = formuleEffective({
+      plan: 'FREE',
+      renouvelleLe: null,
+      creeLe: inscription,
+      maintenant: LE('2026-10-03T10:00:00Z'),
+    })
+    assert.notEqual(pendant.code, 'FREE')
+
+    const apres = formuleEffective({
+      plan: 'FREE',
+      renouvelleLe: null,
+      creeLe: inscription,
+      maintenant: LE('2026-12-20T10:00:00Z'),
+    })
+    assert.equal(apres.code, 'FREE')
+  })
+
+  it('laisse la relance partir pendant l’essai, et pas apres un paiement', () => {
+    const base = {
+      renouvelleLe: null,
+      creeLe: inscription,
+      maintenant: LE('2026-11-26T10:00:00Z'),
+      derniereVue: null,
+    }
+    // Dans les dix derniers jours de l'essai : elle part.
+    assert.equal(relanceDue({ ...base, plan: 'FREE' }), true)
+    // Le meme jour, pour un compte qui paie : jamais.
+    assert.equal(
+      relanceDue({
+        ...base,
+        plan: 'PRO',
+        renouvelleLe: LE('2027-01-15T00:00:00Z'),
+      }),
+      false,
+    )
   })
 })
 

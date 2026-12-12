@@ -31,6 +31,7 @@ import { LiveKit, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
+  estLEssai,
   formuleEffective,
   FORMULES,
   joursDEssaiRestants,
@@ -2816,10 +2817,11 @@ app.get('/videos/:itemId/url', async (c) => {
     .maybeSingle()
 
   /*
-   * L'essai compte comme un abonnement : un compte de moins de sept jours
-   * lit tout. C'est `formuleEffective` qui le sait, et c'est pourquoi on ne
-   * juge pas sur `plan` seul -- cela fermerait la lecture a qui essaie le
-   * produit.
+   * L'essai compte comme un abonnement : un compte de moins de soixante
+   * jours lit tout. C'est `formuleEffective` qui le sait, et c'est pourquoi
+   * on ne juge pas sur `plan` seul -- cela fermerait la lecture a qui essaie
+   * le produit. Depuis le 12/12, l'essai porte son propre code : la porte
+   * ci-dessous refusait le gratuit et refusait donc aussi l'essai.
    */
   const formule = formuleEffective({
     plan: (profil?.plan as string | undefined) ?? 'FREE',
@@ -9550,7 +9552,16 @@ app.post('/promotions', async (c) => {
     maintenant: new Date(),
   })
 
-  if (formule.code !== FORMULE_PROMOTION) {
+  /*
+   * L'essai ouvre la mise en avant.
+   *
+   * La porte comparait le code a `MASTER` seul, et l'essai portait le code
+   * du gratuit : pendant les soixante jours, publier une mise en avant
+   * renvoyait « La mise en avant fait partie de la formule Illimite » —
+   * exactement l'inverse de ce que la vitrine promet et de ce que le
+   * commentaire ci-dessus annonce.
+   */
+  if (formule.code !== FORMULE_PROMOTION && !estLEssai(formule)) {
     return c.json(
       {
         error:
@@ -11929,7 +11940,7 @@ app.get('/entitlements', async (c) => {
       prixGnf: formule.prixGnf,
     },
     essai: {
-      enCours: formule.nom === 'Essai',
+      enCours: estLEssai(formule),
       joursRestants: joursDEssaiRestants(creeLe, maintenant),
     },
     questionsEnDirect: formule.questionsEnDirect,

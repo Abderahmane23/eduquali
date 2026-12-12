@@ -14,8 +14,7 @@
  *
  * --- Les quatre etats ----------------------------------------------------
  *
- *   * **l'essai** — sept jours, tout ouvert sauf l'assistant, limite a trois
- *     questions par jour comme partout ailleurs ;
+ *   * **l'essai** — soixante jours, tout ouvert, l'assistant compris ;
  *   * **le gratuit** — ce qui reste apres l'essai : trois questions par jour,
  *     un direct par quinzaine, un cours enregistre par mois ;
  *   * **Decouverte**, 50 000 GNF — quatre cours et deux directs par mois ;
@@ -40,6 +39,24 @@
 /** Les codes ecrits dans `profiles.plan`. */
 export type CodeFormule = 'FREE' | 'PRO' | 'MASTER'
 
+/**
+ * Les codes qu'une formule peut porter, l'essai compris.
+ *
+ * --- Pourquoi l'essai a son propre code ---------------------------------
+ *
+ * Il portait `'FREE'`, parce qu'aucun compte n'ecrit « ESSAI » dans
+ * `profiles.plan` — l'essai se deduit de `created_at`, il ne se stocke pas.
+ * Mais `code` ne sert pas qu'a relire la colonne : c'est aussi ce que les
+ * portes comparent. Resultat, **chaque porte qui refusait le gratuit
+ * refusait l'essai**, alors que l'essai est cense tout ouvrir : la lecture
+ * d'un cours video et la mise en avant etaient fermees pendant les soixante
+ * jours, contre l'intention ecrite juste au-dessus d'elles.
+ *
+ * `CodeFormule` reste ce qui se range en base. `CodeDeFormule` est ce qu'une
+ * formule peut valoir en memoire.
+ */
+export type CodeDeFormule = CodeFormule | 'ESSAI'
+
 /** Ce qu'on peut consommer, et sur quelle periode. */
 export type Ressource = 'assistant' | 'direct' | 'cours'
 
@@ -53,7 +70,7 @@ export interface Quota {
 }
 
 export interface Formule {
-  readonly code: CodeFormule
+  readonly code: CodeDeFormule
   readonly nom: string
   /** Prix mensuel en francs guineens. */
   readonly prixGnf: number
@@ -76,7 +93,7 @@ const ASSISTANT_PAR_JOUR = 3
 
 const SANS_LIMITE: Quota = { max: null, periode: 'jamais' }
 
-/** Sept jours, et ce que cela ouvre. */
+/** Soixante jours, et tout est ouvert pendant ce temps. */
 export const JOURS_ESSAI = 60
 
 /**
@@ -241,7 +258,7 @@ export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
  * globale : elle protege la facture, pas le compte. A surveiller.
  */
 export const ESSAI: Formule = {
-  code: 'FREE',
+  code: 'ESSAI',
   nom: 'Essai',
   prixGnf: 0,
   quotas: {
@@ -253,12 +270,36 @@ export const ESSAI: Formule = {
   exercicesCorriges: true,
 }
 
+/**
+ * Est-ce l'essai ?
+ *
+ * A comparer sur le code, et non sur `nom === 'Essai'` : un nom est du texte
+ * d'interface, il se traduit et se reecrit, et `/entitlements` s'en servait
+ * pour decider si l'essai court.
+ */
+export function estLEssai(formule: Formule): boolean {
+  return formule.code === 'ESSAI'
+}
+
+/**
+ * Ce compte paie-t-il ?
+ *
+ * Le contraire n'est pas « gratuit » : c'est « gratuit **ou** en essai ».
+ * Confondre les deux est precisement ce qui fermait la lecture et la mise en
+ * avant pendant les soixante jours, et ce qui empechait la relance de
+ * partir — elle refusait tout ce qui n'etait pas `FREE`, donc elle se taisait
+ * pendant l'essai, le seul moment ou elle sert.
+ */
+export function estPayante(formule: Formule): boolean {
+  return formule.code === 'PRO' || formule.code === 'MASTER'
+}
+
 export function formuleDe(code: string | null | undefined): Formule {
   const connue = FORMULES[(code ?? 'FREE') as CodeFormule]
   return connue ?? FORMULES.FREE
 }
 
-/** Le compte est-il encore dans ses sept premiers jours ? */
+/** Le compte est-il encore dans ses soixante premiers jours ? */
 export function dansLEssai(creeLe: Date, maintenant: Date): boolean {
   const fin = new Date(creeLe.getTime())
   fin.setUTCDate(fin.getUTCDate() + JOURS_ESSAI)
@@ -315,7 +356,7 @@ export function relanceDue(input: {
     creeLe: input.creeLe,
     maintenant: input.maintenant,
   })
-  if (formule.code !== 'FREE') return false
+  if (estPayante(formule)) return false
 
   const restants = joursDEssaiRestants(input.creeLe, input.maintenant)
 

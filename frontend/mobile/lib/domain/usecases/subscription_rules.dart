@@ -83,6 +83,64 @@ enum PaidFeature {
 bool allows(SubscriptionPlan plan, PaidFeature feature) =>
     plan.covers(feature.requires);
 
+/// Cette fonction est-elle ouverte, **essai compris** ?
+///
+/// --- Ce que [allows] ne savait pas -------------------------------------
+///
+/// [allows] ne reçoit qu'une formule et une fonction : il ne connaît ni la
+/// date de création du compte, ni l'échéance. Or [effectivePlan] rend
+/// [SubscriptionPlan.free] pendant l'essai — un compte en essai n'a rien
+/// payé — et `allows(free, …)` est faux pour les cinq fonctions payantes.
+///
+/// Résultat, **dès le premier jour des soixante** : l'assistant ouvrait sa
+/// feuille d'abonnement, écrire à un professeur répondait « fait partie du
+/// compte Pro », les favoris aussi, la mise en avant et la vente de cours
+/// également. L'essai ne servait à rien sur le téléphone.
+///
+/// Cette fonction a la même forme que [quotasEffectifs] et
+/// [nomDeLaFormule], qui savaient déjà compter l'essai.
+///
+/// --- Sur la date, et dans quel sens elle peut se tromper ---------------
+///
+/// [creeLe] vient de la ligne locale, dont la date est posée par l'appareil.
+/// Sur un second téléphone, elle vaut le jour où la fiche est descendue, donc
+/// **plus tard** que la vraie création — jamais plus tôt. L'erreur ne peut
+/// donc que raccourcir l'essai à l'affichage, et le serveur, qui est
+/// l'autorité, accordera quand même. Pour l'afficher juste il faudra lire
+/// `essai.enCours` de `GET /entitlements`, que ce client n'appelle pas encore.
+bool droitOuvert({
+  required SubscriptionPlan plan,
+  required DateTime? renouvelleLe,
+  required DateTime creeLe,
+  required DateTime maintenant,
+  required PaidFeature feature,
+}) {
+  if (plan != SubscriptionPlan.free &&
+      isActive(plan, renouvelleLe, maintenant)) {
+    return allows(plan, feature);
+  }
+  // L'essai ouvre tout — c'est sa définition, et `quotasEssai` le dit déjà
+  // pour les quotas.
+  return dansLEssai(creeLe, maintenant);
+}
+
+/// Ce qu'il manque pour y accéder, essai compris, ou `null` si c'est ouvert.
+SubscriptionPlan? formuleManquante({
+  required SubscriptionPlan plan,
+  required DateTime? renouvelleLe,
+  required DateTime creeLe,
+  required DateTime maintenant,
+  required PaidFeature feature,
+}) => droitOuvert(
+  plan: plan,
+  renouvelleLe: renouvelleLe,
+  creeLe: creeLe,
+  maintenant: maintenant,
+  feature: feature,
+)
+    ? null
+    : feature.requires;
+
 /// Ce qu'il manque pour y accéder, ou `null` si c'est déjà ouvert.
 ///
 /// Rendre la formule attendue plutôt qu'un simple faux permet à l'écran de
@@ -350,7 +408,7 @@ Map<Ressource, Quota> quotasDe(SubscriptionPlan plan) => switch (plan) {
   SubscriptionPlan.master => _quotasIllimite,
 };
 
-/// Le compte est-il encore dans ses sept premiers jours ?
+/// Le compte est-il encore dans ses soixante premiers jours ?
 bool dansLEssai(DateTime creeLe, DateTime maintenant) =>
     maintenant.isBefore(creeLe.add(const Duration(days: joursEssai)));
 
