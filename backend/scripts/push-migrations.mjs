@@ -238,6 +238,20 @@ async function main() {
 }
 
 main().catch((cause) => {
+  /*
+   * La cause, et non le seul message.
+   *
+   * `fetch` d'undici rend « fetch failed » pour tout : reseau coupe, TLS
+   * refuse, en-tete invalide. Ce message seul envoie chercher un probleme de
+   * reseau la ou le jeton porte un retour a la ligne. La cause le dit.
+   *
+   * Le jeton ne traverse jamais cette sortie : il n'est que dans l'en-tete
+   * de la requete, et undici ne le recopie pas dans ses erreurs.
+   */
   console.error(cause.message)
+  if (cause.cause) {
+    console.error(`  cause : ${cause.cause.message ?? cause.cause}`)
+    if (cause.cause.code) console.error(`  code  : ${cause.cause.code}`)
+  }
   process.exit(1)
 })

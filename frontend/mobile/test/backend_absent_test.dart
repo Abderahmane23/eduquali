@@ -85,22 +85,45 @@ void main() {
 
   // Un vrai code, different du code unique : sans cela les deux cas se
   // confondraient et le test ne prouverait rien.
-  OtpOutcome offlineOtp({required bool serverReachable}) => checkOtp(
+  //
+  // `offlineCodeEnabled` se passe explicitement depuis le 12/12 : la
+  // constante vaut desormais `false`, et c'est le MECANISME qu'on eprouve
+  // ici, pas le reglage. Le reglage a son propre test juste en dessous.
+  OtpOutcome offlineOtp({
+    required bool serverReachable,
+    bool offlineCodeEnabled = true,
+  }) => checkOtp(
     entered: AppConstants.offlineOtpCode,
     expected: '987654',
     issuedAt: DateTime.now(),
     now: DateTime.now(),
     validity: AppConstants.otpValidity,
-    offlineCodeEnabled: AppConstants.offlineOtpEnabled,
+    offlineCodeEnabled: offlineCodeEnabled,
     offlineCode: AppConstants.offlineOtpCode,
     serverReachable: serverReachable,
   );
 
-  test('le code unique ouvre la session quand le serveur est muet', () {
-    // Sans serveur, aucun SMS ne part. Refuser le code bloquerait tout
-    // testeur dès le premier écran.
-    expect(AppConstants.offlineOtpEnabled, isTrue);
+  test('le code unique est ferme par defaut', () {
+    /*
+     * Il valait `true` jusqu'au 12/12. Tout APK construit par un
+     * `flutter build apk` direct embarquait donc un code de verification
+     * universel, accepte des que le serveur est injoignable — telephone en
+     * mode avion, et l'inscription se validait pour n'importe quel numero.
+     *
+     * La defense existait, mais dans le script de publication, pas dans le
+     * code : elle ne protegeait que les APK construits par ce script. Un APK
+     * bacle doit etre muet, pas ouvert.
+     */
+    expect(AppConstants.offlineOtpEnabled, isFalse);
+    expect(
+      offlineOtp(serverReachable: false, offlineCodeEnabled: false),
+      OtpOutcome.wrong,
+    );
+  });
 
+  test('ouvert a la main, il ouvre la session quand le serveur est muet', () {
+    // Sans serveur, aucun SMS ne part. Un testeur qui construit avec
+    // `--dart-define=OFFLINE_OTP=true` doit passer le premier ecran.
     final outcome = offlineOtp(serverReachable: false);
     expect(outcome, OtpOutcome.acceptedOffline);
     expect(outcome.opensSession, isTrue);
@@ -127,6 +150,13 @@ void main() {
       SecureStore(),
       isServerReachable: () => false,
     );
-    expect(repo.offlineOtpApplies, isTrue);
+    /*
+     * Le depot sait qu'il travaille hors ligne -- c'est ce que ce test
+     * verifie -- mais il n'en conclut plus que le code unique s'applique :
+     * depuis le 12/12 il faut en plus que la version ait ete construite pour
+     * cela. Les deux conditions sont distinctes, et c'est le fond du
+     * correctif : « le serveur ne repond pas » n'est pas une autorisation.
+     */
+    expect(repo.offlineOtpApplies, AppConstants.offlineOtpEnabled);
   });
 }

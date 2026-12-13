@@ -9866,6 +9866,25 @@ app.get('/institutions/stats', async (c) => {
  * l'affiche sur sa facade.
  */
 app.get('/institutions/:id', async (c) => {
+  /*
+   * --- Et pourquoi `visibility` est filtre ici (12/12) -------------------
+   *
+   * 0056 a ferme les ecoles non publiques par une policy :
+   *
+   *     for select using (visibility = 'PUBLIC' or owner_id = auth.uid())
+   *
+   * `GET /institutions` la respecte, parce qu'il lit sous le jeton de
+   * l'appelant. Cette route-ci lisait sous la cle de service, qui contourne
+   * la RLS, et sans aucun filtre : la fiche de contact complete d'un
+   * etablissement qui a choisi de ne pas etre liste -- adresse, nom du
+   * responsable, deux numeros, courriel -- se lisait avec son seul
+   * identifiant.
+   *
+   * On garde la cle de service, parce que la route est publique par dessein
+   * et qu'un visiteur n'a pas de jeton, et on y ajoute la moitie de la
+   * policy qui concerne un visiteur. L'autre moitie -- `owner_id` -- ne
+   * s'applique pas ici : un proprietaire lit sa fiche par son espace.
+   */
   const { data, error } = await asService()
     .from('institutions')
     .select(
@@ -9875,6 +9894,7 @@ app.get('/institutions/:id', async (c) => {
         + 'facilities',
     )
     .eq('id', c.req.param('id'))
+    .eq('visibility', 'PUBLIC')
     .maybeSingle()
 
   if (error) {
@@ -15128,10 +15148,26 @@ app.get('/supervision/comptes', async (c) => {
    * rien, et on conclurait que le compte n'existe pas.
    */
   const chiffres = q.replace(/\D/g, '')
-  const motifs = [
-    `first_name.ilike.%${q}%`,
-    `last_name.ilike.%${q}%`,
-  ]
+
+  /*
+   * Le texte cherche entre dans un filtre PostgREST, qui a sa grammaire.
+   *
+   * `.or()` recoit une liste de conditions separees par des virgules, et
+   * `%` y est le joker. Interpoler `q` brut laissait donc un administrateur
+   * ajouter une condition avec une virgule, ou tout ramener avec `%%`. Son
+   * role lui donne deja la lecture de `profiles`, donc la portee s'arretait
+   * a elargir sa propre recherche -- mais un filtre construit par
+   * concatenation est une classe entiere, et elle se ferme ici.
+   */
+  const texte = q.replace(/[,()%.\\]/g, ' ').trim()
+  if (texte.length < 2 && chiffres.length < 3) {
+    return c.json({ error: 'Cherche au moins deux caracteres.' }, 400)
+  }
+
+  const motifs =
+    texte.length >= 2
+      ? [`first_name.ilike.%${texte}%`, `last_name.ilike.%${texte}%`]
+      : []
   if (chiffres.length >= 3) motifs.push(`phone.ilike.%${chiffres}%`)
 
   const { data, error } = await asService()
@@ -15347,7 +15383,15 @@ app.get('/supervision/:liste', async (c) => {
   if (!admin) return c.json({ error: 'Reserve a l’administration.' }, 403)
 
   const nom = c.req.param('liste') as keyof typeof LISTES
-  const def = LISTES[nom]
+  /*
+   * `Object.hasOwn`, et non la verite de `LISTES[nom]`.
+   *
+   * `/supervision/__proto__`, `/constructor` et `/toString` rendaient un
+   * `def` non nul -- herite de la chaine de prototypes -- franchissaient ce
+   * garde, et finissaient en `from(undefined)`, soit une 500 generique.
+   * Aucune fuite, et une porte qui n'avait aucune raison d'exister.
+   */
+  const def = Object.hasOwn(LISTES, nom) ? LISTES[nom] : undefined
   if (!def) return c.json({ error: 'Liste inconnue.' }, 404)
 
   const page = Math.max(1, Number(c.req.query('page') ?? '1') || 1)

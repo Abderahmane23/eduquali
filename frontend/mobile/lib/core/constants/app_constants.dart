@@ -270,11 +270,29 @@ abstract final class AppConstants {
   /// testeur de l'APK reste bloqué à l'inscription. Dès que le serveur répond,
   /// il est refusé et seul le vrai code envoyé par SMS ouvre la session.
   ///
-  /// À désactiver pour toute version publiée :
-  ///   flutter build apk --dart-define=OFFLINE_OTP=false
+  /// --- Pourquoi le défaut est `false` depuis le 12/12 ------------------
+  ///
+  /// Il valait `true`. Tout APK construit par un `flutter build apk` direct
+  /// embarquait donc un code de vérification universel, accepté dès que le
+  /// serveur est injoignable — téléphone en mode avion, et l'inscription se
+  /// valide pour n'importe quel numéro.
+  ///
+  /// La défense existait, mais dans le script de publication
+  /// (`tools/build_release.py` pose `OFFLINE_OTP=false`, et
+  /// `apk_publiable_test.dart` le fige). Elle ne protégeait donc que les APK
+  /// construits par ce script — et la revue du 12/12 a trouvé la trace de
+  /// deux qui ne l'avaient pas été.
+  ///
+  /// La portée restait bornée : le chemin hors ligne n'écrit que
+  /// `phoneVerified` dans la base locale, il n'ouvre aucune session
+  /// Supabase. C'est pourquoi ce n'était pas critique. Mais un APK bâclé
+  /// doit être muet, pas ouvert.
+  ///
+  /// Pour un essai sans serveur, il s'ouvre explicitement :
+  ///   flutter run --dart-define=OFFLINE_OTP=true
   static const bool offlineOtpEnabled = bool.fromEnvironment(
     'OFFLINE_OTP',
-    defaultValue: true,
+    defaultValue: false,
   );
   static const String offlineOtpCode = '123456';
   static const Duration otpValidity = Duration(minutes: 5);

@@ -90,12 +90,31 @@ const db = createClient(url, serviceKey, {
 /**
  * Le mot de passe des comptes de demonstration.
  *
- * Le meme que celui du client web (`transitionalSecret`), parce que c'est
- * ainsi qu'on pourra se connecter a un compte de demonstration depuis le site.
- * Ce n'est pas un secret : il est ecrit dans le bundle. Il ne tient que tant
- * que personne de reel n'a de compte.
+ * --- Pourquoi il ne vit plus dans ce fichier (12/12) --------------------
+ *
+ * Il y etait en clair, suivi par git, et le meme pour **tous** les comptes de
+ * demonstration. Les identifiants correspondants sont deterministes -- ils se
+ * deduisent de `shared/seed/catalog.json` et de
+ * `<numero>@telephone.eduquali.gn` -- donc l'identifiant se devinait autant
+ * que le mot de passe se lisait. Le commentaire assumait le choix « tant que
+ * personne de reel n'a de compte » : c'est une condition qui expire sans que
+ * rien ne la verifie.
+ *
+ * Il justifiait aussi la valeur par le client web, qui l'aurait portee sous
+ * le nom `transitionalSecret`. Verifie le 12/12 : **plus rien cote web ne
+ * l'emploie**. Ces deux scripts etaient ses seuls lecteurs.
  */
-const MOT_DE_PASSE = 'eduquali-sans-sms-2026'
+const MOT_DE_PASSE = process.env.DEMO_PASSWORD ?? ''
+if (MOT_DE_PASSE.length < 16) {
+  console.error(
+    'DEMO_PASSWORD manque, ou fait moins de 16 caracteres.\n\n'
+      + 'Posez-la dans backend/.env :\n\n'
+      + '  DEMO_PASSWORD=<au moins 16 caracteres>\n\n'
+      + 'Les comptes de demonstration partagent ce mot de passe : le changer\n'
+      + 'demande de relancer les deux scripts de semence.',
+  )
+  process.exit(1)
+}
 
 /** Le courriel deduit d'un numero, exactement comme le fait le site. */
 const courrielDe = (telephone) =>
