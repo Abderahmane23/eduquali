@@ -326,6 +326,25 @@
   background: var(--feuille);
   border-color: var(--encre);
   color: var(--encre);
+  /* Pose sur la page comme une carte : sans ombre, un bouton a contour se
+     lisait comme un champ vide. */
+  box-shadow: var(--ombre-repos);
+  transition: transform var(--duree-instant) var(--courbe-sortie),
+    box-shadow var(--duree-instant) var(--courbe-sortie),
+    background var(--duree-courte) var(--courbe-sortie);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:hover:not(:disabled) {
+    box-shadow: var(--ombre-survol);
+    transform: translateY(-1px);
+  }
+}
+
+/* L'appui, pour tous : le bouton s'enfonce d'un pixel. C'est le seul retour
+   qu'un doigt recoit, puisqu'il n'a pas de survol. */
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -948,6 +967,10 @@
 /* Le bouton de compte, à droite de la barre et hors du défilement. */
 .topbar__account {
   flex: none;
+  /* Pousse a droite. Sur telephone la rangee d'onglets est masquee, et
+     c'etait elle qui prenait la place entre l'enseigne et le compte : sans
+     elle, le compte venait se coller a l'enseigne, a gauche. */
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: var(--espace-2);
@@ -2104,9 +2127,11 @@ h3,
   /* Au-dessus de la barre de gestes du système : la charte veut le bouton
      au-dessus, et non dessous où le doigt rate. */
   right: var(--gouttiere);
-  /* La barre basse mesure 73 px : le bouton se pose au-dessus d'elle, sans
-     quoi il recouvre l'onglet « Compte ». */
-  bottom: calc(var(--gouttiere) + 73px + env(safe-area-inset-bottom, 0px));
+  /* La barre basse mesure 57 px depuis qu'elle ne porte que ses icones : le
+     bouton se pose une gouttiere au-dessus d'elle. Pose plus bas, il
+     recouvre l'onglet « Compte » ; colle a elle, il a l'air d'en faire
+     partie. Mesure le 14/12 : 20 px d'ecart aux trois largeurs. */
+  bottom: calc(var(--gouttiere) + 57px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -5151,10 +5176,10 @@ h3,
   align-items: center;
   justify-content: center;
   gap: 2px;
-  /* 72 px : une cible confortable au pouce, au-dessus du minimum de la
-     charte, et de quoi tenir une etiquette de 14 px sur deux lignes. */
-  min-height: 72px;
-  padding: var(--espace-2) 2px;
+  /* 56 px : une cible confortable au pouce. Les etiquettes ne s'affichent
+     plus (14/12), donc la barre n'a plus a reserver leurs deux lignes. */
+  min-height: 56px;
+  padding: var(--espace-1) 2px;
   color: var(--crayon);
   text-decoration: none;
   min-width: 0;
@@ -5168,25 +5193,22 @@ html {
 
 .barre-basse__mot {
   /*
-   * 14 px, le plancher de la charte. Les barres d'onglets du telephone
-   * descendent d'ordinaire a 12, mais `--t-etiquette` est reserve aux
-   * sur-titres en capitales : c'est le passage a la ligne qui reglait la
-   * troncature, pas la taille.
+   * L'etiquette n'est plus affichee (14/12) : « seulement les icones ».
+   *
+   * Elle reste dans la page, masquee a l'oeil et lue par les lecteurs
+   * d'ecran — une barre d'icones muettes n'aurait de nom pour personne qui
+   * ne voit pas l'icone. C'est la forme de `.sr-only`, et non un
+   * `display: none` qui la retirerait aussi de l'arbre d'accessibilite.
    */
-  font-size: var(--t-secondaire);
-  line-height: 1.1;
-  /*
-   * « À domicile » et « Professeurs » demandent plus que leur cinquieme
-   * d'ecran : les couper donnait « À domicil… ». Deux lignes passent, et
-   * la hauteur de l'onglet les reserve d'avance pour que la barre ne
-   * change pas de taille d'une page a l'autre.
-   */
-  max-width: 100%;
-  text-align: center;
-  overflow-wrap: break-word;
-  /* Les deux lignes sont reservees d'avance : sans quoi la barre passait de
-     61 a 67 px selon que le mot de la page ouverte tient sur une ligne. */
-  min-height: 2.2em;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Le trait du surligneur, au-dessus de l'onglet courant. Invisible au
@@ -5214,8 +5236,18 @@ html {
   background: var(--surligneur);
 }
 
-.barre-basse__item:has([aria-current='page']) .barre-basse__mot {
-  font-weight: 700;
+/* Sans etiquette, l'onglet courant doit se voir a l'icone seule : une
+   pastille pale derriere elle, en plus de la teinte et du trait. Trois
+   signes, dont deux ne dependent pas de la couleur. */
+.barre-basse__item svg {
+  box-sizing: content-box;
+  padding: 6px 14px;
+  border-radius: var(--rayon-pastille);
+  transition: background var(--duree-instant) var(--courbe-sortie);
+}
+
+.barre-basse__item:has([aria-current='page']) svg {
+  background: var(--violette-pale);
 }
 
 .barre-basse__item:focus-visible {
@@ -5225,8 +5257,8 @@ html {
 
 /* Le contenu ne passe pas sous la barre. */
 .shell:has(.barre-basse) main {
-  /* La barre mesure 73 px, plus de quoi respirer. */
-  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  /* La barre mesure 57 px, plus de quoi respirer. */
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Des 600 px : le rail reprend la navigation, la barre basse s'efface, et
