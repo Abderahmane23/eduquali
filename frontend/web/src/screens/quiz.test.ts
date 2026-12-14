@@ -68,7 +68,21 @@ describe('la correction ne descend jamais dans le navigateur', () => {
     // L'appel porte l'étape et ce qui est coché. On ne fige plus la ligne
     // entière : elle a gagné un objet d'options le 08/11, et une épreuve qui
     // casse sur une reformulation fait douter du code plutôt que du test.
-    expect(ecran).toContain('quizApi.corriger(etape.id, cochees')
+    /*
+     * `aEnvoyer` depuis le 14/12 : ce qui part dépend du type. Un ensemble
+     * pour `QA` et `TF`, une suite pour `ORDER`, les vis-à-vis de chaque rang
+     * pour `MATCH`. Le nom reste épinglé pour la même raison que `cochees`
+     * l'était : le remplacer par une liste vide garderait l'appel, l'épreuve
+     * resterait verte, et toutes les réponses deviendraient fausses.
+     */
+    expect(ecran).toContain('quizApi.corriger(etape.id, aEnvoyer')
+    // Et les trois formes sont bien distinguées, pas réduites à une.
+    expect(ecran, 'un `ORDER` n’envoie plus sa suite').toMatch(
+      /forme === 'ORDER'\s*\?\s*ordre/,
+    )
+    expect(ecran, 'un `MATCH` n’envoie plus ses vis-à-vis').toContain(
+      "couples[reponse.id] ?? ''",
+    )
 
     /*
      * Et le chrono tombé sans rien de coché est signalé comme tel.
@@ -78,7 +92,7 @@ describe('la correction ne descend jamais dans le navigateur', () => {
      * disent que la classe a une lacune, là où dix expirées disent que son
      * chrono est trop court. Le professeur corrigerait le mauvais défaut.
      */
-    expect(ecran).toContain('expire: parLeTemps && cochees.length === 0')
+    expect(ecran).toContain('expire: parLeTemps && !aRepondu')
   })
 
   it('les bonnes réponses ne s’affichent qu’après la tentative', () => {
@@ -149,18 +163,29 @@ describe('le temps écoulé n’est pas une erreur', () => {
      * l’épreuve resterait verte, et le temps écoulé redeviendrait une
      * erreur.
      */
-    expect(ecran).toContain('parLeTemps && cochees.length === 0')
+    /*
+     * `!aRepondu` depuis le 14/12, et non `cochees.length === 0` : « avoir
+     * répondu » ne veut pas la même chose selon le type — une case cochée,
+     * un arrangement, ou TOUS les mots appariés. Un seul endroit le dit, pour
+     * que le bouton « Valider » et ce comptage restent d'accord.
+     */
+    expect(ecran).toContain('parLeTemps && !aRepondu')
+    expect(
+      ecran,
+      'sans cette définition unique, un appariement à moitié fait compte '
+        + 'comme répondu',
+    ).toContain('const aRepondu =')
     /*
      * L'ancre est `setParcours`, et non `statut:`.
      *
      * `statut:` paraît d'abord dans le type `Passage`, au-dessus du
      * composant ; en partant de là, la recherche tombait sur l'autre
-     * `parLeTemps && cochees.length === 0` — celui de l'option `expire`
-     * envoyée au serveur — et lisait la mauvaise branche.
+     * `parLeTemps && !aRepondu` — celui de l'option `expire` envoyée au
+     * serveur — et lisait la mauvaise branche.
      */
     const affectation = ecran.slice(
       ecran.indexOf(
-        'parLeTemps && cochees.length === 0',
+        'parLeTemps && !aRepondu',
         ecran.indexOf('setParcours((liste)'),
       ),
     )

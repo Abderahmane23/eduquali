@@ -4078,6 +4078,50 @@ h3,
 }
 
 /* --- Une reponse en cours de saisie --------------------------------- */
+/* --- Les trois autres types de quiz (14/12) ----------------------------
+ *
+ * Le rang d'un element a remettre dans l'ordre s'affiche en chiffre : c'est
+ * lui qu'on lit, et c'est lui la reponse. */
+.quizrep__rang {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: var(--cible);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+  color: var(--crayon);
+  font-family: var(--font-titre);
+  font-weight: 700;
+}
+
+/* L'element lui-meme, au passage : un texte, plus un champ. */
+.quizrep__mot {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-4);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-champ);
+  background: var(--feuille);
+  overflow-wrap: anywhere;
+}
+
+/* Un mot et ses vis-a-vis possibles. Empiles : une definition tient rarement
+   dans la moitie d'un ecran de telephone. */
+.quizcouple {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
 .quizrep {
   align-items: center;
   display: flex;

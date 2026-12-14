@@ -1561,6 +1561,11 @@ export const exploitation = {
 export interface ReponseSaisie {
   libelle: string
   correcte: boolean
+  /**
+   * Le vis-à-vis, pour un quiz `MATCH` : `libelle` est le mot, `paire` est
+   * sa définition. Absente pour les trois autres types.
+   */
+  paire?: string
 }
 
 export interface EtapeAPasser {
@@ -1577,6 +1582,16 @@ export interface EtapeAPasser {
    */
   imageUrl: string | null
   answers: { id: string; position: number; libelle: string }[]
+  /**
+   * La colonne de droite d'un quiz `MATCH` : des mots mélangés, et rien
+   * d'autre.
+   *
+   * Des libellés et non des identifiants, et c'est le serveur qui mélange.
+   * Les deux côtés d'un couple vivent sur **la même ligne** en base : rendre
+   * l'identifiant du vis-à-vis reviendrait à rendre l'appariement. L'écran
+   * renvoie donc des mots.
+   */
+  droites?: string[]
 }
 
 export interface QuizAPasser {
@@ -1697,7 +1712,15 @@ export const quiz = {
     cochees: string[],
     quoi: { essai?: boolean; expire?: boolean } = {},
   ) =>
-    appel<{ juste: boolean; correctes: string[] }>(
+    /*
+     * `correctes` suit le type du quiz, et c'est le serveur qui choisit sa
+     * forme : des identifiants pour `QA` et `TF`, la suite attendue pour
+     * `ORDER`, des couples pour `MATCH`.
+     */
+    appel<{
+      juste: boolean
+      correctes: (string | { libelle: string; paire: string })[]
+    }>(
       `/quiz/etapes/${encodeURIComponent(etapeId)}/corriger`,
       {
         method: 'POST',

@@ -43,7 +43,15 @@ import { useAsync } from '../lib/useAsync'
  * Donc pas de mode simulé pour ces écrans : sans serveur, ils le disent.
  */
 
-/** Les types de quiz. Le premier est le seul qui marche aujourd'hui. */
+/**
+ * Les quatre types de quiz, tous actifs depuis le 14/12.
+ *
+ * Trois d'entre eux ont été nommés ici et grisés pendant six semaines. Les
+ * rendre actifs a demandé plus que d'ôter un drapeau : élargir
+ * `quizzes.kind`, ajouter le vis-à-vis d'un appariement, apprendre à
+ * `corriger_etape` que son tableau est parfois une suite, et écrire la saisie
+ * et le passage des trois — ici et sur le téléphone.
+ */
 const TYPES = [
   {
     code: 'QA',
@@ -56,19 +64,22 @@ const TYPES = [
     code: 'TF',
     titre: 'Vrai ou faux',
     quoi: 'Une affirmation, deux réponses.',
-    disponible: false,
+    exemple: 'La Guinée a obtenu son indépendance en 1958.',
+    disponible: true,
   },
   {
     code: 'ORDER',
     titre: 'Remettre dans l’ordre',
     quoi: 'Des événements à replacer sur une frise.',
-    disponible: false,
+    exemple: 'Les étapes de la photosynthèse, dans l’ordre.',
+    disponible: true,
   },
   {
     code: 'MATCH',
     titre: 'Associer deux colonnes',
     quoi: 'Un mot, sa définition.',
-    disponible: false,
+    exemple: 'Conakry – Guinée, Bamako – Mali.',
+    disponible: true,
   },
 ] as const
 
@@ -119,6 +130,33 @@ export function TypesDeQuiz() {
 interface LigneReponse {
   libelle: string
   correcte: boolean
+  /** Le vis-à-vis, pour un quiz `MATCH`. Vide pour les trois autres types. */
+  paire: string
+}
+
+/** Le type, ramené à l'un des quatre. Un code inconnu vaut `QA`. */
+function formeDe(type: string): 'QA' | 'TF' | 'ORDER' | 'MATCH' {
+  return type === 'TF' || type === 'ORDER' || type === 'MATCH' ? type : 'QA'
+}
+
+/**
+ * Les réponses d'une étape neuve, selon le type.
+ *
+ * Un vrai ou faux a ses deux réponses d'avance. Les faire taper serait
+ * demander au professeur d'écrire « Vrai » et « Faux » à chaque étape, et
+ * laisser passer « vrai » et « VRAI », qui s'afficheraient tels quels à
+ * l'élève. Il ne reste qu'à dire laquelle des deux est vraie.
+ */
+function reponsesDeDepart(type: string): LigneReponse[] {
+  return formeDe(type) === 'TF'
+    ? [
+        { libelle: 'Vrai', correcte: false, paire: '' },
+        { libelle: 'Faux', correcte: false, paire: '' },
+      ]
+    : [
+        { libelle: '', correcte: false, paire: '' },
+        { libelle: '', correcte: false, paire: '' },
+      ]
 }
 
 /**
@@ -182,10 +220,10 @@ export function NouveauQuiz() {
 
   const [secondes, setSecondes] = useState('10')
   const [question, setQuestion] = useState('')
-  const [reponses, setReponses] = useState<LigneReponse[]>([
-    { libelle: '', correcte: false },
-    { libelle: '', correcte: false },
-  ])
+  const forme = formeDe(type)
+  const [reponses, setReponses] = useState<LigneReponse[]>(() =>
+    reponsesDeDepart(type),
+  )
 
   const [image, setImage] = useState<File | null>(null)
   const [imageCle, setImageCle] = useState<string | null>(null)
@@ -223,7 +261,38 @@ export function NouveauQuiz() {
     if (remplies.length < 2) {
       return 'Il faut au moins deux réponses : une seule n’est pas une question.'
     }
-    if (!remplies.some((r) => r.correcte)) {
+    /*
+     * Ce qui manque dépend du type, et c'est la même règle que le serveur
+     * applique — `refusDeLaSaisie`, dans `quiz-formes.ts`. Elle est écrite
+     * deux fois, et c'est assumé : ici elle évite un aller-retour et nomme le
+     * manque pendant qu'on le regarde ; là-bas elle tient, parce qu'un écran
+     * n'est pas une garde.
+     */
+    if (forme === 'TF') {
+      if (remplies.filter((r) => r.correcte).length !== 1) {
+        return 'Dis laquelle des deux est vraie.'
+      }
+    } else if (forme === 'ORDER') {
+      if (remplies.some((r) => r.correcte)) {
+        return 'Ici, c’est l’ordre de saisie qui fait la réponse : rien à cocher.'
+      }
+    } else if (forme === 'MATCH') {
+      if (remplies.some((r) => r.paire.trim() === '')) {
+        return 'Chaque mot attend son vis-à-vis.'
+      }
+      const mots = remplies.map((r) => r.paire.trim().toLowerCase())
+      if (new Set(mots).size !== mots.length) {
+        /*
+         * La correction compare des mots, pas des identifiants — parce que
+         * rendre l'identifiant du vis-à-vis donnerait l'appariement. Deux
+         * « 1789 » à droite, et l'élève a raison des deux côtés.
+         */
+        return (
+          'Deux vis-à-vis identiques : la correction ne saurait pas les '
+          + 'départager.'
+        )
+      }
+    } else if (!remplies.some((r) => r.correcte)) {
       return (
         'Marque au moins une réponse comme vraie. Sans cela, personne ne '
         + 'peut réussir cette étape — et rien ne le montrerait.'
@@ -270,6 +339,7 @@ export function NouveauQuiz() {
           .map<ReponseSaisie>((r) => ({
             libelle: r.libelle.trim(),
             correcte: r.correcte,
+            ...(forme === 'MATCH' ? { paire: r.paire.trim() } : {}),
           })),
       })
 
@@ -299,10 +369,7 @@ export function NouveauQuiz() {
     setSecondes('10')
     setImage(null)
     setImageCle(null)
-    setReponses([
-      { libelle: '', correcte: false },
-      { libelle: '', correcte: false },
-    ])
+    setReponses(reponsesDeDepart(type))
   }
 
   async function terminer() {
@@ -393,43 +460,45 @@ export function NouveauQuiz() {
           />
         </Field>
 
-        <Field label="Réponses">
+        <Field
+          label={
+            forme === 'ORDER'
+              ? 'Les éléments, dans le BON ordre'
+              : forme === 'MATCH'
+                ? 'Les couples'
+                : 'Réponses'
+          }
+        >
+          {/*
+            Ce qu'on saisit dépend du type, et chacun dit sa règle en une
+            phrase : un professeur qui ouvre « remettre dans l'ordre » ne doit
+            pas chercher où cocher la bonne réponse — il n'y en a pas, l'ordre
+            la porte.
+          */}
           <p className="muted">
-            Coche les réponses vraies. Plusieurs peuvent l’être.
+            {forme === 'TF'
+              ? 'Dis laquelle des deux est vraie.'
+              : forme === 'ORDER'
+                ? 'Écris-les dans le bon ordre. Tes élèves les recevront mélangés.'
+                : forme === 'MATCH'
+                  ? 'Un mot, puis son vis-à-vis. Tes élèves recevront la colonne de droite mélangée.'
+                  : 'Coche les réponses vraies. Plusieurs peuvent l’être.'}
           </p>
           <div className="stack">
-            {reponses.map((reponse, i) => (
-              <div className="quizrep" key={i}>
-                <label className="quizrep__marque">
-                  <input
-                    type="checkbox"
-                    checked={reponse.correcte}
-                    onChange={() =>
-                      setReponses((liste) =>
-                        liste.map((r, j) =>
-                          j === i ? { ...r, correcte: !r.correcte } : r,
-                        ),
-                      )
-                    }
-                  />
-                  {/* Le mot en clair, et pas qu'une case : sur un écran où
-                      la question aussi se saisit, « vraie » évite
-                      l'hésitation sur ce qu'on coche. */}
-                  <span>{reponse.correcte ? 'Vraie' : 'Fausse'}</span>
-                </label>
-                <TextInput
-                  value={reponse.libelle}
-                  maxLength={200}
-                  placeholder={`Réponse ${i + 1}`}
-                  onChange={(e) =>
-                    setReponses((liste) =>
-                      liste.map((r, j) =>
-                        j === i ? { ...r, libelle: e.target.value } : r,
-                      ),
-                    )
-                  }
-                />
-                {reponses.length > 2 && (
+            {reponses.map((reponse, i) => {
+              const maj = (champs: Partial<LigneReponse>) =>
+                setReponses((liste) =>
+                  liste.map((r, j) => (j === i ? { ...r, ...champs } : r)),
+                )
+              const deplacer = (vers: number) =>
+                setReponses((liste) => {
+                  const copie = [...liste]
+                  const [pris] = copie.splice(i, 1)
+                  copie.splice(vers, 0, pris!)
+                  return copie
+                })
+              const retirer =
+                reponses.length > 2 ? (
                   <Button
                     variant="ghost"
                     onClick={() =>
@@ -438,21 +507,121 @@ export function NouveauQuiz() {
                   >
                     Retirer
                   </Button>
-                )}
-              </div>
-            ))}
+                ) : null
+
+              if (forme === 'TF') {
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className="choice"
+                    aria-pressed={reponse.correcte}
+                    onClick={() =>
+                      // Une seule des deux : choisir l'une défait l'autre,
+                      // sinon « les deux sont vraies » serait saisissable.
+                      setReponses((liste) =>
+                        liste.map((r, j) => ({ ...r, correcte: j === i })),
+                      )
+                    }
+                  >
+                    {reponse.libelle}
+                  </button>
+                )
+              }
+
+              if (forme === 'ORDER') {
+                return (
+                  <div className="quizrep" key={i}>
+                    {/* Le rang en chiffre : c'est lui qu'on lit, et c'est lui
+                        la réponse. */}
+                    <span className="quizrep__rang">{i + 1}</span>
+                    <TextInput
+                      value={reponse.libelle}
+                      maxLength={200}
+                      placeholder={`Élément ${i + 1}`}
+                      onChange={(e) => maj({ libelle: e.target.value })}
+                    />
+                    <Button
+                      variant="ghost"
+                      disabled={i === 0}
+                      onClick={() => deplacer(i - 1)}
+                    >
+                      Monter
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      disabled={i === reponses.length - 1}
+                      onClick={() => deplacer(i + 1)}
+                    >
+                      Descendre
+                    </Button>
+                    {retirer}
+                  </div>
+                )
+              }
+
+              if (forme === 'MATCH') {
+                return (
+                  <div className="quizrep" key={i}>
+                    <TextInput
+                      value={reponse.libelle}
+                      maxLength={200}
+                      placeholder="Le mot"
+                      aria-label={`Mot ${i + 1}`}
+                      onChange={(e) => maj({ libelle: e.target.value })}
+                    />
+                    <TextInput
+                      value={reponse.paire}
+                      maxLength={200}
+                      placeholder="Son vis-à-vis"
+                      aria-label={`Vis-à-vis ${i + 1}`}
+                      onChange={(e) => maj({ paire: e.target.value })}
+                    />
+                    {retirer}
+                  </div>
+                )
+              }
+
+              return (
+                <div className="quizrep" key={i}>
+                  <label className="quizrep__marque">
+                    <input
+                      type="checkbox"
+                      checked={reponse.correcte}
+                      onChange={() => maj({ correcte: !reponse.correcte })}
+                    />
+                    {/* Le mot en clair, et pas qu'une case : sur un écran où
+                        la question aussi se saisit, « vraie » évite
+                        l'hésitation sur ce qu'on coche. */}
+                    <span>{reponse.correcte ? 'Vraie' : 'Fausse'}</span>
+                  </label>
+                  <TextInput
+                    value={reponse.libelle}
+                    maxLength={200}
+                    placeholder={`Réponse ${i + 1}`}
+                    onChange={(e) => maj({ libelle: e.target.value })}
+                  />
+                  {retirer}
+                </div>
+              )
+            })}
           </div>
-          {reponses.length < 8 && (
+          {/* Un vrai ou faux en a deux, et c'est sa définition. */}
+          {forme !== 'TF' && reponses.length < 8 && (
             <Button
               variant="ghost"
               onClick={() =>
                 setReponses((liste) => [
                   ...liste,
-                  { libelle: '', correcte: false },
+                  { libelle: '', correcte: false, paire: '' },
                 ])
               }
             >
-              Ajouter une réponse
+              {forme === 'ORDER'
+                ? 'Ajouter un élément'
+                : forme === 'MATCH'
+                  ? 'Ajouter un couple'
+                  : 'Ajouter une réponse'}
             </Button>
           )}
         </Field>
@@ -601,9 +770,20 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
   const [index, setIndex] = useState(0)
   const [cochees, setCochees] = useState<string[]>([])
+  /*
+   * Deux types ne se cochent pas : ils s'arrangent (`ORDER`) ou s'apparient
+   * (`MATCH`), et leur réponse est ordonnée.
+   *
+   * `ordre` porte les identifiants dans l'ordre où l'élève les a mis — le
+   * serveur compare cette suite à celle des `position`. `couples` porte, pour
+   * chaque mot, le vis-à-vis choisi : des mots et non des identifiants, parce
+   * que c'est ce que le serveur a envoyé.
+   */
+  const [ordre, setOrdre] = useState<string[]>([])
+  const [couples, setCouples] = useState<Record<string, string>>({})
   const [correction, setCorrection] = useState<{
     juste: boolean
-    correctes: string[]
+    correctes: (string | { libelle: string; paire: string })[]
   } | null>(null)
   const [tempsEcoule, setTempsEcoule] = useState(false)
   const [restant, setRestant] = useState(0)
@@ -636,6 +816,35 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
    */
   const validerRef = useRef<(parLeTemps: boolean) => void>(() => {})
 
+  const forme = formeDe(quiz.data?.kind ?? 'QA')
+
+  /*
+   * A-t-on répondu quelque chose ?
+   *
+   * Ce que « quelque chose » veut dire change avec le type : une case cochée,
+   * un arrangement, ou TOUS les mots appariés. Un seul endroit le dit, pour
+   * que le bouton « Valider » et le comptage des étapes manquées restent
+   * d'accord — un appariement à moitié fait ne compte pas comme répondu.
+   */
+  const aRepondu =
+    forme === 'ORDER'
+      ? ordre.length > 0
+      : forme === 'MATCH'
+        ? etape !== undefined
+          && etape.answers.length > 0
+          && etape.answers.every((reponse) => couples[reponse.id])
+        : cochees.length > 0
+
+  /** Ce qui part au serveur : un ensemble, une suite, ou des vis-à-vis. */
+  const aEnvoyer =
+    forme === 'ORDER'
+      ? ordre
+      : forme === 'MATCH'
+        ? // Les vis-à-vis dans l'ordre des mots : `corriger_etape` compare le
+          // choix de rang i au vis-à-vis de la réponse de rang i.
+          (etape?.answers ?? []).map((reponse) => couples[reponse.id] ?? '')
+        : cochees
+
   const valider = useCallback(
     async (parLeTemps: boolean) => {
       if (!etape || correction || envoi) return
@@ -648,29 +857,43 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         // `expire` : le chrono est tombe sans rien de coche. On corrige —
         // l'eleve voit les bonnes reponses — mais rien ne s'inscrit, sinon
         // l'etape compterait comme fausse.
-        const resultat = await quizApi.corriger(etape.id, cochees, {
+        const resultat = await quizApi.corriger(etape.id, aEnvoyer, {
           essai,
-          expire: parLeTemps && cochees.length === 0,
+          expire: parLeTemps && !aRepondu,
         })
         setCorrection(resultat)
 
-        // Des identifiants vers des libelles, tant que l-etape est la.
-        const libelles = (ids: string[]) =>
-          etape.answers
-            .filter((reponse) => ids.includes(reponse.id))
-            .map((reponse) => reponse.libelle)
+        /*
+         * Ce qu'on a répondu et ce qu'il fallait, en mots, tant que l'étape
+         * est là. La forme suit le type : des libellés pour `QA` et `TF`, une
+         * suite pour `ORDER`, des couples pour `MATCH`.
+         */
+        const nom = (id: string) =>
+          etape.answers.find((reponse) => reponse.id === id)?.libelle ?? '?'
+        const libelles = (
+          valeurs: (string | { libelle: string; paire: string })[],
+        ) =>
+          valeurs.map((v) =>
+            typeof v === 'string' ? nom(v) : `${v.libelle} → ${v.paire}`,
+          )
+        const choisies =
+          forme === 'MATCH'
+            ? etape.answers.map(
+                (r) => `${r.libelle} → ${couples[r.id] ?? '—'}`,
+              )
+            : libelles(forme === 'ORDER' ? ordre : cochees)
 
         setParcours((liste) => [
           ...liste,
           {
             question: etape.question,
             statut:
-              parLeTemps && cochees.length === 0
+              parLeTemps && !aRepondu
                 ? 'manquee'
                 : resultat.juste
                   ? 'juste'
                   : 'fausse',
-            choisies: libelles(cochees),
+            choisies,
             correctes: libelles(resultat.correctes),
           },
         ])
@@ -689,7 +912,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         setEnvoi(false)
       }
     },
-    [cochees, correction, envoi, etape],
+    [aEnvoyer, aRepondu, cochees, correction, couples, envoi, etape, forme, ordre],
   )
 
   validerRef.current = (parLeTemps) => void valider(parLeTemps)
@@ -698,6 +921,14 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
     if (!etape) return
     setRestant(etape.secondes)
     setCochees([])
+    /*
+     * L'arrangement part de ce que le serveur a envoyé — déjà mélangé par
+     * lui. Il se pose ici, au changement d'étape, et non pendant le rendu :
+     * recalculé à chaque rendu, il se déferait à chaque seconde du compte à
+     * rebours, sous les doigts de l'élève.
+     */
+    setOrdre(etape.answers.map((reponse) => reponse.id))
+    setCouples({})
     setCorrection(null)
     setTempsEcoule(false)
 
@@ -876,12 +1107,32 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
    * est encore à l’écran : c’est le seul endroit où on peut les
    * traduire en mots.
    */
-  const bonnes = corrige
-    ? etape.answers
-        .filter((reponse) => correction.correctes.includes(reponse.id))
-        .map((reponse) => `« ${reponse.libelle} »`)
-        .join(' et ')
-    : ''
+  /*
+   * Pour `ORDER`, `correctes` est la SUITE attendue, pas un sous-ensemble :
+   * la lire comme une liste de bonnes réponses donnerait « A et B et C », ce
+   * qui ne dit rien de l'ordre — le seul point de ce type. Pour `MATCH`, ce
+   * sont des couples, et c'est le couple qu'il faut lire.
+   */
+  const nomDe = (id: string) =>
+    etape.answers.find((reponse) => reponse.id === id)?.libelle ?? '?'
+  const bonnes = !corrige
+    ? ''
+    : forme === 'ORDER'
+      ? correction.correctes
+          .map((v) => `« ${typeof v === 'string' ? nomDe(v) : v.libelle} »`)
+          .join(', puis ')
+      : forme === 'MATCH'
+        ? correction.correctes
+            .map((v) =>
+              typeof v === 'string'
+                ? `« ${nomDe(v)} »`
+                : `« ${v.libelle} » va avec « ${v.paire} »`,
+            )
+            .join(', ')
+        : etape.answers
+            .filter((reponse) => correction.correctes.includes(reponse.id))
+            .map((reponse) => `« ${reponse.libelle} »`)
+            .join(' et ')
 
   return (
     <div className="screen screen--narrow">
@@ -908,6 +1159,104 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
       <h2 className="quizq">{etape.question}</h2>
 
+      {/*
+        La consigne, parce qu'elle change avec le type : un élève qui voit des
+        boutons « Monter » sans savoir pourquoi les touche au hasard.
+      */}
+      {forme === 'ORDER' || forme === 'MATCH' ? (
+        <p className="muted">
+          {forme === 'ORDER'
+            ? 'Remets-les dans le bon ordre.'
+            : 'Choisis le vis-à-vis de chaque mot.'}
+        </p>
+      ) : null}
+
+      {forme === 'ORDER' ? (
+        <div className="stack">
+          {ordre.map((id, i) => (
+            <div className="quizrep" key={id}>
+              <span className="quizrep__rang">{i + 1}</span>
+              <span className="quizrep__mot">{nomDe(id)}</span>
+              {/* Deux boutons, et non un glisser-déposer : un glissement se
+                  rate au doigt sur une liste serrée, et il ne dit pas où
+                  l'élément ira. */}
+              <Button
+                variant="ghost"
+                disabled={corrige || envoi || i === 0}
+                onClick={() =>
+                  setOrdre((liste) => {
+                    const copie = [...liste]
+                    const [pris] = copie.splice(i, 1)
+                    copie.splice(i - 1, 0, pris!)
+                    return copie
+                  })
+                }
+              >
+                Monter
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={corrige || envoi || i === ordre.length - 1}
+                onClick={() =>
+                  setOrdre((liste) => {
+                    const copie = [...liste]
+                    const [pris] = copie.splice(i, 1)
+                    copie.splice(i + 1, 0, pris!)
+                    return copie
+                  })
+                }
+              >
+                Descendre
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : forme === 'MATCH' ? (
+        <div className="stack">
+          {etape.answers.map((reponse) => {
+            const prises = new Set(Object.values(couples))
+            return (
+              <div className="quizcouple" key={reponse.id}>
+                <strong>{reponse.libelle}</strong>
+                {/* Les mots encore libres se touchent ici. Un menu
+                    déroulant tiendrait moins de place ; il cache les choix
+                    restants, et c'est précisément ce qu'on veut voir pour
+                    apparier — on procède par élimination. */}
+                <div className="tags">
+                  {(etape.droites ?? [])
+                    .filter(
+                      (mot) => couples[reponse.id] === mot || !prises.has(mot),
+                    )
+                    .map((mot) => (
+                      <button
+                        type="button"
+                        key={mot}
+                        className="tag"
+                        aria-pressed={couples[reponse.id] === mot}
+                        disabled={corrige || envoi}
+                        onClick={() =>
+                          setCouples((avant) => {
+                            const apres = { ...avant }
+                            // Le retoucher le défait : sans cela, un mot
+                            // posé par erreur est définitif.
+                            if (apres[reponse.id] === mot) {
+                              delete apres[reponse.id]
+                            } else {
+                              apres[reponse.id] = mot
+                            }
+                            return apres
+                          })
+                        }
+                      >
+                        {mot}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
       <div className="stack">
         {etape.answers.map((reponse) => {
           // Trois états après correction, et non deux : la bonne réponse est
@@ -934,9 +1283,17 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
               disabled={corrige || envoi}
               onClick={() =>
                 setCochees((liste) =>
-                  liste.includes(reponse.id)
-                    ? liste.filter((id) => id !== reponse.id)
-                    : [...liste, reponse.id],
+                  /*
+                   * Un vrai ou faux est exclusif : choisir l'une défait
+                   * l'autre. Sans cela « les deux sont vraies » serait
+                   * répondable, et la correction — qui exige l'ensemble
+                   * exact — rendrait toujours faux sans dire pourquoi.
+                   */
+                  forme === 'TF'
+                    ? [reponse.id]
+                    : liste.includes(reponse.id)
+                      ? liste.filter((id) => id !== reponse.id)
+                      : [...liste, reponse.id],
                 )
               }
             >
@@ -961,11 +1318,12 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
           )
         })}
       </div>
+      )}
 
       {corrige && (
         <Banner
           tone={
-            tempsEcoule && cochees.length === 0
+            tempsEcoule && !aRepondu
               ? 'attente'
               : correction.juste
                 ? 'violette'
@@ -979,7 +1337,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
             est en `--bon-point-pale`, un jaune pâle : le texte envoyait
             chercher une couleur absente de l’écran.
           */}
-          {tempsEcoule && cochees.length === 0
+          {tempsEcoule && !aRepondu
             ? `Le temps est écoulé. Cette étape compte comme non répondue. La bonne réponse : ${bonnes}.`
             : correction.juste
               ? 'Juste.'
@@ -1001,7 +1359,10 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         ) : (
           <Button
             onClick={() => void valider(false)}
-            disabled={envoi || cochees.length === 0}
+            // Pour un appariement, « avoir répondu » veut dire TOUS les
+            // mots : en valider la moitié donnerait faux sans que l'élève
+            // sache qu'il n'avait pas fini.
+            disabled={envoi || !aRepondu}
           >
             Valider
           </Button>
