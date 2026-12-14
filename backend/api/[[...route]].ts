@@ -12543,7 +12543,7 @@ const CONSIGNES: Record<string, string> = {
  *
  * Les regles elles-memes vivent dans `_lib/formules.ts`, qui ne touche ni
  * la base ni le reseau : c'est ce qui permet de les eprouver entierement
- * hors ligne, y compris l'essai de sept jours, qu'on ne pourrait pas
+ * hors ligne, y compris l'essai de soixante jours, qu'on ne pourrait pas
  * attendre autrement.
  */
 app.get('/entitlements', async (c) => {
@@ -12640,6 +12640,28 @@ app.get('/entitlements', async (c) => {
         maintenant,
         derniereVue: (profil?.relance_vue_le as string | null) ?? null,
       }),
+    },
+    /*
+     * Ce qui est ECRIT sur le compte, tel quel — et non la formule effective.
+     *
+     * Le telephone garde une copie du compte pour fonctionner sans reseau, et
+     * rien ne mettait cette copie a jour : la seule ecriture de sa formule
+     * etait locale, sans paiement. Une formule achetee sur le site n'y
+     * arrivait jamais, et une formule « prise » sur le telephone n'existait
+     * nulle part ailleurs.
+     *
+     * Les valeurs brutes, parce que ses regles d'affichage en ont besoin :
+     * « ta formule a pris fin le 3 » se calcule sur une formule echue et sa
+     * date, que `formule` ci-dessus a deja ramenees au gratuit. La date de
+     * creation aussi — celle du telephone est le jour ou la fiche y est
+     * descendue, et elle allonge l'essai a l'ecran.
+     *
+     * Rien ici n'ouvre un droit : le telephone affiche, le serveur refuse.
+     */
+    souscription: {
+      plan: (profil?.plan as string | null) ?? 'FREE',
+      renouvelleLe: (profil?.plan_renews_at as string | null) ?? null,
+      creeLe: (profil?.created_at as string | null) ?? null,
     },
     questionsEnDirect: formule.questionsEnDirect,
     exercicesCorriges: formule.exercicesCorriges,

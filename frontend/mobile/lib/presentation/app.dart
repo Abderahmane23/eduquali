@@ -10,6 +10,7 @@ import '../data/local/positions_de_lecture.dart';
 import 'providers/core_providers.dart';
 import 'providers/session_providers.dart';
 import 'router/app_router.dart';
+import 'screens/billing/relance_essai.dart';
 import 'screens/shared/startup_failure_screen.dart';
 import 'theme/app_theme.dart';
 import '../domain/usecases/subscription_rules.dart';
@@ -71,6 +72,36 @@ class EduqualiApp extends ConsumerWidget {
     });
 
     final router = ref.watch(routerProvider);
+
+    /*
+     * --- Le rappel de fin d'essai (14/12) ------------------------------
+     *
+     * Pose ici pour la meme raison que la purge : c'est un evenement du
+     * compte, pas d'un ecran. Trois espaces — eleve, professeur, ecole —
+     * ont chacun leur accueil ; le poser dans l'un oublierait les deux
+     * autres.
+     *
+     * Il se declenche quand le serveur repond, et non a l'ouverture : la
+     * reponse arrive apres l'accueil, donc la feuille ne se pose jamais sur
+     * l'ecran de connexion. Et une seule fois par reponse — `avant` evite
+     * qu'une seconde lecture, partie avant que « vu » soit arrive, la
+     * remontre.
+     */
+    ref.listen(droitsDuCompteProvider, (avant, droits) {
+      if (droits == null || !droits.relance) return;
+      if (avant?.relance ?? false) return;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final sousLeNavigateur =
+            router.routerDelegate.navigatorKey.currentContext;
+        if (sousLeNavigateur == null || !sousLeNavigateur.mounted) return;
+        montrerLaRelance(
+          sousLeNavigateur,
+          jours: droits.joursDEssaiRestants,
+          vu: ref.read(abonnementApiProvider).relanceVue,
+        );
+      });
+    });
 
     return MaterialApp.router(
       title: AppConstants.appName,

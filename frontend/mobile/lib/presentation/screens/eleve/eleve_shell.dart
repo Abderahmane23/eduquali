@@ -17,6 +17,7 @@ import '../catalog/catalog_page.dart';
 import '../dashboards/calendar_page.dart';
 import '../dashboards/student_dashboard.dart';
 import '../chat/chat_groups_page.dart';
+import '../auth/changer_mot_de_passe_page.dart';
 
 /// Espace parent (§55-bis).
 ///
@@ -424,6 +425,15 @@ class _ProfileTab extends ConsumerWidget {
         GradientHero(
           title: 'Mon profil',
           actions: [
+            HeroIconButton(
+              icon: Icons.lock_outline,
+              tooltip: 'Changer mon mot de passe',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ChangerMotDePassePage(),
+                ),
+              ),
+            ),
             HeroIconButton(
               icon: Icons.logout,
               tooltip: 'Se déconnecter',

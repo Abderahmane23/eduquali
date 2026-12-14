@@ -42,7 +42,7 @@ class AchatsApi {
       );
       return DemandeDAchat.fromJson(reponse.data ?? const {});
     } on DioException catch (erreur) {
-      throw AchatImpossible(_raison(erreur));
+      throw AchatImpossible(raison(erreur));
     }
   }
 
@@ -58,7 +58,7 @@ class AchatsApi {
       );
       return EtatDeLaDemande.fromJson(reponse.data ?? const {});
     } on DioException catch (erreur) {
-      throw AchatImpossible(_raison(erreur));
+      throw AchatImpossible(raison(erreur));
     }
   }
 
@@ -73,13 +73,18 @@ class AchatsApi {
   /// Le message du serveur quand il y en a un : il est écrit pour être
   /// affiché, et il dit quoi faire — « ce cours n’est plus en vente »
   /// vaut mieux que « erreur 409 ».
-  static String _raison(DioException erreur) {
+  ///
+  /// Publique : l'achat d'une formule parle au même encaisseur et doit dire
+  /// ses refus avec les mêmes mots.
+  static String raison(DioException erreur) {
     final corps = erreur.response?.data;
-    if (corps is Map && corps['error'] is String) return corps['error'] as String;
+    if (corps is Map && corps['error'] is String)
+      return corps['error'] as String;
     return switch (erreur.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.receiveTimeout ||
-      DioExceptionType.sendTimeout => 'Le serveur met trop de temps à répondre.',
+      DioExceptionType.sendTimeout =>
+        'Le serveur met trop de temps à répondre.',
       DioExceptionType.connectionError => 'Pas de connexion au serveur.',
       _ => 'La demande n’a pas pu être enregistrée.',
     };

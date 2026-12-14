@@ -140,9 +140,10 @@ export function Login() {
                 + 'Ce n’est pas ton compte qui est en cause — écris-nous '
                 + 'depuis la page Contact.'
               /*
-               * Le pire état, et il doit se lire comme tel : le mot de passe
-               * a été changé et le courriel n'est pas parti. L'ancien ne
-               * marche plus, et le nouveau n'est arrivé nulle part.
+               * L'envoi a échoué, et rien n'a changé : depuis 0075 la
+               * demande n'écrit plus de mot de passe, elle pose un code.
+               * L'ancien fonctionne toujours, et c'est ce que la phrase
+               * doit dire — sans quoi on croit son compte perdu.
                */
               : 'Le code n’est pas parti. Ton mot de passe n’a pas changé — '
                 + 'tu entres toujours avec celui que tu connais. Réessaie '

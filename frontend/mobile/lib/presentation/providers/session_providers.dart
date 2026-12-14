@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/security/secure_store.dart';
+import '../../data/remote/abonnement_api.dart';
+import '../../data/remote/achats_api.dart';
 import '../../data/remote/appareils_api.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/usecases/subscription_rules.dart';
@@ -26,14 +30,32 @@ class TropDAppareils implements Exception {
 
 /// Session utilisateur courante (§39).
 class SessionController extends StateNotifier<AsyncValue<AuthSession?>> {
-  SessionController(this._auth, this._appareils, this._store)
-    : super(const AsyncValue.loading()) {
+  SessionController(
+    this._auth,
+    this._appareils,
+    this._store, {
+    // Un parametre nomme ne peut pas commencer par un souligne : les deux
+    // champs prives se remplissent dans la liste d'initialisation.
+    // ignore_for_file: prefer_initializing_formals
+    AbonnementApi? abonnement,
+    void Function(DroitsDuCompte? droits)? surLesDroits,
+  }) : _abonnement = abonnement,
+       _surLesDroits = surLesDroits,
+       super(const AsyncValue.loading()) {
     _restore();
   }
 
   final AuthRepository _auth;
   final AppareilsApi _appareils;
   final SecureStore _store;
+
+  /// Nul dans les epreuves qui n'ont pas de serveur : la session s'ouvre
+  /// alors sur la copie locale, comme elle le fait hors ligne.
+  final AbonnementApi? _abonnement;
+
+  /// A qui remettre la reponse du serveur — l'ecran qui rappelle la fin de
+  /// l'essai la lit, et une seule lecture sert aux deux.
+  final void Function(DroitsDuCompte? droits)? _surLesDroits;
 
   /*
    * --- Trois appareils, verifies a chaque ouverture (28/10) -------------
@@ -70,21 +92,23 @@ class SessionController extends StateNotifier<AsyncValue<AuthSession?>> {
     throw TropDAppareils(place.max);
   }
 
-  Future<void> _restore() async {
-    state = await AsyncValue.guard(
-      () async => _annoncer(await _auth.restore()),
-    );
+  /// Ouvre la session par l'une des portes, puis demande au serveur ce qu'il
+  /// sait du compte.
+  ///
+  /// La lecture du serveur part **apres** l'ouverture et ne la retient pas :
+  /// sans reseau, l'application doit s'ouvrir aussi vite sur sa copie locale.
+  Future<void> _ouvrir(Future<AuthSession?> Function() porte) async {
+    state = await AsyncValue.guard(() async => _annoncer(await porte()));
+    unawaited(rafraichirLaFormule());
   }
 
-  Future<void> setSession(AuthSession session) async {
-    state = await AsyncValue.guard(() async => _annoncer(session));
-  }
+  Future<void> _restore() => _ouvrir(_auth.restore);
+
+  Future<void> setSession(AuthSession session) => _ouvrir(() async => session);
 
   Future<void> login(String phone, String password) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () async => _annoncer(await _auth.login(phone, password)),
-    );
+    await _ouvrir(() => _auth.login(phone, password));
   }
 
   Future<void> loginAsDemoTeacher() async {
@@ -102,21 +126,61 @@ class SessionController extends StateNotifier<AsyncValue<AuthSession?>> {
     state = await AsyncValue.guard(_auth.loginAsDemoParent);
   }
 
-  /// Souscrit une formule et rafraichit la session.
+  /// Recopie la formule que le serveur connait, et rafraichit la session.
   ///
-  /// La session porte la formule : sans ce rafraichissement, l'ecran
-  /// continuerait de refuser la fonction qu'on vient de payer.
-  Future<void> subscribe(SubscriptionPlan plan) async {
+  /// --- Ce que cela remplace ----------------------------------------------
+  ///
+  /// `subscribe`, qui posait la formule **en local, sans paiement**. La
+  /// session porte la formule ; elle la tient desormais du serveur, qui la
+  /// tient lui-meme d'un paiement confirme par l'operateur.
+  ///
+  /// Appelee a chaque ouverture de session, et par l'ecran de paiement des
+  /// que la formule est posee — sans quoi l'ecran continuerait de refuser ce
+  /// qu'on vient de payer.
+  ///
+  /// --- Et quand le serveur ne repond pas ---------------------------------
+  ///
+  /// On ne touche a rien. Hors ligne, un compte de demonstration, un serveur
+  /// plus ancien qui ne dit pas la formule : dans les trois cas la copie
+  /// locale reste ce qu'elle etait. Conclure « gratuit » d'un silence
+  /// retirerait sa formule a quelqu'un qui l'a payee.
+  Future<void> rafraichirLaFormule() async {
+    final api = _abonnement;
     final userId = state.valueOrNull?.userId;
-    if (userId == null) return;
-    final session = await _auth.subscribe(userId, plan.code);
+    if (api == null || userId == null || !api.isConfigured) return;
+
+    final DroitsDuCompte droits;
+    try {
+      droits = await api.droits();
+    } on AchatImpossible {
+      return;
+    }
+
+    // La session a pu changer pendant l'aller-retour : on ne pose pas la
+    // formule d'un compte sur l'ecran d'un autre.
+    if (!mounted || state.valueOrNull?.userId != userId) return;
+    _surLesDroits?.call(droits);
+
+    final plan = droits.plan;
+    if (plan == null) return;
+    final session = await _auth.poserLaFormuleDuServeur(
+      userId,
+      plan: plan,
+      renouvelleLe: droits.renouvelleLe,
+      creeLe: droits.creeLe,
+    );
     // Une session nulle voudrait dire que le compte a disparu pendant
     // l'operation : on ne remplace pas l'etat courant par du vide.
-    if (session != null) state = AsyncValue.data(session);
+    if (session != null && mounted && state.valueOrNull?.userId == userId) {
+      state = AsyncValue.data(session);
+    }
   }
 
   Future<void> logout() async {
     await _auth.logout();
+    // Les droits du compte qui part ne doivent pas rappeler la fin de son
+    // essai a celui qui arrive.
+    _surLesDroits?.call(null);
     state = const AsyncValue.data(null);
   }
 }
@@ -127,6 +191,9 @@ final sessionProvider =
         ref.watch(authRepositoryProvider),
         ref.watch(appareilsApiProvider),
         ref.watch(secureStoreProvider),
+        abonnement: ref.watch(abonnementApiProvider),
+        surLesDroits: (droits) =>
+            ref.read(droitsDuCompteProvider.notifier).state = droits,
       ),
     );
 

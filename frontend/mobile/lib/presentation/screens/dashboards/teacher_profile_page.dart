@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
 import '../../widgets/kit.dart';
+import '../auth/changer_mot_de_passe_page.dart';
 
 /// Le profil du professeur, d'après les maquettes du 23/09.
 ///
@@ -36,6 +37,15 @@ class TeacherProfilePage extends ConsumerWidget {
               icon: Icons.edit_outlined,
               tooltip: 'Modifier mon profil',
               onPressed: () => context.push(Routes.teacherProfileEdit),
+            ),
+            HeroIconButton(
+              icon: Icons.lock_outline,
+              tooltip: 'Changer mon mot de passe',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ChangerMotDePassePage(),
+                ),
+              ),
             ),
             HeroIconButton(
               icon: Icons.logout,

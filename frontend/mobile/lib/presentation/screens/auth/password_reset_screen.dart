@@ -3,22 +3,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../data/remote/mot_de_passe_api.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/kit.dart';
 
-/// Mot de passe oublié : récupération par numéro **ou** par courriel.
+/// Mot de passe oublié : un code, puis un nouveau mot de passe.
 ///
-/// Les deux, et pas seulement le numéro : une carte SIM se perd, se vole, se
-/// change. Quelqu'un qui n'a plus son numéro n'aurait alors plus aucun moyen
-/// de revenir sur son propre compte.
+/// --- Ce que cet écran faisait jusqu'au 14/12 ---------------------------
 ///
-/// Dans les deux cas le chemin est le même — un code à usage unique, puis un
-/// nouveau mot de passe. C'est déjà la mécanique de l'inscription : en
-/// inventer une seconde multiplierait les portes d'entrée d'un compte.
+/// Il cherchait le numéro — ou le courriel — dans la base **du téléphone**,
+/// et ouvrait la session du compte trouvé. « Plus de code à saisir », disait
+/// son commentaire : l'ancien affichait le chiffre à recopier et ne vérifiait
+/// donc personne. Vrai. Mais le retirer sans le remplacer laissait une porte
+/// qui s'ouvre à qui connaît un numéro : sur un téléphone partagé, taper
+/// celui d'un frère ou d'un parent suffisait à entrer dans son compte.
+///
+/// --- Ce qu'il fait ------------------------------------------------------
+///
+/// Ce que fait le site, avec le même serveur : le code part à l'adresse du
+/// compte, il vaut quinze minutes et cinq essais, et c'est lui — pas ce
+/// téléphone — qui prouve qu'on est le titulaire. Ensuite on entre avec le
+/// nouveau mot de passe, par la porte de tout le monde.
+///
+/// Le choix « par courriel » a disparu : le serveur ne connaît qu'un chemin,
+/// le numéro, et envoie toujours à l'adresse du compte. Deux onglets pour un
+/// seul chemin faisaient choisir entre deux choses identiques.
 class PasswordResetScreen extends ConsumerStatefulWidget {
   const PasswordResetScreen({super.key});
 
@@ -26,47 +40,80 @@ class PasswordResetScreen extends ConsumerStatefulWidget {
   ConsumerState<PasswordResetScreen> createState() => _ResetState();
 }
 
-/// Par quoi l'utilisateur se fait reconnaître.
-enum ResetChannel {
-  phone('Par numéro'),
-  email('Par courriel');
-
-  const ResetChannel(this.label);
-  final String label;
-}
-
 class _ResetState extends ConsumerState<PasswordResetScreen> {
-  final _value = TextEditingController();
-  ResetChannel _channel = ResetChannel.phone;
+  final _numero = TextEditingController();
+  final _code = TextEditingController();
+  final _nouveau = TextEditingController();
+
+  /// Ce que le serveur a répondu à la demande de code. Nul avant.
+  CodeDemande? _demande;
   bool _busy = false;
+  bool _cache = true;
   String? _error;
 
   @override
   void dispose() {
-    _value.dispose();
+    _numero.dispose();
+    _code.dispose();
+    _nouveau.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
+  bool get _attendLeCode => _demande == CodeDemande.envoye;
+
+  Future<void> _demander() async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final auth = ref.read(authRepositoryProvider);
-      final userId = await auth.requestPasswordReset(
-        phone: _channel == ResetChannel.phone ? _value.text : null,
-        email: _channel == ResetChannel.email ? _value.text : null,
-      );
-      // Plus de code a saisir : il affichait le chiffre a recopier, donc il
-      // ne verifiait personne. La session s'ouvre directement, exactement
-      // comme le faisait l'ecran du code une fois le chiffre recopie.
-      final session = await auth.openSessionFor(userId);
-      await ref.read(sessionProvider.notifier).setSession(session);
+      final demande = await ref
+          .read(motDePasseApiProvider)
+          .oublie(_numero.text);
+      if (mounted) setState(() => _demande = demande);
+    } on MotDePasseRefuse catch (refus) {
+      if (mounted) setState(() => _error = refus.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _changer() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(motDePasseApiProvider)
+          .reinitialiser(
+            numero: _numero.text,
+            code: _code.text,
+            nouveau: _nouveau.text,
+          );
+
+      // On entre par la porte de tout le monde, avec le mot de passe que le
+      // serveur vient d'accepter. Aucune session n'est ouverte autrement.
+      final controleur = ref.read(sessionProvider.notifier);
+      await controleur.login(_numero.text, _nouveau.text);
       if (!mounted) return;
-      context.go(Routes.homeFor(session.role));
-    } on AuthException catch (error) {
-      setState(() => _error = error.message);
+
+      final etat = ref.read(sessionProvider);
+      final session = etat.valueOrNull;
+      if (session != null) {
+        context.go(Routes.homeFor(session.role));
+        return;
+      }
+      // Le mot de passe est changé, mais l'entrée a été refusée — un compte
+      // dont la fiche n'est pas sur cet appareil, par exemple. On le dit, et
+      // on renvoie à la connexion plutôt que de laisser croire à un échec.
+      setState(
+        () => _error =
+            'Ton mot de passe est changé. '
+            '${etat.error ?? 'Connecte-toi avec le nouveau.'}',
+      );
+    } on MotDePasseRefuse catch (refus) {
+      if (mounted) setState(() => _error = refus.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,7 +122,10 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final byPhone = _channel == ResetChannel.phone;
+    final demande = _demande;
+
+    final nouveauValide =
+        _nouveau.text.length >= AuthRepository.minPasswordLength;
 
     return Scaffold(
       appBar: AppBar(
@@ -87,40 +137,70 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
           padding: AppSpacing.page,
           children: [
             Text(
-              'On t’envoie un code, puis tu choisis un nouveau mot '
-              'de passe.',
+              'On envoie un code à l’adresse de ton compte, puis tu choisis '
+              'un nouveau mot de passe.',
               style: text.bodyMedium,
             ),
             const Gap(AppSpacing.xl),
 
-            SegmentedButton<ResetChannel>(
-              segments: [
-                for (final channel in ResetChannel.values)
-                  ButtonSegment(value: channel, label: Text(channel.label)),
-              ],
-              selected: {_channel},
-              onSelectionChanged: (s) => setState(() {
-                _channel = s.first;
-                _value.clear();
-                _error = null;
-              }),
-            ),
-            const Gap(AppSpacing.lg),
-
             TextField(
-              controller: _value,
-              // La clé change avec le canal, sinon le clavier resterait
-              // numérique après être passé au courriel.
-              key: ValueKey(_channel),
-              keyboardType: byPhone
-                  ? TextInputType.phone
-                  : TextInputType.emailAddress,
+              controller: _numero,
+              keyboardType: TextInputType.phone,
+              // Le numéro ne se change plus une fois le code parti : le code
+              // est celui de CE compte.
+              enabled: !_attendLeCode,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: byPhone ? 'Numéro de téléphone' : 'Adresse e-mail',
-                prefixText: byPhone ? '${AppConstants.phonePrefix} ' : null,
+              decoration: const InputDecoration(
+                labelText: 'Numéro de téléphone',
+                prefixText: '${AppConstants.phonePrefix} ',
               ),
             ),
+
+            if (demande != null) ...[
+              const Gap(AppSpacing.lg),
+              InfoBanner(
+                message: demande.phrase,
+                tone: demande == CodeDemande.envoye
+                    ? StatusTone.info
+                    : StatusTone.warning,
+              ),
+            ],
+
+            if (_attendLeCode) ...[
+              const Gap(AppSpacing.lg),
+              TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Code reçu',
+                  counterText: '',
+                ),
+              ),
+              const Gap(AppSpacing.lg),
+              TextField(
+                controller: _nouveau,
+                obscureText: _cache,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Nouveau mot de passe',
+                  suffixIcon: IconButton(
+                    tooltip: _cache ? 'Afficher' : 'Masquer',
+                    onPressed: () => setState(() => _cache = !_cache),
+                    icon: Icon(
+                      _cache
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+              ),
+              const Gap(AppSpacing.sm),
+              const MetaText(
+                '${AuthRepository.minPasswordLength} caractères au moins.',
+              ),
+            ],
 
             if (_error != null) ...[
               const Gap(AppSpacing.lg),
@@ -132,10 +212,35 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
             ],
 
             const Gap(AppSpacing.xl),
-            FilledButton(
-              onPressed: _busy || _value.text.trim().isEmpty ? null : _send,
-              child: Text(_busy ? 'Envoi…' : 'Recevoir mon code'),
-            ),
+            if (_attendLeCode)
+              FilledButton(
+                onPressed:
+                    _busy || _code.text.trim().length != 6 || !nouveauValide
+                    ? null
+                    : _changer,
+                child: Text(_busy ? 'Un instant…' : 'Changer mon mot de passe'),
+              )
+            else
+              FilledButton(
+                onPressed: _busy || _numero.text.trim().isEmpty
+                    ? null
+                    : _demander,
+                child: Text(_busy ? 'Envoi…' : 'Recevoir mon code'),
+              ),
+
+            if (_attendLeCode) ...[
+              const Gap(AppSpacing.sm),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _demande = null;
+                        _code.clear();
+                        _error = null;
+                      }),
+                child: const Text('Demander un autre code'),
+              ),
+            ],
           ],
         ),
       ),

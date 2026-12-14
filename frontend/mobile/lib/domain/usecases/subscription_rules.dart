@@ -109,10 +109,13 @@ bool allows(SubscriptionPlan plan, PaidFeature feature) =>
 /// croit l'essai encore ouvert quand le serveur le dit fini.
 ///
 /// Ce n'est pas une fuite — le serveur est l'autorité, il lit la vraie date
-/// et refuse ce qui doit l'être — mais le refus arrive alors du serveur, en
-/// erreur, au lieu de la feuille d'abonnement. Pour l'afficher juste il
-/// faudra lire `essai.enCours` de `GET /entitlements`, que ce client
-/// n'appelle pas encore.
+/// et refuse ce qui doit l'être — mais le refus arrivait alors du serveur, en
+/// erreur, au lieu de la feuille d'abonnement.
+///
+/// Corrigé le 14/12 pour qui a du réseau : à chaque ouverture de session le
+/// téléphone lit `GET /entitlements` et recopie la vraie date de création
+/// (`poserLaFormuleDuServeur`). L'écart ne subsiste que sur un appareil qui
+/// n'a jamais joint le serveur depuis que la fiche y est descendue.
 bool droitOuvert({
   required SubscriptionPlan plan,
   required DateTime? renouvelleLe,
@@ -136,13 +139,14 @@ SubscriptionPlan? formuleManquante({
   required DateTime creeLe,
   required DateTime maintenant,
   required PaidFeature feature,
-}) => droitOuvert(
-  plan: plan,
-  renouvelleLe: renouvelleLe,
-  creeLe: creeLe,
-  maintenant: maintenant,
-  feature: feature,
-)
+}) =>
+    droitOuvert(
+      plan: plan,
+      renouvelleLe: renouvelleLe,
+      creeLe: creeLe,
+      maintenant: maintenant,
+      feature: feature,
+    )
     ? null
     : feature.requires;
 
@@ -208,11 +212,8 @@ const int joursAvantPurge = 7;
 /// Vrai des le lendemain de l’echeance -- `isActive` donne le jour meme,
 /// et cette regle ne fait que lire son contraire. Le gratuit n’est jamais
 /// bloque : il n’a rien a renouveler.
-bool lectureBloquee(
-  SubscriptionPlan plan,
-  DateTime? renewsAt,
-  DateTime now,
-) => !isActive(plan, renewsAt, now);
+bool lectureBloquee(SubscriptionPlan plan, DateTime? renewsAt, DateTime now) =>
+    !isActive(plan, renewsAt, now);
 
 /// Le jour ou les fichiers partent, ou `null` si rien n’est en sursis.
 ///
@@ -253,11 +254,7 @@ int? joursAvantEffacement(
 /// choisir et qui n’est pas encore parti au serveur. Le second est la SEULE
 /// copie de son travail. L’effacer serait une perte irreparable, et c’est
 /// `purgerLesCopies` qui porte ce tri.
-bool purgeDue(
-  SubscriptionPlan plan,
-  DateTime? renewsAt,
-  DateTime now,
-) {
+bool purgeDue(SubscriptionPlan plan, DateTime? renewsAt, DateTime now) {
   final jour = purgeLe(plan, renewsAt);
   if (jour == null) return false;
   return !now.isBefore(jour);
@@ -380,6 +377,26 @@ bool relanceDue({
 
   return derniereVue != jourDe(maintenant);
 }
+
+/// Le titre du rappel.
+///
+/// Le nombre de jours, parce que c'est la seule chose qui change d'un jour à
+/// l'autre et la seule qui fasse lire le rappel. « Dernier jour » à 1 et non
+/// « dans 1 jours » : la faute se voit, et « 1 jour » laisse croire qu'il en
+/// reste un entier quand il reste des heures.
+String titreDeLaRelance(int joursRestants) => joursRestants <= 1
+    ? 'Dernier jour de ton essai'
+    : 'Ton essai se termine dans $joursRestants jours';
+
+/// Ce que le rappel dit, et ce qu'il ne dit pas.
+///
+/// Il ne liste pas ce qui se fermera : cela dépend du compte — un élève ne
+/// perd pas la même chose qu'un professeur ou qu'une école — et une liste
+/// fausse pour l'un des trois ferait plus de tort que pas de liste. La même
+/// phrase que sur le site, mot pour mot : c'est le même compte.
+const String phraseDeLaRelance =
+    'Pendant l’essai, tout est ouvert. Ensuite, ce qui reste ouvert dépend '
+    'de ta formule.';
 
 /// Le jour, en `AAAA-MM-JJ`. C'est la clé du « une fois par jour ».
 String jourDe(DateTime quand) =>

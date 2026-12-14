@@ -16,6 +16,7 @@ import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
 import '../../data/remote/classe_api.dart';
 import '../../data/remote/bandes_annonces_api.dart';
+import '../../data/remote/abonnement_api.dart';
 import '../../data/remote/achats_api.dart';
 import '../../data/remote/telechargements_api.dart';
 import '../../data/remote/catalogue_api.dart';
@@ -28,6 +29,7 @@ import '../../data/repositories/chat_cache_repository.dart';
 import '../../data/remote/vitrine_api.dart';
 import '../../data/remote/compteurs_api.dart';
 import '../../data/remote/live_api.dart';
+import '../../data/remote/mot_de_passe_api.dart';
 import '../../data/remote/promotions_api.dart';
 import '../../data/remote/points_api.dart';
 import '../../data/remote/quiz_api.dart';
@@ -241,6 +243,24 @@ final coursVideoApiProvider = Provider<CoursVideoApi>(
 final achatsApiProvider = Provider<AchatsApi>(
   (ref) => AchatsApi(ref.watch(dioProvider)),
 );
+
+/// La formule du compte : l'acheter, et lire ce que le serveur en sait.
+final abonnementApiProvider = Provider<AbonnementApi>(
+  (ref) => AbonnementApi(ref.watch(dioProvider)),
+);
+
+/// Le mot de passe : le retrouver avec un code, et le changer.
+final motDePasseApiProvider = Provider<MotDePasseApi>(
+  (ref) => MotDePasseApi(ref.watch(dioProvider)),
+);
+
+/// La derniere reponse du serveur sur le compte ouvert, ou nul.
+///
+/// Ecrite par la session a chaque ouverture — une seule lecture du serveur
+/// sert a la fois a recopier la formule et a savoir s'il faut rappeler la fin
+/// de l'essai. Deux lectures pour un seul ecran, ce serait du forfait depense
+/// pour rien.
+final droitsDuCompteProvider = StateProvider<DroitsDuCompte?>((ref) => null);
 
 /// Garder un cours sur l'appareil (A7).
 final telechargementsApiProvider = Provider<TelechargementsApi>(

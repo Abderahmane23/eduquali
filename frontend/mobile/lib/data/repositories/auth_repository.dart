@@ -244,8 +244,7 @@ class AuthRepository {
     final essentielRepondu = switch (UserRole.fromCode(user.role)) {
       // Sans matiere declaree, `offersInSubjects` rend une liste vide :
       // son ecran est vide et aucune recherche par matiere ne le trouve.
-      UserRole.teacher => teacher != null &&
-          await _aUneMatiere(teacher.id),
+      UserRole.teacher => teacher != null && await _aUneMatiere(teacher.id),
 
       // Sans classe, le catalogue n'est pas filtre : il voit tout, mal
       // trie. Moins grave, assez pour etre demande.
@@ -775,10 +774,12 @@ class AuthRepository {
 
   /// Ouvre la session d'un compte déjà identifié.
   ///
-  /// Sert à l'inscription — le compte vient d'être créé sur cet appareil,
-  /// par la personne qui le tient — et à la récupération par courriel. Le
-  /// code qui précédait ces deux chemins n'apprenait rien à personne : il
-  /// affichait le chiffre à recopier.
+  /// Sert à l'inscription, et à elle seule : le compte vient d'être créé sur
+  /// cet appareil, par la personne qui le tient.
+  ///
+  /// **Ne pas l'appeler avec un identifiant trouvé par un numéro.** C'est ce
+  /// que faisait « Mot de passe oublié » jusqu'au 14/12, et cela ouvrait le
+  /// compte de n'importe qui à qui connaissait son numéro.
   Future<AuthSession> openSessionFor(String userId) async {
     final session = await _sessionFor(userId);
     if (session == null) throw const AuthException('Compte introuvable.');
@@ -786,39 +787,16 @@ class AuthRepository {
     return session;
   }
 
-  /// Demande de reinitialisation du mot de passe, par numero ou par
-  /// courriel.
-  ///
-  /// Les deux canaux menent au meme code a usage unique : une carte SIM se
-  /// perd et se change, et quelqu'un qui n'a plus son numero doit pouvoir
-  /// revenir sur son compte. En inventer un second mecanisme multiplierait
-  /// les portes d'entree.
-  ///
-  /// Le message d'echec ne dit jamais si le compte existe : ce serait
-  /// donner a un inconnu le moyen de savoir qui est inscrit.
-  Future<String> requestPasswordReset({String? phone, String? email}) async {
-    final byPhone = phone != null && phone.trim().isNotEmpty;
-    if (!byPhone && (email == null || email.trim().isEmpty)) {
-      throw const AuthException('Indique ton numero ou ton courriel.');
-    }
-
-    final query = _db.select(_db.users);
-    if (byPhone) {
-      final normalized = Validators.normalizePhone(phone);
-      query.where((t) => t.phone.equals(normalized));
-    } else {
-      query.where((t) => t.email.equals(email!.trim().toLowerCase()));
-    }
-    final user = await query.getSingleOrNull();
-
-    if (user == null || user.suspended) {
-      throw const AuthException(
-        'Si un compte correspond, un code vient de partir.',
-      );
-    }
-
-    return user.id;
-  }
+  // --- `requestPasswordReset` : retiree le 14/12 ---------------------------
+  //
+  // Elle cherchait un numero ou un courriel dans la base du telephone et
+  // rendait l'identifiant du compte, que l'ecran passait a [openSessionFor].
+  // Aucune preuve entre les deux : taper le numero de quelqu'un ouvrait son
+  // compte sur cet appareil. C'est `signInWithPhone`, retiree le 02/10 pour
+  // cette raison exacte, revenue par l'ecran « Mot de passe oublie ».
+  //
+  // La recuperation passe par le serveur (`MotDePasseApi`) : un code envoye a
+  // l'adresse du compte, puis la connexion ordinaire.
 
   /// Longueur minimale d'un mot de passe.
   ///
@@ -841,15 +819,18 @@ class AuthRepository {
     }
   }
 
-  /// Fixe un nouveau mot de passe.
+  /// Aligne l'empreinte locale sur un mot de passe que **le serveur vient
+  /// d'accepter**.
+  ///
+  /// Ce n'est pas ce qui change le mot de passe : le serveur le fait, et
+  /// l'appelant ne vient ici qu'ensuite. Sans cet alignement, la prochaine
+  /// ouverture sans réseau demanderait encore l'ancien.
+  ///
+  /// Pas de `dirty` : rien à pousser, la valeur vient d'en haut.
   Future<void> setPassword(String userId, String password) async {
     _checkPassword(password);
     await (_db.update(_db.users)..where((t) => t.id.equals(userId))).write(
-      UsersCompanion(
-        passwordHash: Value(SecureStore.hashSecret(password)),
-        updatedAt: Value(DateTime.now()),
-        dirty: const Value(true),
-      ),
+      UsersCompanion(passwordHash: Value(SecureStore.hashSecret(password))),
     );
   }
 
@@ -1219,23 +1200,39 @@ class AuthRepository {
     // pousser ici ne produirait qu'un refus dans le journal.
   }
 
-  /// Souscrit une formule, ou la change.
+  /// Recopie sur le téléphone la formule que le **serveur** connaît.
   ///
-  /// L'echeance est posee a un mois : le prelevement recurrent en mobile
-  /// money demande un mandat que l'agregateur ne fournit pas encore, donc
-  /// chaque mois se renouvelle a la main. Ecrire une date plutot qu'un
-  /// booleen evite qu'un abonnement impaye reste ouvert indefiniment.
-  Future<AuthSession?> subscribe(String userId, String planCode) async {
-    final fin = DateTime.now();
+  /// --- Ce que cette fonction remplace ------------------------------------
+  ///
+  /// `subscribe`, qui écrivait `plan` et une échéance à un mois **sans
+  /// paiement** : toucher une formule dans la feuille d'abonnement suffisait
+  /// à ouvrir, sur cet appareil, tout ce que l'écran garde. Le serveur n'en
+  /// savait rien — sa synchronisation refuse la table `user`, et sa base
+  /// refuse qu'un compte s'écrive sa formule — donc il refusait ensuite ce
+  /// que l'écran venait d'ouvrir.
+  ///
+  /// Le sens est désormais unique : le serveur écrit le compte quand
+  /// l'opérateur confirme le paiement, et le téléphone **recopie**. D'où
+  /// l'absence de `dirty` : ce n'est pas un changement local à pousser, c'est
+  /// la copie d'une valeur qui vient d'en haut.
+  ///
+  /// [creeLe] corrige aussi la date de création. Celle du téléphone est le
+  /// jour où la fiche y est descendue, donc plus tard que la vraie sur un
+  /// second appareil : l'écran y croyait l'essai encore ouvert quand le
+  /// serveur le disait fini.
+  Future<AuthSession?> poserLaFormuleDuServeur(
+    String userId, {
+    required String plan,
+    required DateTime? renouvelleLe,
+    DateTime? creeLe,
+  }) async {
     await (_db.update(_db.users)..where((t) => t.id.equals(userId))).write(
       UsersCompanion(
-        plan: Value(planCode),
-        planRenewsAt: Value(DateTime(fin.year, fin.month + 1, fin.day)),
-        updatedAt: Value(DateTime.now()),
-        dirty: const Value(true),
+        plan: Value(plan),
+        planRenewsAt: Value(renouvelleLe),
+        createdAt: creeLe == null ? const Value.absent() : Value(creeLe),
       ),
     );
-    await _db.audit(action: 'SUBSCRIBE', actorId: userId);
     return _sessionFor(userId);
   }
 

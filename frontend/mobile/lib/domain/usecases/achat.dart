@@ -77,6 +77,22 @@ EtatDeLAchat etatDeLAchat(String? statut) => switch (statut) {
   _ => EtatDeLAchat.enAttente,
 };
 
+/// L'état d'une demande de **formule**.
+///
+/// Même lecture que pour un cours, à une différence près, et c'est toute la
+/// raison de cette fonction : `PAID` ne suffit pas. Le serveur constate le
+/// paiement, PUIS pose la formule sur le compte ; tant que [posee] est faux,
+/// le compte n'a rien de plus, et annoncer « c'est ouvert » ferait rouvrir un
+/// cours qui se refuserait. On attend donc, et l'écran le dit.
+///
+/// Un échec reste un échec, que la formule soit posée ou non — elle ne peut
+/// pas l'être.
+EtatDeLAchat etatDeLaFormule({required String? statut, required bool posee}) {
+  if (posee) return EtatDeLAchat.paye;
+  final lu = etatDeLAchat(statut);
+  return lu == EtatDeLAchat.echoue ? lu : EtatDeLAchat.enAttente;
+}
+
 /// Faut-il continuer à interroger le serveur ?
 ///
 /// Non dès que l'état est tranché, et non au-delà de [relecturesMaximum].

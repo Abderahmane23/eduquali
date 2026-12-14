@@ -14,6 +14,7 @@ import '../../widgets/hero.dart';
 import '../../widgets/kit.dart';
 import '../../widgets/common.dart';
 import '../../widgets/network_banner.dart';
+import '../auth/changer_mot_de_passe_page.dart';
 
 /// Coquille de navigation de l'espace établissement (§56).
 class InstitutionShell extends ConsumerWidget {
@@ -327,6 +328,15 @@ class InstitutionProfileTab extends ConsumerWidget {
           GradientHero(
             title: 'Profil établissement',
             actions: [
+              HeroIconButton(
+                icon: Icons.lock_outline,
+                tooltip: 'Changer mon mot de passe',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ChangerMotDePassePage(),
+                  ),
+                ),
+              ),
               HeroIconButton(
                 icon: Icons.logout,
                 tooltip: 'Se déconnecter',
