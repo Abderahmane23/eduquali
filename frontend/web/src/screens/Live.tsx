@@ -191,21 +191,57 @@ function MesSeances({ grille }: { grille?: SlotGrid }) {
   const seances = (mien.data ?? []).filter((s) => s.enrolmentStatus !== 'CANCELLED')
   if (!session || mien.loading || seances.length === 0) return null
 
+  /*
+   * --- La prochaine, et elle seule (14/12) ------------------------------
+   *
+   * Ce bloc s'appelait « Mes séances » et rangeait TOUTES les séances
+   * réservées en grille, passées comprises, au-dessus de l'emploi du temps.
+   * Le titre ne disait rien — lesquelles, pour quoi faire ? — et la grille
+   * poussait la page qu'on était venu lire.
+   *
+   * Ce qu'on vient chercher ici tient en une carte : la séance qui arrive, et
+   * son bouton pour entrer. Les autres ont leur page, où elles sont empilées
+   * par date — à venir, puis passées.
+   *
+   * « Qui arrive » compte la demi-heure après la fin, comme la fenêtre du
+   * serveur : une séance en cours est encore la prochaine, pas une passée.
+   */
+  const maintenant = Date.now()
+  const prochaine = seances
+    .filter(
+      (s) =>
+        new Date(s.startsAt).getTime()
+          + s.durationMinutes * 60_000
+          + 30 * 60_000
+        >= maintenant,
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+    )[0]
+
   return (
     <section className="stack stack--tight">
       <div className="row row--between">
-        <h2 className="section-title">Mes séances</h2>
+        <h2 className="section-title">
+          {prochaine ? 'Ta prochaine séance' : 'Tes séances'}
+        </h2>
         {/* Cette grille sert à réserver ; `/seances` sert à relire ce qu'on a
-            payé. Le lien dit laquelle est laquelle. */}
+            payé. Le lien dit laquelle est laquelle, et combien il y en a. */}
         <Link className="card-link" to="/seances">
-          Toutes mes séances
+          {seances.length > 1
+            ? `Les ${seances.length} séances`
+            : 'Toutes mes séances'}
         </Link>
       </div>
-      <div className="stack grid-cards">
-        {seances.map((seance) => (
-          <MaSeanceCard key={seance.enrolmentId} seance={seance} grille={grille} />
-        ))}
-      </div>
+      {prochaine ? (
+        <MaSeanceCard seance={prochaine} grille={grille} />
+      ) : (
+        <p className="muted small">
+          Aucune séance à venir. Celles que tu as suivies sont dans « Toutes
+          mes séances ».
+        </p>
+      )}
     </section>
   )
 }

@@ -71,6 +71,14 @@ describe('les paramètres d’adresse', () => {
       // paramètres que le serveur lit, et il n'est pas dans ce dossier.
       for (const ligne of src.split('\n')) {
         if (!/navigate\(|to=|href=|Link\s/.test(ligne)) continue
+        /*
+         * Une adresse absolue vers un autre site n'est pas « interne » non
+         * plus (14/12) : `https://wa.me/…?text=…` porte un paramètre que
+         * WhatsApp lit, et aucun écran d'ici n'a à le relire. C'est la même
+         * raison que pour une adresse d'API, deux lignes plus haut — le
+         * lecteur n'est pas dans ce dossier.
+         */
+        if (/https?:\/\//.test(ligne)) continue
         for (const m of ligne.matchAll(ECRITS)) {
           const nom = m[1]!
           ecrits.set(nom, [...(ecrits.get(nom) ?? []), court])
