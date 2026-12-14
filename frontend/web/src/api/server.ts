@@ -1196,7 +1196,100 @@ export interface LigneFacture {
   emiseLe: string
 }
 
+/** La fenêtre que regarde une école : sept jours, trente ou quatre-vingt-dix. */
+export type FenetreEcole = 7 | 30 | 90
+
+/** Le tableau de bord d'une école, tel que le serveur le rend. */
+export interface TableauEcole {
+  jours: number
+  ecole: {
+    classes: number
+    professeurs: number
+    elevesSaisis: number
+    elevesInscrits: number
+    elevesInvites: number
+  }
+  seances: {
+    tenues: number
+    aVenir: number
+    prochaines: {
+      id: string
+      titre: string
+      debut: string
+      minutes: number
+      professeur: string
+    }[]
+  }
+  /** Les places réservées par ses élèves, et celles qui ont été suivies. */
+  presence: {
+    places: number
+    presences: number
+    minutesDues: number
+    minutesSuivies: number
+  }
+  parClasse: {
+    id: string
+    nom: string
+    eleves: number
+    inscrits: number
+    places: number
+    presences: number
+  }[]
+  parSemaine: { semaine: string; places: number; presences: number }[]
+  recrutement: { offresEnLigne: number; candidaturesATraiter: number }
+  visibilite: {
+    vuesDeLaFiche: number
+    misesEnAvant: number
+    famillesAtteintes: number
+  }
+}
+
+/** La présence d'un élève de l'école sur la période. */
+export interface PresenceDUnEleve {
+  id: string
+  classeId: string
+  classe: string
+  nom: string
+  statut: 'INVITED' | 'ACTIVE'
+  places: number
+  presences: number
+  minutesDues: number
+  minutesSuivies: number
+  dernierePresence: string | null
+}
+
+export interface PresenceDUneSeance {
+  id: string
+  titre: string
+  debut: string
+  minutes: number
+  professeur: string
+  inscrits: number
+  presents: number
+}
+
+export interface PresenceEcole {
+  jours: number
+  classes: { id: string; nom: string }[]
+  eleves: PresenceDUnEleve[]
+  seances: PresenceDUneSeance[]
+}
+
 export const ecole = {
+  /**
+   * Le tableau de bord : les classes, les séances tenues, la présence.
+   *
+   * L'école n'est pas nommée dans l'adresse : le serveur la lit dans le
+   * jeton. Un identifiant passé ici serait la présence des élèves de
+   * n'importe quelle école.
+   */
+  tableau: (jours: FenetreEcole) =>
+    appel<TableauEcole>(`/institution/tableau?jours=${jours}`),
+
+  /** La présence, élève par élève et séance par séance. */
+  presence: (jours: FenetreEcole) =>
+    appel<PresenceEcole>(`/institution/presence?jours=${jours}`),
+
   /**
    * Inviter un professeur qui a déjà un compte.
    *

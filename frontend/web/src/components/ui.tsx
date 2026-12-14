@@ -308,6 +308,19 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
       </>
     ),
     check: <path d="M5 12l5 5 9-10" />,
+    /*
+     * Ajoutee le 14/12 : « Professeurs » et « Compte » portaient la meme
+     * silhouette, a deux places de la meme barre. Un groupe se dessine a
+     * plusieurs — c'est la classe, et ce n'est pas le compte.
+     */
+    users: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-3.6 2.9-5.5 6.5-5.5s6.5 1.9 6.5 5.5" />
+        <path d="M16 4.8a3.5 3.5 0 010 6.4" />
+        <path d="M18.5 14.9c1.8.8 3 2.4 3 5.1" />
+      </>
+    ),
     // Ajoutees le 11/10 pour les sept ecrans du navigateur. Meme trait, meme
     // grille de 24 : une icone dessinee a une autre echelle se repere tout de
     // suite dans une rangee.
@@ -444,6 +457,7 @@ export type IconName =
   | 'briefcase'
   | 'user'
   | 'check'
+  | 'users'
   | 'clipboard'
   | 'place'
   | 'clock'

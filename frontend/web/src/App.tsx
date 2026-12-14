@@ -155,6 +155,12 @@ const AccueilFamille = lazy(() =>
 const MesSeances = lazy(() =>
   import('./screens/Famille').then((m) => ({ default: m.MesSeances })),
 )
+const TableauEcole = lazy(() =>
+  import('./screens/Ecole').then((m) => ({ default: m.TableauEcole })),
+)
+const PresenceEcole = lazy(() =>
+  import('./screens/Ecole').then((m) => ({ default: m.PresenceEcole })),
+)
 const Presence = lazy(() =>
   import('./screens/Presence').then((m) => ({ default: m.Presence })),
 )
@@ -549,7 +555,8 @@ export default function App() {
               */}
               <Route path="/domicile" element={<Tutoring />} />
 
-              <Route path="/tableau" element={<Guard><Dashboard /></Guard>} />
+              <Route path="/tableau" element={<Guard><Tableau /></Guard>} />
+              <Route path="/presence" element={<Guard><PresenceEcole /></Guard>} />
               {/*
                 Deux chemins plutot qu'un ecran qui se dedouble selon le role :
                 un professeur et une famille n'ont ni la meme question ni le
@@ -752,6 +759,19 @@ export default function App() {
 }
 
 /**
+ * Le tableau de bord, selon qui l'ouvre.
+ *
+ * Un professeur y lit ses seances et ses revenus ; une ecole, ses classes et
+ * la presence de ses eleves. Meme adresse — c'est « mon tableau de bord »
+ * pour les deux — et deux ecrans charges a la demande : celui qu'on n'ouvre
+ * pas n'est pas telecharge.
+ */
+function Tableau() {
+  const { session } = useSession()
+  return session?.role === 'INSTITUTION' ? <TableauEcole /> : <Dashboard />
+}
+
+/**
  * Ou atterrit chaque role en ouvrant le site.
  *
  * Ecrite une fois, et lue par la redirection comme par le test de
@@ -761,7 +781,9 @@ export default function App() {
 export function accueilDe(role: Session['role']): string {
   if (role === 'TEACHER') return '/tableau'
   if (role === 'STUDENT') return '/accueil'
-  if (role === 'INSTITUTION') return '/offres'
+  // Son tableau de bord, et non la liste des offres : une ecole qui ouvre
+  // son compte lisait les annonces des autres, avec une invitation a postuler.
+  if (role === 'INSTITUTION') return '/tableau'
   // Un compte d'exploitation ouvre le site pour traiter les deux files.
   if (role === 'ADMIN') return '/exploitation'
   return '/profil'
@@ -1059,18 +1081,28 @@ const TABS_BY_ROLE = {
    */
   INSTITUTION: [
     /*
-     * La configuration en tete, depuis le 30/10.
+     * L'ordre suit la question qu'un directeur se pose, et les cinq
+     * premiers sont ceux de la barre du telephone (14/12).
      *
-     * C'est le premier geste d'une ecole qui arrive : sans ses classes et
-     * ses eleves, aucun des autres onglets ne montre quoi que ce soit — et
-     * une ecole qui ne trouve pas par ou commencer repart.
+     *   1. mes classes tournent-elles ?         le tableau de bord
+     *   2. qui est dans mes classes ?           professeurs, classes, eleves
+     *   3. qui etait la ?                       la presence
+     *   4. qui vais-je recruter ?               mes offres et leurs candidats
+     *   5. qui m'a ecrit ?                      les messages
+     *
+     * « Configuration » s'appelle « Classes » : c'est ce qu'on y trouve, et
+     * le premier mot ne disait rien a quelqu'un qui cherche sa 10e annee.
+     * La page d'arrivee etait `/offres` — les annonces des autres ecoles.
      */
-    { to: '/configuration', label: 'Configuration', icon: 'clipboard' as const },
-    { to: '/mises-en-avant', label: 'Mises en avant', icon: 'gift' as const },
-    { to: '/offres', label: 'Offres', icon: 'briefcase' as const },
-    { to: '/professeurs', label: 'Professeurs', icon: 'user' as const },
-    { to: '/candidatures', label: 'Candidatures', icon: 'clipboard' as const },
+    { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
+    { to: '/configuration', label: 'Classes', icon: 'users' as const },
+    { to: '/presence', label: 'Présence', icon: 'check' as const },
+    { to: '/offres', label: 'Recrutement', icon: 'briefcase' as const },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
+    // Au-dela de cinq : le menu lateral les porte, le tableau de bord y mene.
+    { to: '/candidatures', label: 'Candidatures', icon: 'clipboard' as const },
+    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
+    { to: '/mises-en-avant', label: 'Mises en avant', icon: 'gift' as const },
   ],
   /*
    * L'ordre suit la journee d'une famille : ce qui se passe aujourd'hui,
@@ -1081,7 +1113,7 @@ const TABS_BY_ROLE = {
     { to: '/accueil', label: 'Accueil', icon: 'home' as const },
     { to: '/seances', label: 'Mes séances', icon: 'clock' as const },
     { to: '/direct', label: 'Direct', icon: 'play' as const },
-    { to: '/professeurs', label: 'Professeurs', icon: 'user' as const },
+    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
     { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
     { to: '/boutique', label: 'Boutique', icon: 'gift' as const },
@@ -1093,7 +1125,7 @@ const TABS_BY_ROLE = {
     { to: '/accueil', label: 'Accueil', icon: 'home' as const },
     { to: '/seances', label: 'Mes séances', icon: 'clock' as const },
     { to: '/direct', label: 'Direct', icon: 'play' as const },
-    { to: '/professeurs', label: 'Professeurs', icon: 'user' as const },
+    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
     { to: '/assistant', label: 'Assistant', icon: 'sparkle' as const },
     { to: '/cours', label: 'Cours', icon: 'file' as const },
     // Les quiz, visibles depuis le 08/11.
@@ -1125,7 +1157,7 @@ const TABS_BY_ROLE = {
  * regarde d'abord, on ouvre un compte quand on a trouve une raison.
  */
 const PUBLIC_TABS = [
-  { to: '/professeurs', label: 'Professeurs', icon: 'user' as const },
+  { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
   { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
   { to: '/direct', label: 'Direct', icon: 'clock' as const },
   { to: '/cours', label: 'Cours', icon: 'play' as const },
@@ -1177,13 +1209,13 @@ const PUBLIC_TABS = [
  * pouce atteint sans lâcher le téléphone. C'est la forme attendue d'une
  * application sur mobile, et c'est pour cela qu'on la reconnaît.
  *
- * --- Cinq entrées, et la cinquième est le compte -----------------------
+ * --- Cinq entrées, et aucune n'est le compte ---------------------------
  *
  * Un professeur a **huit** destinations. À huit, chaque cible fait 45 px
- * sur un écran de 360 : on tape à côté. On en montre donc quatre, plus le
- * compte — et le reste vit dans le profil, qui est une page, pas une
- * cachette : on y arrive par une entrée nommée, visible, toujours au même
- * endroit.
+ * sur un écran de 360 : on tape à côté. On en montre donc cinq — et le
+ * compte n'en est plus une depuis le 14/12 : son bouton est en haut à
+ * droite de chaque écran, et le répéter ici prenait la place d'une vraie
+ * destination.
  *
  * --- L'état actif ne se dit pas par la couleur seule -------------------
  *
@@ -1195,13 +1227,25 @@ const PUBLIC_TABS = [
  */
 function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
   /*
-   * Quatre destinations, puis le compte. Pas de menu « Plus » : il
-   * cacherait trois pages derrière un mot qui ne dit pas lesquelles.
+   * Cinq destinations, et plus de compte (14/12).
+   *
+   * Le compte a son bouton en haut a droite, sur chaque ecran. Le repeter
+   * ici prenait la cinquieme place — celle d'une vraie destination — pour
+   * une page deja atteignable, et posait deux fois la meme silhouette dans
+   * la barre quand « Professeurs » en etait.
+   *
+   * Pas de menu « Plus » : il cacherait des pages derriere un mot qui ne
+   * dit pas lesquelles. Ce qui depasse cinq vit dans le menu lateral et
+   * s'atteint depuis l'ecran d'arrivee.
    */
-  const visibles = tabs.slice(0, 4)
+  const visibles = tabs.slice(0, 5)
 
   return (
-    <nav className="barre-basse" aria-label="Navigation principale">
+    <nav
+      className="barre-basse"
+      aria-label="Navigation principale"
+      style={{ gridTemplateColumns: `repeat(${visibles.length}, 1fr)` }}
+    >
       {visibles.map((tab) => (
         <NavLink key={tab.to} to={tab.to} className="barre-basse__item">
           {({ isActive }) => (
@@ -1218,21 +1262,6 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
           )}
         </NavLink>
       ))}
-
-      <NavLink to="/profil" className="barre-basse__item">
-        {({ isActive }) => (
-          <>
-            <span className="barre-basse__trait" aria-hidden="true" />
-            <Icon name="user" size={22} />
-            <span
-              className="barre-basse__mot"
-              aria-current={isActive ? 'page' : undefined}
-            >
-              Compte
-            </span>
-          </>
-        )}
-      </NavLink>
     </nav>
   )
 }

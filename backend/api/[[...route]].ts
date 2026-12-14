@@ -48,6 +48,7 @@ import {
   type CodeFormule,
   type Ressource,
 } from './_lib/formules'
+import { fenetreDe } from './_lib/tableau-ecole'
 import {
   nombreDeParties,
   partieValable,
@@ -10363,6 +10364,74 @@ app.post('/promotions/:id/click', async (c) => {
   }
 
   return c.json({ counted: data === true })
+})
+
+
+/**
+ * Le tableau de bord d'une école, et la présence de ses élèves.
+ *
+ * --- Ce qui manquait ---------------------------------------------------
+ *
+ * Une école saisissait ses professeurs, ses classes et ses élèves, puis ne
+ * voyait plus rien. La présence est comptée à la minute, et deux personnes la
+ * lisaient : le professeur, pour sa séance, et la famille, pour son enfant.
+ * Le directeur — celui qui paie — n'avait aucun écran, et sa page d'arrivée
+ * était la liste des offres d'emploi.
+ *
+ * --- Qui lit quoi -------------------------------------------------------
+ *
+ * L'identifiant de l'école vient du **jeton**, jamais de l'adresse : la
+ * fonction SQL le prend en paramètre et ne vérifie rien — c'est ici que se
+ * décide de quelle école on parle. Un `:id` dans le chemin serait la présence
+ * des élèves de n'importe quelle école à qui connaît son identifiant.
+ *
+ * Ce que la base rend est borné des deux côtés (voir 0080) : les élèves qui
+ * ont accepté leur classe, dans les séances des professeurs de l'école.
+ *
+ * --- Pas de porte d'abonnement ------------------------------------------
+ *
+ * Ces deux lectures restent ouvertes après l'essai. Fermer le tableau de bord
+ * à une école qui n'a pas payé lui retirerait la seule chose qui lui montre
+ * ce qu'elle paierait pour garder.
+ */
+app.get('/institution/tableau', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const { data, error } = await asService().rpc('tableau_de_lecole', {
+    p_institution: institutionId,
+    p_jours: fenetreDe(c.req.query('jours')),
+  })
+  if (error || !data) {
+    console.error('[tableau] ecole illisible', error?.message)
+    return c.json({ error: 'Le tableau de bord est indisponible.' }, 503)
+  }
+  return c.json(data)
+})
+
+app.get('/institution/presence', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const { data, error } = await asService().rpc('presence_de_lecole', {
+    p_institution: institutionId,
+    p_jours: fenetreDe(c.req.query('jours')),
+  })
+  if (error || !data) {
+    console.error('[presence] ecole illisible', error?.message)
+    return c.json({ error: 'La présence est indisponible.' }, 503)
+  }
+  return c.json(data)
 })
 
 /**
