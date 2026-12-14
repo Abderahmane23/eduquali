@@ -155,6 +155,12 @@ const AccueilFamille = lazy(() =>
 const MesSeances = lazy(() =>
   import('./screens/Famille').then((m) => ({ default: m.MesSeances })),
 )
+const Contact = lazy(() =>
+  import('./screens/Legal').then((m) => ({ default: m.Contact })),
+)
+const MentionsLegales = lazy(() =>
+  import('./screens/Legal').then((m) => ({ default: m.MentionsLegales })),
+)
 const CandidaturesEcole = lazy(() =>
   import('./screens/Recrutement').then((m) => ({ default: m.CandidaturesEcole })),
 )
@@ -454,6 +460,9 @@ export default function App() {
                   memes raisons de chercher. */}
               <Route path="/recherche" element={<Discover />} />
               <Route path="/connexion" element={<Login />} />
+              {/* Publiques : on les lit avant d'ouvrir un compte. */}
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/mentions-legales" element={<MentionsLegales />} />
               <Route path="/inscription" element={<SignupRoute />} />
               {/* Entrees directes : le lien « Publier une offre » saute la
                   decouverte et le choix du profil. */}

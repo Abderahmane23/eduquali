@@ -249,6 +249,8 @@ export function Accueil() {
           <Link to="/professeurs">Les professeurs</Link>
           <Link to="/cours">Les cours enregistrés</Link>
           <Link to="/direct">Les cours en direct</Link>
+          <Link to="/contact">Nous joindre</Link>
+          <Link to="/mentions-legales">Mentions légales</Link>
         </nav>
         <p>EduQuali — Conakry, Guinée</p>
       </footer>

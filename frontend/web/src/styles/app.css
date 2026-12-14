@@ -5880,3 +5880,52 @@ html {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* --- Nous joindre, et la page legale (14/12) --------------------------- */
+
+.contact-liste {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Un numero qu'on touche pour appeler : une cible entiere, et des chiffres
+   qui s'alignent d'une ligne a l'autre. */
+.contact-lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--violette);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.contact-lien:hover {
+  text-decoration: underline;
+}
+
+/* Un texte qu'on lit : l'encre principale, et une mesure de lecture. */
+.legal p,
+.legal li {
+  max-width: var(--largeur-lecture);
+  line-height: var(--lh-corps);
+  color: var(--encre);
+}
+
+.legal ul {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+  padding-left: var(--espace-5);
+}
+
+.legal a {
+  color: var(--violette);
+}
+
