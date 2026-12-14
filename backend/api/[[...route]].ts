@@ -5613,6 +5613,17 @@ async function startPayment(
     method?: 'OM' | 'MOMO'
     payerPhone?: string
     courseTitle: string
+    /*
+     * La table de l'achat, et ce que l'encaisseur affichera.
+     *
+     * Le lancement d'un paiement etait ecrit pour un cours video : il
+     * recopiait la reference de l'encaisseur dans `course_purchases`, en dur.
+     * Une formule s'achete par le meme geste — meme portefeuille, meme
+     * telephone qui sonne — et un second lanceur aurait ete une seconde
+     * occasion d'oublier la reference, ce qui rend un achat non rapprochable.
+     */
+    table?: 'course_purchases' | 'plan_purchases'
+    description?: string
   },
 ): Promise<{
   payment: 'none' | 'awaiting_confirmation' | 'redirect'
@@ -5654,12 +5665,14 @@ async function startPayment(
       // Notre identifiant d'achat : c'est lui qui revient dans le webhook et
       // qui permet de retrouver la ligne sans dependre de `provider_ref`.
       reference: input.purchaseId,
-      description: `Cours : ${input.courseTitle}`.slice(0, 255),
+      description: (
+        input.description ?? `Cours : ${input.courseTitle}`
+      ).slice(0, 255),
       metadata: { purchase_id: input.purchaseId },
     })
 
     await asService()
-      .from('course_purchases')
+      .from(input.table ?? 'course_purchases')
       .update({
         provider: 'DJOMY',
         provider_ref: paiement.transactionId,
@@ -5772,6 +5785,167 @@ app.get('/purchases/:id', async (c) => {
  *     quelconque : un `payment.pending` reçu apres un `payment.success` ne doit
  *     pas retirer un cours deja paye.
  */
+/**
+ * Acheter une formule : trente jours de Découverte ou d'Illimité.
+ *
+ * --- Ce qui manquait ---------------------------------------------------
+ *
+ * `profiles.plan` existe depuis 0034, et rien ne l'écrivait : aucun compte ne
+ * pouvait devenir payant. Les soixante jours d'essai menaient à un mur sans
+ * porte — même avec tous les écrans de relance, la personne qui voulait payer
+ * n'avait rien à quoi dire oui.
+ *
+ * --- Ce que le client envoie, et ce qu'il n'envoie pas ------------------
+ *
+ * Le nom de la formule, le portefeuille, et un numéro payeur s'il diffère du
+ * sien. **Jamais le prix** : il se lit dans `FORMULES`, côté serveur. Un
+ * montant venu du client serait une formule au prix qu'on veut.
+ *
+ * La formule ne se pose pas ici. Cette route crée la demande et fait sonner
+ * le téléphone ; c'est le webhook de l'encaisseur qui constate le paiement,
+ * et `activer_formule` qui écrit le compte.
+ */
+const abonnementSchema = z.object({
+  plan: z.enum(['PRO', 'MASTER']),
+  method: z.enum(['OM', 'MOMO']).optional(),
+  payerPhone: z.string().min(8).max(20).optional(),
+})
+
+/** La durée vendue. Une constante, parce qu'elle est aussi dite à l'écran. */
+const JOURS_PAR_ACHAT = 30
+
+app.post('/abonnement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = abonnementSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Formule non précisée.' }, 400)
+
+  const formule = FORMULES[corps.data.plan]
+  const service = asService()
+
+  /*
+   * Une demande en attente se reprend, elle ne se double pas.
+   *
+   * On appuie deux fois, ou l'on revient après un téléphone qui n'a pas
+   * sonné : une seconde ligne ferait deux paiements possibles pour une seule
+   * formule. On relance donc la même demande tant qu'elle n'a pas atteint
+   * l'encaisseur, et on la rend telle quelle sinon.
+   */
+  const { data: enAttente } = await service
+    .from('plan_purchases')
+    .select('id, status, amount, provider_ref')
+    .eq('user_id', userId)
+    .eq('plan', corps.data.plan)
+    .eq('status', 'PENDING')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  let achatId: string
+  if (enAttente && enAttente.provider_ref != null) {
+    return c.json({
+      id: enAttente.id,
+      status: 'PENDING',
+      amount: enAttente.amount,
+      plan: corps.data.plan,
+      jours: JOURS_PAR_ACHAT,
+      alreadyRequested: true,
+      payment: 'awaiting_confirmation',
+      sandbox: djomy?.isSandbox ?? false,
+    })
+  }
+
+  if (enAttente) {
+    achatId = enAttente.id as string
+  } else {
+    const { data: cree, error } = await service
+      .from('plan_purchases')
+      .insert({
+        id: crypto.randomUUID(),
+        user_id: userId,
+        plan: corps.data.plan,
+        amount: formule.prixGnf,
+        jours: JOURS_PAR_ACHAT,
+        status: 'PENDING',
+      })
+      .select('id')
+      .single()
+
+    if (error || !cree) {
+      console.error('[abonnement] demande non enregistree', error?.message)
+      return c.json({ error: 'La demande n’a pas pu être enregistrée.' }, 500)
+    }
+    achatId = cree.id as string
+  }
+
+  const lancement = await startPayment(c, {
+    purchaseId: achatId,
+    amount: formule.prixGnf,
+    method: corps.data.method,
+    payerPhone: corps.data.payerPhone,
+    courseTitle: formule.nom,
+    table: 'plan_purchases',
+    description: `Formule ${formule.nom} — ${JOURS_PAR_ACHAT} jours`,
+  })
+
+  return c.json(
+    {
+      id: achatId,
+      status: 'PENDING',
+      amount: formule.prixGnf,
+      plan: corps.data.plan,
+      jours: JOURS_PAR_ACHAT,
+      ...lancement,
+    },
+    201,
+  )
+})
+
+/**
+ * Où en est un achat de formule.
+ *
+ * L'écran l'interroge pendant que le téléphone sonne. La réponse dit le
+ * statut de la demande **et** l'échéance du compte : « payé » sans la date
+ * laisserait deviner si la formule est vraiment posée.
+ */
+app.get('/abonnement/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const service = asService()
+  const { data: achat } = await service
+    .from('plan_purchases')
+    .select('id, plan, status, amount, jours, paid_at, provider_ref, applique_le')
+    .eq('id', c.req.param('id'))
+    // Les siens seulement : sans ce filtre, un identifiant deviné rendrait
+    // l'achat de quelqu'un d'autre.
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (!achat) return c.json({ error: 'Demande introuvable.' }, 404)
+
+  const { data: profil } = await service
+    .from('profiles')
+    .select('plan, plan_renews_at')
+    .eq('id', userId)
+    .maybeSingle()
+
+  return c.json({
+    id: achat.id,
+    plan: achat.plan,
+    status: achat.status,
+    amount: achat.amount,
+    jours: achat.jours,
+    paidAt: achat.paid_at,
+    reference: (achat.provider_ref as string | null) ?? achat.id,
+    // La formule est-elle posée sur le compte ? C'est ce que l'écran attend.
+    active: achat.applique_le != null,
+    renouvelleLe: (profil?.plan_renews_at as string | null) ?? null,
+    sandbox: djomy?.isSandbox ?? false,
+  })
+})
+
 app.post('/payments/djomy/webhook', async (c) => {
   if (!djomy) return c.json({ error: 'Encaissement non configuré.' }, 503)
 
@@ -5843,9 +6017,114 @@ app.post('/payments/djomy/webhook', async (c) => {
   const { data: achats } = await requete
   const achat = achats?.[0]
   if (!achat) {
-    // L'evenement est garde : il concerne peut-etre un paiement initie
-    // ailleurs, et le perdre rendrait un rapprochement impossible.
-    return c.json({ received: true, unmatched: true })
+    /*
+     * Pas un cours : peut-être une formule.
+     *
+     * Les deux achats passent par le même encaisseur et la même référence —
+     * notre identifiant. On cherche donc ici avant de conclure que
+     * l'événement ne nous concerne pas.
+     */
+    let requeteFormule = service
+      .from('plan_purchases')
+      .select('id, status, amount')
+      .limit(1)
+    requeteFormule = reference
+      ? requeteFormule.eq('id', reference)
+      : requeteFormule.eq('provider_ref', transactionId ?? '')
+
+    const { data: formules } = await requeteFormule
+    const achatDeFormule = formules?.[0]
+
+    if (!achatDeFormule) {
+      // L'evenement est garde : il concerne peut-etre un paiement initie
+      // ailleurs, et le perdre rendrait un rapprochement impossible.
+      return c.json({ received: true, unmatched: true })
+    }
+
+    if (!canTransition(String(achatDeFormule.status), nouveau)) {
+      /*
+       * Déjà `PAID`, et l'encaisseur le redit : on active quand même.
+       *
+       * Le cas existe — le statut s'écrit, l'activation échoue, on rend 500,
+       * l'encaisseur rejoue. À ce second passage l'achat est déjà `PAID`,
+       * donc il n'y a plus de transition à faire, et sans cette ligne la
+       * formule resterait payée et jamais posée. `activer_formule` ne
+       * s'applique qu'une fois : la rappeler ne coûte rien.
+       */
+      if (nouveau === 'PAID' && String(achatDeFormule.status) === 'PAID') {
+        await service.rpc('activer_formule', {
+          p_achat: achatDeFormule.id as string,
+        })
+      }
+      return c.json({
+        received: true,
+        unchanged: String(achatDeFormule.status),
+      })
+    }
+
+    // Même règle que pour un cours : un paiement partiel n'ouvre rien.
+    if (nouveau === 'PAID') {
+      const verdict = montantRecu(achatDeFormule.amount, paiement.paidAmount)
+      if (verdict === 'insuffisant') {
+        console.error('[abonnement] montant insuffisant', {
+          achat: achatDeFormule.id,
+          du: achatDeFormule.amount,
+          paye: paiement.paidAmount,
+        })
+        return c.json({ received: true, underpaid: true })
+      }
+      if (verdict === 'inconnu') {
+        console.warn('[abonnement] montant paye absent de l’evenement', {
+          achat: achatDeFormule.id,
+        })
+      }
+    }
+
+    const maj: Record<string, unknown> = {
+      status: nouveau,
+      updated_at: new Date().toISOString(),
+    }
+    if (transactionId) maj.provider_ref = transactionId
+    if (typeof paiement.fees === 'number') maj.provider_fees = paiement.fees
+    if (typeof paiement.receivedAmount === 'number') {
+      maj.provider_received = paiement.receivedAmount
+    }
+    if (typeof paiement.paymentMethod === 'string') {
+      maj.provider_method = paiement.paymentMethod
+    }
+    if (typeof paiement.payerIdentifier === 'string') {
+      maj.payer_identifier = paiement.payerIdentifier
+    }
+    if (nouveau === 'PAID') maj.paid_at = new Date().toISOString()
+
+    const { error: echecFormule } = await service
+      .from('plan_purchases')
+      .update(maj)
+      .eq('id', achatDeFormule.id as string)
+    if (echecFormule) {
+      // 500 : l'encaisseur réessaiera, et l'achat n'est pas perdu.
+      console.error('[abonnement] statut non ecrit', echecFormule.message)
+      return c.json({ error: 'Mise à jour impossible.' }, 500)
+    }
+
+    if (nouveau === 'PAID') {
+      /*
+       * La formule se pose ICI, et par une fonction : elle décide et écrit
+       * dans la même instruction, sous verrou. Un webhook rejoué ne trouve
+       * plus rien à appliquer — `applique_le` tient l'unicité.
+       */
+      const { error: echecActivation } = await service.rpc('activer_formule', {
+        p_achat: achatDeFormule.id as string,
+      })
+      if (echecActivation) {
+        // Payé et non activé est le pire état : on rend 500 pour que
+        // l'encaisseur rejoue, et `activer_formule` reprendra où elle en est.
+        console.error('[abonnement] formule non posee', echecActivation.message)
+        return c.json({ error: 'Activation impossible.' }, 500)
+      }
+    }
+
+    return c.json({ received: true, plan: true })
   }
 
   if (!canTransition(String(achat.status), nouveau)) {

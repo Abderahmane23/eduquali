@@ -282,6 +282,55 @@ export const compte = {
     }),
 }
 
+/**
+ * Acheter une formule : trente jours de Découverte ou d'Illimité.
+ *
+ * Le client envoie le NOM de la formule et le portefeuille. Jamais le prix :
+ * il se lit côté serveur, sinon ce serait une formule au prix qu'on veut.
+ *
+ * Et la demande ne pose rien : elle fait sonner le téléphone. C'est
+ * l'encaisseur qui constate le paiement, et `suivre` qui dit quand la formule
+ * est réellement posée sur le compte (`active`).
+ */
+export interface AchatDeFormule {
+  id: string
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED'
+  amount: number
+  plan: 'PRO' | 'MASTER'
+  jours: number
+  alreadyRequested?: boolean
+  payment?: 'none' | 'awaiting_confirmation' | 'redirect'
+  redirectUrl?: string
+  paymentError?: string
+  /** Vrai : aucun argent n'est prélevé ni reçu. L'écran doit le dire. */
+  sandbox?: boolean
+}
+
+export interface SuiviDeFormule {
+  id: string
+  plan: 'PRO' | 'MASTER'
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED'
+  amount: number
+  jours: number
+  paidAt: string | null
+  reference: string
+  /** La formule est posée sur le compte. « Payé » seul ne le dit pas. */
+  active: boolean
+  renouvelleLe: string | null
+  sandbox: boolean
+}
+
+export const abonnement = {
+  acheter: (entree: {
+    plan: 'PRO' | 'MASTER'
+    method: 'OM' | 'MOMO'
+    payerPhone?: string
+  }) => appel<AchatDeFormule>('/abonnement', { method: 'POST', body: entree }),
+
+  suivre: (id: string) =>
+    appel<SuiviDeFormule>(`/abonnement/${encodeURIComponent(id)}`),
+}
+
 export const dossier = {
   pieces: () => appel<{ documents: Piece[] }>('/teacher/documents'),
 

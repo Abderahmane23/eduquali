@@ -48,6 +48,9 @@ const Offers = lazy(() =>
 const OfferDetail = lazy(() =>
   import('./screens/Offers').then((m) => ({ default: m.OfferDetail })),
 )
+const Formules = lazy(() =>
+  import('./screens/Formules').then((m) => ({ default: m.Formules })),
+)
 const Profile = lazy(() =>
   import('./screens/Profile').then((m) => ({ default: m.Profile })),
 )
@@ -518,6 +521,9 @@ export default function App() {
               <Route path="/candidatures" element={<Guard><Applications /></Guard>} />
               <Route path="/tests/:id" element={<Guard><TestRunner /></Guard>} />
               <Route path="/profil" element={<Guard><Profile /></Guard>} />
+              {/* Les formules : là où mène le mur de fin d'essai, et où
+                  l'on prend ou renouvelle une formule. */}
+              <Route path="/formules" element={<Guard><Formules /></Guard>} />
 
               {/*
                 Les neuf ecrans ouverts le 11/10.

@@ -466,6 +466,20 @@
   }
 }
 
+/* --- Ce qu'une formule ouvre -------------------------------------------
+ *
+ * Une liste courte, lue dans `formules.json`. Des puces discretes : ce sont
+ * des faits a comparer d'une carte a l'autre, pas des arguments. */
+.formule__lignes {
+  margin: 0;
+  padding-left: var(--espace-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  color: var(--encre);
+  font-size: var(--t-secondaire);
+}
+
 /* --- Un mot de passe qu'on peut regarder en le tapant ------------------
  *
  * Le mot de passe actuel ne peut pas etre affiche : le serveur n'en garde

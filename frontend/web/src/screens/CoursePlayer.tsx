@@ -276,8 +276,14 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
           Un seul chemin : deux actions sur l'écran qui bloque feraient
           hésiter, au moment précis où l'hésitation coûte un abonnement.
         */}
-        <a className="btn btn--primary" href="/profil">
-          Renouveler mon abonnement
+        {/*
+          Vers les formules, et non vers le profil (14/12). Le bouton menait
+          à `/profil`, où un élève trouvait son nom, « Élève », et « Se
+          déconnecter » : rien à renouveler. Le mur disait quoi faire et
+          envoyait là où on ne peut pas le faire.
+        */}
+        <a className="btn btn--primary" href="/formules">
+          Voir les formules
         </a>
       </div>
     </Card>
