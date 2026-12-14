@@ -12,6 +12,7 @@ import {
   debutDePeriode,
   estLEssai,
   estPayante,
+  finDeLAcces,
   formuleDe,
   formuleEffective,
   jourDe,
@@ -330,6 +331,37 @@ describe('L’essai n’est pas le gratuit', () => {
       }),
       false,
     )
+  })
+})
+
+describe('La fin de l’acces a toujours une date', () => {
+  /*
+   * Le mur lisait `plan_renews_at`, nul pour qui n'a jamais paye : aucun
+   * decompte, et « ton abonnement est arrive a son terme » dit a quelqu'un
+   * qui n'en a jamais eu. C'etait le cas de tous les comptes au 61e jour.
+   */
+  const creeLe = new Date('2026-10-01T08:00:00Z')
+
+  it('sans abonnement, c’est la fin de l’essai', () => {
+    const fin = finDeLAcces({ renouvelleLe: null, creeLe })
+    assert.equal(fin.essai, true)
+    assert.equal(
+      Math.round((fin.quand.getTime() - creeLe.getTime()) / 86_400_000),
+      JOURS_ESSAI,
+    )
+  })
+
+  it('avec un abonnement, c’est son echeance', () => {
+    const echeance = new Date('2027-01-15T00:00:00Z')
+    const fin = finDeLAcces({ renouvelleLe: echeance, creeLe })
+    assert.equal(fin.essai, false)
+    assert.equal(fin.quand.getTime(), echeance.getTime())
+  })
+
+  it('et elle n’abime pas la date qu’on lui passe', () => {
+    const avant = creeLe.getTime()
+    finDeLAcces({ renouvelleLe: undefined, creeLe })
+    assert.equal(creeLe.getTime(), avant)
   })
 })
 

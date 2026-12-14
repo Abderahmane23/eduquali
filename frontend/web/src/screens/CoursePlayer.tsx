@@ -256,8 +256,11 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
       <div className="stack stack--tight">
         <strong>Tes cours sont en pause</strong>
         <span className="muted small">
-          Ton abonnement est arrivé à son terme. La lecture reprend dès que tu
-          renouvelles, et tes cours achetés sont gardés.
+          {fin.essai
+            ? 'Ton essai est terminé. La lecture reprend dès que tu prends '
+              + 'une formule, et tes cours achetés sont gardés.'
+            : 'Ton abonnement est arrivé à son terme. La lecture reprend dès '
+              + 'que tu renouvelles, et tes cours achetés sont gardés.'}
         </span>
 
         {/*
@@ -267,7 +270,9 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
         {jours !== null ? (
           <span className="small">
             {jours === 0
-              ? 'Les cours téléchargés sur ton téléphone ont été retirés. Ils reviennent au renouvellement.'
+              ? fin.essai
+                ? 'Les cours téléchargés sur ton téléphone ont été retirés. Ils reviennent avec ta formule.'
+                : 'Les cours téléchargés sur ton téléphone ont été retirés. Ils reviennent au renouvellement.'
               : `Les cours déjà téléchargés sur ton téléphone restent encore ${jours} jour${jours === 1 ? '' : 's'}.`}
           </span>
         ) : null}

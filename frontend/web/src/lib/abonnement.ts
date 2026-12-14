@@ -30,6 +30,15 @@ export interface FinDAbonnement {
   readonly endedAt: string | null
   /** Le sursis annoncé par le serveur, en jours. */
   readonly graceDays: number
+  /**
+   * Vrai quand c'est un ESSAI qui s'est terminé, et non un abonnement.
+   *
+   * Le mur disait « ton abonnement est arrivé à son terme » à tout le monde.
+   * Or au 61ᵉ jour personne n'a eu d'abonnement : la phrase parlait à côté
+   * pour chaque compte, et faisait chercher un renouvellement là où il n'y a
+   * rien à renouveler.
+   */
+  readonly essai: boolean
 }
 
 /**
@@ -51,6 +60,9 @@ export function finDAbonnement(
   return {
     endedAt: typeof fin === 'string' && fin !== '' ? fin : null,
     graceDays: typeof sursis === 'number' ? sursis : JOURS_AVANT_PURGE,
+    // Un serveur d'avant le 14/12 ne rend pas ce champ : sans lui, on garde
+    // la phrase d'abonnement, qui est celle d'avant.
+    essai: details.essai === true,
   }
 }
 

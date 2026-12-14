@@ -25,6 +25,7 @@ import {
 } from './onboarding/spec'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PresenceBanner } from './components/PresenceBanner'
+import { RelanceEssai } from './components/RelanceEssai'
 import { Icon } from './components/ui'
 import { Login } from './screens/Auth'
 import { Accueil } from './screens/Accueil'
@@ -407,6 +408,19 @@ export default function App() {
         ne coûte rien aux autres comptes.
       */}
       <PresenceBanner />
+
+      {/*
+        Le rappel de fin d'essai : une fois par jour, les dix derniers jours.
+        Ni pendant un parcours ni dans une salle — on n'interrompt pas un
+        cours pour parler d'abonnement —, et pas sur la page des formules, où
+        il enverrait vers l'endroit où l'on est déjà.
+      */}
+      {!visiteur
+      && !isFlow
+      && !isFocus
+      && !location.pathname.startsWith('/formules') ? (
+        <RelanceEssai />
+      ) : null}
 
       <main id="contenu">
         <ErrorBoundary>

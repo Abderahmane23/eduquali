@@ -372,6 +372,35 @@ export function relanceDue(input: {
   return input.derniereVue !== jourDe(input.maintenant)
 }
 
+/**
+ * Quand l'acces s'est-il arrete, et etait-ce un essai ou un abonnement ?
+ *
+ * --- Pourquoi cette fonction existe --------------------------------------
+ *
+ * Le mur de fin d'acces lisait `plan_renews_at` et rien d'autre. Pour un
+ * compte qui n'a jamais paye, cette colonne est nulle : le mur n'affichait
+ * donc **aucun decompte** — « le seul chiffre de cet ecran, et le seul qui
+ * compte », dit son propre commentaire — et annoncait « ton abonnement est
+ * arrive a son terme » a quelqu'un qui n'en a jamais eu.
+ *
+ * Or c'est le cas de TOUT LE MONDE au 61e jour : personne n'a encore pu
+ * acheter de formule. Le mur parlait donc a cote, pour chaque compte.
+ *
+ * Sans abonnement, la fin est celle de l'essai : `creeLe` plus
+ * `JOURS_ESSAI`. Elle sert a compter le sursis exactement comme une echeance.
+ */
+export function finDeLAcces(input: {
+  renouvelleLe: Date | null | undefined
+  creeLe: Date
+}): { quand: Date; essai: boolean } {
+  if (input.renouvelleLe) {
+    return { quand: input.renouvelleLe, essai: false }
+  }
+  const fin = new Date(input.creeLe.getTime())
+  fin.setUTCDate(fin.getUTCDate() + JOURS_ESSAI)
+  return { quand: fin, essai: true }
+}
+
 /** Le jour, en `AAAA-MM-JJ` UTC. C'est la cle du « une fois par jour ». */
 export function jourDe(quand: Date): string {
   return quand.toISOString().slice(0, 10)

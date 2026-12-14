@@ -32,10 +32,13 @@ import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
   estLEssai,
+  finDeLAcces,
   formuleEffective,
   FORMULES,
+  jourDe,
   joursDEssaiRestants,
   JOURS_ESSAI,
+  relanceDue,
   JOURS_AVANT_PURGE,
   ECOLE_PERIODES,
   PRIX_COURS_VIDEO,
@@ -3127,16 +3130,35 @@ app.get('/videos/:itemId/url', async (c) => {
   const estProfesseur = (await teacherIdOf(userId)) != null
 
   if (!estProfesseur && formule.code === 'FREE') {
-    const echeance = profil?.plan_renews_at as string | null | undefined
+    /*
+     * La fin de l'acces, et sa nature (14/12).
+     *
+     * `endedAt` etait `plan_renews_at`, nul pour qui n'a jamais paye : le
+     * mur n'affichait aucun decompte et parlait d'« abonnement » a des
+     * comptes qui sortent de leur essai — c'est-a-dire a tous, puisque
+     * personne n'avait encore pu acheter de formule.
+     */
+    const fin = finDeLAcces({
+      renouvelleLe: profil?.plan_renews_at
+        ? new Date(profil.plan_renews_at as string)
+        : null,
+      creeLe: new Date(String(profil?.created_at ?? Date.now())),
+    })
     return c.json(
       {
-        error:
-          'Ton abonnement est arrive a son terme. La lecture reprend des '
-          + 'que tu renouvelles — tes cours achetes sont gardes.',
+        error: fin.essai
+          ? `Ton essai de ${JOURS_ESSAI} jours est termine. La lecture `
+            + 'reprend des que tu prends une formule — tes cours achetes '
+            + 'sont gardes.'
+          : 'Ton abonnement est arrive a son terme. La lecture reprend des '
+            + 'que tu renouvelles — tes cours achetes sont gardes.',
+        // Le meme motif dans les deux cas : c'est lui que les deux clients
+        // reconnaissent pour afficher le mur. `essai` dit lequel des deux.
         reason: 'SUBSCRIPTION_ENDED',
-        // L’echeance, pour que le client compte les sept jours lui-meme
-        // plutot que de les deviner.
-        endedAt: echeance ?? null,
+        essai: fin.essai,
+        // La fin, pour que le client compte les sept jours lui-meme plutot
+        // que de les deviner. Jamais nulle desormais.
+        endedAt: fin.quand.toISOString(),
         graceDays: JOURS_AVANT_PURGE,
       },
       403,
@@ -12531,7 +12553,7 @@ app.get('/entitlements', async (c) => {
   const service = asService()
   const { data: profil } = await service
     .from('profiles')
-    .select('plan, plan_renews_at, created_at')
+    .select('plan, plan_renews_at, created_at, relance_vue_le')
     .eq('id', userId)
     .maybeSingle()
 
@@ -12594,11 +12616,63 @@ app.get('/entitlements', async (c) => {
     essai: {
       enCours: estLEssai(formule),
       joursRestants: joursDEssaiRestants(creeLe, maintenant),
+      /*
+       * Faut-il rappeler la fin de l'essai, aujourd'hui ?
+       *
+       * `relanceDue` existait, eprouvee des deux cotes, et n'avait aucun
+       * appelant : pendant les dix derniers jours de l'essai, personne
+       * n'etait prevenu de rien, et le 61e jour arrivait comme une panne.
+       *
+       * Le jour du dernier rappel vit en base et non sur l'appareil : trois
+       * appareils sont autorises par compte, et en local ce serait trois
+       * rappels le meme jour.
+       *
+       * Cette lecture ne marque RIEN comme vu. Plusieurs ecrans lisent cette
+       * route ; si la lire suffisait a consommer le rappel du jour, celui qui
+       * ne l'affiche pas le ferait disparaitre pour celui qui l'affiche.
+       */
+      relance: relanceDue({
+        plan: profil?.plan as string | null,
+        renouvelleLe: profil?.plan_renews_at
+          ? new Date(profil.plan_renews_at as string)
+          : null,
+        creeLe,
+        maintenant,
+        derniereVue: (profil?.relance_vue_le as string | null) ?? null,
+      }),
     },
     questionsEnDirect: formule.questionsEnDirect,
     exercicesCorriges: formule.exercicesCorriges,
     droits,
   })
+})
+
+/**
+ * « J'ai vu le rappel » : on ne le remontre plus aujourd'hui.
+ *
+ * Appele quand le rappel a ete AFFICHE puis ferme — par « Voir les formules »
+ * comme par « Plus tard ». Un appel qui se perd sur un reseau qui coupe fait
+ * reparaitre le rappel une fois de plus dans la journee : c'est le bon sens
+ * de l'erreur, l'inverse le ferait disparaitre sans avoir ete lu.
+ *
+ * Le jour est celui du serveur, en UTC, comme `jourDe` : le compter sur
+ * l'horloge du telephone laisserait un appareil mal regle voir le rappel
+ * deux fois, ou jamais.
+ */
+app.post('/entitlements/relance-vue', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const { error } = await asService()
+    .from('profiles')
+    .update({ relance_vue_le: jourDe(new Date()) })
+    .eq('id', userId)
+
+  if (error) {
+    console.error('[relance] jour non ecrit', error.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+  return c.json({ vue: true })
 })
 
 app.get('/ai/quota', async (c) => {

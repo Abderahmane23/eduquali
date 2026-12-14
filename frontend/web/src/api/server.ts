@@ -781,7 +781,13 @@ export const droits = {
   lire: () =>
     appel<{
       formule: { code: string; nom: string; prixGnf: number }
-      essai: { enCours: boolean; joursRestants: number }
+      essai: {
+        enCours: boolean
+        joursRestants: number
+        /** Faut-il rappeler la fin de l'essai aujourd'hui ? Une fois par
+         *  jour, pendant les dix derniers jours. */
+        relance?: boolean
+      }
       questionsEnDirect: boolean
       exercicesCorriges: boolean
       droits: Record<
@@ -789,6 +795,15 @@ export const droits = {
         { permis: boolean; restant: number | null; max: number | null }
       >
     }>('/entitlements'),
+
+  /**
+   * « J'ai vu le rappel. » On ne le remontre plus aujourd'hui.
+   *
+   * Appelé quand le rappel a été affiché puis fermé. S'il se perd, le rappel
+   * reparaît une fois de plus : c'est le bon sens de l'erreur.
+   */
+  relanceVue: () =>
+    appel<{ vue: boolean }>('/entitlements/relance-vue', { method: 'POST' }),
 }
 
 export const direct = {

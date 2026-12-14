@@ -30,7 +30,11 @@ describe('reconnaître le refus', () => {
         endedAt: '2026-12-10T00:00:00.000Z',
         graceDays: 7,
       }),
-    ).toEqual({ endedAt: '2026-12-10T00:00:00.000Z', graceDays: 7 })
+    ).toEqual({
+      endedAt: '2026-12-10T00:00:00.000Z',
+      graceDays: 7,
+      essai: false,
+    })
   })
 
   it('et tout autre refus n’est pas une fin d’abonnement', () => {
@@ -55,12 +59,27 @@ describe('reconnaître le refus', () => {
     ).toEqual({
       endedAt: '2026-12-10T00:00:00.000Z',
       graceDays: JOURS_AVANT_PURGE,
+      essai: false,
     })
+  })
+
+  it('reconnaît la fin d’un essai, qui n’est pas celle d’une formule', () => {
+    expect(
+      finDAbonnement({
+        reason: 'SUBSCRIPTION_ENDED',
+        endedAt: '2026-12-10T00:00:00.000Z',
+        essai: true,
+      })?.essai,
+    ).toBe(true)
   })
 })
 
 describe('compter les jours', () => {
-  const fin = { endedAt: '2026-12-10T00:00:00.000Z', graceDays: 7 } as const
+  const fin = {
+    endedAt: '2026-12-10T00:00:00.000Z',
+    graceDays: 7,
+    essai: false,
+  } as const
 
   it('SEPT JOURS À PARTIR DE LA FERMETURE', () => {
     /*
@@ -93,11 +112,16 @@ describe('compter les jours', () => {
      * délai faux, et la personne y croirait. `null` fait disparaître la
      * phrase du milieu, et les deux autres restent.
      */
-    expect(joursAvantEffacement({ endedAt: null, graceDays: 7 }, new Date()))
+    expect(
+      joursAvantEffacement(
+        { endedAt: null, graceDays: 7, essai: false },
+        new Date(),
+      ),
+    )
       .toBeNull()
     expect(
       joursAvantEffacement(
-        { endedAt: 'pas une date', graceDays: 7 },
+        { endedAt: 'pas une date', graceDays: 7, essai: false },
         new Date(),
       ),
     ).toBeNull()
