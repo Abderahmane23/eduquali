@@ -300,11 +300,24 @@ export default function App() {
    * place, pas la reprendre à chaque page. `localStorage` peut lever en
    * navigation privée, d'où le `try`.
    */
+  /*
+   * Repliee par defaut.
+   *
+   * Elle s'ouvrait : la page s'ouvrait donc sur une barre de 256 px, son
+   * aplat et ses sept icones, avant qu'on ait rien demande. Un menu est une
+   * reponse a une question qu'on n'a pas encore posee — ce qu'on veut voir
+   * en arrivant, c'est la page.
+   *
+   * Repliee, il ne reste que le bouton : pas de rail, pas d'aplat, pas
+   * d'icones. Le choix se retient d'une page a l'autre, donc qui ouvre le
+   * menu le garde ouvert.
+   */
   const [repliee, setRepliee] = useState(() => {
     try {
-      return localStorage.getItem('barre-repliee') === '1'
+      const garde = localStorage.getItem('barre-repliee')
+      return garde === null ? true : garde === '1'
     } catch {
-      return false
+      return true
     }
   })
 
@@ -1266,35 +1279,49 @@ function TopBar({
     <header className={`topbar${repliee ? ' topbar--repliee' : ''}`}>
       <div className="topbar__inner">
         {/*
-          Le bouton ne paraît qu'à partir de 840 px (la CSS le cache en
-          dessous) : sous ce seuil la barre est déjà un rail, et un bouton
-          qui replierait un rail ne laisserait plus rien.
+          Le bouton paraît dès 600 px, là où la navigation quitte la barre
+          basse pour la colonne de gauche. Sous ce seuil il n'a rien à ouvrir
+          : la barre basse porte déjà les cinq destinations, et un second
+          menu dirait les mêmes choses à deux endroits.
 
-          Le libellé dit ce que le geste FERA, pas l'état courant — l'état
-          se voit, la barre est large ou elle ne l'est pas.
+          Le libellé dit ce que le geste FERA, pas l'état courant — et le
+          signe change avec lui, parce qu'un menu ouvert se ferme par là où
+          il s'est ouvert.
         */}
         <button
           type="button"
           className="topbar__plier"
           onClick={onPlier}
           aria-expanded={!repliee}
-          aria-label={
-            repliee ? 'Déplier le menu' : 'Replier le menu'
-          }
-          title={repliee ? 'Déplier le menu' : 'Replier le menu'}
+          aria-label={repliee ? 'Ouvrir le menu' : 'Fermer le menu'}
+          title={repliee ? 'Ouvrir le menu' : 'Fermer le menu'}
         >
-          <span aria-hidden="true">☰</span>
+          <span aria-hidden="true">{repliee ? '☰' : '✕'}</span>
         </button>
-        <Link to="/" className="topbar__brand">
-          {/*
-            L'icone de la charte, servie telle quelle.
+        {/*
+          Le signe seul, et non le signe suivi du mot.
 
-            L'enseigne n'etait que le mot. Le Q a la queue surlignee est l'un
-            des cinq signes de la marque, et c'est le premier element de
-            chaque page : s'en passer la, c'est s'en passer partout.
-          */}
+          L'enseigne portait « EduQuali » a cote du Q. Dans une barre repliee
+          elle n'a la place que du signe, et le mot y etait masque par la CSS
+          — deux formes pour une meme enseigne, selon un etat. Le Q a la queue
+          surlignee se reconnait seul : c'est son travail, et il est le meme
+          sur l'icone de l'application et sur l'onglet du navigateur.
+
+          `aria-label` porte le nom, puisque l'image n'en dit rien.
+
+          Et elle mene au tableau de bord, pas a la vitrine. Pour un compte
+          connecte, `/` est la page d'accueil publique : toucher son enseigne
+          faisait sortir de l'application. Elle va donc la ou va la premiere
+          entree du menu — le meme endroit que « Tableau ».
+        */}
+        <Link
+          to={tabs[0]?.to ?? '/'}
+          className="topbar__brand"
+          aria-label={
+            session ? 'EduQuali, mon tableau de bord' : 'EduQuali, accueil'
+          }
+        >
           <img className="topbar__marque" src="/favicon.svg" alt="" />
-          EduQuali
         </Link>
 
         <nav className="navlinks" aria-label="Navigation principale">

@@ -60,21 +60,39 @@ describe('l’écran répond quatre choses différentes', () => {
 
   it('UN ENVOI RATÉ N’EST PAS ANNONCÉ COMME UN SUCCÈS', () => {
     /*
-     * **Le pire état, et le plus facile à manquer.**
+     * Une demande dont le code n'est arrivé nulle part est une impasse, et
+     * une impasse annoncée comme un succès envoie attendre un message qui
+     * n'existe pas.
      *
-     * Le serveur change le mot de passe *avant* d'envoyer. Si l'envoi
-     * échoue, l'ancien mot de passe ne marche plus et le nouveau n'est
-     * arrivé nulle part : la personne ne peut plus entrer **du tout**.
-     *
-     * L'écran doit le dire, et dire quoi faire — pas afficher « regardez
-     * votre boîte ».
+     * Ce n'est plus « la personne ne peut plus entrer du tout » : jusqu'au
+     * 12/12 le serveur changeait le mot de passe **avant** d'envoyer, donc un
+     * envoi raté laissait quelqu'un dehors. C'était la faille, et l'écran
+     * devait prévenir. Il doit maintenant dire l'inverse — que rien n'a
+     * changé — parce que c'est devenu vrai.
      */
     const message = retrouver.slice(retrouver.indexOf('envoi'))
+    expect(message.length).toBeGreaterThan(0)
     expect(
       auth,
-      'l’écran ne prévient pas que l’ancien mot de passe ne marche plus',
-    ).toMatch(/ancien mot de passe ne\s*'?\s*\+?\s*'?\s*fonctionne plus/)
-    expect(message.length).toBeGreaterThan(0)
+      'l’écran ne dit pas que le mot de passe actuel fonctionne toujours',
+    ).toMatch(/mot de passe n’a pas changé/)
+  })
+
+  it('ET IL PORTE LE SECOND TEMPS : LE CODE, ET LE NOUVEAU MOT DE PASSE', () => {
+    /*
+     * **L'épreuve qui compte depuis le 12/12.**
+     *
+     * La demande n'ouvre plus rien par elle-même : sans ce second champ, le
+     * code part et la personne n'a nulle part où le mettre. La route
+     * `/auth/mot-de-passe/reinitialiser` resterait sans appelant, et
+     * `routes-appelees.test.ts` le dirait côté serveur — mais c'est ici que
+     * cela se voit pour la personne.
+     */
+    expect(auth).toMatch(/motDePasse\.reinitialiser\(/)
+    expect(auth, 'aucun champ pour le code reçu').toMatch(/one-time-code/)
+    expect(auth, 'aucun champ pour le nouveau mot de passe').toMatch(
+      /new-password/,
+    )
   })
 
   it('et une panne réseau ne se confond pas avec une réponse', () => {

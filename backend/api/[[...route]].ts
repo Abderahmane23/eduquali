@@ -20,8 +20,8 @@ import {
 import {
   envoyerCourriel,
   courrielConfigure,
+  gabaritCodeDeReinitialisation,
   gabaritIdentifiants,
-  gabaritMotDePasseOublie,
   gabaritInvitationSms,
 } from './_lib/courriel'
 import { numeroNational } from './_lib/numero'
@@ -388,6 +388,44 @@ async function empreinteDe(adresse: string): Promise<string> {
     .slice(0, 32)
 }
 
+/**
+ * Combien de temps vaut un code de reinitialisation.
+ *
+ * Quinze minutes : assez pour ouvrir sa boite sur un reseau lent, assez peu
+ * pour qu'un code lu par-dessus l'epaule ne serve plus le soir.
+ */
+const MINUTES_DE_REINITIALISATION = 15
+
+/**
+ * Six chiffres, tires du generateur cryptographique.
+ *
+ * Des chiffres et non des lettres : c'est la forme qu'on recopie sans se
+ * tromper, et celle que ce public connait deja par les codes recus par SMS.
+ * `crypto.getRandomValues` et non `Math.random`, qui est previsible.
+ */
+function codeDeReinitialisation(): string {
+  const octets = crypto.getRandomValues(new Uint32Array(1))
+  return String(octets[0] % 1_000_000).padStart(6, '0')
+}
+
+/**
+ * Deux empreintes sont-elles egales, sans fuir par le temps ?
+ *
+ * Une comparaison `===` s'arrete au premier caractere different : repetee,
+ * elle dit combien de caracteres de tete sont justes. Les empreintes
+ * comparees ici font 32 caracteres et sont derivees d'un HMAC, donc la fuite
+ * serait difficile a exploiter -- mais une comparaison de secret se fait a
+ * temps constant, et il n'y a aucune raison de faire autrement.
+ */
+function memeEmpreinte(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  }
+  return diff === 0
+}
+
 app.get('/auth/numero-libre', async (c) => {
   const saisi = c.req.query('numero') ?? ''
   const national = numeroNational(saisi)
@@ -615,6 +653,31 @@ app.post('/auth/mot-de-passe/oublie', async (c) => {
     )
   }
 
+  /*
+   * Et un second plafond, sur le numéro **visé**.
+   *
+   * Celui du dessus compte par empreinte d'appelant : il ralentit un
+   * balayage, il ne protège aucune cible. Tant que la route posait un mot de
+   * passe, c'était ce défaut qui rendait le verrouillage répétable — changer
+   * d'adresse suffisait à recommencer sur la même personne.
+   *
+   * Le mot de passe ne bouge plus, donc l'enjeu a changé de nature : ce qui
+   * reste à borner est la boîte de quelqu'un, qu'on pourrait inonder de
+   * codes. Trois par dix minutes, comme les demandes.
+   */
+  const { data: visees } = await service.rpc('compter_verification', {
+    p_empreinte: `oubli-cible:${national}`,
+    p_fenetre_secondes: 600,
+  })
+  if (typeof visees === 'number' && visees > 3) {
+    /*
+     * La même réponse que `envoye`, et c'est voulu : dire « trop de demandes
+     * sur ce numéro » ferait de cette route un annuaire — elle répondrait
+     * différemment selon que le numéro a un compte ou non.
+     */
+    return c.json({ etat: 'envoye', minutes: MINUTES_DE_REINITIALISATION })
+  }
+
   if (!courrielConfigure()) {
     return c.json({ etat: 'non-configure' })
   }
@@ -631,34 +694,156 @@ app.post('/auth/mot-de-passe/oublie', async (c) => {
     return c.json({ etat: 'aucun-courriel' })
   }
 
-  const motDePasse = motDePasseProvisoire()
+  /*
+   * --- Le mot de passe ne bouge pas ici (12/12) ------------------------
+   *
+   * Cette route appelait `updateUserById(id, { password })` **avant** toute
+   * preuve que l'appelant possède ce numéro ou cette adresse. Le nouveau mot
+   * de passe partait bien chez le titulaire — donc pas de prise de compte —
+   * mais l'ancien cessait de fonctionner à la demande de n'importe qui, sur
+   * n'importe quel numéro à neuf chiffres, autant de fois qu'on veut. Un
+   * verrouillage, pas une récupération.
+   *
+   * Ce qui part maintenant est un code à six chiffres ; c'est sa
+   * présentation à `/auth/mot-de-passe/reinitialiser` qui change le mot de
+   * passe. Le titulaire garde le sien tant qu'il n'a pas répondu lui-même.
+   */
+  const code = codeDeReinitialisation()
 
-  const { error: erreurMaj } = await service.auth.admin.updateUserById(
-    profil.id as string,
-    { password: motDePasse },
-  )
-  if (erreurMaj) {
-    console.error('[oubli] mot de passe non pose', erreurMaj.message)
+  const { error: erreurDemande } = await service
+    .from('reinitialisations')
+    .insert({
+      user_id: profil.id as string,
+      code_hache: await empreinteDe(`reinit:${profil.id}:${code}`),
+      expire_le: new Date(
+        Date.now() + MINUTES_DE_REINITIALISATION * 60_000,
+      ).toISOString(),
+    })
+  if (erreurDemande) {
+    console.error('[oubli] demande non enregistree', erreurDemande.message)
     return c.json({ error: 'Service indisponible.' }, 503)
   }
 
-  const gabarit = gabaritMotDePasseOublie({
+  const gabarit = gabaritCodeDeReinitialisation({
     prenom: (profil.first_name as string) || 'bonjour',
-    motDePasse,
+    code,
+    minutes: MINUTES_DE_REINITIALISATION,
   })
 
   const envoi = await envoyerCourriel({ a: adresse, ...gabarit })
   if (!envoi.parti) {
     /*
-     * Le mot de passe est **déjà changé** et le courriel n'est pas parti :
-     * la personne ne peut plus entrer du tout. C'est le pire état possible,
-     * et il doit être dit — pas rendu comme un succès.
+     * Le courriel n'est pas parti, et c'est tout : le mot de passe n'a pas
+     * bougé, la personne entre toujours avec le sien. L'état se dit quand
+     * même — une demande sans code est une impasse — mais ce n'est plus « la
+     * personne ne peut plus entrer du tout ».
      */
     console.error('[oubli] courriel non parti', envoi)
     return c.json({ etat: 'envoi-echoue' }, 502)
   }
 
-  return c.json({ etat: 'envoye' })
+  return c.json({ etat: 'envoye', minutes: MINUTES_DE_REINITIALISATION })
+})
+
+/**
+ * La preuve, et le nouveau mot de passe.
+ *
+ * --- Ce qui tient cette route ------------------------------------------
+ *
+ * Six chiffres se devinent en un million d'appels : ce n'est pas la longueur
+ * du code qui la tient, ce sont les quatre bornes autour.
+ *
+ *   * **quinze minutes** de validité ;
+ *   * **cinq essais**, comptés dans la ligne elle-même — le plafond de débit
+ *     de `/oublie` ne compte que les demandes, jamais les réponses ;
+ *   * **un seul usage**, même dans la fenêtre ;
+ *   * la **dernière demande seule** est recevable : en redemander une annule
+ *     la précédente, sinon dix demandes ouvriraient dix codes à la fois.
+ *
+ * Un code faux et un numéro inconnu rendent la même réponse, pour la même
+ * raison que `/oublie` : sans cela, la route dirait quels numéros ont un
+ * compte.
+ */
+const reinitSchema = z.object({
+  phone: z.string().min(9).max(20),
+  code: z.string().min(4).max(12),
+  motDePasse: z.string().min(8).max(128),
+})
+
+app.post('/auth/mot-de-passe/reinitialiser', async (c) => {
+  const corps = reinitSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const national = numeroNational(corps.data.phone)
+  if (national.length !== 9) return c.json({ error: 'Numéro invalide.' }, 400)
+
+  const service = asService()
+
+  // Le même plafond que la demande, et sur son propre préfixe : essayer des
+  // codes ne doit pas être moins cher que d'en demander.
+  const { data: compteur } = await service.rpc('compter_verification', {
+    p_empreinte: `reinit:${await empreinteDe(appelant(c))}`,
+    p_fenetre_secondes: 600,
+  })
+  if (typeof compteur === 'number' && compteur > 10) {
+    return c.json({ error: 'Trop d’essais. Réessayez dans dix minutes.' }, 429, {
+      'Retry-After': '600',
+    })
+  }
+
+  const { data: profil } = await service
+    .from('profiles')
+    .select('id')
+    .eq('phone', national)
+    .maybeSingle()
+
+  /** La même réponse pour un numéro inconnu, un code faux et un code expiré. */
+  const refus = () => c.json({ error: 'Code incorrect ou expiré.' }, 400)
+
+  if (!profil) return refus()
+
+  const { data: demande } = await service
+    .from('reinitialisations')
+    .select('id, code_hache, expire_le, essais, utilise_le')
+    .eq('user_id', profil.id as string)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (!demande) return refus()
+  if (demande.utilise_le) return refus()
+  if (new Date(demande.expire_le as string).getTime() < Date.now()) return refus()
+  if ((demande.essais as number) >= 5) return refus()
+
+  const attendu = await empreinteDe(
+    `reinit:${profil.id}:${corps.data.code.trim()}`,
+  )
+  if (!memeEmpreinte(attendu, demande.code_hache as string)) {
+    // L'essai se compte avant tout le reste : sans cela, cinq essais
+    // deviennent une infinité.
+    await service
+      .from('reinitialisations')
+      .update({ essais: (demande.essais as number) + 1 })
+      .eq('id', demande.id as string)
+    return refus()
+  }
+
+  const { error: erreurMaj } = await service.auth.admin.updateUserById(
+    profil.id as string,
+    { password: corps.data.motDePasse },
+  )
+  if (erreurMaj) {
+    console.error('[reinit] mot de passe non pose', erreurMaj.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+
+  // Consommée. Une demande qui a servi ne sert plus.
+  await service
+    .from('reinitialisations')
+    .update({ utilise_le: new Date().toISOString() })
+    .eq('id', demande.id as string)
+
+  return c.json({ etat: 'change' })
 })
 
 // --- Referentiel (§8, §9) --------------------------------------------------

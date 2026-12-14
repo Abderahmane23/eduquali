@@ -47,6 +47,41 @@ export function Login() {
   const [oubli, setOubli] = useState<string>()
   const [envoiOubli, setEnvoiOubli] = useState(false)
 
+  /*
+   * Le second temps de la récupération.
+   *
+   * La demande ne change plus rien : elle envoie un code. Tant qu'il n'est pas
+   * présenté avec un nouveau mot de passe, l'ancien fonctionne toujours —
+   * c'est tout le correctif du 12/12, et l'écran doit donc porter ce second
+   * champ, sans quoi la route n'a aucun appelant.
+   */
+  const [codeRecu, setCodeRecu] = useState('')
+  const [nouveau, setNouveau] = useState('')
+  const [attendCode, setAttendCode] = useState(false)
+  const [envoiCode, setEnvoiCode] = useState(false)
+
+  const changerLeMotDePasse = async () => {
+    setEnvoiCode(true)
+    setOubli(undefined)
+    try {
+      await motDePasse.reinitialiser(phone, codeRecu, nouveau)
+      setAttendCode(false)
+      setCodeRecu('')
+      setNouveau('')
+      setOubli(
+        'Ton mot de passe est changé. Entre avec le nouveau, juste au-dessus.',
+      )
+    } catch (cause) {
+      setOubli(
+        cause instanceof Error
+          ? cause.message
+          : 'Le code n’a pas été accepté. Réessaie.',
+      )
+    } finally {
+      setEnvoiCode(false)
+    }
+  }
+
   const retrouver = async () => {
     if (numeroNational(phone).length !== 9) {
       setOubli('Écris d’abord ton numéro, puis touche ce lien.')
@@ -59,8 +94,9 @@ export function Login() {
       const { etat } = await motDePasse.oublie(phone)
       setOubli(
         etat === 'envoye'
-          ? 'Un mot de passe provisoire vient de partir vers l’adresse de '
-            + 'ton compte. Change-le dès que tu es entré.'
+          ? 'Un code vient de partir vers l’adresse de ton compte. Recopie-le '
+            + 'ci-dessous avec ton nouveau mot de passe. Jusque-là, ton mot '
+            + 'de passe actuel fonctionne toujours.'
           : etat === 'aucun-courriel'
             ? 'Ce compte n’a pas d’adresse courriel enregistrée, donc rien ne '
               + 'peut y être envoyé. Écris-nous depuis la page Contact avec '
@@ -74,10 +110,11 @@ export function Login() {
                * a été changé et le courriel n'est pas parti. L'ancien ne
                * marche plus, et le nouveau n'est arrivé nulle part.
                */
-              : 'Ton mot de passe a été changé mais le courriel n’est pas '
-                + 'parti. Contacte-nous : ton ancien mot de passe ne '
-                + 'fonctionne plus.',
+              : 'Le code n’est pas parti. Ton mot de passe n’a pas changé — '
+                + 'tu entres toujours avec celui que tu connais. Réessaie '
+                + 'dans un instant.',
       )
+      if (etat === 'envoye') setAttendCode(true)
     } catch (cause) {
       setOubli(
         cause instanceof Error
@@ -232,6 +269,39 @@ export function Login() {
       </Button>
 
       {oubli ? <Banner tone="attente">{oubli}</Banner> : null}
+
+      {attendCode ? (
+        <div className="stack stack--tight">
+          <Field label="Le code reçu par courriel" hint="Six chiffres.">
+            <TextInput
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={codeRecu}
+              onChange={(e) => setCodeRecu(e.target.value)}
+            />
+          </Field>
+          <Field label="Ton nouveau mot de passe" hint="Huit caractères au moins.">
+            <TextInput
+              type="password"
+              autoComplete="new-password"
+              maxLength={128}
+              value={nouveau}
+              onChange={(e) => setNouveau(e.target.value)}
+            />
+          </Field>
+          <Button
+            type="button"
+            block
+            disabled={codeRecu.trim().length < 4 || nouveau.length < 8}
+            occupe={envoiCode}
+            libelleOccupe="Changement…"
+            onClick={changerLeMotDePasse}
+          >
+            Changer mon mot de passe
+          </Button>
+        </div>
+      ) : null}
 
         {/*
           La porte vers l'inscription, en bas et non en haut : on ne la

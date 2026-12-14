@@ -198,17 +198,44 @@ export const numero = {
  *   * `aucun-courriel`  — ce compte n'a pas d'adresse (ou n'existe pas) ;
  *   * `non-configure`   — le serveur ne sait pas encore envoyer. Notre
  *                         panne, pas celle de la personne ;
- *   * `envoi-echoue`    — le mot de passe a changé et le courriel n'est pas
- *                         parti. **Le pire état** : l'ancien ne marche plus
- *                         et le nouveau n'est arrivé nulle part.
+ *   * `envoi-echoue`    — le code n'est pas parti. Le mot de passe n'a pas
+ *                         bougé, mais la demande est une impasse.
+ *
+ * --- Deux temps depuis le 12/12 ----------------------------------------
+ *
+ * La demande ne change plus rien : elle envoie un code. C'est
+ * `reinitialiser` qui pose le nouveau mot de passe, et seulement sur
+ * présentation de ce code.
+ *
+ * La route posait le mot de passe avant toute preuve de possession. Le
+ * nouveau partait bien chez le titulaire — donc pas de prise de compte —
+ * mais l'ancien cessait de fonctionner à la demande de n'importe qui, sur
+ * n'importe quel numéro à neuf chiffres. Un verrouillage, pas une
+ * récupération.
  */
 export const motDePasse = {
   oublie: (phone: string) =>
     appel<{
       etat: 'envoye' | 'aucun-courriel' | 'non-configure' | 'envoi-echoue'
+      minutes?: number
     }>('/auth/mot-de-passe/oublie', {
       method: 'POST',
       body: { phone },
+      public: true,
+    }),
+
+  /**
+   * Le code reçu, et le nouveau mot de passe.
+   *
+   * Un code faux, expiré, déjà servi, ou un numéro sans compte rendent tous
+   * la même erreur : sans cela, cette route dirait quels numéros ont un
+   * compte, et elle s'interroge bien plus vite que la demande puisqu'elle
+   * n'envoie aucun courriel.
+   */
+  reinitialiser: (phone: string, code: string, motDePasse: string) =>
+    appel<{ etat: 'change' }>('/auth/mot-de-passe/reinitialiser', {
+      method: 'POST',
+      body: { phone, code, motDePasse },
       public: true,
     }),
 }

@@ -48,6 +48,40 @@ import { formatDate } from '../lib/format'
  * différents sous la même adresse, et c'est le rôle qui tranche — pas une
  * bascule, parce que personne n'est les deux à la fois.
  */
+/**
+ * Les créneaux, mis en mots pour le serveur.
+ *
+ * `availabilityNote` est une phrase d'au plus 400 signes, et le reste du
+ * produit la lit telle quelle — la fiche publique, l'application, la
+ * recherche. L'écran a donc changé de forme, pas le contrat : les créneaux se
+ * recomposent ici en français, avec la typographie de la charte (« 17 h 00 »,
+ * et non « 17:00 »).
+ *
+ * Un créneau sans date n'entre pas : il ne dit rien, et il tiendrait la place
+ * de ceux qui disent quelque chose.
+ */
+function creneauxEnMots(
+  creneaux: readonly { jour: string; debut: string; fin: string }[],
+): string {
+  const heure = (h: string) => h.replace(':', ' h ')
+
+  return creneaux
+    .filter((c) => c.jour && c.debut && c.fin)
+    .map((c) => {
+      const quand = new Date(`${c.jour}T00:00:00`)
+      const jour = Number.isNaN(quand.getTime())
+        ? c.jour
+        : quand.toLocaleDateString('fr-FR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          })
+      return `${jour}, ${heure(c.debut)} – ${heure(c.fin)}`
+    })
+    .join(' · ')
+    .slice(0, 400)
+}
+
 export function Tutoring() {
   const { session } = useSession()
   if (session?.role === 'TEACHER') return <CoteProfesseur />
@@ -488,10 +522,31 @@ function FormulaireOffre({
   const [subjectId, setSubjectId] = useState('')
   const [choisis, setChoisis] = useState<string[]>([])
   const [tarif, setTarif] = useState('')
-  const [dispo, setDispo] = useState('')
-  const [description, setDescription] = useState('')
+  /*
+   * Les disponibilités, en créneaux et non en phrase.
+   *
+   * Le champ était un texte libre — « Lundi, mercredi et vendredi à partir de
+   * 17 h ». Une famille ne pouvait rien en faire qu'une lecture, et deux
+   * professeurs n'écrivaient jamais la même forme. Un créneau est une date et
+   * deux heures, et c'est tout.
+   *
+   * Le serveur reçoit toujours `availabilityNote`, une phrase d'au plus 400
+   * signes : les créneaux sont mis en mots au moment de publier. L'écran
+   * change, pas le contrat.
+   */
+  const [creneaux, setCreneaux] = useState<
+    { jour: string; debut: string; fin: string }[]
+  >([])
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
+
+  const majCreneau = (
+    index: number,
+    champs: Partial<{ jour: string; debut: string; fin: string }>,
+  ) =>
+    setCreneaux((avant) =>
+      avant.map((c, i) => (i === index ? { ...c, ...champs } : c)),
+    )
 
   const basculer = (id: string) =>
     setChoisis((avant) =>
@@ -515,8 +570,10 @@ function FormulaireOffre({
         // lieu. Le serveur retient « je me déplace chez l’élève », son
         // défaut, qui est aussi le cas courant.
         hourlyRate: tarif ? Number(tarif.replace(/\s/g, '')) : undefined,
-        availabilityNote: dispo || undefined,
-        description: description || undefined,
+        availabilityNote: creneauxEnMots(creneaux) || undefined,
+        // Plus de champ « quelques mots sur ta façon de travailler » : ce
+        // qu'une famille regarde est la matière, le niveau, le tarif et
+        // l'heure. Le serveur l'accepte toujours, il ne le reçoit plus d'ici.
       })
       onDone()
     } catch (cause) {
@@ -604,22 +661,67 @@ function FormulaireOffre({
         />
       </Field>
 
-      <Field label="Tes disponibilités (facultatif)">
-        <TextInput
-          value={dispo}
-          onChange={(e) => setDispo(e.target.value)}
-          placeholder="Lundi, mercredi et vendredi à partir de 17 h"
-          maxLength={400}
-        />
-      </Field>
+      <Field
+        label="Tes créneaux (facultatif)"
+        hint={
+          creneaux.length === 0
+            ? 'Une date et deux heures. Ajoute ceux que tu peux tenir.'
+            : creneauxEnMots(creneaux)
+        }
+      >
+        <div className="stack stack--tight">
+          {creneaux.map((creneau, index) => (
+            <div className="creneau" key={index}>
+              <TextInput
+                type="date"
+                aria-label={`Date du créneau ${index + 1}`}
+                value={creneau.jour}
+                onChange={(e) => majCreneau(index, { jour: e.target.value })}
+              />
+              <TextInput
+                type="time"
+                aria-label={`Début du créneau ${index + 1}`}
+                value={creneau.debut}
+                onChange={(e) => majCreneau(index, { debut: e.target.value })}
+              />
+              <span className="creneau__lien" aria-hidden="true">
+                –
+              </span>
+              <TextInput
+                type="time"
+                aria-label={`Fin du créneau ${index + 1}`}
+                value={creneau.fin}
+                onChange={(e) => majCreneau(index, { fin: e.target.value })}
+              />
+              {/* Un mot, et non un glyphe : le jeu d'icones n'a pas de
+                  croix, et en inventer une pour un seul emploi ferait une
+                  forme que rien d'autre ne porte. */}
+              <button
+                type="button"
+                className="creneau__retirer"
+                aria-label={`Retirer le créneau ${index + 1}`}
+                onClick={() =>
+                  setCreneaux((avant) => avant.filter((_, i) => i !== index))
+                }
+              >
+                Retirer
+              </button>
+            </div>
+          ))}
 
-      <Field label="Quelques mots sur ta façon de travailler">
-        <TextInput
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Je reprends les bases avant d’avancer, avec des exercices du manuel guinéen."
-          maxLength={1500}
-        />
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() =>
+              setCreneaux((avant) => [
+                ...avant,
+                { jour: '', debut: '17:00', fin: '19:00' },
+              ])
+            }
+          >
+            Ajouter un créneau
+          </Button>
+        </div>
       </Field>
 
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}

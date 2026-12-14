@@ -160,43 +160,72 @@ export function gabaritIdentifiants(donnees: {
  * pas de lui — sans cette ligne, un courriel inattendu portant un mot de
  * passe ressemble a une intrusion.
  */
-export function gabaritMotDePasseOublie(donnees: {
+/**
+ * Le code qui autorise un changement de mot de passe.
+ *
+ * --- Ce qu'il remplace -------------------------------------------------
+ *
+ * `gabaritMotDePasseOublie` annoncait un mot de passe **deja pose**, et le
+ * disait en toutes lettres : « ton ancien mot de passe ne fonctionne plus ».
+ * La route le posait avant toute preuve de possession, donc n'importe qui
+ * pouvait faire ecrire cette phrase a n'importe qui.
+ *
+ * Ici rien n'a change encore. Le message porte une cle, pas un fait, et il
+ * doit donc dire deux choses que l'autre ne disait pas : que le mot de passe
+ * actuel marche toujours, et qu'on peut ignorer le message.
+ */
+export function gabaritCodeDeReinitialisation(donnees: {
   prenom: string
-  motDePasse: string
+  code: string
+  minutes: number
 }): { sujet: string; html: string; texte: string } {
-  const { prenom, motDePasse } = donnees
-  const sujet = 'Ton mot de passe provisoire EduQuali'
+  const { prenom, code, minutes } = donnees
+  const sujet = 'Ton code EduQuali pour changer de mot de passe'
 
   const texte = [
     `Bonjour ${prenom},`,
     '',
-    'Tu as demande a retrouver ton mot de passe.',
+    'Tu as demande a changer ton mot de passe.',
     '',
-    `Mot de passe provisoire : ${motDePasse}`,
+    `Ton code : ${code}`,
     '',
-    'Change-le des que tu es entre.',
+    `Il vaut ${minutes} minutes, et une seule fois.`,
     '',
-    "Si tu n'as rien demande, ignore ce message : ton ancien mot de",
-    'passe ne fonctionne plus, mais personne ne peut entrer sans celui-ci.',
+    "Si tu n'as rien demande, ignore ce message : ton mot de passe actuel",
+    'fonctionne toujours, et personne ne peut le changer sans ce code.',
   ].join('\n')
 
   const html = [
     '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
     `<p>Bonjour ${echapper(prenom)},</p>`,
-    '<p>Tu as demand\u00e9 \u00e0 retrouver ton mot de passe.</p>',
+    '<p>Tu as demand\u00e9 \u00e0 changer ton mot de passe.</p>',
     '<p style="background:#F6F5FB;padding:16px;border-radius:12px">',
-    `Mot de passe provisoire : <strong>${echapper(motDePasse)}</strong>`,
+    '<strong style="font-size:28px;letter-spacing:4px">',
+    echapper(code),
+    '</strong>',
     '</p>',
-    '<p>Change-le d\u00e8s que te \u00eates entr\u00e9.</p>',
-    '<p style="color:#55536F;font-size:13px">',
-    "Si tu n'as rien demand\u00e9, ignore ce message : ton ancien mot de ",
-    'passe ne fonctionne plus, mais personne ne peut entrer sans celui-ci.',
-    '</p>',
+    `<p>Il vaut ${minutes} minutes, et une seule fois.</p>`,
+    '<p style="color:#5e5873">Si tu n\u2019as rien demand\u00e9, ignore ce ',
+    'message\u00a0: ton mot de passe actuel fonctionne toujours, et personne ',
+    'ne peut le changer sans ce code.</p>',
     '</div>',
   ].join('')
 
   return { sujet, html, texte }
 }
+
+/*
+ * `gabaritMotDePasseOublie` a ete retire le 12/12.
+ *
+ * Il annoncait un mot de passe **deja pose** -- « ton ancien mot de passe ne
+ * fonctionne plus » -- parce que la route le posait avant toute preuve de
+ * possession. Elle envoie desormais un code, et c'est
+ * `gabaritCodeDeReinitialisation` ci-dessus qui le porte.
+ *
+ * Le mot de passe provisoire subsiste ailleurs, pour un professeur inscrit
+ * par son ecole : la, c'est l'ecole qui ouvre le compte, et
+ * `gabaritIdentifiants` le dit.
+ */
 
 /**
  * Le gabarit d'invitation d'un eleve, par SMS.

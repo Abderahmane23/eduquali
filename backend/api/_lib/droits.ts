@@ -83,6 +83,15 @@ export const ROUTES_OUVERTES: readonly string[] = [
   // Avant la connexion, par définition.
   'GET /auth/numero-libre',
   'POST /auth/mot-de-passe/oublie',
+  /*
+   * La preuve, et le nouveau mot de passe.
+   *
+   * Ouverte pour la même raison que la demande : qui a oublié son mot de
+   * passe n'a pas de session. Ce qui tient cette route n'est donc pas une
+   * garde d'authentification mais le code envoyé par courriel — quinze
+   * minutes, cinq essais, un seul usage, et un plafond de débit.
+   */
+  'POST /auth/mot-de-passe/reinitialiser',
 
   // L'annuaire public. Devenu public le 02/11 : une famille doit pouvoir
   // regarder avant de créer un compte, sinon elle ne le crée pas.
@@ -144,6 +153,9 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   // Avant la connexion : il n'y a pas de session a lire.
   'GET /auth/numero-libre',
   'POST /auth/mot-de-passe/oublie',
+  // Elle lit `reinitialisations`, table fermee a tous les clients, et pose
+  // le mot de passe par l'API d'administration : les deux demandent la cle.
+  'POST /auth/mot-de-passe/reinitialiser',
 
   // La vitrine. Signer une adresse Cloudflare Stream demande un secret, et
   // les compteurs agregent des tables que personne n'a le droit de lire ligne

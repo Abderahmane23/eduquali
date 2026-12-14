@@ -382,6 +382,71 @@
   color: var(--crayon);
 }
 
+/* =====================================================================
+   Un creneau : une date, deux heures
+   =====================================================================
+
+   Le champ des disponibilites etait un texte libre — « Lundi, mercredi et
+   vendredi a partir de 17 h ». Une famille ne pouvait rien en faire qu'une
+   lecture, et deux professeurs n'ecrivaient jamais la meme forme.
+
+   La date est un `input type="date"` : son icone de calendrier est celle du
+   navigateur, posee a droite du champ. On ne la redessine pas — une icone
+   maison n'ouvrirait pas le selecteur natif, et c'est lui qu'on veut au
+   doigt comme au clavier.
+   ===================================================================== */
+
+.creneau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+/* La date prend la ligne entiere sur telephone, puis se range a cote des
+   heures des qu'il y a la place. */
+.creneau > .field__input[type='date'] {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.creneau > .field__input[type='time'] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.creneau__lien {
+  flex: none;
+  color: var(--crayon);
+}
+
+.creneau__retirer {
+  flex: none;
+  min-height: var(--cible);
+  padding-inline: var(--espace-3);
+  border: 0;
+  border-radius: var(--rayon-bouton);
+  background: transparent;
+  color: var(--crayon);
+  font-family: inherit;
+  font-size: var(--t-secondaire);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .creneau__retirer:hover {
+    color: var(--rouge);
+  }
+}
+
+@media (min-width: 600px) {
+  /* La date se range avec les heures : la ligne tient entiere. */
+  .creneau > .field__input[type='date'] {
+    flex: 2 1 0;
+  }
+}
+
 .field__input {
   min-height: var(--cible);
   padding: var(--espace-3) var(--espace-4);
@@ -4222,14 +4287,7 @@ h3,
     border-right: var(--trait-fin) solid var(--ligne);
   }
 
-  .topbar__inner {
-    max-width: none;
-    height: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--espace-5);
-    padding: var(--espace-5) var(--espace-4);
-  }
+
 
   .topbar__brand {
     /* La marque en tete du rail, et non au milieu d'une rangee. */
@@ -4341,39 +4399,86 @@ h3,
    *
    * Les regles ci-dessous annulent exactement celles que la barre large
    * vient de poser. Rien de neuf n'est dessine. */
-  /* L'ossature porte la classe, parce que `.topbar` est DANS `.shell` et
-     non a cote : aucun selecteur frere ne pourrait faire bouger la marge. */
+}
+
+/*
+ * Le repli, apres les deux paliers du rail.
+ *
+ * Il vivait DANS le palier 600, et le palier 840 reposait ensuite ses
+ * 256 px : replie, l'ossature gardait donc sa marge et la barre sa
+ * largeur des 840 px. Mesure du 14/12 : margeGauche=256px, barre=256x81.
+ * Le bloc vient donc apres les deux, pour gagner sur les deux.
+ */
+@media (min-width: 600px) {
+  /* =====================================================================
+     Repliee, il ne reste que le bouton
+     =====================================================================
+
+     --- Ce que le repli gardait, et pourquoi c'etait trop ---------------
+
+     Il retrecissait le rail a 80 px et masquait les libelles : il restait
+     donc un aplat sur toute la hauteur, sept icones, et une marge de 80 px
+     prise sur la page. La page s'ouvrait sur un menu, avant qu'on ait rien
+     demande — et un menu est la reponse a une question qu'on n'a pas encore
+     posee.
+
+     Replie veut maintenant dire ce que le mot dit : l'enseigne, le bouton,
+     le compte, et rien d'autre. Pas de colonne, pas d'aplat, pas d'icones.
+     Le menu s'ouvre au clic, et le bouton devient sa croix.
+     ===================================================================== */
+
   .shell--repliee {
-    padding-left: var(--largeur-rail);
+    padding-left: 0;
+    /* Et la variable suit : rien ne compense une colonne qui n'est pas la. */
+    --largeur-nav: 0px;
   }
 
   .topbar--repliee {
-    width: var(--largeur-rail);
+    /* Une bande en haut, et non une colonne a gauche. */
+    position: sticky;
+    inset: auto;
+    top: 0;
+    width: auto;
+    border-right: none;
+    border-bottom: var(--trait-fin) solid var(--ligne);
   }
 
-  .topbar--repliee .navlinks__item > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .topbar--repliee .topbar__inner {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--espace-3);
+    height: auto;
+    padding: var(--espace-3) var(--gouttiere);
   }
 
-  .topbar--repliee .navlinks__item {
-    justify-content: center;
-    padding: 0;
+  /* Les destinations ne sont pas cachees derriere une icone muette : elles
+     ne sont pas la du tout, et le bouton dit qu'on peut les faire venir. */
+  .topbar--repliee .navlinks {
+    display: none;
   }
 
-  /* L'enseigne garde son signe et perd son mot : « EduQuali » ne tient pas
-     dans 80 px, et le couper serait pire que l'enlever. */
+  /* L'enseigne en premier, le bouton ensuite, le compte pousse a droite. */
   .topbar--repliee .topbar__brand {
-    font-size: 0;
-    justify-content: center;
+    flex: none;
+    margin: 0;
   }
 
-  .topbar--repliee .topbar__marque {
-    font-size: initial;
+  .topbar--repliee .topbar__account {
+    margin-left: auto;
+  }
+
+  /* Ouverte, le bouton est la croix du menu : il reste en tete de colonne. */
+  .topbar:not(.topbar--repliee) .topbar__plier {
+    align-self: flex-start;
+  }
+
+  .topbar__inner {
+    max-width: none;
+    height: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espace-5);
+    padding: var(--espace-5) var(--espace-4);
   }
 }
 
@@ -4386,7 +4491,7 @@ h3,
   display: none;
 }
 
-@media (min-width: 840px) {
+@media (min-width: 600px) {
   .topbar__plier {
     display: flex;
     align-items: center;
