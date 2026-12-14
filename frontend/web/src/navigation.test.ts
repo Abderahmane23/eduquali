@@ -486,7 +486,14 @@ describe('les routes atteignables', () => {
     let texte = sansCommentaires(
       app.replace(/<Route\s+path="[^"]+"/g, ''),
     )
-    for (const dossier of ['src/screens', 'src/components', 'src/onboarding']) {
+    // `src/site` depuis le 14/12 : les pages publiques y ont leur gabarit, et
+    // c'est leur pied qui porte les portes vers les listes publiques.
+    for (const dossier of [
+      'src/screens',
+      'src/components',
+      'src/onboarding',
+      'src/site',
+    ]) {
       for (const fichier of readdirSync(dossier)) {
         if (!fichier.endsWith('.tsx') || fichier.includes('.test.')) continue
         texte += sansCommentaires(

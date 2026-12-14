@@ -402,6 +402,13 @@ html {
 }
 
 body {
+  /*
+   * Zero, et il manquait : le navigateur pose 8 px autour de la page par
+   * defaut. Sur un ecran de papier cela ne se voyait pas ; des qu'une bande
+   * porte son propre fond — l'en-tete, une section du site — elle s'arretait
+   * a 8 px des bords, et son filet aussi.
+   */
+  margin: 0;
   background: var(--papier);
   color: var(--encre);
   font-family: var(--font-texte);

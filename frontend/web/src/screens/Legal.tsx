@@ -174,8 +174,8 @@ export function MentionsLegales() {
           élèves inscrits à sa séance ; il ne voit un numéro que s’il a
           lui-même saisi l’élève dans sa classe. Une famille voit la
           présence de son propre compte. Une école voit la présence de ses
-          élèves dans les séances de ses professeurs, et seulement pour les
-          élèves qui ont accepté de rejoindre leur classe. L’équipe
+          élèves dans les séances de ses professeurs, et dans celles-là
+          seulement. L’équipe
           d’EduQuali accède aux comptes pour vérifier un dossier ou traiter
           un signalement ; ces consultations sont journalisées.
         </p>

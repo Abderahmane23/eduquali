@@ -4406,7 +4406,6 @@ h3,
   }
 
 
-
   .topbar__brand {
     /* La marque en tete du rail, et non au milieu d'une rangee. */
     padding: 0 var(--espace-2);
@@ -4777,20 +4776,9 @@ h3,
   }
 }
 
-.accueil {
-  display: flex;
-  flex-direction: column;
-}
 
 /* --- L'attention ---------------------------------------------------- */
 
-.accueil__hero {
-  background: var(--violette);
-  color: var(--sur-violette);
-  padding: var(--espace-8) var(--espace-4);
-  position: relative;
-  overflow: hidden;
-}
 
 /* Le cercle pale, comme sur le bandeau du flyer : il donne de la
    profondeur sans ombre portee, que la charte refuse. */
@@ -4800,26 +4788,6 @@ h3,
  * et le surligneur portent le hero a eux seuls.
  */
 
-.accueil__hero-inner {
-  position: relative;
-  z-index: 1;
-  max-width: 68ch;
-  margin: 0 auto;
-}
-
-.accueil__promesse {
-  font-size: var(--t-corps);
-  line-height: 1.5;
-  color: var(--sur-violette-doux);
-  max-width: 52ch;
-}
-
-.accueil__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-3);
-  margin-top: var(--espace-4);
-}
 
 /* `flex-wrap` plus haut, et une largeur minimale ici : sur un telephone
    etroit les deux boutons passent l'un sous l'autre au lieu de se
@@ -4830,139 +4798,18 @@ h3,
   font-size: var(--t-bouton);
 }
 
-.accueil__rassure {
-  margin-top: var(--espace-3);
-  font-size: var(--t-secondaire);
-  color: var(--sur-violette-doux);
-}
 
 /* --- Les sections --------------------------------------------------- */
 
-.accueil__section {
-  padding: var(--espace-8) var(--espace-4);
-}
-
-.accueil__section--pale {
-  background: var(--papier);
-}
-
-.accueil__titre {
-  font-size: var(--t-titre-ecran);
-  text-align: center;
-  margin: 0 auto var(--espace-6);
-  max-width: 24ch;
-}
 
 /* --- L'interet : les captures --------------------------------------- */
 
-.accueil__apercus,
-.accueil__publics {
-  display: grid;
-  /*
-   * Quatre publics, donc quatre colonnes ou deux rangees de deux — jamais
-   * trois. `auto-fit` donnait trois colonnes a 1 100 px et laissait la
-   * quatrieme carte seule sur sa rangee, ce qui se lit comme un oubli.
-   */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-5);
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.accueil__apercu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  min-width: 0;
-}
-
-/* La capture prend la largeur de sa carte et garde ses proportions. Une
-   largeur en pixels la ferait deborder sur un telephone. */
-.accueil__capture {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: var(--rayon-carte);
-  box-shadow: var(--ombre-repos);
-  margin-bottom: var(--espace-2);
-}
-
-.accueil__apercu h3 {
-  font-size: var(--t-titre-carte);
-  margin: 0;
-}
-
-.accueil__apercu p {
-  font-size: var(--t-secondaire);
-  color: var(--crayon);
-  margin: 0;
-}
 
 /* --- Le desir : un public par carte --------------------------------- */
 
-.accueil__public {
-  background: var(--feuille);
-  border-radius: var(--rayon-carte);
-  padding: var(--espace-5);
-  box-shadow: var(--ombre-repos);
-  min-width: 0;
-}
-
-.accueil__public h3 {
-  font-size: var(--t-titre-carte);
-  margin: 0 0 var(--espace-2);
-}
-
-.accueil__public p {
-  font-size: var(--t-corps);
-  color: var(--crayon);
-  margin: 0;
-}
 
 /* --- L'action -------------------------------------------------------- */
 
-.accueil__final {
-  background: var(--violette);
-  color: var(--sur-violette);
-  padding: var(--espace-8) var(--espace-4);
-}
-
-.accueil__final-inner {
-  max-width: 56ch;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.accueil__final h2 {
-  font-size: var(--t-titre-ecran);
-  margin: 0;
-}
-
-.accueil__final p {
-  color: var(--sur-violette-doux);
-}
-
-.accueil__final .accueil__actions {
-  justify-content: center;
-}
-
-/* --- Le bouton final etait blanc sur blanc (12/12) -------------------
- *
- * Cette regle visait `a` TOUT COURT, donc elle attrapait aussi le bouton
- * `.btn--inverse` — qui porte un fond blanc et un texte violette. Avec une
- * specificite de 0,1,1 contre 0,1,0, elle gagnait : le seul bouton de
- * l'appel final devenait une pastille blanche vide.
- *
- * Rien ne levait. Le bouton etait la, cliquable, a la bonne taille — et
- * invisible. Le « A » d'AIDA ne menait nulle part pour qui avait tout lu.
- *
- * Elle ne vise donc plus que le lien DANS un paragraphe. Le surligneur
- * n'est pas une couleur de texte : la charte en fait un fond, et
- * `charte.test.ts` le refuse. */
-.accueil__final p a {
-  color: var(--sur-violette);
-  text-decoration: underline;
-}
 
 /* Un bouton n'est jamais souligne : le soulignement dit « lien de texte »,
    et les cinq `.btn` de l'accueil le portaient parce qu'ils sont des `a`.
@@ -4971,16 +4818,6 @@ h3,
   text-decoration: none;
 }
 
-@media (min-width: 840px) {
-  .accueil__hero {
-    padding: var(--espace-9) var(--espace-6);
-  }
-
-  .accueil__section,
-  .accueil__final {
-    padding: var(--espace-9) var(--espace-6);
-  }
-}
 
 /* =====================================================================
    La page de connexion (12/12)
@@ -5084,10 +4921,28 @@ h3,
   overflow: hidden;
 }
 
+/* L'enseigne cede avant que les boutons ne passent a la ligne : sa base est
+   nulle, elle prend la place qui reste et se tronque. A 390 px l'en-tete
+   tenait sur deux rangees. */
+.entete__marque {
+  flex: 1 1 0;
+}
+
+/*
+ * Sur un telephone, le logo seul : le nom se tronquait en « EduQ… » a cote
+ * des deux boutons. Il reste dans la page pour un lecteur d'ecran — masque a
+ * l'oeil, pas retire — et reparait des 600 px.
+ */
 .entete__marque span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+  border: 0;
 }
 
 .entete__marque img {
@@ -5114,10 +4969,15 @@ h3,
     padding: var(--espace-3) var(--espace-5);
   }
 
-  /* Deux rangees de deux : quatre publics ne se rangent jamais par trois. */
-  .accueil__publics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .entete__marque span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    text-overflow: ellipsis;
   }
+
 
   .entete__actions .btn {
     padding: var(--espace-2) var(--espace-4);
@@ -5135,40 +4995,6 @@ h3,
   --largeur-nav: 0px;
 }
 
-/* Le pied de la page d'accueil : les destinations publiques en liens de
-   texte, la ou elles se rangent sur un site professionnel. Elles ont quitte
-   le haut — quatre onglets proposes a qui n'a choisi aucun chemin — mais
-   elles restent atteignables et indexables. */
-.accueil__pied {
-  padding: var(--espace-6) var(--gouttiere);
-  background: var(--papier);
-  border-top: 1px solid var(--filet);
-  text-align: center;
-}
-
-.accueil__pied nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--espace-3) var(--espace-5);
-  margin-bottom: var(--espace-4);
-}
-
-.accueil__pied a {
-  display: inline-flex;
-  align-items: center;
-  /* Un lien de pied se touche au pouce comme le reste. */
-  min-height: var(--cible);
-  padding-inline: var(--espace-2);
-  color: var(--crayon);
-  font-size: var(--t-secondaire);
-}
-
-.accueil__pied p {
-  margin: 0;
-  color: var(--crayon);
-  font-size: var(--t-secondaire);
-}
 
 /* --- Les boutons sur un fond de marque (12/12) ------------------------
  *
@@ -5211,21 +5037,6 @@ h3,
   }
 }
 
-
-/* --- Les captures sont des ecrans entiers (12/12) ---------------------
- *
- * C'etaient des bandes recadrees sur un detail. Un ecran entier montre que
- * le produit existe — on reconnait un telephone, pas une illustration —
- * et c'est ce qu'on vient verifier sur une page d'accueil.
- *
- * La largeur est bornee parce qu'un ecran de telephone est trois fois plus
- * haut que large : a pleine colonne, une seule capture ferait defiler
- * l'ecran entier avant la suivante.
- */
-.accueil__capture {
-  max-width: 260px;
-  margin-inline: auto;
-}
 
 /* =====================================================================
    La barre basse, sur telephone (12/12)
@@ -5476,10 +5287,6 @@ html {
     font-size: var(--t-prix);
   }
 
-  /* Quatre publics, quatre colonnes. */
-  .accueil__publics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /* =====================================================================
@@ -5927,5 +5734,622 @@ html {
 
 .legal a {
   color: var(--violette);
+}
+
+/* ===========================================================================
+ * Les pages publiques du site (14/12)
+ * ===========================================================================
+ *
+ * Quatre pages, un gabarit : `site/PagePublique.tsx`.
+ *
+ * --- Ce qui fait qu'une page ne ressemble pas a un gabarit ---------------
+ *
+ * Le rythme change d'une section a l'autre : une promesse a gauche et le
+ * produit a droite, trois questions en grands chiffres, puis des rangees ou
+ * le texte et l'ecran alternent, des etapes posees sur un fond pale, des
+ * questions a deplier, et une bande de marque pour finir. Aucune section
+ * n'est trois cartes identiques.
+ *
+ * La violette n'est pas un decor : elle porte l'appel, et la derniere bande.
+ * Le reste de la page est du papier et de l'encre, avec le surligneur sur
+ * une seule phrase du titre — le geste de la marque.
+ *
+ * Aucune largeur fixe : chaque piste est en `minmax(0, …)`.
+ */
+.site {
+  display: flex;
+  flex-direction: column;
+  background: var(--papier);
+  color: var(--encre);
+}
+
+/*
+ * Les marges par defaut des titres et des paragraphes ne servent pas ici :
+ * chaque bloc regle ses ecarts par `gap`. Sans cette remise a zero, un titre
+ * se detachait de son sur-titre et de son texte de 70 px, et l'on ne lisait
+ * plus trois lignes d'un meme propos. `:where` ne pese rien : toute classe
+ * qui pose sa marge garde le dernier mot.
+ */
+.site :where(h1, h2, h3, p, ol, ul) {
+  margin: 0;
+}
+
+.site-colonne {
+  width: 100%;
+  max-width: var(--largeur-contenu-large);
+  margin-inline: auto;
+  padding-inline: var(--gouttiere);
+}
+
+/* --- A qui parle la page ------------------------------------------------- */
+
+.site-lecteurs {
+  display: flex;
+  gap: var(--espace-2);
+  width: 100%;
+  max-width: var(--largeur-contenu-large);
+  margin-inline: auto;
+  padding: var(--espace-3) var(--gouttiere) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.site-lecteurs__lien {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: 0 var(--espace-4);
+  border-radius: var(--rayon-pastille);
+  color: var(--crayon);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-lecteurs__lien:hover {
+  color: var(--encre);
+  background: var(--ligne);
+}
+
+/* La page ouverte ne se dit pas par la couleur seule : elle est soulignee. */
+.site-lecteurs__lien[aria-current='page'] {
+  color: var(--encre);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+  text-decoration: underline;
+  text-decoration-color: var(--surligneur);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.site-lecteurs__lien:focus-visible,
+.site a:focus-visible,
+.site-question summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --- 1. La promesse ------------------------------------------------------- */
+
+.site-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-7);
+  align-items: center;
+  width: 100%;
+  max-width: var(--largeur-contenu-large);
+  margin-inline: auto;
+  padding: var(--espace-7) var(--gouttiere) var(--espace-8);
+}
+
+.site-hero__texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+
+.site-hero__promesse {
+  max-width: 54ch;
+  font-size: var(--t-corps-fort);
+  line-height: var(--lh-corps);
+  color: var(--encre);
+}
+
+.site-hero__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  margin-top: var(--espace-2);
+}
+
+/* L'appel est long : il passe a la ligne plutot que de sortir de l'ecran. */
+.site-appel {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.site-rassure {
+  max-width: 54ch;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+  color: var(--crayon);
+}
+
+.site-hero__visuel {
+  min-width: 0;
+}
+
+/* --- Les visuels ---------------------------------------------------------- */
+
+.visuel {
+  position: relative;
+  min-width: 0;
+}
+
+.visuel--carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  padding: var(--espace-6);
+  background: var(--feuille);
+  border-radius: var(--rayon-feuille);
+  box-shadow: var(--ombre-feuille);
+}
+
+/* « Exemple » : les noms et les nombres de la carte ne sont pas mesures. */
+.visuel__exemple {
+  align-self: flex-start;
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur-pale);
+  color: var(--sur-surligneur);
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: var(--ls-etiquette);
+  text-transform: uppercase;
+}
+
+.visuel__presence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-5);
+}
+
+.visuel__pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.visuel__chiffre {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-2);
+}
+
+.visuel--capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--rayon-feuille);
+  box-shadow: var(--ombre-feuille);
+  background: var(--feuille);
+}
+
+.visuel__liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visuel__liste li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.visuel__liste li > span:first-child {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.visuel__places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-4);
+}
+
+/* Les quinze places sont une grille en fractions : sans largeur, elle se
+   reduisait a quinze points. */
+.visuel__places .quinze {
+  flex: none;
+  width: 132px;
+}
+
+/* --- Les bandes ----------------------------------------------------------- */
+
+.site-bande {
+  padding-block: var(--espace-8);
+}
+
+.site-bande--feuille {
+  background: var(--feuille);
+}
+
+.site-bande--pale {
+  background: var(--violette-pale);
+}
+
+.site-titre {
+  max-width: 24ch;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-bureau);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+  letter-spacing: -0.02em;
+  color: var(--encre);
+}
+
+/* --- 2. Trois questions, en grands chiffres ------------------------------ */
+
+.site-scenes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-6);
+  margin: var(--espace-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-scene {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--espace-4);
+  align-items: start;
+  /* Les trois questions ont la meme hauteur, pas le meme texte : sans ceci
+     la place en trop s'ajoutait sous le chiffre des plus courtes, et leurs
+     titres ne partaient plus de la meme ligne (mesure : 12 px d'ecart). */
+  align-content: start;
+}
+
+/* Le texte d'une question : sa propre colonne, avec un seul ecart. Sans
+   elle, les trois questions ne partaient pas de la meme ligne. */
+.site-scene > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.site-scene__rang {
+  font-family: var(--font-titre);
+  font-size: var(--t-chiffre);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--violette);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-scene__question {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.site-scene p,
+.site-atout__texte > p,
+.site-etape p,
+.site-question p,
+.site-questions__tete p {
+  max-width: 58ch;
+  line-height: var(--lh-corps);
+  color: var(--encre);
+}
+
+/* --- 3. Une chose par rangee, le texte et l'ecran alternes ---------------- */
+
+.site-atouts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-9);
+  padding-block: var(--espace-9);
+}
+
+.site-atout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-6);
+  align-items: center;
+}
+
+.site-atout__texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+}
+
+.site-atout__visuel {
+  min-width: 0;
+}
+
+/* Le fait qui prouve : un trait de surligneur a gauche, comme dans une
+   marge de cahier. */
+.site-fait {
+  padding-left: var(--espace-3);
+  border-left: 4px solid var(--surligneur);
+  font-weight: 600;
+}
+
+/* --- 4. Les trois etapes -------------------------------------------------- */
+
+.site-etapes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-6);
+  margin: var(--espace-6) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-etape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.site-etape__rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  border-radius: var(--rayon-pastille);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-family: var(--font-titre);
+  font-weight: 800;
+}
+
+.site-etape h3 {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+/* --- 5. Les questions ----------------------------------------------------- */
+
+.site-questions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-6);
+}
+
+.site-questions__tete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.site-questions__liste {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.site-question {
+  border-bottom: var(--trait-fin) solid var(--filet);
+}
+
+.site-question summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-4);
+  min-height: var(--cible-principale);
+  padding-block: var(--espace-3);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.site-question summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Un plus qui devient un moins : l'etat ne se dit pas par la couleur. */
+.site-question summary::after {
+  content: '+';
+  flex: none;
+  font-family: var(--font-titre);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--violette);
+}
+
+.site-question[open] summary::after {
+  content: '−';
+}
+
+.site-question p {
+  padding-bottom: var(--espace-4);
+}
+
+/* Les liens de texte, et eux seuls : `.site a` l'emportait sur `.btn--primary`
+   et peignait le libelle de l'appel de la couleur de son propre fond. */
+.site a:not(.btn) {
+  color: var(--violette);
+}
+
+/* --- 6. L'appel, et le pied ---------------------------------------------- */
+
+.site-final {
+  background: var(--marque-violette);
+  color: var(--marque-papier);
+  padding-block: var(--espace-9);
+}
+
+.site-final__corps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.site-final h2 {
+  max-width: 20ch;
+  font-family: var(--font-titre);
+  font-size: var(--t-affiche);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.site-final p {
+  color: var(--sur-violette-doux);
+}
+
+.site-final__contact {
+  margin-top: var(--espace-3);
+  font-size: var(--t-secondaire);
+}
+
+.site-final a:not(.btn) {
+  color: var(--marque-papier);
+}
+
+.site-pied {
+  padding-block: var(--espace-7) var(--espace-6);
+  background: var(--feuille);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.site-pied__colonnes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-6);
+}
+
+.site-pied nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.site-pied a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  color: var(--encre);
+  text-decoration: none;
+}
+
+.site-pied a:hover {
+  text-decoration: underline;
+}
+
+.site-pied__signature {
+  margin-top: var(--espace-6);
+  font-size: var(--t-secondaire);
+  color: var(--crayon);
+}
+
+/* --- L'apparition des sections ------------------------------------------
+ *
+ * Un glissement, jamais un masquage.
+ *
+ * La premiere version posait `opacity: 0` en attendant que la section entre
+ * dans l'ecran. Mesuree dans un navigateur dont les images n'avancent pas,
+ * la page restait invisible : tout le texte attendait une animation. Sur un
+ * telephone lent, c'est le contenu qui arrive en retard.
+ *
+ * Le texte est donc lisible a tout instant. Ce qui bouge : la section
+ * remonte de quelques pixels en entrant, et son ecran s'approche. Si rien ne
+ * tourne, on lit une page immobile — pas une page blanche.
+ */
+[data-apparition='attend'] {
+  transform: translateY(16px);
+}
+
+[data-apparition='attend'] .visuel {
+  transform: scale(0.97);
+}
+
+[data-apparition] {
+  transition: transform var(--duree-moyenne) var(--courbe-sortie);
+}
+
+[data-apparition] .visuel {
+  transition: transform var(--duree-celebration) var(--courbe-sortie);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-apparition='attend'],
+  [data-apparition='attend'] .visuel {
+    transform: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .site-scenes,
+  .site-etapes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .site-scene {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-pied__colonnes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 840px) {
+  /* Sept et cinq : la promesse d'abord, le produit a cote. */
+  .site-hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    padding-block: var(--espace-8) var(--espace-9);
+  }
+
+  .site-atout {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--espace-8);
+  }
+
+  /* Une rangee sur deux se retourne : l'oeil ne descend pas en ligne droite. */
+  .site-atout--inverse .site-atout__texte {
+    order: 2;
+  }
+
+  .site-atout--inverse {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .site-questions {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
+  .site-questions__tete {
+    position: sticky;
+    top: var(--espace-7);
+  }
 }
 

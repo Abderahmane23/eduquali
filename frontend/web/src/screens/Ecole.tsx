@@ -8,6 +8,7 @@ import {
   type PresenceDUnEleve,
   type TableauEcole as Tableau,
 } from '../api/server'
+import { Anneau } from '../components/Anneau'
 import { PageHead, RowItem, SegmentedToggle } from '../components/kit'
 import {
   Banner,
@@ -228,46 +229,6 @@ function CartePresence({
         </div>
       </div>
     </Card>
-  )
-}
-
-/**
- * Un anneau de part, de 0 à 1.
- *
- * Dessiné en SVG, sans bibliothèque : un cercle de piste et un arc. Le texte
- * est dans la page, pas dans le dessin — il se lit, se traduit et se copie.
- * Le dessin porte un nom pour qui ne le voit pas.
- */
-function Anneau({
-  valeur,
-  description,
-  children,
-}: {
-  valeur: number
-  description: string
-  children: React.ReactNode
-}) {
-  const rayon = 52
-  const tour = 2 * Math.PI * rayon
-  const plein = Math.min(1, Math.max(0, valeur)) * tour
-
-  return (
-    <div className="anneau" role="img" aria-label={description}>
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle className="anneau__piste" cx="60" cy="60" r={rayon} />
-        <circle
-          className="anneau__valeur"
-          cx="60"
-          cy="60"
-          r={rayon}
-          strokeDasharray={`${plein} ${tour}`}
-          transform="rotate(-90 60 60)"
-        />
-      </svg>
-      <div className="anneau__centre" aria-hidden="true">
-        {children}
-      </div>
-    </div>
   )
 }
 

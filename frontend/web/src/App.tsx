@@ -28,7 +28,12 @@ import { PresenceBanner } from './components/PresenceBanner'
 import { RelanceEssai } from './components/RelanceEssai'
 import { Icon } from './components/ui'
 import { Login } from './screens/Auth'
-import { Accueil } from './screens/Accueil'
+import {
+  Accueil,
+  PageEleves,
+  PageParents,
+  PageProfesseurs,
+} from './screens/Accueil'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
 
@@ -460,6 +465,14 @@ export default function App() {
                   memes raisons de chercher. */}
               <Route path="/recherche" element={<Discover />} />
               <Route path="/connexion" element={<Login />} />
+              {/*
+                Les trois pages soeurs de l'accueil : une par lecteur. Une
+                session ouverte peut les lire aussi — un professeur montre
+                la page des parents a une famille.
+              */}
+              <Route path="/eleves" element={<PageEleves />} />
+              <Route path="/parents" element={<PageParents />} />
+              <Route path="/enseigner" element={<PageProfesseurs />} />
               {/* Publiques : on les lit avant d'ouvrir un compte. */}
               <Route path="/contact" element={<Contact />} />
               <Route path="/mentions-legales" element={<MentionsLegales />} />
@@ -1342,8 +1355,13 @@ function EnTetePublic() {
           <Link className="btn btn--ghost" to="/connexion">
             Me connecter
           </Link>
+          {/*
+            L'appel du site, en trois mots : la barre n'a pas la place de
+            « Obtenez vos 60 jours d'essai gratuit » sur un telephone, et
+            c'est le meme geste — ouvrir un compte, soixante jours ouverts.
+          */}
           <Link className="btn btn--primary" to="/inscription">
-            Créer un compte
+            Essai gratuit
           </Link>
         </nav>
       )}
