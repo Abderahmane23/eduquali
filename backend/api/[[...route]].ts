@@ -35,6 +35,7 @@ import {
   formuleEffective,
   FORMULES,
   joursDEssaiRestants,
+  JOURS_ESSAI,
   JOURS_AVANT_PURGE,
   ECOLE_PERIODES,
   PRIX_COURS_VIDEO,
@@ -56,6 +57,7 @@ import {
   vttValable,
 } from './_lib/sous-titres'
 import { peutTelecharger } from './_lib/telechargement'
+import { montantRecu } from './_lib/paiement-recu'
 import {
   FORMES,
   formeDe,
@@ -5850,6 +5852,40 @@ app.post('/payments/djomy/webhook', async (c) => {
     return c.json({ received: true, unchanged: String(achat.status) })
   }
 
+  /*
+   * --- Le montant, avant de marquer payé (14/12) ------------------------
+   *
+   * `achat.amount` était lu trois lignes plus haut et jamais comparé : un
+   * paiement partiel marquait l'achat `PAID`, ouvrait le cours entier, et
+   * inscrivait une vente entière au revenu du professeur. En bac à sable cela
+   * ne coûte rien ; le jour de la bascule en production, c'est une faille.
+   *
+   * L'événement est déjà au journal (`payment_events`, plus haut) : refuser
+   * ici ne perd rien, et le rapprochement reste possible à la main.
+   *
+   * Un montant ABSENT laisse passer, et se signale — voir `paiement-recu.ts` :
+   * les noms de champs de l'encaisseur sont encore des hypothèses, et traiter
+   * une absence comme un zéro refuserait tous les paiements.
+   */
+  if (nouveau === 'PAID') {
+    const verdict = montantRecu(achat.amount, paiement.paidAmount)
+    if (verdict === 'insuffisant') {
+      console.error('[paiement] montant insuffisant', {
+        achat: achat.id,
+        du: achat.amount,
+        paye: paiement.paidAmount,
+      })
+      return c.json({ received: true, underpaid: true })
+    }
+    if (verdict === 'inconnu') {
+      // Pas un refus : une alerte. Si elle paraît à chaque paiement, c'est
+      // que le champ du montant ne porte pas le nom qu'on lui suppose.
+      console.warn('[paiement] montant paye absent de l’evenement', {
+        achat: achat.id,
+      })
+    }
+  }
+
   const miseAJour: Record<string, unknown> = {
     status: nouveau,
     updated_at: new Date().toISOString(),
@@ -7734,6 +7770,39 @@ const REFUS_ABONNEMENT = {
   motif: 'abonnement-echu',
 } as const
 
+/**
+ * Le même refus, pour une école qui n'a jamais souscrit.
+ *
+ * « Ton abonnement est arrivé à échéance » dit à une école qu'elle a eu un
+ * abonnement. Celle qui sort de ses soixante jours d'essai n'en a jamais eu,
+ * et la phrase lui ferait chercher une facture qui n'existe pas. Elle doit
+ * lire ce qui s'est passé : l'essai est fini, et rien n'est perdu.
+ */
+const REFUS_ESSAI_TERMINE = {
+  error:
+    `Ton essai de ${JOURS_ESSAI} jours est terminé. Tes classes et tes `
+    + 'élèves sont conservés : souscris pour reprendre.',
+  motif: 'essai-termine',
+} as const
+
+/**
+ * La phrase du refus, selon que l'école a déjà souscrit ou non.
+ *
+ * Une lecture de plus, et seulement au moment du refus : la porte elle-même
+ * reste une seule question posée à la base. Une panne retombe sur la phrase
+ * d'échéance, qui est celle d'avant — elle est moins juste pour une école en
+ * fin d'essai, mais elle dit la même chose à faire.
+ */
+async function refusDeLEcole(
+  institutionId: string,
+): Promise<typeof REFUS_ABONNEMENT | typeof REFUS_ESSAI_TERMINE> {
+  const { data, error } = await asService().rpc('ecole_a_deja_souscrit', {
+    p_institution: institutionId,
+  })
+  if (error) return REFUS_ABONNEMENT
+  return data === true ? REFUS_ABONNEMENT : REFUS_ESSAI_TERMINE
+}
+
 /*
  * --- Les classes d'une ecole (29/10) ----------------------------------
  *
@@ -7879,7 +7948,7 @@ app.post('/institution/classes', async (c) => {
    * ressemble à des données perdues.
    */
   if (!(await ecoleAbonnee(institutionId))) {
-    return c.json(REFUS_ABONNEMENT, 402)
+    return c.json(await refusDeLEcole(institutionId), 402)
   }
 
   const service = asService()
@@ -8029,7 +8098,7 @@ app.post('/institution/classes/:id/eleves', async (c) => {
    * ressemble à des données perdues.
    */
   if (!(await ecoleAbonnee(institutionId))) {
-    return c.json(REFUS_ABONNEMENT, 402)
+    return c.json(await refusDeLEcole(institutionId), 402)
   }
 
   const { data, error } = await asService().rpc('ajouter_eleves', {
@@ -8353,7 +8422,7 @@ app.post('/institution/teachers/inviter', async (c) => {
    * ressemble à des données perdues.
    */
   if (!(await ecoleAbonnee(institutionId))) {
-    return c.json(REFUS_ABONNEMENT, 402)
+    return c.json(await refusDeLEcole(institutionId), 402)
   }
 
   const numero = numeroNational(corps.data.phone)

@@ -322,3 +322,69 @@ describe('l’ecole a un ecran pour payer', () => {
     assert.match(ecran, /rien n’est prélevé ici/)
   })
 })
+
+/**
+ * L'essai vaut aussi pour une ecole (14/12).
+ *
+ * `ecole_a_acces()` ne lisait que `finit_le > now()`. Une ecole qui vient de
+ * s'inscrire n'a aucune ligne d'abonnement : la porte se fermait **au jour
+ * 1**, et sa premiere classe recevait un 402 parlant d'une echeance sur un
+ * compte ne le matin meme.
+ */
+describe('une ecole a ses soixante jours, comme tout le monde', () => {
+  const dossier = new URL('../../supabase/migrations/', import.meta.url)
+  const essai = readFileSync(
+    new URL('0077_lessai_vaut_aussi_pour_une_ecole.sql', dossier),
+    'utf-8',
+  )
+  // Sans les commentaires : ils racontent l'ancienne porte, mot pour mot.
+  const regles = essai.replace(/--[^\n]*/g, '')
+
+  it('LA PORTE CONNAIT L’ESSAI', () => {
+    const corps = regles.slice(
+      regles.indexOf('create or replace function ecole_a_acces'),
+    )
+    // L'abonnement en cours ouvre toujours...
+    assert.match(corps, /finit_le > now\(\)/)
+    // ... et le compte du gestionnaire aussi, tant qu'il est jeune.
+    assert.match(corps, /join profiles p on p\.id = i\.owner_id/)
+    assert.match(corps, /p\.created_at > now\(\) - interval '\d+ days'/)
+  })
+
+  it('ET SA DUREE EST CELLE DE `JOURS_ESSAI`', async () => {
+    /*
+     * La base ne lit pas `formules.ts` : le nombre y est recopie. Changer
+     * l'un sans l'autre donnerait deux durees d'essai selon qu'on est une
+     * ecole ou non — exactement le defaut que cette migration corrige.
+     */
+    const { JOURS_ESSAI } = await import('./formules.ts')
+    const jours = /interval '(\d+) days'/.exec(regles)?.[1]
+    assert.equal(Number(jours), JOURS_ESSAI)
+  })
+
+  it('c’est le compte du gestionnaire qui compte, pas la fiche', () => {
+    // La meme horloge que pour un compte individuel : elle ne se remet pas a
+    // zero si le gestionnaire recree sa fiche d'etablissement.
+    assert.doesNotMatch(regles, /i\.created_at > now\(\)/)
+  })
+
+  it('et le refus ne parle pas d’echeance a qui n’a jamais souscrit', () => {
+    const routes = readFileSync(
+      new URL('../[[...route]].ts', import.meta.url),
+      'utf-8',
+    )
+    assert.match(routes, /REFUS_ESSAI_TERMINE/)
+    assert.match(routes, /ecole_a_deja_souscrit/)
+    // Les trois portes passent par la phrase choisie, plus aucune par la
+    // constante seule.
+    assert.equal(
+      [...routes.matchAll(/c\.json\(REFUS_ABONNEMENT, 402\)/g)].length,
+      0,
+    )
+    assert.equal(
+      [...routes.matchAll(/c\.json\(await refusDeLEcole\(institutionId\), 402\)/g)]
+        .length,
+      3,
+    )
+  })
+})
