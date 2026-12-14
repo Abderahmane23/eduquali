@@ -149,7 +149,7 @@ describe('un refus d’attache ne défait pas le cours', () => {
       'un refus d’attache supprime le cours : le professeur perd ses '
         + 'créneaux à cause d’un champ facultatif',
     )
-    assert.match(routes, /Ton cours est créé/)
+    assert.match(routes, /Votre cours est créé/)
   })
 })
 

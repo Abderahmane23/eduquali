@@ -199,7 +199,7 @@ describe('la grille publique', () => {
      * 08/12, tenu par `formules.json`.
      */
     const ecran = code('src/screens/Live.tsx')
-    expect(ecran).toContain('il te revient')
+    expect(ecran).toContain('il vous revient')
     expect(ecran).toContain('netVente(montant)')
 
     const nu = ecran

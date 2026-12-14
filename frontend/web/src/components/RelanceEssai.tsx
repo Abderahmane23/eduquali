@@ -75,13 +75,13 @@ export function RelanceEssai() {
       <div className="dialogue__corps stack stack--tight">
         <strong id="relance-titre">
           {jours <= 1
-            ? 'Dernier jour de ton essai'
-            : `Ton essai se termine dans ${jours} jours`}
+            ? 'Dernier jour de votre essai'
+            : `Votre essai se termine dans ${jours} jours`}
         </strong>
 
         <span className="small">
           Pendant l’essai, tout est ouvert. Ensuite, ce qui reste ouvert
-          dépend de ta formule.
+          dépend de votre formule.
         </span>
 
         <div className="row row--end">

@@ -206,7 +206,7 @@ export function Formules() {
         <PageHead title="C’est fait" />
         {bandeauTest}
         <Banner tone="violette">
-          Ta formule est active
+          Votre formule est active
           {suivi.renouvelleLe
             ? ` jusqu’au ${formatDate(suivi.renouvelleLe)}.`
             : '.'}
@@ -224,19 +224,19 @@ export function Formules() {
       suivi?.status === 'FAILED' || suivi?.status === 'CANCELLED'
     return (
       <div className="screen screen--narrow stack stack--loose">
-        <PageHead title="Confirme sur ton téléphone" />
+        <PageHead title="Confirmez sur votre téléphone" />
         {bandeauTest}
         {demande.paymentError ? (
           <Banner tone="ko">{demande.paymentError}</Banner>
         ) : echec ? (
           <Banner tone="ko">
-            Le paiement n’a pas abouti. Rien n’a été prélevé : tu peux
+            Le paiement n’a pas abouti. Rien n’a été prélevé : vous pouvez
             réessayer.
           </Banner>
         ) : (
           <Banner tone="violette">
-            Une demande de {gnf(demande.amount)} vient de partir vers ton
-            portefeuille. Tape ton code pour la valider : ta formule s’ouvre
+            Une demande de {gnf(demande.amount)} vient de partir vers votre
+            portefeuille. Tapez votre code pour la valider : votre formule s’ouvre
             dès que le paiement est confirmé.
           </Banner>
         )}
@@ -263,12 +263,12 @@ export function Formules() {
         <Skeleton height={56} count={1} />
       ) : essai?.enCours ? (
         <Banner tone="violette">
-          Ton essai court encore {essai.joursRestants}{' '}
+          Votre essai court encore {essai.joursRestants}{' '}
           {essai.joursRestants > 1 ? 'jours' : 'jour'} : tout est ouvert, sans
-          rien payer. Tu peux prendre une formule dès maintenant, ou attendre.
+          rien payer. Vous pouvez prendre une formule dès maintenant, ou attendre.
         </Banner>
       ) : enCours && enCours.code !== 'FREE' ? (
-        <Banner tone="violette">Ta formule actuelle : {enCours.nom}.</Banner>
+        <Banner tone="violette">Votre formule actuelle : {enCours.nom}.</Banner>
       ) : null}
 
       <div className="stack grid-cards">
@@ -303,7 +303,7 @@ export function Formules() {
         <section className="stack stack--tight">
           <Field
             label="Le numéro qui paie"
-            hint="Laisse vide pour payer avec le numéro de ton compte."
+            hint="Laissez vide pour payer avec le numéro de votre compte."
           >
             <TextInput
               inputMode="numeric"
@@ -340,7 +340,7 @@ export function Formules() {
             </Button>
           </div>
           <p className="muted small">
-            Sans carte bancaire. Ton téléphone te demandera ton code pour
+            Sans carte bancaire. Votre téléphone vous demandera votre code pour
             confirmer.
           </p>
         </section>

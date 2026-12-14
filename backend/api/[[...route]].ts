@@ -546,7 +546,7 @@ const appareilSchema = z.object({
 
 app.post('/auth/appareil', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = appareilSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -888,7 +888,7 @@ const changementSchema = z.object({
 
 app.post('/auth/mot-de-passe/changer', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = changementSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
@@ -918,7 +918,7 @@ app.post('/auth/mot-de-passe/changer', async (c) => {
     p_fenetre_secondes: 600,
   })
   if (typeof essais === 'number' && essais > 5) {
-    return c.json({ error: 'Trop d’essais. Réessaie dans dix minutes.' }, 429, {
+    return c.json({ error: 'Trop d’essais. Réessayez dans dix minutes.' }, 429, {
       'Retry-After': '600',
     })
   }
@@ -927,7 +927,7 @@ app.post('/auth/mot-de-passe/changer', async (c) => {
   const { data: identite } = await asUser(jeton).auth.getUser(jeton)
   const adresse = identite.user?.email
   if (!adresse) {
-    return c.json({ error: 'Compte illisible. Reconnecte-toi.' }, 400)
+    return c.json({ error: 'Compte illisible. Reconnectez-vous.' }, 400)
   }
 
   // La preuve : le mot de passe actuel ouvre-t-il ce compte ? Un client
@@ -1071,7 +1071,7 @@ app.get('/jobs/:id', async (c) => {
  */
 app.get('/teachers/stats', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve a un professeur.' }, 403)
@@ -1427,7 +1427,7 @@ app.post('/live/sessions/:id/token', async (c) => {
 
   const sessionId = c.req.param('id')
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data: seance } = await service
@@ -1516,7 +1516,7 @@ app.post('/live/sessions/:id/token', async (c) => {
     if (places.length === 0) {
       // Une place retenue sans paiement expire au bout de vingt minutes. Ouvrir
       // la salle sur une reservation non payee reviendrait a donner le cours.
-      return c.json({ error: 'Ta place n’est pas encore payee.' }, 403)
+      return c.json({ error: 'Votre place n’est pas encore payee.' }, 403)
     }
 
     // Une seule place possible, donc on la prend. Le client peut encore
@@ -1657,7 +1657,7 @@ app.post('/live/sessions/:id/open', async (c) => {
     return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
   }
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const acces = await sessionForTeacher(c.req.param('id'), userId)
   if (!acces.ok) return c.json({ error: acces.error }, acces.status)
@@ -1743,7 +1743,7 @@ app.post('/live/sessions/:id/close', async (c) => {
     return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
   }
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const acces = await sessionForTeacher(c.req.param('id'), userId)
   if (!acces.ok) return c.json({ error: acces.error }, acces.status)
@@ -2113,7 +2113,7 @@ const answerSchema = z.object({
  */
 app.post('/live/sessions/:id/checkpoints', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const parsed = checkpointSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
@@ -2177,7 +2177,7 @@ app.post('/live/sessions/:id/checkpoints', async (c) => {
  */
 app.post('/live/checkpoints/:id/answer', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const parsed = answerSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
@@ -2216,7 +2216,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
 
   const liste = places ?? []
   if (liste.length === 0) {
-    return c.json({ error: 'Ta place n’est pas encore payee.' }, 403)
+    return c.json({ error: 'Votre place n’est pas encore payee.' }, 403)
   }
 
   // Deux enfants sur la meme seance : chacun repond pour sa place. Le client
@@ -2269,7 +2269,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
  */
 app.post('/live/checkpoints/:id/close', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const checkpointId = c.req.param('id')
   const service = asService()
@@ -2370,7 +2370,7 @@ app.post('/live/checkpoints/:id/close', async (c) => {
  */
 app.get('/live/sessions/:id/checkpoints', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -2494,7 +2494,7 @@ app.get('/live/sessions/:id/checkpoints', async (c) => {
  */
 app.get('/live/my-sessions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data: parent } = await service
@@ -2647,7 +2647,7 @@ app.get('/live/my-sessions', async (c) => {
  */
 app.get('/live/presence', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   // Sous le jeton de l'appelant : c'est la politique de `session_attendance`
   // qui decide ce qu'il voit, et elle ne lui ouvre que les siens.
@@ -2684,7 +2684,7 @@ app.get('/live/presence', async (c) => {
  */
 app.get('/live/study-minutes', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const demande = c.req.query('since')
   const depuis = demande && !Number.isNaN(Date.parse(demande))
@@ -2808,7 +2808,7 @@ async function prevenirRediffusionPrete(
     }
     if (comptes.size === 0) return
 
-    const titre = String(cours?.title ?? '') || 'Ta seance'
+    const titre = String(cours?.title ?? '') || 'Votre seance'
 
     await service.from('notifications').insert(
       [...comptes].map((compte) => ({
@@ -2816,7 +2816,7 @@ async function prevenirRediffusionPrete(
         user_id: compte,
         kind: 'REPLAY_READY',
         title: `${titre} : la rediffusion est prete`,
-        body: 'Tu peux revoir la seance, et reprendre au module que tu as manque.',
+        body: 'Vous pouvez revoir la seance, et reprendre au module que vous avez manque.',
         // Le chemin exact de l'application : une notification dont le lien ne
         // mene nulle part est pire qu'absente. `notification-routes.test.ts`
         // compare cette forme aux routes declarees par go_router.
@@ -2833,7 +2833,7 @@ app.get('/live/sessions/:id/replay', async (c) => {
     return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
   }
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -3098,7 +3098,7 @@ app.get('/videos/:itemId/url', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data: profil } = await asService()
     .from('profiles')
@@ -3148,11 +3148,11 @@ app.get('/videos/:itemId/url', async (c) => {
     return c.json(
       {
         error: fin.essai
-          ? `Ton essai de ${JOURS_ESSAI} jours est termine. La lecture `
-            + 'reprend des que tu prends une formule — tes cours achetes '
+          ? `Votre essai de ${JOURS_ESSAI} jours est termine. La lecture `
+            + 'reprend des que vous prenez une formule — vos cours achetes '
             + 'sont gardes.'
-          : 'Ton abonnement est arrive a son terme. La lecture reprend des '
-            + 'que tu renouvelles — tes cours achetes sont gardes.',
+          : 'Votre abonnement est arrive a son terme. La lecture reprend des '
+            + 'que vous renouvelez — vos cours achetes sont gardes.',
         // Le meme motif dans les deux cas : c'est lui que les deux clients
         // reconnaissent pour afficher le mur. `essai` dit lequel des deux.
         reason: 'SUBSCRIPTION_ENDED',
@@ -3237,7 +3237,7 @@ app.post('/videos/:itemId/telechargement', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
 
@@ -3357,7 +3357,7 @@ app.put('/videos/:itemId/sous-titres', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -3436,7 +3436,7 @@ app.delete('/videos/:itemId/sous-titres', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -3478,7 +3478,7 @@ app.get('/videos/:itemId/sous-titres', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const itemId = c.req.param('itemId')
   const { data: element, error } = await asUser(tokenOf(c))
@@ -3548,7 +3548,7 @@ app.post('/courses/:id/trailer', async (c) => {
   }
 
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -3775,7 +3775,7 @@ app.get('/courses/:id/counters', async (c) => {
  */
 app.post('/courses/:id/view', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = await c.req
     .json<{ secondes?: unknown }>()
@@ -3970,7 +3970,7 @@ app.get('/courses/counters', async (c) => {
  */
 app.post('/courses/:id/like', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const coursId = c.req.param('id')
@@ -4051,7 +4051,7 @@ app.post('/courses/:id/like', async (c) => {
  */
 app.get('/courses/likes', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService()
     .from('course_likes')
@@ -4083,7 +4083,7 @@ app.get('/courses/likes', async (c) => {
  */
 app.post('/courses/:id/share', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data, error } = await service.rpc('compter_partage', {
@@ -4507,7 +4507,7 @@ const instantSchema = z.object({
  */
 app.post('/live/instant', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -4605,7 +4605,7 @@ app.post('/live/instant', async (c) => {
 
 app.post('/live/courses', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -4734,8 +4734,8 @@ app.post('/live/courses', async (c) => {
       quizRefuse =
         souciQuiz.code === '23503'
           ? 'Ce quiz n’a pas pu être attaché : il doit être le vôtre et '
-            + 'publié. Ton cours est créé, tu peux l’attacher ensuite.'
-          : 'Le quiz n’a pas pu être attaché. Ton cours est créé.'
+            + 'publié. Votre cours est créé, vous pouvez l’attacher ensuite.'
+          : 'Le quiz n’a pas pu être attaché. Votre cours est créé.'
       console.error('[cours] quiz non attache', souciQuiz.message)
     } else {
       quizAttache =
@@ -4785,7 +4785,7 @@ const quizDuDirectSchema = z.object({
 
 app.post('/live/courses/:id/quiz', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = quizDuDirectSchema.safeParse(
     await c.req.json().catch(() => ({})),
@@ -4830,7 +4830,7 @@ app.post('/live/courses/:id/quiz', async (c) => {
  */
 app.get('/live/courses/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -5157,7 +5157,7 @@ async function releaseExpiredSeats(): Promise<number> {
  */
 app.get('/live/rattrapage', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data: eleve } = await service
@@ -5504,7 +5504,7 @@ app.post('/purchases', async (c) => {
   const { data: parent } = await db.from('students').select('id').maybeSingle()
   if (!parent) {
     return c.json(
-      { error: 'Ce compte n’a pas de fiche famille. Connecte-toi.' },
+      { error: 'Ce compte n’a pas de fiche famille. Connectez-vous.' },
       403,
     )
   }
@@ -5839,7 +5839,7 @@ const JOURS_PAR_ACHAT = 30
 
 app.post('/abonnement', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = abonnementSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Formule non précisée.' }, 400)
@@ -5934,7 +5934,7 @@ app.post('/abonnement', async (c) => {
  */
 app.get('/abonnement/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data: achat } = await service
@@ -6377,7 +6377,7 @@ app.post('/applications', async (c) => {
     return c.json(
       {
         error: duplicate
-          ? 'Tu as deja postule a cette offre.'
+          ? 'Vous avez deja postule a cette offre.'
           : 'La candidature n’a pas pu etre enregistree.',
       },
       duplicate ? 409 : 500,
@@ -6825,7 +6825,7 @@ const compteSchema = z.object({
  */
 app.post('/account', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = compteSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
@@ -7020,7 +7020,7 @@ const competencesSchema = z.object({
  */
 app.get('/account/telechargement', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
 
@@ -7064,7 +7064,7 @@ app.get('/account/telechargement', async (c) => {
 
 app.post('/teacher/competences', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -7095,7 +7095,7 @@ app.post('/teacher/competences', async (c) => {
 
 app.post('/sync/push', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
   const brut = Array.isArray(corps.operations) ? corps.operations : []
@@ -7636,7 +7636,7 @@ function toCandidate(profile: Awaited<ReturnType<typeof loadTeacher>>): Candidat
 
 app.get('/points/balance', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   // Sous le jeton de l'appelant : RLS garantit qu'il ne lit que sa ligne.
   const { data, error } = await asUser(tokenOf(c))
@@ -7658,7 +7658,7 @@ app.get('/points/balance', async (c) => {
 
 app.get('/points/ledger', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('point_ledger')
@@ -7704,7 +7704,7 @@ app.get('/contests', async (c) => {
  */
 app.post('/contests/:id/enter', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('contest_entries')
@@ -7753,7 +7753,7 @@ const submitContestSchema = z.object({
  */
 app.post('/contests/:id/submit', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = submitContestSchema.safeParse(await c.req.json().catch(() => null))
   if (!corps.success) return c.json({ error: 'Reponses illisibles.' }, 400)
@@ -7786,7 +7786,7 @@ app.post('/contests/:id/submit', async (c) => {
   // Une copie se rend une fois : sans cela on recommencerait jusqu'a obtenir un
   // bon score, et le classement ne voudrait plus rien dire.
   if (participation.submitted_at) {
-    return c.json({ error: 'Ta copie est deja rendue.' }, 409)
+    return c.json({ error: 'Votre copie est deja rendue.' }, 409)
   }
 
   const { data: questions } = await service
@@ -7849,7 +7849,7 @@ app.post('/contests/:id/submit', async (c) => {
  */
 app.get('/contests/:id/leaderboard', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const contestId = c.req.param('id')
   const service = asService()
@@ -8067,23 +8067,23 @@ async function ecoleAbonnee(institutionId: string): Promise<boolean> {
 /** Le refus, écrit une fois : il doit dire quoi faire, pas seulement non. */
 const REFUS_ABONNEMENT = {
   error:
-    'L’abonnement de ton établissement est arrivé à échéance. Tes classes '
-    + 'et tes élèves sont conservés : renouvelle pour reprendre.',
+    'L’abonnement de votre établissement est arrivé à échéance. Vos classes '
+    + 'et vos élèves sont conservés : renouvelez pour reprendre.',
   motif: 'abonnement-echu',
 } as const
 
 /**
  * Le même refus, pour une école qui n'a jamais souscrit.
  *
- * « Ton abonnement est arrivé à échéance » dit à une école qu'elle a eu un
+ * « Votre abonnement est arrivé à échéance » dit à une école qu'elle a eu un
  * abonnement. Celle qui sort de ses soixante jours d'essai n'en a jamais eu,
  * et la phrase lui ferait chercher une facture qui n'existe pas. Elle doit
  * lire ce qui s'est passé : l'essai est fini, et rien n'est perdu.
  */
 const REFUS_ESSAI_TERMINE = {
   error:
-    `Ton essai de ${JOURS_ESSAI} jours est terminé. Tes classes et tes `
-    + 'élèves sont conservés : souscris pour reprendre.',
+    `Votre essai de ${JOURS_ESSAI} jours est terminé. Vos classes et vos `
+    + 'élèves sont conservés : souscrivez pour reprendre.',
   motif: 'essai-termine',
 } as const
 
@@ -8170,7 +8170,7 @@ const visibiliteSchema = z.object({
 
 app.get('/institution/visibilite', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8197,7 +8197,7 @@ app.get('/institution/visibilite', async (c) => {
 
 app.post('/institution/visibilite', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8233,7 +8233,7 @@ app.post('/institution/visibilite', async (c) => {
 
 app.post('/institution/classes', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8306,7 +8306,7 @@ app.post('/institution/classes', async (c) => {
 /** Les classes de l'ecole, avec le compte de ce qui est facture. */
 app.get('/institution/classes', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8383,7 +8383,7 @@ const elevesSchema = z.object({
 
 app.post('/institution/classes/:id/eleves', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8538,7 +8538,7 @@ const souscrireSchema = z.object({
 
 app.post('/institution/abonnement', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8572,7 +8572,7 @@ app.post('/institution/abonnement', async (c) => {
  */
 app.get('/institution/abonnement', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8637,7 +8637,7 @@ app.get('/institution/abonnement', async (c) => {
  */
 app.get('/institution/facturation', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8707,7 +8707,7 @@ const inviterSchema = z.object({
 
 app.post('/institution/teachers/inviter', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
@@ -8742,7 +8742,7 @@ app.post('/institution/teachers/inviter', async (c) => {
   const reponse = c.json({
     etat: 'proposee',
     message:
-      'Si ce numéro correspond à un professeur, il verra ton invitation '
+      'Si ce numéro correspond à un professeur, il verra votre invitation '
       + 'dans son application.',
   })
 
@@ -8794,7 +8794,7 @@ app.post('/institution/teachers/inviter', async (c) => {
  */
 app.get('/teacher/invitations', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ invitations: [] })
@@ -8841,7 +8841,7 @@ const reponseInvitationSchema = z.object({
 
 app.post('/teacher/invitations/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -8883,7 +8883,7 @@ app.post('/teacher/invitations/:id', async (c) => {
 
 app.post('/institution/teachers', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -8942,7 +8942,7 @@ app.post('/institution/teachers', async (c) => {
       {
         error:
           'Ce numéro a déjà un compte EduQuali. Demandez à la personne de '
-          + 'te rejoindre depuis son application.',
+          + 'vous rejoindre depuis son application.',
         motif: 'numero-deja-pris',
       },
       409,
@@ -9019,7 +9019,7 @@ app.post('/institution/teachers', async (c) => {
       .maybeSingle()
     const gabarit = gabaritIdentifiants({
       prenom: firstName,
-      ecole: (ecole?.name as string) ?? 'Ton etablissement',
+      ecole: (ecole?.name as string) ?? 'Votre etablissement',
       identifiant: numero,
       motDePasse,
     })
@@ -9045,7 +9045,7 @@ app.post('/institution/teachers', async (c) => {
 /** Les professeurs de l'etablissement. */
 app.get('/institution/teachers', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('institution_teachers')
@@ -9095,7 +9095,7 @@ const nouvelEleveSchema = z.object({
  */
 app.post('/teachers/:id/students', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = c.req.param('id')
   const service = asService()
@@ -9152,7 +9152,7 @@ app.post('/teachers/:id/students', async (c) => {
     // `23505` : il est deja dans cette classe. Le dire plutot que de rendre
     // 500 — le professeur a appuye deux fois, ce n'est pas une panne.
     if (error.code === '23505') {
-      return c.json({ error: 'Cet eleve est deja dans ta classe.' }, 409)
+      return c.json({ error: 'Cet eleve est deja dans votre classe.' }, 409)
     }
     console.error('[classe] eleve non ajoute', error)
     return c.json({ error: 'Eleve non ajoute.' }, 500)
@@ -9176,7 +9176,7 @@ app.post('/teachers/:id/students', async (c) => {
     // de choisir par quoi.
     sms: gabaritInvitationSms({
       prenom: corps.data.name.trim().split(' ')[0],
-      professeur: nom || 'Ton professeur',
+      professeur: nom || 'Votre professeur',
     }),
   })
 })
@@ -9184,7 +9184,7 @@ app.post('/teachers/:id/students', async (c) => {
 /** Les eleves d'une classe. */
 app.get('/teachers/:id/students', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('teacher_students')
@@ -9308,7 +9308,7 @@ const COLONNES_DEVOIR =
  */
 app.post('/assignments', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9364,7 +9364,7 @@ app.post('/assignments', async (c) => {
  */
 app.get('/assignments', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ assignments: [] })
@@ -9397,7 +9397,7 @@ app.get('/assignments', async (c) => {
  */
 app.get('/assignments/:id/grades', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9468,7 +9468,7 @@ app.get('/assignments/:id/grades', async (c) => {
  */
 app.put('/assignments/:id/grades', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9524,7 +9524,7 @@ app.put('/assignments/:id/grades', async (c) => {
  */
 app.get('/students/grades', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const db = asUser(tokenOf(c))
 
@@ -9662,7 +9662,7 @@ async function teacherIdOf(userId: string): Promise<string | null> {
  */
 app.get('/live/teacher/sessions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ sessions: [] })
@@ -9726,7 +9726,7 @@ app.get('/live/teacher/sessions', async (c) => {
  */
 app.get('/live/sessions/:id/roster', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9809,7 +9809,7 @@ const notifySchema = z.object({
 
 app.post('/live/sessions/:id/notify', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -9879,7 +9879,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
       user_id: compte,
       kind: 'LIVE_STARTING',
       title: `${titre} commence`,
-      body: 'Le professeur t’attend dans la salle.',
+      body: 'Le professeur vous attend dans la salle.',
       // Le chemin exact de l'application mobile : la notification n'existe que
       // pour ouvrir la salle, et go_router ne resout rien d'autre. Une
       // notification dont le lien ne mene nulle part est pire qu'absente — on
@@ -9925,7 +9925,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
  */
 app.get('/live/teacher/contacts', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ contacts: [] })
@@ -10096,7 +10096,7 @@ const FORMULE_PROMOTION: CodeFormule = 'MASTER'
  */
 app.post('/promotions/media', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!documents) {
     return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
@@ -10175,7 +10175,7 @@ const promotionSchema = z.object({
  */
 app.post('/promotions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -10314,7 +10314,7 @@ app.post('/institutions/:id/profile-view', async (c) => {
   // commentaire glisse la decale, et une decision qui s'eloigne de sa
   // liaison finit par manquer.
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc(
     'enregistrer_vue_ecole',
@@ -10334,7 +10334,7 @@ app.post('/institutions/:id/profile-view', async (c) => {
 /** Une vue de la fiche d'un professeur. */
 app.post('/teachers/:id/profile-view', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc(
     'enregistrer_vue_prof',
@@ -10352,7 +10352,7 @@ app.post('/teachers/:id/profile-view', async (c) => {
 /** Un clic sur une mise en avant. */
 app.post('/promotions/:id/click', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc('enregistrer_clic', {
     promo: c.req.param('id'),
@@ -10740,7 +10740,7 @@ app.post('/institution/candidatures/:id', async (c) => {
 
 app.get('/institutions/stats', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -10931,7 +10931,7 @@ app.get('/institutions/:id', async (c) => {
 
 app.get('/promotions/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ promotions: [] })
@@ -10967,7 +10967,7 @@ app.get('/promotions/mine', async (c) => {
 /** Arrete une promotion avant son terme. */
 app.post('/promotions/:id/end', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
@@ -11055,7 +11055,7 @@ async function ecolesDeMesRelations(
 
 app.get('/promotions/feed', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
 
@@ -11153,7 +11153,7 @@ app.get('/promotions/feed', async (c) => {
  */
 app.post('/promotions/:id/view', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc(
     'enregistrer_affichage',
@@ -11189,7 +11189,7 @@ app.post('/promotions/:id/view', async (c) => {
  */
 app.get('/chat/groups', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   /*
    * --- Une seule lecture, depuis le 30/10 ----------------------------
@@ -11234,7 +11234,7 @@ const luSchema = z.object({ seq: z.number().int().min(0) })
 
 app.post('/chat/groups/:id/lu', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = luSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -11265,7 +11265,7 @@ app.post('/chat/groups/:id/lu', async (c) => {
  */
 app.get('/chat/groups/:id/messages', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const db = asUser(tokenOf(c))
   const groupId = c.req.param('id')
@@ -11429,7 +11429,7 @@ const chatEnvoiSchema = z.object({
  */
 app.post('/chat/groups/:id/messages', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = chatEnvoiSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Message vide ou trop long.' }, 400)
@@ -11510,7 +11510,7 @@ app.post('/chat/groups/:id/messages', async (c) => {
     // annulee, contrat termine. Le dire franchement vaut mieux qu'une erreur
     // technique, parce que c'est une situation normale.
     if (error.code === '42501') {
-      return c.json({ error: 'Tu ne fais plus partie de ce groupe.' }, 403)
+      return c.json({ error: 'Vous ne faites plus partie de ce groupe.' }, 403)
     }
     console.error('[chat] envoi impossible', error)
     return c.json({ error: 'Envoi impossible.' }, 500)
@@ -11539,7 +11539,7 @@ app.post('/chat/groups/:id/messages', async (c) => {
  */
 app.get('/shop/items', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const db = asUser(tokenOf(c))
 
@@ -11609,7 +11609,7 @@ app.get('/shop/items', async (c) => {
  */
 app.get('/shop/favorites', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('shop_favorites')
@@ -11637,7 +11637,7 @@ app.get('/shop/favorites', async (c) => {
  */
 app.put('/shop/items/:id/favorite', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { error } = await asUser(tokenOf(c))
     .from('shop_favorites')
@@ -11652,7 +11652,7 @@ app.put('/shop/items/:id/favorite', async (c) => {
 
 app.delete('/shop/items/:id/favorite', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { error } = await asUser(tokenOf(c))
     .from('shop_favorites')
@@ -11679,7 +11679,7 @@ app.delete('/shop/items/:id/favorite', async (c) => {
  */
 app.post('/shop/items/:id/redeem', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c)).rpc('redeem_shop_item', {
     item: c.req.param('id'),
@@ -11703,11 +11703,11 @@ app.post('/shop/items/:id/redeem', async (c) => {
    * tel quel serait du jargon sur un ecran d'enfant.
    */
   const motifs: Record<string, string> = {
-    NOT_ENOUGH_POINTS: 'Il te manque des points pour ce lot.',
+    NOT_ENOUGH_POINTS: 'Il vous manque des points pour ce lot.',
     OUT_OF_STOCK: 'Ce lot vient d’etre pris. Il revient bientot.',
     UNKNOWN_ITEM: 'Ce lot n’existe plus.',
     DRAW_CLOSED: 'Le tirage de ce lot est deja passe.',
-    NOT_SIGNED_IN: 'Connecte-toi.',
+    NOT_SIGNED_IN: 'Connectez-vous.',
   }
   const motif = String(resultat?.reason ?? 'UNKNOWN_ITEM')
   return c.json({ error: motifs[motif] ?? 'Echange refuse.', reason: motif }, 409)
@@ -11716,7 +11716,7 @@ app.post('/shop/items/:id/redeem', async (c) => {
 /** Ses propres demandes, en cours ou traitees. */
 app.get('/shop/redemptions', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('redemptions')
@@ -11964,7 +11964,7 @@ const EXTENSIONS: Record<string, string> = {
 /** Les pieces deja deposees, et leur etat de verification. */
 app.get('/teacher/documents', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ documents: [] })
@@ -12003,7 +12003,7 @@ app.get('/teacher/documents', async (c) => {
  */
 app.post('/teacher/documents', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12085,7 +12085,7 @@ app.post('/teacher/documents', async (c) => {
  */
 app.post('/teacher/documents/:id/uploaded', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12138,7 +12138,7 @@ const RETRAIT_MINIMUM = 50_000
 
 app.get('/teacher/revenue', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12222,7 +12222,7 @@ const retraitSchema = z.object({
  */
 app.post('/teacher/payouts', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12295,7 +12295,7 @@ app.post('/teacher/payouts', async (c) => {
       return c.json(
         {
           error:
-            'Tu as déjà une demande en cours. Elle doit être réglée '
+            'Vous avez déjà une demande en cours. Elle doit être réglée '
             + 'avant la suivante.',
         },
         409,
@@ -12479,7 +12479,7 @@ app.get('/tutoring/offers', async (c) => {
 /** Mes offres a domicile. */
 app.get('/tutoring/services/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ services: [] })
@@ -12539,7 +12539,7 @@ app.get('/tutoring/services/mine', async (c) => {
 /** Publier une offre a domicile. */
 app.post('/tutoring/services', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12613,7 +12613,7 @@ app.post('/tutoring/services', async (c) => {
 /** Retirer ou remettre une offre. */
 app.patch('/tutoring/services/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12670,7 +12670,7 @@ app.patch('/tutoring/services/:id', async (c) => {
  */
 app.get('/tutoring/requests', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ requests: [] })
@@ -12732,7 +12732,7 @@ app.get('/tutoring/requests', async (c) => {
  */
 app.patch('/tutoring/requests/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -12879,7 +12879,7 @@ const CONSIGNES: Record<string, string> = {
  */
 app.get('/entitlements', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data: profil } = await service
@@ -13014,7 +13014,7 @@ app.get('/entitlements', async (c) => {
  */
 app.post('/entitlements/relance-vue', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { error } = await asService()
     .from('profiles')
@@ -13030,7 +13030,7 @@ app.post('/entitlements/relance-vue', async (c) => {
 
 app.get('/ai/quota', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!gemini) {
     return c.json({ available: false, used: 0, limit: AI_MESSAGES_PAR_JOUR })
@@ -13142,14 +13142,14 @@ async function refusDeFacture(userId: string): Promise<string | null> {
   const { data: cout } = await service.rpc('ai_cout_du_mois')
   if (Number(cout ?? 0) >= AI_PLAFOND_USD) {
     return 'L’assistant est en pause jusqu’au mois prochain. '
-      + 'Rien ne t’a été débité.'
+      + 'Rien ne vous a été débité.'
   }
 
   const { data: utilises } = await service.rpc('ai_messages_du_jour', {
     qui: userId,
   })
   if (Number(utilises ?? 0) >= AI_MESSAGES_PAR_JOUR) {
-    return `Tu as atteint ${AI_MESSAGES_PAR_JOUR} demandes aujourd’hui. `
+    return `Vous avez atteint ${AI_MESSAGES_PAR_JOUR} demandes aujourd’hui. `
       + 'Le compteur repart demain.'
   }
 
@@ -13217,7 +13217,7 @@ function lireLeJson(texte: string): Record<string, unknown> {
  */
 app.post('/ai/course/outline', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   if (!gemini) {
     return c.json(
       { error: 'L’assistant n’est pas configuré sur ce serveur.' },
@@ -13296,7 +13296,7 @@ const constructionSchema = z.object({
  */
 app.post('/ai/course/build', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   if (!gemini) {
     return c.json(
       { error: 'L’assistant n’est pas configuré sur ce serveur.' },
@@ -13378,7 +13378,7 @@ const ameliorationSchema = z.object({
  */
 app.post('/ai/course/:courseId/improve', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   if (!gemini) {
     return c.json(
       { error: 'L’assistant n’est pas configuré sur ce serveur.' },
@@ -13476,7 +13476,7 @@ app.post('/ai/course/:courseId/improve', async (c) => {
 /** Mes cours construits : la derniere version de chacun. */
 app.get('/ai/courses', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asUser(tokenOf(c))
     .from('ai_courses')
@@ -13513,7 +13513,7 @@ app.get('/ai/courses', async (c) => {
 /** Un cours construit : sa derniere version, ou celle demandee. */
 app.get('/ai/courses/:courseId', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const demandee = Number(c.req.query('version') ?? 0)
   let requete = asUser(tokenOf(c))
@@ -13644,7 +13644,7 @@ async function rangerLeCours(input: {
 /** Mes conversations, la plus recente d'abord. */
 app.get('/ai/conversations', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService()
     .from('ai_conversations')
@@ -13671,7 +13671,7 @@ app.get('/ai/conversations', async (c) => {
 /** Les messages d'une conversation. */
 app.get('/ai/conversations/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const service = asService()
   const { data: fil } = await service
@@ -13750,7 +13750,7 @@ const aiSchema = z.object({
 
 app.post('/ai/chat', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!gemini) {
     return c.json(
@@ -13782,7 +13782,7 @@ app.post('/ai/chat', async (c) => {
       {
         error:
           'L’assistant est en pause jusqu’au mois prochain. '
-          + 'Rien ne t’a été débité.',
+          + 'Rien ne vous a été débité.',
       },
       503,
     )
@@ -13796,7 +13796,7 @@ app.post('/ai/chat', async (c) => {
     return c.json(
       {
         error:
-          `Tu as atteint ${AI_MESSAGES_PAR_JOUR} messages aujourd’hui. `
+          `Vous avez atteint ${AI_MESSAGES_PAR_JOUR} messages aujourd’hui. `
           + 'Le compteur repart demain.',
       },
       429,
@@ -14009,7 +14009,7 @@ const coursVideoSchema = z.object({
 /** Mes cours video, publies ou non. */
 app.get('/courses/mine', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ courses: [] })
@@ -14601,7 +14601,7 @@ function ficheCourte(
 /** Creer un cours video, en brouillon, avec ses chapitres. */
 app.post('/courses', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -14677,7 +14677,7 @@ app.post('/courses', async (c) => {
 /** Le detail d'un de mes cours, avec ses chapitres et ses elements. */
 app.get('/courses/:id/content', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -14831,7 +14831,7 @@ const elementSchema = z.object({
 /** Une adresse pour deposer la video d'un chapitre. */
 app.post('/courses/items', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -14934,7 +14934,7 @@ app.post('/courses/items', async (c) => {
  */
 app.get('/courses/items/:id/resource', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!documents) {
     return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
@@ -15070,7 +15070,7 @@ const seanceDe = async (sessionId: string, teacherId: string) => {
  */
 app.get('/live/sessions/:id/ressources', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -15183,7 +15183,7 @@ const ressourcesSchema = z.object({
  */
 app.put('/live/sessions/:id/ressources', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15237,8 +15237,8 @@ app.put('/live/sessions/:id/ressources', async (c) => {
       return c.json(
         {
           error:
-            'Une de ces ressources n’est pas a toi. Depose-la d’abord, ou '
-            + 'choisis-en une autre.',
+            'Une de ces ressources n’est pas a vous. Deposez-la d’abord, ou '
+            + 'choisissez-en une autre.',
         },
         403,
       )
@@ -15341,7 +15341,7 @@ const envoiSchema = z.object({
  */
 app.post('/courses/items/:id/envoi', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15420,7 +15420,7 @@ app.post('/courses/items/:id/envoi', async (c) => {
 /** L'adresse d'une partie. */
 app.get('/courses/items/:id/envoi/parties/:n', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15476,7 +15476,7 @@ app.get('/courses/items/:id/envoi/parties/:n', async (c) => {
  */
 app.put('/courses/items/:id/envoi/parties/:n', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15539,7 +15539,7 @@ app.put('/courses/items/:id/envoi/parties/:n', async (c) => {
  */
 app.post('/courses/items/:id/envoi/fermer', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15642,7 +15642,7 @@ app.post('/courses/items/:id/envoi/fermer', async (c) => {
 
 app.post('/courses/items/:id/uploaded', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15729,7 +15729,7 @@ app.post('/courses/items/:id/uploaded', async (c) => {
  */
 app.delete('/courses/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15789,7 +15789,7 @@ app.delete('/courses/:id', async (c) => {
 
 app.patch('/courses/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
@@ -15896,7 +15896,7 @@ app.patch('/courses/:id', async (c) => {
  */
 app.get('/live/sessions/:id/presence', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -16195,7 +16195,7 @@ app.get('/supervision/comptes', async (c) => {
 
   const q = (c.req.query('q') ?? '').trim()
   if (q.length < 2) {
-    return c.json({ error: 'Cherche au moins deux caracteres.' }, 400)
+    return c.json({ error: 'Cherchez au moins deux caracteres.' }, 400)
   }
 
   /*
@@ -16220,7 +16220,7 @@ app.get('/supervision/comptes', async (c) => {
    */
   const texte = q.replace(/[,()%.\\]/g, ' ').trim()
   if (texte.length < 2 && chiffres.length < 3) {
-    return c.json({ error: 'Cherche au moins deux caracteres.' }, 400)
+    return c.json({ error: 'Cherchez au moins deux caracteres.' }, 400)
   }
 
   const motifs =
@@ -16386,7 +16386,7 @@ app.patch('/supervision/comptes/:id', async (c) => {
   const { suspendu, motif } = parsed.data
 
   if (suspendu && !(motif ?? '').trim()) {
-    return c.json({ error: 'Dis pourquoi : une suspension sans motif ne se leve pas.' }, 400)
+    return c.json({ error: 'Dites pourquoi : une suspension sans motif ne se leve pas.' }, 400)
   }
 
   const id = c.req.param('id')
@@ -16832,7 +16832,7 @@ app.post('/operations/redemptions/:id/decision', async (c) => {
  */
 app.post('/quiz/images', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!documents) {
     return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
@@ -16955,7 +16955,7 @@ const quizSchema = z.object({
 
 app.post('/quiz', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = quizSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -17019,7 +17019,7 @@ const etapeSchema = z.object({
 
 app.post('/quiz/:id/etapes', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = etapeSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -17080,7 +17080,7 @@ app.post('/quiz/:id/etapes', async (c) => {
  */
 app.post('/quiz/:id/publier', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('publier_quiz', {
     p_quiz: c.req.param('id'),
@@ -17120,7 +17120,7 @@ app.post('/quiz/:id/publier', async (c) => {
  */
 app.post('/quiz/:id/retirer', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('retirer_quiz', {
     p_quiz: c.req.param('id'),
@@ -17150,7 +17150,7 @@ app.post('/quiz/:id/retirer', async (c) => {
  */
 app.delete('/quiz/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('supprimer_quiz', {
     p_quiz: c.req.param('id'),
@@ -17169,9 +17169,9 @@ app.delete('/quiz/:id', async (c) => {
         {
           error: eleves
             ? `Ce quiz a deja ete passe par ${eleves} eleve(s). Le `
-              + 'supprimer effacerait leurs notes : retire-le du '
+              + 'supprimer effacerait leurs notes : retirez-le du '
               + 'catalogue a la place.'
-            : 'Ce quiz a deja ete passe. Retire-le du catalogue a la place.',
+            : 'Ce quiz a deja ete passe. Retirez-le du catalogue a la place.',
           eleves: eleves ? Number(eleves) : null,
         },
         409,
@@ -17195,7 +17195,7 @@ app.delete('/quiz/:id', async (c) => {
  */
 app.get('/quiz/:id', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('quiz_a_passer', {
     p_quiz: c.req.param('id'),
@@ -17230,7 +17230,7 @@ app.get('/quiz/:id', async (c) => {
  */
 app.get('/quiz/:id/essai', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('quiz_pour_essai', {
     p_quiz: c.req.param('id'),
@@ -17301,7 +17301,7 @@ const correctionSchema = z.object({
 
 app.post('/quiz/etapes/:id/corriger', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = correctionSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -17361,7 +17361,7 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
  */
 app.get('/quiz/:id/resultats', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   // Tout dans la fonction, rien ici : la regle de 0062 veut qu'aucune route
   // ne lise `quiz_steps` ni `quiz_answers` en direct, et `les-quiz.test.ts`
@@ -17393,7 +17393,7 @@ app.get('/quiz/:id/resultats', async (c) => {
  */
 app.get('/quiz', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('quiz_catalogue', {
     p_matiere: c.req.query('subjectId') ?? null,
@@ -17417,7 +17417,7 @@ app.get('/quiz', async (c) => {
  */
 app.get('/teacher/quiz', async (c) => {
   const userId = c.get('userId')
-  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const { data, error } = await asService().rpc('quiz_de_professeur', {
     p_user: userId,

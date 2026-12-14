@@ -138,6 +138,6 @@ describe('le refus se voit, et il arrête le bouton', () => {
       flow.indexOf('Ce numéro a déjà un compte'),
       flow.indexOf('Ce numéro a déjà un compte') + 200,
     )
-    expect(message).toMatch(/Connecte-toi/)
+    expect(message).toMatch(/Connectez-vous/)
   })
 })

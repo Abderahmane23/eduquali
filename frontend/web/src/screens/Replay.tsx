@@ -176,8 +176,8 @@ function Attente({
   if (etat === 'FAILED') {
     return (
       <Banner tone="attente">
-        L’enregistrement de cette séance n’a pas abouti. Ton professeur peut
-        reprendre les points manqués au prochain cours — signale-le-lui.
+        L’enregistrement de cette séance n’a pas abouti. Votre professeur peut
+        reprendre les points manqués au prochain cours — signalez-le-lui.
       </Banner>
     )
   }

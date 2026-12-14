@@ -41,7 +41,7 @@ export function Classe() {
   const [invitation, setInvitation] = useState<string>()
 
   const manque = (): string | undefined => {
-    if (!nom.trim()) return 'Indique son nom.'
+    if (!nom.trim()) return 'Indiquez son nom.'
     if (numeroNational(telephone).length !== 9) {
       return 'Le numéro compte neuf chiffres.'
     }
@@ -140,7 +140,7 @@ export function Classe() {
           <div className="card stack stack--tight">
             <strong>Il n’a pas encore de compte</strong>
             <p className="muted small">
-              Il rejoindra la classe dès qu’il s’inscrira avec ce numéro. Tu peux le lui dire :
+              Il rejoindra la classe dès qu’il s’inscrira avec ce numéro. Vous pouvez le lui dire :
             </p>
             <p>{invitation}</p>
             <Button
@@ -150,7 +150,7 @@ export function Classe() {
               Copier le message
             </Button>
             <p className="muted small">
-              EduQuali n’envoie pas encore de SMS : colle-le dans tes messages
+              EduQuali n’envoie pas encore de SMS : collez-le dans vos messages
               ou dans WhatsApp.
             </p>
           </div>

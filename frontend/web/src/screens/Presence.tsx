@@ -60,7 +60,7 @@ export function Presence() {
         <h1 className="page-title">La séance</h1>
         <Banner tone="ko">
           {etat.error ??
-            'La preuve de présence n’a pas pu être lue. Réessaie dans un ' +
+            'La preuve de présence n’a pas pu être lue. Réessayez dans un ' +
               'instant.'}
         </Banner>
         <Link className="btn btn--ghost" to="/seances">
@@ -92,13 +92,13 @@ export function Presence() {
 
 /** La réponse, en une phrase. */
 function Reponse({ preuve }: { preuve: PresenceProof }) {
-  const qui = preuve.childName ?? 'Tu'
+  const qui = preuve.childName ?? 'Vous'
   const etaitLa = preuve.minutesAttended > 0
 
   /*
    * « Aïssatou était là. » — les deux derniers mots surlignés.
    *
-   * Pour un compte qui suit pour lui-même, « Tu étais là » — et non
+   * Pour un compte qui suit pour lui-même, « Vous étiez là » — et non
    * « Tu étiez là », qui s’affichait ici en gros jusqu’au 15/11.
    *
    * Ce commentaire disait « la charte vouvoie tout le monde ». Elle ne le
@@ -107,7 +107,7 @@ function Reponse({ preuve }: { preuve: PresenceProof }) {
    * croyait, on laissait le verbe tranquille. Un commentaire qui affirme
    * une règle abandonnée est plus dangereux que pas de commentaire.
    */
-  const verbe = preuve.childName == null ? 'étais là.' : 'était là.'
+  const verbe = preuve.childName == null ? 'étiez là.' : 'était là.'
 
   if (!etaitLa) {
     /*
@@ -122,7 +122,7 @@ function Reponse({ preuve }: { preuve: PresenceProof }) {
     return (
       <h1 className="affiche">
         {preuve.childName == null
-          ? 'Tu n’étais pas en cours.'
+          ? 'Vous n’étiez pas en cours.'
           : `${qui} n’était pas en cours.`}
       </h1>
     )

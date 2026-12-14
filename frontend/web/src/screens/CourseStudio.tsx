@@ -103,7 +103,7 @@ export function MesCours() {
         <EmptyState
           icon="play"
           title="Aucun cours vidéo"
-          description="Dépose une première vidéo : tu fixes son prix, et elle rejoint le catalogue."
+          description="Déposez une première vidéo : vous fixez son prix, et elle rejoint le catalogue."
         />
       ) : (
         <section className="stack grid-cards">
@@ -428,7 +428,7 @@ export function NouveauCours() {
   if (etape === 'choix') {
     return (
       <>
-        <AppBar title="Comment donnes-tu ce cours ?" onBack />
+        <AppBar title="Comment donnez-vous ce cours ?" onBack />
         <div className="screen screen--narrow stack stack--loose">
           <Steps labels={['La fiche', 'Le format', 'En ligne']} current={1} />
 
@@ -441,7 +441,7 @@ export function NouveauCours() {
             <div className="stack stack--tight">
               <strong>Démarrer le direct maintenant</strong>
               <p className="muted small">
-                La salle s’ouvre tout de suite. Tu invites tes élèves, et
+                La salle s’ouvre tout de suite. Vous invitez vos élèves, et
                 ceux qui ont installé l’application sont prévenus.
               </p>
               <Button block onClick={demarrerLeDirect} occupe={envoi}
@@ -455,8 +455,8 @@ export function NouveauCours() {
             <div className="stack stack--tight">
               <strong>Déposer une rediffusion</strong>
               <p className="muted small">
-                Tu as déjà filmé le cours. Il se vend autant de fois
-                qu’il se regarde, sans que tu le redonnes.
+                Vous avez déjà filmé le cours. Il se vend autant de fois
+                qu’il se regarde, sans que vous le redonniez.
               </p>
               <Button
                 block
@@ -563,7 +563,7 @@ export function NouveauCours() {
               </span>
             ) : (
               <span className="muted small">
-                Sur {gnf(montant())}, il te revient{' '}
+                Sur {gnf(montant())}, il vous revient{' '}
                 <strong>{gnf(netVente(montant()))}</strong>. EduQuali garde{' '}
                 {Math.round(COMMISSION_VENTE * 100)} % — hébergement des
                 vidéos et encaissement.
@@ -574,7 +574,7 @@ export function NouveauCours() {
 
         <Field
           label="Les chapitres"
-          hint="Facultatif. Un chapitre = une vidéo, en général, et tu pourras en ajouter plus tard. Sans aucun nom, le cours en reçoit un, au titre du cours."
+          hint="Facultatif. Un chapitre = une vidéo, en général, et vous pourrez en ajouter plus tard. Sans aucun nom, le cours en reçoit un, au titre du cours."
         >
           <div className="stack stack--tight form-col">
             {chapitres.map((nom, index) => (
@@ -622,7 +622,7 @@ export function NouveauCours() {
         </Button>
 
         <p className="faint micro measure">
-          Tu choisiras ensuite entre ouvrir le direct tout de suite, ou
+          Vous choisirez ensuite entre ouvrir le direct tout de suite, ou
           déposer un cours déjà filmé.
         </p>
       </form>
@@ -812,7 +812,7 @@ export function ContenuCours() {
           <Banner>
             {enPreparation > 0
               ? 'Une vidéo est en préparation chez l’hébergeur. Cela prend quelques minutes ; reviens ensuite pour publier.'
-              : 'Dépose au moins une vidéo pour pouvoir mettre ce cours en vente.'}
+              : 'Déposez au moins une vidéo pour pouvoir mettre ce cours en vente.'}
           </Banner>
         )}
       </div>

@@ -176,7 +176,7 @@ export function OfferDetail() {
       await api.apply(session.teacherId, id)
       setApplied(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Ta candidature n’est pas partie. Réessaie.')
+      setError(cause instanceof Error ? cause.message : 'Votre candidature n’est pas partie. Réessayez.')
     } finally {
       setApplying(false)
     }
@@ -236,7 +236,7 @@ export function OfferDetail() {
 
         {applied ? (
           <Banner tone="violette">
-            Candidature envoyée. Tu seras prévenu dès que l’établissement
+            Candidature envoyée. Vous serez prévenu dès que l’établissement
             l’aura consultée.
           </Banner>
         ) : session?.teacherId ? (

@@ -163,7 +163,7 @@ export function Competences() {
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         {fait ? (
           <Banner>
-            C’est enregistré. Tu apparais maintenant dans les recherches
+            C’est enregistré. Vous apparaissez maintenant dans les recherches
             correspondantes.
           </Banner>
         ) : null}
@@ -197,7 +197,7 @@ export function Competences() {
                   {pris.size === 0 ? (
                     /* Une matière sans niveau ne ferait apparaître personne :
                        on le dit avant d'enregistrer, pas après. */
-                    <Statut ton="attente">Choisis un niveau</Statut>
+                    <Statut ton="attente">Choisissez un niveau</Statut>
                   ) : (
                     <Chip tone="ok">
                       {pris.size} niveau{pris.size > 1 ? 'x' : ''}
@@ -245,7 +245,7 @@ export function Competences() {
 
         {choix.size === 0 ? (
           <p className="faint micro">
-            Choisis au moins une matière, puis les niveaux que tu y
+            Choisissez au moins une matière, puis les niveaux que vous y
             enseignes.
           </p>
         ) : null}

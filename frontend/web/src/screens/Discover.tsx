@@ -80,7 +80,7 @@ export function Discover() {
     return (
       <div className="screen stack stack--loose">
         <Banner tone="attente">
-          Recherche indisponible. Réessaie dans un instant.
+          Recherche indisponible. Réessayez dans un instant.
         </Banner>
       </div>
     )
@@ -121,7 +121,7 @@ export function Discover() {
       {shown.length === 0 ? (
         <EmptyState
           title="Aucun résultat"
-          description="Essaie moins de mots, ou une autre matière."
+          description="Essayez moins de mots, ou une autre matière."
         />
       ) : (
         <ul
@@ -164,7 +164,7 @@ export function Discover() {
             Créer mon compte
           </Button>
           <p className="centered">
-            <span className="faint">Tu as déjà un compte ? </span>
+            <span className="faint">Vous avez déjà un compte ? </span>
             <Link to="/connexion">Se connecter</Link>
           </p>
         </div>

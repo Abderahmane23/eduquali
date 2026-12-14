@@ -86,7 +86,7 @@ describe('l’inscription dit ce qui s’est passé', () => {
 
   it('sans message, elle reste vague mais ne désigne rien', () => {
     const v = messageInscription({})
-    expect(v.message).toMatch(/Réessaie/)
+    expect(v.message).toMatch(/Réessayez/)
     expect(v.message).not.toMatch(/déjà un compte/)
   })
 })

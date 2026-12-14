@@ -252,10 +252,10 @@ export function NouveauQuiz() {
    */
   function cequiManque(): string | null {
     if (!quizId && titre.trim() === '') {
-      return 'Donne un titre à ton quiz — c’est ce que les élèves verront.'
+      return 'Donnez un titre à votre quiz — c’est ce que les élèves verront.'
     }
     if (question.trim() === '') {
-      return 'Écris la question ou le contexte de cette étape.'
+      return 'Écrivez la question ou le contexte de cette étape.'
     }
     const remplies = reponses.filter((r) => r.libelle.trim() !== '')
     if (remplies.length < 2) {
@@ -270,7 +270,7 @@ export function NouveauQuiz() {
      */
     if (forme === 'TF') {
       if (remplies.filter((r) => r.correcte).length !== 1) {
-        return 'Dis laquelle des deux est vraie.'
+        return 'Dites laquelle des deux est vraie.'
       }
     } else if (forme === 'ORDER') {
       if (remplies.some((r) => r.correcte)) {
@@ -352,7 +352,7 @@ export function NouveauQuiz() {
       setOccupe(false)
       setErreur(
         cause instanceof Error
-          ? `${cause.message} Ce que tu vois n’est pas perdu, et les `
+          ? `${cause.message} Ce que vous voyez n’est pas perdu, et les `
             + `étapes précédentes sont enregistrées.`
           : 'L’étape n’a pas pu être envoyée.',
       )
@@ -477,11 +477,11 @@ export function NouveauQuiz() {
           */}
           <p className="muted">
             {forme === 'TF'
-              ? 'Dis laquelle des deux est vraie.'
+              ? 'Dites laquelle des deux est vraie.'
               : forme === 'ORDER'
-                ? 'Écris-les dans le bon ordre. Tes élèves les recevront mélangés.'
+                ? 'Écrivez-les dans le bon ordre. Vos élèves les recevront mélangés.'
                 : forme === 'MATCH'
-                  ? 'Un mot, puis son vis-à-vis. Tes élèves recevront la colonne de droite mélangée.'
+                  ? 'Un mot, puis son vis-à-vis. Vos élèves recevront la colonne de droite mélangée.'
                   : 'Coche les réponses vraies. Plusieurs peuvent l’être.'}
           </p>
           <div className="stack">
@@ -689,18 +689,18 @@ export function LancerQuiz() {
 
   return (
     <div className="screen">
-      <PageHead title="Ton quiz" />
+      <PageHead title="Votre quiz" />
 
       <Banner tone={publie ? 'violette' : 'neutre'}>
         {publie
-          ? 'Ton quiz est en ligne. Il apparaît maintenant dans le compte '
-            + 'de tes élèves et au catalogue, dans la section des quiz '
+          ? 'Votre quiz est en ligne. Il apparaît maintenant dans le compte '
+            + 'de vos élèves et au catalogue, dans la section des quiz '
             + 'gratuits.'
           : `Enregistré${
               etapes > 0
                 ? ` : ${etapes} ${etapes === 1 ? 'étape' : 'étapes'}`
                 : ''
-            }. Rien n’est encore visible par tes élèves.`}
+            }. Rien n’est encore visible par vos élèves.`}
       </Banner>
 
       <div className="rows">
@@ -723,7 +723,7 @@ export function LancerQuiz() {
       {erreur && <Banner tone="ko">{erreur}</Banner>}
 
       <p className="muted">
-        Un quiz publié reste modifiable : tes élèves verront la nouvelle
+        Un quiz publié reste modifiable : vos élèves verront la nouvelle
         version la prochaine fois qu’ils l’ouvriront.
       </p>
     </div>
@@ -905,7 +905,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         setErreur(
           cause instanceof Error
             ? `${cause.message} Un quiz se corrige sur le serveur : la bonne `
-              + `réponse n’est pas dans ton navigateur.`
+              + `réponse n’est pas dans votre navigateur.`
             : 'La correction a échoué.',
         )
       } finally {
@@ -1032,7 +1032,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
           relit un quiz pour reviser, et une ligne absente sur les bonnes
           reponses se lit comme une donnee manquante.
 
-          « Ta reponse » ne parait que sur une erreur. Sur une etape juste
+          « Votre reponse » ne parait que sur une erreur. Sur une etape juste
           elle repeterait la ligne du dessus ; sur une etape dont le temps
           est ecoule, il n-y a rien a montrer.
         */}
@@ -1076,7 +1076,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
                 {passage.statut === 'fausse' && (
                   <RowItem
-                    title="Ta réponse"
+                    title="Votre réponse"
                     sub={passage.choisies.join(' · ') || '—'}
                   />
                 )}
@@ -1166,8 +1166,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
       {forme === 'ORDER' || forme === 'MATCH' ? (
         <p className="muted">
           {forme === 'ORDER'
-            ? 'Remets-les dans le bon ordre.'
-            : 'Choisis le vis-à-vis de chaque mot.'}
+            ? 'Remettez-les dans le bon ordre.'
+            : 'Choisissez le vis-à-vis de chaque mot.'}
         </p>
       ) : null}
 
@@ -1311,7 +1311,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
               */}
               {corrige && etat !== 'neutre' ? (
                 <span className="quizans__verdict">
-                  {etat === 'vraie' ? 'Bonne réponse' : 'Ton choix — faux'}
+                  {etat === 'vraie' ? 'Bonne réponse' : 'Votre choix — faux'}
                 </span>
               ) : null}
             </button>
@@ -1392,7 +1392,7 @@ export function MesQuiz() {
     return (
       <div className="screen">
         <Banner tone="ko">
-{liste.error ?? 'Tes quiz n’ont pas pu être chargés.'}
+{liste.error ?? 'Vos quiz n’ont pas pu être chargés.'}
         </Banner>
       </div>
     )
@@ -1412,7 +1412,7 @@ export function MesQuiz() {
       {quizzes.length === 0 ? (
         <EmptyState
           title="Aucun quiz"
-          description="Crée un quiz : tes élèves le passent, et tu vois leurs réponses question par question."
+          description="Créez un quiz : vos élèves le passent, et vous voyez leurs réponses question par question."
         />
       ) : (
         <div className="rows">
@@ -1552,7 +1552,7 @@ export function GererQuiz() {
     return (
       <div className="screen screen--narrow">
         <Banner tone="ko">
-          {liste.error ?? 'Ce quiz n’est pas dans tes quiz.'}
+          {liste.error ?? 'Ce quiz n’est pas dans vos quiz.'}
         </Banner>
       </div>
     )
@@ -1720,7 +1720,7 @@ export function ResultatsQuiz() {
     return (
       <div className="screen stack">
         <Banner tone="attente">
-          Les résultats n’ont pas pu être lus. Réessaie dans un instant.
+          Les résultats n’ont pas pu être lus. Réessayez dans un instant.
         </Banner>
         <Button variant="ghost" onClick={() => navigate('/quiz/mes-quiz')}>
           Retour à mes quiz
@@ -1813,7 +1813,7 @@ export function QuizGratuits() {
       {quizzes.length === 0 ? (
         <EmptyState
           title="Aucun quiz pour l’instant"
-          description="Tes professeurs en proposeront après leurs séances."
+          description="Vos professeurs en proposeront après leurs séances."
         />
       ) : (
         <div className="rows">

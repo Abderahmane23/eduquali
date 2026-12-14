@@ -19,13 +19,13 @@
   "sections": [
     {
       "id": "about_you",
-      "label": "Tu",
+      "label": "Vous",
       "steps": [
         {
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Ton numéro, et c'est tout pour l'instant.",
+          "body": "Votre numéro, et c'est tout pour l'instant.",
           "fields": [
             {
               "id": "phone",
@@ -39,8 +39,8 @@
         {
           "id": "password",
           "type": "form",
-          "title": "Choisis ton mot de passe",
-          "body": "C'est le même compte sur le site et dans l'application : tu te connecteras avec ce numéro et ce mot de passe des deux côtés.",
+          "title": "Choisissez votre mot de passe",
+          "body": "C'est le même compte sur le site et dans l'application : vous vous connecterez avec ce numéro et ce mot de passe des deux côtés.",
           "fields": [
             {
               "id": "password",
@@ -56,7 +56,7 @@
         {
           "id": "identity",
           "type": "form",
-          "title": "Comment t’appelles-tu ?",
+          "title": "Comment vous appelez-vous ?",
           "fields": [
             {
               "id": "first_name",
@@ -76,8 +76,8 @@
         {
           "id": "services",
           "type": "multi_choice",
-          "title": "Sélectionne tes services",
-          "body": "Tu peux choisir les deux.",
+          "title": "Sélectionnez vos services",
+          "body": "Vous pouvez choisir les deux.",
           "fieldId": "service_types",
           "required": true,
           "minSelected": 1,
@@ -85,19 +85,19 @@
             {
               "value": "HOME",
               "label": "Cours à domicile",
-              "description": "Tu te déplaces chez l’élève"
+              "description": "Vous vous déplacez chez l’élève"
             },
             {
               "value": "FULL_TIME",
               "label": "Poste à temps plein",
-              "description": "Tu cherches un emploi en établissement"
+              "description": "Vous cherchez un emploi en établissement"
             }
           ]
         },
         {
           "id": "cycles",
           "type": "multi_choice",
-          "title": "Tu enseignes à quel niveau ?",
+          "title": "Vous enseignez à quel niveau ?",
           "fieldId": "cycles",
           "required": true,
           "options": [
@@ -118,7 +118,7 @@
               "label": "Université / Institut"
             }
           ],
-          "body": "Cela détermine les classes et les matières qu’on te proposera.",
+          "body": "Cela détermine les classes et les matières qu’on vous proposera.",
           "minSelected": 1
         },
         {
@@ -136,8 +136,8 @@
         {
           "id": "filieres",
           "type": "multi_choice",
-          "title": "Quelles séries de lycée enseignes-tu ?",
-          "body": "À partir de la 12ème année, le lycée se partage en trois séries. Coche celles que tu enseignes.",
+          "title": "Quelles séries de lycée enseignez-vous ?",
+          "body": "À partir de la 12ème année, le lycée se partage en trois séries. Cochez celles que vous enseignez.",
           "fieldId": "filiere_ids",
           "required": true,
           "optionsSource": "filieres",
@@ -154,7 +154,7 @@
         {
           "id": "subjects",
           "type": "multi_choice",
-          "title": "Quelles matières enseignes-tu ?",
+          "title": "Quelles matières enseignez-vous ?",
           "fieldId": "subject_ids",
           "required": true,
           "optionsSource": "subjects",
@@ -162,7 +162,7 @@
           "optionsFilter": {
             "field": "level_ids"
           },
-          "body": "Seules les matières enseignées dans les classes que tu as choisies sont proposées.",
+          "body": "Seules les matières enseignées dans les classes que vous avez choisies sont proposées.",
           "searchable": true,
           "searchHint": "Tapez une matière…",
           "showIf": {
@@ -183,7 +183,7 @@
         {
           "id": "mobility",
           "type": "single_choice",
-          "title": "Tu peux bouger ?",
+          "title": "Vous pouvez bouger ?",
           "fieldId": "mobility",
           "required": true,
           "options": [
@@ -206,8 +206,8 @@
         {
           "id": "availability",
           "type": "day_hours",
-          "title": "Tes disponibilités pour une école",
-          "body": "Coche les jours où tu peux enseigner, puis retire les moments qui ne te conviennent pas.",
+          "title": "Vos disponibilités pour une école",
+          "body": "Cochez les jours où vous pouvez enseigner, puis retirez les moments qui ne vous conviennent pas.",
           "fieldId": "availability",
           "required": true,
           "showIf": {
@@ -220,7 +220,7 @@
         {
           "id": "home_availability",
           "type": "day_hours",
-          "title": "Tes disponibilités pour les cours à domicile",
+          "title": "Vos disponibilités pour les cours à domicile",
           "body": "Trois jours au minimum : en dessous, presque aucune famille ne trouve un créneau qui tombe avec le vôtre.",
           "showIf": {
             "field": "service_types",
@@ -241,7 +241,7 @@
         {
           "id": "documents",
           "type": "upload",
-          "title": "Ton CV et tes diplômes",
+          "title": "Votre CV et vos diplômes",
           "body": "Ce sont eux qui font la différence quand un établissement compare deux candidats.",
           "optional": true,
           "uploads": [

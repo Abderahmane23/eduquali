@@ -149,7 +149,7 @@ export function PopUpCompte({
   return (
     <div className="dialogue" role="dialog" aria-modal="true">
       <div className="dialogue__corps stack stack--tight">
-        <strong>Ton compte est prêt.</strong>
+        <strong>Votre compte est prêt.</strong>
 
         {/*
           Le nombre, puis la raison. Au singulier quand il n'en reste qu'une :
@@ -163,7 +163,7 @@ export function PopUpCompte({
             <span className="muted small">{pourquoiCompleter(role)}</span>
           </>
         ) : (
-          <span className="muted small">Tu peux commencer.</span>
+          <span className="muted small">Vous pouvez commencer.</span>
         )}
 
         <div className="row row--end">

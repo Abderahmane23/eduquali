@@ -61,7 +61,7 @@ export function Revenue() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
         <Banner tone="attente">
-          Cette page calcule tes revenus sur le serveur EduQuali, qui n’est pas
+          Cette page calcule vos revenus sur le serveur EduQuali, qui n’est pas
           relié à ce site.
         </Banner>
       </div>
@@ -96,7 +96,7 @@ export function Revenue() {
     event.preventDefault()
     const somme = Number(montant.replace(/\s/g, ''))
     if (!Number.isFinite(somme) || somme <= 0) {
-      setErreur('Indique un montant.')
+      setErreur('Indiquez un montant.')
       return
     }
 
@@ -117,7 +117,7 @@ export function Revenue() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'La demande n’a pas abouti. Réessaie.',
+          : 'La demande n’a pas abouti. Réessayez.',
       )
     } finally {
       setEnvoi(false)
@@ -198,9 +198,9 @@ export function Revenue() {
           ]}
         />
         <p className="faint micro measure">
-          Sur un cours en direct, ta part est de 60 % du prix de chaque
+          Sur un cours en direct, votre part est de 60 % du prix de chaque
           place. Sur un cours vidéo, la commission est figée à l’achat : en
-          baisser le prix plus tard ne change pas ce qui t’a déjà été
+          baisser le prix plus tard ne change pas ce qui vous a déjà été
           compté.
         </p>
       </section>
@@ -221,7 +221,7 @@ export function Revenue() {
           <EmptyState
             icon="wallet"
             title="Pas encore assez"
-            description="Tes revenus montent à chaque place vendue et à chaque cours acheté."
+            description="Vos revenus montent à chaque place vendue et à chaque cours acheté."
           />
         ) : (
           <form className="card stack form-col" onSubmit={demander}>
@@ -254,8 +254,8 @@ export function Revenue() {
 
             {canal !== 'CASH' ? (
               <Field
-                label="Les 4 derniers chiffres de ton numéro"
-                hint="Pour que tu reconnaisses le tien. Nous n’enregistrons jamais le numéro complet."
+                label="Les 4 derniers chiffres de votre numéro"
+                hint="Pour que vous reconnaissiez le tien. Nous n’enregistrons jamais le numéro complet."
               >
                 <TextInput
                   inputMode="numeric"
@@ -280,7 +280,7 @@ export function Revenue() {
 
         {demande ? (
           <Banner>
-            Demande enregistrée. Tu seras prévenu dès qu’elle est réglée.
+            Demande enregistrée. Vous serez prévenu dès qu’elle est réglée.
           </Banner>
         ) : null}
       </section>

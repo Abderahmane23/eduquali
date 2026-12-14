@@ -57,7 +57,7 @@ const contient = (echec: EchecAuth, ...bouts: string[]): boolean => {
 const TROP = {
   message:
     'Trop de tentatives depuis cette connexion. Attendez quelques minutes, '
-    + 'puis réessaie — ta saisie est conservée.',
+    + 'puis réessayez — votre saisie est conservée.',
   status: 429,
 }
 
@@ -71,7 +71,7 @@ export function messageInscription(echec: EchecAuth): Verdict {
   ) {
     return {
       // « de toi connecter » jusqu'au 09/11 : le pronom réfléchi est « te ».
-      message: 'Ce numéro a déjà un compte. Essaie de te connecter.',
+      message: 'Ce numéro a déjà un compte. Essayez de vous connecter.',
       status: 409,
     }
   }
@@ -102,7 +102,7 @@ export function messageInscription(echec: EchecAuth): Verdict {
   if (echec.status && echec.status >= 500) {
     return {
       message:
-        'Le serveur n’a pas répondu. Ton compte n’a pas été créé — '
+        'Le serveur n’a pas répondu. Votre compte n’a pas été créé — '
         + 'réessayez dans un instant.',
       status: 502,
     }
@@ -118,7 +118,7 @@ export function messageInscription(echec: EchecAuth): Verdict {
     message:
       echec.message?.trim()
         ? `L’inscription n’a pas abouti : ${echec.message.trim()}`
-        : 'L’inscription n’a pas abouti. Réessaie dans un instant.',
+        : 'L’inscription n’a pas abouti. Réessayez dans un instant.',
     status: echec.status ?? 400,
   }
 }

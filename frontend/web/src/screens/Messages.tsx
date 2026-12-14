@@ -83,7 +83,7 @@ export function Messages() {
         <EmptyState
           icon="chat"
           title="Aucune discussion"
-          description="Un groupe s’ouvre autour d’une séance : il apparaît ici dès que ta place est confirmée."
+          description="Un groupe s’ouvre autour d’une séance : il apparaît ici dès que votre place est confirmée."
         />
       </div>
     )
@@ -238,7 +238,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'Message non envoyé. Réessaie.',
+          : 'Message non envoyé. Réessayez.',
       )
     } finally {
       setEnvoi(false)
@@ -264,7 +264,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
           <strong>{groupe.name}</strong>
           <span className="faint micro">
             {groupe.kind === 'COURSE'
-              ? 'Le groupe du cours : toi et les familles inscrites'
+              ? 'Le groupe du cours : vous et les familles inscrites'
               : 'Le groupe du contrat'}
           </span>
         </div>
@@ -308,7 +308,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
           onChange={(e) => setTexte(e.target.value)}
           placeholder="Écrire au groupe…"
           maxLength={2000}
-          aria-label="Ton message"
+          aria-label="Votre message"
         />
         {/*
           * L'attente se lit sur ce bouton-la aussi.

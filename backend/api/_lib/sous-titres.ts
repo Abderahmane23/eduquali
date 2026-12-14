@@ -85,8 +85,8 @@ export function vttValable(brut: string): VerdictVtt {
       ok: false,
       raison:
         'Ce fichier est trop lourd pour des sous-titres. Un cours d’une '
-        + 'heure tient en quelques dizaines de kilo-octets — verifie que tu '
-        + 'n’as pas choisi la video.',
+        + 'heure tient en quelques dizaines de kilo-octets — verifiez que vous '
+        + 'n’avez pas choisi la video.',
     }
   }
 

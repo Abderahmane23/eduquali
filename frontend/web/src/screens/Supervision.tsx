@@ -84,7 +84,7 @@ export function Supervision() {
           <Skeleton height={64} count={3} />
         ) : totaux.error ? (
           <Banner tone="attente">
-            Les totaux n’ont pas pu être lus. Réessaie dans un instant.
+            Les totaux n’ont pas pu être lus. Réessayez dans un instant.
           </Banner>
         ) : (
           /*
@@ -142,7 +142,7 @@ export function Supervision() {
             <p className="muted small">
               {/* Dit à l'écran, et pas seulement écrit dans le journal :
                   savoir qu'on laisse une trace change ce qu'on ouvre. */}
-              Cette consultation est enregistrée à ton nom.
+              Cette consultation est enregistrée à votre nom.
             </p>
 
             {liste.loading ? (

@@ -393,7 +393,7 @@ export function LiveRoom() {
         <AppBar title="Séance terminée" onBack />
         <div className="screen stack">
           <Banner tone="violette">
-            Tu as quitté la salle.
+            Vous avez quitté la salle.
           </Banner>
           {/* Le lien, et non une phrase qui promet : quelqu'un dont la connexion
               a coupé en pleine séance cherche la rediffusion, pas une
@@ -448,7 +448,7 @@ export function LiveRoom() {
 
   return (
     <>
-      <AppBar title={role === 'teacher' ? 'Ton cours' : 'Cours en direct'} />
+      <AppBar title={role === 'teacher' ? 'Votre cours' : 'Cours en direct'} />
       <div className="screen stack">
         {/*
             Dire qu'on enregistre, à tout le monde et sans le cacher dans un
@@ -465,7 +465,7 @@ export function LiveRoom() {
 
         {qualite && qualite !== 'excellent' ? (
           <Banner tone="attente">
-            Connexion {qualite === 'poor' ? 'faible' : 'moyenne'}. Coupe ta caméra pour alléger.
+            Connexion {qualite === 'poor' ? 'faible' : 'moyenne'}. Coupez votre caméra pour alléger.
           </Banner>
         ) : null}
 
@@ -508,7 +508,7 @@ export function LiveRoom() {
                     qui croit que les autres verront répond « oui ».
                   */}
                   <p className="faint micro">
-                    Personne dans la classe ne voit ta réponse.
+                    Personne dans la classe ne voit votre réponse.
                   </p>
                 </>
               )}
@@ -535,7 +535,7 @@ export function LiveRoom() {
 
               {pointOuvert ? (
                 <p className="faint micro">
-                  Les élèves répondent. Ferme quand tu as assez de réponses
+                  Les élèves répondent. Fermez quand vous avez assez de réponses
                   — le décompte et une synthèse arrivent à la fermeture.
                 </p>
               ) : null}
@@ -559,7 +559,7 @@ export function LiveRoom() {
 
               {panneau.length === 0 && !pointOuvert ? (
                 <p className="faint micro">
-                  À la fin de chaque module, demande si c’est passé. C’est la
+                  À la fin de chaque module, demandez si c’est passé. C’est la
                   question que personne ne pose à voix haute.
                 </p>
               ) : null}
@@ -668,7 +668,7 @@ export function LiveRoom() {
         {/* L'élève voit son rang : sans cela il repose la question. */}
         {role === 'student' && maMain ? (
           <p className="faint micro">
-            Main levée. Le professeur te donnera la parole.
+            Main levée. Le professeur vous donnera la parole.
           </p>
         ) : null}
       </div>
@@ -729,7 +729,7 @@ function Preflight() {
   if (etat === 'refus') {
     return (
       <Banner tone="attente">
-        Ton navigateur n’autorise pas la caméra ou le micro. Tu peux
+        Votre navigateur n’autorise pas la caméra ou le micro. Vous pouvez
         entrer en audio seulement, ou autoriser l’accès puis recharger.
       </Banner>
     )
@@ -738,7 +738,7 @@ function Preflight() {
   return (
     <Card>
       <div className="stack stack--tight">
-        <strong className="small">Vérifie avant d’entrer</strong>
+        <strong className="small">Vérifiez avant d’entrer</strong>
         {etat === 'essai' ? (
           <Skeleton height={160} count={1} />
         ) : (

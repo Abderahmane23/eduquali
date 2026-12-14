@@ -58,7 +58,7 @@ export function Dashboard() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Tableau de bord</h1>
         <Banner tone="attente">
-          Cette page lit tes séances et tes revenus sur le serveur EduQuali,
+          Cette page lit vos séances et vos revenus sur le serveur EduQuali,
           qui n’est pas relié à ce site. Les listes publiques restent
           consultables.
         </Banner>
@@ -89,7 +89,7 @@ export function Dashboard() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title={prenom ? `Bonjour ${prenom}` : 'Ton tableau de bord'}
+        title={prenom ? `Bonjour ${prenom}` : 'Votre tableau de bord'}
         stats={
           argent.data
             ? [

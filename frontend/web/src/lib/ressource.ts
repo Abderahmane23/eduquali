@@ -130,7 +130,7 @@ export function ceQuiManque(
   // faire, et non ce qui est faux — « Le titre est obligatoire » accuse,
   // « Donne un titre » demande.
   if (b.titre.trim() === '') {
-    manques.titre = 'Donne un titre : c’est ce que l’élève lira.'
+    manques.titre = 'Donnez un titre : c’est ce que l’élève lira.'
   } else if (b.titre.trim().length < 3) {
     // Trois caractères : « TP » passe, un titre vide déguisé en « . » non.
     manques.titre = 'Un titre d’au moins trois lettres.'
@@ -138,11 +138,11 @@ export function ceQuiManque(
 
   if (b.subjectId == null) {
     manques.matiere =
-      'Choisis la matière : c’est elle qui fait trouver ta ressource.'
+      'Choisissez la matière : c’est elle qui fait trouver votre ressource.'
   }
 
   if (b.description.trim() === '') {
-    manques.description = 'Dis en une phrase ce que l’élève y trouvera.'
+    manques.description = 'Dites en une phrase ce que l’élève y trouvera.'
   }
 
   /*
@@ -156,11 +156,11 @@ export function ceQuiManque(
     if ((b.fichier ?? '').trim() === '') {
       manques.fichier =
         b.genre === 'VIDEO'
-          ? 'Choisis la vidéo à déposer.'
-          : 'Choisis le document à déposer.'
+          ? 'Choisissez la vidéo à déposer.'
+          : 'Choisissez le document à déposer.'
     }
   } else if ((b.adresse ?? '').trim() === '') {
-    manques.adresse = 'Colle l’adresse du lien.'
+    manques.adresse = 'Collez l’adresse du lien.'
   }
 
   /*
@@ -174,7 +174,7 @@ export function ceQuiManque(
    */
   if (b.prix != null && b.prix <= 0) {
     manques.prix =
-      'Laisse le prix vide si elle ne se vend pas à part, ou mets un montant.'
+      'Laissez le prix vide si elle ne se vend pas à part, ou mettez un montant.'
   }
 
   return manques

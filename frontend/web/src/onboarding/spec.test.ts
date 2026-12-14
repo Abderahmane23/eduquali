@@ -628,6 +628,6 @@ describe('les mots de la bascule d accueil', () => {
     const services = flatSteps(prof).find((s) => s.id === 'services') as Step
     const home = (services.options ?? []).find((o) => o.value === 'HOME')!
     expect(home.label).toBe('Cours à domicile')
-    expect(home.description).toContain('déplaces')
+    expect(home.description).toContain('déplacez')
   })
 })

@@ -14,7 +14,7 @@ sur les choix existants**. Tranché le 07/12 sur les trois conflits connus :
 
 | Conflit | v1 disait | v2 gagne |
 | --- | --- | --- |
-| Adresse | vouvoiement | tutoiement |
+| Adresse | vouvoiement | ~~tutoiement~~ — **retiré le 14/12/2026 par le propriétaire : le produit vouvoie, pour tous les rôles** |
 | Relief | pas d'ombre, un trait | cinq ombres nommées, pas de contour sur une carte |
 | Largeurs | deux seuils (600, 1024) | quatre paliers (600, 840, 1 200, 1 600) |
 

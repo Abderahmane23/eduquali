@@ -194,7 +194,7 @@ describe('l’acces se ferme a l’echeance', () => {
      * explicitement que les classes et les eleves sont conserves — c'est la
      * seule information qui compte a cet instant.
      */
-    assert.match(brut, /Tes classes '\s*\+\s*'et tes élèves sont conservés/)
+    assert.match(brut, /Vos classes '\s*\+\s*'et vos élèves sont conservés/)
     assert.match(brut, /402/)
   })
 

@@ -111,7 +111,7 @@ export function Teachers() {
         ) : available.length === 0 ? (
           <EmptyState
             title="Aucun professeur disponible"
-            description="Essaie une autre matière, un autre niveau, ou retire un filtre."
+            description="Essayez une autre matière, un autre niveau, ou retirez un filtre."
           />
         ) : (
           <div className="stack grid-cards">

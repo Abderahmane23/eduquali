@@ -35,8 +35,8 @@ export class ErrorBoundary extends Component<Props, State> {
       <div className="screen stack stack--loose" role="alert">
         <h1 className="page-title">Cet écran n’a pas pu s’afficher</h1>
         <p className="page-lede">
-          Rien n’est perdu : tes réponses et tes candidatures sont enregistrées.
-          Recharge la page pour reprendre où tu en étais.
+          Rien n’est perdu : vos réponses et vos candidatures sont enregistrées.
+          Rechargez la page pour reprendre où vous en étiez.
         </p>
         <button
           className="btn btn--primary btn--block"

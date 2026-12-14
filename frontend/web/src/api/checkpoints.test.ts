@@ -76,7 +76,7 @@ describe('anonyme pour la classe, nominatif pour le professeur', () => {
   it('l’écran le dit à l’élève, au lieu de le supposer', () => {
     // La garantie ne vaut que si elle est lue. Sans la phrase, l'élève suppose
     // le contraire — c'est l'hypothèse prudente, et elle fausse la réponse.
-    expect(salle).toContain('Personne dans la classe ne voit ta réponse')
+    expect(salle).toContain('Personne dans la classe ne voit votre réponse')
   })
 
   it('aucune politique ne laisse un élève lire la réponse d’un autre', () => {

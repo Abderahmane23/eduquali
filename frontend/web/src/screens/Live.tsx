@@ -128,7 +128,7 @@ export function LiveGrid() {
         */}
         {sesMatieres.size > 0 ? (
           <p className="muted small">
-            Les séances de tes matières :{' '}
+            Les séances de vos matières :{' '}
             {(fiche.data?.subjects ?? []).map((m) => m.name).join(', ')}.
           </p>
         ) : null}
@@ -224,7 +224,7 @@ function MesSeances({ grille }: { grille?: SlotGrid }) {
     <section className="stack stack--tight">
       <div className="row row--between">
         <h2 className="section-title">
-          {prochaine ? 'Ta prochaine séance' : 'Tes séances'}
+          {prochaine ? 'Votre prochaine séance' : 'Vos séances'}
         </h2>
         {/* Cette grille sert à réserver ; `/seances` sert à relire ce qu'on a
             payé. Le lien dit laquelle est laquelle, et combien il y en a. */}
@@ -238,7 +238,7 @@ function MesSeances({ grille }: { grille?: SlotGrid }) {
         <MaSeanceCard seance={prochaine} grille={grille} />
       ) : (
         <p className="muted small">
-          Aucune séance à venir. Celles que tu as suivies sont dans « Toutes
+          Aucune séance à venir. Celles que vous avez suivies sont dans « Toutes
           mes séances ».
         </p>
       )}
@@ -457,15 +457,15 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
         {resultat.payment === 'awaiting_confirmation' ? (
           <>
             <Banner tone="violette">
-              Validez {money(resultat.amount)} sur ton téléphone.{' '}
-              {methode === 'OM' ? 'Orange Money' : 'MTN MoMo'} t’a envoyé une
+              Validez {money(resultat.amount)} sur votre téléphone.{' '}
+              {methode === 'OM' ? 'Orange Money' : 'MTN MoMo'} vous a envoyé une
               demande.
             </Banner>
             {/* Le délai de rétention est l'information qui évite de revenir
                 deux heures plus tard sur une place perdue. */}
             {resultat.holdsMinutes ? (
               <p className="faint micro">
-                Ta place est gardée {resultat.holdsMinutes} minutes, le temps
+                Votre place est gardée {resultat.holdsMinutes} minutes, le temps
                 du paiement.
               </p>
             ) : null}
@@ -473,7 +473,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
         ) : (
           <Banner tone="violette">
             {resultat.alreadyEnrolled
-              ? 'Tu es déjà inscrit à cette séance.'
+              ? 'Vous êtes déjà inscrit à cette séance.'
               : 'Place réservée.'}{' '}
             {resultat.paymentError ?? 'Il reste à régler ' + money(resultat.amount) + '.'}
           </Banner>
@@ -489,7 +489,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
 
       <Field
         label="Numéro qui paie"
-        hint="Celui de ton compte par défaut."
+        hint="Celui de votre compte par défaut."
       >
         <TextInput
           type="tel"
@@ -509,7 +509,7 @@ function EnrolForm({ seance }: { seance: LiveSession }) {
         </Button>
       </div>
       <p className="faint micro">
-        {money(seance.price)} pour cette séance. Rien n’est débité avant ta validation.
+        {money(seance.price)} pour cette séance. Rien n’est débité avant votre validation.
       </p>
     </div>
   )
@@ -580,20 +580,20 @@ export function LiveCourseForm() {
 
   /** Ce qui manque, en une phrase. `null` = publiable. */
   const bloquant = (): string | null => {
-    if (!subjectId) return 'Choisis une matière.'
-    if (!levelId) return 'Choisis une classe.'
-    if (!price.trim()) return 'Indique le prix par élève et par séance.'
+    if (!subjectId) return 'Choisissez une matière.'
+    if (!levelId) return 'Choisissez une classe.'
+    if (!price.trim()) return 'Indiquez le prix par élève et par séance.'
     /*
      * A5 : les deux bornes, et pas seulement la basse.
      *
      * Cet écran ne posait aucun maximum. Il annonce pourtant la part du
      * professeur sous le champ, en direct : on tapait 5 000 000, l'écran
-     * répondait « il te revient 4 000 000 GNF », et le serveur refusait. Le
+     * répondait « il vous revient 4 000 000 GNF », et le serveur refusait. Le
      * chiffre rassurait au moment où il était faux.
      */
     const hors = prixHorsBornes(montant, PRIX_SEANCE_DIRECT)
     if (hors) return hors
-    if (slotIds.length === 0) return 'Ajoute au moins une séance.'
+    if (slotIds.length === 0) return 'Ajoutez au moins une séance.'
     return null
   }
 
@@ -734,7 +734,7 @@ export function LiveCourseForm() {
 
         <Field
           label="Prix par élève et par séance"
-          hint="Entre 40 000 et 50 000 GNF selon ton expérience et la matière."
+          hint="Entre 40 000 et 50 000 GNF selon votre expérience et la matière."
         >
           <TextInput
             type="number"
@@ -765,7 +765,7 @@ export function LiveCourseForm() {
                 bouge encore.
               */}
               <strong className="small">
-                Sur {money(montant)} par élève, il te revient{' '}
+                Sur {money(montant)} par élève, il vous revient{' '}
                 {money(netVente(montant))}.
               </strong>
               <span className="muted small">
@@ -774,7 +774,7 @@ export function LiveCourseForm() {
                 MTN MoMo.
               </span>
               <span className="faint micro">
-                Une séance pleine à 15 élèves te rapporte{' '}
+                Une séance pleine à 15 élèves vous rapporte{' '}
                 {money(netVente(montant) * 15)}.
               </span>
             </div>
@@ -803,10 +803,10 @@ export function LiveCourseForm() {
           créneau, et personne ne l'a demandée.
         */}
         <section className="stack stack--tight">
-          <h2 className="section-title">Tes séances</h2>
+          <h2 className="section-title">Vos séances</h2>
           <p className="muted small">
-            Écris la date et l’heure de chaque séance. Chacune dure{' '}
-            {grille?.sessionMinutes ?? 90} minutes, et tes élèves la réservent
+            Écrivez la date et l’heure de chaque séance. Chacune dure{' '}
+            {grille?.sessionMinutes ?? 90} minutes, et vos élèves la réservent
             dès qu’elle est publiée.
           </p>
 
@@ -905,7 +905,7 @@ export function LiveCourseForm() {
           <section className="stack stack--tight">
             <h2 className="section-title">Quiz (facultatif)</h2>
             <p className="muted small measure">
-              Tes élèves le trouveront avec la séance.
+              Vos élèves le trouveront avec la séance.
             </p>
             {quizPublies.map((quiz) => (
               <label className="quizpick" key={quiz.id}>

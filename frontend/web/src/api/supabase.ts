@@ -158,18 +158,18 @@ export class SupabaseApi implements VeriprofApi {
 
   private fail(error: { code?: string; message: string }): never {
     if (error.code === '23505') {
-      throw new ApiError('Tu as déjà postulé à cette offre.', 409)
+      throw new ApiError('Vous avez déjà postulé à cette offre.', 409)
     }
     if (error.code === '42501' || error.code === 'PGRST301') {
-      throw new ApiError('Ton compte n’a pas accès à cette donnée.', 403)
+      throw new ApiError('Votre compte n’a pas accès à cette donnée.', 403)
     }
     if (error.message.toLowerCase().includes('failed to fetch')) {
       throw new ApiError(
-        'Pas de connexion au serveur. Vérifie ton réseau et réessaie.',
+        'Pas de connexion au serveur. Vérifiez votre réseau et réessayez.',
       )
     }
     throw new ApiError(
-      'Le serveur n’a pas pu traiter la demande. Réessaie dans un instant.',
+      'Le serveur n’a pas pu traiter la demande. Réessayez dans un instant.',
     )
   }
 
@@ -334,7 +334,7 @@ export class SupabaseApi implements VeriprofApi {
     // vide ouvrait le compte avec une valeur ecrite dans le bundle : connaitre
     // un numero suffisait pour entrer.
     if (password.trim() === '') {
-      throw new ApiError('Entre ton mot de passe.', 400)
+      throw new ApiError('Entrez votre mot de passe.', 400)
     }
 
     const { data, error } = await this.db.auth.signInWithPassword({
@@ -368,7 +368,7 @@ export class SupabaseApi implements VeriprofApi {
     // utilisable.
     if (input.password.length < SupabaseApi.minPasswordLength) {
       throw new ApiError(
-        `Ton mot de passe doit faire au moins ${SupabaseApi.minPasswordLength} caractères.`,
+        `Votre mot de passe doit faire au moins ${SupabaseApi.minPasswordLength} caractères.`,
         400,
       )
     }
@@ -751,7 +751,7 @@ export class SupabaseApi implements VeriprofApi {
     const { data } = await this.db.auth.getSession()
     const jeton = data.session?.access_token
     if (!jeton) {
-      throw new ApiError('Connecte-toi pour continuer.', 401)
+      throw new ApiError('Connectez-vous pour continuer.', 401)
     }
 
     const reponse = await fetch(`${base.replace(/\/$/, '')}${chemin}`, {

@@ -58,7 +58,7 @@ export function Login() {
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Le compte n’a pas pu être complété. Réessaie dans un instant.',
+          : 'Le compte n’a pas pu être complété. Réessayez dans un instant.',
       )
     } finally {
       setBusy(false)
@@ -103,13 +103,13 @@ export function Login() {
       setCodeRecu('')
       setNouveau('')
       setOubli(
-        'Ton mot de passe est changé. Entre avec le nouveau, juste au-dessus.',
+        'Votre mot de passe est changé. Entrez avec le nouveau, juste au-dessus.',
       )
     } catch (cause) {
       setOubli(
         cause instanceof Error
           ? cause.message
-          : 'Le code n’a pas été accepté. Réessaie.',
+          : 'Le code n’a pas été accepté. Réessayez.',
       )
     } finally {
       setEnvoiCode(false)
@@ -118,7 +118,7 @@ export function Login() {
 
   const retrouver = async () => {
     if (numeroNational(phone).length !== 9) {
-      setOubli('Écris d’abord ton numéro, puis touche ce lien.')
+      setOubli('Écrivez d’abord votre numéro, puis touchez ce lien.')
       return
     }
 
@@ -128,16 +128,16 @@ export function Login() {
       const { etat } = await motDePasse.oublie(phone)
       setOubli(
         etat === 'envoye'
-          ? 'Un code vient de partir vers l’adresse de ton compte. Recopie-le '
-            + 'ci-dessous avec ton nouveau mot de passe. Jusque-là, ton mot '
+          ? 'Un code vient de partir vers l’adresse de votre compte. Recopiez-le '
+            + 'ci-dessous avec votre nouveau mot de passe. Jusque-là, votre mot '
             + 'de passe actuel fonctionne toujours.'
           : etat === 'aucun-courriel'
             ? 'Ce compte n’a pas d’adresse courriel enregistrée, donc rien ne '
-              + 'peut y être envoyé. Écris-nous depuis la page Contact avec '
-              + 'ton numéro.'
+              + 'peut y être envoyé. Écrivez-nous depuis la page Contact avec '
+              + 'votre numéro.'
             : etat === 'non-configure'
               ? 'L’envoi de courriels n’est pas encore activé sur ce serveur. '
-                + 'Ce n’est pas ton compte qui est en cause — écris-nous '
+                + 'Ce n’est pas votre compte qui est en cause — écrivez-nous '
                 + 'depuis la page Contact.'
               /*
                * L'envoi a échoué, et rien n'a changé : depuis 0075 la
@@ -145,8 +145,8 @@ export function Login() {
                * L'ancien fonctionne toujours, et c'est ce que la phrase
                * doit dire — sans quoi on croit son compte perdu.
                */
-              : 'Le code n’est pas parti. Ton mot de passe n’a pas changé — '
-                + 'tu entres toujours avec celui que tu connais. Réessaie '
+              : 'Le code n’est pas parti. Votre mot de passe n’a pas changé — '
+                + 'vous entrez toujours avec celui que vous connaissez. Réessayez '
                 + 'dans un instant.',
       )
       if (etat === 'envoye') setAttendCode(true)
@@ -154,7 +154,7 @@ export function Login() {
       setOubli(
         cause instanceof Error
           ? cause.message
-          : 'La demande n’a pas abouti. Réessaie dans un instant.',
+          : 'La demande n’a pas abouti. Réessayez dans un instant.',
       )
     } finally {
       setEnvoiOubli(false)
@@ -198,7 +198,7 @@ export function Login() {
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Numéro ou mot de passe incorrect. Réessaie.',
+          : 'Numéro ou mot de passe incorrect. Réessayez.',
       )
     } finally {
       setBusy(false)
@@ -225,7 +225,7 @@ export function Login() {
           <span>EduQuali</span>
         </div>
 
-        <h1 className="auth__titre">Content de te revoir</h1>
+        <h1 className="auth__titre">Content de vous revoir</h1>
 
       {/*
         --- Le « +224 » est revenu le 28/10 --------------------------------
@@ -308,10 +308,10 @@ export function Login() {
         l'inscription.
       */}
       {sansProfil ? (
-        <div className="stack stack--tight" role="group" aria-label="Ton rôle">
+        <div className="stack stack--tight" role="group" aria-label="Votre rôle">
           <Banner tone="violette">
-            Ton compte est bien là. Une dernière question pour l’ouvrir :
-            tu es…
+            Votre compte est bien là. Une dernière question pour l’ouvrir :
+            vous êtes…
           </Banner>
           <Button
             type="button"
@@ -373,7 +373,7 @@ export function Login() {
               onChange={(e) => setCodeRecu(e.target.value)}
             />
           </Field>
-          <Field label="Ton nouveau mot de passe" hint="Huit caractères au moins.">
+          <Field label="Votre nouveau mot de passe" hint="Huit caractères au moins.">
             <TextInput
               type="password"
               autoComplete="new-password"

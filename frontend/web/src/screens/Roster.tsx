@@ -80,7 +80,7 @@ export function Roster() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'L’envoi n’a pas abouti. Réessaie.',
+          : 'L’envoi n’a pas abouti. Réessayez.',
       )
     } finally {
       setEnvoi(undefined)
@@ -267,12 +267,12 @@ function PromouvoirLaSeance({
   const message = (prenom: string) =>
     encodeURIComponent(
       `Bonjour ${prenom}, je donne un cours en direct sur EduQuali. `
-        + `Tu peux réserver ta place ici : ${window.location.origin}/direct`,
+        + `Vous pouvez réserver votre place ici : ${window.location.origin}/direct`,
     )
 
   return (
     <section className="stack stack--tight">
-      <h2 className="section-title">Tes élèves à prévenir</h2>
+      <h2 className="section-title">Vos élèves à prévenir</h2>
 
       {chargement ? (
         <Skeleton height={56} count={3} />
@@ -281,8 +281,8 @@ function PromouvoirLaSeance({
       ) : eleves.length === 0 ? (
         <EmptyState
           icon="user"
-          title="Aucun élève dans ta classe"
-          description="Ajoute tes élèves depuis ton tableau de bord : ils apparaîtront ici, prêts à être prévenus."
+          title="Aucun élève dans votre classe"
+          description="Ajoutez vos élèves depuis votre tableau de bord : ils apparaîtront ici, prêts à être prévenus."
         />
       ) : (
         eleves.map((eleve) => {

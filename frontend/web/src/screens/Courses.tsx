@@ -75,7 +75,7 @@ export function Courses() {
         ) : (courses.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucun cours ici"
-            description="Aucun cours vidéo ne correspond à ce filtre. Essaie une autre matière ou un autre niveau."
+            description="Aucun cours vidéo ne correspond à ce filtre. Essayez une autre matière ou un autre niveau."
           />
         ) : (
           <div className="stack grid-cards">
@@ -306,7 +306,7 @@ function Ouvrir({ courseId }: { courseId: string }) {
   return (
     <div className="stack stack--tight">
       <Statut ton="ok" icon="check">
-        Ce cours est à toi
+        Ce cours est à vous
       </Statut>
       <Button block onClick={() => navigate(`/cours/${courseId}/lecture`)}>
         Lire le cours
@@ -418,8 +418,8 @@ function BuyCourse({ course }: { course: VideoCourse }) {
         <div className="stack stack--tight">
           {bandeauTest}
           <Banner tone="violette">
-            Paiement confirmé. Le cours est à toi : tu le revois autant de
-            fois que tu veux.
+            Paiement confirmé. Le cours est à vous : vous le revoyez autant de
+            fois que vous voulez.
           </Banner>
         </div>
       )
@@ -452,12 +452,12 @@ function BuyCourse({ course }: { course: VideoCourse }) {
         {demande.payment === 'awaiting_confirmation' ? (
           <>
             <Banner tone="violette">
-              Valide le paiement de {money(demande.amount)} sur ton téléphone. {method === 'OM' ? 'Orange Money' : 'MTN MoMo'} t’a
+              Validez le paiement de {money(demande.amount)} sur votre téléphone. {method === 'OM' ? 'Orange Money' : 'MTN MoMo'} vous a
               envoyé une demande de confirmation.
             </Banner>
             <p className="faint micro">
               Cette page se met à jour toute seule dès que la confirmation nous
-              parvient. Tu peux aussi revenir plus tard : le cours
+              parvient. Vous pouvez aussi revenir plus tard : le cours
               s’ouvrira.
             </p>
           </>
@@ -465,7 +465,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
           <>
             <Banner tone="violette">
               {demande.alreadyRequested
-                ? 'Tu as déjà demandé ce cours.'
+                ? 'Vous avez déjà demandé ce cours.'
                 : 'Demande enregistrée.'}{' '}
               Il reste à régler {money(demande.amount)}.
             </Banner>
@@ -473,7 +473,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
               <p className="faint micro">{demande.paymentError}</p>
             ) : (
               <p className="faint micro">
-                Le paiement mobile arrive — nous te recontactons pour
+                Le paiement mobile arrive — nous vous recontactons pour
                 finaliser.
               </p>
             )}
@@ -491,7 +491,7 @@ function BuyCourse({ course }: { course: VideoCourse }) {
 
       <Field
         label="Numéro qui paie"
-        hint="Celui de ton compte par défaut. Tu peux en mettre un autre."
+        hint="Celui de votre compte par défaut. Vous pouvez en mettre un autre."
       >
         <TextInput
           type="tel"
@@ -517,8 +517,8 @@ function BuyCourse({ course }: { course: VideoCourse }) {
       </div>
 
       <p className="faint micro">
-        {money(course.price)} — tu confirmeras sur ton téléphone. Rien
-        n’est débité avant ta validation.
+        {money(course.price)} — vous confirmerez sur votre téléphone. Rien
+        n’est débité avant votre validation.
       </p>
     </div>
   )

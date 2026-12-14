@@ -53,15 +53,15 @@ export function pourquoiCompleter(role: Role): string {
     case 'TEACHER':
       // Le fait, pas la promesse : c'est la recherche par matière qui le
       // trouve, et sans matière déclarée elle ne le trouve pas.
-      return 'Sans tes matières et tes classes, aucune famille ne te trouve '
+      return 'Sans vos matières et vos classes, aucune famille ne vous trouve '
         + 'en cherchant un professeur.'
     case 'INSTITUTION':
-      return 'Tes matières et tes horaires décident des professeurs qu’on '
-        + 'te propose.'
+      return 'Vos matières et vos horaires décident des professeurs qu’on '
+        + 'vous propose.'
     case 'STUDENT':
-      return 'Ta classe décide des cours qu’on te montre.'
+      return 'Votre classe décide des cours qu’on vous montre.'
     default:
-      return 'Quelques questions pour que la plateforme te serve.'
+      return 'Quelques questions pour que la plateforme vous serve.'
   }
 }
 

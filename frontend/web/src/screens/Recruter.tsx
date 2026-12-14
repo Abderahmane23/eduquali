@@ -38,8 +38,8 @@ export function Recruter() {
   const [resultat, setResultat] = useState<ProfesseurCree>()
 
   const manque = (): string | undefined => {
-    if (!prenom.trim()) return 'Indique son prénom.'
-    if (!nom.trim()) return 'Indique son nom.'
+    if (!prenom.trim()) return 'Indiquez son prénom.'
+    if (!nom.trim()) return 'Indiquez son nom.'
     if (numeroNational(telephone).length !== 9) {
       return 'Le numéro compte neuf chiffres.'
     }
@@ -122,7 +122,7 @@ export function Recruter() {
               <p className="muted small">
                 {resultat.courriel === 'parti'
                   ? 'Ses identifiants lui ont aussi été envoyés par courriel. ' +
-                    'Transmets-les-lui quand même : un courriel peut ne pas ' +
+                    'Transmettez-les-lui quand même : un courriel peut ne pas ' +
                     'arriver.'
                   : 'Aucun courriel n’est parti. Transmets-lui ces ' +
                     'identifiants : ce mot de passe ne s’affichera plus.'}
@@ -131,7 +131,7 @@ export function Recruter() {
           ) : (
             <Banner tone="neutre">
               Ce professeur avait déjà un compte EduQuali. Il est maintenant
-              rattaché à ton établissement, et garde ses identifiants
+              rattaché à votre établissement, et garde ses identifiants
               habituels.
             </Banner>
           )}

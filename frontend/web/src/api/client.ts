@@ -440,18 +440,18 @@ export class HttpApi implements VeriprofApi {
       // Le message s'adresse a l'utilisateur : il decrit la situation et ne
       // lui reproche rien.
       throw new ApiError(
-        'Pas de connexion au serveur. Vérifie ton réseau et réessaie.',
+        'Pas de connexion au serveur. Vérifiez votre réseau et réessayez.',
       )
     }
 
     // Un message par situation : « erreur » sans suite laisse l'utilisateur
     // sans rien a faire (§5 du design_skill).
     if (response.status === 401) {
-      throw new ApiError('Ta session a expiré. Reconnecte-toi.', 401)
+      throw new ApiError('Votre session a expiré. Reconnectez-vous.', 401)
     }
     if (response.status === 403) {
       throw new ApiError(
-        'Ton compte n’a pas accès à cette page.',
+        'Votre compte n’a pas accès à cette page.',
         403,
       )
     }
@@ -459,17 +459,17 @@ export class HttpApi implements VeriprofApi {
       throw new ApiError('Cette page n’existe plus.', 404)
     }
     if (response.status === 409) {
-      throw new ApiError('Tu as déjà postulé à cette offre.', 409)
+      throw new ApiError('Vous avez déjà postulé à cette offre.', 409)
     }
     if (response.status === 429) {
       throw new ApiError(
-        'Trop de tentatives. Patiente une minute avant de réessayer.',
+        'Trop de tentatives. Patientez une minute avant de réessayer.',
         429,
       )
     }
     if (!response.ok) {
       throw new ApiError(
-        'Le serveur n’a pas pu traiter la demande. Réessaie dans un instant.',
+        'Le serveur n’a pas pu traiter la demande. Réessayez dans un instant.',
         response.status,
       )
     }

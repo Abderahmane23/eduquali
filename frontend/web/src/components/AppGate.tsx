@@ -27,8 +27,8 @@ export function AppGate({
     <div className="gate stack stack--tight">
       <strong className="gate__title">
         {session
-          ? `Pour ${action}, ouvre l’application`
-          : `Pour ${action}, crée ton compte`}
+          ? `Pour ${action}, ouvrez l’application`
+          : `Pour ${action}, créez votre compte`}
       </strong>
       {/*
         Une ligne, et c'est tout.

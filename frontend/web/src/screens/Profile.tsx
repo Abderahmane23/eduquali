@@ -82,14 +82,14 @@ function ChangerMotDePasse() {
       setNouveau('')
       setOuvert(false)
       // `Banner` n'a pas de ton « réussi » : la violette porte l'information.
-      setEtat({ ton: 'violette', texte: 'Ton mot de passe est changé.' })
+      setEtat({ ton: 'violette', texte: 'Votre mot de passe est changé.' })
     } catch (cause) {
       setEtat({
         ton: 'ko',
         texte:
           cause instanceof Error
             ? cause.message
-            : 'Le changement n’a pas abouti. Réessaie dans un instant.',
+            : 'Le changement n’a pas abouti. Réessayez dans un instant.',
       })
     } finally {
       setEnvoi(false)
@@ -113,12 +113,12 @@ function ChangerMotDePasse() {
         {ouvert ? (
           <form className="stack stack--tight" onSubmit={changer}>
             <p className="muted small">
-              Ton mot de passe actuel ne peut pas être affiché : il est
-              chiffré, et personne ne peut le lire, pas même nous. Tu peux en
+              Votre mot de passe actuel ne peut pas être affiché : il est
+              chiffré, et personne ne peut le lire, pas même nous. Vous pouvez en
               choisir un nouveau ici.
             </p>
 
-            <Field label="Ton mot de passe actuel">
+            <Field label="Votre mot de passe actuel">
               <div className="motdepasse">
                 <TextInput
                   type={voirActuel ? 'text' : 'password'}
@@ -139,7 +139,7 @@ function ChangerMotDePasse() {
             </Field>
 
             <Field
-              label="Ton nouveau mot de passe"
+              label="Votre nouveau mot de passe"
               hint="Huit caractères au moins."
             >
               <div className="motdepasse">
@@ -240,7 +240,7 @@ function InstitutionProfile() {
               <Chip tone="ok">Établissement vérifié</Chip>
             ) : (
               <Banner tone="attente">
-                Ton établissement est en cours de vérification. Tu peux
+                Votre établissement est en cours de vérification. Vous pouvez
                 déjà publier une offre.
               </Banner>
             )}
@@ -396,7 +396,7 @@ function TeacherProfileView() {
         <div className="screen stack stack--loose">
           <EmptyState
             title="Profil incomplet"
-            description="Ajoute ta matière, ton niveau et une photo : c’est ce que les familles regardent d’abord."
+            description="Ajoutez votre matière, votre niveau et une photo : c’est ce que les familles regardent d’abord."
           />
           <ChangerMotDePasse />
         <SignOut />
@@ -437,7 +437,7 @@ function TeacherProfileView() {
               </div>
               <Progress value={me.completionRate / 100} />
               <span className="small">
-                Continue pour être visible par les établissements.
+                Continuez pour être visible par les établissements.
               </span>
             </div>
           </Card>
@@ -604,8 +604,8 @@ function RappelDossier({
   )
 
   const manque: string[] = []
-  if (!badges.identity) manque.push('ta pièce d’identité')
-  if (!badges.diploma) manque.push('ton diplôme')
+  if (!badges.identity) manque.push('votre pièce d’identité')
+  if (!badges.diploma) manque.push('votre diplôme')
   if (manque.length === 0) return null
 
   const enEssai = etat.data?.essai.enCours ?? true
@@ -616,8 +616,8 @@ function RappelDossier({
       <div className="stack stack--tight">
         <strong>
           {enEssai
-            ? 'Termine ton inscription'
-            : 'Ta fiche ne remonte pas encore'}
+            ? 'Terminez votre inscription'
+            : 'Votre fiche ne remonte pas encore'}
         </strong>
         <p className="muted small">
           {enEssai ? (
@@ -625,7 +625,7 @@ function RappelDossier({
               Il manque {manque.join(' et ')}. Une fiche vérifiée passe
               devant les autres dans les recherches
               {typeof restants === 'number' && restants > 0
-                ? `, et ton essai se termine dans ${restants} jour${
+                ? `, et votre essai se termine dans ${restants} jour${
                     restants > 1 ? 's' : ''
                   }`
                 : null}
@@ -634,7 +634,7 @@ function RappelDossier({
           ) : (
             <>
               Il manque {manque.join(' et ')}. Tant qu’elles ne sont pas
-              déposées, ta fiche reste derrière celles qui le sont — c’est
+              déposées, votre fiche reste derrière celles qui le sont — c’est
               la raison la plus fréquente d’un profil que personne n’appelle.
             </>
           )}
@@ -669,7 +669,7 @@ export function Applications() {
         ) : (state.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucune candidature"
-            description="Tes candidatures aux offres des établissements se suivent ici."
+            description="Vos candidatures aux offres des établissements se suivent ici."
             action={
               <Button variant="ghost" onClick={() => navigate('/offres')}>
                 Parcourir les offres

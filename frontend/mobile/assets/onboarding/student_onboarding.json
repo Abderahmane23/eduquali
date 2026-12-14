@@ -18,13 +18,13 @@
   "sections": [
     {
       "id": "about_you",
-      "label": "Tu",
+      "label": "Vous",
       "steps": [
         {
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Ton numéro, et c'est tout pour l'instant.",
+          "body": "Votre numéro, et c'est tout pour l'instant.",
           "fields": [
             {
               "id": "phone",
@@ -38,8 +38,8 @@
         {
           "id": "password",
           "type": "form",
-          "title": "Choisis ton mot de passe",
-          "body": "C'est le même compte sur le site et dans l'application : tu te connecteras avec ce numéro et ce mot de passe des deux côtés.",
+          "title": "Choisissez votre mot de passe",
+          "body": "C'est le même compte sur le site et dans l'application : vous vous connecterez avec ce numéro et ce mot de passe des deux côtés.",
           "fields": [
             {
               "id": "password",
@@ -55,7 +55,7 @@
         {
           "id": "identity",
           "type": "form",
-          "title": "Comment t’appelles-tu ?",
+          "title": "Comment vous appelez-vous ?",
           "fields": [
             {
               "id": "first_name",
@@ -75,7 +75,7 @@
         {
           "id": "school",
           "type": "form",
-          "title": "Où etudies-tu ?",
+          "title": "Où étudiez-vous ?",
           "body": "Votre établissement nous aide à vous proposer les bons cours.",
           "fields": [
             {
@@ -85,14 +85,14 @@
               "optionsSource": "institutions",
               "allowCustom": true,
               "required": false,
-              "hint": "Laisse vide si tu en cherches une."
+              "hint": "Laissez vide si vous en cherchez une."
             }
           ]
         },
         {
           "id": "level_stage",
           "type": "single_choice",
-          "title": "Où en êtes-te dans tes études ?",
+          "title": "Où en êtes-vous dans vos études ?",
           "fieldId": "level_stage",
           "required": true,
           "optionsSource": "stages"
@@ -120,7 +120,7 @@
         {
           "id": "filiere",
           "type": "single_choice",
-          "title": "Quel profil suis-tu ?",
+          "title": "Quel profil suivez-vous ?",
           "body": "À partir de la 12ème année, le lycée se partage en trois profils. C’est lui qui décide des matières.",
           "fieldId": "filiere_id",
           "required": true,
@@ -136,7 +136,7 @@
         {
           "id": "subjects",
           "type": "multi_choice",
-          "title": "Dans quelles matières cherches-tu de l’aide ?",
+          "title": "Dans quelles matières cherchez-vous de l’aide ?",
           "fieldId": "subject_ids",
           "required": true,
           "minSelected": 1,

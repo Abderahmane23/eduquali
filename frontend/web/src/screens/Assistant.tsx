@@ -80,7 +80,7 @@ const USAGES: {
     value: 'GENERAL',
     label: 'Autre',
     titre: 'Autre question',
-    invite: 'Ta question…',
+    invite: 'Votre question…',
   },
 ]
 
@@ -293,7 +293,7 @@ export function Assistant() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'L’assistant n’a pas répondu. Réessaie.',
+          : 'L’assistant n’a pas répondu. Réessayez.',
       )
       /*
        * La question reste affichée, et c'est voulu : le serveur l'a déjà
@@ -324,7 +324,7 @@ export function Assistant() {
       {indispo ? (
         <Banner tone="attente">
           L’assistant est en pause jusqu’au mois prochain : le budget mensuel
-          est atteint. Rien ne t’a été débité.
+          est atteint. Rien ne vous a été débité.
         </Banner>
       ) : null}
 
@@ -432,7 +432,7 @@ export function Assistant() {
                 */}
                 <div className="tour__corps">
                   <span className="tour__nom sr-only">
-                    {message.role === 'USER' ? 'Tu' : 'EduQuali'}
+                    {message.role === 'USER' ? 'Vous' : 'EduQuali'}
                   </span>
                   <div className="tour__texte">{message.body}</div>
                 </div>
@@ -509,7 +509,7 @@ export function Assistant() {
             }}
             placeholder={choisi.invite}
             maxLength={4000}
-            aria-label="Ta question"
+            aria-label="Votre question"
             disabled={Boolean(indispo) || Boolean(epuise)}
           />
 

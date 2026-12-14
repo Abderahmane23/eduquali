@@ -45,7 +45,7 @@ const DEMANDES: {
 }[] = [
   {
     type: 'DIPLOMA',
-    titre: 'Ton diplôme',
+    titre: 'Votre diplôme',
     pourquoi:
       'C’est lui qui fait la différence quand un établissement compare deux candidats.',
     accept: 'application/pdf,image/jpeg,image/png,image/webp',
@@ -54,7 +54,7 @@ const DEMANDES: {
     type: 'ID_FRONT',
     titre: 'Pièce d’identité — recto',
     pourquoi:
-      'Elle confirme que tu es bien la personne du profil. Elle n’est jamais montrée aux familles.',
+      'Elle confirme que vous êtes bien la personne du profil. Elle n’est jamais montrée aux familles.',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   },
   {
@@ -65,14 +65,14 @@ const DEMANDES: {
   },
   {
     type: 'SELFIE',
-    titre: 'Une photo de toi',
+    titre: 'Une photo de vous',
     pourquoi:
-      'Comparée à la pièce d’identité. C’est aussi celle qui s’affiche sur ta fiche.',
+      'Comparée à la pièce d’identité. C’est aussi celle qui s’affiche sur votre fiche.',
     accept: 'image/jpeg,image/png,image/webp',
   },
   {
     type: 'CV',
-    titre: 'Ton CV',
+    titre: 'Votre CV',
     pourquoi:
       'Facultatif, mais il raconte un parcours que quatre pastilles ne disent pas.',
     accept: 'application/pdf,image/jpeg,image/png',
@@ -132,7 +132,7 @@ export function Dossier() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'Le dépôt n’a pas abouti. Réessaie.',
+          : 'Le dépôt n’a pas abouti. Réessayez.',
       )
     } finally {
       setEnCours(undefined)
@@ -160,7 +160,7 @@ export function Dossier() {
               <span className="small">
                 {fiche.data.completionRate < 100
                   ? 'Un profil complet passe devant les autres dans les résultats, parce que les écoles filtrent sur ce qui est vérifié.'
-                  : 'Ton dossier est complet. Il ne reste qu’à attendre la vérification.'}
+                  : 'Votre dossier est complet. Il ne reste qu’à attendre la vérification.'}
               </span>
             </div>
           </section>
@@ -193,8 +193,8 @@ export function Dossier() {
             </>
           ) : (
             <Banner tone="attente">
-              Tu n’apparais dans aucune recherche tant que tu n’as
-              pas déclaré tes matières et tes niveaux.
+              Vous n’apparaissez dans aucune recherche tant que vous n’avez
+              pas déclaré vos matières et vos niveaux.
             </Banner>
           )}
           <Link className="btn btn--ghost btn--block" to="/profil/competences">
@@ -228,7 +228,7 @@ export function Dossier() {
             ))}
             <p className="faint micro">
               La compétence s’obtient en passant un test, pas en déposant une
-              pièce. L’expérience se vérifie auprès de l’établissement que tu as déclaré.
+              pièce. L’expérience se vérifie auprès de l’établissement que vous avez déclaré.
             </p>
           </section>
         ) : null}
@@ -256,7 +256,7 @@ export function Dossier() {
         </section>
 
         <p className="faint micro measure">
-          Tes pièces ne sont jamais visibles par les familles ni par les
+          Vos pièces ne sont jamais visibles par les familles ni par les
           écoles. Elles servent uniquement à la vérification, et le dépôt est
           privé — c’est la règle posée pour toutes les pièces d’identité du
           produit.

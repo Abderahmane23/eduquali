@@ -84,8 +84,8 @@ export function CoursePlayer() {
         <div className="screen stack stack--loose">
           <EmptyState
             icon="play"
-            title="Ce cours n’est pas encore à toi"
-            description="Achète-le depuis le catalogue pour en ouvrir les chapitres."
+            title="Ce cours n’est pas encore à vous"
+            description="Achetez-le depuis le catalogue pour en ouvrir les chapitres."
           />
         </div>
       </>
@@ -254,13 +254,13 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
   return (
     <Card>
       <div className="stack stack--tight">
-        <strong>Tes cours sont en pause</strong>
+        <strong>Vos cours sont en pause</strong>
         <span className="muted small">
           {fin.essai
-            ? 'Ton essai est terminé. La lecture reprend dès que tu prends '
-              + 'une formule, et tes cours achetés sont gardés.'
-            : 'Ton abonnement est arrivé à son terme. La lecture reprend dès '
-              + 'que tu renouvelles, et tes cours achetés sont gardés.'}
+            ? 'Votre essai est terminé. La lecture reprend dès que vous prenez '
+              + 'une formule, et vos cours achetés sont gardés.'
+            : 'Votre abonnement est arrivé à son terme. La lecture reprend dès '
+              + 'que vous renouvelez, et vos cours achetés sont gardés.'}
         </span>
 
         {/*
@@ -271,9 +271,9 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
           <span className="small">
             {jours === 0
               ? fin.essai
-                ? 'Les cours téléchargés sur ton téléphone ont été retirés. Ils reviennent avec ta formule.'
-                : 'Les cours téléchargés sur ton téléphone ont été retirés. Ils reviennent au renouvellement.'
-              : `Les cours déjà téléchargés sur ton téléphone restent encore ${jours} jour${jours === 1 ? '' : 's'}.`}
+                ? 'Les cours téléchargés sur votre téléphone ont été retirés. Ils reviennent avec votre formule.'
+                : 'Les cours téléchargés sur votre téléphone ont été retirés. Ils reviennent au renouvellement.'
+              : `Les cours déjà téléchargés sur votre téléphone restent encore ${jours} jour${jours === 1 ? '' : 's'}.`}
           </span>
         ) : null}
 

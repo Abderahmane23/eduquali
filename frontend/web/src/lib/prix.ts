@@ -10,7 +10,7 @@
  *
  * A5 demande d'afficher la part du professeur *en direct*, pendant la
  * frappe. C'est ce qui rend la divergence coûteuse : on tape 5 000 000,
- * l'écran annonce « il te revient 4 000 000 GNF », puis le serveur refuse.
+ * l'écran annonce « il vous revient 4 000 000 GNF », puis le serveur refuse.
  * Le chiffre rassurait au moment où il était faux.
  *
  * --- Le zéro, et pourquoi seulement pour une vidéo -----------------------

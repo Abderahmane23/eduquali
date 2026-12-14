@@ -620,7 +620,7 @@ export default function App() {
                 element={<Guard><EssentielRoute /></Guard>}
               />
               {/*
-                Le pop-up « ton compte est pret ». Une adresse et non un
+                Le pop-up « votre compte est pret ». Une adresse et non un
                 etat : les ecrans essentiels passent entre l’inscription
                 et lui, et un etat ne survit pas a une navigation.
               */}

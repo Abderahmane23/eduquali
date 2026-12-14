@@ -53,7 +53,7 @@ export function useAsync<T>(
         setError(
           cause instanceof ApiError
             ? cause.message
-            : 'Le chargement n’a pas abouti. Réessaie.',
+            : 'Le chargement n’a pas abouti. Réessayez.',
         )
         if (cause instanceof ApiError) setDetails(cause.details)
       })

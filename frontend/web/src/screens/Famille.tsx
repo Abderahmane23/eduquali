@@ -298,7 +298,7 @@ export function AccueilFamille() {
         <EmptyState
           icon="clock"
           title="Aucune séance réservée"
-          description="Cherche un cours en direct et réserve une place : elle est gardée jusqu’à l’heure."
+          description="Cherchez un cours en direct et réservez une place : elle est gardée jusqu’à l’heure."
         />
         <BigButton icon="search" onClick={() => navigate('/direct')}>
           Voir les cours en direct
@@ -595,8 +595,8 @@ function ProchaineSeance({
 /** La dernière séance suivie, et sa ligne du temps. */
 function DerniereSeance({ seance }: { seance: MySession }) {
   const suivies = seance.minutesAttended ?? 0
-  const qui = seance.childName ?? 'Tu'
-  const verbe = seance.childName == null ? 'étais là' : 'était là'
+  const qui = seance.childName ?? 'Vous'
+  const verbe = seance.childName == null ? 'étiez là' : 'était là'
 
   return (
     <Card>

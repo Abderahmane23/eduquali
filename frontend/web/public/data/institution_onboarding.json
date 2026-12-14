@@ -21,7 +21,7 @@
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Ton numéro, et c'est tout pour l'instant.",
+          "body": "Votre numéro, et c'est tout pour l'instant.",
           "fields": [
             {
               "id": "phone",
@@ -35,8 +35,8 @@
         {
           "id": "password",
           "type": "form",
-          "title": "Choisis ton mot de passe",
-          "body": "C'est le même compte sur le site et dans l'application : tu te connecteras avec ce numéro et ce mot de passe des deux côtés.",
+          "title": "Choisissez votre mot de passe",
+          "body": "C'est le même compte sur le site et dans l'application : vous vous connecterez avec ce numéro et ce mot de passe des deux côtés.",
           "fields": [
             {
               "id": "password",
@@ -52,7 +52,7 @@
         {
           "id": "institution_identity",
           "type": "form",
-          "title": "Ton établissement",
+          "title": "Votre établissement",
           "fields": [
             {
               "id": "institution_name",
@@ -64,7 +64,7 @@
             {
               "id": "manager_name",
               "type": "text",
-              "label": "Ton nom",
+              "label": "Votre nom",
               "required": true
             }
           ]
@@ -78,8 +78,8 @@
         {
           "id": "institution_details",
           "type": "form",
-          "title": "Ton établissement, en deux mots",
-          "body": "Le type décide des classes qu'on te propose : un club de révision ne configure pas les mêmes qu'un lycée.",
+          "title": "Votre établissement, en deux mots",
+          "body": "Le type décide des classes qu'on vous propose : un club de révision ne configure pas les mêmes qu'un lycée.",
           "fields": [
             {
               "id": "institution_type",
@@ -120,7 +120,7 @@
             {
               "id": "manager_role",
               "type": "dropdown",
-              "label": "Ta fonction dans l’établissement",
+              "label": "Votre fonction dans l’établissement",
               "required": true,
               "optionsSource": "institution_roles"
             }
@@ -129,7 +129,7 @@
         {
           "id": "subjects",
           "type": "multi_choice",
-          "title": "Quelles matières enseignes-tu ?",
+          "title": "Quelles matières enseignez-vous ?",
           "fieldId": "subject_ids",
           "required": true,
           "optionsSource": "subjects",
@@ -138,14 +138,14 @@
             "label": "Toutes les matières"
           },
           "minSelected": 1,
-          "body": "Tes besoins de recrutement se limiteront à celles-ci.",
+          "body": "Vos besoins de recrutement se limiteront à celles-ci.",
           "searchable": true,
           "searchHint": "Tapez une matière…"
         },
         {
           "id": "priorities",
           "type": "multi_choice",
-          "title": "Qu’est-ce qui compte le plus pour toi ?",
+          "title": "Qu’est-ce qui compte le plus pour vous ?",
           "fieldId": "priorities",
           "required": true,
           "minSelected": 1,
@@ -194,7 +194,7 @@
         {
           "id": "work_days",
           "type": "form",
-          "title": "Quels jours donnes-tu des cours ?",
+          "title": "Quels jours donnez-vous des cours ?",
           "body": "Et à quelles heures. Les candidats verront ces horaires avant de postuler.",
           "presets": [
             {

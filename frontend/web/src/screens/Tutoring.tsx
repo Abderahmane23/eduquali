@@ -142,7 +142,7 @@ function CoteFamille() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Un professeur chez toi"
+        title="Un professeur chez vous"
       />
 
       {/* Les filtres a droite, les offres a gauche : la forme de toutes les
@@ -161,7 +161,7 @@ function CoteFamille() {
         </Field>
         <Field
           label="Dans quelle commune ?"
-          hint="Laisse vide pour voir toute la Guinée."
+          hint="Laissez vide pour voir toute la Guinée."
         >
           <TextInput
             value={ville}
@@ -182,7 +182,7 @@ function CoteFamille() {
         <EmptyState
           icon="pin"
           title="Aucune offre ici pour l’instant"
-          description="Essaie une autre commune, ou une autre matière."
+          description="Essayez une autre commune, ou une autre matière."
           action={
             <Link className="btn btn--ghost" to="/direct">
               Voir les cours en direct
@@ -309,7 +309,7 @@ function CoteProfesseur() {
       />
 
       <SegmentedToggle
-        label="Ce que tu regardes"
+        label="Ce que vous regardez"
         labels={[`Demandes${aTraiter > 0 ? ` (${aTraiter})` : ''}`, 'Mes offres']}
         selected={onglet}
         onSelect={setOnglet}
@@ -378,7 +378,7 @@ function Demandes({
       <EmptyState
         icon="pin"
         title="Aucune demande pour l’instant"
-        description="Les familles qui cherchent un répétiteur près de chez toi arriveront ici."
+        description="Les familles qui cherchent un répétiteur près de chez vous arriveront ici."
       />
     )
   }
@@ -487,7 +487,7 @@ function MesOffres({
         <EmptyState
           icon="plus"
           title="Aucune offre publiée"
-          description="Publie une annonce : ta commune, ta matière et ton tarif, et les familles te trouvent."
+          description="Publiez une annonce : votre commune, votre matière et votre tarif, et les familles vous trouvent."
         />
       ) : null}
 
@@ -556,7 +556,7 @@ function FormulaireOffre({
   const publier = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!subjectId || choisis.length === 0) {
-      setErreur('Choisis une matière et au moins un niveau.')
+      setErreur('Choisissez une matière et au moins un niveau.')
       return
     }
 
@@ -650,8 +650,8 @@ function FormulaireOffre({
       </Field>
 
       <Field
-        label="Ton tarif horaire (facultatif)"
-        hint="Un point de départ, pas un prix fixe : on négocie toujours avec les parents. Laisse vide pour en discuter de vive voix."
+        label="Votre tarif horaire (facultatif)"
+        hint="Un point de départ, pas un prix fixe : on négocie toujours avec les parents. Laissez vide pour en discuter de vive voix."
       >
         <TextInput
           inputMode="numeric"
@@ -662,10 +662,10 @@ function FormulaireOffre({
       </Field>
 
       <Field
-        label="Tes créneaux (facultatif)"
+        label="Vos créneaux (facultatif)"
         hint={
           creneaux.length === 0
-            ? 'Une date et deux heures. Ajoute ceux que tu peux tenir.'
+            ? 'Une date et deux heures. Ajoutez ceux que vous pouvez tenir.'
             : creneauxEnMots(creneaux)
         }
       >

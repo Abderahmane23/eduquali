@@ -80,7 +80,7 @@ async function appel<T>(
 
   const jeton = await lireJeton()
   if (!jeton && !options.public) {
-    throw new ApiError('Connecte-toi pour continuer.', 401)
+    throw new ApiError('Connectez-vous pour continuer.', 401)
   }
 
   let reponse: Response
@@ -96,7 +96,7 @@ async function appel<T>(
     })
   } catch {
     throw new ApiError(
-      'Pas de connexion au serveur. Vérifie ton réseau et réessaie.',
+      'Pas de connexion au serveur. Vérifiez votre réseau et réessayez.',
     )
   }
 
@@ -367,7 +367,7 @@ export const dossier = {
 
     if (!envoi || !envoi.ok) {
       throw new ApiError(
-        'L’envoi du fichier a échoué. Vérifie ta connexion et '
+        'L’envoi du fichier a échoué. Vérifiez votre connexion et '
           + 'recommencez — rien n’a été enregistré.',
       )
     }
@@ -1011,7 +1011,7 @@ function envoiDUnePartie(url: string, partie: Blob): Promise<string> {
       if (requete.status < 200 || requete.status >= 300) {
         reject(
           new ApiError(
-            'L’envoi de cette partie a échoué. Réessaie : les parties déjà '
+            'L’envoi de cette partie a échoué. Réessayez : les parties déjà '
               + 'envoyées sont gardées.',
           ),
         )
@@ -1041,7 +1041,7 @@ function envoiDUnePartie(url: string, partie: Blob): Promise<string> {
     requete.onerror = () =>
       reject(
         new ApiError(
-          'Pas de connexion pendant l’envoi. Réessaie : les parties déjà '
+          'Pas de connexion pendant l’envoi. Réessayez : les parties déjà '
             + 'envoyées sont gardées.',
         ),
       )
@@ -2001,7 +2001,7 @@ export const quiz = {
       'image/webp': true,
     }
     if (!types[fichier.type]) {
-      throw new ApiError('Choisis une image JPEG, PNG ou WebP.', 422)
+      throw new ApiError('Choisissez une image JPEG, PNG ou WebP.', 422)
     }
 
     const { key, uploadUrl } = await appel<{
@@ -2019,7 +2019,7 @@ export const quiz = {
     })
     if (!envoi.ok) {
       throw new ApiError(
-        'L’image n’a pas pu être envoyée. Réessaie — le reste de ton '
+        'L’image n’a pas pu être envoyée. Réessayez — le reste de votre '
           + 'étape est intact.',
       )
     }

@@ -69,7 +69,7 @@ Jusqu'aux années 1960, l'encre des écoliers de France était violette. La réf
 
 - **Le nom.** Un logiciel américain de gestion de cours s'appelle EdQualis. En Suisse, eduQua est un label de qualité pour la formation continue. Une recherche d'antériorité est nécessaire avant tout dépôt, en Guinée et dans l'espace OAPI.
 - **L'écriture du nom.** Le logo écrit « EduQuali », le dossier « Eduquali ». Ce système retient « EduQuali », partout.
-- **Le vouvoiement.** L'application actuelle vouvoie. Ce système garde le « vous » pour les quatre rôles. Si les élèves doivent être tutoyés, le décider une fois et l'appliquer à tous leurs écrans.
+- **Le vouvoiement.** EduQuali vouvoie, pour les quatre rôles, sur le site comme dans l'application. Décision du propriétaire du 14 décembre 2026 : le tutoiement introduit par la charte v2 est retiré ; le ton est celui d'un produit professionnel. La première personne reste celle de l'utilisateur (« Mon profil », « Mes séances »).
 - **L'écriture de cahier.** Vérifier auprès d'un enseignant guinéen que ce modèle d'écriture est bien celui qu'on apprend à l'école. Sinon, retirer le style `annotation`.
 - **Les exemples de cours.** Les chapitres et les noms des écrans sont des exemples. Les remplacer par les 348 chapitres chargés dans l'application.
 - **Les points.** L'exemple donne 10 points par réponse à un point de contrôle. Le barème reste à fixer.

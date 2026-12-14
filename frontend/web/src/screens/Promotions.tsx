@@ -89,7 +89,7 @@ export function Promotions() {
         <EmptyState
           icon="briefcase"
           title="Aucune mise en avant"
-          description="Tes cours mis en avant s’afficheront ici, avec le temps qui leur reste."
+          description="Vos cours mis en avant s’afficheront ici, avec le temps qui leur reste."
         />
       ) : null}
 

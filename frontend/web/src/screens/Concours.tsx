@@ -255,7 +255,7 @@ function Tableau({ classement }: { classement: Classement }) {
           </span>
         </div>
       ) : (
-        <p className="muted small">Tu n’as pas rendu de copie.</p>
+        <p className="muted small">Vous n’avez pas rendu de copie.</p>
       )}
 
       {classement.published ? (
@@ -267,7 +267,7 @@ function Tableau({ classement }: { classement: Classement }) {
             >
               <span>
                 {rang.rank}<sup>e</sup>
-                {rang.userId === classement.me?.userId ? ' — tu' : ''}
+                {rang.userId === classement.me?.userId ? ' — vous' : ''}
               </span>
               <span className="muted">
                 {rang.score} points · {Math.round(rang.durationSeconds / 60)}{' '}

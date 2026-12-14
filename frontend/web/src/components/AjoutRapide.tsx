@@ -51,7 +51,7 @@ export const ACTIONS_PAR_ROLE: Readonly<
       to: '/cours/nouveau',
       label: 'Un cours vidéo',
       icon: 'play',
-      hint: 'Des chapitres, au prix que tu fixes',
+      hint: 'Des chapitres, au prix que vous fixez',
     },
     {
       to: '/quiz/nouveau',

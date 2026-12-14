@@ -93,7 +93,7 @@ describe('un numero deja pris est signale, jamais attache', () => {
      * avec un professeur en face de lui. La seule action possible est que
      * la personne rejoigne l'ecole depuis son application.
      */
-    assert.match(route, /te rejoindre depuis son application/)
+    assert.match(route, /vous rejoindre depuis son application/)
   })
 
   it('et le chemin de rattachement EXISTE maintenant', () => {

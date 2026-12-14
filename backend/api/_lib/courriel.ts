@@ -105,34 +105,34 @@ export function gabaritIdentifiants(donnees: {
   motDePasse: string
 }): { sujet: string; html: string; texte: string } {
   const { prenom, ecole, identifiant, motDePasse } = donnees
-  const sujet = `${ecole} t’a inscrit sur EduQuali`
+  const sujet = `${ecole} vous a inscrit sur EduQuali`
 
   const texte = [
     `Bonjour ${prenom},`,
     '',
-    `${ecole} vient de toi inscrire sur EduQuali.`,
+    `${ecole} vient de vous inscrire sur EduQuali.`,
     '',
     `Identifiant : ${identifiant}`,
     `Mot de passe provisoire : ${motDePasse}`,
     '',
-    'Change-le a ta premiere connexion.',
+    'Changez-le a votre premiere connexion.',
     '',
-    "Si tu ne connais pas cet etablissement, ignore ce message : le",
-    "compte reste inutilisable tant que te ne tu connectes pas.",
+    "Si vous ne connaissez pas cet etablissement, ignorez ce message : le",
+    "compte reste inutilisable tant que vous ne vous connectez pas.",
   ].join('\n')
 
   const html = [
     '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
     `<p>Bonjour ${echapper(prenom)},</p>`,
-    `<p><strong>${echapper(ecole)}</strong> vient de toi inscrire sur EduQuali.</p>`,
+    `<p><strong>${echapper(ecole)}</strong> vient de vous inscrire sur EduQuali.</p>`,
     '<p style="background:#F6F5FB;padding:16px;border-radius:12px">',
     `Identifiant : <strong>${echapper(identifiant)}</strong><br>`,
     `Mot de passe provisoire : <strong>${echapper(motDePasse)}</strong>`,
     '</p>',
-    '<p>Change-le à ta première connexion.</p>',
+    '<p>Changez-le à votre première connexion.</p>',
     '<p style="color:#55536F;font-size:13px">',
-    "Si tu ne connais pas cet établissement, ignore ce message : le ",
-    'compte reste inutilisable tant que te ne tu connectes pas.',
+    "Si vous ne connaissez pas cet établissement, ignorez ce message : le ",
+    'compte reste inutilisable tant que vous ne vous connectez pas.',
     '</p>',
     '</div>',
   ].join('')
@@ -180,33 +180,33 @@ export function gabaritCodeDeReinitialisation(donnees: {
   minutes: number
 }): { sujet: string; html: string; texte: string } {
   const { prenom, code, minutes } = donnees
-  const sujet = 'Ton code EduQuali pour changer de mot de passe'
+  const sujet = 'Votre code EduQuali pour changer de mot de passe'
 
   const texte = [
     `Bonjour ${prenom},`,
     '',
-    'Tu as demande a changer ton mot de passe.',
+    'Vous avez demande a changer votre mot de passe.',
     '',
-    `Ton code : ${code}`,
+    `Votre code : ${code}`,
     '',
     `Il vaut ${minutes} minutes, et une seule fois.`,
     '',
-    "Si tu n'as rien demande, ignore ce message : ton mot de passe actuel",
+    "Si vous n'avez rien demande, ignorez ce message : votre mot de passe actuel",
     'fonctionne toujours, et personne ne peut le changer sans ce code.',
   ].join('\n')
 
   const html = [
     '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
     `<p>Bonjour ${echapper(prenom)},</p>`,
-    '<p>Tu as demand\u00e9 \u00e0 changer ton mot de passe.</p>',
+    '<p>Vous avez demand\u00e9 \u00e0 changer votre mot de passe.</p>',
     '<p style="background:#F6F5FB;padding:16px;border-radius:12px">',
     '<strong style="font-size:28px;letter-spacing:4px">',
     echapper(code),
     '</strong>',
     '</p>',
     `<p>Il vaut ${minutes} minutes, et une seule fois.</p>`,
-    '<p style="color:#5e5873">Si tu n\u2019as rien demand\u00e9, ignore ce ',
-    'message\u00a0: ton mot de passe actuel fonctionne toujours, et personne ',
+    '<p style="color:#5e5873">Si vous n\u2019avez rien demand\u00e9, ignorez ce ',
+    'message\u00a0: votre mot de passe actuel fonctionne toujours, et personne ',
     'ne peut le changer sans ce code.</p>',
     '</div>',
   ].join('')
@@ -242,8 +242,8 @@ export function gabaritInvitationSms(donnees: {
   professeur: string
 }): string {
   const texte =
-    `${donnees.prenom}, ${donnees.professeur} t’a ajoute a sa classe sur ` +
-    `EduQuali. Installe l'application et connecte-toi avec ce numero.`
+    `${donnees.prenom}, ${donnees.professeur} vous a ajoute a sa classe sur ` +
+    `EduQuali. Installez l'application et connectez-vous avec ce numero.`
   return texte.length <= 160 ? texte : `${texte.slice(0, 157)}...`
 }
 

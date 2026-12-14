@@ -90,8 +90,8 @@ export function Shop() {
       await boutique.echanger(lot.id)
       setFait(
         lot.kind === 'DRAW'
-          ? `Ta chance est enregistrée pour « ${lot.name} ».`
-          : `« ${lot.name} » est réservé. Nous te contactons pour la remise.`,
+          ? `Votre chance est enregistrée pour « ${lot.name} ».`
+          : `« ${lot.name} » est réservé. Nous vous contactons pour la remise.`,
       )
       catalogue.reload()
       echanges.reload()
@@ -115,7 +115,7 @@ export function Shop() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Tes points"
+        title="Vos points"
         stats={[
           { value: balance, label: 'points' },
           { value: items.filter((lot) => lot.affordable).length, label: 'lots accessibles' },
@@ -131,7 +131,7 @@ export function Shop() {
         <div className="card card--accent">
           <div className="stack stack--tight">
             <strong>
-              Il te manque {missing} point{missing > 1 ? 's' : ''} pour «{' '}
+              Il vous manque {missing} point{missing > 1 ? 's' : ''} pour «{' '}
               {suivant.name} »
             </strong>
             <Progress
@@ -152,7 +152,7 @@ export function Shop() {
         <EmptyState
           icon="gift"
           title="Aucun lot pour l’instant"
-          description="Tes points sont gardés en attendant les prochains lots."
+          description="Vos points sont gardés en attendant les prochains lots."
         />
       ) : (
         <section className="stack">

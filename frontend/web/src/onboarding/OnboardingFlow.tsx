@@ -57,8 +57,8 @@ import {
  * hasard. Un seul message couvre les deux, sans rien promettre de faux.
  */
 const DEJA_UN_COMPTE =
-  'Ce numéro a déjà un compte. Connecte-toi plutôt que de recommencer. '
-  + 'Si c’est ton école qui l’a ouvert, ta direction t’a remis un mot de '
+  'Ce numéro a déjà un compte. Connectez-vous plutôt que de recommencer. '
+  + 'Si c’est votre école qui l’a ouvert, votre direction vous a remis un mot de '
   + 'passe provisoire.'
 
 /**
@@ -412,7 +412,7 @@ export function OnboardingFlow({
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'La création du compte n’a pas abouti. Réessaie.',
+          : 'La création du compte n’a pas abouti. Réessayez.',
       )
     } finally {
       setEnvoi(false)
@@ -492,7 +492,7 @@ export function OnboardingFlow({
       {etatNumero === 'panne' ? (
         <div className="flow__erreur">
           <p className="verif verif__panne">
-            Vérification impossible. Tu peux continuer : si le numéro a déjà
+            Vérification impossible. Vous pouvez continuer : si le numéro a déjà
             un compte, l’inscription le dira à la fin.
           </p>
         </div>
@@ -1180,7 +1180,7 @@ function MultiChoice({
             .map((o) => ({ ...o, description: 'Hors des classes choisies' })),
         ]}
         selected={selected}
-        hint={step.searchHint ?? 'Tape pour chercher…'}
+        hint={step.searchHint ?? 'Tapez pour chercher…'}
         onToggle={toggle}
       />
     )
@@ -1544,7 +1544,7 @@ function FormField({
           type="text"
           list={listeId}
           value={(value as string) ?? ''}
-          placeholder="Tape le nom, ou choisis dans la liste"
+          placeholder="Tapez le nom, ou choisissez dans la liste"
           maxLength={160}
           autoComplete="off"
           onChange={(e) => onChange(e.target.value)}
@@ -1589,7 +1589,7 @@ function FormField({
         </select>
         {waiting ? (
           <span className="field__hint">
-            Choisis d’abord : {filterLabel ?? 'la réponse précédente'}
+            Choisissez d’abord : {filterLabel ?? 'la réponse précédente'}
           </span>
         ) : null}
       </label>

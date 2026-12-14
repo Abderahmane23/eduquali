@@ -7,20 +7,20 @@
   "sections": [
     {
       "id": "role",
-      "label": "Tu",
+      "label": "Vous",
       "steps": [
         {
           "id": "role_select",
           "type": "role_select",
-          "title": "Tu es…",
-          "body": "Une question, puis on ouvre ton compte.",
+          "title": "Vous êtes…",
+          "body": "Une question, puis on ouvre votre compte.",
           "fieldId": "role",
           "required": true,
           "options": [
             {
               "value": "TEACHER",
               "label": "Professeur",
-              "description": "Crée ton profil et postule aux offres"
+              "description": "Créez votre profil et postulez aux offres"
             },
             {
               "value": "INSTITUTION",
@@ -30,7 +30,7 @@
             {
               "value": "FAMILY",
               "label": "Élève ou étudiant",
-              "description": "Suis tes cours et trouve un professeur"
+              "description": "Suivez vos cours et trouvez un professeur"
             }
           ],
           "cta": "Continuer"

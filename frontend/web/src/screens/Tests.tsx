@@ -49,7 +49,7 @@ export function Tests() {
       <AppBar title="Tests de compétence" />
       <div className="screen stack">
         <p className="muted small">
-          Une note au-dessus du seuil ajoute un badge « certifié » à ta fiche. C’est ce que les établissements regardent en premier.
+          Une note au-dessus du seuil ajoute un badge « certifié » à votre fiche. C’est ce que les établissements regardent en premier.
         </p>
 
         {!passable ? (
@@ -267,7 +267,7 @@ function Result({ test, result }: { test: string; result: TestResult }) {
         <Banner tone={result.passed ? 'violette' : 'attente'}>
           {result.passed
             ? `${test} — compétence vérifiée.`
-            : `Il faut ${result.passingScore} % pour valider. Tu pourras repasser ce test.`}
+            : `Il faut ${result.passingScore} % pour valider. Vous pourrez repasser ce test.`}
         </Banner>
 
         <section className="stack stack--tight">
