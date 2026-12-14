@@ -1,6 +1,12 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { droits, revenus, serveurDisponible } from '../api/server'
+import {
+  droits,
+  motDePasse,
+  revenus,
+  serveurDisponible,
+} from '../api/server'
 import { useSession } from '../app/session'
 import {
   AppBar,
@@ -10,9 +16,11 @@ import {
   Card,
   Chip,
   EmptyState,
+  Field,
   Icon,
   Progress,
   Skeleton,
+  TextInput,
 } from '../components/ui'
 import { gnf } from '../components/kit'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
@@ -32,6 +40,152 @@ export function Profile() {
   if (session?.role === 'INSTITUTION') return <InstitutionProfile />
   if (session?.role === 'STUDENT') return <EleveProfile />
   return <TeacherProfileView />
+}
+
+/**
+ * Changer son mot de passe, commun aux trois profils.
+ *
+ * --- Ce qui a été demandé, et ce qui ne se peut pas ---------------------
+ *
+ * « Voir son mot de passe et le changer ici. » Le voir est impossible : le
+ * serveur n'en garde qu'une empreinte, que personne ne sait relire — ni cet
+ * écran, ni le support. Le rendre lisible voudrait dire le stocker en clair,
+ * c'est-à-dire remplacer un inconfort par une fuite. Décision du 14/12 :
+ * changer, pas voir.
+ *
+ * Ce qu'on peut offrir de plus proche, et qui répond au vrai besoin — « je
+ * ne sais plus ce que j'ai tapé » : **voir ce qu'on tape**. Chaque champ a
+ * son bouton « Afficher », et la carte dit en une phrase pourquoi l'actuel
+ * n'est pas montré, au lieu de laisser chercher où il se cache.
+ *
+ * Repliée par défaut : on ne change pas son mot de passe à chaque visite, et
+ * deux champs ouverts en permanence sur un profil invitent à y taper.
+ */
+function ChangerMotDePasse() {
+  const [ouvert, setOuvert] = useState(false)
+  const [actuel, setActuel] = useState('')
+  const [nouveau, setNouveau] = useState('')
+  const [voirActuel, setVoirActuel] = useState(false)
+  const [voirNouveau, setVoirNouveau] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
+  const [etat, setEtat] = useState<{ ton: 'violette' | 'ko'; texte: string }>()
+
+  if (!serveurDisponible) return null
+
+  const changer = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setEnvoi(true)
+    setEtat(undefined)
+    try {
+      await motDePasse.changer(actuel, nouveau)
+      setActuel('')
+      setNouveau('')
+      setOuvert(false)
+      // `Banner` n'a pas de ton « réussi » : la violette porte l'information.
+      setEtat({ ton: 'violette', texte: 'Ton mot de passe est changé.' })
+    } catch (cause) {
+      setEtat({
+        ton: 'ko',
+        texte:
+          cause instanceof Error
+            ? cause.message
+            : 'Le changement n’a pas abouti. Réessaie dans un instant.',
+      })
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <div className="row row--between">
+          <strong>Mot de passe</strong>
+          {ouvert ? null : (
+            <Button variant="ghost" onClick={() => setOuvert(true)}>
+              Changer
+            </Button>
+          )}
+        </div>
+
+        {etat ? <Banner tone={etat.ton}>{etat.texte}</Banner> : null}
+
+        {ouvert ? (
+          <form className="stack stack--tight" onSubmit={changer}>
+            <p className="muted small">
+              Ton mot de passe actuel ne peut pas être affiché : il est
+              chiffré, et personne ne peut le lire, pas même nous. Tu peux en
+              choisir un nouveau ici.
+            </p>
+
+            <Field label="Ton mot de passe actuel">
+              <div className="motdepasse">
+                <TextInput
+                  type={voirActuel ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  maxLength={128}
+                  value={actuel}
+                  onChange={(e) => setActuel(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="motdepasse__voir"
+                  aria-pressed={voirActuel}
+                  onClick={() => setVoirActuel((v) => !v)}
+                >
+                  {voirActuel ? 'Masquer' : 'Afficher'}
+                </button>
+              </div>
+            </Field>
+
+            <Field
+              label="Ton nouveau mot de passe"
+              hint="Huit caractères au moins."
+            >
+              <div className="motdepasse">
+                <TextInput
+                  type={voirNouveau ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  maxLength={128}
+                  value={nouveau}
+                  onChange={(e) => setNouveau(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="motdepasse__voir"
+                  aria-pressed={voirNouveau}
+                  onClick={() => setVoirNouveau((v) => !v)}
+                >
+                  {voirNouveau ? 'Masquer' : 'Afficher'}
+                </button>
+              </div>
+            </Field>
+
+            <div className="row">
+              <Button
+                type="submit"
+                disabled={actuel.length === 0 || nouveau.length < 8}
+                occupe={envoi}
+                libelleOccupe="Changement…"
+              >
+                Changer mon mot de passe
+              </Button>
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setOuvert(false)
+                  setActuel('')
+                  setNouveau('')
+                }}
+              >
+                Annuler
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </div>
+    </Card>
+  )
 }
 
 /** Bouton de sortie, commun aux trois profils. */
@@ -104,6 +258,7 @@ function InstitutionProfile() {
           Recruter un professeur
         </Link>
 
+        <ChangerMotDePasse />
         <SignOut />
       </div>
     </>
@@ -143,6 +298,7 @@ function EleveProfile() {
 
         <TempsDeCours />
 
+        <ChangerMotDePasse />
         <SignOut />
       </div>
     </>
@@ -242,7 +398,8 @@ function TeacherProfileView() {
             title="Profil incomplet"
             description="Ajoute ta matière, ton niveau et une photo : c’est ce que les familles regardent d’abord."
           />
-          <SignOut />
+          <ChangerMotDePasse />
+        <SignOut />
         </div>
       </>
     )
@@ -337,6 +494,7 @@ function TeacherProfileView() {
 
         <RetirerDesFonds />
 
+        <ChangerMotDePasse />
         <SignOut />
       </div>
     </>

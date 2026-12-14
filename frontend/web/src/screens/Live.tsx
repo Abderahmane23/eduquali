@@ -52,14 +52,35 @@ import type {
  * cours » se comprend d'un coup d'œil, une suite d'horodatages non.
  */
 export function LiveGrid() {
-  const [subjectId, setSubjectId] = useState('')
+  const { session } = useSession()
   const [grille, setGrille] = useState<SlotGrid>()
 
-  const subjects = useAsync(() => api.subjects(), [])
-  const seances = useAsync(
-    () => api.liveSessions({ subjectId: subjectId || undefined }),
-    [subjectId],
+  /*
+   * --- Plus de sélecteur de matière (14/12) -----------------------------
+   *
+   * La page portait un menu « Toutes les matières ». Pour un professeur il
+   * posait une question dont la réponse est déjà connue : ses matières sont
+   * déclarées dans son profil, et c'est précisément ce qui l'intéresse ici.
+   * Il devait donc rechoisir, à chaque visite, ce que le produit savait.
+   *
+   * La grille se filtre maintenant d'elle-même sur les matières du
+   * professeur connecté. Un élève ou un visiteur voit tout : lui n'a pas
+   * déclaré de matière, et on consulte un emploi du temps avant de savoir
+   * ce qu'on y cherche.
+   *
+   * Le filtre se fait ici et non par un paramètre de requête : la route
+   * n'accepte qu'UNE matière, et un professeur en enseigne souvent deux.
+   */
+  const fiche = useAsync(
+    () =>
+      session?.teacherId
+        ? api.teacher(session.teacherId)
+        : Promise.resolve(null),
+    [session?.teacherId],
   )
+  const seances = useAsync(() => api.liveSessions({}), [])
+
+  const sesMatieres = new Set((fiche.data?.subjects ?? []).map((m) => m.id))
 
   useEffect(() => {
     loadSlots()
@@ -67,7 +88,17 @@ export function LiveGrid() {
       .catch(() => setGrille(undefined))
   }, [])
 
-  const jours = groupByDay(seances.data ?? [], (s) => new Date(s.startsAt))
+  /*
+   * Un professeur sans matière déclarée voit tout, lui aussi : filtrer sur un
+   * ensemble vide rendrait une page blanche, et « aucune séance » se lirait
+   * comme « il n'y a pas de cours » alors qu'il manque une déclaration.
+   */
+  const visibles =
+    sesMatieres.size === 0
+      ? (seances.data ?? [])
+      : (seances.data ?? []).filter((s) => sesMatieres.has(s.subject.id))
+
+  const jours = groupByDay(visibles, (s) => new Date(s.startsAt))
 
   return (
     <>
@@ -90,18 +121,17 @@ export function LiveGrid() {
         <MesSeances grille={grille} />
 
 
-        <Select
-          value={subjectId}
-          onChange={(e) => setSubjectId(e.target.value)}
-          aria-label="Filtrer par matière"
-        >
-          <option value="">Toutes les matières</option>
-          {(subjects.data ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
+        {/*
+          Ce que la grille montre, dit en une ligne : un filtre qu'on ne voit
+          pas doit se nommer, sinon un professeur de maths croit qu'il n'y a
+          pas de cours de français sur la plateforme.
+        */}
+        {sesMatieres.size > 0 ? (
+          <p className="muted small">
+            Les séances de tes matières :{' '}
+            {(fiche.data?.subjects ?? []).map((m) => m.name).join(', ')}.
+          </p>
+        ) : null}
 
         {seances.loading ? (
           <Skeleton height={96} count={3} />

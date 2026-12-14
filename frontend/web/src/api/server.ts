@@ -238,6 +238,20 @@ export const motDePasse = {
       body: { phone, code, motDePasse },
       public: true,
     }),
+
+  /**
+   * Changer son mot de passe, connecté, depuis son profil.
+   *
+   * L'actuel est redemandé : le jeton prouve qu'une session est ouverte, pas
+   * que la personne devant l'écran est la titulaire. Il ne peut pas être
+   * *affiché* — le serveur n'en garde qu'une empreinte que personne ne sait
+   * relire — donc l'écran le fait saisir, et laisse voir ce qu'on tape.
+   */
+  changer: (actuel: string, nouveau: string) =>
+    appel<{ etat: 'change' }>('/auth/mot-de-passe/changer', {
+      method: 'POST',
+      body: { actuel, nouveau },
+    }),
 }
 
 /**

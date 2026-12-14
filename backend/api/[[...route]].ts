@@ -852,6 +852,99 @@ app.post('/auth/mot-de-passe/reinitialiser', async (c) => {
   return c.json({ etat: 'change' })
 })
 
+/**
+ * Changer son mot de passe, depuis son profil.
+ *
+ * --- Ce qui a été demandé, et ce qui ne se peut pas ---------------------
+ *
+ * La demande d'origine disait « voir son mot de passe actuel et le
+ * changer ». Le voir est impossible, et ce n'est pas un choix d'ici :
+ * Supabase ne garde qu'une empreinte bcrypt, que personne ne peut relire —
+ * ni cette route, ni le support, ni la base. Le rendre lisible voudrait dire
+ * le stocker en clair à côté, c'est-à-dire remplacer un inconfort par une
+ * fuite. Le propriétaire a tranché le 14/12 : changer, pas voir.
+ *
+ * --- Pourquoi l'ancien mot de passe est redemandé ----------------------
+ *
+ * Le jeton prouve qu'une session est ouverte, pas que la personne devant
+ * l'écran est la titulaire : un téléphone prêté, un ordinateur d'école resté
+ * connecté. Sans cette preuve, une minute d'accès suffirait à s'approprier le
+ * compte pour de bon. C'est la même raison que pour la réinitialisation —
+ * une preuve avant de changer quoi que ce soit.
+ *
+ * L'adresse du compte se lit dans le jeton, jamais dans le corps : le corps
+ * ne dit que les deux mots de passe.
+ */
+const changementSchema = z.object({
+  actuel: z.string().min(1).max(128),
+  nouveau: z.string().min(8).max(128),
+})
+
+app.post('/auth/mot-de-passe/changer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connecte-toi.' }, 401)
+
+  const corps = changementSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    return c.json(
+      { error: 'Le nouveau mot de passe fait au moins huit caractères.' },
+      400,
+    )
+  }
+  if (corps.data.actuel === corps.data.nouveau) {
+    return c.json(
+      { error: 'Le nouveau mot de passe est le même que l’actuel.' },
+      400,
+    )
+  }
+
+  const service = asService()
+
+  /*
+   * Cinq essais par dix minutes, comptés par compte.
+   *
+   * Cette route dit si un mot de passe est le bon : sans plafond, une
+   * session ouverte servirait à deviner l'actuel. Le compteur est celui des
+   * vérifications de numéro, sur son propre préfixe.
+   */
+  const { data: essais } = await service.rpc('compter_verification', {
+    p_empreinte: `changer:${userId}`,
+    p_fenetre_secondes: 600,
+  })
+  if (typeof essais === 'number' && essais > 5) {
+    return c.json({ error: 'Trop d’essais. Réessaie dans dix minutes.' }, 429, {
+      'Retry-After': '600',
+    })
+  }
+
+  const jeton = tokenOf(c)
+  const { data: identite } = await asUser(jeton).auth.getUser(jeton)
+  const adresse = identite.user?.email
+  if (!adresse) {
+    return c.json({ error: 'Compte illisible. Reconnecte-toi.' }, 400)
+  }
+
+  // La preuve : le mot de passe actuel ouvre-t-il ce compte ? Un client
+  // anonyme, sans session gardée — on ne veut que le verdict.
+  const { error: refus } = await asUser().auth.signInWithPassword({
+    email: adresse,
+    password: corps.data.actuel,
+  })
+  if (refus) {
+    return c.json({ error: 'Le mot de passe actuel n’est pas le bon.' }, 403)
+  }
+
+  const { error: erreurMaj } = await service.auth.admin.updateUserById(userId, {
+    password: corps.data.nouveau,
+  })
+  if (erreurMaj) {
+    console.error('[changer] mot de passe non pose', erreurMaj.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+
+  return c.json({ etat: 'change' })
+})
+
 // --- Referentiel (§8, §9) --------------------------------------------------
 
 app.get('/subjects', async (c) => {

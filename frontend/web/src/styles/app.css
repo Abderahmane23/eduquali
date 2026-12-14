@@ -466,6 +466,41 @@
   }
 }
 
+/* --- Un mot de passe qu'on peut regarder en le tapant ------------------
+ *
+ * Le mot de passe actuel ne peut pas etre affiche : le serveur n'en garde
+ * qu'une empreinte. Ce qu'on peut offrir, et qui repond au vrai besoin —
+ * « je ne sais plus ce que j'ai tape » — c'est de voir ce qu'on tape. */
+.motdepasse {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.motdepasse > .field__input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.motdepasse__voir {
+  flex: none;
+  min-height: var(--cible);
+  padding-inline: var(--espace-3);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-bouton);
+  background: var(--feuille);
+  color: var(--encre);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+/* L'etat se dit par le mot — « Afficher » devient « Masquer » — et la
+   teinte ne fait que l'accompagner. */
+.motdepasse__voir[aria-pressed='true'] {
+  border-color: var(--violette);
+  color: var(--violette);
+}
+
 .field__input {
   min-height: var(--cible);
   padding: var(--espace-3) var(--espace-4);
