@@ -97,7 +97,7 @@ describe('Le role ne se declare pas', () => {
     const trigger = dernierBloc('create trigger profiles_guard_role')
     assert.match(trigger, /before insert or update on profiles/)
     // La cle de service reste le back-office et les semences.
-    assert.match(trigger, /is distinct from 'service_role'/)
+    assert.match(trigger, /when \(not appelant_de_service\(\)\)/)
   })
 
   it('le garde refuse `ADMIN` a l’insertion', () => {
@@ -147,7 +147,7 @@ describe('Les badges ne se decernent pas', () => {
 
     const trigger = dernierBloc('create trigger teachers_guard_confiance')
     assert.match(trigger, /before insert or update on teachers/)
-    assert.match(trigger, /is distinct from 'service_role'/)
+    assert.match(trigger, /when \(not appelant_de_service\(\)\)/)
   })
 
   it('le statut de verification d’un etablissement aussi', () => {
@@ -178,5 +178,86 @@ describe('La banque de questions reste fermee', () => {
         `la vue reste ouverte a ${role}`,
       )
     }
+  })
+})
+
+/**
+ * Qui est le back-office (14/12).
+ *
+ * Les quatre gardes laissaient passer la cle de service par
+ * `current_setting('request.jwt.claim.role', true) is distinct from
+ * 'service_role'`. Mesure par PostgREST avec la cle de service :
+ *
+ *     { "ancien_reglage": null, "role_dans_les_claims": "service_role" }
+ *
+ * PostgREST ne pose plus l'ancien reglage sur ce projet. Il valait donc
+ * `null` pour tout le monde, et les gardes se declenchaient pour le
+ * back-office comme pour un client : la suspension d'un compte n'a jamais pu
+ * marcher, et depuis 0072 plus rien ne pouvait poser un badge.
+ *
+ * Personne ne l'avait vu parce que 0064 et les sondes de 0072 traversaient
+ * le garde en posant l'ancien reglage A LA MAIN. Une sonde qui fabrique la
+ * condition qu'elle verifie ne verifie rien.
+ */
+describe('Les gardes reconnaissent le back-office', () => {
+  it('UN SEUL ENDROIT DIT « C’EST LA CLE DE SERVICE », ET IL LIT LES DEUX FORMES', () => {
+    const aide = dernierBloc('create or replace function appelant_de_service()')
+    assert.match(aide, /request\.jwt\.claim\.role/)
+    assert.match(aide, /request\.jwt\.claims/)
+    assert.match(aide, /->> 'role'/)
+  })
+
+  it('AUCUN TRIGGER NE LIT PLUS L’ANCIEN REGLAGE SEUL', () => {
+    /*
+     * On juge le DERNIER etat de chaque trigger : 0004 et 0072 portent
+     * encore l'ancienne clause dans leur texte, et c'est 0078 qui les
+     * remplace. Un nouveau garde ecrit en recopiant 0072 retomberait dans le
+     * meme defaut — c'est ce cas que cette epreuve attend.
+     */
+    const noms = new Set(
+      [...sql.matchAll(/create trigger (\w+)/g)].map((m) => m[1]),
+    )
+    const fautifs: string[] = []
+    for (const nom of noms) {
+      const bloc = dernierBloc(`create trigger ${nom}`)
+      if (
+        bloc.includes('request.jwt.claim.role')
+        && !bloc.includes('appelant_de_service')
+      ) {
+        fautifs.push(nom)
+      }
+    }
+    assert.deepEqual(
+      fautifs,
+      [],
+      'ces gardes prennent le back-office pour un client : PostgREST ne pose '
+        + 'plus `request.jwt.claim.role`',
+    )
+  })
+})
+
+describe('Un compte ne s’ecrit pas sa formule', () => {
+  const garde = () => dernierBloc('create or replace function profiles_guard()')
+
+  it('NI SA FORMULE, NI SON ECHEANCE', () => {
+    /*
+     * 0034 se croyait protegee : « sans `plan_renews_at` dans le futur, la
+     * formule ne donne aucun droit : sinon il suffirait de l'ecrire ». Les
+     * deux colonnes vivent sur la meme ligne, sous la meme policy : il
+     * suffisait d'ecrire les deux.
+     */
+    assert.match(garde(), /new\.plan is distinct from old\.plan/)
+    assert.match(garde(), /new\.plan_renews_at is distinct from old\.plan_renews_at/)
+  })
+
+  it('NI SA DATE DE NAISSANCE', () => {
+    // La remettre a aujourd'hui rouvrait soixante jours d'essai, sans fin.
+    assert.match(garde(), /new\.created_at is distinct from old\.created_at/)
+    // Et a l'insertion elle est posee par la base, pas par le client.
+    assert.match(garde(), /new\.created_at := now\(\)/)
+  })
+
+  it('et un compte nait gratuit', () => {
+    assert.match(garde(), /new\.plan_renews_at is not null/)
   })
 })

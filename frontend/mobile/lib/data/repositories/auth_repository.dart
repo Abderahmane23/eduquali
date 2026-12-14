@@ -27,6 +27,7 @@ class AuthSession {
     this.lastName,
     this.plan = 'FREE',
     this.planRenewsAt,
+    this.creeLe,
     this.essentielRepondu = true,
   });
 
@@ -42,6 +43,23 @@ class AuthSession {
 
   /// Fin du mois paye. Nulle tant que rien n'a ete souscrit.
   final DateTime? planRenewsAt;
+
+  /// Quand le compte est arrive sur CET appareil.
+  ///
+  /// --- Ce que cette date est, et ce qu'elle n'est pas -----------------
+  ///
+  /// C'est la date de la ligne locale, pas celle de la creation du compte sur
+  /// le serveur. Pour un compte cree sur ce telephone, les deux coincident.
+  /// Pour un compte arrive par synchronisation — un second appareil — elle
+  /// vaut le jour ou la fiche est descendue, donc **plus tard** que la vraie
+  /// creation, jamais plus tot.
+  ///
+  /// Elle sert a une seule chose : savoir si l'essai de soixante jours court,
+  /// pour ne pas afficher une feuille d'abonnement a quelqu'un qui a droit a
+  /// tout. Son erreur ne peut donc qu'allonger l'essai A L'AFFICHAGE sur un
+  /// second appareil — et le serveur, qui est l'autorite et lit la vraie
+  /// date, refusera quand meme ce qui doit l'etre.
+  final DateTime? creeLe;
 
   /// Les ecrans essentiels sont-ils repondus ?
   ///
@@ -249,6 +267,7 @@ class AuthRepository {
       lastName: user.lastName,
       plan: user.plan,
       planRenewsAt: user.planRenewsAt,
+      creeLe: user.createdAt,
       essentielRepondu: essentielRepondu,
     );
   }

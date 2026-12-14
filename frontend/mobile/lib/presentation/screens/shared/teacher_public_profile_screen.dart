@@ -558,8 +558,9 @@ class _Body extends ConsumerWidget {
     final session = ref.read(currentSessionProvider);
     if (session == null) return;
 
-    final plan = SubscriptionPlan.fromCode(session.plan);
-    if (!allows(plan, PaidFeature.favourites)) {
+    // L'essai ouvre les favoris : la porte se demande a `droitOuvert`, qui
+    // connait la date de creation, et non a la formule seule.
+    if (!ref.read(droitOuvertProvider)(PaidFeature.favourites)) {
       await showSubscriptionSheet(
         context,
         required: PaidFeature.favourites.requires,
@@ -586,8 +587,8 @@ class _Body extends ConsumerWidget {
       return;
     }
 
-    final plan = SubscriptionPlan.fromCode(session.plan);
-    if (!allows(plan, PaidFeature.contact)) {
+    // Meme porte que les favoris : l'essai ouvre le contact.
+    if (!ref.read(droitOuvertProvider)(PaidFeature.contact)) {
       await showSubscriptionSheet(
         context,
         required: PaidFeature.contact.requires,

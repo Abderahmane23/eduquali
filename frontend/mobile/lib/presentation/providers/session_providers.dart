@@ -153,6 +153,39 @@ final planEffectifProvider = Provider<SubscriptionPlan>((ref) {
   );
 });
 
+/// Cette fonction est-elle ouverte a ce compte, **essai compris** ?
+///
+/// --- Pourquoi il existe a cote de [planEffectifProvider] ----------------
+///
+/// Quatre ecrans faisaient `allows(planEffectif, fonction)`. Or un compte en
+/// essai n'a rien paye : sa formule effective est `free`, et `allows(free, …)`
+/// est faux pour les cinq fonctions payantes. Des le premier des soixante
+/// jours, l'assistant ouvrait donc sa feuille d'abonnement, ecrire a un
+/// professeur repondait « fait partie du compte Pro », les favoris aussi.
+/// L'essai ne servait a rien sur le telephone.
+///
+/// [planEffectifProvider] reste, et reste vrai : il dit ce qui est PAYE, et
+/// c'est ce qu'un ecran de facturation doit afficher. Celui-ci dit ce qui est
+/// OUVERT, et c'est ce qu'une porte doit demander. Les deux questions
+/// n'avaient qu'une seule reponse, et c'etait le defaut.
+///
+/// Rend une fonction et non un booleen : un ecran interroge souvent deux
+/// fonctions, et deux fournisseurs par fonction feraient cinq fournisseurs.
+final droitOuvertProvider = Provider<bool Function(PaidFeature)>((ref) {
+  final session = ref.watch(currentSessionProvider);
+  final maintenant = DateTime.now();
+
+  return (feature) => droitOuvert(
+    plan: SubscriptionPlan.fromCode(session?.plan),
+    renouvelleLe: session?.planRenewsAt,
+    // Sans session, pas d'essai : une date ancienne ferme la porte, la ou
+    // « maintenant » l'ouvrirait a quelqu'un qui n'a pas de compte.
+    creeLe: session?.creeLe ?? DateTime(2000),
+    maintenant: maintenant,
+    feature: feature,
+  );
+});
+
 /// L’etat de la fin d’abonnement : lecture fermee, et jours de sursis.
 ///
 /// Decision du proprietaire, 07/12 : blocage immediat, sept jours pour

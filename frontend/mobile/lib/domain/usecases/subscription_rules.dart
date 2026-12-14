@@ -105,9 +105,14 @@ bool allows(SubscriptionPlan plan, PaidFeature feature) =>
 /// [creeLe] vient de la ligne locale, dont la date est posée par l'appareil.
 /// Sur un second téléphone, elle vaut le jour où la fiche est descendue, donc
 /// **plus tard** que la vraie création — jamais plus tôt. L'erreur ne peut
-/// donc que raccourcir l'essai à l'affichage, et le serveur, qui est
-/// l'autorité, accordera quand même. Pour l'afficher juste il faudra lire
-/// `essai.enCours` de `GET /entitlements`, que ce client n'appelle pas encore.
+/// donc qu'ALLONGER l'essai à l'affichage : sur ce téléphone-là, l'écran
+/// croit l'essai encore ouvert quand le serveur le dit fini.
+///
+/// Ce n'est pas une fuite — le serveur est l'autorité, il lit la vraie date
+/// et refuse ce qui doit l'être — mais le refus arrive alors du serveur, en
+/// erreur, au lieu de la feuille d'abonnement. Pour l'afficher juste il
+/// faudra lire `essai.enCours` de `GET /entitlements`, que ce client
+/// n'appelle pas encore.
 bool droitOuvert({
   required SubscriptionPlan plan,
   required DateTime? renouvelleLe,

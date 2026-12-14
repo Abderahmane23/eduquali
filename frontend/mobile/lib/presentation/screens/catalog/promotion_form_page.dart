@@ -57,9 +57,19 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
   ///
   /// Dire « comprise dans Master » avant d'appuyer vaut mieux que de le
   /// découvrir sur une feuille au moment de valider un formulaire rempli.
-  String get _note => allows(_plan, PaidFeature.promotion)
-      ? 'Comprise dans ta formule Master · 30 jours en ligne'
-      : 'Comprise dans la formule Master · 30 jours en ligne';
+  String get _note {
+    // Trois cas, et non deux : payee, ouverte par l'essai, ou fermee. Dire
+    // « comprise dans TA formule Master » a quelqu'un en essai serait faux —
+    // il n'a pas de formule — et lui dire « dans LA formule Master » lui
+    // ferait croire qu'il ne peut pas publier.
+    if (allows(_plan, PaidFeature.promotion)) {
+      return 'Comprise dans ta formule Master · 30 jours en ligne';
+    }
+    if (ref.watch(droitOuvertProvider)(PaidFeature.promotion)) {
+      return 'Ouverte pendant ton essai · 30 jours en ligne';
+    }
+    return 'Comprise dans la formule Master · 30 jours en ligne';
+  }
 
   String? get _blocking {
     if (_title.text.trim().isEmpty) return 'Donne un titre à ton annonce.';

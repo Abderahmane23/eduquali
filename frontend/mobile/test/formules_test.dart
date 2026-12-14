@@ -250,6 +250,120 @@ void main() {
     expect(restantSur(const Quota(null, Periode.jamais), 9), isNull);
   });
 
+  group('L’essai ouvre les fonctions payantes', () {
+    /*
+     * Quatre ecrans faisaient `allows(planEffectif, fonction)`. Or un compte
+     * en essai n'a rien paye : sa formule effective est `free`, et
+     * `allows(free, …)` est faux pour les cinq fonctions payantes. Des le
+     * premier des soixante jours, l'assistant ouvrait sa feuille
+     * d'abonnement, ecrire a un professeur repondait « fait partie du compte
+     * Pro », les favoris aussi. L'essai ne servait a rien sur le telephone.
+     */
+    final creeLe = DateTime(2026, 10, 1, 8);
+    final pendant = DateTime(2026, 10, 3, 10);
+    final apres = DateTime(2026, 12, 20, 10);
+
+    test('PENDANT L’ESSAI, LES CINQ FONCTIONS SONT OUVERTES', () {
+      for (final fonction in PaidFeature.values) {
+        expect(
+          droitOuvert(
+            plan: SubscriptionPlan.free,
+            renouvelleLe: null,
+            creeLe: creeLe,
+            maintenant: pendant,
+            feature: fonction,
+          ),
+          isTrue,
+          reason: '$fonction est fermee pendant l’essai',
+        );
+        // Et c'est bien la difference avec l'ancienne porte.
+        expect(allows(SubscriptionPlan.free, fonction), isFalse);
+      }
+    });
+
+    test('et l’essai fini, elles se referment', () {
+      for (final fonction in PaidFeature.values) {
+        expect(
+          droitOuvert(
+            plan: SubscriptionPlan.free,
+            renouvelleLe: null,
+            creeLe: creeLe,
+            maintenant: apres,
+            feature: fonction,
+          ),
+          isFalse,
+          reason: '$fonction reste ouverte apres l’essai',
+        );
+      }
+    });
+
+    test('une formule payee garde SES droits, pas ceux de l’essai', () {
+      /*
+       * Un compte Decouverte de deux jours est encore dans sa fenetre
+       * d'essai. Il a pourtant CHOISI une formule : ce qu'il voit doit etre
+       * ce qu'il a paye, sinon la mise en avant s'ouvrirait a lui pendant
+       * soixante jours puis se refermerait sans qu'il ait rien change.
+       */
+      final echeance = DateTime(2026, 11, 1);
+      expect(
+        droitOuvert(
+          plan: SubscriptionPlan.pro,
+          renouvelleLe: echeance,
+          creeLe: creeLe,
+          maintenant: pendant,
+          feature: PaidFeature.assistant,
+        ),
+        isTrue,
+      );
+      expect(
+        droitOuvert(
+          plan: SubscriptionPlan.pro,
+          renouvelleLe: echeance,
+          creeLe: creeLe,
+          maintenant: pendant,
+          feature: PaidFeature.promotion,
+        ),
+        isFalse,
+      );
+    });
+
+    test('une formule expiree retombe sur l’essai s’il court encore', () {
+      expect(
+        droitOuvert(
+          plan: SubscriptionPlan.pro,
+          renouvelleLe: DateTime(2026, 10, 2),
+          creeLe: creeLe,
+          maintenant: DateTime(2026, 10, 20),
+          feature: PaidFeature.promotion,
+        ),
+        isTrue,
+      );
+    });
+
+    test('`formuleManquante` dit laquelle prendre, ou rien', () {
+      expect(
+        formuleManquante(
+          plan: SubscriptionPlan.free,
+          renouvelleLe: null,
+          creeLe: creeLe,
+          maintenant: pendant,
+          feature: PaidFeature.promotion,
+        ),
+        isNull,
+      );
+      expect(
+        formuleManquante(
+          plan: SubscriptionPlan.free,
+          renouvelleLe: null,
+          creeLe: creeLe,
+          maintenant: apres,
+          feature: PaidFeature.promotion,
+        ),
+        SubscriptionPlan.master,
+      );
+    });
+  });
+
   group('La commission sur la vente d’un cours', () {
     /*
      * Le taux vit à QUATRE endroits qui ne se parlent pas : ces constantes,

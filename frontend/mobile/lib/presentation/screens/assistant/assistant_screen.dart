@@ -53,16 +53,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
   }
 
-  /// La formule du compte, expiration comprise.
-  SubscriptionPlan get _plan => ref.read(planEffectifProvider);
-
   /// Vrai quand l'abonnement ouvre l'assistant.
   ///
   /// Demande au moment du geste, et non a l'ouverture de l'ecran : quelqu'un
   /// qui vient de taper sa question sait exactement ce qu'il achete, ce
   /// qu'une feuille affichee d'emblee ne dit a personne.
   Future<bool> _ouvert() async {
-    if (allows(_plan, PaidFeature.assistant)) return true;
+    // `droitOuvert` et non `allows(_plan, …)` : un compte en essai n'a rien
+    // paye, donc sa formule est `free`, et l'assistant lui ouvrait sa feuille
+    // d'abonnement des le premier des soixante jours.
+    if (ref.read(droitOuvertProvider)(PaidFeature.assistant)) return true;
     return showSubscriptionSheet(
       context,
       required: PaidFeature.assistant.requires,
