@@ -73,9 +73,23 @@ describe('qui a un bouton, et qui n’en a pas', () => {
     expect(ACTIONS_PAR_ROLE.ADMIN).toBeUndefined()
   })
 
-  it('le professeur crée trois choses, l’école deux', () => {
+  it('le professeur crée trois choses, l’école trois', () => {
     expect(ACTIONS_PAR_ROLE.TEACHER).toHaveLength(3)
-    expect(ACTIONS_PAR_ROLE.INSTITUTION).toHaveLength(2)
+    expect(ACTIONS_PAR_ROLE.INSTITUTION).toHaveLength(3)
+  })
+
+  it('LE LIBELLÉ ET LA DESTINATION PARLENT DE LA MÊME CHOSE', () => {
+    /*
+     * « Une offre d'emploi » menait à `/recruter`, qui inscrit un
+     * professeur. On touchait « offre », on arrivait sur un formulaire de
+     * compte, et rien ne disait qu'on s'était trompé de porte.
+     */
+    const vers = Object.fromEntries(
+      (ACTIONS_PAR_ROLE.INSTITUTION ?? []).map((a) => [a.label, a.to]),
+    )
+    expect(vers['Une offre d’emploi']).toBe('/offres')
+    expect(vers['Une classe']).toBe('/configuration')
+    expect(vers['Un professeur']).toBe('/recruter')
   })
 
   it('et le composant ne rend rien quand il n’y a rien à créer', () => {

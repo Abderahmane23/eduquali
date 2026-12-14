@@ -61,8 +61,13 @@ export const ACTIONS_PAR_ROLE: Readonly<
     },
   ],
   INSTITUTION: [
+    /*
+     * « Une offre d'emploi » menait a `/recruter`, qui inscrit un
+     * professeur : le libelle et la destination ne parlaient pas de la meme
+     * chose. Chacun a maintenant sa ligne, et sa page.
+     */
     {
-      to: '/recruter',
+      to: '/offres',
       label: 'Une offre d’emploi',
       icon: 'briefcase',
       hint: 'Un poste, et ses candidatures',
@@ -70,8 +75,14 @@ export const ACTIONS_PAR_ROLE: Readonly<
     {
       to: '/configuration',
       label: 'Une classe',
-      icon: 'user',
+      icon: 'users',
       hint: 'Des élèves, et leur professeur',
+    },
+    {
+      to: '/recruter',
+      label: 'Un professeur',
+      icon: 'diploma',
+      hint: 'Son compte, créé pour lui',
     },
   ],
   // STUDENT et ADMIN n'y figurent pas, et c'est un choix : un élève ne crée

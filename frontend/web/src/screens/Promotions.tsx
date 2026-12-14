@@ -7,6 +7,7 @@ import {
   Banner,
   Button,
   Card,
+  Dialogue,
   EmptyState,
   Field,
   Skeleton,
@@ -125,14 +126,6 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
 
-  if (!ouvert) {
-    return (
-      <Button block onClick={() => setOuvert(true)}>
-        Publier une mise en avant
-      </Button>
-    )
-  }
-
   const publier = async () => {
     setEnvoi(true)
     setErreur(undefined)
@@ -156,49 +149,55 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
     }
   }
 
+  /*
+   * Le bouton reste sur la page ; le formulaire s'ouvre par-dessus (14/12).
+   * Il s'ouvrait à la place du bouton, et poussait la liste vers le bas.
+   */
   return (
-    <Card>
-      <div className="stack stack--tight form-col">
-        <strong>Une nouvelle annonce</strong>
+    <>
+      <Button block onClick={() => setOuvert(true)}>
+        Publier une mise en avant
+      </Button>
 
-        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
-
-        <Field
-          label="Le titre"
-          hint="Ce qu’une famille lit en premier. Huit mots au plus."
+      {ouvert ? (
+        <Dialogue
+          titre="Nouvelle mise en avant"
+          onFermer={() => setOuvert(false)}
         >
-          <TextInput
-            value={titre}
-            maxLength={120}
-            onChange={(e) => setTitre(e.target.value)}
-            placeholder="Inscriptions ouvertes pour la rentrée"
-          />
-        </Field>
-
-        <Field
-          label="Le message"
-          hint="Les classes ouvertes, les dates, où se présenter."
-        >
-          <TextInput
-            value={message}
-            maxLength={400}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-        </Field>
-
-        <div className="row row--actions">
-          <Button disabled={envoi || titre.trim() === ''} onClick={publier}
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+          <Field
+            label="Le titre"
+            hint="Ce qu’une famille lit en premier. Huit mots au plus."
+          >
+            <TextInput
+              value={titre}
+              maxLength={120}
+              onChange={(e) => setTitre(e.target.value)}
+              placeholder="Inscriptions ouvertes pour la rentrée"
+            />
+          </Field>
+          <Field
+            label="Le message"
+            hint="Les classes ouvertes, les dates, où se présenter."
+          >
+            <TextInput
+              value={message}
+              maxLength={400}
+              onChange={(e) => setMessage(e.target.value)}
+            />
+          </Field>
+          <Button
+            block
+            disabled={envoi || titre.trim() === ''}
+            onClick={publier}
             occupe={envoi}
             libelleOccupe="Publication…"
           >
             Mettre en ligne
           </Button>
-          <Button variant="ghost" onClick={() => setOuvert(false)}>
-            Annuler
-          </Button>
-        </div>
-      </div>
-    </Card>
+        </Dialogue>
+      ) : null}
+    </>
   )
 }
 
@@ -229,6 +228,13 @@ function Carte({
 
   return (
     <Card>
+      {/*
+        Le titre, son état, un chiffre (14/12).
+
+        La carte portait aussi le message — que l'école a écrit et connaît —,
+        la définition du compteur et une confirmation dépliée. Elle garde ce
+        qu'on vient y lire : combien de familles l'ont vue.
+      */}
       <div className="stack stack--tight">
         <div className="row row--between">
           <strong>{promo.title}</strong>
@@ -236,56 +242,45 @@ function Carte({
             {promo.status === 'ACTIVE' ? 'En ligne' : 'Terminée'}
           </Statut>
         </div>
-
-        {promo.message ? (
-          <p className="muted small">{promo.message}</p>
-        ) : null}
-
-        {/*
-          Le chiffre qu'on vient chercher, et sa définition à côté.
-
-          « 142 » seul ne dit pas ce qui est compté. Une famille par jour :
-          c'est ce qui sépare une audience d'un nombre de rechargements.
-        */}
         <p className="row row--baseline">
           <span className="chiffre chiffre--petit">{promo.views}</span>
           <span className="muted">
-            famille{promo.views > 1 ? 's' : ''} · une par jour au plus
+            {promo.views > 1 ? 'familles atteintes' : 'famille atteinte'}
           </span>
         </p>
-
-        <p className="faint micro">
+        <p className="muted small">
           Publiée le {formatDate(promo.createdAt)}
           {promo.endsAt ? ` · jusqu’au ${formatDate(promo.endsAt)}` : ''}
         </p>
-
-        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
-
         {promo.status === 'ACTIVE' && onRetiree ? (
-          confirme ? (
-            <div className="stack stack--tight">
-              {/* Retirer est définitif : on le dit avant, pas après. */}
-              <p className="small">
-                Elle ne sera plus montrée aux familles. Tu pourras en
-                publier une autre quand tu voudras.
-              </p>
-              <div className="row row--actions">
-                <Button occupe={envoi}
-        libelleOccupe="Retrait…" onClick={retirer}>
-                  Retirer
-                </Button>
-                <Button variant="ghost" onClick={() => setConfirme(false)}>
-                  Garder en ligne
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button variant="ghost" onClick={() => setConfirme(true)}>
-              Retirer de la mise en avant
+          <div>
+            <Button variant="quiet" onClick={() => setConfirme(true)}>
+              Retirer
             </Button>
-          )
+          </div>
         ) : null}
       </div>
+
+      {confirme ? (
+        <Dialogue
+          titre="Retirer cette mise en avant ?"
+          onFermer={() => setConfirme(false)}
+        >
+          <p>
+            Elle ne sera plus montrée aux familles. Vous pourrez en publier
+            une autre quand vous voudrez.
+          </p>
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+          <div className="gestes">
+            <Button occupe={envoi} libelleOccupe="Retrait…" onClick={retirer}>
+              Retirer
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirme(false)}>
+              Garder en ligne
+            </Button>
+          </div>
+        </Dialogue>
+      ) : null}
     </Card>
   )
 }

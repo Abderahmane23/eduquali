@@ -10435,6 +10435,268 @@ app.get('/institution/presence', async (c) => {
 })
 
 /**
+ * Le recrutement d'une école : ses offres, et leurs candidats.
+ *
+ * --- Ce qui manquait ---------------------------------------------------
+ *
+ * Tout. La table `jobs` et ses politiques existent depuis la première
+ * migration, la synchronisation refuse l'entité `job` avec pour motif « une
+ * offre est publiée par un établissement depuis son espace » — et cet espace
+ * n'avait aucune route. Aucune école ne pouvait publier une offre : les
+ * dix-sept qui existent viennent du jeu de démonstration.
+ *
+ * Côté site, l'onglet « Offres » d'une école lui montrait donc les annonces
+ * des AUTRES écoles, avec une invitation à postuler.
+ *
+ * --- L'école vient du jeton ---------------------------------------------
+ *
+ * `institution_id` n'est jamais lu dans le corps : une offre publiée au nom
+ * d'une autre école serait une usurpation d'enseigne. Même règle pour une
+ * candidature : on vérifie qu'elle porte sur une offre de l'appelant avant
+ * d'y toucher.
+ */
+const offreSchema = z
+  .object({
+    title: z.string().trim().min(3).max(120),
+    subjectId: z.string().min(1).max(64),
+    levelIds: z.array(z.string().min(1).max(64)).max(8).default([]),
+    city: z.string().trim().min(2).max(60),
+    contractType: z.enum(['PERMANENT', 'FIXED_TERM', 'HOURLY', 'INTERNSHIP']),
+    description: z.string().trim().max(2000).optional(),
+    // Des francs entiers : un salaire à virgule serait une faute de frappe.
+    salaryMin: z.number().int().min(0).max(100_000_000).optional(),
+    salaryMax: z.number().int().min(0).max(100_000_000).optional(),
+    salaryPublished: z.boolean().default(false),
+    minExperience: z.number().int().min(0).max(40).default(0),
+  })
+  .refine(
+    (o) =>
+      o.salaryMin === undefined
+      || o.salaryMax === undefined
+      || o.salaryMin <= o.salaryMax,
+    { message: 'salaire' },
+  )
+
+app.get('/institution/jobs', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const service = asService()
+  const { data, error } = await service
+    .from('jobs')
+    .select(`${JOB_FIELDS}, applications ( id, status )`)
+    .eq('institution_id', institutionId)
+    .neq('status', 'ARCHIVED')
+    .order('created_at', { ascending: false })
+  if (error) {
+    console.error('[offres] ecole illisible', error.message)
+    return c.json({ error: 'Vos offres sont indisponibles.' }, 503)
+  }
+
+  const levels = await levelLookup(service)
+  return c.json({
+    offres: (data ?? []).map((ligne) => {
+      const row = ligne as unknown as Record<string, unknown>
+      const candidatures = (row.applications ?? []) as { status: string }[]
+      return {
+        ...shapeJob(row, levels),
+        status: row.status,
+        applicationCount: candidatures.length,
+        // Celles qui attendent une réponse : ni retenues, ni écartées.
+        aTraiter: candidatures.filter((a) =>
+          ['SENT', 'VIEWED'].includes(a.status),
+        ).length,
+      }
+    }),
+  })
+})
+
+app.post('/jobs', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const corps = offreSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    const salaire = corps.error.issues.some((i) => i.message === 'salaire')
+    return c.json(
+      {
+        error: salaire
+          ? 'Le salaire minimum dépasse le salaire maximum.'
+          : 'Il manque le titre, la matière, la ville ou le type de contrat.',
+      },
+      400,
+    )
+  }
+
+  if (!(await ecoleAbonnee(institutionId))) {
+    return c.json(await refusDeLEcole(institutionId), 402)
+  }
+
+  const offre = corps.data
+  const { data, error } = await asService()
+    .from('jobs')
+    .insert({
+      institution_id: institutionId,
+      title: offre.title,
+      subject_id: offre.subjectId,
+      level_ids: offre.levelIds,
+      city: offre.city,
+      contract_type: offre.contractType,
+      description: offre.description || null,
+      salary_min: offre.salaryMin ?? null,
+      salary_max: offre.salaryMax ?? null,
+      salary_published: offre.salaryPublished,
+      min_experience: offre.minExperience,
+      status: 'PUBLISHED',
+      visibility: 'PUBLIC',
+      published_at: new Date().toISOString(),
+    })
+    .select('id')
+    .single()
+
+  if (error || !data) {
+    // Une matière inconnue échoue ici, sur la clé étrangère.
+    console.error('[offres] non publiee', error?.message)
+    return c.json({ error: 'L’offre n’a pas pu être publiée.' }, 400)
+  }
+  return c.json({ id: data.id }, 201)
+})
+
+app.post('/jobs/:id/cloturer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const { data, error } = await asService()
+    .from('jobs')
+    .update({ status: 'CLOSED', updated_at: new Date().toISOString() })
+    .eq('id', c.req.param('id'))
+    // La sienne seulement : sans ce filtre, on clôturerait l'offre d'une
+    // autre école en devinant son identifiant.
+    .eq('institution_id', institutionId)
+    .select('id')
+    .maybeSingle()
+
+  if (error) return c.json({ error: 'L’offre n’a pas pu être clôturée.' }, 503)
+  if (!data) return c.json({ error: 'Offre introuvable.' }, 404)
+  return c.json({ id: data.id, status: 'CLOSED' })
+})
+
+app.get('/institution/candidatures', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const { data, error } = await asService()
+    .from('applications')
+    .select(
+      'id, status, applied_at, '
+        + 'job:jobs!inner ( id, title, institution_id ), '
+        + 'teacher:teachers ( id, headline, city, identity_status, '
+        + 'diploma_status, profiles ( first_name, last_name ) )',
+    )
+    .eq('job.institution_id', institutionId)
+    .order('applied_at', { ascending: false })
+    .limit(100)
+
+  if (error) {
+    console.error('[candidatures] ecole illisible', error.message)
+    return c.json({ error: 'Les candidatures sont indisponibles.' }, 503)
+  }
+
+  return c.json({
+    candidatures: (data ?? []).map((ligne) => {
+      // Une relation PostgREST arrive en objet ou en tableau d'un element.
+      type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+      const row = ligne as unknown as Record<string, unknown>
+      const job = one(row.job as Lie)
+      const teacher = one(row.teacher as Lie)
+      const profil = one(teacher?.profiles as Lie)
+      return {
+        id: row.id,
+        status: row.status,
+        appliedAt: row.applied_at,
+        offre: { id: job?.id, titre: job?.title },
+        // Ce que la fiche publique du professeur montre déjà, et rien de
+        // plus : ni numéro, ni courriel.
+        professeur: {
+          id: teacher?.id,
+          nom: [profil?.first_name, profil?.last_name]
+            .filter(Boolean)
+            .join(' '),
+          titre: teacher?.headline ?? null,
+          ville: teacher?.city ?? null,
+          identiteVerifiee: teacher?.identity_status === 'VERIFIED',
+          diplomeVerifie: teacher?.diploma_status === 'VERIFIED',
+        },
+      }
+    }),
+  })
+})
+
+/** Ce qu'une école répond à une candidature. */
+const reponseSchema = z.object({
+  statut: z.enum(['SHORTLISTED', 'REJECTED']),
+})
+
+app.post('/institution/candidatures/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) {
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
+  }
+
+  const corps = reponseSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Réponse illisible.' }, 400)
+
+  const service = asService()
+  const { data: candidature } = await service
+    .from('applications')
+    .select('id, job:jobs!inner ( institution_id )')
+    .eq('id', c.req.param('id'))
+    .eq('job.institution_id', institutionId)
+    .maybeSingle()
+
+  // La même réponse qu'elle n'existe pas ou qu'elle vise une autre école :
+  // sinon cette route dirait quels identifiants existent.
+  if (!candidature) return c.json({ error: 'Candidature introuvable.' }, 404)
+
+  const { error } = await service
+    .from('applications')
+    .update({
+      status: corps.data.statut,
+      status_changed_at: new Date().toISOString(),
+    })
+    .eq('id', candidature.id as string)
+
+  if (error) {
+    console.error('[candidatures] reponse non ecrite', error.message)
+    return c.json({ error: 'La réponse n’a pas pu être enregistrée.' }, 503)
+  }
+  return c.json({ id: candidature.id, status: corps.data.statut })
+})
+
+/**
  * Les cinq chiffres du tableau de bord d'une ecole.
  *
  * --- Pourquoi ces cinq et pas les trois d'avant --------------------------

@@ -234,9 +234,10 @@ describe('le professeur voit vraiment ce qu’on lui envoie', () => {
      */
     assert.match(
       ecranEcole.replace(/\s+/g, ' '),
-      // « votre » jusqu'au 30/10 : ce garde-fou vit dans la suite du serveur
-      // et lit un fichier du site, donc la passe de tutoiement l'a manque.
-      /verra ton invitation dans son application/,
+      // « votre » jusqu'au 30/10, « ton » ensuite, « votre » de nouveau le
+      // 14/12 : le produit vouvoie. Ce garde-fou vit dans la suite du
+      // serveur et lit un fichier du site — chaque passe de ton l'a manque.
+      /verra votre invitation dans son application/,
     )
   })
 

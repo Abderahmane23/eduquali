@@ -12,12 +12,13 @@ import {
   type ClasseEcole,
 } from '../api/server'
 import { numeroEnForme, numeroNational } from '../api/numero'
-import { PageHead, RowItem, gnf } from '../components/kit'
+import { PageHead, RowItem, SegmentedToggle, gnf } from '../components/kit'
 import {
   Banner,
   Button,
   Card,
   Chip,
+  Dialogue,
   EmptyState,
   Field,
   Select,
@@ -52,6 +53,14 @@ import { useAsync } from '../lib/useAsync'
  * inviter ceux qui ont déjà un compte, et à bâtir les classes.
  */
 export function Configuration() {
+  /*
+   * Un seul dialogue à la fois : c'est ce que garantit une valeur unique, là
+   * où quatre booléens finiraient par en ouvrir deux.
+   */
+  const [ouvert, setOuvert] = useState<
+    'classe' | 'professeur' | 'abonnement' | 'visibilite' | null
+  >(null)
+  const [dejaInscrit, setDejaInscrit] = useState(false)
   const classes = useAsync(
     () => (serveurDisponible ? ecole.classes() : Promise.resolve(undefined)),
     [],
@@ -64,7 +73,7 @@ export function Configuration() {
   if (!serveurDisponible) {
     return (
       <div className="screen stack stack--loose">
-        <h1 className="page-title">Configuration</h1>
+        <h1 className="page-title">Classes</h1>
         <Banner tone="attente">
           Cette page écrit sur le serveur EduQuali, qui n’est pas relié à ce
           site.
@@ -83,67 +92,42 @@ export function Configuration() {
 
   const etat = classes.data
   const factures = facturation.data
+  const fermer = () => setOuvert(null)
 
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Configuration"
+        title="Classes"
         stats={
           etat
             ? [
                 { value: etat.classes.length, label: 'classes' },
                 { value: etat.elevesFactures, label: 'élèves' },
-                {
-                  value: gnf(etat.elevesFactures * etat.prixParEleveGnf),
-                  label: 'par mois',
-                },
               ]
             : undefined
         }
       />
 
       {/*
-        Le coût est dit AVANT la saisie, pas après.
+        Deux gestes, et les formulaires derrière (14/12).
 
-        Un prix découvert à la facture est la meilleure façon de perdre
-        quelqu'un qui n'avait rien compris de travers. Et il décide de la
-        taille de l'import : un directeur qui voit le total change parfois
-        d'avis sur le nombre de classes qu'il configure ce mois-ci.
+        La page empilait cinq formulaires avant la première classe : le
+        tarif, l'abonnement, la visibilité, deux façons d'ajouter un
+        professeur et la création d'une classe. On venait y chercher sa
+        10e année et il fallait faire défiler trois écrans.
+
+        Chaque formulaire s'ouvre maintenant derrière son bouton, et la page
+        montre ce qu'on vient y lire : les classes.
       */}
-      {etat ? (
-        <Card>
-          <div className="stack stack--tight">
-            <strong>
-              {gnf(etat.prixParEleveGnf)} par élève et par mois.
-            </strong>
-            <span className="muted small">
-              Tu en as {etat.elevesFactures} aujourd’hui, soit{' '}
-              {gnf(etat.elevesFactures * etat.prixParEleveGnf)} par mois.
-              Ajouter des élèves en cours de mois ne bloque rien : la
-              différence est facturée au même tarif.
-            </span>
-            {factures && factures.moisEnCoursGnf > 0 ? (
-              <span className="faint micro">
-                {gnf(factures.moisEnCoursGnf)} déjà facturés ce mois-ci.
-              </span>
-            ) : null}
-          </div>
-        </Card>
-      ) : null}
-
-      <Abonnement />
-
-      <Visibilite />
-
-      <AjouterProfesseur />
-
-      <InviterProfesseur />
-
-      <NouvelleClasse onCree={() => classes.reload()} />
+      <div className="gestes">
+        <Button onClick={() => setOuvert('classe')}>Créer une classe</Button>
+        <Button variant="ghost" onClick={() => setOuvert('professeur')}>
+          Ajouter un professeur
+        </Button>
+      </div>
 
       {etat && etat.classes.length > 0 ? (
         <section className="stack">
-          <h2 className="section-title">Tes classes</h2>
           {etat.classes.map((classe) => (
             <ClasseCard
               key={classe.id}
@@ -158,26 +142,89 @@ export function Configuration() {
       ) : (
         <EmptyState
           icon="clipboard"
-          title="Aucune classe"
-          description="Crée une classe pour y affecter tes professeurs et tes élèves."
+          title="Aucune classe pour l’instant"
+          description="Créez une classe, puis collez-y la liste de vos élèves."
         />
       )}
+
+      {/*
+        Les réglages de l'établissement, en deux lignes.
+
+        Le coût reste dit AVANT la saisie — un prix découvert à la facture
+        est la meilleure façon de perdre quelqu'un — mais en une ligne, sur
+        la porte de l'abonnement, et non dans une carte au-dessus de tout.
+      */}
+      <Card>
+        <div className="stack stack--tight">
+          <h2 className="etiquette">Établissement</h2>
+          <RowItem
+            icon="wallet"
+            title="Abonnement"
+            sub={
+              etat
+                ? `${gnf(etat.prixParEleveGnf)} par élève et par mois`
+                    + (factures && factures.moisEnCoursGnf > 0
+                      ? ` · ${gnf(factures.moisEnCoursGnf)} facturés ce mois-ci`
+                      : '')
+                : undefined
+            }
+            onClick={() => setOuvert('abonnement')}
+          />
+          <RowItem
+            icon="shield"
+            title="Visibilité de l’établissement"
+            onClick={() => setOuvert('visibilite')}
+          />
+        </div>
+      </Card>
+
+      {ouvert === 'classe' ? (
+        <Dialogue titre="Nouvelle classe" onFermer={fermer}>
+          <NouvelleClasse
+            onCree={() => {
+              classes.reload()
+              fermer()
+            }}
+          />
+        </Dialogue>
+      ) : null}
+
+      {ouvert === 'professeur' ? (
+        <Dialogue titre="Ajouter un professeur" onFermer={fermer}>
+          <SegmentedToggle
+            label="Le professeur a-t-il déjà un compte ?"
+            labels={['Sans compte EduQuali', 'Déjà inscrit']}
+            selected={dejaInscrit ? 1 : 0}
+            onSelect={(index) => setDejaInscrit(index === 1)}
+          />
+          {dejaInscrit ? <InviterProfesseur /> : <AjouterProfesseur />}
+        </Dialogue>
+      ) : null}
+
+      {ouvert === 'abonnement' ? (
+        <Dialogue titre="Abonnement" onFermer={fermer}>
+          {etat ? (
+            <p>
+              {gnf(etat.prixParEleveGnf)} par élève et par mois. Vous en avez{' '}
+              {etat.elevesFactures} aujourd’hui, soit{' '}
+              {gnf(etat.elevesFactures * etat.prixParEleveGnf)} par mois.
+              Ajouter des élèves en cours de mois ne bloque rien : la
+              différence est facturée au même tarif.
+            </p>
+          ) : null}
+          <Abonnement />
+        </Dialogue>
+      ) : null}
+
+      {ouvert === 'visibilite' ? (
+        <Dialogue titre="Visibilité de l’établissement" onFermer={fermer}>
+          <Visibilite />
+        </Dialogue>
+      ) : null}
     </div>
   )
 }
 
-/**
- * Inviter un professeur qui a déjà un compte.
- *
- * --- L'écran ne doit rien déduire de la réponse ------------------------
- *
- * Le serveur répond **la même chose** dans les trois cas : compte
- * professeur, compte d'un autre rôle, numéro inconnu. Afficher « invitation
- * envoyée » referait de ce champ l'annuaire que le serveur vient de fermer —
- * on taperait des numéros et on lirait l'écran.
- *
- * Le message est donc conditionnel, comme la réponse.
- */
 /**
  * L'abonnement : au mois, ou à l'année avec 5 % de remise.
  *
@@ -236,9 +283,8 @@ function Abonnement() {
   const a = etat.data
 
   return (
-    <Card>
+    <>
       <div className="stack stack--tight">
-        <h2 className="section-title">Ton abonnement</h2>
 
         {a?.ouvert ? (
           <Banner>
@@ -259,9 +305,9 @@ function Abonnement() {
             achète, pas ce qu'on perd.
           */
           <Banner tone="attente">
-            <strong>Aucun abonnement actif.</strong> Tu peux saisir tes
+            <strong>Aucun abonnement actif.</strong> Vous pouvez saisir vos
             professeurs, mais la création de classes et l’ajout d’élèves sont
-            bloqués jusqu’au paiement. Tes données restent lisibles — rien
+            bloqués jusqu’au paiement. Vos données restent lisibles — rien
             n’est perdu.
           </Banner>
         )}
@@ -269,7 +315,7 @@ function Abonnement() {
         {a ? (
           <>
             <p className="muted small measure">
-              {gnf(a.prixParEleveGnf)} par élève. Tu en as {a.eleves}{' '}
+              {gnf(a.prixParEleveGnf)} par élève. Vous en avez {a.eleves}{' '}
               aujourd’hui.
             </p>
 
@@ -317,7 +363,7 @@ function Abonnement() {
               de malentendu qui se découvre à la relance.
             */}
             <p className="faint micro measure">
-              Ce bouton ouvre ton accès et émet la facture correspondante. Le
+              Ce bouton ouvre votre accès et émet la facture correspondante. Le
               règlement se fait séparément — rien n’est prélevé ici.
             </p>
           </>
@@ -326,7 +372,7 @@ function Abonnement() {
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         {fait ? <Banner>{fait}</Banner> : null}
       </div>
-    </Card>
+    </>
   )
 }
 
@@ -384,19 +430,18 @@ function Visibilite() {
   if (etat.loading) return <Skeleton />
 
   return (
-    <Card>
+    <>
       <div className="stack stack--tight">
-        <h2 className="section-title">Qui voit ton établissement</h2>
 
         <Chip>{publique ? 'Visible de tous' : 'Privé'}</Chip>
 
         <p className="muted small">
           {publique
-            ? 'Ta fiche apparaît dans la section « Écoles » et dans '
+            ? 'Votre fiche apparaît dans la section « Écoles » et dans '
               + '« Club de révision ». Les familles peuvent la trouver et '
-              + 'te contacter.'
-            : 'Ton établissement n’apparaît nulle part publiquement. Seuls '
-              + 'tes professeurs et tes familles te voient.'}
+              + 'vous contacter.'
+            : 'Votre établissement n’apparaît nulle part publiquement. Seuls '
+              + 'vos professeurs et vos familles vous voient.'}
         </p>
 
         {/*
@@ -406,7 +451,7 @@ function Visibilite() {
         */}
         {etat.data?.groupesPrives ? (
           <Banner>
-            <strong>Tes groupes restent privés dans les deux cas.</strong>{' '}
+            <strong>Vos groupes restent privés dans les deux cas.</strong>{' '}
             Rendre l’établissement visible ne change rien aux discussions :
             on n’entre dans un groupe de classe ou de matière qu’en y
             appartenant — un professeur qui y enseigne, un élève qui y est
@@ -421,7 +466,7 @@ function Visibilite() {
           {publique ? 'Repasser en privé' : 'Rendre visible de tous'}
         </Button>
       </div>
-    </Card>
+    </>
   )
 }
 
@@ -497,7 +542,7 @@ function AjouterProfesseur() {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'L’inscription n’a pas abouti. Réessaie.',
+          : 'L’inscription n’a pas abouti. Réessayez.',
       )
     } finally {
       setEnvoi(false)
@@ -506,13 +551,12 @@ function AjouterProfesseur() {
 
   return (
     <section className="stack stack--tight form-col">
-      <h2 className="section-title">Ajouter un professeur</h2>
       <p className="muted small measure">
-        Pour quelqu’un qui n’a pas encore de compte EduQuali. Tu recevras son
-        mot de passe à l’écran — recopie-le et remets-le-lui.
+        Son compte est créé pour lui. Son mot de passe s’affiche ici, une
+        seule fois : recopiez-le et remettez-le-lui.
       </p>
 
-      <div className="row" style={{ gap: 'var(--espace-2)' }}>
+      <div className="champs">
         <Field label="Prénom">
           <TextInput
             value={prenom}
@@ -529,7 +573,7 @@ function AjouterProfesseur() {
         </Field>
       </div>
 
-      <div className="row" style={{ gap: 'var(--espace-2)' }}>
+      <div className="champs">
         <Field label="Numéro">
           <span className="field__phone">
             <span className="field__prefix" aria-hidden="true">
@@ -570,14 +614,14 @@ function AjouterProfesseur() {
                 un professeur qui ne peut pas se connecter.
               */}
               <span className="faint micro">
-                Recopie-le maintenant : il ne sera plus affiché. Le
+                Recopiez-le maintenant : il ne sera plus affiché. Le
                 professeur le changera à sa première connexion.
               </span>
             </span>
           ) : (
             <span>
               <strong>{cree.identifiant}</strong> avait déjà un compte
-              EduQuali. Il est maintenant rattaché à ton établissement, et
+              EduQuali. Il est maintenant rattaché à votre établissement, et
               garde son mot de passe habituel — nous ne le remplaçons pas.
             </span>
           )}
@@ -606,7 +650,7 @@ function InviterProfesseur() {
       setDit(
         cause instanceof Error
           ? cause.message
-          : 'L’invitation n’a pas abouti. Réessaie.',
+          : 'L’invitation n’a pas abouti. Réessayez.',
       )
     } finally {
       setEnvoi(false)
@@ -615,14 +659,12 @@ function InviterProfesseur() {
 
   return (
     <section className="stack stack--tight form-col">
-      <h2 className="section-title">Inviter un professeur</h2>
       <p className="muted small measure">
-        Pour un professeur qui a déjà un compte EduQuali. Il verra ton invitation dans son application et décide lui-même. Pour quelqu’un qui
-        n’a pas de compte, utilise « Ajouter un professeur » — tu lui
-        remettras son mot de passe.
+        Il verra votre invitation dans son application et décidera
+        lui-même de la rejoindre.
       </p>
 
-      <div className="row" style={{ gap: 'var(--espace-2)' }}>
+      <div className="champs">
         <Field label="Numéro">
           <span className="field__phone">
             <span className="field__prefix" aria-hidden="true">
@@ -700,9 +742,8 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
 
   return (
     <section className="stack stack--tight form-col">
-      <h2 className="section-title">Nouvelle classe</h2>
 
-      <div className="row" style={{ gap: 'var(--espace-2)' }}>
+      <div className="champs">
         <Field label="Nom" hint="« Terminale A »">
           <TextInput
             value={nom}
@@ -813,6 +854,7 @@ function ClasseCard({
   classe: ClasseEcole
   onImport: () => void
 }) {
+  const [ouvert, setOuvert] = useState(false)
   const [colle, setColle] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [bilan, setBilan] = useState<{
@@ -865,17 +907,34 @@ function ClasseCard({
 
   return (
     <Card>
-      <div className="stack stack--tight form-col">
+      {/*
+        Le nom, le compte, un geste (14/12).
+
+        La carte portait le champ de saisie de la liste, ouvert, pour chaque
+        classe : dix classes, dix zones de texte. Elle dit maintenant ce
+        qu'est la classe, et la saisie s'ouvre derrière son bouton.
+      */}
+      <div className="stack stack--tight">
         <div className="row row--between">
           <strong>{classe.nom}</strong>
-          <Chip>{classe.matieres} matières</Chip>
+          <span className="muted small">
+            {classe.eleves === 0
+              ? 'Aucun élève'
+              : `${classe.eleves} élève${classe.eleves > 1 ? 's' : ''}`}
+          </span>
         </div>
-        <span className="muted small">
-          {classe.eleves === 0
-            ? 'Aucun élève pour l’instant.'
-            : `${classe.eleves} élève${classe.eleves > 1 ? 's' : ''}.`}
-        </span>
+        <div>
+          <Button variant="ghost" onClick={() => setOuvert(true)}>
+            Ajouter des élèves
+          </Button>
+        </div>
+      </div>
 
+      {ouvert ? (
+        <Dialogue
+          titre={`Ajouter des élèves : ${classe.nom}`}
+          onFermer={() => setOuvert(false)}
+        >
         <Field
           label="Coller la liste des élèves"
           hint="Une ligne par élève : le nom, puis le numéro."
@@ -929,7 +988,8 @@ function ClasseCard({
             ))}
           </div>
         ) : null}
-      </div>
+        </Dialogue>
+      ) : null}
     </Card>
   )
 }

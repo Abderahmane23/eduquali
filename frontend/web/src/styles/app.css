@@ -5808,3 +5808,75 @@ html {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* --- Le dialogue : son en-tete, et sa place sur grand ecran (14/12) ----- */
+
+.dialogue__tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.dialogue__corps:focus {
+  outline: none;
+}
+
+.dialogue__fermer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  margin: calc(var(--espace-2) * -1) calc(var(--espace-2) * -1) 0 0;
+  border: 0;
+  border-radius: var(--rayon-pastille);
+  background: transparent;
+  color: var(--crayon);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.dialogue__fermer:hover {
+  background: var(--ligne);
+  color: var(--encre);
+}
+
+.dialogue__fermer:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * --- Des champs cote a cote, qui s'empilent sur telephone ---------------
+ *
+ * Deux champs dans une `.row` ne passaient pas a la ligne : a 390 px,
+ * « Nom » et le bouton « Ajouter » sortaient de l'ecran. Une grille dont
+ * chaque piste peut retrecir jusqu'a zero ne deborde jamais ; elle passe a
+ * deux colonnes quand il y a la place.
+ */
+.champs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-3);
+  align-items: end;
+}
+
+.champs > * {
+  min-width: 0;
+}
+
+/* La ligne des gestes d'une page : le principal d'abord, et tout passe a la
+   ligne plutot que de sortir de l'ecran. */
+.gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}
+
+@media (min-width: 600px) {
+  .champs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

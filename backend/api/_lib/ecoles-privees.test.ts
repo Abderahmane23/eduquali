@@ -413,7 +413,7 @@ describe('la bascule de visibilite ne change qu’une chose', () => {
     )
     // « Vos » jusqu'au 30/10. Ce garde-fou vit dans la suite du serveur et
     // lit un fichier du site : la passe de tutoiement ne l'a pas vu passer.
-    assert.match(ecran, /Tes groupes restent privés dans les deux cas/)
+    assert.match(ecran, /Vos groupes restent privés dans les deux cas/)
     // Et elle est conditionnee a ce que le serveur rend, pas affichee en dur.
     assert.match(ecran, /etat\.data\?\.groupesPrives/)
   })

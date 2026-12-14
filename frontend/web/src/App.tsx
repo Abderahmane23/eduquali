@@ -155,6 +155,9 @@ const AccueilFamille = lazy(() =>
 const MesSeances = lazy(() =>
   import('./screens/Famille').then((m) => ({ default: m.MesSeances })),
 )
+const CandidaturesEcole = lazy(() =>
+  import('./screens/Recrutement').then((m) => ({ default: m.CandidaturesEcole })),
+)
 const TableauEcole = lazy(() =>
   import('./screens/Ecole').then((m) => ({ default: m.TableauEcole })),
 )
@@ -538,7 +541,7 @@ export default function App() {
                   sait pas corriger. */}
               <Route path="/tests" element={<Tests />} />
 
-              <Route path="/candidatures" element={<Guard><Applications /></Guard>} />
+              <Route path="/candidatures" element={<Guard><Candidatures /></Guard>} />
               <Route path="/tests/:id" element={<Guard><TestRunner /></Guard>} />
               <Route path="/profil" element={<Guard><Profile /></Guard>} />
               {/* Les formules : là où mène le mur de fin d'essai, et où
@@ -769,6 +772,20 @@ export default function App() {
 function Tableau() {
   const { session } = useSession()
   return session?.role === 'INSTITUTION' ? <TableauEcole /> : <Dashboard />
+}
+
+/**
+ * Les candidatures, selon qui les ouvre : celles qu'un professeur a
+ * envoyees, ou celles qu'une ecole a recues. L'onglet « Candidatures » d'une
+ * ecole chargeait l'ecran du professeur, qui n'avait rien a lui montrer.
+ */
+function Candidatures() {
+  const { session } = useSession()
+  return session?.role === 'INSTITUTION' ? (
+    <CandidaturesEcole />
+  ) : (
+    <Applications />
+  )
 }
 
 /**

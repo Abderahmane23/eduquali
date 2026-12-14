@@ -384,7 +384,9 @@ describe('une ecole a ses soixante jours, comme tout le monde', () => {
     assert.equal(
       [...routes.matchAll(/c\.json\(await refusDeLEcole\(institutionId\), 402\)/g)]
         .length,
-      3,
+      // Quatre depuis le 14/12 : publier une offre est aussi une ecriture
+      // d'ecole, et passe par la meme porte.
+      4,
     )
   })
 })

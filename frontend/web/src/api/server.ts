@@ -1196,6 +1196,49 @@ export interface LigneFacture {
   emiseLe: string
 }
 
+/** Une offre de l'école, avec ce que ses candidats attendent. */
+export interface OffreDeLEcole {
+  id: string
+  title: string
+  subject: { id: string; name: string } | null
+  levels: { id: string; name: string }[]
+  city: string
+  contractType: string
+  publishedAt: string | null
+  status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
+  applicationCount: number
+  /** Les candidatures qui attendent une réponse. */
+  aTraiter: number
+}
+
+/** Ce qu'une école saisit pour publier une offre. */
+export interface NouvelleOffre {
+  title: string
+  subjectId: string
+  city: string
+  contractType: 'PERMANENT' | 'FIXED_TERM' | 'HOURLY' | 'INTERNSHIP'
+  description?: string
+  salaryMin?: number
+  salaryMax?: number
+  salaryPublished?: boolean
+}
+
+/** Une candidature reçue par l'école. */
+export interface CandidatureRecue {
+  id: string
+  status: string
+  appliedAt: string
+  offre: { id: string; titre: string }
+  professeur: {
+    id: string
+    nom: string
+    titre: string | null
+    ville: string | null
+    identiteVerifiee: boolean
+    diplomeVerifie: boolean
+  }
+}
+
 /** La fenêtre que regarde une école : sept jours, trente ou quatre-vingt-dix. */
 export type FenetreEcole = 7 | 30 | 90
 
@@ -1289,6 +1332,34 @@ export const ecole = {
   /** La présence, élève par élève et séance par séance. */
   presence: (jours: FenetreEcole) =>
     appel<PresenceEcole>(`/institution/presence?jours=${jours}`),
+
+  /** Les offres de l'école, toutes, avec leurs candidatures comptées. */
+  offres: () => appel<{ offres: OffreDeLEcole[] }>('/institution/jobs'),
+
+  /**
+   * Publier une offre.
+   *
+   * L'école n'est pas dans le corps : le serveur la lit dans le jeton. Une
+   * offre publiée au nom d'une autre école serait une usurpation d'enseigne.
+   */
+  publierOffre: (offre: NouvelleOffre) =>
+    appel<{ id: string }>('/jobs', { method: 'POST', body: offre }),
+
+  cloturerOffre: (id: string) =>
+    appel<{ id: string; status: string }>(`/jobs/${id}/cloturer`, {
+      method: 'POST',
+    }),
+
+  /** Les candidatures reçues sur les offres de l'école. */
+  candidatures: () =>
+    appel<{ candidatures: CandidatureRecue[] }>('/institution/candidatures'),
+
+  /** Retenir ou écarter une candidature. */
+  repondre: (id: string, statut: 'SHORTLISTED' | 'REJECTED') =>
+    appel<{ id: string; status: string }>(`/institution/candidatures/${id}`, {
+      method: 'POST',
+      body: { statut },
+    }),
 
   /**
    * Inviter un professeur qui a déjà un compte.

@@ -44,62 +44,53 @@ const rendu = ecran
  *
  * On exige donc les deux : un titre, et un composant posé quelque part.
  */
-const titres = (() => {
-  /** Les composants instanciés : `<AjouterProfesseur />`. */
-  const poses = new Set(
-    [...rendu.matchAll(/<([A-Z][A-Za-z0-9]*)\s*\/?>/g)].map((m) => m[1]),
-  )
+/** Les composants instanciés : `<AjouterProfesseur />`. */
+const poses = new Set(
+  [...rendu.matchAll(/<([A-Z][A-Za-z0-9]*)[\s/>]/g)].map((m) => m[1]),
+)
 
-  const affiches: string[] = []
+/**
+ * Ce qui porte un nom à l'écran : les boutons, les titres des dialogues, les
+ * deux côtés d'une bascule, les lignes de réglage.
+ *
+ * Jusqu'au 14/12 c'étaient des titres de section — les formulaires vivaient à
+ * plat sur la page. Ils s'ouvrent maintenant derrière un bouton, et ce sont
+ * ces noms-là qu'une phrase de la page peut citer.
+ */
+const titres = [
+  // Le libellé seul : `[^>]*>` s'arrêterait au `>` d'une fonction fléchée
+  // dans `onClick`, et rendrait la moitié de l'attribut avec le texte.
+  ...[...rendu.matchAll(/>\s*([^<>{}]+?)\s*<\/Button>/g)].map((m) => m[1]),
+  ...[...rendu.matchAll(/\btitre="([^"]+)"/g)].map((m) => m[1]),
+  ...[...rendu.matchAll(/\btitle="([^"]+)"/g)].map((m) => m[1]),
+  ...[...rendu.matchAll(/labels=\{\[([^\]]+)\]\}/g)].flatMap((m) =>
+    [...m[1].matchAll(/'([^']+)'/g)].map((l) => l[1]),
+  ),
+].map((t) => t.trim())
 
-  for (const m of rendu.matchAll(/className="section-title">([^<]+)</g)) {
-    const titre = m[1].trim()
-
-    /*
-     * Dans quelle fonction ce titre vit-il ? La plus proche au-dessus.
-     *
-     * `Configuration` est la page elle-même : ce qu'elle porte est affiché
-     * par construction. Toute autre fonction doit être posée.
-     */
-    const avant = rendu.slice(0, m.index)
-    const declarations = [...avant.matchAll(/function\s+([A-Z][A-Za-z0-9]*)\s*\(/g)]
-    const proprietaire = declarations.at(-1)?.[1]
-
-    if (!proprietaire || proprietaire === 'Configuration' || poses.has(proprietaire)) {
-      affiches.push(titre)
-    }
-  }
-
-  return affiches
-})()
+/** Le corps de la page elle-même, sans ses sous-composants. */
+const page = rendu.slice(
+  rendu.indexOf('export function Configuration()'),
+  rendu.indexOf('function Abonnement()'),
+)
 
 describe('la page ne renvoie jamais vers un écran absent', () => {
-  it('elle a bien des sections, et le motif les trouve', () => {
-    // Un garde-fou sur le garde-fou : si la forme des titres change, la liste
-    // devient vide et l'épreuve suivante passe en ne comparant rien.
-    expect(titres.length).toBeGreaterThan(2)
+  it('elle a bien des gestes nommés, et le motif les trouve', () => {
+    // Un garde-fou sur le garde-fou : si la forme change, la liste devient
+    // vide et l'épreuve suivante passe en ne comparant rien.
+    expect(titres.length).toBeGreaterThan(4)
+    expect(titres).toContain('Créer une classe')
   })
 
   it('CHAQUE BOUTON CITÉ ENTRE GUILLEMETS EXISTE', () => {
     /*
-     * Le texte de la page se cite lui-même : « utilisez “Ajouter un
+     * Le texte de la page peut se citer lui-même : « utilisez “Ajouter un
      * professeur” ». Ces citations sont des instructions, et une instruction
      * qui désigne un écran absent est pire qu'une absence d'instruction — on
      * cherche, on ne trouve pas, on conclut que le produit est cassé.
      *
-     * --- Ce qu'on retient, et pourquoi si peu -------------------------
-     *
-     * **Seules les citations qui suivent un verbe d'instruction.**
-     *
-     * La première version retenait toute citation capitalisée, et accusait
-     * « Écoles » et « Club de révision » : la carte de visibilité dit que la
-     * fiche y *apparaîtra*, et ce sont des sections d'une autre page — pas
-     * des boutons de celle-ci. L'épreuve criait sur du texte parfaitement
-     * juste, et une épreuve qui crie sur du texte juste finit désactivée.
-     *
-     * « Utilisez X » est une instruction : X doit être ici. « Vous
-     * apparaîtrez dans X » est une description : X est ailleurs, et c'est
-     * tout l'intérêt. La différence est dans le verbe, pas dans la citation.
+     * Seules les citations qui suivent un verbe d'instruction : « Vous
+     * apparaîtrez dans X » est une description, et X est ailleurs.
      */
     const citees = [
       ...rendu.matchAll(
@@ -123,16 +114,60 @@ describe('la page ne renvoie jamais vers un écran absent', () => {
     /*
      * Ils ne font pas la même chose, et le second ne remplace pas le premier :
      *
-     *   * **Ajouter** crée le compte, et rend un mot de passe provisoire ;
-     *   * **Inviter** s'adresse à quelqu'un qui a déjà un compte, et c'est
-     *     *lui* qui accepte.
+     *   * **sans compte** : on crée le compte, et un mot de passe provisoire
+     *     s'affiche ;
+     *   * **déjà inscrit** : on invite, et c'est *lui* qui accepte.
      *
      * N'avoir que l'invitation — l'état d'avant le 30/10 — rendait la page
      * inutilisable pour une école dont les professeurs n'ont pas de compte,
      * c'est-à-dire pour presque toutes.
      */
+    expect(poses.has('AjouterProfesseur')).toBe(true)
+    expect(poses.has('InviterProfesseur')).toBe(true)
     expect(titres).toContain('Ajouter un professeur')
-    expect(titres).toContain('Inviter un professeur')
+    expect(titres).toContain('Sans compte EduQuali')
+    expect(titres).toContain('Déjà inscrit')
+  })
+})
+
+describe('les formulaires sont derrière leur bouton', () => {
+  /*
+   * La page empilait cinq formulaires avant la première classe : on venait y
+   * chercher sa 10e année et il fallait faire défiler trois écrans. Chaque
+   * formulaire s'ouvre maintenant dans un dialogue.
+   */
+  const dialogues = [...page.matchAll(/<Dialogue[\s\S]*?<\/Dialogue>/g)].map(
+    (m) => m[0],
+  )
+  const horsDialogue = page.replace(/<Dialogue[\s\S]*?<\/Dialogue>/g, '')
+
+  it('AUCUN FORMULAIRE N’EST POSÉ À PLAT SUR LA PAGE', () => {
+    expect(dialogues.length).toBeGreaterThanOrEqual(4)
+    for (const formulaire of [
+      'NouvelleClasse',
+      'AjouterProfesseur',
+      'InviterProfesseur',
+      'Abonnement',
+      'Visibilite',
+    ]) {
+      expect(horsDialogue, formulaire).not.toContain(`<${formulaire}`)
+      expect(
+        dialogues.some((d) => d.includes(`<${formulaire}`)),
+        `${formulaire} n’est plus atteignable`,
+      ).toBe(true)
+    }
+  })
+
+  it('un seul dialogue à la fois', () => {
+    // Une valeur unique, là où quatre booléens finiraient par en ouvrir deux.
+    expect(page).toMatch(/useState<\s*'classe' \| 'professeur' \| 'abonnement' \| 'visibilite' \| null\s*>/)
+  })
+
+  it('la liste d’élèves s’ouvre aussi derrière un bouton', () => {
+    const carte = rendu.slice(rendu.indexOf('function ClasseCard('))
+    expect(carte).toContain('Ajouter des élèves')
+    const formulaire = carte.indexOf('Coller la liste des élèves')
+    expect(formulaire).toBeGreaterThan(carte.indexOf('<Dialogue'))
   })
 })
 
@@ -157,7 +192,7 @@ describe('le mot de passe provisoire', () => {
      * professeur qui ne peut pas se connecter — et personne ne saura
      * pourquoi.
      */
-    expect(rendu).toMatch(/Recopie-le maintenant/)
+    expect(rendu).toMatch(/Recopiez-le maintenant/)
   })
 
   it('un compte qui existait déjà se lit AUTREMENT', () => {
@@ -184,7 +219,7 @@ describe('la visibilité de l’établissement', () => {
      * la phrase, il ne cochera pas — et il aura raison de ne pas cocher ce
      * qu'on ne lui explique pas.
      */
-    expect(rendu).toContain('Tes groupes restent privés dans les deux cas')
+    expect(rendu).toContain('Vos groupes restent privés dans les deux cas')
   })
 
   it('et elle est tenue du serveur, pas écrite en dur', () => {

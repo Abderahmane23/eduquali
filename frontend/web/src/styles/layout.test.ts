@@ -307,8 +307,15 @@ describe('un champ de saisie garde une largeur de lecture', () => {
     for (const [page, combien] of [
       ['Revenue', 1],
       ['Tutoring', 1],
-      ['Configuration', 4],
-      ['Promotions', 1],
+      /*
+       * Trois, et plus quatre (14/12) : le quatrième bornait la saisie de la
+       * liste d'élèves, posée à plat dans chaque carte de classe. Elle
+       * s'ouvre maintenant dans un dialogue, que `--largeur-dialogue` borne.
+       */
+      ['Configuration', 3],
+      // Zéro depuis le 14/12 : son formulaire s'ouvre dans un dialogue, que
+      // `--largeur-dialogue` borne déjà.
+      ['Promotions', 0],
       /*
        * Un seul, et non deux : la seconde borne du 08/11 tenait la **liste
        * des cours** du professeur, qui n'a aucun champ. Une liste bornée à

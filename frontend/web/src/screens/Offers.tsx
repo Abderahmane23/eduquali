@@ -22,6 +22,7 @@ import {
 } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import type { JobOffer } from '../api/types'
+import { RecrutementEcole } from './Recrutement'
 
 /**
  * Liste des opportunites (§17).
@@ -40,7 +41,24 @@ import type { JobOffer } from '../api/types'
  * Le filtrage se fait côté serveur dès que l'API réelle est branchée ; ici
  * la liste est réduite aux matières déclarées.
  */
+/**
+ * Les offres, selon qui les ouvre.
+ *
+ * Une école y lit SES offres et leurs candidats ; un professeur, celles des
+ * écoles dans ses matières. Même adresse, deux écrans : jusqu'au 14/12 il n'y
+ * en avait qu'un, celui du professeur, et une école y lisait les annonces de
+ * ses concurrentes avec une invitation à postuler.
+ */
 export function Offers() {
+  const { session } = useSession()
+  return session?.role === 'INSTITUTION' ? (
+    <RecrutementEcole />
+  ) : (
+    <OffresDuProfesseur />
+  )
+}
+
+function OffresDuProfesseur() {
   const { session } = useSession()
   const navigate = useNavigate()
 
@@ -226,12 +244,23 @@ export function OfferDetail() {
         libelleOccupe="Envoi…">
             Envoyer ma candidature
           </Button>
-        ) : (
-          // Sans fiche enseignant, `apply` sortait sans rien faire : le
-          // bouton s'enfoncait et il ne se passait rien. C'etait vrai pour un
-          // visiteur comme pour un compte parent ou etablissement.
+        ) : !session ? (
+          // Un visiteur : la porte lui dit d'ouvrir un compte.
           <AppGate action="postuler" />
-        )}
+        ) : session.role === 'INSTITUTION'
+          && session.institutionId === job.institution.id ? (
+          /*
+           * Son offre : elle y lit ses candidats, elle n'y postule pas.
+           *
+           * La porte « Pour postuler, ouvre l'application » s'affichait à
+           * tout compte sans fiche professeur — donc à l'école qui avait
+           * publié l'offre. Un élève et une autre école ne voient plus rien
+           * ici : il n'y a aucun geste à leur proposer.
+           */
+          <Button block onClick={() => navigate('/candidatures')}>
+            Voir les candidatures
+          </Button>
+        ) : null}
 
         {applied ? (
           <Button variant="ghost" block onClick={() => navigate('/candidatures')}>

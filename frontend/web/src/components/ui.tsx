@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -98,6 +99,79 @@ export function Button({
     >
       {occupe ? libelleOccupe : children}
     </button>
+  )
+}
+
+/**
+ * Un dialogue : une action courte, qui s'ouvre sur la page et la rend.
+ *
+ * --- Pourquoi il existe (14/12) ----------------------------------------
+ *
+ * Les formulaires vivaient à plat sur les pages : la page des classes d'une
+ * école en empilait cinq avant la première classe. Une action de quelques
+ * champs s'ouvre derrière son bouton et se referme une fois faite — la page
+ * garde ce qu'on vient y lire.
+ *
+ * Sur téléphone c'est une feuille qui monte du bas, là où le pouce arrive ;
+ * au-dessus, un dialogue centré. Un seul composant pour les deux.
+ *
+ * Trois sorties : la croix, Échap, et un appui à côté. Le fond de page ne
+ * défile plus pendant qu'il est ouvert, et le dialogue prend le focus pour
+ * qu'un lecteur d'écran annonce son titre.
+ */
+export function Dialogue({
+  titre,
+  onFermer,
+  children,
+}: {
+  titre: string
+  onFermer: () => void
+  children: ReactNode
+}) {
+  const id = useId()
+  const corps = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFermer()
+    }
+    document.addEventListener('keydown', surTouche)
+    const avant = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    corps.current?.focus()
+    return () => {
+      document.removeEventListener('keydown', surTouche)
+      document.body.style.overflow = avant
+    }
+  }, [onFermer])
+
+  return (
+    <div
+      className="dialogue"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={id}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onFermer()
+      }}
+    >
+      <div className="dialogue__corps stack" ref={corps} tabIndex={-1}>
+        <div className="dialogue__tete">
+          <h2 id={id} className="carte-titre">
+            {titre}
+          </h2>
+          <button
+            type="button"
+            className="dialogue__fermer"
+            onClick={onFermer}
+            aria-label="Fermer"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   )
 }
 
