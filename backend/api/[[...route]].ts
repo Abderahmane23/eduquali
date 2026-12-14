@@ -56,6 +56,12 @@ import {
   vttValable,
 } from './_lib/sous-titres'
 import { peutTelecharger } from './_lib/telechargement'
+import {
+  FORMES,
+  formeDe,
+  quizServi,
+  refusDeLaSaisie,
+} from './_lib/quiz-formes'
 import { CloudflareStream } from './_lib/stream'
 import {
   closingEntries,
@@ -16065,9 +16071,16 @@ async function signerImagesDuQuiz(quiz: unknown): Promise<unknown> {
 
 const quizSchema = z.object({
   titre: z.string().trim().min(1).max(120),
-  // Un seul type aujourd'hui. Le schéma le nomme quand même : un client qui
-  // enverrait autre chose doit être refusé ici, pas par la contrainte.
-  kind: z.enum(['QA']).default('QA'),
+  /*
+   * Les quatre types (14/12). `QuizTypesPage` les nommait et les grisait
+   * depuis le 30/10 ; `quizzes.kind` les attendait depuis 0062, qui avait
+   * posé la colonne pour qu'un second type n'oblige pas à migrer des lignes.
+   *
+   * Le schéma les nomme un par un : un client qui enverrait autre chose est
+   * refusé ici, et pas par la contrainte de la base — dont le message n'est
+   * pas une interface.
+   */
+  kind: z.enum(FORMES).default('QA'),
   matiereId: z.string().trim().min(1).max(60).optional(),
   niveauIds: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
 })
@@ -16124,6 +16137,12 @@ const etapeSchema = z.object({
       z.object({
         libelle: z.string().trim().min(1).max(200),
         correcte: z.boolean().default(false),
+        /*
+         * Le vis-à-vis, pour un quiz `MATCH` : `libelle` est le mot, `paire`
+         * est sa définition. Les trois autres types ne l'envoient pas, et la
+         * colonne reste nulle.
+         */
+        paire: z.string().trim().min(1).max(200).optional(),
       }),
     )
     .min(2)
@@ -16136,6 +16155,30 @@ app.post('/quiz/:id/etapes', async (c) => {
 
   const corps = etapeSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  /*
+   * Ce qui vaut pour une étape dépend du type du quiz.
+   *
+   * Un « vrai ou faux » a deux réponses et une seule vraie ; un « remettre
+   * dans l'ordre » n'a rien à cocher, puisque l'ordre de saisie EST la
+   * réponse ; un appariement attend un vis-à-vis par mot, et deux vis-à-vis
+   * identiques rendraient la correction fausse.
+   *
+   * Le type se lit en base et non dans le corps de la requête : il est fixé à
+   * la création du quiz, et le laisser voyager avec chaque étape ouvrirait la
+   * porte à deux étapes d'un même quiz jugées selon deux règles.
+   */
+  const { data: leQuiz } = await asService()
+    .from('quizzes')
+    .select('kind')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+
+  const refus = refusDeLaSaisie(
+    formeDe(leQuiz?.kind as string | null | undefined),
+    corps.data.reponses,
+  )
+  if (refus) return c.json({ error: refus }, 400)
 
   const { data, error } = await asService().rpc('enregistrer_etape', {
     p_quiz: c.req.param('id'),
@@ -16297,7 +16340,13 @@ app.get('/quiz/:id', async (c) => {
 
   if (!data) return c.json({ error: 'Quiz introuvable.' }, 404)
 
-  return c.json(await signerImagesDuQuiz(data))
+  /*
+   * `quizServi` mélange ce qu'il faut mélanger et détache ce qui ne doit
+   * pas sortir : l'ordre vrai d'un `ORDER`, l'appariement d'un `MATCH`.
+   * L'essai de l'auteur passe par le même chemin — un essai sert à voir
+   * ce qu'un élève verra.
+   */
+  return c.json(await signerImagesDuQuiz(quizServi(data)))
 })
 
 /**
@@ -16330,7 +16379,13 @@ app.get('/quiz/:id/essai', async (c) => {
   // existent.
   if (!data) return c.json({ error: 'Quiz introuvable.' }, 404)
 
-  return c.json(await signerImagesDuQuiz(data))
+  /*
+   * `quizServi` mélange ce qu'il faut mélanger et détache ce qui ne doit
+   * pas sortir : l'ordre vrai d'un `ORDER`, l'appariement d'un `MATCH`.
+   * L'essai de l'auteur passe par le même chemin — un essai sert à voir
+   * ce qu'un élève verra.
+   */
+  return c.json(await signerImagesDuQuiz(quizServi(data)))
 })
 
 /**

@@ -458,13 +458,32 @@ describe('l’image d’une etape', () => {
     const lectures = [...routes.matchAll(/rpc\('(quiz_a_passer|quiz_pour_essai)'/g)]
     assert.equal(lectures.length, 2, 'les deux lectures de quiz ont change')
 
-    const signatures = [...routes.matchAll(/signerImagesDuQuiz\(data\)/g)]
+    const signatures = [...routes.matchAll(/signerImagesDuQuiz\(/g)]
     assert.equal(
       signatures.length,
-      2,
+      // Une declaration, et deux appels.
+      3,
       'une des deux lectures rend la cle de stockage au lieu d’une adresse : '
         + 'l’image ne s’affichera jamais, et l’ecran montrera le « ? » prevu '
         + 'pour une etape sans image',
+    )
+
+    /*
+     * ET LES DEUX METTENT EN FORME SELON LE TYPE (14/12).
+     *
+     * Meme raison que la signature, et meme piege : oublier l'une des deux
+     * donnerait un essai qui melange et un passage qui ne melange pas — ou
+     * l'inverse. Le professeur verifierait son quiz sur le chemin qui marche.
+     *
+     * Et ici l'oubli ne se voit pas du tout : un « remettre dans l'ordre »
+     * servi dans l'ordre s'affiche normalement, et donne la reponse.
+     */
+    const miseEnForme = [...routes.matchAll(/signerImagesDuQuiz\(quizServi\(/g)]
+    assert.equal(
+      miseEnForme.length,
+      2,
+      'une des deux lectures sert le quiz sans le mettre en forme : l’ordre '
+        + 'vrai d’un ORDER ou l’appariement d’un MATCH part au client',
     )
 
     // Et la cle ne part pas au client : elle ne lui sert a rien et dit
