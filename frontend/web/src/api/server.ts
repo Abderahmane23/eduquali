@@ -240,6 +240,34 @@ export const motDePasse = {
     }),
 }
 
+/**
+ * Déclarer son compte au serveur : la ligne `profiles`, et la fiche du rôle.
+ *
+ * --- Pourquoi le site l'appelle depuis le 14/12 -------------------------
+ *
+ * Onze identités existent chez Supabase **sans profil** — toutes créées entre
+ * le 5 octobre et le 10 novembre, depuis le téléphone, avant que cette route
+ * existe ou quand son appel n'a pas abouti. Leur titulaire tape son numéro
+ * et son mot de passe, Supabase les accepte, et l'écran répondait « Ce compte
+ * n'a pas encore de profil ». Vrai, et sans issue : la personne a un compte
+ * et ne peut rien en faire.
+ *
+ * La route de réparation existait déjà — c'est celle que le téléphone
+ * appelle. Elle lit l'identité dans le jeton, jamais dans le corps, et son
+ * schéma n'accepte que les trois rôles publics : passer par elle ne permet
+ * pas de se déclarer administrateur.
+ */
+export const compte = {
+  declarer: (entree: {
+    role: 'TEACHER' | 'INSTITUTION' | 'STUDENT'
+    phone: string
+  }) =>
+    appel<{ id: string }>('/account', {
+      method: 'POST',
+      body: entree,
+    }),
+}
+
 export const dossier = {
   pieces: () => appel<{ documents: Piece[] }>('/teacher/documents'),
 

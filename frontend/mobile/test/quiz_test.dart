@@ -83,7 +83,25 @@ void main() {
        * toutes les réponses devenaient fausses — sans erreur, sans message,
        * juste un quiz qu'on ne réussit jamais.
        */
-      expect(passage, contains('cochees: _cochees.toList()'));
+      /*
+       * `_aEnvoyer` depuis le 14/12 : ce qui part depend du type. Un
+       * ensemble pour `QA` et `TF`, une suite pour `ORDER`, les vis-a-vis de
+       * chaque rang pour `MATCH`. Le nom du getter est epingle pour la meme
+       * raison que la valeur l'etait : le remplacer par une liste vide
+       * garderait le nom du parametre, l'epreuve resterait verte, et toutes
+       * les reponses deviendraient fausses sans message.
+       */
+      expect(passage, contains('cochees: _aEnvoyer'));
+      // Et les trois formes sont bien distinguees, pas reduites a une.
+      for (final forme in ["'ORDER' =>", "'MATCH' =>"]) {
+        expect(
+          passage,
+          contains(forme),
+          reason:
+              'le type $forme n’a plus sa forme de reponse : il enverrait '
+              'un ensemble la ou le serveur attend une suite',
+        );
+      }
     });
 
     test('et rien ne met une correction en cache', () {
@@ -126,7 +144,14 @@ void main() {
        * réponde — et l'écran aurait l'air parfaitement normal pour qui écrit
        * le code.
        */
-      expect(passage, contains('corrige && _correction!.correctes.contains'));
+      /*
+       * La mise en forme a coupe l'expression sur plusieurs lignes le 14/12 :
+       * on cherche donc ses deux moities, et non la chaine entiere. Ce qui
+       * compte n'a pas change — la mise en vert depend de `corrige`, qui
+       * depend de `_correction`, nul avant de valider.
+       */
+      expect(passage, contains('corrige &&'));
+      expect(passage, contains('_correction!.correctes.contains(reponse.id)'));
     });
   });
 
@@ -144,8 +169,22 @@ void main() {
     });
 
     test('une étape sans réponse au temps écoulé compte comme manquée', () {
-      expect(passage, contains('parLeTemps && _cochees.isEmpty'));
+      /*
+       * `!_aRepondu` depuis le 14/12, et non `_cochees.isEmpty` : « avoir
+       * repondu » ne veut pas la meme chose selon le type — une case cochee,
+       * un arrangement touche, ou TOUS les mots apparies. Un seul endroit le
+       * dit, parce que trois endroits le disaient et que le bouton
+       * « Valider » et ce comptage n'etaient alors plus d'accord.
+       */
+      expect(passage, contains('parLeTemps && !_aRepondu'));
       expect(passage, contains('_manquees += 1'));
+      expect(
+        passage,
+        contains('bool get _aRepondu'),
+        reason:
+            'sans ce getter, chaque endroit juge « a-t-il repondu ? » a sa '
+            'facon, et un appariement a moitie fait compte comme repondu',
+      );
     });
 
     test('et une correction qui n’aboutit pas ne compte rien', () {

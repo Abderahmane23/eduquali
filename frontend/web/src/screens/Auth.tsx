@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Banner, Button, Field, TextInput } from '../components/ui'
 import { numeroEnForme, numeroNational } from '../api/numero'
-import { motDePasse } from '../api/server'
+import { ApiError } from '../api/client'
+import { compte, motDePasse } from '../api/server'
 import { useSession } from '../app/session'
 
 /*
@@ -30,6 +31,39 @@ export function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+
+  /*
+   * --- Un compte sans profil entre quand même (14/12) ------------------
+   *
+   * Onze identités existent sans ligne `profiles` : des comptes créés depuis
+   * le téléphone en octobre, avant que `POST /account` existe ou quand son
+   * appel n'a pas abouti. Le mot de passe est bon, Supabase l'accepte — et
+   * l'écran répondait « Ce compte n'a pas encore de profil », sans issue.
+   *
+   * Il manque une seule chose pour réparer : le rôle, que rien n'a gardé. On
+   * le demande donc, une fois, et la route que le téléphone appelle déjà
+   * écrit le reste. La personne entre, avec une question de plus.
+   */
+  const [sansProfil, setSansProfil] = useState(false)
+
+  const reparer = async (role: 'TEACHER' | 'INSTITUTION' | 'STUDENT') => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await compte.declarer({ role, phone: numeroNational(phone) })
+      // Le profil existe maintenant : la même connexion aboutit.
+      await login(phone, password)
+      navigate('/', { replace: true })
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Le compte n’a pas pu être complété. Réessaie dans un instant.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
 
   /*
    * --- « Mot de passe oublié » (28/10) --------------------------------
@@ -151,6 +185,15 @@ export function Login() {
        */
       navigate('/', { replace: true })
     } catch (cause) {
+      /*
+       * 404 : le mot de passe est BON — Supabase vient de l'accepter — et
+       * c'est le profil qui manque. Ce n'est pas une erreur à afficher, c'est
+       * une question à poser.
+       */
+      if (cause instanceof ApiError && cause.status === 404) {
+        setSansProfil(true)
+        return
+      }
       setError(
         cause instanceof Error
           ? cause.message
@@ -250,6 +293,54 @@ export function Login() {
         libelleOccupe="Connexion…">
         Me connecter
       </Button>
+
+      {/*
+        --- Le compte existe, il lui manque une réponse (14/12) -----------
+
+        Le mot de passe vient d'être accepté : la personne est bien qui elle
+        dit être. Ce qui manque est le rôle, que rien n'a gardé pour les
+        comptes créés depuis le téléphone avant le 6 octobre.
+
+        Trois boutons et non un menu déroulant : c'est la seule question de
+        l'écran, et la réponse décide de tout ce qu'on verra ensuite. Les
+        mêmes trois choix, dans les mêmes mots, que le premier écran de
+        l'inscription.
+      */}
+      {sansProfil ? (
+        <div className="stack stack--tight" role="group" aria-label="Ton rôle">
+          <Banner tone="violette">
+            Ton compte est bien là. Une dernière question pour l’ouvrir :
+            tu es…
+          </Banner>
+          <Button
+            type="button"
+            variant="ghost"
+            block
+            disabled={busy}
+            onClick={() => reparer('STUDENT')}
+          >
+            Élève ou étudiant
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            block
+            disabled={busy}
+            onClick={() => reparer('TEACHER')}
+          >
+            Professeur
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            block
+            disabled={busy}
+            onClick={() => reparer('INSTITUTION')}
+          >
+            École ou centre de formation
+          </Button>
+        </div>
+      ) : null}
 
       {/*
         Sous le bouton, et non à côté du champ.

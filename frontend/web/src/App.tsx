@@ -1235,6 +1235,26 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
  * réduit à son signe, et les deux boutons gardent leurs mots.
  */
 function EnTetePublic() {
+  const location = useLocation()
+
+  /*
+   * Les deux boutons ne paraissent pas sur la connexion.
+   *
+   * La page de connexion EST le geste « me connecter », et elle porte déjà la
+   * porte vers l'inscription en bas de sa carte. Les répéter en en-tête
+   * donnait quatre chemins pour deux gestes, dont deux qui ne mènent nulle
+   * part : « Me connecter » depuis la page de connexion ne fait rien, et rien
+   * ne le dit.
+   *
+   * L'enseigne reste : c'est le seul retour vers la vitrine depuis cette
+   * page, et la retirer enfermerait qui s'y est trompé.
+   *
+   * L'inscription, elle, n'affiche aucun en-tête du tout — `isFlow` la couvre
+   * dans l'ossature, parce qu'un parcours en plusieurs écrans ne garde rien
+   * autour de lui.
+   */
+  const surLaConnexion = location.pathname.startsWith('/connexion')
+
   return (
     <header className="entete">
       <Link to="/" className="entete__marque">
@@ -1242,14 +1262,16 @@ function EnTetePublic() {
         <span>EduQuali</span>
       </Link>
 
-      <nav className="entete__actions" aria-label="Compte">
-        <Link className="btn btn--ghost" to="/connexion">
-          Me connecter
-        </Link>
-        <Link className="btn btn--primary" to="/inscription">
-          Créer un compte
-        </Link>
-      </nav>
+      {surLaConnexion ? null : (
+        <nav className="entete__actions" aria-label="Compte">
+          <Link className="btn btn--ghost" to="/connexion">
+            Me connecter
+          </Link>
+          <Link className="btn btn--primary" to="/inscription">
+            Créer un compte
+          </Link>
+        </nav>
+      )}
     </header>
   )
 }

@@ -68,7 +68,57 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
 
   /// Les réponses cochées à l'étape en cours. Un ensemble : plusieurs
   /// réponses peuvent être vraies.
+  ///
+  /// Employé par `QA` et `TF`. Les deux autres types ne se cochent pas : ils
+  /// s'arrangent (`ORDER`) ou s'apparient (`MATCH`), et leur réponse est
+  /// ordonnée — ce qu'un ensemble ne sait pas dire.
   final Set<String> _cochees = {};
+
+  /// L'arrangement de l'élève, pour un quiz `ORDER`.
+  ///
+  /// Les identifiants dans l'ordre où il les a mis. Le serveur reçoit cette
+  /// suite et la compare à celle des `position` : c'est elle, la réponse.
+  final List<String> _ordre = [];
+
+  /// Les appariements de l'élève, pour un quiz `MATCH` : identifiant du mot
+  /// vers le vis-à-vis choisi.
+  ///
+  /// Des mots et non des identifiants, parce que c'est ce que le serveur a
+  /// envoyé — les deux côtés d'un couple vivant sur la même ligne, lui rendre
+  /// un identifiant reviendrait à lui rendre l'appariement.
+  final Map<String, String> _couples = {};
+
+  /// Le type du quiz, ramené à l'un des quatre.
+  String get _forme {
+    final code = _quiz?.kind ?? 'QA';
+    return const {'QA', 'TF', 'ORDER', 'MATCH'}.contains(code) ? code : 'QA';
+  }
+
+  /// A-t-on répondu quelque chose ?
+  ///
+  /// Ce que « quelque chose » veut dire change avec le type : une case cochée,
+  /// un arrangement touché, ou tous les mots appariés. Un seul endroit le dit,
+  /// parce que trois endroits le disaient et que le bouton « Valider » et le
+  /// comptage des étapes manquées n'étaient alors plus d'accord.
+  bool get _aRepondu => switch (_forme) {
+    'ORDER' => _ordre.isNotEmpty,
+    'MATCH' =>
+      _couples.length == (_etape?.reponses.length ?? 0) &&
+          _couples.isNotEmpty,
+    _ => _cochees.isNotEmpty,
+  };
+
+  /// Ce qui part au serveur : un ensemble, une suite, ou des vis-à-vis.
+  List<String> get _aEnvoyer => switch (_forme) {
+    'ORDER' => [..._ordre],
+    // Les vis-à-vis dans l'ordre des mots : `corriger_etape` compare le
+    // choix de rang i au vis-à-vis de la réponse de rang i.
+    'MATCH' => [
+      for (final r in _etape?.reponses ?? const <QuizReponse>[])
+        _couples[r.id] ?? '',
+    ],
+    _ => _cochees.toList(),
+  };
 
   /// La correction de l'étape en cours, nulle avant de valider.
   Correction? _correction;
@@ -122,6 +172,182 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
     return quiz.etapes[_index];
   }
 
+  /// Les rangées d'un « remettre dans l'ordre ».
+  ///
+  /// Deux flèches, et non un glisser-déposer : un glissement se rate au doigt
+  /// sur une liste serrée, et il ne dit pas où l'élément ira. Le rang
+  /// s'affiche en chiffre, parce que c'est lui qu'on lit.
+  List<Widget> _rangeesOrdre(QuizEtape etape, bool corrige) {
+    final parId = {for (final r in etape.reponses) r.id: r};
+    final fige = corrige || _envoi;
+
+    return [
+      for (var i = 0; i < _ordre.length; i++) ...[
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${i + 1}',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  parId[_ordre[i]]?.libelle ?? '',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: fige || i == 0
+                  ? null
+                  : () => setState(() {
+                      final id = _ordre.removeAt(i);
+                      _ordre.insert(i - 1, id);
+                    }),
+              icon: const Icon(Icons.arrow_upward, size: 20),
+              color: AppColors.textTertiary,
+              tooltip: 'Monter d’un rang',
+            ),
+            IconButton(
+              onPressed: fige || i == _ordre.length - 1
+                  ? null
+                  : () => setState(() {
+                      final id = _ordre.removeAt(i);
+                      _ordre.insert(i + 1, id);
+                    }),
+              icon: const Icon(Icons.arrow_downward, size: 20),
+              color: AppColors.textTertiary,
+              tooltip: 'Descendre d’un rang',
+            ),
+          ],
+        ),
+        const Gap(AppSpacing.sm),
+      ],
+    ];
+  }
+
+  /// Les rangées d'un « associer deux colonnes ».
+  ///
+  /// Chaque mot porte son vis-à-vis choisi, et les mots encore libres se
+  /// touchent dessous. Un menu déroulant aurait tenu moins de place ; il
+  /// cache les choix restants, et c'est précisément ce qu'on veut voir pour
+  /// apparier — on procède par élimination.
+  List<Widget> _rangeesCouples(QuizEtape etape, bool corrige) {
+    final fige = corrige || _envoi;
+    final prises = _couples.values.toSet();
+
+    return [
+      for (final reponse in etape.reponses) ...[
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(
+              color: _couples.containsKey(reponse.id)
+                  ? AppColors.violette
+                  : AppColors.border,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                reponse.libelle,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const Gap(AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final mot in etape.droites)
+                    if (_couples[reponse.id] == mot ||
+                        !prises.contains(mot))
+                      Pressable(
+                        onTap: fige
+                            ? null
+                            : () => setState(() {
+                                if (_couples[reponse.id] == mot) {
+                                  // Le retoucher le défait : sans cela, un
+                                  // mot posé par erreur est définitif.
+                                  _couples.remove(reponse.id);
+                                } else {
+                                  _couples[reponse.id] = mot;
+                                }
+                              }),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _couples[reponse.id] == mot
+                                ? AppColors.violettePale
+                                : AppColors.background,
+                            border: Border.all(
+                              color: _couples[reponse.id] == mot
+                                  ? AppColors.violette
+                                  : AppColors.border,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            mot,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: _couples[reponse.id] == mot
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const Gap(AppSpacing.sm),
+      ],
+    ];
+  }
+
   void _demarrerEtape() {
     final etape = _etape;
     _horloge?.cancel();
@@ -130,6 +356,17 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
     setState(() {
       _restant = etape.secondes;
       _cochees.clear();
+      _ordre
+        ..clear()
+        /*
+         * L'arrangement part de ce que le serveur a envoyé — déjà mélangé par
+         * lui. Le remplir ici et non au premier rendu : une liste construite
+         * pendant un `build` se reconstruirait à chaque reconstruction, donc
+         * à chaque seconde du compte à rebours, et l'élève verrait son
+         * arrangement se défaire sous ses doigts.
+         */
+        ..addAll(etape.reponses.map((r) => r.id));
+      _couples.clear();
       _correction = null;
       _tempsEcoule = false;
     });
@@ -169,17 +406,17 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
           .read(quizApiProvider)
           .corriger(
             etapeId: etape.id,
-            cochees: _cochees.toList(),
+            cochees: _aEnvoyer,
             essai: widget.essai,
             // Le meme test que le comptage local trois lignes plus bas : une
-            // etape expiree sans rien de coche est « manquee », pas fausse.
-            expire: parLeTemps && _cochees.isEmpty,
+            // etape expiree sans rien de repondu est « manquee », pas fausse.
+            expire: parLeTemps && !_aRepondu,
           );
       if (!mounted) return;
       setState(() {
         _envoi = false;
         _correction = correction;
-        if (parLeTemps && _cochees.isEmpty) {
+        if (parLeTemps && !_aRepondu) {
           _manquees += 1;
         } else if (correction.juste) {
           _justes += 1;
@@ -285,12 +522,31 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
      * La pastille porte déjà une icône en plus de la couleur ; ce qui
      * manquait, ce sont les mots.
      */
-    final bonnes = corrige
-        ? etape.reponses
-              .where((r) => _correction!.correctes.contains(r.id))
-              .map((r) => '« ${r.libelle} »')
-              .join(' et ')
-        : '';
+    /*
+     * Ce qu'il fallait répondre, dit dans la forme du type.
+     *
+     * Pour `ORDER`, `correctes` est la SUITE attendue, pas un sous-ensemble :
+     * la lire comme une liste de bonnes réponses donnerait « A et B et C et
+     * D », ce qui ne dit rien de l'ordre — le seul point de ce type. Pour
+     * `MATCH`, ce sont des couples, et c'est le couple qu'il faut lire.
+     */
+    final bonnes = !corrige
+        ? ''
+        : switch (_forme) {
+            'ORDER' => _correction!.correctes
+                .map(
+                  (id) =>
+                      '« ${etape.reponses.firstWhere((r) => r.id == id, orElse: () => const QuizReponse(id: '', libelle: '?')).libelle} »',
+                )
+                .join(', puis '),
+            'MATCH' => _correction!.couples
+                .map((c) => '« ${c.libelle} » va avec « ${c.paire} »')
+                .join(', '),
+            _ => etape.reponses
+                .where((r) => _correction!.correctes.contains(r.id))
+                .map((r) => '« ${r.libelle} »')
+                .join(' et '),
+          };
 
     return Column(
       children: [
@@ -318,33 +574,72 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
               ),
               const Gap(AppSpacing.lg),
 
-              for (final reponse in etape.reponses) ...[
-                _BoutonReponse(
-                  libelle: reponse.libelle,
-                  cochee: _cochees.contains(reponse.id),
-                  // Après correction seulement : avant, ce serait la réponse.
-                  vraie: corrige && _correction!.correctes.contains(reponse.id),
-                  corrige: corrige,
-                  onTap: corrige || _envoi
-                      ? null
-                      : () => setState(() {
-                          if (!_cochees.remove(reponse.id)) {
-                            _cochees.add(reponse.id);
-                          }
-                        }),
+              /*
+               * La consigne, parce qu'elle change avec le type et qu'un
+               * élève qui voit des flèches sans savoir pourquoi les touche
+               * au hasard.
+               */
+              if (_forme == 'ORDER' || _forme == 'MATCH') ...[
+                Text(
+                  _forme == 'ORDER'
+                      ? 'Remets-les dans le bon ordre.'
+                      : 'Touche un mot, puis son vis-à-vis.',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 const Gap(AppSpacing.sm),
               ],
 
+              if (_forme == 'ORDER')
+                ..._rangeesOrdre(etape, corrige)
+              else if (_forme == 'MATCH')
+                ..._rangeesCouples(etape, corrige)
+              else
+                for (final reponse in etape.reponses) ...[
+                  _BoutonReponse(
+                    libelle: reponse.libelle,
+                    cochee: _cochees.contains(reponse.id),
+                    // Après correction seulement : avant, ce serait la
+                    // réponse.
+                    vraie:
+                        corrige &&
+                        _correction!.correctes.contains(reponse.id),
+                    corrige: corrige,
+                    onTap: corrige || _envoi
+                        ? null
+                        : () => setState(() {
+                            /*
+                             * Un vrai ou faux est exclusif : choisir l'une
+                             * défait l'autre. Sans cela « les deux sont
+                             * vraies » serait répondable, et la correction
+                             * — qui exige l'ensemble exact — rendrait
+                             * toujours faux sans dire pourquoi.
+                             */
+                            if (_forme == 'TF') {
+                              _cochees
+                                ..clear()
+                                ..add(reponse.id);
+                              return;
+                            }
+                            if (!_cochees.remove(reponse.id)) {
+                              _cochees.add(reponse.id);
+                            }
+                          }),
+                  ),
+                  const Gap(AppSpacing.sm),
+                ],
+
               if (corrige) ...[
                 const Gap(AppSpacing.md),
                 InfoBanner(
-                  tone: _tempsEcoule && _cochees.isEmpty
+                  tone: _tempsEcoule && !_aRepondu
                       ? StatusTone.warning
                       : _correction!.juste
                       ? StatusTone.success
                       : StatusTone.danger,
-                  message: _tempsEcoule && _cochees.isEmpty
+                  message: _tempsEcoule && !_aRepondu
                       ? 'Le temps est écoulé. Cette étape compte comme non '
                             'répondue. La bonne réponse : $bonnes.'
                       : _correction!.juste
@@ -374,8 +669,10 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
               : corrige
               ? _suivant
               // Un bouton grisé plutôt qu'absent : on comprend qu'il faut
-              // cocher quelque chose.
-              : _cochees.isEmpty
+              // répondre quelque chose. Pour un appariement, « quelque
+              // chose » veut dire TOUS les mots : en valider la moitié
+              // donnerait faux sans que l'élève sache qu'il n'avait pas fini.
+              : !_aRepondu
               ? null
               : _valider,
           busy: _envoi,

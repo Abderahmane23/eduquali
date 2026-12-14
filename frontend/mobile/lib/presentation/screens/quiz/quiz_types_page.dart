@@ -9,25 +9,24 @@ import '../../widgets/kit.dart';
 
 /// Les types de quiz, en boutons empilés (lot 13, 30/10).
 ///
-/// --- Pourquoi les types à venir sont AFFICHÉS, et grisés -----------------
+/// --- Les quatre sont actifs depuis le 14/12 ------------------------------
 ///
-/// Un seul type existe aujourd'hui : « Question – réponses ». Une liste à un
-/// seul élément n'est pas une liste — c'est un bouton, et on se demande
-/// pourquoi il a fallu un écran pour lui.
+/// Trois d'entre eux ont été nommés ici et grisés pendant six semaines, avec
+/// cette note : « c'est réversible sans dette — chacun devient actif en ôtant
+/// son `disponible: false` ». C'était vrai de cet écran, et de lui seul : il
+/// a fallu élargir `quizzes.kind`, ajouter le vis-à-vis d'un appariement,
+/// apprendre à `corriger_etape` que son tableau est parfois une suite, et
+/// écrire la saisie et le passage des trois.
 ///
-/// Les suivants sont donc nommés et inertes. Cela coûte deux lignes et dit
-/// deux choses utiles : que ce n'est pas tout ce qu'il y aura, et à quoi
-/// s'attendre. Un professeur qui cherche un vrai/faux voit qu'il arrive au
-/// lieu de conclure qu'il n'existe pas.
-///
-/// Et c'est réversible sans dette : chacun devient actif en ôtant son
-/// `disponible: false`.
+/// `disponible` a été retiré avec eux : un paramètre que rien ne passe est du
+/// code mort, et l'analyseur le dit. Le prochain type le remettra en deux
+/// lignes, et il reprendra le même état — nommé et inerte vaut mieux
+/// qu'absent. Un professeur qui cherchait un vrai/faux voyait qu'il arrivait,
+/// au lieu de conclure qu'il n'existait pas.
 class QuizTypesPage extends StatelessWidget {
   const QuizTypesPage({super.key});
 
-  /// Le premier est celui qui marche. Les trois autres sont des intentions,
-  /// pas des promesses datées — aucune n'affiche d'échéance, parce qu'une
-  /// échéance manquée est pire qu'un silence.
+  /// Les quatre, et ce que chacun demande à l'élève.
   static const _types = <_TypeDeQuiz>[
     _TypeDeQuiz(
       code: 'QA',
@@ -40,22 +39,22 @@ class QuizTypesPage extends StatelessWidget {
       code: 'TF',
       titre: 'Vrai ou faux',
       quoi: 'Une affirmation, deux réponses.',
+      exemple: 'La Guinée a obtenu son indépendance en 1958.',
       icone: Icons.rule_outlined,
-      disponible: false,
     ),
     _TypeDeQuiz(
       code: 'ORDER',
       titre: 'Remettre dans l’ordre',
       quoi: 'Des événements à replacer sur une frise.',
+      exemple: 'Les étapes de la photosynthèse, dans l’ordre.',
       icone: Icons.swap_vert_outlined,
-      disponible: false,
     ),
     _TypeDeQuiz(
       code: 'MATCH',
       titre: 'Associer deux colonnes',
       quoi: 'Un mot, sa définition.',
+      exemple: 'Conakry – Guinée, Bamako – Mali.',
       icone: Icons.compare_arrows_outlined,
-      disponible: false,
     ),
   ];
 
@@ -103,7 +102,6 @@ class _TypeDeQuiz {
     required this.quoi,
     required this.icone,
     this.exemple,
-    this.disponible = true,
   });
 
   final String code;
@@ -115,8 +113,6 @@ class _TypeDeQuiz {
   /// représenter. « Question – réponses » est abstrait ; « Quel est ce
   /// drapeau ? » ne l'est pas.
   final String? exemple;
-
-  final bool disponible;
 }
 
 class _BoutonType extends StatelessWidget {
@@ -126,74 +122,52 @@ class _BoutonType extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final actif = type.disponible;
-
     return Semantics(
-      button: actif,
-      enabled: actif,
-      label: actif ? type.titre : '${type.titre}, indisponible',
-      child: Opacity(
-        // On grise sans effacer : le nom doit rester lisible, c'est tout son
-        // intérêt. 0.55 garde le titre au-dessus du contraste minimal de la
-        // charte sur `papier`.
-        opacity: actif ? 1 : 0.55,
-        child: KitCard(
-          child: Pressable(
-            onTap: actif
-                ? () => context.push('/quiz/nouveau?type=${type.code}')
-                : null,
-            child: Row(
-              children: [
-                IconTile(icon: type.icone, size: 44),
-                const Gap(AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        type.titre,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+      button: true,
+      label: type.titre,
+      child: KitCard(
+        child: Pressable(
+          onTap: () => context.push('/quiz/nouveau?type=${type.code}'),
+          child: Row(
+            children: [
+              IconTile(icon: type.icone, size: 44),
+              const Gap(AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      type.titre,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
-                      const SizedBox(height: 2),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      type.quoi,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    if (type.exemple != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
-                        type.quoi,
+                        type.exemple!,
                         style: const TextStyle(
                           fontSize: 14,
-                          color: AppColors.textSecondary,
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.textTertiary,
                         ),
                       ),
-                      if (type.exemple != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          type.exemple!,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                      if (!actif) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        const StatusPill(
-                          label: 'Indisponible',
-                          tone: StatusTone.neutral,
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                if (actif)
-                  const Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textTertiary,
-                  ),
-              ],
-            ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.textTertiary),
+            ],
           ),
         ),
       ),

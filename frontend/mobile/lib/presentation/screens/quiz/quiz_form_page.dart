@@ -53,7 +53,7 @@ class QuizFormPage extends ConsumerStatefulWidget {
     this.depart = 1,
   });
 
-  /// Le type choisi à l'écran précédent. Un seul existe aujourd'hui.
+  /// Le type choisi à l'écran précédent : `QA`, `TF`, `ORDER` ou `MATCH`.
   final String type;
 
   /// Non nul quand on **reprend** un brouillon : le quiz existe déjà, et son
@@ -80,7 +80,24 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
   /// Les réponses de l'étape en cours. Deux au départ : une seule réponse
   /// n'est pas une question, et commencer à une ferait croire que c'est
   /// suffisant.
-  final List<_Reponse> _reponses = [_Reponse(), _Reponse()];
+  late final List<_Reponse> _reponses = switch (widget.type) {
+    /*
+     * Un vrai ou faux a ses deux réponses d'avance.
+     *
+     * Les faire taper serait demander au professeur d'écrire « Vrai » et
+     * « Faux » à chaque étape — et laisser la porte ouverte à « vrai » et
+     * « VRAI », qui s'afficheraient tels quels à l'élève. Il ne reste qu'à
+     * dire laquelle des deux est vraie.
+     */
+    'TF' => [_Reponse(libelle: 'Vrai'), _Reponse(libelle: 'Faux')],
+    _ => [_Reponse(), _Reponse()],
+  };
+
+  /// Le type, ramené à l'un des quatre. Un code inconnu vaut `QA`.
+  String get _forme =>
+      const {'QA', 'TF', 'ORDER', 'MATCH'}.contains(widget.type)
+      ? widget.type
+      : 'QA';
 
   /// Nul jusqu'au premier « Continuer » : c'est lui qui crée le brouillon.
   String? _quizId;
@@ -119,6 +136,7 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
     _secondes.dispose();
     for (final r in _reponses) {
       r.libelle.dispose();
+      r.paire.dispose();
     }
     super.dispose();
   }
@@ -137,14 +155,56 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
       return 'Écris la question ou le contexte de cette étape.';
     }
 
-    final remplies = _reponses.where((r) => r.libelle.text.trim().isNotEmpty);
+    final remplies = _reponses
+        .where((r) => r.libelle.text.trim().isNotEmpty)
+        .toList();
     if (remplies.length < 2) {
       return 'Il faut au moins deux réponses : une seule n’est pas une '
           'question.';
     }
-    if (!remplies.any((r) => r.correcte)) {
-      return 'Marque au moins une réponse comme vraie. Sans cela, personne '
-          'ne peut réussir cette étape — et rien ne le montrerait.';
+
+    /*
+     * Ce qui manque dépend du type, et c'est la même règle que le serveur
+     * applique — `refusDeLaSaisie`, dans `quiz-formes.ts`. Elle est écrite
+     * deux fois, et c'est assumé : ici elle évite un aller-retour et nomme le
+     * manque pendant qu'on le regarde ; là-bas elle tient, parce qu'un écran
+     * n'est pas une garde.
+     */
+    switch (_forme) {
+      case 'TF':
+        if (remplies.where((r) => r.correcte).length != 1) {
+          return 'Dis laquelle des deux est vraie.';
+        }
+
+      case 'ORDER':
+        if (remplies.any((r) => r.correcte)) {
+          return 'Ici, c’est l’ordre de saisie qui fait la réponse : rien '
+              'à cocher.';
+        }
+
+      case 'MATCH':
+        if (remplies.any((r) => r.paire.text.trim().isEmpty)) {
+          return 'Chaque mot attend son vis-à-vis.';
+        }
+        final mots = [
+          for (final r in remplies) r.paire.text.trim().toLowerCase(),
+        ];
+        if (mots.toSet().length != mots.length) {
+          /*
+           * La correction compare des mots, pas des identifiants — parce que
+           * rendre l'identifiant du vis-à-vis donnerait l'appariement. Deux
+           * « 1789 » à droite, et l'élève a raison des deux côtés.
+           */
+          return 'Deux vis-à-vis identiques : la correction ne saurait pas '
+              'les départager.';
+        }
+
+      default:
+        if (!remplies.any((r) => r.correcte)) {
+          return 'Marque au moins une réponse comme vraie. Sans cela, '
+              'personne ne peut réussir cette étape — et rien ne le '
+              'montrerait.';
+        }
     }
 
     final secondes = int.tryParse(_secondes.text.trim()) ?? 0;
@@ -217,6 +277,7 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
               ReponseSaisie(
                 libelle: r.libelle.text.trim(),
                 correcte: r.correcte,
+                paire: _forme == 'MATCH' ? r.paire.text.trim() : null,
               ),
         ],
       );
@@ -365,10 +426,26 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
 
                   // --- Les réponses -------------------------------------
                   const FieldLabel('Réponses'),
-                  const Text(
-                    'Touchez la pastille pour marquer une réponse vraie. '
-                    'Plusieurs peuvent l’être.',
-                    style: TextStyle(
+                  /*
+                   * Ce qu'on saisit dépend du type, et chacun dit sa règle
+                   * en une phrase : un professeur qui ouvre « remettre dans
+                   * l'ordre » ne doit pas chercher où cocher la bonne
+                   * réponse — il n'y en a pas, l'ordre la porte.
+                   */
+                  Text(
+                    switch (_forme) {
+                      'TF' => 'Dis laquelle des deux est vraie.',
+                      'ORDER' =>
+                        'Écris-les dans le BON ordre. Tes élèves les '
+                            'recevront mélangés.',
+                      'MATCH' =>
+                        'Un mot à gauche, son vis-à-vis à droite. Tes élèves '
+                            'recevront la colonne de droite mélangée.',
+                      _ =>
+                        'Touchez la pastille pour marquer une réponse '
+                            'vraie. Plusieurs peuvent l’être.',
+                    },
+                    style: const TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                     ),
@@ -376,25 +453,82 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
                   const Gap(AppSpacing.sm),
 
                   for (var i = 0; i < _reponses.length; i++) ...[
-                    _LigneReponse(
-                      rang: i + 1,
-                      reponse: _reponses[i],
-                      onBascule: () => setState(
-                        () => _reponses[i].correcte = !_reponses[i].correcte,
+                    switch (_forme) {
+                      'TF' => _ChoixVraiFaux(
+                        reponse: _reponses[i],
+                        onChoisir: () => setState(() {
+                          // Une seule des deux : choisir l'une défait
+                          // l'autre, sinon « les deux sont vraies » serait
+                          // saisissable et la correction impossible.
+                          for (final r in _reponses) {
+                            r.correcte = identical(r, _reponses[i]);
+                          }
+                        }),
                       ),
-                      onRetirer: _reponses.length <= 2
-                          ? null
-                          : () => setState(() {
-                              _reponses.removeAt(i).libelle.dispose();
-                            }),
-                      onChange: () => setState(() {}),
-                    ),
+                      'ORDER' => _LigneOrdre(
+                        rang: i + 1,
+                        reponse: _reponses[i],
+                        onMonter: i == 0
+                            ? null
+                            : () => setState(() {
+                                final r = _reponses.removeAt(i);
+                                _reponses.insert(i - 1, r);
+                              }),
+                        onDescendre: i == _reponses.length - 1
+                            ? null
+                            : () => setState(() {
+                                final r = _reponses.removeAt(i);
+                                _reponses.insert(i + 1, r);
+                              }),
+                        onRetirer: _reponses.length <= 2
+                            ? null
+                            : () => setState(() {
+                                final r = _reponses.removeAt(i);
+                                r.libelle.dispose();
+                                r.paire.dispose();
+                              }),
+                        onChange: () => setState(() {}),
+                      ),
+                      'MATCH' => _LigneCouple(
+                        rang: i + 1,
+                        reponse: _reponses[i],
+                        onRetirer: _reponses.length <= 2
+                            ? null
+                            : () => setState(() {
+                                final r = _reponses.removeAt(i);
+                                r.libelle.dispose();
+                                r.paire.dispose();
+                              }),
+                        onChange: () => setState(() {}),
+                      ),
+                      _ => _LigneReponse(
+                        rang: i + 1,
+                        reponse: _reponses[i],
+                        onBascule: () => setState(
+                          () =>
+                              _reponses[i].correcte = !_reponses[i].correcte,
+                        ),
+                        onRetirer: _reponses.length <= 2
+                            ? null
+                            : () => setState(() {
+                                final r = _reponses.removeAt(i);
+                                r.libelle.dispose();
+                                r.paire.dispose();
+                              }),
+                        onChange: () => setState(() {}),
+                      ),
+                    },
                     const Gap(AppSpacing.sm),
                   ],
 
-                  if (_reponses.length < 8)
+                  // Un vrai ou faux en a deux, et c'est sa définition.
+                  if (_forme != 'TF' && _reponses.length < 8)
                     AddPill(
-                      label: 'Ajouter une réponse',
+                      label: switch (_forme) {
+                        'ORDER' => 'Ajouter un élément',
+                        'MATCH' => 'Ajouter un couple',
+                        _ => 'Ajouter une réponse',
+                      },
                       onTap: () => setState(() => _reponses.add(_Reponse())),
                     ),
 
@@ -435,8 +569,16 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
 
 /// Une réponse en cours de saisie.
 class _Reponse {
-  final libelle = TextEditingController();
+  _Reponse({String libelle = '', String paire = ''})
+    : libelle = TextEditingController(text: libelle),
+      paire = TextEditingController(text: paire);
+
+  final TextEditingController libelle;
   bool correcte = false;
+
+  /// Le vis-à-vis, pour un quiz `MATCH` : [libelle] est le mot, [paire] est
+  /// sa définition. Vide pour les trois autres types.
+  final TextEditingController paire;
 }
 
 class _LigneReponse extends StatelessWidget {
@@ -544,6 +686,227 @@ class _LigneReponse extends StatelessWidget {
 /// image qui n'arrive pas. Le « ? » dit qu'il n'y en a pas, et que c'est
 /// normal — et l'élève verra exactement la même vignette, donc le professeur
 /// voit ici ce qu'il publie.
+/// Le choix d'un vrai ou faux : deux grands boutons, un seul retenu.
+///
+/// Pas de champ de saisie : les deux libellés sont posés d'avance. Les faire
+/// taper serait demander au professeur d'écrire « Vrai » et « Faux » à chaque
+/// étape, et laisser passer « vrai » et « VRAI », qui s'afficheraient tels
+/// quels à l'élève.
+class _ChoixVraiFaux extends StatelessWidget {
+  const _ChoixVraiFaux({required this.reponse, required this.onChoisir});
+
+  final _Reponse reponse;
+  final VoidCallback onChoisir;
+
+  @override
+  Widget build(BuildContext context) {
+    final retenue = reponse.correcte;
+    final mot = reponse.libelle.text;
+
+    return Semantics(
+      button: true,
+      selected: retenue,
+      label: retenue ? '$mot, c’est la réponse' : mot,
+      child: Pressable(
+        onTap: onChoisir,
+        child: Container(
+          width: double.infinity,
+          // 56 de haut : plus qu'une cible, parce qu'il n'y en a que deux et
+          // qu'ils portent toute l'étape.
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: BoxDecoration(
+            color: retenue ? AppColors.successSurface : AppColors.surface,
+            border: Border.all(
+              color: retenue ? AppColors.success : AppColors.border,
+              width: retenue ? 2 : 1,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                retenue ? Icons.check_circle : Icons.circle_outlined,
+                size: 24,
+                color: retenue ? AppColors.success : AppColors.textTertiary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                mot,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: retenue ? FontWeight.w700 : FontWeight.w500,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un élément d'une suite à remettre dans l'ordre.
+///
+/// Son rang est la réponse : il n'y a donc rien à cocher, et deux flèches
+/// pour le déplacer. Le rang s'affiche en chiffre, parce que c'est lui qu'on
+/// lit — « 3 » dit la place, une poignée de glisser-déposer ne la dit pas, et
+/// un glissement se rate au doigt sur une liste serrée.
+class _LigneOrdre extends StatelessWidget {
+  const _LigneOrdre({
+    required this.rang,
+    required this.reponse,
+    required this.onChange,
+    this.onMonter,
+    this.onDescendre,
+    this.onRetirer,
+  });
+
+  final int rang;
+  final _Reponse reponse;
+  final VoidCallback onChange;
+  final VoidCallback? onMonter;
+  final VoidCallback? onDescendre;
+  final VoidCallback? onRetirer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$rang',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: TextField(
+            controller: reponse.libelle,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 200,
+            decoration: InputDecoration(
+              hintText: 'Élément $rang',
+              counterText: '',
+            ),
+            onChanged: (_) => onChange(),
+          ),
+        ),
+        IconButton(
+          onPressed: onMonter,
+          icon: const Icon(Icons.arrow_upward, size: 20),
+          color: AppColors.textTertiary,
+          tooltip: 'Monter d’un rang',
+        ),
+        IconButton(
+          onPressed: onDescendre,
+          icon: const Icon(Icons.arrow_downward, size: 20),
+          color: AppColors.textTertiary,
+          tooltip: 'Descendre d’un rang',
+        ),
+        if (onRetirer != null)
+          IconButton(
+            onPressed: onRetirer,
+            icon: const Icon(Icons.close, size: 20),
+            color: AppColors.textTertiary,
+            tooltip: 'Retirer cet élément',
+          ),
+      ],
+    );
+  }
+}
+
+/// Un couple : un mot, son vis-à-vis.
+///
+/// Les deux champs sont empilés et non côte à côte : une définition tient
+/// rarement dans la moitié d'un écran de téléphone, et deux champs de
+/// quarante pixels obligeraient à faire défiler chaque mot.
+class _LigneCouple extends StatelessWidget {
+  const _LigneCouple({
+    required this.rang,
+    required this.reponse,
+    required this.onChange,
+    this.onRetirer,
+  });
+
+  final int rang;
+  final _Reponse reponse;
+  final VoidCallback onChange;
+  final VoidCallback? onRetirer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Couple $rang',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const Spacer(),
+              if (onRetirer != null)
+                IconButton(
+                  onPressed: onRetirer,
+                  icon: const Icon(Icons.close, size: 20),
+                  color: AppColors.textTertiary,
+                  tooltip: 'Retirer ce couple',
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+          TextField(
+            controller: reponse.libelle,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 200,
+            decoration: const InputDecoration(
+              hintText: 'Le mot',
+              counterText: '',
+            ),
+            onChanged: (_) => onChange(),
+          ),
+          const Gap(AppSpacing.xs),
+          TextField(
+            controller: reponse.paire,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 200,
+            decoration: const InputDecoration(
+              hintText: 'Son vis-à-vis',
+              counterText: '',
+            ),
+            onChanged: (_) => onChange(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ChoixImage extends StatelessWidget {
   const _ChoixImage({
     required this.image,

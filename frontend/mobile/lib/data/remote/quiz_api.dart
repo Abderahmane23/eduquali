@@ -168,7 +168,11 @@ class QuizApi {
           'imagePath': ?imagePath,
           'reponses': [
             for (final r in reponses)
-              {'libelle': r.libelle, 'correcte': r.correcte},
+              {
+                'libelle': r.libelle,
+                'correcte': r.correcte,
+                if ((r.paire ?? '').trim().isNotEmpty) 'paire': r.paire,
+              },
           ],
         },
       ),
@@ -348,10 +352,18 @@ class QuizApi {
 
 /// Une réponse en cours de saisie, avec sa marque vrai/faux.
 class ReponseSaisie {
-  const ReponseSaisie({required this.libelle, required this.correcte});
+  const ReponseSaisie({
+    required this.libelle,
+    required this.correcte,
+    this.paire,
+  });
 
   final String libelle;
   final bool correcte;
+
+  /// Le vis-à-vis, pour un quiz `MATCH` : [libelle] est le mot, [paire] est
+  /// sa définition. Nulle pour les trois autres types.
+  final String? paire;
 }
 
 /// Une réponse telle qu'on la reçoit : libellé et rang, **jamais** de marque.
@@ -376,6 +388,7 @@ class QuizEtape {
     required this.question,
     required this.reponses,
     this.imageUrl,
+    this.droites = const [],
   });
 
   final String id;
@@ -394,6 +407,15 @@ class QuizEtape {
   /// comme un dépôt qu'on n'a pas fait.
   final String? imageUrl;
 
+  /// La colonne de droite d'un quiz `MATCH` : des mots mélangés, et rien
+  /// d'autre.
+  ///
+  /// Des libellés et non des identifiants, et c'est le serveur qui mélange.
+  /// Les deux côtés d'un couple vivent sur **la même ligne** en base : rendre
+  /// l'identifiant du vis-à-vis reviendrait à rendre l'appariement, quelle
+  /// que soit la mise en page. L'écran renvoie donc des mots.
+  final List<String> droites;
+
   factory QuizEtape.fromJson(Map<String, dynamic> json) => QuizEtape(
     id: json['id'] as String? ?? '',
     position: json['position'] as int? ?? 1,
@@ -404,6 +426,10 @@ class QuizEtape {
       for (final r in json['answers'] as List<dynamic>? ?? const [])
         QuizReponse.fromJson(r as Map<String, dynamic>),
     ],
+    droites: [
+      for (final d in json['droites'] as List<dynamic>? ?? const [])
+        d as String,
+    ],
   );
 }
 
@@ -412,6 +438,7 @@ class QuizAPasser {
     required this.id,
     required this.titre,
     required this.etapes,
+    this.kind = 'QA',
     this.essai = false,
   });
 
@@ -419,12 +446,21 @@ class QuizAPasser {
   final String titre;
   final List<QuizEtape> etapes;
 
+  /// Le type : `QA`, `TF`, `ORDER` ou `MATCH`.
+  ///
+  /// L'écran de passage en dépend entièrement — on ne coche pas une
+  /// affirmation comme on remet des événements dans l'ordre. Un type inconnu
+  /// vaut `QA` : c'est le défaut de la colonne, et se tromper vers une liste
+  /// de réponses n'abîme rien.
+  final String kind;
+
   /// Vrai quand c'est l'auteur qui essaie son propre quiz.
   final bool essai;
 
   factory QuizAPasser.fromJson(Map<String, dynamic> json) => QuizAPasser(
     id: json['id'] as String? ?? '',
     titre: json['title'] as String? ?? '',
+    kind: json['kind'] as String? ?? 'QA',
     essai: json['essai'] as bool? ?? false,
     etapes: [
       for (final e in json['steps'] as List<dynamic>? ?? const [])
@@ -435,19 +471,53 @@ class QuizAPasser {
 
 /// Ce que le serveur répond à une tentative.
 class Correction {
-  const Correction({required this.juste, required this.correctes});
+  const Correction({
+    required this.juste,
+    required this.correctes,
+    this.couples = const [],
+  });
 
   final bool juste;
 
-  /// Les identifiants des bonnes réponses, pour les montrer **après** coup.
+  /// Ce qu'il fallait répondre, pour le montrer **après** coup.
+  ///
+  /// Sa forme suit le type, et c'est le serveur qui la choisit : les
+  /// identifiants des bonnes réponses pour `QA` et `TF`, la suite attendue
+  /// pour `ORDER`. Pour `MATCH`, ce sont des couples, et ils arrivent dans
+  /// [couples].
   final List<String> correctes;
 
-  factory Correction.fromJson(Map<String, dynamic> json) => Correction(
-    juste: json['juste'] as bool? ?? false,
-    correctes: [
-      for (final id in json['correctes'] as List<dynamic>? ?? const []) '$id',
-    ],
-  );
+  /// Les couples attendus, pour un quiz `MATCH` : `(mot, vis-à-vis)`.
+  ///
+  /// Des mots et non des identifiants, comme tout le reste de ce type : les
+  /// deux côtés vivent sur la même ligne en base, donc un identifiant dirait
+  /// l'appariement.
+  final List<({String libelle, String paire})> couples;
+
+  factory Correction.fromJson(Map<String, dynamic> json) {
+    final brut = json['correctes'] as List<dynamic>? ?? const [];
+
+    // `MATCH` rend des objets, les trois autres des chaînes. On lit la forme
+    // plutôt que de la déduire du type, que cette réponse ne porte pas
+    // toujours.
+    final couples = [
+      for (final c in brut)
+        if (c is Map<String, dynamic>)
+          (
+            libelle: '${c['libelle'] ?? ''}',
+            paire: '${c['paire'] ?? ''}',
+          ),
+    ];
+
+    return Correction(
+      juste: json['juste'] as bool? ?? false,
+      correctes: [
+        for (final id in brut)
+          if (id is! Map) '$id',
+      ],
+      couples: couples,
+    );
+  }
 }
 
 class QuizDuCatalogue {
