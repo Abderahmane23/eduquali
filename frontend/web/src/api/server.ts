@@ -1396,6 +1396,34 @@ export const invitations = {
     ),
 }
 
+export interface NotificationRecue {
+  id: string
+  type: string
+  titre: string
+  texte: string
+  /** Un chemin de l'application mobile : voir `lib/notifications.ts`. */
+  chemin: string | null
+  lue: boolean
+  recueLe: string
+}
+
+/**
+ * Ce que le serveur a à dire à ce compte : une séance qui approche, le
+ * professeur qui appelle, un enregistrement prêt.
+ */
+export const notifications = {
+  lire: () =>
+    appel<{ nonLues: number; notifications: NotificationRecue[] }>(
+      '/notifications',
+    ),
+  /** Une seule, ou toutes. */
+  marquerLues: (id?: string) =>
+    appel<{ ok: boolean }>('/notifications/lues', {
+      method: 'POST',
+      body: id ? { id } : {},
+    }),
+}
+
 export const ecole = {
   /**
    * Le tableau de bord : les classes, les séances tenues, la présence.
@@ -1797,6 +1825,19 @@ export const video = {
       expiresAt: number
       url: string
     }>(`/videos/${encodeURIComponent(itemId)}/url`),
+}
+
+/**
+ * Les documents et les liens d'un cours acheté.
+ *
+ * L'adresse d'un fichier est signée et vit quelques minutes : elle se demande
+ * au moment d'ouvrir, jamais d'avance.
+ */
+export const ressourcesDeCours = {
+  adresse: (itemId: string) =>
+    appel<{ url: string; kind: string; expiresInSeconds?: number }>(
+      `/courses/items/${encodeURIComponent(itemId)}/resource`,
+    ),
 }
 
 export const exploitation = {

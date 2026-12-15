@@ -168,7 +168,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
         case RoomDisconnectedEvent():
           setState(() => _etape = _Etape.fini);
         case DataReceivedEvent(:final data, :final participant):
-          _surDonnees(data, participant?.identity);
+          _surDonnees(data, participant?.identity, participant?.name);
         default:
           break;
       }
@@ -187,7 +187,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   /// Les messages de la salle : main levée, ouverture et fermeture d'un point de
   /// contrôle. Tous éphémères — les stocker créerait des lignes qu'on ne
   /// relirait jamais.
-  void _surDonnees(List<int> data, String? expediteur) {
+  void _surDonnees(List<int> data, String? expediteur, [String? nom]) {
     Map<String, dynamic> message;
     try {
       message = jsonDecode(utf8.decode(data)) as Map<String, dynamic>;
@@ -209,6 +209,25 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
       return;
     }
 
+    if (type == 'chat') {
+      final recu = messageDeSalle(message, identite: expediteur, nom: nom);
+      if (recu == null) return;
+      setState(() {
+        _messages.add(recu);
+        // Le fil ne grandit pas sans fin : une seance de 90 minutes dans une
+        // classe bavarde tiendrait des milliers de messages en memoire, pour
+        // une douzaine affichee.
+        if (_messages.length > 80) {
+          _messages.removeRange(0, _messages.length - 80);
+        }
+      });
+      return;
+    }
+
+    // Seul le professeur ouvre et ferme un point de controle : le canal de
+    // donnees est ouvert a tous.
+    if (expediteur?.startsWith('prof-') != true) return;
+
     if (type == 'checkpoint' && message['id'] is String) {
       setState(() {
         _pointOuvert = Checkpoint(
@@ -227,31 +246,6 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     if (type == 'checkpoint-closed') {
       setState(() => _pointOuvert = null);
       return;
-    }
-
-    if (type == 'chat' && message['text'] is String) {
-      final texte = (message['text'] as String).trim();
-      if (texte.isEmpty) return;
-      setState(() {
-        _messages.add(
-          LiveChatMessage(
-            // Le nom vient de l'expediteur declare dans son message : son
-            // identite LiveKit est l'identifiant d'une place, pas un prenom.
-            author: (message['from'] as String?)?.trim().isNotEmpty == true
-                ? message['from'] as String
-                : 'Quelqu’un',
-            text: texte,
-            at: DateTime.now(),
-            fromTeacher: message['teacher'] == true,
-          ),
-        );
-        // Le fil ne grandit pas sans fin : une seance de 90 minutes dans une
-        // classe bavarde tiendrait des milliers de messages en memoire, pour
-        // une douzaine affichee.
-        if (_messages.length > 80) {
-          _messages.removeRange(0, _messages.length - 80);
-        }
-      });
     }
   }
 

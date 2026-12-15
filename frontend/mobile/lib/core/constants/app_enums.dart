@@ -429,7 +429,13 @@ enum NotificationKind {
   /// inconnu : sans cette ligne, l'appel du professeur arrivait sous le
   /// libellé « Message », à côté de la messagerie, au moment précis où il faut
   /// qu'il se distingue.
-  liveStarting('LIVE_STARTING', 'Cours en direct');
+  liveStarting('LIVE_STARTING', 'Cours en direct'),
+
+  /// Une heure avant, écrit par le serveur (16/12).
+  liveReminder('LIVE_REMINDER', 'Rappel'),
+
+  /// L'enregistrement d'une séance est prêt. Il arrivait sous « Message ».
+  replayReady('REPLAY_READY', 'Enregistrement');
 
   const NotificationKind(this.code, this.label);
   final String code;

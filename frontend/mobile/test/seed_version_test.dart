@@ -79,6 +79,13 @@ void main() {
   /// refaire passer cette epreuve est de bouger la version — le geste qui
   /// manquait le 11/10.
   const empreintes = {
+    // La 12 : six matieres ont retrouve leurs accents (« Mathématiques »).
+    '12': {
+      'assets/seed/catalog.json':
+          'e1d257cb144b15c6eb88b960d34bab55b7899a3f1eb6b7ecb410c1ad6dff8648',
+      'assets/curriculum/guinea.json':
+          'bc3270af7af1d9cbf390ebcd80952179f7369b4fa90a0d85d6ea87e889149322',
+    },
     // La 11 : les etablissements et les offres d emploi ont cesse d etre
     // semes le 26/10, et un nettoyage les retire des appareils deja semes.
     // Les fichiers de donnees n ont pas change.

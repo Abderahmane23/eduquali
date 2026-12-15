@@ -46,10 +46,10 @@ void main() {
   group('Matières proposées', () {
     test('le collège ne voit pas le droit ni la géologie', () {
       final college = namesFor(subjects, ['COLLEGE']);
-      expect(college, contains('Mathematiques'));
+      expect(college, contains('Mathématiques'));
       expect(college, contains('Biologie'));
       expect(college, isNot(contains('Droit')));
-      expect(college, isNot(contains('Geologie')));
+      expect(college, isNot(contains('Géologie')));
       // La philosophie commence en Terminale, pas au college.
       expect(college, isNot(contains('Philosophie')));
       expect(college, isNot(contains('Médecine')));
@@ -57,7 +57,7 @@ void main() {
 
     test('le lycée voit la géologie, pas le droit', () {
       final lycee = namesFor(subjects, ['LYCEE']);
-      expect(lycee, contains('Geologie'));
+      expect(lycee, contains('Géologie'));
       expect(lycee, contains('Philosophie'));
       expect(lycee, isNot(contains('Droit')));
       expect(lycee, isNot(contains('Génie civil')));
@@ -94,7 +94,7 @@ void main() {
 
     test('Biologie et Géologie sont au référentiel', () {
       final all = subjects.map((s) => s.label);
-      expect(all, containsAll(['Biologie', 'Geologie']));
+      expect(all, containsAll(['Biologie', 'Géologie']));
     });
   });
 

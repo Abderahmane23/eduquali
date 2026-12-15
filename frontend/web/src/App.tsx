@@ -24,6 +24,7 @@ import {
   loadFlow,
 } from './onboarding/spec'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { Cloche } from './components/Cloche'
 import { PresenceBanner } from './components/PresenceBanner'
 import { RelanceEssai } from './components/RelanceEssai'
 import { Icon } from './components/ui'
@@ -76,6 +77,9 @@ const Teachers = lazy(() =>
 )
 const LiveGrid = lazy(() =>
   import('./screens/Live').then((m) => ({ default: m.LiveGrid })),
+)
+const Notifications = lazy(() =>
+  import('./screens/Notifications').then((m) => ({ default: m.Notifications })),
 )
 const LiveRoom = lazy(() =>
   import('./screens/Room').then((m) => ({ default: m.LiveRoom })),
@@ -675,6 +679,10 @@ export default function App() {
               <Route
                 path="/seances/:id"
                 element={<Guard><Presence /></Guard>}
+              />
+              <Route
+                path="/notifications"
+                element={<Guard><Notifications /></Guard>}
               />
               <Route path="/assistant" element={<Guard><Assistant /></Guard>} />
               <Route path="/boutique" element={<Guard><Shop /></Guard>} />
@@ -1587,10 +1595,13 @@ function TopBar({
         </nav>
 
         {session ? (
-          <Link to="/profil" className="topbar__account topbar__account--quiet">
-            <Icon name="user" size={18} />
-            <span className="sr-only">Mon profil</span>
-          </Link>
+          <div className="topbar__compte">
+            <Cloche />
+            <Link to="/profil" className="topbar__account topbar__account--quiet">
+              <Icon name="user" size={18} />
+              <span className="sr-only">Mon profil</span>
+            </Link>
+          </div>
         ) : (
           <Link to="/connexion" className="topbar__account">
             Se connecter

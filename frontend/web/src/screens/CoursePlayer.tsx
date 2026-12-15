@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { video } from '../api/server'
+import { ressourcesDeCours, video } from '../api/server'
 import type { CourseChapterPreview, CourseItemPreview } from '../api/types'
 import {
   AppBar,
@@ -13,6 +13,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { clock } from '../lib/format'
+import { ouvrirDansUnOnglet } from '../lib/onglet'
 import {
   finDAbonnement,
   joursAvantEffacement,
@@ -178,6 +179,68 @@ function Lecteur({ item }: { item: CourseItemPreview }) {
   )
 }
 
+/**
+ * Un document ou un lien : il s'ouvre dans un onglet.
+ *
+ * Il était listé, et éteint : « un document n'ouvre pas le lecteur ». C'était
+ * vrai, et on vendait donc un fichier qu'on ne livrait pas (16/12).
+ */
+function Document({ item }: { item: CourseItemPreview }) {
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  // L'onglet refusé par le navigateur : le lien, à toucher une fois de plus.
+  const [lien, setLien] = useState<string>()
+
+  const ouvrir = async () => {
+    setEnCours(true)
+    setErreur(undefined)
+    setLien(undefined)
+    try {
+      const resultat = await ouvrirDansUnOnglet(
+        async () => (await ressourcesDeCours.adresse(item.id)).url,
+      )
+      if (!resultat.ouvert) setLien(resultat.url)
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error
+          ? cause.message
+          : 'Le document n’a pas pu s’ouvrir. Réessayez.',
+      )
+    } finally {
+      setEnCours(false)
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="rowitem"
+        disabled={enCours}
+        onClick={ouvrir}
+      >
+        <span className="rowitem__body">
+          <span className="rowitem__title">
+            <Icon name="file" size={14} /> {item.title}
+          </span>
+          <span className="rowitem__sub">
+            {item.kind === 'LINK' ? 'Lien' : 'Document'}
+          </span>
+        </span>
+        <span className="rowitem__end">
+          <span className="small">{enCours ? 'Ouverture…' : 'Ouvrir'}</span>
+        </span>
+      </button>
+      {lien ? (
+        <a href={lien} target="_blank" rel="noopener noreferrer">
+          Toucher ici pour ouvrir « {item.title} »
+        </a>
+      ) : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+    </>
+  )
+}
+
 function Chapitre({
   chapitre,
   choisi,
@@ -195,22 +258,19 @@ function Chapitre({
         </strong>
 
         {chapitre.items.map((item) => {
+          if (item.kind !== 'VIDEO') return <Document key={item.id} item={item} />
           const actif = item.id === choisi?.id
-          const lisible = item.kind === 'VIDEO'
           return (
             <button
               key={item.id}
               type="button"
               className="rowitem"
-              // Un document ou un lien n'ouvre pas le lecteur : on ne
-              // propose pas un geste qui ne fera rien.
-              disabled={!lisible}
               aria-current={actif ? 'true' : undefined}
-              onClick={() => lisible && onChoisir(item)}
+              onClick={() => onChoisir(item)}
             >
               <span className="rowitem__body">
                 <span className="rowitem__title">
-                  <Icon name={lisible ? 'play' : 'file'} size={14} />{' '}
+                  <Icon name="play" size={14} />{' '}
                   {item.title}
                 </span>
                 {item.durationSeconds ? (

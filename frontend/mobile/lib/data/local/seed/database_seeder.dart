@@ -64,7 +64,9 @@ class DatabaseSeeder {
   /// `test/seed_version_test.dart` compare desormais l'empreinte du
   /// catalogue a cette version : changer l'un sans l'autre fait echouer la
   /// suite au lieu de vider une liste sur le telephone.
-  static const seedVersion = '11';
+  ///
+  /// v12 — six matieres ont retrouve leurs accents.
+  static const seedVersion = '12';
 
   Future<void> seedIfNeeded() async {
     final current = await _db.readMeta(_seedFlag);

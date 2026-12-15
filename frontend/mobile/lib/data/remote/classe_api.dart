@@ -117,10 +117,17 @@ class ClasseApi {
   /// réponse qui ne pouvait pas venir, et conclu que le professeur l'ignorait.
   /// Aucune erreur, nulle part : une promesse écrite à l'écran, et rien
   /// derrière.
-  Future<List<Invitation>> invitations() async {
+  ///
+  /// --- Et un élève, depuis le 16/12 ------------------------------------
+  ///
+  /// Le même défaut, une deuxième fois : une école saisit ses élèves par leur
+  /// numéro, et chacun doit accepter pour entrer dans sa classe. La route
+  /// `/eleve/invitations` existait, le site la montrait, l'application non.
+  /// Un élève qui n'a que l'APK restait « Invité » pour toujours.
+  Future<List<Invitation>> invitations({bool eleve = false}) async {
     if (!isConfigured) return const [];
     final corps = await _appel<Map<String, dynamic>>(
-      () => _dio.get<Map<String, dynamic>>('/teacher/invitations'),
+      () => _dio.get<Map<String, dynamic>>(_cheminInvitations(eleve)),
     );
     final liste = corps['invitations'] as List<dynamic>? ?? const [];
     return [
@@ -134,15 +141,22 @@ class ClasseApi {
   /// école ne s'approprie pas quelqu'un en tapant son numéro. Le serveur ne
   /// laisse d'ailleurs passer la mise à jour que depuis `INVITED`, et
   /// seulement sur sa propre ligne.
-  Future<String> repondre(String invitationId, {required bool accepte}) async {
+  Future<String> repondre(
+    String invitationId, {
+    required bool accepte,
+    bool eleve = false,
+  }) async {
     final corps = await _appel<Map<String, dynamic>>(
       () => _dio.post<Map<String, dynamic>>(
-        '/teacher/invitations/$invitationId',
+        '${_cheminInvitations(eleve)}/$invitationId',
         data: {'accepte': accepte},
       ),
     );
     return corps['etat']?.toString() ?? (accepte ? 'acceptee' : 'refusee');
   }
+
+  static String _cheminInvitations(bool eleve) =>
+      eleve ? '/eleve/invitations' : '/teacher/invitations';
 
   Future<T> _appel<T>(Future<Response<T>> Function() requete) async {
     try {
@@ -293,6 +307,7 @@ class Invitation {
     required this.id,
     required this.ecoleNom,
     required this.ecoleVille,
+    this.classe = '',
     this.recueLe,
   });
 
@@ -304,6 +319,10 @@ class Invitation {
   /// cet écran.
   final String ecoleVille;
 
+  /// La classe où l'école a inscrit l'élève. Vide pour un professeur : il
+  /// rejoint l'établissement, pas une classe.
+  final String classe;
+
   final DateTime? recueLe;
 
   factory Invitation.fromJson(Map<String, dynamic> json) {
@@ -312,6 +331,7 @@ class Invitation {
       id: json['id']?.toString() ?? '',
       ecoleNom: ecole['nom']?.toString() ?? '',
       ecoleVille: ecole['ville']?.toString() ?? '',
+      classe: json['classe']?.toString() ?? '',
       recueLe: DateTime.tryParse(json['recueLe']?.toString() ?? ''),
     );
   }

@@ -90,22 +90,22 @@ void main() {
   group('Ce que chaque profil enseigne', () {
     test('sciences mathématiques : maths majeure, pas d’économie', () {
       final sm = subjectNames('SM');
-      expect(sm, containsAll(['Mathematiques', 'Physique', 'Chimie']));
+      expect(sm, containsAll(['Mathématiques', 'Physique', 'Chimie']));
       expect(filiere('SM')['majorSubjectIds'], ['sub_math']);
-      expect(sm, isNot(contains('Economie')));
-      expect(sm, isNot(contains('Geologie')));
+      expect(sm, isNot(contains('Économie')));
+      expect(sm, isNot(contains('Géologie')));
     });
 
     test('sciences expérimentales : biologie majeure, géologie comprise', () {
       final se = subjectNames('SE');
-      expect(se, containsAll(['Biologie', 'Chimie', 'Physique', 'Geologie']));
+      expect(se, containsAll(['Biologie', 'Chimie', 'Physique', 'Géologie']));
       expect(filiere('SE')['majorSubjectIds'], ['sub_biol']);
-      expect(se, isNot(contains('Economie')));
+      expect(se, isNot(contains('Économie')));
     });
 
     test('sciences sociales : histoire-géo majeures, économie comprise', () {
       final ss = subjectNames('SS');
-      expect(ss, containsAll(['Histoire', 'Geographie', 'Economie']));
+      expect(ss, containsAll(['Histoire', 'Géographie', 'Économie']));
       expect(filiere('SS')['majorSubjectIds'], ['sub_hist', 'sub_geog']);
       // Ni physique ni chimie : ce n'est pas une filiere scientifique.
       expect(ss, isNot(contains('Physique')));
@@ -119,7 +119,7 @@ void main() {
         expect(
           subjectNames(code),
           containsAll([
-            'Francais',
+            'Français',
             'Anglais',
             'Philosophie',
             'Éducation physique et sportive',
@@ -157,7 +157,7 @@ void main() {
     test('choisir un profil réduit à ses matières', () {
       final filter = OptionsFilter.on('filiere_id');
       final soc = shown(filter, {'filiere_id': 'fil_soc'});
-      expect(soc, contains('Economie'));
+      expect(soc, contains('Économie'));
       expect(soc, isNot(contains('Physique')));
       expect(soc, isNot(contains('Droit')));
     });
@@ -172,12 +172,12 @@ void main() {
       final lycee = shown(parCycle, {
         'cycles': ['LYCEE'],
       });
-      expect(lycee, contains('Economie'));
+      expect(lycee, contains('Économie'));
       expect(lycee, contains('Informatique'));
       expect(lycee, isNot(contains('Médecine')));
 
       final math = shown(parProfil, {'filiere_id': 'fil_math'});
-      expect(math, contains('Mathematiques'));
+      expect(math, contains('Mathématiques'));
       // L'informatique est au lycee sans appartenir a un profil : elle ne
       // doit pas ressortir d'un filtre par profil.
       expect(math, isNot(contains('Informatique')));

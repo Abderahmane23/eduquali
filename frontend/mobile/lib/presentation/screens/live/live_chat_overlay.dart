@@ -25,6 +25,42 @@ class LiveChatMessage {
   final bool mine;
 }
 
+/// Un message reçu, ou `null` s'il n'y a rien à afficher.
+///
+/// --- Qui parle, c'est la salle qui le dit (16/12) ------------------------
+///
+/// Le message porte `from` et `teacher`, écrits par son expéditeur, et l'écran
+/// les croyait : n'importe quel élève pouvait se dire professeur et donner une
+/// consigne à la classe. L'identité de la connexion vient, elle, du jeton
+/// signé par le serveur (`prof-…` ou `place-…`), et le nom avec elle.
+LiveChatMessage? messageDeSalle(
+  Map<String, dynamic> message, {
+  required String? identite,
+  String? nom,
+}) {
+  final brut = message['text'];
+  if (brut is! String || identite == null) return null;
+  var texte = brut.trim();
+  if (texte.isEmpty) return null;
+  // Recoupé ici aussi : la limite du champ ne tient que chez qui l'affiche.
+  if (texte.length > 200) texte = texte.substring(0, 200);
+  final duProfesseur = identite.startsWith('prof-');
+  final affiche = nom?.trim() ?? '';
+  return LiveChatMessage(
+    // Le jeton porte le nom entier, pour que le professeur appelle quelqu'un.
+    // Entre élèves, le prénom suffit : la classe réunit des mineurs qui ne se
+    // connaissent pas.
+    author: affiche.isEmpty
+        ? (duProfesseur ? 'Le professeur' : 'Un élève')
+        : duProfesseur
+        ? affiche
+        : affiche.split(RegExp(r'\s+')).first,
+    text: texte,
+    at: DateTime.now(),
+    fromTeacher: duProfesseur,
+  );
+}
+
 /// Le fil de discussion, par-dessus la vidéo.
 ///
 /// --- Pourquoi par-dessus et non à côté ----------------------------------

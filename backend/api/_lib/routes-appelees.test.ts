@@ -231,6 +231,24 @@ const SANS_CLIENT: {
       + 'compte.',
   },
   {
+    methode: 'GET',
+    chemin: '/live/etat',
+    nature: 'OPS',
+    dossier: 'controle',
+    pourquoi:
+      '`npm run check:livekit` la lit apres chaque changement de cle. Elle dit '
+      + 'si un cours peut avoir lieu ; cela n’a pas a etre public.',
+  },
+  {
+    methode: 'POST',
+    chemin: '/live/rappels',
+    nature: 'OPS',
+    dossier: 'cron',
+    pourquoi:
+      'les rappels de seance, toutes les quinze minutes. Un compte qui '
+      + 'pourrait l’appeler ecrirait dans les notifications des autres.',
+  },
+  {
     methode: 'POST',
     chemin: '/institution/facturation/cycle',
     nature: 'OPS',

@@ -177,6 +177,11 @@ class _NotificationCard extends ConsumerWidget {
     // Rouge, comme partout ailleurs pour « en direct ». C'est la seule
     // notification à laquelle répondre dans la minute : le cours est commencé.
     NotificationKind.liveStarting => (Icons.sensors, AppColors.danger),
+    NotificationKind.liveReminder => (Icons.schedule, AppColors.primary),
+    NotificationKind.replayReady => (
+      Icons.play_circle_outline,
+      AppColors.primary,
+    ),
     _ => (Icons.info_outline, AppColors.textSecondary),
   };
 }

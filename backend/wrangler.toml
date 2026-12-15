@@ -131,11 +131,14 @@ DJOMY_ENVIRONMENT = "sandbox"
 # `worker.ts` les lance en `allSettled` : le cycle des concours ne doit pas
 # sauter le soir ou la generation des seances echoue.
 #
+# Et toutes les quinze minutes, les rappels de seance (16/12) : une heure avant,
+# a ceux qui ont leur place. `worker.ts` choisit selon l'horaire qui sonne.
+#
 # Ce declenchement sert aussi de battement de coeur : l'offre gratuite de
 # Supabase met le projet en pause apres sept jours sans requete, et toutes les
 # requetes echouent alors jusqu'a sa reouverture a la main.
 [triggers]
-crons = ["0 2 * * *"]
+crons = ["0 2 * * *", "*/15 * * * *"]
 
 # --- Ou le Worker s'execute (06/11) ---------------------------------------
 #
@@ -204,7 +207,7 @@ simple = { limit = 5, period = 60 }
 mode = "smart"
 
 [env.production.triggers]
-crons = ["0 2 * * *"]
+crons = ["0 2 * * *", "*/15 * * * *"]
 
 [env.production.vars]
 # ⚠ A CORRIGER AVANT LE PREMIER DEPLOIEMENT EN PRODUCTION.

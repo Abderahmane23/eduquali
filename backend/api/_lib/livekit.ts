@@ -274,6 +274,24 @@ export class LiveKit {
     return donnees
   }
 
+  /**
+   * LiveKit accepte-t-il notre clé ?
+   *
+   * « Configuré » veut dire « une valeur est là », pas « elle marche ». Une clé
+   * révoquée se découvrait au moment du premier cours, quinze élèves devant une
+   * porte fermée (trouvé le 16/12 : aucune présence n'avait jamais été comptée).
+   */
+  async etat(): Promise<{ acceptee: boolean; code: number; motif?: string }> {
+    try {
+      await this.call('livekit.RoomService', 'ListRooms', {})
+      return { acceptee: true, code: 200 }
+    } catch (cause) {
+      return cause instanceof LiveKitError
+        ? { acceptee: false, code: cause.status, motif: cause.message }
+        : { acceptee: false, code: 0 }
+    }
+  }
+
   /** Qui est dans la salle, selon LiveKit. */
   async participants(sessionId: string): Promise<string[]> {
     const reponse = await this.call('livekit.RoomService', 'ListParticipants', {

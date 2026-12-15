@@ -42,7 +42,7 @@
   "subjects": [
     {
       "id": "sub_math",
-      "name": "Mathematiques",
+      "name": "Mathématiques",
       "code": "MATH",
       "order": 1,
       "cycles": [
@@ -76,7 +76,7 @@
     },
     {
       "id": "sub_fran",
-      "name": "Francais",
+      "name": "Français",
       "code": "FRAN",
       "order": 4,
       "cycles": [
@@ -109,7 +109,7 @@
     },
     {
       "id": "sub_econ",
-      "name": "Economie",
+      "name": "Économie",
       "code": "ECON",
       "order": 7,
       "cycles": [
@@ -119,7 +119,7 @@
     },
     {
       "id": "sub_comp",
-      "name": "Comptabilite",
+      "name": "Comptabilité",
       "code": "COMP",
       "order": 8,
       "cycles": [
@@ -150,7 +150,7 @@
     },
     {
       "id": "sub_geog",
-      "name": "Geographie",
+      "name": "Géographie",
       "code": "GEOG",
       "order": 11,
       "cycles": [
@@ -173,7 +173,7 @@
     },
     {
       "id": "sub_geol",
-      "name": "Geologie",
+      "name": "Géologie",
       "code": "GEOL",
       "order": 13,
       "cycles": [

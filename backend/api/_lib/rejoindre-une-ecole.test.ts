@@ -256,7 +256,10 @@ describe('le professeur voit vraiment ce qu’on lui envoie', () => {
      */
     const api = mobile('data/remote/classe_api.dart')
     assert.match(api, /'\/teacher\/invitations'/)
-    assert.match(api, /'\/teacher\/invitations\/\$invitationId'/)
+    // La reponse part du meme chemin : l'eleve a le sien depuis le 16/12, et
+    // les deux s'ecrivent une seule fois.
+    assert.match(api, /'\/eleve\/invitations'/)
+    assert.match(api, /'\$\{_cheminInvitations\(eleve\)\}\/\$invitationId'/)
     assert.match(
       mobile('presentation/screens/teacher/invitations_section.dart'),
       /invitationsRecuesProvider/,
@@ -264,6 +267,10 @@ describe('le professeur voit vraiment ce qu’on lui envoie', () => {
     assert.match(
       mobile('presentation/screens/dashboards/teacher_dashboard.dart'),
       /InvitationsSection\(\)/,
+    )
+    assert.match(
+      mobile('presentation/screens/dashboards/student_dashboard.dart'),
+      /InvitationsSection\(eleve: true\)/,
     )
   })
 

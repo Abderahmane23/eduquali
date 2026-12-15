@@ -1049,6 +1049,52 @@
   color: var(--encre);
 }
 
+/* --- La cloche, a cote du compte (16/12) ------------------------------ */
+
+.topbar__compte {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  flex: none;
+  margin-left: auto;
+}
+
+.topbar__compte .topbar__account {
+  margin: 0;
+}
+
+.cloche {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  min-height: var(--cible);
+  border-radius: var(--rayon-pastille);
+  background: var(--papier);
+  color: var(--encre);
+}
+
+/* Un nombre, et pas seulement un point : il dit s'il faut ouvrir. */
+.cloche__compte {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: var(--rayon-pastille);
+  background: var(--rouge);
+  color: var(--sur-rouge);
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.notification__geste {
+  margin-top: var(--espace-3);
+}
+
 /* --- Divers ---------------------------------------------------------- */
 
 .avatar {
@@ -1664,6 +1710,85 @@ a:focus-visible,
   /* L'image de soi est inversee : on se voit comme dans un miroir, sinon le
      geste de se recoiffer part du mauvais cote. */
   transform: scaleX(-1);
+}
+
+/* --- Les messages de la classe (16/12) --------------------------------- */
+
+/* Dessous sur un telephone, a cote sur un ordinateur : jamais sur l'image. */
+.salle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-4);
+  align-items: start;
+}
+
+.discussion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.discussion .carte-titre,
+.discussion__vide {
+  margin: 0;
+}
+
+.discussion__fil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.discussion__message {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.discussion__message strong {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+/* La consigne du professeur ne se perd pas entre deux « bonjour ». */
+.discussion__message--prof {
+  padding-left: var(--espace-3);
+  border-left: 4px solid var(--surligneur);
+}
+
+.discussion__message--prof strong {
+  color: var(--violette);
+}
+
+.discussion__saisie {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.discussion__saisie .field__input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 840px) {
+  .salle {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+
+  .discussion__fil {
+    max-height: 46vh;
+  }
 }
 
 /* --- La presence d'un enfant en cours --------------------------------- */
@@ -4510,9 +4635,16 @@ h3,
     border-radius: var(--rayon-place);
   }
 
+  /* En pied de rail : c'est la place attendue du compte sur un bureau. Dans un
+     rail de 80 px, la cloche et le compte s'empilent. */
+  .topbar__compte {
+    flex-direction: column;
+    margin-top: auto;
+    margin-left: 0;
+  }
+
   .topbar__account {
-    /* En pied de rail : c'est la place attendue du compte sur un bureau.
-       Pas de hauteur imposee non plus — meme regle que ci-dessus. */
+    /* Pas de hauteur imposee non plus — meme regle que ci-dessus. */
     margin-top: auto;
     align-self: stretch;
     justify-content: flex-start;
@@ -4648,7 +4780,9 @@ h3,
     margin: 0;
   }
 
-  .topbar--repliee .topbar__account {
+  .topbar--repliee .topbar__compte {
+    flex-direction: row;
+    margin-top: 0;
     margin-left: auto;
   }
 

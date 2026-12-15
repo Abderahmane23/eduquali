@@ -86,7 +86,7 @@ void main() {
         'Éducation civique et morale',
         'Éducation physique et sportive',
         'Biologie',
-        'Geologie',
+        'Géologie',
         // Les facultés décrites le 19/09.
         'Médecine',
         'Pharmacie',

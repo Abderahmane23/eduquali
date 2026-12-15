@@ -85,6 +85,7 @@ import {
   testForWeek,
   weekWindow,
 } from './_lib/points'
+import { MINUTES_AVANT, rappelsAEnvoyer } from './_lib/rappels'
 import { cumul, moyenneSur20, type NoteChiffree } from './_lib/moyenne'
 import {
   ecrireCurseur,
@@ -4679,6 +4680,172 @@ app.post('/live/sessions/generate', async (c) => {
   const bilan = await generateSessions()
   const liberees = await releaseExpiredSeats()
   return c.json({ ...bilan, seatsReleased: liberees })
+})
+
+/**
+ * La visioconference marche-t-elle, vue du serveur en ligne ?
+ *
+ * Sous la cle de service : la reponse dit si un cours peut avoir lieu, ce qui
+ * n'a pas a etre public. `npm run check:livekit` la lit.
+ */
+app.get('/live/etat', async (c) => {
+  const cle = c.req.header('X-Service-Key')
+  if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return c.json({ error: 'Non autorisé.' }, 401)
+  }
+  if (!livekit) return c.json({ configuree: false, acceptee: false })
+
+  // Une cle valable ne prouve pas que la presence se compte : LiveKit doit
+  // aussi nous appeler, et cet appel se declare a la main dans son tableau de
+  // bord. La derniere arrivee ecrite est la seule preuve qu'il le fait.
+  const [etat, presence] = await Promise.all([
+    livekit.etat(),
+    asService()
+      .from('session_attendance')
+      .select('joined_at')
+      .order('joined_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  return c.json({
+    configuree: true,
+    ...etat,
+    dernierePresence: (presence.data as { joined_at?: string } | null)?.joined_at ?? null,
+  })
+})
+
+/**
+ * Les rappels de seance, toutes les quinze minutes.
+ *
+ * La regle et le texte vivent dans `_lib/rappels.ts`. Ici, on lit les seances
+ * de l'heure qui vient et on ecrit. L'identifiant se deduit de la seance et du
+ * compte : `ignoreDuplicates` fait qu'un rappel ne part qu'une fois, et qu'un
+ * rappel deja lu ne redevient pas « nouveau ».
+ */
+app.post('/live/rappels', async (c) => {
+  const cle = c.req.header('X-Service-Key')
+  if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return c.json({ error: 'Non autorisé.' }, 401)
+  }
+
+  const maintenant = new Date()
+  const service = asService()
+  const { data, error } = await service
+    .from('live_sessions')
+    .select(
+      'id, starts_at, live_courses ( title, subjects ( name ), teachers ( user_id ) ), '
+        + 'session_enrolments ( status, students ( user_id ) )',
+    )
+    .eq('status', 'PLANNED')
+    .gt('starts_at', maintenant.toISOString())
+    .lte(
+      'starts_at',
+      new Date(maintenant.getTime() + MINUTES_AVANT * 60_000).toISOString(),
+    )
+    .limit(200)
+  if (error) {
+    console.error('[rappels] seances illisibles', error.message)
+    return c.json({ error: 'Les séances n’ont pas pu être lues.' }, 503)
+  }
+
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  const lignes = rappelsAEnvoyer(
+    (data ?? []).map((brut) => {
+      const ligne = brut as unknown as Record<string, unknown>
+      const cours = one(ligne.live_courses as Lie)
+      const places = (ligne.session_enrolments ?? []) as Record<string, unknown>[]
+      return {
+        id: String(ligne.id),
+        debut: new Date(String(ligne.starts_at)),
+        nom:
+          String(one(cours?.subjects as Lie)?.name ?? '')
+          || String(cours?.title ?? '')
+          || 'Votre séance',
+        professeur: (one(cours?.teachers as Lie)?.user_id as string | null) ?? null,
+        eleves: places
+          .filter((place) => place.status === 'CONFIRMED')
+          .map((place) => one(place.students as Lie)?.user_id)
+          .filter((compte): compte is string => typeof compte === 'string'),
+      }
+    }),
+    maintenant,
+  )
+  if (lignes.length === 0) return c.json({ rappels: 0 })
+
+  const { error: refus } = await service
+    .from('notifications')
+    .upsert(lignes, { onConflict: 'id', ignoreDuplicates: true })
+  if (refus) {
+    console.error('[rappels] ecriture impossible', refus.message)
+    return c.json({ error: 'Les rappels n’ont pas pu être écrits.' }, 503)
+  }
+  return c.json({ rappels: lignes.length })
+})
+
+/**
+ * Les notifications du compte, pour le site.
+ *
+ * Le telephone les recoit par la synchronisation ; le site n'avait rien. Sous
+ * le jeton de l'appelant : c'est RLS qui dit lesquelles sont les siennes.
+ */
+app.get('/notifications', async (c) => {
+  if (!c.get('userId')) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const base = asUser(tokenOf(c))
+  const [liste, compte] = await Promise.all([
+    base
+      .from('notifications')
+      .select('id, kind, title, body, route, read, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50),
+    base
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('read', false),
+  ])
+  if (liste.error || compte.error) {
+    console.error('[notifications]', liste.error?.message ?? compte.error?.message)
+    return c.json({ error: 'Vos notifications n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+
+  return c.json({
+    nonLues: compte.count ?? 0,
+    notifications: (liste.data ?? []).map((n) => ({
+      id: n.id,
+      type: n.kind,
+      titre: n.title,
+      texte: n.body,
+      chemin: n.route,
+      lue: n.read === true,
+      recueLe: n.created_at,
+    })),
+  })
+})
+
+const luesSchema = z.object({
+  /** Une seule, ou toutes quand elle manque. */
+  id: z.string().min(1).max(200).optional(),
+})
+
+app.post('/notifications/lues', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = luesSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  let geste = asUser(tokenOf(c))
+    .from('notifications')
+    .update({ read: true, updated_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .eq('read', false)
+  if (corps.data.id) geste = geste.eq('id', corps.data.id)
+
+  const { error } = await geste
+  if (error) {
+    console.error('[notifications] marquage impossible', error.message)
+    return c.json({ error: 'La modification n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ ok: true })
 })
 
 // --- Publier un cours en direct --------------------------------------------
@@ -14872,6 +15039,9 @@ async function coursAchetesPar(
     .from('course_purchases')
     .select('course_id')
     .eq('student_id', parent.id as string)
+    // Une demande sans paiement n'est pas un achat : la fiche proposait
+    // « Ouvrir le cours » sur un contenu que la base refuse.
+    .eq('status', 'PAID')
     .in('course_id', [...ids])
 
   return new Set((data ?? []).map((achat) => achat.course_id as string))
@@ -15427,6 +15597,13 @@ app.get('/courses/items/:id/resource', async (c) => {
           .select('course_id')
           .eq('course_id', cours.id as string)
           .eq('student_id', parent.id as string)
+          // PAYE, et pas seulement demande (16/12). Une ligne existe des
+          // qu'on appuie sur « Acheter » : sans ce filtre, abandonner le
+          // paiement ouvrait le document. La base l'exige deja pour les
+          // videos (`has_bought_course`) ; cette route passe par la cle de
+          // service, donc elle doit le redire.
+          .eq('status', 'PAID')
+          .limit(1)
           .maybeSingle()
       : { data: null }
 

@@ -27,7 +27,7 @@ void main() {
       expect(message, contains('12.0 Mo'));
       expect(message, contains('8 Mo'));
       // Le message dit quoi faire, pas seulement ce qui ne va pas.
-      expect(message, contains('Reduisez'));
+      expect(message, contains('Réduisez'));
     });
 
     test('la limite reste celle des constantes', () {

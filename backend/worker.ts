@@ -15,6 +15,15 @@
 import { app } from './api/[[...route]]'
 
 /**
+ * L'horaire des rappels, mot pour mot celui de `wrangler.toml`.
+ *
+ * Tout autre declenchement est celui de la nuit. `rappels.test.ts` compare les
+ * deux ecritures : renommer l'une seule ferait tourner les travaux de la nuit
+ * toutes les quinze minutes, et plus aucun rappel.
+ */
+const TOUS_LES_QUARTS_D_HEURE = '*/15 * * * *'
+
+/**
  * Le cron : generer les seances des cours en direct.
  *
  * Chaque nuit, un mois d'avance. Le travail est **rejouable** — la contrainte
@@ -25,8 +34,9 @@ import { app } from './api/[[...route]]'
  * Le meme declenchement sert de battement de coeur au projet Supabase, qui se
  * met en pause apres sept jours sans requete sur l'offre gratuite.
  */
-async function scheduled(): Promise<void> {
+async function scheduled(declencheur?: { cron?: string }): Promise<void> {
   const cle = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+  const tousLesQuarts = declencheur?.cron === TOUS_LES_QUARTS_D_HEURE
 
   /*
    * Deux travaux, et le second ne doit pas dependre du premier.
@@ -39,7 +49,9 @@ async function scheduled(): Promise<void> {
    * `allSettled` les isole : chacun reussit ou echoue pour son propre compte, et
    * le journal dit lequel.
    */
-  const travaux: { nom: string; chemin: string }[] = [
+  const travaux: { nom: string; chemin: string }[] = tousLesQuarts
+    ? [{ nom: 'rappels de seance', chemin: '/api/v1/live/rappels' }]
+    : [
     { nom: 'generation des seances', chemin: '/api/v1/live/sessions/generate' },
     { nom: 'cycle des concours', chemin: '/api/v1/contests/cycle' },
     /*

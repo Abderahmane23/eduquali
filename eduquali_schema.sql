@@ -9,7 +9,7 @@
 --
 -- --- Ce qu'il fait ----------------------------------------------------------
 --
--- Les 81 migrations, dans l'ordre. Certaines defont ce que les
+-- Les 83 migrations, dans l'ordre. Certaines defont ce que les
 -- precedentes ont fait — la 0008 retire le systeme de credits que la 0006
 -- avait pose. C'est voulu : rejouer l'histoire donne exactement l'etat que les
 -- deux controles valident, alors qu'un schema « nettoye » serait une version
@@ -15025,6 +15025,90 @@ $$ language plpgsql security definer set search_path = public, pg_temp;
 revoke all on function profiles_guard() from public;
 revoke all on function profiles_guard() from anon;
 revoke all on function profiles_guard() from authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 0082_un_compte_peut_partir.sql
+-- ---------------------------------------------------------------------
+
+-- 0082 — Un compte peut partir, meme s'il a gagne des points.
+--
+-- --- Ce qui etait casse -----------------------------------------------------
+--
+-- `point_ledger` est en ajout seul, et c'est voulu : on corrige un solde par
+-- une ecriture inverse, jamais en reecrivant l'histoire. Mais sa cle vers le
+-- compte est en `on delete cascade`, et le declencheur refusait AUSSI cette
+-- suppression-la. Un compte qui avait gagne un seul point ne pouvait donc
+-- plus etre supprime — alors que nos mentions legales le promettent a qui le
+-- demande. Trouve le 16/12, en repetant un menage de comptes d'essai.
+--
+-- --- L'exception, et rien de plus -------------------------------------------
+--
+-- Une ligne ne part que si son compte N'EXISTE PLUS : c'est le cas pendant la
+-- cascade, et jamais autrement. Effacer des points a la main, ou en changer le
+-- nombre, reste refuse comme avant, pour tout le monde.
+--
+-- `security definer` : la table des comptes n'est pas lisible par le role qui
+-- declenche. `search_path` vide, donc chaque nom est ecrit en entier.
+
+create or replace function public.point_ledger_append_only() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE'
+     and not exists (select 1 from auth.users u where u.id = old.owner_id) then
+    return old;
+  end if;
+
+  raise exception
+    'point_ledger est en ajout seul : corriger par une ecriture inverse '
+    '(delta negatif) au lieu de modifier ou supprimer la ligne %.',
+    old.id;
+end;
+$$;
+
+revoke all on function public.point_ledger_append_only() from public, anon, authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 0083_les_matieres_ont_leurs_accents.sql
+-- ---------------------------------------------------------------------
+
+-- 0083 — Six matieres s'affichaient sans accents, dans tout le produit.
+--
+-- « Mathematiques », « Francais », « Geographie » : ce sont les premiers mots
+-- qu'un visiteur lit dans l'annuaire. Le nom vient du referentiel, ecrit a la
+-- main sans accents en octobre, alors que les matieres ajoutees ensuite les
+-- portaient. Les identifiants ne changent pas : rien ne compare un nom.
+--
+-- Les trois copies de `catalog.json` portent les memes noms.
+
+update subjects set name = 'Mathématiques' where id = 'sub_math';
+update subjects set name = 'Français'      where id = 'sub_fran';
+update subjects set name = 'Économie'      where id = 'sub_econ';
+update subjects set name = 'Comptabilité'  where id = 'sub_comp';
+update subjects set name = 'Géographie'    where id = 'sub_geog';
+update subjects set name = 'Géologie'      where id = 'sub_geol';
+
+-- Les titres des douze professeurs d'exemple, avec leur seule matiere.
+update teachers set headline = v.titre
+from (values
+  ('tch_mamadou',            'Enseignant en mathématiques'),
+  ('tch_ibrahima',           'Enseignant en physique'),
+  ('tch_fatoumata',          'Enseignante en chimie'),
+  ('tch_aissatou',           'Formatrice en informatique'),
+  ('tch_mariama',            'Professeure de français'),
+  ('tch_kadiatou',           'Enseignante d’anglais'),
+  ('tch_saran_soumah',       'Enseignante en biologie'),
+  ('tch_facinet_sidibe',     'Enseignant en géographie'),
+  ('tch_binta_doumbouya',    'Enseignante en histoire'),
+  ('tch_fatoumata_bangoura', 'Enseignante en philosophie'),
+  ('tch_mariama_traore',     'Enseignante en comptabilité'),
+  ('tch_lansana_yansane',    'Enseignant en économie')
+) as v(id, titre)
+where teachers.id = v.id;
 
 
 commit;

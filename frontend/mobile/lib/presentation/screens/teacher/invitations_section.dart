@@ -41,11 +41,16 @@ import '../chat/chat_groups_page.dart' show chatGroupsProvider;
 /// « Refuser » n'est pas une sortie discrète en petit gris, c'est une réponse
 /// aussi normale que l'autre.
 class InvitationsSection extends ConsumerWidget {
-  const InvitationsSection({super.key});
+  const InvitationsSection({super.key, this.eleve = false});
+
+  /// Vrai sur l'accueil d'un élève : c'est une classe qu'il rejoint.
+  final bool eleve;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final liste = ref.watch(invitationsRecuesProvider).valueOrNull ?? const [];
+    final liste = ref
+            .watch(eleve ? invitationsEleveProvider : invitationsRecuesProvider)
+            .valueOrNull ?? const [];
     if (liste.isEmpty) return const SizedBox.shrink();
 
     return Column(
@@ -54,12 +59,14 @@ class InvitationsSection extends ConsumerWidget {
         KitSectionTitle(
           title: liste.length == 1
               ? 'Une école vous invite'
+              : eleve
+              ? '${liste.length} classes vous attendent'
               : '${liste.length} écoles vous invitent',
         ),
         for (final invitation in liste)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: _Carte(invitation: invitation),
+            child: _Carte(invitation: invitation, eleve: eleve),
           ),
       ],
     );
@@ -67,9 +74,10 @@ class InvitationsSection extends ConsumerWidget {
 }
 
 class _Carte extends ConsumerStatefulWidget {
-  const _Carte({required this.invitation});
+  const _Carte({required this.invitation, required this.eleve});
 
   final Invitation invitation;
+  final bool eleve;
 
   @override
   ConsumerState<_Carte> createState() => _CarteState();
@@ -88,7 +96,7 @@ class _CarteState extends ConsumerState<_Carte> {
     try {
       await ref
           .read(classeApiProvider)
-          .repondre(widget.invitation.id, accepte: accepte);
+          .repondre(widget.invitation.id, accepte: accepte, eleve: widget.eleve);
       if (!mounted) return;
       /*
        * On relit la liste plutôt que de retirer la carte sur place.
@@ -97,7 +105,9 @@ class _CarteState extends ConsumerState<_Carte> {
        * avoir été retirée par l'école entre-temps, et une liste tenue en
        * mémoire afficherait alors une carte morte qu'on toucherait pour rien.
        */
-      ref.invalidate(invitationsRecuesProvider);
+      ref.invalidate(
+        widget.eleve ? invitationsEleveProvider : invitationsRecuesProvider,
+      );
       // Les groupes de l'école arrivent avec l'acceptation : sans cette
       // relecture, le professeur accepte et ne voit apparaître ses classes
       // qu'au prochain lancement de l'application.
@@ -110,6 +120,12 @@ class _CarteState extends ConsumerState<_Carte> {
       });
     }
   }
+
+  /// « 10e année A · Conakry » : la classe d'abord, c'est elle qu'on rejoint.
+  String _sousTitre(Invitation i) => [
+    if (widget.eleve && i.classe.isNotEmpty) i.classe,
+    if (i.ecoleVille.isNotEmpty) i.ecoleVille,
+  ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
@@ -139,10 +155,10 @@ class _CarteState extends ConsumerState<_Carte> {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    if (invitation.ecoleVille.isNotEmpty) ...[
+                    if (_sousTitre(invitation).isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        invitation.ecoleVille,
+                        _sousTitre(invitation),
                         style: const TextStyle(
                           fontSize: 14,
                           color: AppColors.textSecondary,
@@ -166,11 +182,20 @@ class _CarteState extends ConsumerState<_Carte> {
            * administratif, et quelqu'un doit pouvoir refuser en sachant ce
            * qu'il refuse.
            */
-          const Text(
-            'En acceptant, vous rejoignez cet établissement : vous verrez les '
-            'groupes des classes où vous enseignez, et l’école pourra vous '
-            'attribuer des matières.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          Text(
+            widget.eleve
+                // La même phrase que sur le site : rejoindre donne à l'école
+                // la présence de l'élève, et cela se dit avant d'accepter.
+                ? 'En rejoignant la classe, vous entrez dans son groupe, et '
+                      'votre école voit votre présence aux cours de ses '
+                      'professeurs.'
+                : 'En acceptant, vous rejoignez cet établissement : vous '
+                      'verrez les groupes des classes où vous enseignez, et '
+                      'l’école pourra vous attribuer des matières.',
+            style: const TextStyle(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+            ),
           ),
 
           if (_erreur != null) ...[
@@ -187,7 +212,7 @@ class _CarteState extends ConsumerState<_Carte> {
               Expanded(
                 child: FilledButton(
                   onPressed: _occupe ? null : () => _repondre(accepte: true),
-                  child: const Text('Accepter'),
+                  child: Text(widget.eleve ? 'Rejoindre' : 'Accepter'),
                 ),
               ),
               const Gap(AppSpacing.md),

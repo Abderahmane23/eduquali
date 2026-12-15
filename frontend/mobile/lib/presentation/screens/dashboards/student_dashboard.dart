@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../quiz/quiz_catalogue_page.dart';
 import '../../providers/feature_providers.dart';
+import '../../providers/core_providers.dart';
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../catalog/fil_extraits_section.dart';
@@ -20,6 +21,7 @@ import '../contests/shop_page.dart' show favoritesProvider;
 import '../live/live_presence_strip.dart';
 import '../live/live_now_section.dart';
 import '../shared/promotion_slot.dart';
+import '../teacher/invitations_section.dart';
 
 /// L'accueil d'un compte universitaire — quelqu'un qui suit sa propre scolarité.
 ///
@@ -61,7 +63,8 @@ class StudentDashboard extends ConsumerWidget {
           ..invalidate(myPurchasedCoursesProvider)
           ..invalidate(parentContractsProvider)
           ..invalidate(favoritesProvider)
-          ..invalidate(pointsBalanceProvider);
+          ..invalidate(pointsBalanceProvider)
+          ..invalidate(invitationsEleveProvider);
       },
       child: ListView(
         padding: EdgeInsets.zero,
@@ -82,6 +85,13 @@ class StudentDashboard extends ConsumerWidget {
           // composants ne rendent rien quand il n'y a rien à dire.
           const LiveNowSection(),
           const LivePresenceStrip(),
+
+          // Une école l'a inscrit dans une classe : rien ne s'ouvre tant qu'il
+          // n'a pas répondu, donc avant tout le reste. Vide, elle disparaît.
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
+            child: InvitationsSection(eleve: true),
+          ),
 
           /*
            * --- L'ordre de cet ecran (30/10) ---------------------------

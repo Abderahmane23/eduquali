@@ -12,7 +12,16 @@ import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../api'
 import type { Checkpoint, CheckpointAnswer } from '../api/types'
+import { useSession } from '../app/session'
+import { DiscussionDeSalle } from '../components/DiscussionDeSalle'
 import { AppBar, Banner, Button, Card, Skeleton } from '../components/ui'
+import {
+  ajouter,
+  estLeProfesseur,
+  messageAEnvoyer,
+  messageRecu,
+  type MessageDeSalle,
+} from '../lib/discussion'
 
 /**
  * La salle d'un cours en direct.
@@ -45,6 +54,9 @@ export function LiveRoom() {
   const [room] = useState(() => new Room({ adaptiveStream: true, dynacast: true }))
   const [participants, setParticipants] = useState<RemoteParticipant[]>([])
   const [mainsLevees, setMainsLevees] = useState<string[]>([])
+  const { session } = useSession()
+  const [fil, setFil] = useState<MessageDeSalle[]>([])
+  const numero = useRef(0)
   const [maMain, setMaMain] = useState(false)
   const [micro, setMicro] = useState(true)
   const [camera, setCamera] = useState(true)
@@ -131,8 +143,9 @@ export function LiveRoom() {
     /*
      * Les messages de la salle.
      *
-     * Trois types passent par là, et aucun ne mérite une table : la main levée,
-     * l'ouverture d'un point de contrôle et sa fermeture. Tous les trois sont
+     * Quatre types passent par là, et aucun ne mérite une table : la main
+     * levée, les messages écrits (16/12), l'ouverture d'un point de contrôle et
+     * sa fermeture. Tous sont
      * éphémères — les stocker créerait des lignes qu'on ne relirait jamais — et
      * le point de contrôle, lui, est persisté par le serveur de toute façon.
      *
@@ -147,6 +160,7 @@ export function LiveRoom() {
         up?: boolean
         id?: string
         moduleIndex?: number
+        text?: unknown
       }
       try {
         message = JSON.parse(new TextDecoder().decode(charge))
@@ -164,6 +178,17 @@ export function LiveRoom() {
         })
         return
       }
+
+      const ecrit = messageRecu(message, expediteur)
+      if (ecrit) {
+        setFil((actuel) => ajouter(actuel, { ...ecrit, id: ++numero.current }))
+        return
+      }
+
+      // Seul le professeur ouvre et ferme un point de contrôle. Le canal de
+      // données est ouvert à tous : sans ce garde, un élève pouvait faire
+      // apparaître les trois boutons chez toute la classe.
+      if (!estLeProfesseur(expediteur?.identity)) return
 
       if (message.type === 'checkpoint' && typeof message.id === 'string') {
         // Le professeur vient d'ouvrir un module : les trois boutons
@@ -291,6 +316,32 @@ export function LiveRoom() {
     )
   }
 
+  /**
+   * Écrire à la classe.
+   *
+   * Affiché chez soi APRÈS l'envoi : la salle ne renvoie pas à l'expéditeur ce
+   * qu'il publie, mais l'afficher avant ferait croire à un message parti quand
+   * la ligne vient de couper.
+   */
+  const ecrire = async (texte: string) => {
+    const nom = session?.displayName?.trim().split(/\s+/)[0] || 'Un élève'
+    await room.localParticipant.publishData(
+      new TextEncoder().encode(
+        JSON.stringify(messageAEnvoyer(texte, nom, role === 'teacher')),
+      ),
+      { reliable: true },
+    )
+    setFil((actuel) =>
+      ajouter(actuel, {
+        id: ++numero.current,
+        auteur: nom,
+        texte,
+        duProfesseur: role === 'teacher',
+        leMien: true,
+      }),
+    )
+  }
+
   const donnerLaParole = async (identity: string) => {
     // Le professeur accorde : LiveKit permet de modifier les droits d'un
     // participant depuis un jeton d'administration de salle.
@@ -402,7 +453,7 @@ export function LiveRoom() {
             Voir l’enregistrement
           </Link>
           <p className="faint micro">
-            Elle apparaît quelques minutes après la fin du cours.
+            Il apparaît quelques minutes après la fin du cours.
           </p>
         </div>
       </>
@@ -468,7 +519,10 @@ export function LiveRoom() {
           </Banner>
         ) : null}
 
-        <div className="room" ref={scene} />
+        <div className="salle">
+          <div className="room" ref={scene} />
+          <DiscussionDeSalle fil={fil} onEnvoyer={ecrire} />
+        </div>
 
         {participants.length === 0 ? (
           <p className="muted small">

@@ -310,6 +310,11 @@ final invitationsRecuesProvider = FutureProvider<List<Invitation>>(
   (ref) => ref.watch(classeApiProvider).invitations(),
 );
 
+/// Les classes ou une ecole a inscrit cet eleve, et qui attendent sa reponse.
+final invitationsEleveProvider = FutureProvider<List<Invitation>>(
+  (ref) => ref.watch(classeApiProvider).invitations(eleve: true),
+);
+
 /// Les eleves d'une classe.
 final elevesDeLaClasseProvider =
     FutureProvider.family<List<EleveDeLaClasse>, String>(
