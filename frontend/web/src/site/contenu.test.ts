@@ -197,6 +197,18 @@ describe('les visuels', () => {
   })
 })
 
+describe('un seul mot par chose', () => {
+  it('ON CRÉE DES CLASSES VIRTUELLES, ON NE LES « OUVRE » PAS', () => {
+    // Décision du propriétaire, 15/12 : « ouvrir vos classes » se lisait comme
+    // ouvrir une salle de plus dans l'école.
+    const ecole = readFileSync('src/screens/Ecole.tsx', 'utf-8')
+    for (const texte of [...PAGES.flatMap(phrases), ecole]) {
+      expect(texte).not.toMatch(/ouvr(ir|ez|e) (vos|votre|une|des|sa) classes?/i)
+    }
+    expect(pageDe('ecoles').etapes.titre).toContain('créer vos classes virtuelles')
+  })
+})
+
 describe('ce que la passe critique a relevé', () => {
   it('AUCUN VISUEL NE SE MONTRE DEUX FOIS DE SUITE', () => {
     /*

@@ -137,7 +137,7 @@ export function Recruter() {
           )}
 
           <Button onClick={() => naviguer(`/classe/${resultat.teacherId}`)}>
-            Ouvrir sa classe
+            Voir sa classe
           </Button>
         </div>
       </>

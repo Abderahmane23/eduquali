@@ -88,12 +88,12 @@ const ECOLES: PageDuSite = {
   cle: 'ecoles',
   chemin: '/',
   onglet: 'Établissements',
-  titreDeLaPage: 'EduQuali — Vos classes en ligne, la présence comptée à la minute',
+  titreDeLaPage: 'EduQuali — Vos classes virtuelles, la présence comptée à la minute',
   inscription: '/inscription/etablissement',
   hero: {
     surTitre: 'Fondateurs et directeurs d’écoles, de centres et de cabinets de formation',
     titre: {
-      avant: 'Vos classes en ligne, et la présence de chaque élève ',
+      avant: 'Vos classes virtuelles, et la présence de chaque élève ',
       surligne: 'comptée à la minute',
       apres: '.',
     },
@@ -180,7 +180,7 @@ const ECOLES: PageDuSite = {
     },
   ],
   etapes: {
-    titre: 'Comment ouvrir vos classes',
+    titre: 'Comment créer vos classes virtuelles',
     liste: [
       {
         titre: 'Ouvrez votre compte',
@@ -255,7 +255,7 @@ const ECOLES: PageDuSite = {
     },
   ],
   final: {
-    titre: 'Ouvrez vos classes en ligne.',
+    titre: 'Créez vos classes virtuelles.',
     texte: 'Soixante jours, tout ouvert, sans rien payer.',
   },
 }

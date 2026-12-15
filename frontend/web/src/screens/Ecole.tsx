@@ -240,7 +240,7 @@ function PremiersPas({ onCommencer }: { onCommencer: () => void }) {
   return (
     <Card accent>
       <div className="stack">
-        <h2 className="carte-titre">Trois étapes pour ouvrir vos classes</h2>
+        <h2 className="carte-titre">Trois étapes pour créer vos classes virtuelles</h2>
         <ol className="etapes">
           <li>Ajoutez vos professeurs.</li>
           <li>Créez vos classes.</li>
