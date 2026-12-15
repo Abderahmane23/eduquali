@@ -959,7 +959,9 @@ function ClasseCard({
           occupe={envoi}
           libelleOccupe="Import…"
         >
-          {`Ajouter ${lignes.length} élèves`}
+          {lignes.length === 0
+            ? 'Ajouter les élèves'
+            : `Ajouter ${lignes.length} élève${lignes.length > 1 ? 's' : ''}`}
         </Button>
 
         {/*
