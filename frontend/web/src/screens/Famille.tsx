@@ -16,6 +16,7 @@ import {
   Statut,
   gnf,
 } from '../components/kit'
+import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
@@ -295,6 +296,7 @@ export function AccueilFamille() {
         <PageHead
           title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
         />
+        <InvitationsEcole role="STUDENT" />
         <EmptyState
           icon="clock"
           title="Aucune séance réservée"
@@ -303,6 +305,7 @@ export function AccueilFamille() {
         <BigButton icon="search" onClick={() => navigate('/direct')}>
           Voir les cours en direct
         </BigButton>
+        <Explorer />
       </div>
     )
   }
@@ -312,6 +315,8 @@ export function AccueilFamille() {
       <PageHead
         title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
       />
+
+      <InvitationsEcole role="STUDENT" />
 
       {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
@@ -429,19 +434,56 @@ export function AccueilFamille() {
             </section>
           ) : null}
 
-          <section className="stack stack--tight">
-            <h2 className="section-title">Mes séances</h2>
-            <p className="muted small">
-              {aVenir.length} à venir · {passees.length} passée
-              {passees.length > 1 ? 's' : ''}
-            </p>
-            <Link className="btn btn--ghost btn--block" to="/seances">
-              Voir toutes mes séances
-            </Link>
-          </section>
+          <Explorer />
         </aside>
       </div>
     </div>
+  )
+}
+
+/**
+ * Les autres pages d'un élève.
+ *
+ * La barre d'un téléphone porte cinq destinations, un élève en a dix : les
+ * cours enregistrés, les quiz, l'annuaire, les concours et la boutique
+ * n'avaient aucune porte à cette largeur. Elle remplace « Mes séances », qui
+ * répétait un onglet visible à l'écran.
+ */
+function Explorer() {
+  const navigate = useNavigate()
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <h2 className="etiquette">Réviser et découvrir</h2>
+        <div className="lignes">
+          <RowItem
+            icon="play"
+            title="Cours enregistrés"
+            onClick={() => navigate('/cours')}
+          />
+          <RowItem
+            icon="clipboard"
+            title="Quiz"
+            onClick={() => navigate('/quiz')}
+          />
+          <RowItem
+            icon="diploma"
+            title="Trouver un professeur"
+            onClick={() => navigate('/professeurs')}
+          />
+          <RowItem
+            icon="check"
+            title="Concours"
+            onClick={() => navigate('/concours')}
+          />
+          <RowItem
+            icon="gift"
+            title="Boutique"
+            onClick={() => navigate('/boutique')}
+          />
+        </div>
+      </div>
+    </Card>
   )
 }
 

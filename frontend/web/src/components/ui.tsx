@@ -27,6 +27,9 @@ export function AppBar({
   action?: ReactNode
 }) {
   const navigate = useNavigate()
+  // Sans retour, c'est LE titre de la page. Avec, la page en porte un
+  // plus bas, et deux `h1` se contrediraient pour un lecteur d'écran.
+  const Titre = onBack ? 'span' : 'h1'
   const handleBack =
     typeof onBack === 'function' ? onBack : () => navigate(-1)
 
@@ -37,7 +40,7 @@ export function AppBar({
           <Icon name="back" />
         </button>
       ) : null}
-      <span className="appbar__title">{title}</span>
+      <Titre className="appbar__title">{title}</Titre>
       <div className="spacer" />
       {action}
     </header>

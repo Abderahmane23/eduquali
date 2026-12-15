@@ -22,7 +22,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { gnf } from '../components/kit'
+import { gnf, RowItem } from '../components/kit'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -189,24 +189,44 @@ function ChangerMotDePasse() {
 }
 
 /** Bouton de sortie, commun aux trois profils. */
+/**
+ * Le bas de chaque profil : nous joindre, les mentions, sortir.
+ *
+ * Les trois profils finissaient sur « Se déconnecter », et un compte ouvert
+ * n'avait aucun chemin vers nous : les deux pages n'étaient liées que du pied
+ * du site public, que l'on ne voit plus une fois connecté.
+ */
 function SignOut() {
   const { logout } = useSession()
   const navigate = useNavigate()
 
   return (
-    <Button
-      variant="ghost"
-      block
-      onClick={() => {
-        // L'ordre compte : on quitte l'espace protege avant de vider la
-        // session, sinon le garde de route renvoie vers la connexion et
-        // efface la page d'accueil de l'historique.
-        navigate('/', { replace: true })
-        logout()
-      }}
-    >
-      Se déconnecter
-    </Button>
+    <>
+      <Card>
+        <div className="lignes">
+          <RowItem
+            icon="chat"
+            title="Nous joindre"
+            onClick={() => navigate('/contact')}
+          />
+          <RowItem
+            icon="file"
+            title="Mentions légales et données personnelles"
+            onClick={() => navigate('/mentions-legales')}
+          />
+        </div>
+      </Card>
+      <Button
+        variant="ghost"
+        block
+        onClick={() => {
+          navigate('/', { replace: true })
+          logout()
+        }}
+      >
+        Se déconnecter
+      </Button>
+    </>
   )
 }
 
@@ -223,40 +243,37 @@ function InstitutionProfile() {
           <Skeleton height={64} count={3} />
         ) : (
           <>
-            <div>
-              <strong>{mine?.name ?? session?.displayName}</strong>
-              <div className="muted small">
-                {mine ? institutionTypeLabel(mine.type) : 'Établissement'}
+            <Card>
+              <div className="stack stack--tight">
+                <strong className="carte-titre">
+                  {mine?.name ?? session?.displayName}
+                </strong>
+                <span className="muted small">
+                  {[
+                    mine ? institutionTypeLabel(mine.type) : 'Établissement',
+                    mine?.city,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                {mine?.verified ? (
+                  <Chip tone="ok">Établissement vérifié</Chip>
+                ) : null}
               </div>
-              {mine ? (
-                <div className="row faint micro" style={{ gap: 'var(--espace-1)' }}>
-                  <Icon name="place" size={12} />
-                  {mine.city}
-                </div>
-              ) : null}
-            </div>
+            </Card>
 
-            {mine?.verified ? (
-              <Chip tone="ok">Établissement vérifié</Chip>
-            ) : (
+            {mine && !mine.verified ? (
               <Banner tone="attente">
                 Votre établissement est en cours de vérification. Vous pouvez
                 déjà publier une offre.
               </Banner>
-            )}
+            ) : null}
 
             {mine?.description ? (
               <p className="muted small">{mine.description}</p>
             ) : null}
           </>
         )}
-
-        {/* La porte du lot 4. Elle manquait entierement sur le site : un
-            directeur ne pouvait inscrire ses professeurs que depuis le
-            telephone, et rien ne le disait — il cherchait. */}
-        <Link className="btn btn--primary" to="/recruter">
-          Recruter un professeur
-        </Link>
 
         <ChangerMotDePasse />
         <SignOut />

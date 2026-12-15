@@ -120,7 +120,7 @@ describe('les sous-textes', () => {
     const bord = sansCommentaires(
       readFileSync('src/screens/Dashboard.tsx', 'utf-8'),
     )
-    expect(bord).toContain('Profil complété à ${fiche.data.completionRate} %')
+    expect(bord).toContain('Complété à ${fiche.data.completionRate} %')
     expect(
       bord.includes('les pièces vérifiées font la différence'),
       'l’argument est revenu derrière le pourcentage',

@@ -300,7 +300,13 @@ describe('le brouillon a un chemin de retour', () => {
      * et la précaution passerait pour une fuite.
      */
     const bord = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
-    expect(bord).toContain("navigate('/quiz/types')")
+    // Créer un quiz a quitté le tableau le 15/12 : le bouton (+) du même écran
+    // le proposait déjà, et « Mes quiz » porte « Nouveau quiz ».
+    expect(bord).toContain('<AjoutRapide role={session?.role} />')
+    const ajout = readFileSync('src/components/AjoutRapide.tsx', 'utf-8')
+    expect(ajout).toContain("to: '/quiz/nouveau'")
+    const quiz = readFileSync('src/screens/Quiz.tsx', 'utf-8')
+    expect(quiz).toContain("navigate('/quiz/types')")
     expect(
       bord,
       'plus aucun chemin vers les brouillons : les enregistrer ne sert plus '

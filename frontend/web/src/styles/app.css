@@ -118,16 +118,17 @@
 .appbar {
   display: flex;
   align-items: center;
-  gap: var(--espace-3);
-  padding: var(--espace-4) var(--gouttiere);
-  background: var(--feuille);
-  backdrop-filter: blur(12px);
-  border-bottom: var(--trait-fin) solid var(--ligne);
+  gap: var(--espace-2);
+  /* Plus de fond ni de filet (15/12) : la barre du haut en porte deja un, et
+     deux traits a soixante pixels d'ecart decoupaient le titre en bandeau. */
+  padding: var(--espace-4) var(--gouttiere) 0;
 }
 
 .appbar__title {
+  margin: 0;
+  font-family: var(--font-titre);
   font-size: var(--t-titre-carte);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -222,6 +223,10 @@
   display: block;
   width: 100%;
   text-align: left;
+  /* C'est un <button> : sans ceci le navigateur lui dessine son bord gris. */
+  border: 0;
+  color: inherit;
+  font: inherit;
   /*
    * Une seule declaration : la seconde ecrasait la premiere, et le
    * soulevement au survol sautait sur la carte la plus cliquee du produit.
@@ -700,7 +705,7 @@
 .progress {
   height: 4px;
   border-radius: var(--rayon-pastille);
-  background: var(--ligne);
+  background: var(--violette-pale);
   overflow: hidden;
 }
 
@@ -868,7 +873,7 @@
   z-index: 20;
   background: var(--feuille);
   backdrop-filter: blur(12px);
-  border-bottom: var(--trait-fin) solid var(--ligne);
+  border-bottom: var(--trait-fin) solid var(--filet);
 }
 
 .topbar__inner {
@@ -2346,25 +2351,45 @@ h3,
   gap: var(--espace-1);
   padding: var(--espace-1);
   border-radius: var(--rayon-pastille);
-  background: var(--papier);
+  /* `papier` disparaissait sur le papier de la page : on ne voyait plus
+     qu'un mot flottant a cote d'un autre. */
+  background: var(--violette-pale);
 }
 
 .segmented__item {
-  flex: 1;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
   min-height: 40px;
+  padding: 0 var(--espace-3);
   border: 0;
   border-radius: var(--rayon-pastille);
   background: transparent;
   color: var(--crayon);
   font-size: var(--t-secondaire);
   font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
   transition: background var(--duree-courte) var(--courbe-sortie), color var(--duree-courte) var(--courbe-sortie);
 }
 
-.segmented__item[aria-pressed='true'] {
+.segmented__item[aria-pressed='true'],
+.segmented__item[aria-current='page'] {
   background: var(--feuille);
   color: var(--violette-fonce);
   font-weight: 700;
+}
+
+.segmented__compte {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- Le bouton d'action majeur ----------------------------------------
@@ -2413,21 +2438,51 @@ h3,
  * dire en un écran « voici où vous en êtes » avant « voici quoi faire ».
  */
 .pagehead {
-  /*
-   * Un aplat, pas un degrade.
-   *
-   * « Le degrade violet est le decor par defaut de milliers d'applications.
-   * Un aplat s'imprime, pese moins et vieillit mieux. » La violette fixe de
-   * la marque, celle qui ne change pas avec le theme : une affiche reste la
-   * meme sur un tableau noir.
-   */
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+.pagehead__sur {
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+  color: var(--crayon);
+}
+
+/* Les chiffres d'une page ordinaire : une ligne de texte sous le titre. */
+.pagehead__faits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-1) var(--espace-4);
+  color: var(--crayon);
+}
+
+.pagehead__faits strong {
+  color: var(--encre);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Le bandeau de marque : l'ecran d'arrivee, et lui seul (15/12).
+ *
+ * Un aplat, pas un degrade. « Le degrade violet est le decor par defaut de
+ * milliers d'applications. Un aplat s'imprime, pese moins et vieillit
+ * mieux. » La violette fixe de la marque, celle qui ne change pas avec le
+ * theme : une affiche reste la meme sur un tableau noir.
+ */
+.pagehead--marque {
   background: var(--marque-violette);
   color: var(--marque-papier);
   border-radius: var(--rayon-carte);
   padding: var(--espace-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-4);
+}
+
+.pagehead--marque .pagehead__title {
+  color: var(--sur-violette);
+}
+
+.pagehead--marque .pagehead__sur {
+  color: var(--sur-violette-doux);
 }
 
 /* Le retour, dans l'en-tete de marque : un contour sur la violette, et une
@@ -2438,17 +2493,28 @@ h3,
   justify-content: center;
   width: var(--cible);
   height: var(--cible);
-  margin-bottom: var(--espace-2);
-  border: var(--trait-fin) solid var(--ligne-sur-violette);
+  margin-left: calc(var(--espace-3) * -1);
+  border: 0;
   border-radius: var(--rayon-bouton);
-  background: var(--voile-sur-violette);
-  color: var(--sur-violette);
+  background: transparent;
+  color: var(--encre);
   cursor: pointer;
   transition: background var(--duree-instant) var(--courbe-sortie);
 }
 
+.pagehead--marque .pagehead__retour {
+  margin-left: 0;
+  border: var(--trait-fin) solid var(--ligne-sur-violette);
+  background: var(--voile-sur-violette);
+  color: var(--sur-violette);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .pagehead__retour:hover {
+    background: var(--filet);
+  }
+
+  .pagehead--marque .pagehead__retour:hover {
     background: var(--voile-sur-violette-fort);
   }
 }
@@ -2459,7 +2525,7 @@ h3,
   font-weight: 800;
   line-height: var(--lh-titre);
   margin: 0;
-  color: var(--sur-violette);
+  color: var(--encre);
 }
 
 .pagehead__lede {
@@ -2589,7 +2655,7 @@ h3,
   gap: var(--espace-4);
   width: 100%;
   padding: var(--espace-3) var(--espace-4);
-  border: var(--trait-fin) solid var(--ligne);
+  border: var(--trait-fin) solid var(--filet);
   border-radius: var(--rayon-carte);
   background: var(--feuille);
   text-align: left;
@@ -2611,22 +2677,20 @@ h3,
   min-width: 0;
 }
 
+/* Le titre passe a la ligne. Il se coupait — « 6 eleves invites n'ont… » —
+   et c'est la fin de la phrase qui disait quoi faire. `min-width: 0` sur le
+   corps suffit a garder le chevron dans la carte. */
 .rowitem__title {
   display: block;
   font-weight: 600;
-  /* Un nom long ne doit pas repousser le chevron hors de la carte. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rowitem__sub {
   display: block;
   font-size: var(--t-secondaire);
   color: var(--crayon);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rowitem__end {
@@ -2805,7 +2869,7 @@ h3,
 
 /* Present, Paye, Disponible. */
 .statut--ok {
-  background: var(--surligneur-pale);
+  background: var(--vert-pale);
   color: var(--vert);
 }
 
@@ -3866,7 +3930,7 @@ h3,
   /* L'en-tete d'une page connectee : le titre et les chiffres cote a cote
      plutot qu'empiles. Le bandeau n'a pas besoin de toute la largeur, et un
      titre suivi de quatre nombres sur une ligne se lit d'un regard. */
-  .pagehead {
+  .pagehead--marque {
     padding: var(--espace-6);
   }
 
@@ -4264,7 +4328,7 @@ h3,
  * repeint, là où le fond l’exige.
  */
 .hero-page :focus-visible,
-.pagehead :focus-visible,
+.pagehead--marque :focus-visible,
 .statstrip :focus-visible {
   outline-color: var(--sur-violette);
 }
@@ -4557,7 +4621,7 @@ h3,
     top: 0;
     width: auto;
     border-right: none;
-    border-bottom: var(--trait-fin) solid var(--ligne);
+    border-bottom: var(--trait-fin) solid var(--filet);
   }
 
   .topbar--repliee .topbar__inner {
@@ -5132,11 +5196,11 @@ html {
    sur la classe que `NavLink` ajoute. Une seule convention dans la feuille,
    et surtout : l'attribut est ce qu'un lecteur d'ecran annonce. Le style et
    l'annonce ne peuvent donc pas diverger. */
-.barre-basse__item:has([aria-current='page']) {
+.barre-basse__item:has([aria-current]) {
   color: var(--violette);
 }
 
-.barre-basse__item:has([aria-current='page']) .barre-basse__trait {
+.barre-basse__item:has([aria-current]) .barre-basse__trait {
   background: var(--surligneur);
 }
 
@@ -5150,7 +5214,7 @@ html {
   transition: background var(--duree-instant) var(--courbe-sortie);
 }
 
-.barre-basse__item:has([aria-current='page']) svg {
+.barre-basse__item:has([aria-current]) svg {
   background: var(--violette-pale);
 }
 
@@ -5406,7 +5470,7 @@ html {
 }
 
 .anneau__piste {
-  stroke: var(--ligne);
+  stroke: var(--violette-pale);
 }
 
 .anneau__valeur {
@@ -5509,7 +5573,7 @@ html {
   width: 100%;
   max-width: 28px;
   height: 96px;
-  background: var(--ligne);
+  background: var(--violette-pale);
   border-radius: 4px 4px 0 0;
   overflow: hidden;
 }
@@ -5525,7 +5589,10 @@ html {
 /* La date ne s'ecrit que sous la premiere et la derniere colonne : elle
    deborde donc de sa colonne, vers l'interieur du graphique. */
 .colonnes__mot {
-  min-height: 1.3em;
+  /* Une hauteur, pas un minimum : les colonnes sans date etaient plus
+     courtes, et leurs pieds ne s'alignaient pas. */
+  height: 16px;
+  line-height: 16px;
   font-size: var(--t-etiquette);
   font-weight: 600;
   letter-spacing: var(--ls-etiquette);
@@ -5680,6 +5747,12 @@ html {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espace-3);
+}
+
+/* Deux gestes qui ne tiennent pas cote a cote prennent chacun la largeur :
+   sinon le second passait dessous, plus large que le premier. */
+.gestes > .btn {
+  flex: 1 1 14rem;
 }
 
 @media (min-width: 600px) {
@@ -6359,3 +6432,214 @@ html {
   }
 }
 
+/* ===========================================================================
+ * Le rythme des pages de l'application (15/12)
+ * ===========================================================================
+ *
+ * Trouve en regardant les ecrans d'une ecole a 390 px, que les epreuves ne
+ * voyaient pas.
+ *
+ * 1. Les marges par defaut. Les ecarts d'une pile sont regles par `gap` ; les
+ *    paragraphes et les titres y ajoutaient celles du navigateur, et trois
+ *    lignes d'un meme propos se lisaient comme trois blocs. `:where` ne pese
+ *    rien : toute classe qui pose sa marge garde le dernier mot.
+ */
+:where(.stack, .card, .row, .pagehead, .dialogue__corps)
+  > :where(p, h1, h2, h3, h4, ul, ol) {
+  margin-block: 0;
+}
+
+/*
+ * 2. Pas de cadre dans un cadre. Une ligne dans une carte portait son bord,
+ *    son rayon et son remplissage : quatre traits pour une phrase. Dans une
+ *    carte, les lignes se suivent, separees par un filet.
+ */
+.lignes {
+  display: flex;
+  flex-direction: column;
+}
+
+.card .rowitem {
+  padding: var(--espace-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.card .lignes > .rowitem + .rowitem {
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+/* 3. Une pastille garde sa largeur, meme seule dans une pile. */
+.stack > .chip {
+  align-self: flex-start;
+}
+
+/* 4. Le compte en bout de ligne ne se casse pas : « 15 / eleves ». */
+.row--between > .small:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* --- L'arrivee d'une ecole : la presence dans le bandeau --------------- */
+
+.arrivee {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  padding: var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--marque-violette);
+  color: var(--marque-papier);
+}
+
+.arrivee .pagehead__title {
+  color: var(--sur-violette);
+}
+
+.arrivee .pagehead__sur,
+.arrivee__note {
+  color: var(--sur-violette-doux);
+}
+
+.arrivee__note {
+  margin: 0;
+  font-size: var(--t-secondaire);
+}
+
+.arrivee__corps {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-5);
+}
+
+.arrivee__texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.arrivee__fait {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.arrivee .anneau {
+  width: 124px;
+  height: 124px;
+}
+
+/* Le surligneur sur la violette : la seule mesure qu'on vient lire. */
+.arrivee .anneau__piste {
+  stroke: var(--voile-sur-violette-fort);
+}
+
+.arrivee .anneau__valeur {
+  stroke: var(--surligneur);
+}
+
+.arrivee .anneau__nombre {
+  color: var(--sur-violette);
+}
+
+.arrivee .anneau__sur {
+  color: var(--sur-violette-doux);
+}
+
+.arrivee .segmented {
+  background: var(--voile-sur-violette);
+}
+
+.arrivee .segmented__item {
+  color: var(--sur-violette);
+}
+
+.arrivee .segmented__item[aria-pressed='true'] {
+  background: var(--feuille);
+  color: var(--violette-fonce);
+}
+
+.arrivee :focus-visible {
+  outline-color: var(--surligneur);
+}
+
+/* Deux reponses cote a cote, de meme largeur. */
+.reponses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+/* Un nom qu'on touche pour ouvrir sa fiche. */
+.titre-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  min-width: 0;
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--encre);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.titre-lien:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 840px) {
+  .arrivee {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    padding: var(--espace-6);
+  }
+
+  .arrivee .anneau {
+    width: 148px;
+    height: 148px;
+  }
+
+  .segmented {
+    width: fit-content;
+  }
+}
+
+/* Un lien de texte porte la couleur de la marque, pas le bleu du navigateur.
+   `:where` : toute classe garde le dernier mot. */
+:where(a) {
+  color: var(--violette);
+}
+
+/* Le titre d'une page d'arrivee, sans retour, a la taille des autres. */
+.appbar__title:first-child {
+  font-size: var(--t-titre-ecran);
+  font-weight: 800;
+}
+
+@media (min-width: 600px) {
+  .gestes > .btn {
+    flex: none;
+  }
+}
+
+@media (min-width: 840px) {
+  /* « A traiter » ouvre la grille : seule sur sa rangee, elle la prend
+     entiere, au lieu de laisser un trou a sa droite. */
+  .ecole-grille > .card:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .colonnes__piste {
+    height: 168px;
+  }
+}

@@ -8881,6 +8881,119 @@ app.post('/teacher/invitations/:id', async (c) => {
   return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
 })
 
+/**
+ * Les classes ou une ecole a inscrit cet eleve, et qui attendent son accord.
+ *
+ * --- Ce qui manquait ---------------------------------------------------
+ *
+ * La reponse. `ajouter_eleves` laisse une ligne `INVITED` quand le numero n'a
+ * pas encore de compte, en notant qu'elle « se rattachera le jour ou l'eleve
+ * s'inscrit » — et rien ne la rattachait. La politique existe depuis 0073
+ * (`classes_eleves_reponse`), aucun ecran ne l'appelait. Un eleve saisi en
+ * debut d'annee restait donc « Invite » pour toujours : absent du groupe de
+ * sa classe, et absent du tableau de bord de son ecole, qui est la raison
+ * pour laquelle elle l'avait saisi.
+ *
+ * --- Pourquoi un accord, et pas un rattachement automatique -------------
+ *
+ * Rejoindre la classe donne a l'ecole la presence de l'eleve, et a l'eleve
+ * le groupe de la classe. C'est lui qui decide, et l'ecran le lui dit.
+ *
+ * Le numero est celui du profil de l'appelant, lu par le serveur : le
+ * demander au client laisserait reclamer la place d'un autre.
+ */
+async function numeroDeLEleve(userId: string): Promise<string | null> {
+  const { data } = await asService()
+    .from('profiles')
+    .select('phone, role, suspended')
+    .eq('id', userId)
+    .maybeSingle()
+  if (!data || data.role !== 'STUDENT' || data.suspended) return null
+  return numeroNational(String(data.phone ?? '')) || null
+}
+
+app.get('/eleve/invitations', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const numero = await numeroDeLEleve(userId)
+  if (!numero) return c.json({ invitations: [] })
+
+  const { data, error } = await asService()
+    .from('institution_class_students')
+    .select(
+      'id, created_at, '
+        + 'institution_classes ( name, institutions ( id, name, city ) )',
+    )
+    .eq('student_phone', numero)
+    .eq('status', 'INVITED')
+    .is('student_user_id', null)
+    .order('created_at', { ascending: false })
+    .limit(20)
+
+  if (error) {
+    console.error('[eleve] invitations illisibles', error.message)
+    return c.json({ error: 'Lecture impossible.' }, 503)
+  }
+
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  return c.json({
+    invitations: (data ?? []).map((l) => {
+      const ligne = l as unknown as Record<string, unknown>
+      const classe = one(ligne.institution_classes as Lie)
+      const ecole = one(classe?.institutions as Lie)
+      return {
+        id: String(ligne.id ?? ''),
+        recueLe: String(ligne.created_at ?? ''),
+        classe: String(classe?.name ?? ''),
+        ecole: {
+          id: String(ecole?.id ?? ''),
+          nom: String(ecole?.name ?? ''),
+          ville: String(ecole?.city ?? ''),
+        },
+      }
+    }),
+  })
+})
+
+app.post('/eleve/invitations/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = reponseInvitationSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const numero = await numeroDeLEleve(userId)
+  if (!numero) return c.json({ error: 'Réservé à un élève.' }, 403)
+
+  // Les trois conditions dans la mise a jour elle-meme, comme pour un
+  // professeur : une invitation qui n'est pas la sienne, ou deja prise, ne
+  // correspond a aucune ligne.
+  const { data, error } = await asService()
+    .from('institution_class_students')
+    .update(
+      corps.data.accepte
+        ? { status: 'ACTIVE', student_user_id: userId }
+        : { status: 'ENDED' },
+    )
+    .eq('id', c.req.param('id'))
+    .eq('student_phone', numero)
+    .eq('status', 'INVITED')
+    .is('student_user_id', null)
+    .select('id')
+
+  if (error) {
+    console.error('[eleve] reponse impossible', error.message)
+    return c.json({ error: 'Enregistrement impossible.' }, 503)
+  }
+  if (!data || data.length === 0) {
+    return c.json({ error: 'Invitation introuvable.' }, 404)
+  }
+  return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
+})
+
 app.post('/institution/teachers', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -10611,7 +10724,9 @@ app.get('/institution/candidatures', async (c) => {
       'id, status, applied_at, '
         + 'job:jobs!inner ( id, title, institution_id ), '
         + 'teacher:teachers ( id, headline, city, identity_status, '
-        + 'diploma_status, profiles ( first_name, last_name ) )',
+        // Le lien est nomme : `teachers` rejoint `profiles` par deux cles, et
+        // PostgREST repond 300 plutot que de choisir.
+        + 'diploma_status, profiles!teachers_user_id_fkey ( first_name, last_name ) )',
     )
     .eq('job.institution_id', institutionId)
     .order('applied_at', { ascending: false })

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 
 import { Icon, type IconName } from './ui'
 
@@ -351,27 +351,45 @@ export function StatStrip({
  */
 export function PageHead({
   title,
+  sur,
   stats,
   action,
   onBack,
+  marque,
 }: {
   title: string
+  /** Une ligne au-dessus du titre : à qui est cet écran. */
+  sur?: string
   stats?: Stat[]
   action?: ReactNode
-  /*
-   * Le retour, porté par l'en-tête lui-même.
+  /**
+   * Un bouton de retour, pour un écran où l'on descend.
    *
-   * Sans lui, une page qui a des chiffres à annoncer **et** un retour devait
-   * empiler `AppBar` au-dessus de `PageHead` : les revenus affichaient
-   * « Mes revenus » deux fois, l'un sous l'autre. Un seul en-tête par page.
+   * Les écrans de détail portaient leur retour dans `AppBar`, et ceux qui
+   * prenaient `PageHead` n'en avaient aucun : sur téléphone il fallait le
+   * geste du navigateur.
    */
   onBack?: boolean | (() => void)
+  /**
+   * Le bandeau violet, pour l'écran d'arrivée d'un profil et lui seul.
+   *
+   * Jusqu'au 15/12 TOUTES les pages le portaient : vingt écrans ouvraient sur
+   * un aplat qui ne contenait qu'un titre. Une couleur de marque partout ne
+   * désigne plus rien. Elle désigne maintenant la page où l'on lit ses
+   * chiffres ; les autres commencent par leur titre, et leur contenu remonte.
+   */
+  marque?: boolean
 }) {
   const navigate = useNavigate()
-  // En deux colonnes dès qu'il y a des chiffres à poser à côté du titre.
-  const split = stats && stats.length > 0 ? ' pagehead--split' : ''
+  const chiffres = stats !== undefined && stats.length > 0
+  const classes = [
+    'pagehead',
+    marque ? 'pagehead--marque' : '',
+    // En deux colonnes dès qu'il y a des chiffres à poser à côté du titre.
+    marque && chiffres ? 'pagehead--split' : '',
+  ]
   return (
-    <header className={`pagehead${split}`}>
+    <header className={classes.filter(Boolean).join(' ')}>
       <div className="stack stack--tight">
         {onBack ? (
           <button
@@ -383,11 +401,49 @@ export function PageHead({
             <Icon name="back" />
           </button>
         ) : null}
+        {sur ? <p className="pagehead__sur">{sur}</p> : null}
         <h1 className="pagehead__title">{title}</h1>
+        {chiffres && !marque ? (
+          <p className="pagehead__faits">
+            {stats.map((stat) => (
+              <span key={stat.label}>
+                <strong>{stat.value}</strong> {stat.label}
+              </span>
+            ))}
+          </p>
+        ) : null}
         {action}
       </div>
-      {stats && stats.length > 0 ? <StatStrip stats={stats} /> : null}
+      {chiffres && marque ? <StatStrip stats={stats} /> : null}
     </header>
+  )
+}
+
+/**
+ * Les pages sœurs d'une même rubrique, sous leur titre.
+ *
+ * « Recrutement » tient en trois pages — mes offres, les candidatures, les
+ * professeurs. On y allait par trois boutons empilés, et l'on en revenait par
+ * une flèche. Ici elles se voient toutes les trois, et l'on sait où l'on est.
+ */
+export function SousOnglets({
+  label,
+  liens,
+}: {
+  label: string
+  liens: { to: string; mot: string; compte?: number }[]
+}) {
+  return (
+    <nav className="segmented" aria-label={label}>
+      {liens.map((lien) => (
+        <NavLink key={lien.to} to={lien.to} end className="segmented__item">
+          {lien.mot}
+          {lien.compte ? (
+            <span className="segmented__compte">{lien.compte}</span>
+          ) : null}
+        </NavLink>
+      ))}
+    </nav>
   )
 }
 

@@ -1068,6 +1068,13 @@ type Onglet = {
   readonly to: string
   readonly label: string
   readonly icon: React.ComponentProps<typeof Icon>['name']
+  /**
+   * Les pages sœurs de cette rubrique : l'onglet reste allumé sur elles.
+   *
+   * Sur « Candidatures », aucune icône de la barre n'était active : on ne
+   * savait plus dans quelle rubrique on se trouvait.
+   */
+  readonly aussi?: readonly string[]
 }
 
 const TABS_BY_ROLE = {
@@ -1136,7 +1143,12 @@ const TABS_BY_ROLE = {
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
     { to: '/configuration', label: 'Classes', icon: 'users' as const },
     { to: '/presence', label: 'Présence', icon: 'check' as const },
-    { to: '/offres', label: 'Recrutement', icon: 'briefcase' as const },
+    {
+      to: '/offres',
+      label: 'Recrutement',
+      icon: 'briefcase' as const,
+      aussi: ['/candidatures', '/professeurs'],
+    },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
     // Au-dela de cinq : le menu lateral les porte, le tableau de bord y mene.
     { to: '/candidatures', label: 'Candidatures', icon: 'clipboard' as const },
@@ -1164,9 +1176,16 @@ const TABS_BY_ROLE = {
     { to: '/accueil', label: 'Accueil', icon: 'home' as const },
     { to: '/seances', label: 'Mes séances', icon: 'clock' as const },
     { to: '/direct', label: 'Direct', icon: 'play' as const },
-    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
+    /*
+     * « Messages » manquait a l'eleve : le groupe de sa classe existe, il en
+     * est membre, et aucun onglet n'y menait sur le site. L'annuaire des
+     * professeurs cede sa place dans la barre et garde une porte sur
+     * l'accueil.
+     */
+    { to: '/messages', label: 'Messages', icon: 'chat' as const },
     { to: '/assistant', label: 'Assistant', icon: 'sparkle' as const },
     { to: '/cours', label: 'Cours', icon: 'file' as const },
+    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
     // Les quiz, visibles depuis le 08/11.
     //
     // Six ecrans et huit routes existaient depuis le 30/10, et **aucun
@@ -1233,6 +1252,13 @@ const PUBLIC_TABS = [
  * Le bouton de compte est hors du défilement, à droite : il doit rester
  * atteignable même quand les onglets ont débordé.
  */
+/** Une page sœur de cette rubrique est-elle ouverte ? */
+function surUneSoeur(tab: Onglet, pathname: string): boolean {
+  return (tab.aussi ?? []).some(
+    (chemin) => pathname === chemin || pathname.startsWith(`${chemin}/`),
+  )
+}
+
 /**
  * La barre basse, sur téléphone (12/12).
  *
@@ -1278,6 +1304,7 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
    * s'atteint depuis l'ecran d'arrivee.
    */
   const visibles = tabs.slice(0, 5)
+  const { pathname } = useLocation()
 
   return (
     <nav
@@ -1286,14 +1313,23 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
       style={{ gridTemplateColumns: `repeat(${visibles.length}, 1fr)` }}
     >
       {visibles.map((tab) => (
-        <NavLink key={tab.to} to={tab.to} className="barre-basse__item">
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          className="barre-basse__item"
+        >
           {({ isActive }) => (
             <>
               <span className="barre-basse__trait" aria-hidden="true" />
               <Icon name={tab.icon} size={22} />
               <span
                 className="barre-basse__mot"
-                aria-current={isActive ? 'page' : undefined}
+                // « page » quand c'est elle, « true » quand c'est une sœur :
+                // l'icône s'allume dans les deux cas, sans mentir à un
+                // lecteur d'écran sur la page ouverte.
+                aria-current={
+                  isActive ? 'page' : surUneSoeur(tab, pathname) ? 'true' : undefined
+                }
               >
                 {tab.label}
               </span>

@@ -1318,6 +1318,35 @@ export interface PresenceEcole {
   seances: PresenceDUneSeance[]
 }
 
+/** Une école qui invite : un professeur à la rejoindre, un élève dans sa classe. */
+export interface InvitationDEcole {
+  id: string
+  recueLe: string
+  /** La classe, pour un élève. Absente pour un professeur. */
+  classe?: string
+  ecole: { id: string; nom: string; ville: string }
+}
+
+/**
+ * Les invitations d'une école, et la réponse.
+ *
+ * Deux adresses, une par rôle : le serveur ne lit ni le même lien ni la même
+ * preuve. L'écran, lui, pose la même question.
+ */
+export const invitations = {
+  lire: (role: 'TEACHER' | 'STUDENT') =>
+    appel<{ invitations: InvitationDEcole[] }>(
+      role === 'TEACHER' ? '/teacher/invitations' : '/eleve/invitations',
+    ),
+  repondre: (role: 'TEACHER' | 'STUDENT', id: string, accepte: boolean) =>
+    appel<{ etat: string }>(
+      role === 'TEACHER'
+        ? `/teacher/invitations/${encodeURIComponent(id)}`
+        : `/eleve/invitations/${encodeURIComponent(id)}`,
+      { method: 'POST', body: { accepte } },
+    ),
+}
+
 export const ecole = {
   /**
    * Le tableau de bord : les classes, les séances tenues, la présence.

@@ -210,7 +210,8 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
       tableau,
       'le tableau de bord ne mène plus à /revenus : l’historique des '
         + 'retraits devient introuvable',
-    ).toContain('to="/revenus"')
+      // Une ligne de carte depuis le 15/12, et plus un lien de texte.
+    ).toContain("navigate('/revenus')")
   })
 
   it('et le profil annonce la somme dans son bouton', () => {
@@ -581,5 +582,70 @@ describe('les cours, vus d’un compte professeur', () => {
       bord,
       'plus aucun chemin vers ses cours déposés : il faut connaître l’adresse',
     ).toContain("navigate('/cours/mes-cours')")
+  })
+})
+
+describe('chaque profil voit ce qui le concerne', () => {
+  /*
+   * La stratégie du 15/12, une question par profil :
+   *
+   *   école       mes classes tournent-elles ?   puis qui recruter
+   *   professeur  quelle est ma prochaine séance ? puis ce que je gagne
+   *   élève       quel est mon prochain cours ?    puis réviser
+   */
+  const lireSrc = (p: string) =>
+    readFileSync(`src/${p}`, 'utf-8').replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '')
+  const barre = (role: string) => {
+    const texte = app.slice(app.indexOf(`  ${role}: [`))
+    return [...texte.slice(0, texte.indexOf('\n  ],')).matchAll(/to: '([^']+)'/g)]
+      .map((m) => m[1])
+      .slice(0, 5)
+  }
+
+  it('LES CINQ PREMIERS ONGLETS, CEUX DU TÉLÉPHONE', () => {
+    expect(barre('INSTITUTION')).toEqual([
+      '/tableau', '/configuration', '/presence', '/offres', '/messages',
+    ])
+    expect(barre('TEACHER')).toEqual([
+      '/tableau', '/direct', '/domicile', '/messages', '/assistant',
+    ])
+    // Le groupe de la classe existe, l'élève en est membre, et aucun onglet
+    // n'y menait sur le site avant le 15/12.
+    expect(barre('STUDENT')).toEqual([
+      '/accueil', '/seances', '/direct', '/messages', '/assistant',
+    ])
+  })
+
+  it('CE QUI DÉPASSE LA BARRE A UNE PORTE SUR L’ACCUEIL', () => {
+    const eleve = lireSrc('screens/Famille.tsx')
+    for (const page of ['/cours', '/quiz', '/professeurs', '/concours', '/boutique']) {
+      expect(eleve, page).toContain(`navigate('${page}')`)
+    }
+    const prof = lireSrc('screens/Dashboard.tsx')
+    for (const page of ['/cours/mes-cours', '/quiz/mes-quiz', '/offres', '/profil/dossier']) {
+      expect(prof, page).toContain(`navigate('${page}')`)
+    }
+    const ecole = lireSrc('screens/Ecole.tsx')
+    for (const page of ['/mises-en-avant', '/offres', '/presence']) {
+      expect(ecole, page).toContain(`navigate('${page}')`)
+    }
+  })
+
+  it('une rubrique reste allumée sur ses pages sœurs', () => {
+    expect(app).toContain("aussi: ['/candidatures', '/professeurs']")
+    const entete = lireSrc('components/EnteteRecrutement.tsx')
+    for (const page of ['/offres', '/candidatures', '/professeurs']) {
+      expect(entete, page).toContain(`to: '${page}'`)
+    }
+  })
+
+  it('le bandeau violet ne s’ouvre que sur les écrans d’arrivée', () => {
+    // Partout, il ne désignait plus rien : vingt pages ouvraient sur un aplat
+    // qui ne portait qu'un titre.
+    const porteurs = readdirSync('src/screens').filter(
+      (f) => f.endsWith('.tsx') && /<PageHead\s+marque/.test(lireSrc(`screens/${f}`)),
+    )
+    expect(porteurs).toEqual(['Dashboard.tsx'])
+    expect(lireSrc('screens/Ecole.tsx')).toContain('className="arrivee"')
   })
 })

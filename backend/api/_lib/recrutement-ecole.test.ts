@@ -95,6 +95,17 @@ describe('les offres et les candidatures d’une école', () => {
     assert.match(routes, /statut: z\.enum\(\['SHORTLISTED', 'REJECTED'\]\)/)
   })
 
+  it('LE LIEN VERS LE PROFIL DU PROFESSEUR EST NOMMÉ', () => {
+    /*
+     * `teachers` rejoint `profiles` par deux clés. Sans le nom du lien, la
+     * base répond 300 et la page des candidatures échoue pour toutes les
+     * écoles — trouvé le 15/12 en rejouant la requête sur la vraie base :
+     * aucune épreuve de texte ne pouvait le voir.
+     */
+    const corps = route("app.get('/institution/candidatures'")
+    assert.match(corps, /profiles!teachers_user_id_fkey \(/)
+  })
+
   it('une candidature ne rend ni numéro ni courriel du professeur', () => {
     const corps = route("app.get('/institution/candidatures'")
     assert.doesNotMatch(corps, /phone|email/i)

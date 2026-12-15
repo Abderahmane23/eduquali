@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useSession } from '../app/session'
 import { AppGate } from '../components/AppGate'
+import { EnteteRecrutement } from '../components/EnteteRecrutement'
 import { PageHead } from '../components/kit'
 import {
   AppBar,
@@ -73,9 +74,13 @@ export function Teachers() {
   return (
     <>
       <div className="screen stack stack--loose">
-        <PageHead
-          title="Professeurs"
-        />
+        {/* Une école recrute, un élève cherche un cours : même annuaire,
+            deux rubriques. */}
+        {session?.role === 'INSTITUTION' ? (
+          <EnteteRecrutement />
+        ) : (
+          <PageHead title="Professeurs" />
+        )}
         <Select
           value={city}
           onChange={(e) => setChosenCity(e.target.value)}

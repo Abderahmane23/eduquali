@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { api } from '../api'
 import type { MaPromotion } from '../api/types'
 import { useSession } from '../app/session'
-import { PageHead, Statut } from '../components/kit'
+import { PageHead } from '../components/kit'
 import {
   Banner,
   Button,
   Card,
+  Chip,
   Dialogue,
   EmptyState,
   Field,
@@ -238,9 +239,9 @@ function Carte({
       <div className="stack stack--tight">
         <div className="row row--between">
           <strong>{promo.title}</strong>
-          <Statut ton={promo.status === 'ACTIVE' ? 'ok' : 'attente'}>
+          <Chip tone={promo.status === 'ACTIVE' ? 'ok' : 'neutre'}>
             {promo.status === 'ACTIVE' ? 'En ligne' : 'Terminée'}
-          </Statut>
+          </Chip>
         </div>
         <p className="row row--baseline">
           <span className="chiffre chiffre--petit">{promo.views}</span>

@@ -9,7 +9,7 @@ import {
   type NouvelleOffre,
   type OffreDeLEcole,
 } from '../api/server'
-import { PageHead } from '../components/kit'
+import { EnteteRecrutement } from '../components/EnteteRecrutement'
 import {
   Banner,
   Button,
@@ -18,12 +18,13 @@ import {
   Dialogue,
   EmptyState,
   Field,
+  Icon,
   Select,
   Skeleton,
   TextInput,
 } from '../components/ui'
 import { pluriel } from '../lib/ecole'
-import { contractLabel, publishedOn } from '../lib/format'
+import { contractLabel } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 /*
@@ -73,28 +74,15 @@ export function RecrutementEcole() {
   )
 
   const liste = offres.data?.offres ?? []
-  const enLigne = liste.filter((o) => o.status === 'PUBLISHED').length
   const aTraiter = liste.reduce((total, o) => total + o.aTraiter, 0)
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        title="Recrutement"
-        stats={[
-          { value: enLigne, label: enLigne > 1 ? 'offres en ligne' : 'offre en ligne' },
-          { value: aTraiter, label: 'à traiter' },
-        ]}
-      />
+      <EnteteRecrutement aTraiter={aTraiter} />
 
-      <div className="gestes">
-        <Button onClick={() => setPublie(true)}>Publier une offre</Button>
-        <Button variant="ghost" onClick={() => navigate('/candidatures')}>
-          Voir les candidatures
-        </Button>
-        <Button variant="ghost" onClick={() => navigate('/professeurs')}>
-          Parcourir les professeurs
-        </Button>
-      </div>
+      <Button block onClick={() => setPublie(true)}>
+        Publier une offre
+      </Button>
 
       {offres.error ? <Banner tone="ko">{offres.error}</Banner> : null}
 
@@ -317,14 +305,7 @@ export function CandidaturesEcole() {
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        title="Candidatures"
-        onBack={() => navigate('/offres')}
-        stats={[
-          { value: liste.length, label: liste.length > 1 ? 'reçues' : 'reçue' },
-          { value: aTraiter, label: 'à traiter' },
-        ]}
-      />
+      <EnteteRecrutement aTraiter={aTraiter} />
 
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -364,9 +345,13 @@ export function CandidaturesEcole() {
 /**
  * Qui postule, à quoi, et les deux réponses.
  *
- * Deux réponses, toutes deux dites sans dureté : « Retenir » et « Écarter ».
- * Une fois donnée, la réponse remplace les boutons — on ne répond pas deux
- * fois, et l'écran le montre.
+ * Le nom ouvre la fiche. Les deux réponses sont côte à côte, de même largeur,
+ * toutes deux dites sans dureté : « Retenir » et « Écarter ». Une fois
+ * donnée, la réponse remplace les boutons — on ne répond pas deux fois, et
+ * l'écran le montre.
+ *
+ * Trois boutons, deux pastilles et une date tenaient dans cette carte : elle
+ * garde ce qui sert à répondre.
  */
 function CarteCandidature({
   candidature,
@@ -383,51 +368,49 @@ function CarteCandidature({
   const reponse = reponseEnMots(candidature.status)
   const enAttente =
     candidature.status === 'SENT' || candidature.status === 'VIEWED'
+  const verifie = verificationEnMots(professeur)
 
   return (
     <Card>
       <div className="stack stack--tight">
         <div className="row row--between">
-          <strong>{professeur.nom || 'Professeur'}</strong>
-          <Chip tone={reponse.tone}>{reponse.mot}</Chip>
+          <button type="button" className="titre-lien" onClick={onProfil}>
+            {professeur.nom || 'Professeur'}
+            <Icon name="chevron" size={16} />
+          </button>
+          {enAttente ? null : <Chip tone={reponse.tone}>{reponse.mot}</Chip>}
         </div>
         <span className="muted small">
           {[offre.titre, professeur.ville].filter(Boolean).join(' · ')}
         </span>
-        <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-          {professeur.identiteVerifiee ? (
-            <Chip tone="ok">Identité vérifiée</Chip>
-          ) : null}
-          {professeur.diplomeVerifie ? (
-            <Chip tone="ok">Diplôme vérifié</Chip>
-          ) : null}
-        </div>
-        <span className="muted small">
-          {publishedOn(candidature.appliedAt).replace('Publiée', 'Reçue')}
-        </span>
-        <div className="gestes">
-          <Button variant="ghost" onClick={onProfil}>
-            Voir le profil
-          </Button>
-          {enAttente ? (
-            <>
-              <Button
-                disabled={occupee}
-                onClick={() => onRepondre('SHORTLISTED')}
-              >
-                Retenir
-              </Button>
-              <Button
-                variant="quiet"
-                disabled={occupee}
-                onClick={() => onRepondre('REJECTED')}
-              >
-                Écarter
-              </Button>
-            </>
-          ) : null}
-        </div>
+        {verifie ? <Chip tone="ok">{verifie}</Chip> : null}
+        {enAttente ? (
+          <div className="reponses">
+            <Button
+              variant="ghost"
+              disabled={occupee}
+              onClick={() => onRepondre('REJECTED')}
+            >
+              Écarter
+            </Button>
+            <Button disabled={occupee} onClick={() => onRepondre('SHORTLISTED')}>
+              Retenir
+            </Button>
+          </div>
+        ) : null}
       </div>
     </Card>
   )
+}
+
+/** Ce qui a été contrôlé, en une seule pastille. Rien quand rien ne l'a été. */
+function verificationEnMots(
+  professeur: CandidatureRecue['professeur'],
+): string | undefined {
+  if (professeur.identiteVerifiee && professeur.diplomeVerifie) {
+    return 'Identité et diplôme vérifiés'
+  }
+  if (professeur.diplomeVerifie) return 'Diplôme vérifié'
+  if (professeur.identiteVerifiee) return 'Identité vérifiée'
+  return undefined
 }

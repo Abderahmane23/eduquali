@@ -8,10 +8,9 @@ import {
   Money,
   PageHead,
   RowItem,
-  StatStrip,
-  gnf,
   gnfCourt,
 } from '../components/kit'
+import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Card, Chip, EmptyState, Icon, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { longDayLabel, loadSlots, timeLabel } from '../lib/slots'
@@ -80,6 +79,22 @@ export function Dashboard() {
     return maintenant >= debut - 15 * 60_000 && maintenant <= fin + 30 * 60_000
   })
 
+  /*
+   * La prochaine séance, et elle seule (15/12).
+   *
+   * La liste mêlait les séances à venir et celles d'avant-hier, chacune avec
+   * son bouton. Un professeur ouvre cette page pour la suivante ; les autres
+   * sont sur « Direct ».
+   */
+  const aVenir = liste
+    .filter(
+      (s) =>
+        s.status !== 'CANCELLED'
+        && Date.parse(s.startsAt) + s.durationMinutes * 60_000 > maintenant,
+    )
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+  const prochaine = aVenir[0]
+
   const places = liste.reduce((total, s) => total + s.seatsTaken, 0)
 
   // Le prenom seul : « Bonjour Mariama Camara » se lit comme un courrier
@@ -89,6 +104,7 @@ export function Dashboard() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
+        marque
         title={prenom ? `Bonjour ${prenom}` : 'Votre tableau de bord'}
         stats={
           argent.data
@@ -108,6 +124,8 @@ export function Dashboard() {
             : undefined
         }
       />
+
+      <InvitationsEcole role="TEACHER" />
 
       {/*
         Le gros bouton, en premier.
@@ -147,16 +165,23 @@ export function Dashboard() {
         <Skeleton height={88} count={2} />
       ) : seances.error ? (
         <Banner tone="ko">{seances.error}</Banner>
-      ) : liste.length === 0 ? (
+      ) : !prochaine ? (
         <EmptyState
           title="Aucune séance programmée"
           description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
         />
       ) : (
         <section className="stack">
-          <h2 className="section-title">Mes séances</h2>
-          <div className="stack grid-cards">
-            {liste.map((seance) => {
+          <div className="row row--between">
+            <h2 className="section-title">Prochaine séance</h2>
+            {aVenir.length > 1 ? (
+              <Link className="small" to="/direct">
+                Les {aVenir.length} séances
+              </Link>
+            ) : null}
+          </div>
+          <div className="stack">
+            {[prochaine].map((seance) => {
               const debut = new Date(seance.startsAt)
               const fin = debut.getTime() + seance.durationMinutes * 60_000
               const entrable =
@@ -230,153 +255,82 @@ export function Dashboard() {
         </div>
 
         <aside className="pagegrid__aside">
-      {/* Ce qui se décide. Des rangées et non des cartes : six actions en
-          cartes font six objets à comparer, alors qu'il s'agit d'une liste. */}
-      <section className="stack">
-        <h2 className="section-title">Développer mon activité</h2>
-        <div className="rows">
-        <RowItem
-          icon="play"
-          title="Déposer un cours vidéo"
-          onClick={() => navigate('/cours/nouveau')}
-        />
-        {/*
-          « Mes cours », juste après le dépôt (15/11).
+      {/*
+        Ce qu'on retrouve, et non ce qu'on crée (15/12).
 
-          `/cours/mes-cours` existait et **aucune porte n’y menait** : ni
-          onglet, ni lien, ni bouton. Le commentaire qui ferme la barre du
-          professeur dit pourquoi c’est grave — « une route sans aucune
-          porte est une page que personne ne trouvera » — et celle-ci est
-          le seul écran où l’on reprend un cours déjà déposé.
+        Sept rangées, dont quatre répétaient une autre porte de la même page :
+        déposer une vidéo et créer un quiz sont dans le bouton (+), les cours
+        à domicile et l'assistant dans la barre. Restent les quatre pages qui
+        n'ont pas d'autre porte sur un téléphone.
 
-          Un professeur qui déposait une vidéo n’avait donc aucun chemin de
-          retour vers elle : il fallait connaître l’adresse. Même défaut que
-          les brouillons de quiz, et même correction — la porte vit à côté
-          de celle qui crée.
-        */}
-        <RowItem
-          icon="file"
-          tone="neutre"
-          title="Mes cours"
-          onClick={() => navigate('/cours/mes-cours')}
-        />
-        <RowItem
-          icon="pin"
-          tone="ok"
-          title="Proposer des cours à domicile"
-          onClick={() => navigate('/domicile')}
-        />
-        {/*
-          « Créer un quiz » (lot 13, 30/10).
-
-          Au milieu de la liste, entre le cours vidéo et l'assistant : c'est
-          la troisième chose qu'un professeur *fabrique*, et les trois se
-          lisent ensemble. La placer en dernier l'aurait mise sous
-          « Compléter mon dossier », qui est une corvée administrative — on ne
-          range pas une création là.
-
-          Elle mène à la liste des types et non directement à la saisie : un
-          seul type existe aujourd'hui, mais un bouton qui change de
-          destination le jour où il y en aura deux est un bouton qu'on
-          réapprend.
-        */}
-        <RowItem
-          icon="clipboard"
-          tone="violette"
-          title="Créer un quiz"
-          onClick={() => navigate('/quiz/types')}
-        />
-        <RowItem
-          icon="check"
-          tone="neutre"
-          title="Mes quiz"
-          onClick={() => navigate('/quiz/mes-quiz')}
-        />
-        <RowItem
-          icon="sparkle"
-          tone="attente"
-          title="Préparer un cours avec l’assistant"
-          onClick={() => navigate('/assistant')}
-        />
-        {/*
-          Le pourcentage reste, la phrase part.
-
-          « les pièces vérifiées font la différence » est un argument, et
-          « Pièce d’identité, diplôme, CV » une liste qui vit déjà sur
-          l'écran du dossier. Le taux, lui, est une donnée : c'est la seule
-          chose que cette ligne apprend.
-        */}
-        <RowItem
-          icon="diploma"
-          tone="neutre"
-          title="Compléter mon dossier"
-          sub={
-            fiche.data
-              ? `Profil complété à ${fiche.data.completionRate} %`
-              : undefined
-          }
-          onClick={() => navigate('/profil/dossier')}
-        />
+        « Mes cours » y est depuis le 15/11 : sans cette porte, un professeur
+        qui déposait une vidéo n'avait aucun chemin de retour vers elle.
+      */}
+      <Card>
+        <div className="stack stack--tight">
+          <h2 className="etiquette">Mon espace</h2>
+          <div className="lignes">
+            <RowItem
+              icon="play"
+              title="Mes cours vidéo"
+              onClick={() => navigate('/cours/mes-cours')}
+            />
+            <RowItem
+              icon="clipboard"
+              title="Mes quiz"
+              onClick={() => navigate('/quiz/mes-quiz')}
+            />
+            <RowItem
+              icon="briefcase"
+              title="Offres des écoles"
+              onClick={() => navigate('/offres')}
+            />
+            <RowItem
+              icon="diploma"
+              title="Mon dossier"
+              sub={
+                fiche.data
+                  ? `Complété à ${fiche.data.completionRate} %`
+                  : undefined
+              }
+              onClick={() => navigate('/profil/dossier')}
+            />
+          </div>
         </div>
-      </section>
+      </Card>
 
       {/*
-        --- Les revenus ont emménagé ici le 28/10 ------------------------
+        Les revenus, en une carte : ce qui est disponible, puis d'où il vient.
 
-        L'onglet « Revenus » est supprimé. Cette section portait déjà trois
-        chiffres, mais pas les bons : « direct / vidéo / à retirer »
-        mélangeait **deux questions différentes** dans une même rangée — d'où
-        vient l'argent, et combien on peut en sortir. Les deux premiers
-        chiffres s'additionnent, le troisième non, et une rangée de trois
-        nombres invite à les lire comme une somme.
-
-        Désormais : les **trois sources** dans la rangée — direct, vidéo,
-        contrats — qui, elles, s'additionnent vraiment, et le montant
-        disponible au-dessus, seul, parce que c'est le seul chiffre sur
-        lequel on peut agir.
-
-        Les chiffres restent en dernier dans la colonne : ils s'observent,
-        ils ne se décident pas. Le geste, lui, est au profil.
+        Le montant disponible est seul et en grand, parce que c'est le seul
+        sur lequel on peut agir. Les trois sources s'additionnent ; elles
+        tiennent sur une ligne. Le geste qui sort l'argent vit au profil, à
+        côté du compte qui le reçoit.
       */}
       {argent.data ? (
-        <section className="stack">
-          <h2 className="section-title">Mes revenus</h2>
-
-          <Card>
-            <div className="stack stack--tight">
-              <span className="muted small">Disponible maintenant</span>
-              <Money amount={argent.data.available} />
-              <span className="faint micro">
-                {gnf(argent.data.earned.total)} gagnés en tout.
-              </span>
+        <Card>
+          <div className="stack stack--tight">
+            <h2 className="etiquette">Mes revenus disponibles</h2>
+            <Money amount={argent.data.available} />
+            <p className="muted small">
+              {[
+                ['direct', argent.data.earned.live],
+                ['vidéo', argent.data.earned.videos],
+                ['contrats', argent.data.earned.contracts],
+              ]
+                .filter(([, montant]) => Number(montant) > 0)
+                .map(([mot, montant]) => `${mot} ${gnfCourt(Number(montant))}`)
+                .join(' · ') || 'Aucune vente pour l’instant'}
+            </p>
+            <div className="lignes">
+              <RowItem
+                icon="wallet"
+                title="Détail et retraits"
+                onClick={() => navigate('/revenus')}
+              />
             </div>
-          </Card>
-
-          <StatStrip
-            plain
-            stats={[
-              {
-                value: gnfCourt(argent.data.earned.live),
-                label: 'cours en direct',
-              },
-              {
-                value: gnfCourt(argent.data.earned.videos),
-                label: 'cours vidéo',
-              },
-              {
-                value: gnfCourt(argent.data.earned.contracts),
-                label: 'contrats',
-              },
-            ]}
-          />
-
-          {/* Le détail, et non le retrait : le bouton qui sort l'argent vit
-              au profil, à cóté du compte qui le reçoit. Deux portes vers un
-              même geste, c'est une de trop. */}
-          <Link className="block-link" to="/revenus">
-            Le détail et l’historique des retraits
-          </Link>
-        </section>
+          </div>
+        </Card>
       ) : null}
         </aside>
       </div>

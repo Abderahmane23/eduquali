@@ -8,13 +8,13 @@ import {
   type PresenceDUnEleve,
   type TableauEcole as Tableau,
 } from '../api/server'
+import { useSession } from '../app/session'
 import { Anneau } from '../components/Anneau'
 import { PageHead, RowItem, SegmentedToggle } from '../components/kit'
 import {
   Banner,
   Button,
   Card,
-  Chip,
   EmptyState,
   Progress,
   Select,
@@ -82,6 +82,7 @@ function SansServeur({ titre }: { titre: string }) {
 
 export function TableauEcole() {
   const navigate = useNavigate()
+  const { session } = useSession()
   const [choix, setChoix] = useState(1)
   const jours = FENETRES[choix]
   const lecture = useAsync(() => ecole.tableau(jours), [jours])
@@ -89,41 +90,36 @@ export function TableauEcole() {
   if (!serveurDisponible) return <SansServeur titre="Tableau de bord" />
 
   const tableau = lecture.data
+  const ouverte = tableau !== undefined && !estVide(tableau)
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        title="Tableau de bord"
-        action={
-          <SegmentedToggle
-            label="Période"
-            labels={MOTS_DES_FENETRES}
-            selected={choix}
-            onSelect={setChoix}
-          />
-        }
+      <Arrivee
+        ecole={session?.displayName}
+        tableau={ouverte ? tableau : undefined}
+        choix={choix}
+        onChoix={setChoix}
+        onDetail={() => navigate('/presence')}
       />
 
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
 
       {!tableau && lecture.loading ? <Skeleton count={4} /> : null}
 
-      {tableau && estVide(tableau) ? (
+      {tableau && !ouverte ? (
         <PremiersPas onCommencer={() => navigate('/configuration')} />
       ) : null}
 
-      {tableau && !estVide(tableau) ? (
+      {ouverte ? (
         <div className="ecole-grille">
-          <CartePresence
-            tableau={tableau}
-            onDetail={() => navigate('/presence')}
-          />
+          {/* Ce qui attend une réponse, avant tout chiffre : c'est la seule
+              carte de la page qui demande un geste. */}
+          <ATraiter tableau={tableau} />
 
           <div className="ecole-chiffres">
             <Indicateur
               valeur={tableau.ecole.elevesInscrits}
               libelle={tableau.ecole.elevesInscrits > 1 ? 'élèves inscrits' : 'élève inscrit'}
-              sous={`sur ${tableau.ecole.elevesSaisis} saisis`}
             />
             <Indicateur
               valeur={tableau.ecole.professeurs}
@@ -135,18 +131,100 @@ export function TableauEcole() {
             />
             <Indicateur
               valeur={tableau.seances.aVenir}
-              libelle="à venir"
+              libelle={tableau.seances.aVenir > 1 ? 'séances à venir' : 'séance à venir'}
             />
           </div>
 
           <ParClasse tableau={tableau} />
           <ParSemaine tableau={tableau} />
-          <ATraiter tableau={tableau} />
           <Prochaines tableau={tableau} />
-          <RecrutementEtVisibilite tableau={tableau} />
+          <Visibilite tableau={tableau} />
         </div>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * Le bandeau d'arrivée : à qui est l'écran, la période, et LA mesure.
+ *
+ * « Mes classes tournent-elles ? » est la question qu'un directeur se pose en
+ * ouvrant. La réponse est dans le bandeau, en grand : l'anneau montre la part
+ * de places suivies, et le compte est écrit dedans. Elle vivait dans une
+ * carte sous un bandeau qui ne portait qu'un titre.
+ *
+ * Sans séance tenue, l'anneau reste vide et la phrase le dit — « 0 sur 0 »
+ * se lirait comme une classe absente.
+ */
+function Arrivee({
+  ecole: nom,
+  tableau,
+  choix,
+  onChoix,
+  onDetail,
+}: {
+  ecole?: string
+  tableau?: Tableau
+  choix: number
+  onChoix: (index: number) => void
+  onDetail: () => void
+}) {
+  const places = tableau?.presence.places ?? 0
+  const presences = tableau?.presence.presences ?? 0
+  const minutes = tableau?.presence.minutesSuivies ?? 0
+
+  return (
+    <header className="arrivee">
+      <div className="stack stack--tight">
+        {nom ? <p className="pagehead__sur">{nom}</p> : null}
+        <h1 className="pagehead__title">Tableau de bord</h1>
+        {tableau ? (
+          <SegmentedToggle
+            label="Période"
+            labels={MOTS_DES_FENETRES}
+            selected={choix}
+            onSelect={onChoix}
+          />
+        ) : null}
+      </div>
+
+      {tableau ? (
+        <div className="arrivee__corps">
+          <Anneau
+            valeur={part(presences, places)}
+            description={
+              places === 0
+                ? 'Aucune séance tenue sur la période'
+                : `${presences} présences sur ${places} places`
+            }
+          >
+            <span className="anneau__nombre">{places === 0 ? '—' : presences}</span>
+            <span className="anneau__sur">
+              {places === 0 ? 'séance' : `sur ${places}`}
+            </span>
+          </Anneau>
+          <div className="arrivee__texte">
+            <p className="arrivee__fait">
+              {places === 0 ? 'Aucune séance tenue' : 'Présence de vos élèves'}
+            </p>
+            <p className="arrivee__note">
+              {places === 0
+                ? periodeEnMots(tableau.jours)
+                : `${minutes.toLocaleString('fr-FR')} minutes suivies`}
+            </p>
+            <div>
+              <button
+                type="button"
+                className="btn btn--inverse"
+                onClick={onDetail}
+              >
+                Voir par élève
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </header>
   )
 }
 
@@ -169,64 +247,6 @@ function PremiersPas({ onCommencer }: { onCommencer: () => void }) {
           <li>Inscrivez vos élèves, en collant votre liste.</li>
         </ol>
         <Button onClick={onCommencer}>Configurer mon établissement</Button>
-      </div>
-    </Card>
-  )
-}
-
-/**
- * La présence : l'anneau, et le compte écrit dedans.
- *
- * C'est la carte qu'on vient lire. L'anneau montre la part ; le nombre au
- * centre est un compte de présences, et la ligne dessous dit sur combien de
- * places. Sans séance tenue, l'anneau reste vide et la carte le dit — un
- * « 0 sur 0 » se lirait comme une classe absente.
- */
-function CartePresence({
-  tableau,
-  onDetail,
-}: {
-  tableau: Tableau
-  onDetail: () => void
-}) {
-  const { places, presences, minutesDues, minutesSuivies } = tableau.presence
-  const sansSeance = places === 0
-
-  return (
-    <Card accent>
-      <div className="ecole-presence">
-        <Anneau
-          valeur={part(presences, places)}
-          description={
-            sansSeance
-              ? 'Aucune séance tenue sur la période'
-              : `${presences} présences sur ${places} places`
-          }
-        >
-          <span className="anneau__nombre">{sansSeance ? '—' : presences}</span>
-          <span className="anneau__sur">
-            {sansSeance ? 'aucune séance' : `sur ${places}`}
-          </span>
-        </Anneau>
-
-        <div className="stack stack--tight">
-          <h2 className="carte-titre">Présence de vos élèves</h2>
-          <p>
-            {sansSeance
-              ? `Aucune séance n’a été tenue ${periodeEnMots(tableau.jours)}.`
-              : `${pluriel(presences, 'place suivie', 'places suivies')} sur ${places}, ${periodeEnMots(tableau.jours)}.`}
-          </p>
-          {sansSeance ? null : (
-            <p className="small">
-              {minutesSuivies.toLocaleString('fr-FR')} minutes suivies sur{' '}
-              {minutesDues.toLocaleString('fr-FR')}. Compté par EduQuali, pas
-              déclaré par l’élève.
-            </p>
-          )}
-          <div>
-            <Button onClick={onDetail}>Voir la présence par élève</Button>
-          </div>
-        </div>
       </div>
     </Card>
   )
@@ -344,7 +364,7 @@ function ATraiter({ tableau }: { tableau: Tableau }) {
     <Card>
       <div className="stack">
         <h2 className="etiquette">À traiter</h2>
-        <div className="stack stack--tight">
+        <div className="lignes">
           {liste.map((chose) => (
             <RowItem
               key={chose.cle}
@@ -368,7 +388,7 @@ function Prochaines({ tableau }: { tableau: Tableau }) {
     <Card>
       <div className="stack">
         <h2 className="etiquette">Prochaines séances</h2>
-        <div className="stack stack--tight">
+        <div className="lignes">
           {prochaines.map((seance) => (
             <RowItem
               key={seance.id}
@@ -385,36 +405,33 @@ function Prochaines({ tableau }: { tableau: Tableau }) {
   )
 }
 
-/** Le recrutement et la visibilité : un chiffre par ligne, et sa porte. */
-function RecrutementEtVisibilite({ tableau }: { tableau: Tableau }) {
+/**
+ * Ce que l'école publie : ses offres, et ses annonces aux familles.
+ *
+ * Les candidatures n'y sont plus : elles attendent une réponse, et elles ont
+ * déjà leur ligne dans « À traiter ».
+ */
+function Visibilite({ tableau }: { tableau: Tableau }) {
   const navigate = useNavigate()
   const { recrutement, visibilite } = tableau
 
   return (
     <Card>
       <div className="stack">
-        <h2 className="etiquette">Recrutement et visibilité</h2>
-        <div className="stack stack--tight">
+        <h2 className="etiquette">Ce que vous publiez</h2>
+        <div className="lignes">
           <RowItem
             icon="briefcase"
             title={pluriel(recrutement.offresEnLigne, 'offre en ligne', 'offres en ligne')}
             onClick={() => navigate('/offres')}
           />
           <RowItem
-            icon="clipboard"
-            title={pluriel(
-              recrutement.candidaturesATraiter,
-              'candidature à traiter',
-              'candidatures à traiter',
-            )}
-            onClick={() => navigate('/candidatures')}
-          />
-          <RowItem
             icon="gift"
-            title={pluriel(
+            title={pluriel(visibilite.misesEnAvant, 'mise en avant', 'mises en avant')}
+            sub={pluriel(
               visibilite.famillesAtteintes,
-              'famille a vu vos mises en avant',
-              'familles ont vu vos mises en avant',
+              'famille atteinte',
+              'familles atteintes',
             )}
             onClick={() => navigate('/mises-en-avant')}
           />
@@ -566,11 +583,15 @@ function LigneEleve({
 
   return (
     <li className="presence-ligne">
-      <div className="presence-ligne__tete">
-        <strong>{eleve.nom}</strong>
-        {avecClasse ? <Chip>{eleve.classe}</Chip> : null}
-      </div>
-      <span className="small">{presenceEnMots(eleve)}</span>
+      {/* La classe sous le nom, et non en pastille à côté : « 11e année
+          Sciences mathématiques » écrasait le nom en une colonne d'une
+          lettre. */}
+      <strong>{eleve.nom}</strong>
+      <span className="muted small">
+        {[avecClasse ? eleve.classe : '', presenceEnMots(eleve)]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
       {compte ? (
         <Progress value={part(eleve.presences, eleve.places)} />
       ) : null}

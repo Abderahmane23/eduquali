@@ -127,18 +127,20 @@ export function Configuration() {
       </div>
 
       {etat && etat.classes.length > 0 ? (
-        <section className="stack">
-          {etat.classes.map((classe) => (
-            <ClasseCard
-              key={classe.id}
-              classe={classe}
-              onImport={() => {
-                classes.reload()
-                facturation.reload()
-              }}
-            />
-          ))}
-        </section>
+        <Card>
+          <div className="lignes">
+            {etat.classes.map((classe) => (
+              <ClasseCard
+                key={classe.id}
+                classe={classe}
+                onImport={() => {
+                  classes.reload()
+                  facturation.reload()
+                }}
+              />
+            ))}
+          </div>
+        </Card>
       ) : (
         <EmptyState
           icon="clipboard"
@@ -157,6 +159,7 @@ export function Configuration() {
       <Card>
         <div className="stack stack--tight">
           <h2 className="etiquette">Établissement</h2>
+          <div className="lignes">
           <RowItem
             icon="wallet"
             title="Abonnement"
@@ -175,6 +178,7 @@ export function Configuration() {
             title="Visibilité de l’établissement"
             onClick={() => setOuvert('visibilite')}
           />
+          </div>
         </div>
       </Card>
 
@@ -906,35 +910,28 @@ function ClasseCard({
   }
 
   return (
-    <Card>
+    <>
       {/*
-        Le nom, le compte, un geste (14/12).
+        Une ligne par classe (15/12) : son nom, son effectif. La saisie des
+        élèves s'ouvre en la touchant.
 
-        La carte portait le champ de saisie de la liste, ouvert, pour chaque
-        classe : dix classes, dix zones de texte. Elle dit maintenant ce
-        qu'est la classe, et la saisie s'ouvre derrière son bouton.
+        La carte portait le champ de saisie ouvert, puis un bouton répété
+        sous chaque nom : dix classes, dix fois « Ajouter des élèves ».
       */}
-      <div className="stack stack--tight">
-        <div className="row row--between">
-          <strong>{classe.nom}</strong>
-          <span className="muted small">
-            {classe.eleves === 0
-              ? 'Aucun élève'
-              : `${classe.eleves} élève${classe.eleves > 1 ? 's' : ''}`}
-          </span>
-        </div>
-        <div>
-          <Button variant="ghost" onClick={() => setOuvert(true)}>
-            Ajouter des élèves
-          </Button>
-        </div>
-      </div>
+      <RowItem
+        icon="users"
+        title={classe.nom}
+        sub={
+          classe.eleves === 0
+            ? 'Aucun élève pour l’instant'
+            : `${classe.eleves} élève${classe.eleves > 1 ? 's' : ''}`
+        }
+        onClick={() => setOuvert(true)}
+      />
 
       {ouvert ? (
-        <Dialogue
-          titre={`Ajouter des élèves : ${classe.nom}`}
-          onFermer={() => setOuvert(false)}
-        >
+        <Dialogue titre={classe.nom} onFermer={() => setOuvert(false)}>
+          <h3 className="etiquette">Ajouter des élèves</h3>
         <Field
           label="Coller la liste des élèves"
           hint="Une ligne par élève : le nom, puis le numéro."
@@ -990,6 +987,6 @@ function ClasseCard({
         ) : null}
         </Dialogue>
       ) : null}
-    </Card>
+    </>
   )
 }
