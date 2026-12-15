@@ -1005,7 +1005,7 @@
  * fond, le poids et `aria-current` disent la même chose trois fois.
  */
 .navlinks__item[aria-current='page'],
-.navlinks__item:has([aria-current='page']) {
+.navlinks__item:has([aria-current]) {
   background: var(--violette-pale);
   color: var(--violette-fonce);
   font-weight: 700;

@@ -1150,9 +1150,11 @@ const TABS_BY_ROLE = {
       aussi: ['/candidatures', '/professeurs'],
     },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
-    // Au-dela de cinq : le menu lateral les porte, le tableau de bord y mene.
-    { to: '/candidatures', label: 'Candidatures', icon: 'clipboard' as const },
-    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
+    /*
+     * Ni « Candidatures » ni « Professeurs » (15/12) : ce sont deux onglets
+     * de la page Recrutement, et une meme page ne se range pas a deux
+     * endroits. « Recrutement » reste allume sur elles (`aussi`).
+     */
     { to: '/mises-en-avant', label: 'Mises en avant', icon: 'gift' as const },
   ],
   /*
@@ -1422,7 +1424,8 @@ function TopBar({
   onPlier: () => void
 }) {
   const { session } = useSession()
-  const tabs = session
+  const { pathname } = useLocation()
+  const tabs: readonly Onglet[] = session
     ? (TABS_BY_ROLE[session.role] ?? TABS_BY_ROLE.TEACHER)
     : PUBLIC_TABS
 
@@ -1501,7 +1504,15 @@ function TopBar({
                       par la seule icone ni par la seule couleur (§7). Elle
                       n'apparait qu'a partir de 600 px, ou il y a la place. */}
                   <Icon name={tab.icon} size={18} />
-                  <span aria-current={isActive ? 'page' : undefined}>
+                  <span
+                    aria-current={
+                      isActive
+                        ? 'page'
+                        : surUneSoeur(tab, pathname)
+                          ? 'true'
+                          : undefined
+                    }
+                  >
                     {tab.label}
                   </span>
                 </>
