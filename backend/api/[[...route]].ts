@@ -29,7 +29,8 @@ import {
 import { numeroNational } from './_lib/numero'
 import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
-import { LiveKit, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
+import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
+import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
 import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
@@ -2100,6 +2101,77 @@ app.post('/live/sessions/:id/close', async (c) => {
  * ne compte jamais ses minutes, et le temps de cours du parent resterait a zero
  * pour un cours entierement suivi.
  */
+/**
+ * Donner ou reprendre la parole (16/12). Les règles sont dans `_lib/parole.ts`.
+ *
+ * Le professeur de la séance donne et reprend. Un élève peut seulement rendre
+ * la parole qu'on lui a donnée, à lui et à personne d'autre : sans cela, un
+ * élève couperait le micro d'un camarade.
+ *
+ * L'inscription est vérifiée en base, pas seulement l'identité : `place-` suivi
+ * d'un identifiant se fabrique, une place payée de CETTE séance, non.
+ */
+app.post('/live/sessions/:id/parole', async (c) => {
+  if (!livekit) {
+    return c.json({ error: 'La salle de cours est indisponible pour le moment.' }, 503)
+  }
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const sessionId = c.req.param('id')
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const identite = corps.identity
+  const parole = corps.parole === true
+  const place = placeDeLIdentite(identite)
+  if (!place) return c.json({ error: 'Cet élève n’est pas dans la salle.' }, 400)
+
+  const { data: inscription } = await asService()
+    .from('session_enrolments')
+    .select('id, status, students ( user_id )')
+    .eq('id', place)
+    .eq('session_id', sessionId)
+    .maybeSingle()
+  if (!inscription || inscription.status !== 'CONFIRMED') {
+    return c.json({ error: 'Cet élève n’a pas de place dans cette séance.' }, 404)
+  }
+
+  const acces = await sessionForTeacher(sessionId, userId)
+  if (!acces.ok) {
+    const eleve = one(inscription.students as never) as
+      | { user_id?: string }
+      | undefined
+    const rendSaPropreParole = !parole && eleve?.user_id === userId
+    if (!rendSaPropreParole) {
+      return c.json({ error: 'Seul le professeur donne la parole.' }, 403)
+    }
+  }
+
+  try {
+    if (parole) {
+      const presents = await livekit.droits(sessionId)
+      for (const autre of aQuiLaReprendre(presents, String(identite))) {
+        await livekit.changerLesDroits(sessionId, autre, droitsDeLEleve(false))
+      }
+    }
+    await livekit.changerLesDroits(sessionId, String(identite), droitsDeLEleve(parole))
+  } catch (cause) {
+    if (cause instanceof LiveKitError && cause.status === 404) {
+      return c.json({ error: 'L’élève n’est plus dans la salle.' }, 409)
+    }
+    console.error('[live] parole', sessionId, cause)
+    return c.json(
+      {
+        error: parole
+          ? 'La parole n’a pas pu être donnée. Réessayez.'
+          : 'La parole n’a pas pu être reprise. Réessayez.',
+      },
+      502,
+    )
+  }
+
+  return c.json({ identity: String(identite), parole })
+})
+
 async function closeDanglingAttendance(sessionId: string): Promise<number> {
   const service = asService()
   const { data: ouvertes } = await service

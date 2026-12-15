@@ -11,6 +11,7 @@ import {
 import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../api'
+import { parole } from '../api/server'
 import type { Checkpoint, CheckpointAnswer } from '../api/types'
 import { useSession } from '../app/session'
 import { DiscussionDeSalle } from '../components/DiscussionDeSalle'
@@ -58,6 +59,14 @@ export function LiveRoom() {
   const [fil, setFil] = useState<MessageDeSalle[]>([])
   const numero = useRef(0)
   const [maMain, setMaMain] = useState(false)
+  /*
+   * La parole (16/12). Le professeur voit à qui il l'a donnée ; l'élève sait
+   * qu'il l'a, et si son micro est allumé. Les deux se lisent dans les droits
+   * que LiveKit annonce, pas dans un message : c'est le serveur qui les change.
+   */
+  const [aLaParole, setALaParole] = useState<string[]>([])
+  const [jAiLaParole, setJAiLaParole] = useState(false)
+  const [monMicro, setMonMicro] = useState(false)
   const [micro, setMicro] = useState(true)
   const [camera, setCamera] = useState(true)
   const [qualite, setQualite] = useState<string>()
@@ -137,8 +146,34 @@ export function LiveRoom() {
   // --- Les événements de la salle -----------------------------------------
 
   useEffect(() => {
-    const rafraichir = () =>
-      setParticipants([...room.remoteParticipants.values()])
+    const rafraichir = () => {
+      const presents = [...room.remoteParticipants.values()]
+      setParticipants(presents)
+      setALaParole(
+        presents
+          .filter(
+            (p) =>
+              p.identity.startsWith('place-') && p.permissions?.canPublish === true,
+          )
+          .map((p) => p.identity),
+      )
+    }
+
+    /*
+     * Les droits ont changé. Pour soi : on a reçu ou perdu la parole. Pour un
+     * autre : le professeur relit qui l'a.
+     */
+    const surDroits = (_avant: unknown, participant: { identity: string }) => {
+      if (participant.identity !== room.localParticipant.identity) {
+        rafraichir()
+        return
+      }
+      const peut = room.localParticipant.permissions?.canPublish === true
+      setJAiLaParole(peut)
+      // Reçue, la main se baisse ; reprise, LiveKit a déjà coupé le micro.
+      if (peut) setMaMain(false)
+      else setMonMicro(false)
+    }
 
     /*
      * Les messages de la salle.
@@ -217,6 +252,7 @@ export function LiveRoom() {
       .on(RoomEvent.TrackSubscribed, rafraichir)
       .on(RoomEvent.TrackUnsubscribed, rafraichir)
       .on(RoomEvent.DataReceived, surDonnees)
+      .on(RoomEvent.ParticipantPermissionsChanged, surDroits)
       .on(RoomEvent.ConnectionQualityChanged, surQualite)
       .on(RoomEvent.Disconnected, () => setEtat('fini'))
 
@@ -342,14 +378,70 @@ export function LiveRoom() {
     )
   }
 
+  /*
+   * Donner la parole passe par le serveur : il change les droits de l'élève
+   * dans LiveKit. Le message `floor` qu'on publiait ici n'était lu par
+   * personne, et n'aurait rien pu ouvrir.
+   */
   const donnerLaParole = async (identity: string) => {
-    // Le professeur accorde : LiveKit permet de modifier les droits d'un
-    // participant depuis un jeton d'administration de salle.
-    await room.localParticipant.publishData(
-      new TextEncoder().encode(JSON.stringify({ type: 'floor', to: identity })),
-      { reliable: true },
-    )
-    setMainsLevees((actuelles) => actuelles.filter((i) => i !== identity))
+    setErreur(undefined)
+    try {
+      await parole.changer(id, identity, true)
+      setMainsLevees((actuelles) => actuelles.filter((i) => i !== identity))
+      // Un élève à la fois : le serveur l'a reprise aux autres.
+      setALaParole([identity])
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error
+          ? cause.message
+          : 'La parole n’a pas pu être donnée. Réessayez.',
+      )
+    }
+  }
+
+  const reprendreLaParole = async (identity: string) => {
+    setErreur(undefined)
+    try {
+      await parole.changer(id, identity, false)
+      setALaParole((actuels) => actuels.filter((i) => i !== identity))
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error
+          ? cause.message
+          : 'La parole n’a pas pu être reprise. Réessayez.',
+      )
+    }
+  }
+
+  /*
+   * L'élève allume son micro lui-même. On ne l'allume pas à sa place : il a
+   * la parole, il choisit le moment de parler.
+   */
+  const basculerMonMicro = async () => {
+    setErreur(undefined)
+    try {
+      await room.localParticipant.setMicrophoneEnabled(!monMicro)
+      setMonMicro(!monMicro)
+    } catch {
+      setErreur(
+        'Le micro ne s’est pas allumé. Autorisez le micro pour ce site, '
+          + 'dans la barre d’adresse du navigateur.',
+      )
+    }
+  }
+
+  const rendreLaParole = async () => {
+    setErreur(undefined)
+    try {
+      await room.localParticipant.setMicrophoneEnabled(false)
+      setMonMicro(false)
+      await parole.changer(id, room.localParticipant.identity, false)
+      setJAiLaParole(false)
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error ? cause.message : 'Réessayez dans un instant.',
+      )
+    }
   }
 
   /** Le professeur ouvre le point de contrôle du module courant. */
@@ -650,6 +742,61 @@ export function LiveRoom() {
           </Card>
         ) : null}
 
+        {/* À qui le professeur a donné la parole : un élève à la fois. */}
+        {role === 'teacher' && aLaParole.length > 0 ? (
+          <Card>
+            <div className="stack stack--tight">
+              {aLaParole.map((identity) => {
+                const participant = participants.find(
+                  (p) => p.identity === identity,
+                )
+                return (
+                  <div className="row row--between small" key={identity}>
+                    <span>
+                      La parole est à{' '}
+                      <strong>{participant?.name || 'un élève'}</strong>
+                    </span>
+                    <Button
+                      variant="ghost"
+                      onClick={() => reprendreLaParole(identity)}
+                    >
+                      Reprendre la parole
+                    </Button>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+        ) : null}
+
+        {/* L'élève qui a la parole : c'est lui qui allume son micro. */}
+        {role === 'student' && jAiLaParole ? (
+          <Card accent>
+            <div className="stack stack--tight">
+              <strong>Le professeur vous donne la parole.</strong>
+              <p className="small">
+                {monMicro
+                  ? 'Toute la classe vous entend.'
+                  : 'Allumez votre micro quand vous êtes prêt.'}
+                {enregistrement === 'RECORDING'
+                  ? ' Votre voix sera dans l’enregistrement de la séance.'
+                  : ''}
+              </p>
+              <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+                <Button
+                  variant={monMicro ? 'ghost' : 'primary'}
+                  onClick={basculerMonMicro}
+                >
+                  {monMicro ? 'Couper mon micro' : 'Parler'}
+                </Button>
+                <Button variant="ghost" onClick={rendreLaParole}>
+                  Rendre la parole
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : null}
+
         <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
           {role === 'teacher' ? (
             <>
@@ -672,7 +819,7 @@ export function LiveRoom() {
                 {camera ? 'Couper la caméra' : 'Activer la caméra'}
               </Button>
             </>
-          ) : (
+          ) : jAiLaParole ? null : (
             <Button
               variant={maMain ? 'primary' : 'ghost'}
               onClick={basculerMain}

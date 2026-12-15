@@ -1411,6 +1411,20 @@ export interface NotificationRecue {
  * Ce que le serveur a à dire à ce compte : une séance qui approche, le
  * professeur qui appelle, un enregistrement prêt.
  */
+/**
+ * Donner ou reprendre la parole à un élève, pendant un cours en direct.
+ *
+ * Le serveur change ses droits dans LiveKit : c'est ce qui ouvre ou ferme son
+ * micro, et non un message dans la salle. Un élève ne peut que rendre la sienne.
+ */
+export const parole = {
+  changer: (sessionId: string, identity: string, donnee: boolean) =>
+    appel<{ identity: string; parole: boolean }>(
+      `/live/sessions/${encodeURIComponent(sessionId)}/parole`,
+      { method: 'POST', body: { identity, parole: donnee } },
+    ),
+}
+
 export const notifications = {
   lire: () =>
     appel<{ nonLues: number; notifications: NotificationRecue[] }>(

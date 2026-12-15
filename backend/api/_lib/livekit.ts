@@ -215,8 +215,14 @@ export class LiveKit {
    *
    * Même secret, mais des droits de serveur et une durée très courte : il ne
    * quitte jamais le Worker.
+   *
+   * **La salle y est nommée quand l'appel en vise une.** LiveKit n'accepte
+   * `roomAdmin` que pour la salle écrite dans le jeton : sans elle, lister ou
+   * modifier les participants était refusé. Donner la parole a échoué ainsi
+   * au premier essai réel (16/12) ; fermer une salle passait, parce que
+   * `DeleteRoom` ne demande que `roomCreate`.
    */
-  private serviceToken(): Promise<string> {
+  private serviceToken(room?: string): Promise<string> {
     const maintenant = Math.floor(Date.now() / 1000)
     return signJwt(
       {
@@ -224,7 +230,12 @@ export class LiveKit {
         sub: this.config.apiKey,
         nbf: maintenant - 60,
         exp: maintenant + 120,
-        video: { roomList: true, roomCreate: true, roomAdmin: true },
+        video: {
+          roomList: true,
+          roomCreate: true,
+          roomAdmin: true,
+          ...(room ? { room } : {}),
+        },
       },
       this.config.apiSecret,
     )
@@ -241,7 +252,9 @@ export class LiveKit {
     methode: string,
     corps: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const jeton = await this.serviceToken()
+    const jeton = await this.serviceToken(
+      typeof corps.room === 'string' ? corps.room : undefined,
+    )
     let reponse: Response
     try {
       reponse = await fetch(`${this.httpBase}/twirp/${service}/${methode}`, {
@@ -301,6 +314,41 @@ export class LiveKit {
     return liste
       .map((p) => (p as Record<string, unknown>).identity)
       .filter((i): i is string => typeof i === 'string')
+  }
+
+  /** Qui est dans la salle, et qui peut publier. */
+  async droits(
+    sessionId: string,
+  ): Promise<{ identity: string; canPublish: boolean }[]> {
+    const reponse = await this.call('livekit.RoomService', 'ListParticipants', {
+      room: LiveKit.roomFor(sessionId),
+    })
+    const liste = Array.isArray(reponse.participants) ? reponse.participants : []
+    return liste.flatMap((brut) => {
+      const p = brut as Record<string, unknown>
+      if (typeof p.identity !== 'string') return []
+      const droit = (p.permission ?? {}) as Record<string, unknown>
+      return [{ identity: p.identity, canPublish: droit.canPublish === true }]
+    })
+  }
+
+  /**
+   * Remplace les droits d'un participant : c'est ainsi qu'on donne ou reprend
+   * la parole (`_lib/parole.ts` dit lesquels).
+   *
+   * Quand la publication est retirée, LiveKit retire aussi la piste déjà
+   * publiée : le micro se coupe chez tout le monde, sans attendre l'élève.
+   */
+  async changerLesDroits(
+    sessionId: string,
+    identity: string,
+    permission: Record<string, unknown>,
+  ): Promise<void> {
+    await this.call('livekit.RoomService', 'UpdateParticipant', {
+      room: LiveKit.roomFor(sessionId),
+      identity,
+      permission,
+    })
   }
 
   /** Ferme une salle : tout le monde sort. */

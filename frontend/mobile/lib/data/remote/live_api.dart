@@ -110,6 +110,23 @@ class LiveApi {
     return RoomState.fromJson(reponse);
   }
 
+  /// Donne ou reprend la parole à un élève (16/12).
+  ///
+  /// Le serveur change ses droits dans LiveKit : c'est ce qui ouvre ou ferme
+  /// son micro. Un élève ne peut que rendre la sienne.
+  Future<void> parole(
+    String sessionId,
+    String identity, {
+    required bool donnee,
+  }) async {
+    await _appel<Map<String, dynamic>>(
+      () => _dio.post<Map<String, dynamic>>(
+        '/live/sessions/${Uri.encodeComponent(sessionId)}/parole',
+        data: {'identity': identity, 'parole': donnee},
+      ),
+    );
+  }
+
   /// Le professeur ferme la salle : l'egress s'arrête, puis tout le monde sort.
   Future<RoomState> closeRoom(String sessionId) async {
     final reponse = await _appel<Map<String, dynamic>>(

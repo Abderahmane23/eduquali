@@ -102,6 +102,44 @@ describe('la main levée', () => {
   })
 })
 
+describe('donner la parole (16/12)', () => {
+  /*
+   * Le bouton publiait un message `floor` que personne ne lisait, et le
+   * jeton de l'élève lui interdisait de toute façon de publier : il levait
+   * la main et restait muet.
+   */
+  const serveur = code('src/api/server.ts')
+
+  it('passe par le serveur, qui change les droits dans LiveKit', () => {
+    expect(ecran).not.toContain("type: 'floor'")
+    expect(ecran).toContain('parole.changer(id, identity, true)')
+    expect(serveur).toContain('/parole`')
+    expect(livekit).toContain("'UpdateParticipant'")
+  })
+
+  it('l’élève l’apprend par ses droits, et allume son micro lui-même', () => {
+    expect(ecran).toContain('RoomEvent.ParticipantPermissionsChanged')
+    expect(ecran).toContain('Le professeur vous donne la parole.')
+    // Le micro ne s'allume qu'au geste de l'élève, jamais à la réception.
+    const surDroits = ecran.slice(
+      ecran.indexOf('const surDroits'),
+      ecran.indexOf('.on(RoomEvent.ParticipantConnected'),
+    )
+    expect(surDroits).not.toContain('setMicrophoneEnabled(true)')
+    expect(ecran).toContain('setMicrophoneEnabled(!monMicro)')
+  })
+
+  it('le professeur la reprend, l’élève peut la rendre', () => {
+    expect(ecran).toContain('Reprendre la parole')
+    expect(ecran).toContain('Rendre la parole')
+    expect(ecran).toContain('parole.changer(id, room.localParticipant.identity, false)')
+  })
+
+  it('l’élève sait que sa voix sera enregistrée', () => {
+    expect(ecran).toContain('Votre voix sera dans l’enregistrement de la séance.')
+  })
+})
+
 describe('entrer dans la salle', () => {
   it('un sas précède l’entrée', () => {
     // Entrer directement et découvrir à la dixième minute que le micro ne

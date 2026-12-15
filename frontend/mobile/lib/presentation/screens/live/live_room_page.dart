@@ -68,6 +68,13 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
   final List<RemoteParticipant> _participants = [];
   final List<String> _mainsLevees = [];
   bool _maMain = false;
+
+  /// La parole (16/12). Le professeur sait à qui il l'a donnée ; l'élève sait
+  /// qu'il l'a, et si son micro est allumé. Les droits viennent de LiveKit :
+  /// c'est le serveur qui les change, pas un message de la salle.
+  final Set<String> _aLaParole = {};
+  bool _jAiLaParole = false;
+  bool _monMicro = false;
   bool _micro = true;
   bool _camera = true;
 
@@ -169,6 +176,20 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
           setState(() => _etape = _Etape.fini);
         case DataReceivedEvent(:final data, :final participant):
           _surDonnees(data, participant?.identity, participant?.name);
+        // Ses propres droits ont changé : on a reçu ou perdu la parole. Le
+        // micro ne s'allume pas ici — c'est l'élève qui choisit de parler.
+        case ParticipantPermissionsUpdatedEvent(
+          :final participant,
+          :final permissions,
+        ) when participant is LocalParticipant:
+          setState(() {
+            _jAiLaParole = permissions.canPublish;
+            if (_jAiLaParole) {
+              _maMain = false;
+            } else {
+              _monMicro = false;
+            }
+          });
         default:
           break;
       }
@@ -181,7 +202,26 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
       _participants
         ..clear()
         ..addAll(salle.remoteParticipants.values);
+      // Qui a la parole : celui qui est parti ne l'a plus, et celui dont les
+      // droits le disent l'a.
+      _aLaParole
+        ..removeWhere((i) => !_participants.any((p) => p.identity == i))
+        ..addAll(
+          _participants
+              .where(
+                (p) =>
+                    p.identity.startsWith('place-') && p.permissions.canPublish,
+              )
+              .map((p) => p.identity),
+        );
     });
+  }
+
+  String _nomDe(String identity) {
+    for (final p in _participants) {
+      if (p.identity == identity && p.name.isNotEmpty) return p.name;
+    }
+    return 'Élève';
   }
 
   /// Les messages de la salle : main levée, ouverture et fermeture d'un point de
@@ -314,6 +354,71 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
     final suivant = !_maMain;
     setState(() => _maMain = suivant);
     await _publier({'type': 'hand', 'up': suivant});
+  }
+
+  /// Donner la parole passe par le serveur, qui change les droits de l'élève
+  /// dans LiveKit. Le message `floor` qu'on publiait n'était lu par personne.
+  Future<void> _changerLaParole(String identity, {required bool donnee}) async {
+    setState(() => _erreur = null);
+    try {
+      await ref
+          .read(liveApiProvider)
+          .parole(widget.sessionId, identity, donnee: donnee);
+      if (!mounted) return;
+      setState(() {
+        if (donnee) {
+          _mainsLevees.remove(identity);
+          // Un élève à la fois : le serveur l'a reprise aux autres.
+          _aLaParole
+            ..clear()
+            ..add(identity);
+        } else {
+          _aLaParole.remove(identity);
+        }
+      });
+    } on LiveApiException catch (cause) {
+      if (!mounted) return;
+      setState(() => _erreur = cause.message);
+    }
+  }
+
+  /// L'élève allume son micro lui-même : on ne l'allume pas à sa place.
+  Future<void> _basculerMonMicro() async {
+    final suivant = !_monMicro;
+    try {
+      await _salle?.localParticipant?.setMicrophoneEnabled(suivant);
+      if (!mounted) return;
+      setState(() {
+        _monMicro = suivant;
+        _erreur = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _erreur =
+            'Le micro ne s’est pas allumé. Autorisez le micro pour EduQuali '
+            'dans les réglages du téléphone.',
+      );
+    }
+  }
+
+  Future<void> _rendreLaParole() async {
+    final local = _salle?.localParticipant;
+    if (local == null) return;
+    try {
+      await local.setMicrophoneEnabled(false);
+      await ref
+          .read(liveApiProvider)
+          .parole(widget.sessionId, local.identity, donnee: false);
+      if (!mounted) return;
+      setState(() {
+        _monMicro = false;
+        _jAiLaParole = false;
+      });
+    } on LiveApiException catch (cause) {
+      if (!mounted) return;
+      setState(() => _erreur = cause.message);
+    }
   }
 
   Future<void> _repondre(String reponse) async {
@@ -556,20 +661,82 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            '${rang + 1}. '
-                            '${_participants.firstWhere((p) => p.identity == identity, orElse: () => _participants.first).name.isEmpty ? 'Élève' : _participants.firstWhere((p) => p.identity == identity, orElse: () => _participants.first).name}',
-                          ),
+                          child: Text('${rang + 1}. ${_nomDe(identity)}'),
                         ),
                         TextButton(
-                          onPressed: () async {
-                            await _publier({'type': 'floor', 'to': identity});
-                            setState(() => _mainsLevees.remove(identity));
-                          },
+                          onPressed: () =>
+                              _changerLaParole(identity, donnee: true),
                           child: const Text('Donner la parole'),
                         ),
                       ],
                     ),
+                ],
+              ),
+            ),
+          ],
+
+          // À qui le professeur a donné la parole : un élève à la fois.
+          if (professeur && _aLaParole.isNotEmpty) ...[
+            const Gap(16),
+            AppCard(
+              child: Column(
+                children: [
+                  for (final identity in _aLaParole)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('La parole est à ${_nomDe(identity)}'),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              _changerLaParole(identity, donnee: false),
+                          child: const Text('Reprendre la parole'),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          // L'élève qui a la parole : c'est lui qui allume son micro.
+          if (!professeur && _jAiLaParole) ...[
+            const Gap(16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Le professeur vous donne la parole.',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const Gap(4),
+                  Text(
+                    '${_monMicro ? 'Toute la classe vous entend.' : 'Allumez votre micro quand vous êtes prêt.'}'
+                    '${_enregistrement == 'RECORDING' ? ' Votre voix sera dans l’enregistrement de la séance.' : ''}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const Gap(12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (_monMicro)
+                        OutlinedButton(
+                          onPressed: _basculerMonMicro,
+                          child: const Text('Couper mon micro'),
+                        )
+                      else
+                        FilledButton(
+                          onPressed: _basculerMonMicro,
+                          child: const Text('Parler'),
+                        ),
+                      TextButton(
+                        onPressed: _rendreLaParole,
+                        child: const Text('Rendre la parole'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -599,7 +766,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
                     _camera ? 'Couper la caméra' : 'Activer la caméra',
                   ),
                 ),
-              ] else
+              ] else if (!_jAiLaParole)
                 FilledButton.tonal(
                   onPressed: _basculerMain,
                   child: Text(_maMain ? 'Baisser la main' : 'Lever la main'),
