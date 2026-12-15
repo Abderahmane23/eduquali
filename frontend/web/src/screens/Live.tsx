@@ -313,7 +313,7 @@ function MaSeanceCard({
             passée, et elle répond à une autre question. */}
         {passee && payee ? (
           <Link className="card-link" to={`/seances/${seance.sessionId}`}>
-            La preuve de présence
+            Voir la présence
           </Link>
         ) : null}
 
@@ -332,8 +332,8 @@ function MaSeanceCard({
               to={`/direct/${seance.sessionId}/rediffusion`}
             >
               {seance.replay === 'READY'
-                ? 'Voir la rediffusion'
-                : 'Rediffusion en préparation'}
+                ? 'Voir l’enregistrement'
+                : 'Enregistrement en préparation'}
             </Link>
           )
         ) : null}

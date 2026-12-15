@@ -421,7 +421,7 @@ let stagesCache: Promise<Stage[]> | null = null
 export function loadStages(): Promise<Stage[]> {
   stagesCache ??= fetch('/data/catalog.json')
     .then((response) => {
-      if (!response.ok) throw new Error('Referentiel introuvable')
+      if (!response.ok) throw new Error('Les listes ne se chargent pas. Réessayez.')
       return response.json()
     })
     .then((data: { stages?: Stage[] }) =>

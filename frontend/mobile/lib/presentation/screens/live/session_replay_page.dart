@@ -147,7 +147,7 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(etat?.title ?? 'Rediffusion')),
+      appBar: AppBar(title: Text(etat?.title ?? 'Enregistrement')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -389,8 +389,8 @@ class _Attente extends StatelessWidget {
     return switch (status) {
       'RECORDING' => const InfoBanner(
         message:
-            'La séance est en cours. La rediffusion sera prête peu après la '
-            'fin.',
+            'La séance est en cours. L’enregistrement sera prêt peu après '
+            'la fin.',
         tone: StatusTone.info,
       ),
       'TRANSFERRING' => Column(
@@ -398,7 +398,7 @@ class _Attente extends StatelessWidget {
         children: [
           const InfoBanner(
             message:
-                'La rediffusion est en préparation. Compte quelques minutes '
+                'L’enregistrement est en préparation. Comptez quelques minutes '
                 'après la fin du cours.',
             tone: StatusTone.info,
           ),

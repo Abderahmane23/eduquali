@@ -115,9 +115,9 @@ export function gabaritIdentifiants(donnees: {
     `Identifiant : ${identifiant}`,
     `Mot de passe provisoire : ${motDePasse}`,
     '',
-    'Changez-le a votre premiere connexion.',
+    'Changez-le à votre première connexion.',
     '',
-    "Si vous ne connaissez pas cet etablissement, ignorez ce message : le",
+    "Si vous ne connaissez pas cet établissement, ignorez ce message : le",
     "compte reste inutilisable tant que vous ne vous connectez pas.",
   ].join('\n')
 
@@ -185,13 +185,13 @@ export function gabaritCodeDeReinitialisation(donnees: {
   const texte = [
     `Bonjour ${prenom},`,
     '',
-    'Vous avez demande a changer votre mot de passe.',
+    'Vous avez demandé à changer votre mot de passe.',
     '',
     `Votre code : ${code}`,
     '',
     `Il vaut ${minutes} minutes, et une seule fois.`,
     '',
-    "Si vous n'avez rien demande, ignorez ce message : votre mot de passe actuel",
+    "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel",
     'fonctionne toujours, et personne ne peut le changer sans ce code.',
   ].join('\n')
 
@@ -325,8 +325,8 @@ export function gabaritInvitationSms(donnees: {
   professeur: string
 }): string {
   const texte =
-    `${donnees.prenom}, ${donnees.professeur} vous a ajoute a sa classe sur ` +
-    `EduQuali. Installez l'application et connectez-vous avec ce numero.`
+    `${donnees.prenom}, ${donnees.professeur} vous a ajouté à sa classe sur ` +
+    `EduQuali. Installez l'application et connectez-vous avec ce numéro.`
   return texte.length <= 160 ? texte : `${texte.slice(0, 157)}...`
 }
 

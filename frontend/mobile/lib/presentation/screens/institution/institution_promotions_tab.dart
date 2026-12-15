@@ -91,10 +91,10 @@ class InstitutionPromotionsTab extends ConsumerWidget {
                   KitEmpty(
                     icon: Icons.campaign_outlined,
                     message:
-                        'Aucune promotion. Une mise en avant place votre '
+                        'Aucune annonce. Une annonce place votre '
                         'établissement devant les familles qui cherchent une '
                         'école près de chez elles.',
-                    actionLabel: 'Mettre en ligne une promotion',
+                    actionLabel: 'Publier une annonce',
                     onAction: () => context.push(Routes.promotionNew),
                   )
                 else ...[
@@ -196,7 +196,7 @@ class _PromotionCard extends ConsumerWidget {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => _retirer(context, ref),
-                  child: const Text('Retirer de la mise en avant'),
+                  child: const Text('Retirer l’annonce'),
                 ),
               ),
             ],

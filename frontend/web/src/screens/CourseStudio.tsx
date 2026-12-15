@@ -69,8 +69,7 @@ export function MesCours() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes cours vidéo</h1>
         <Banner tone="attente">
-          Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -188,7 +187,7 @@ function ActionsCours({
       onChange()
     } catch (cause) {
       setSouci(
-        cause instanceof Error ? cause.message : 'Modification impossible.',
+        cause instanceof Error ? cause.message : 'Le titre n’a pas été modifié. Réessayez.',
       )
     } finally {
       setOccupe(false)
@@ -211,7 +210,7 @@ function ActionsCours({
        * accepter le refus.
        */
       setSouci(
-        cause instanceof Error ? cause.message : 'Suppression impossible.',
+        cause instanceof Error ? cause.message : 'Le cours n’a pas été supprimé. Réessayez.',
       )
       setMode('repos')
     } finally {
@@ -314,8 +313,7 @@ export function NouveauCours() {
         <AppBar title="Créer un cours" onBack />
         <div className="screen">
           <Banner tone="attente">
-            La création d’un cours passe par le serveur EduQuali, qui relit le
-            prix. Il n’est pas relié à ce site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>
@@ -420,7 +418,7 @@ export function NouveauCours() {
       // brouillon sans savoir ce qui manque.
       navigate(`/cours/${cree.id}/contenu`, { replace: true })
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Création impossible.')
+      setErreur(cause instanceof Error ? cause.message : 'Le cours n’a pas été créé. Réessayez.')
       setEnvoi(false)
     }
   }
@@ -453,7 +451,7 @@ export function NouveauCours() {
 
           <Card>
             <div className="stack stack--tight">
-              <strong>Déposer une rediffusion</strong>
+              <strong>Déposer un enregistrement</strong>
               <p className="muted small">
                 Vous avez déjà filmé le cours. Il se vend autant de fois
                 qu’il se regarde, sans que vous le redonniez.
@@ -655,8 +653,7 @@ export function ContenuCours() {
         <AppBar title="Le contenu" onBack />
         <div className="screen">
           <Banner tone="attente">
-            Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
-            site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>
@@ -708,7 +705,7 @@ export function ContenuCours() {
       await studio.deposerVideo(chapterId, titre, fichier, setAvancement)
       contenu.reload()
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Dépôt impossible.')
+      setErreur(cause instanceof Error ? cause.message : 'La vidéo n’a pas été envoyée. Réessayez.')
     } finally {
       setEnvoi(undefined)
     }
@@ -724,7 +721,7 @@ export function ContenuCours() {
       )
       contenu.reload()
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Action impossible.')
+      setErreur(cause instanceof Error ? cause.message : 'Le cours n’a pas été publié. Réessayez.')
     } finally {
       setPublication(false)
     }

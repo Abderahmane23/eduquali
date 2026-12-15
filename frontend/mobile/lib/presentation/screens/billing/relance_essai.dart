@@ -64,7 +64,7 @@ Future<void> montrerLaRelance(
               child: FilledButton(
                 onPressed: () => Navigator.of(feuille).pop(true),
                 style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                child: const Text('Voir les formules'),
+                child: const Text('Voir les abonnements'),
               ),
             ),
             const Gap(AppSpacing.xs),

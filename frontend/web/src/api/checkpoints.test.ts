@@ -115,7 +115,7 @@ describe('répondre une fois, et seulement pendant le vote', () => {
       "app.post('/live/checkpoints/:id/close'",
     )
     expect(route).toContain('point.closed_at != null')
-    expect(route).toContain('Ce module est termine')
+    expect(route).toContain('Ce module est terminé')
   })
 
   it('une réponse ne se modifie ni ne se supprime', () => {

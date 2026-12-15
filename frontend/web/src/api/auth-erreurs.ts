@@ -79,7 +79,7 @@ export function messageInscription(echec: EchecAuth): Verdict {
   if (contient(echec, 'weak_password', 'password should be')) {
     return {
       message:
-        'Mot de passe trop simple. Prenez six caractères ou plus, sans '
+        'Mot de passe trop simple. Prenez huit caractères ou plus, sans '
         + 'suite évidente.',
       status: 400,
     }

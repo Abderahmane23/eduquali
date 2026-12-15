@@ -107,8 +107,7 @@ export function Dossier() {
         <AppBar title="Mon dossier" onBack />
         <div className="screen">
           <Banner tone="attente">
-            Le dépôt de pièces passe par le serveur EduQuali, qui n’est pas
-            relié à ce site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>
@@ -159,7 +158,7 @@ export function Dossier() {
               <Progress value={fiche.data.completionRate / 100} />
               <span className="small">
                 {fiche.data.completionRate < 100
-                  ? 'Un profil complet passe devant les autres dans les résultats, parce que les écoles filtrent sur ce qui est vérifié.'
+                  ? 'Un profil complet passe devant les autres dans les résultats, parce que les établissements filtrent sur ce qui est vérifié.'
                   : 'Votre dossier est complet. Il ne reste qu’à attendre la vérification.'}
               </span>
             </div>
@@ -257,7 +256,7 @@ export function Dossier() {
 
         <p className="faint micro measure">
           Vos pièces ne sont jamais visibles par les familles ni par les
-          écoles. Elles servent uniquement à la vérification, et le dépôt est
+          établissements. Elles servent uniquement à la vérification, et le dépôt est
           privé — c’est la règle posée pour toutes les pièces d’identité du
           produit.
         </p>

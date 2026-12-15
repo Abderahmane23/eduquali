@@ -58,9 +58,7 @@ export function Dashboard() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Tableau de bord</h1>
         <Banner tone="attente">
-          Cette page lit vos séances et vos revenus sur le serveur EduQuali,
-          qui n’est pas relié à ce site. Les listes publiques restent
-          consultables.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -243,7 +241,7 @@ export function Dashboard() {
                         to={`/direct/${seance.id}/inscrits`}
                       >
                         <Icon name="user" size={18} />
-                        Les inscrits
+                        Voir les inscrits
                       </Link>
                     </div>
                   </div>
@@ -284,7 +282,7 @@ export function Dashboard() {
             />
             <RowItem
               icon="briefcase"
-              title="Offres des écoles"
+              title="Offres des établissements"
               onClick={() => navigate('/offres')}
             />
             <RowItem

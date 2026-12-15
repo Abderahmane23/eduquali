@@ -122,8 +122,7 @@ function CoteFamille() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Cours à domicile</h1>
         <Banner tone="attente">
-          Le catalogue passe par le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -274,8 +273,7 @@ function CoteProfesseur() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Cours à domicile</h1>
         <Banner tone="attente">
-          Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -364,7 +362,7 @@ function Demandes({
       await domicile.repondre(id, status)
       onChange()
     } catch (cause) {
-      setSouci(cause instanceof Error ? cause.message : 'Réponse impossible.')
+      setSouci(cause instanceof Error ? cause.message : 'Votre réponse n’est pas partie. Réessayez.')
     } finally {
       setOccupe(undefined)
     }
@@ -578,7 +576,7 @@ function FormulaireOffre({
       onDone()
     } catch (cause) {
       setErreur(
-        cause instanceof Error ? cause.message : 'Publication impossible.',
+        cause instanceof Error ? cause.message : 'L’annonce n’a pas été publiée. Réessayez.',
       )
     } finally {
       setEnvoi(false)

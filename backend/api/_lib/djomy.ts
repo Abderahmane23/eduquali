@@ -272,7 +272,7 @@ export class Djomy {
       champ(enveloppe, CHAMPS.accessToken)
     if (!jeton) {
       throw new DjomyError(
-        'Djomy a repondu sans jeton d’acces. Vérifier le nom du champ dans ' +
+        'Djomy a répondu sans jeton d’accès. Vérifier le nom du champ dans ' +
           'CHAMPS.accessToken contre la réponse réelle.',
         502,
       )

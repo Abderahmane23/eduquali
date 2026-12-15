@@ -94,7 +94,7 @@ describe('les cinq chiffres d une ecole', () => {
 
   it('reserve a un etablissement', () => {
     assert.match(stats, /institutionIdOf\(userId\)/)
-    assert.match(stats, /Reserve a un etablissement/)
+    assert.match(stats, /Réservé à un établissement/)
   })
 
   it('la fenetre est nommee une fois, et rendue au client', () => {
@@ -196,7 +196,7 @@ describe('les deux chiffres d un professeur', () => {
 
   it('reserve a un professeur', () => {
     assert.match(stats, /teacherIdOf\(userId\)/)
-    assert.match(stats, /Reserve a un professeur/)
+    assert.match(stats, /Réservé à un professeur/)
   })
 
   it('la somme des vues de cours se fait sur le serveur', () => {

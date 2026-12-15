@@ -205,12 +205,12 @@ export function refusDeLaSaisie(
   reponses: readonly ReponseSaisie[],
 ): string | null {
   if (reponses.length < 2) {
-    return 'Il faut au moins deux reponses.'
+    return 'Il faut au moins deux réponses.'
   }
 
   if (forme === 'TF') {
     if (reponses.length !== 2) {
-      return 'Un vrai ou faux a deux reponses, pas plus.'
+      return 'Un vrai ou faux a deux réponses, pas plus.'
     }
     if (reponses.filter((r) => r.correcte).length !== 1) {
       return 'Dis laquelle des deux est vraie.'
@@ -222,7 +222,7 @@ export function refusDeLaSaisie(
     // L'ordre de saisie est la bonne reponse : il n'y a rien a cocher, et
     // cocher quelque chose voudrait dire que l'ordre ne suffit pas.
     if (reponses.some((r) => r.correcte)) {
-      return 'Ici, c’est l’ordre de saisie qui fait la reponse : rien a cocher.'
+      return 'Ici, c’est l’ordre de saisie qui fait la réponse : rien à cocher.'
     }
     return null
   }
@@ -246,7 +246,7 @@ export function refusDeLaSaisie(
 
   // `QA` : au moins une reponse vraie, sinon l'etape est impassable.
   if (!reponses.some((r) => r.correcte)) {
-    return 'Coche au moins une reponse vraie.'
+    return 'Cochez au moins une réponse vraie.'
   }
   return null
 }

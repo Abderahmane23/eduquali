@@ -86,7 +86,7 @@ class _SubscriptionSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader(title: 'Choisir une formule'),
+          const SheetHeader(title: 'Choisir un abonnement'),
           Text(
             because,
             style: const TextStyle(

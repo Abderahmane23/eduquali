@@ -205,7 +205,7 @@ describe('La saisie du professeur, refusee en francais', () => {
         { libelle: 'Faux' },
         { libelle: 'Peut-etre' },
       ]) ?? '',
-      /deux reponses/,
+      /deux réponses/,
     )
     assert.match(
       refusDeLaSaisie('TF', [
@@ -273,7 +273,7 @@ describe('La saisie du professeur, refusee en francais', () => {
   it('et un `QA` sans reponse vraie est impassable', () => {
     assert.match(
       refusDeLaSaisie('QA', [{ libelle: 'Un' }, { libelle: 'Deux' }]) ?? '',
-      /au moins une reponse vraie/,
+      /Cochez au moins une réponse vraie/,
     )
   })
 

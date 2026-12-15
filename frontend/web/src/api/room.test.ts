@@ -29,7 +29,7 @@ describe('le jeton d’entrée', () => {
     // Une place retenue sans paiement expire au bout de vingt minutes. Ouvrir
     // la salle sur une réservation non payée reviendrait à donner le cours.
     expect(tokenEndpoint).toContain("eq('status', 'CONFIRMED')")
-    expect(tokenEndpoint).toContain('n’est pas encore payee')
+    expect(tokenEndpoint).toContain('n’est pas encore payée')
   })
 
   it('n’ouvre que dans la fenêtre de la séance', () => {
@@ -37,7 +37,7 @@ describe('le jeton d’entrée', () => {
     expect(tokenEndpoint).toContain('15 * 60_000')
     expect(tokenEndpoint).toContain('30 * 60_000')
     expect(tokenEndpoint).toContain('La salle ouvre quinze minutes avant')
-    expect(tokenEndpoint).toContain('Cette seance est terminee')
+    expect(tokenEndpoint).toContain('Cette séance est terminée')
   })
 
   it('expire avec la fenêtre, jamais au-delà', () => {

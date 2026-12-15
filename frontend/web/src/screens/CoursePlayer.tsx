@@ -258,7 +258,7 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
         <span className="muted small">
           {fin.essai
             ? 'Votre essai est terminé. La lecture reprend dès que vous prenez '
-              + 'une formule, et vos cours achetés sont gardés.'
+              + 'un abonnement, et vos cours achetés sont gardés.'
             : 'Votre abonnement est arrivé à son terme. La lecture reprend dès '
               + 'que vous renouvelez, et vos cours achetés sont gardés.'}
         </span>
@@ -271,7 +271,7 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
           <span className="small">
             {jours === 0
               ? fin.essai
-                ? 'Les cours téléchargés sur votre téléphone ont été retirés. Ils reviennent avec votre formule.'
+                ? 'Les cours téléchargés sur votre téléphone ont été retirés. Ils reviennent avec votre abonnement.'
                 : 'Les cours téléchargés sur votre téléphone ont été retirés. Ils reviennent au renouvellement.'
               : `Les cours déjà téléchargés sur votre téléphone restent encore ${jours} jour${jours === 1 ? '' : 's'}.`}
           </span>
@@ -288,7 +288,7 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
           envoyait là où on ne peut pas le faire.
         */}
         <a className="btn btn--primary" href="/formules">
-          Voir les formules
+          Voir les abonnements
         </a>
       </div>
     </Card>

@@ -51,8 +51,7 @@ export function Concours() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Concours</h1>
         <Banner tone="attente">
-          Les concours passent par le serveur EduQuali, qui n’est pas relié à
-          ce site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )

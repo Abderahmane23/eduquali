@@ -665,7 +665,7 @@ function DerniereSeance({ seance }: { seance: MySession }) {
         </p>
 
         <Link className="btn btn--ghost" to={`/seances/${seance.sessionId}`}>
-          Voir la preuve de présence
+          Voir la présence
         </Link>
       </div>
     </Card>
@@ -837,7 +837,7 @@ function CarteSeance({
               variant="ghost"
               onClick={() => navigate(`/seances/${seance.sessionId}`)}
             >
-              La preuve de présence
+              Voir la présence
             </Button>
           )}
         </div>

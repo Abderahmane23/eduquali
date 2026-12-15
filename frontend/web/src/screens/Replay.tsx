@@ -59,7 +59,7 @@ export function Replay() {
         setErreur(
           cause instanceof Error
             ? cause.message
-            : 'La rediffusion n’a pas pu être lue.',
+            : 'L’enregistrement n’a pas pu être lu.',
         )
       })
     return () => {
@@ -69,7 +69,7 @@ export function Replay() {
 
   return (
     <>
-      <AppBar title={etat?.title ?? 'Rediffusion'} onBack />
+      <AppBar title={etat?.title ?? 'Enregistrement'} onBack />
       <div className="screen stack stack--loose">
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
@@ -84,7 +84,7 @@ export function Replay() {
                 // recharger un `iframe`, et le module resterait au premier.
                 key={depart}
                 src={depart > 0 ? `${etat.embed}&t=${depart}` : etat.embed}
-                title={etat.title ?? 'Rediffusion de la séance'}
+                title={etat.title ?? 'Enregistrement de la séance'}
                 loading="lazy"
                 allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
@@ -154,7 +154,7 @@ function Attente({
   if (etat === 'RECORDING') {
     return (
       <Banner tone="violette">
-        La séance est en cours. La rediffusion sera prête peu après la fin.
+        La séance est en cours. L’enregistrement sera prêt peu après la fin.
       </Banner>
     )
   }
@@ -163,7 +163,7 @@ function Attente({
     return (
       <div className="stack stack--tight">
         <Banner tone="violette">
-          La rediffusion est en préparation. Comptez quelques minutes après la fin
+          L’enregistrement est en préparation. Comptez quelques minutes après la fin
           du cours.
         </Banner>
         <Button variant="ghost" onClick={onRelire}>

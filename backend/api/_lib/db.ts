@@ -21,7 +21,7 @@ export const isConfigured = Boolean(url && anonKey)
 export class ConfigError extends Error {
   constructor() {
     super(
-      'Base non configuree : renseignez SUPABASE_URL et SUPABASE_ANON_KEY.',
+      'Base non configurée : renseignez SUPABASE_URL et SUPABASE_ANON_KEY.',
     )
   }
 }

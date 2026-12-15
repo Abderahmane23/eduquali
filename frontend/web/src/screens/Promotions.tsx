@@ -51,7 +51,7 @@ export function Promotions() {
   if (session && session.role !== 'INSTITUTION') {
     return (
       <div className="screen stack stack--loose">
-        <h1 className="page-title">Mises en avant</h1>
+        <h1 className="page-title">Annonces</h1>
         <Banner tone="attente">
           Cet écran est réservé aux établissements.
         </Banner>
@@ -75,7 +75,7 @@ export function Promotions() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Mises en avant"
+        title="Annonces"
         stats={[
           { value: enLigne.length, label: 'en ligne' },
           { value: vues, label: 'familles atteintes' },
@@ -89,8 +89,8 @@ export function Promotions() {
       {liste.length === 0 ? (
         <EmptyState
           icon="briefcase"
-          title="Aucune mise en avant"
-          description="Vos cours mis en avant s’afficheront ici, avec le temps qui leur reste."
+          title="Aucune annonce"
+          description="Vos annonces s’afficheront ici, avec le temps qui leur reste."
         />
       ) : null}
 
@@ -157,12 +157,12 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
   return (
     <>
       <Button block onClick={() => setOuvert(true)}>
-        Publier une mise en avant
+        Publier une annonce
       </Button>
 
       {ouvert ? (
         <Dialogue
-          titre="Nouvelle mise en avant"
+          titre="Nouvelle annonce"
           onFermer={() => setOuvert(false)}
         >
           {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -264,7 +264,7 @@ function Carte({
 
       {confirme ? (
         <Dialogue
-          titre="Retirer cette mise en avant ?"
+          titre="Retirer cette annonce ?"
           onFermer={() => setConfirme(false)}
         >
           <p>

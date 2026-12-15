@@ -411,7 +411,7 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
             onPressed: () =>
                 context.pushReplacement(Routes.sessionReplay(widget.sessionId)),
             icon: const Icon(Icons.play_circle_outline),
-            label: const Text('Voir la rediffusion'),
+            label: const Text('Voir l’enregistrement'),
           ),
           const Gap(8),
           Text(
@@ -438,8 +438,8 @@ class _LiveRoomPageState extends ConsumerState<LiveRoomPage> {
           if (_enregistrement == 'RECORDING')
             const InfoBanner(
               message:
-                  'Cette séance est enregistrée. La rediffusion sera disponible '
-                  'pour les élèves inscrits.',
+                  'Cette séance est enregistrée. Les élèves inscrits pourront '
+                  'la revoir.',
               tone: StatusTone.info,
             ),
 

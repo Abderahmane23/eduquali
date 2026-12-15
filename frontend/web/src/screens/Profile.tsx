@@ -460,7 +460,7 @@ function TeacherProfileView() {
           <Card accent>
             <div className="stack stack--tight">
               <div className="row row--between">
-                <strong>Profil complété a {me.completionRate} %</strong>
+                <strong>Profil complété à {me.completionRate} %</strong>
               </div>
               <Progress value={me.completionRate / 100} />
               <span className="small">
@@ -471,7 +471,7 @@ function TeacherProfileView() {
         ) : null}
 
         <section className="stack stack--tight">
-          <h3 className="section-title">Verification</h3>
+          <h3 className="section-title">Vérification</h3>
           {badges.map(([label, done]) => (
             <div className="row small" key={label}>
               <span style={{ color: done ? 'var(--vert)' : 'var(--crayon)' }}>
@@ -500,7 +500,7 @@ function TeacherProfileView() {
         ) : null}
 
         <section className="stack stack--tight">
-          <h3 className="section-title">Experience</h3>
+          <h3 className="section-title">Expérience</h3>
           <span className="muted small">
             {experienceLabel(me.yearsExperience)} ·{' '}
             {availabilityLabel(me.availability)}
@@ -588,8 +588,8 @@ function RetirerDesFonds() {
         <>
           <span className="muted small">
             {gnf(argent.available)} disponibles. Le retrait commence à{' '}
-            {gnf(argent.minimum)} — en dessous, la commission du transfert
-            mange la somme.
+            {gnf(argent.minimum)} — en dessous, les frais de transfert
+            dépasseraient le montant.
           </span>
           <Link className="btn btn--ghost btn--block" to="/revenus">
             Voir mes revenus

@@ -106,7 +106,7 @@ describe('La porte', () => {
     const trop = `${UN_VTT}\n${'x'.repeat(POIDS_MAXIMAL_VTT)}`
     const verdict = vttValable(trop)
     assert.equal(verdict.ok, false)
-    if (!verdict.ok) assert.ok(verdict.raison.includes('video'))
+    if (!verdict.ok) assert.ok(verdict.raison.includes('vidéo'))
   })
 
   it('et le poids se juge sur le fichier recu, pas sur le fichier nettoye', () => {

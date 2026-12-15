@@ -63,12 +63,12 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
     // il n'a pas de formule — et lui dire « dans LA formule Master » lui
     // ferait croire qu'il ne peut pas publier.
     if (allows(_plan, PaidFeature.promotion)) {
-      return 'Comprise dans votre formule Master · 30 jours en ligne';
+      return 'Comprise dans votre abonnement Illimité · 30 jours en ligne';
     }
     if (ref.watch(droitOuvertProvider)(PaidFeature.promotion)) {
       return 'Ouverte pendant votre essai · 30 jours en ligne';
     }
-    return 'Comprise dans la formule Master · 30 jours en ligne';
+    return 'Comprise dans l’abonnement Illimité · 30 jours en ligne';
   }
 
   String? get _blocking {
@@ -307,7 +307,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
         context,
         required: SubscriptionPlan.master,
         because:
-            'La mise en avant fait partie de la formule Master : votre '
+            'Les annonces font partie de l’abonnement Illimité : votre '
             'établissement apparaît auprès des familles qui cherchent une '
             'école près de chez elles.',
       );

@@ -38,7 +38,7 @@ class ContactScreen extends StatelessWidget {
         children: [
           const Text(
             'Une question sur votre compte, un paiement, une fiche ? '
-            'Écrivez-nous, nous répondons du lundi au samedi, de 8 h à 20 h.',
+            'Appelez-nous ou écrivez-nous.',
             style: TextStyle(
               fontSize: 15,
               height: 1.5,

@@ -73,7 +73,7 @@ async function appel<T>(
   const racine = base()
   if (!racine) {
     throw new ApiError(
-      'Cette page demande le serveur EduQuali, qui n’est pas relié à ce site.',
+      'Ce service est indisponible pour le moment. Réessayez plus tard.',
       501,
     )
   }
@@ -1041,8 +1041,10 @@ function envoiDUnePartie(url: string, partie: Blob): Promise<string> {
       if (!etag) {
         reject(
           new ApiError(
-            'Le stockage n’a pas renvoyé l’étiquette de cette partie. La '
-              + 'règle CORS du seau R2 doit exposer l’en-tête ETag.',
+            // Pour qui exploite : la règle CORS du seau R2 doit exposer
+            // l'en-tête ETag. Le professeur, lui, n'y peut rien.
+            'L’envoi de la vidéo a échoué. Réessayez, ou appelez-nous si cela '
+              + 'se répète.',
           ),
         )
         return

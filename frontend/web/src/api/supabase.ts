@@ -743,7 +743,7 @@ export class SupabaseApi implements VeriprofApi {
     const base = import.meta.env.VITE_API_BASE_URL?.trim()
     if (!base) {
       throw new ApiError(
-        'Cette fonction demande le serveur EduQuali, qui n’est pas encore relié à ce site.',
+        'Ce service est indisponible pour le moment. Réessayez plus tard.',
         501,
       )
     }

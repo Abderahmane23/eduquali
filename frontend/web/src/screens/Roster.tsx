@@ -93,8 +93,7 @@ export function Roster() {
         <AppBar title="Les inscrits" onBack />
         <div className="screen">
           <Banner tone="attente">
-            Cette page lit la liste sur le serveur EduQuali, qui n’est pas
-            relié à ce site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>

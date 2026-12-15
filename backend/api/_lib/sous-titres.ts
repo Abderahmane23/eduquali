@@ -85,8 +85,8 @@ export function vttValable(brut: string): VerdictVtt {
       ok: false,
       raison:
         'Ce fichier est trop lourd pour des sous-titres. Un cours d’une '
-        + 'heure tient en quelques dizaines de kilo-octets — verifiez que vous '
-        + 'n’avez pas choisi la video.',
+        + 'heure tient en quelques dizaines de kilo-octets — vérifiez que vous '
+        + 'n’avez pas choisi la vidéo.',
     }
   }
 
@@ -108,8 +108,8 @@ export function vttValable(brut: string): VerdictVtt {
     return {
       ok: false,
       raison:
-        'Ce fichier n’est pas au format WebVTT : sa premiere ligne devrait '
-        + 'etre « WEBVTT ». Un fichier .srt renomme ne suffit pas, il faut le '
+        'Ce fichier n’est pas au format WebVTT : sa première ligne devrait '
+        + 'être « WEBVTT ». Un fichier .srt renommé ne suffit pas, il faut le '
         + 'convertir.',
     }
   }

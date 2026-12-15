@@ -53,7 +53,7 @@ describe('l’inscription dit ce qui s’est passé', () => {
       message: 'Password should be at least 6 characters',
     })
     expect(v.status).toBe(400)
-    expect(v.message).toMatch(/six caractères/)
+    expect(v.message).toMatch(/huit caractères/)
   })
 
   it('un refus sur l’adresse parle du numéro, pas de l’adresse', () => {

@@ -163,7 +163,7 @@ describe('le courriel lui-même', () => {
      * changé, et que personne n'entre sans le code.
      */
     const { texte } = courriel()
-    assert.match(texte, /n'avez rien demande/)
+    assert.match(texte, /n'avez rien demandé/)
     assert.match(texte, /mot de passe actuel/)
     assert.match(texte, /fonctionne toujours/)
   })

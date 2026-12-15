@@ -116,7 +116,7 @@ class _Ligne extends StatelessWidget {
     final (String etat, StatusTone ton) = switch (seance.etatRediffusion) {
       'READY' => ('Prête', StatusTone.success),
       'RECORDING' || 'TRANSFERRING' => ('En préparation', StatusTone.warning),
-      _ => ('Pas de rediffusion', StatusTone.neutral),
+      _ => ('Pas d’enregistrement', StatusTone.neutral),
     };
 
     return ListItemCard(

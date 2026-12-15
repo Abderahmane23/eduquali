@@ -35,7 +35,7 @@ class PromotionException implements Exception {
 /// jusqu'a la premiere reformulation.
 class PromotionNeedsPlan extends PromotionException {
   const PromotionNeedsPlan(this.required)
-    : super('La mise en avant fait partie de la formule Master.');
+    : super('Les annonces font partie de l’abonnement Illimité.');
 
   /// La formule minimale qui l'ouvre.
   final SubscriptionPlan required;

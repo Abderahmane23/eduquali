@@ -75,8 +75,7 @@ export function Configuration() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Classes</h1>
         <Banner tone="attente">
-          Cette page écrit sur le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -292,8 +291,8 @@ function Abonnement() {
 
         {a?.ouvert ? (
           <Banner>
-            <strong>Actif</strong> — formule{' '}
-            {a.formule === 'ANNEE' ? 'annuelle' : 'mensuelle'}, jusqu’au{' '}
+            <strong>Actif</strong> — abonnement{' '}
+            {a.formule === 'ANNEE' ? 'annuel' : 'mensuel'}, jusqu’au{' '}
             {a.finitLe
               ? new Date(a.finitLe).toLocaleDateString('fr-FR')
               : '—'}
@@ -441,9 +440,8 @@ function Visibilite() {
 
         <p className="muted small">
           {publique
-            ? 'Votre fiche apparaît dans la section « Écoles » et dans '
-              + '« Club de révision ». Les familles peuvent la trouver et '
-              + 'vous contacter.'
+            ? 'Votre fiche apparaît dans la liste des établissements. Les '
+              + 'familles peuvent la trouver et vous contacter.'
             : 'Votre établissement n’apparaît nulle part publiquement. Seuls '
               + 'vos professeurs et vos familles vous voient.'}
         </p>

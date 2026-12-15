@@ -530,7 +530,8 @@ class _Gain extends StatelessWidget {
           const Gap(4),
           MetaText(
             '$places élèves × ${Fmt.money(prix)} = ${Fmt.money(brut)}, '
-            'dont 60 % pour vous',
+            'dont ${100 - (AppConstants.videoCourseCommission * 100).round()} % '
+            'pour vous',
           ),
         ],
       ),

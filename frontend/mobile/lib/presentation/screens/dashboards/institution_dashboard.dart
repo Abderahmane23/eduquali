@@ -139,7 +139,7 @@ class InstitutionDashboard extends ConsumerWidget {
                 // premiere.
                 ActionRow(
                   icon: Icons.campaign_outlined,
-                  title: 'Créer une mise en avant',
+                  title: 'Créer une annonce',
                   tone: StatusTone.warning,
                   onTap: () => context.push(Routes.promotionNew),
                 ),
@@ -284,14 +284,14 @@ class _CeQuOnVoitDeVous extends ConsumerWidget {
                 MetricCard(
                   icon: Icons.campaign_outlined,
                   value: Fmt.compte(lus.vuesDesMisesEnAvant),
-                  label: 'Affichages de vos mises en avant',
+                  label: 'Affichages de vos annonces',
                   tone: StatusTone.warning,
                   onTap: () => context.push(Routes.institutionPromotions),
                 ),
                 MetricCard(
                   icon: Icons.touch_app_outlined,
                   value: Fmt.compte(lus.clicsSurLesMisesEnAvant),
-                  label: 'Clics sur vos mises en avant',
+                  label: 'Clics sur vos annonces',
                   tone: StatusTone.warning,
                   onTap: () => context.push(Routes.institutionPromotions),
                 ),

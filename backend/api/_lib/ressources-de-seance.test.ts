@@ -62,7 +62,7 @@ describe('POSER DES RESSOURCES SUR UNE SEANCE', () => {
      * cours d'un autre — et elles seraient lues par ses eleves.
      */
     assert.match(pose, /seanceDe\(sessionId, teacherId\)/)
-    assert.match(pose, /Seance introuvable/)
+    assert.match(pose, /Séance introuvable/)
   })
 
   it('ET LES RESSOURCES AUSSI', () => {

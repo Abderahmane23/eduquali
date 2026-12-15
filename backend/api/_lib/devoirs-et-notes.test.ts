@@ -125,7 +125,7 @@ describe('Le barème est tenu par la base', () => {
     // Le message dit « bareme » : sans ce branchement, le professeur verrait
     // « 500 » pour un 22 sur 20.
     assert.match(worker, /error\.message\?\.includes\('bareme'\)/)
-    assert.match(worker, /Une note depasse le bareme du devoir/)
+    assert.match(worker, /Une note dépasse le barème du devoir/)
   })
 })
 
@@ -250,7 +250,7 @@ describe('L’exercice dans l’application', () => {
      * ne dit rien de la propriété, et aucune politique sur `chat_messages` ne
      * pourrait l'exprimer : elle porterait sur une colonne d'une autre table.
      */
-    assert.match(worker, /Cet exercice n\\u2019est pas le votre/)
+    assert.match(worker, /Cet exercice n\\u2019est pas le vôtre/)
     assert.match(worker, /devoir\.teacher_id !== teacherId/)
   })
 

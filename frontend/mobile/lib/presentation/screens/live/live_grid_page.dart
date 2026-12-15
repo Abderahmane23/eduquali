@@ -608,8 +608,8 @@ class _MaSeanceCard extends StatelessWidget {
                   icon: const Icon(Icons.play_circle_outline),
                   label: Text(
                     seance.replay == 'READY'
-                        ? 'Voir la rediffusion'
-                        : 'Rediffusion en préparation',
+                        ? 'Voir l’enregistrement'
+                        : 'Enregistrement en préparation',
                   ),
                 ),
             ] else if (seance.isPaid && seance.canJoinAt(maintenant)) ...[

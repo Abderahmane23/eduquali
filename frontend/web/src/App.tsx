@@ -1199,7 +1199,7 @@ const TABS_BY_ROLE = {
      * de la page Recrutement, et une meme page ne se range pas a deux
      * endroits. « Recrutement » reste allume sur elles (`aussi`).
      */
-    { to: '/mises-en-avant', label: 'Mises en avant', icon: 'gift' as const },
+    { to: '/mises-en-avant', label: 'Annonces', icon: 'gift' as const },
   ],
   /*
    * L'ordre suit la journee d'une famille : ce qui se passe aujourd'hui,

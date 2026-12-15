@@ -53,8 +53,7 @@ export function Shop() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Boutique</h1>
         <Banner tone="attente">
-          La boutique passe par le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -73,7 +72,7 @@ export function Shop() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Boutique</h1>
         <Banner tone="ko">
-          {catalogue.error ?? 'Lecture impossible pour le moment.'}
+          {catalogue.error ?? 'La boutique n’a pas pu être lue. Réessayez dans un instant.'}
         </Banner>
       </div>
     )
@@ -96,7 +95,7 @@ export function Shop() {
       catalogue.reload()
       echanges.reload()
     } catch (cause) {
-      setSouci(cause instanceof Error ? cause.message : 'Échange impossible.')
+      setSouci(cause instanceof Error ? cause.message : 'L’échange n’a pas abouti. Réessayez.')
     } finally {
       setOccupe(undefined)
     }

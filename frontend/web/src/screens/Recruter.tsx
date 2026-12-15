@@ -79,8 +79,7 @@ export function Recruter() {
         <AppBar title="Recruter un professeur" onBack />
         <div className="screen">
           <Banner tone="attente">
-            Inscrire un professeur demande le serveur EduQuali, qui n’est pas
-            relié à ce site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>

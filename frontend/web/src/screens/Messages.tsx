@@ -50,8 +50,7 @@ export function Messages() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Messages</h1>
         <Banner tone="attente">
-          La messagerie passe par le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -188,7 +187,7 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
       .catch((cause: unknown) => {
         if (vivant) {
           setErreur(
-            cause instanceof Error ? cause.message : 'Lecture impossible.',
+            cause instanceof Error ? cause.message : 'Les messages n’ont pas pu être lus. Réessayez.',
           )
         }
       })

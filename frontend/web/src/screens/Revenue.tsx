@@ -20,7 +20,7 @@ import {
   TextInput,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
-import { formatDate } from '../lib/format'
+import { COMMISSION_VENTE, formatDate } from '../lib/format'
 
 /**
  * Les revenus, et comment se faire payer.
@@ -61,8 +61,7 @@ export function Revenue() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
         <Banner tone="attente">
-          Cette page calcule vos revenus sur le serveur EduQuali, qui n’est pas
-          relié à ce site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -81,7 +80,7 @@ export function Revenue() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Mes revenus</h1>
         <Banner tone="ko">
-          {etat.error ?? 'Lecture impossible pour le moment.'}
+          {etat.error ?? 'Vos revenus n’ont pas pu être lus. Réessayez dans un instant.'}
         </Banner>
       </div>
     )
@@ -172,8 +171,8 @@ export function Revenue() {
             </span>
           ) : argent.available < argent.minimum ? (
             <span className="muted small">
-              Le retrait minimum est de {gnf(argent.minimum)}. En dessous, la
-              commission du transfert mange la somme.
+              Le retrait minimum est de {gnf(argent.minimum)}. En dessous, les
+              frais de transfert dépasseraient le montant.
             </span>
           ) : (
             <span className="muted small">
@@ -198,10 +197,10 @@ export function Revenue() {
           ]}
         />
         <p className="faint micro measure">
-          Sur un cours en direct, votre part est de 60 % du prix de chaque
-          place. Sur un cours vidéo, la commission est figée à l’achat : en
-          baisser le prix plus tard ne change pas ce qui vous a déjà été
-          compté.
+          Votre part est de {Math.round((1 - COMMISSION_VENTE) * 100)} % du
+          prix, sur une place en direct comme sur un cours vidéo. Elle est
+          figée à l’achat : baisser un prix plus tard ne change pas ce qui vous
+          a déjà été compté.
         </p>
       </section>
 

@@ -78,18 +78,18 @@ export function scoreMatch(
 
   // Matiere
   if (!need.subjectId) {
-    factors.push(factor('subject', 'Matiere', w.subject, 1, 'Aucune matiere imposee'))
+    factors.push(factor('subject', 'Matière', w.subject, 1, 'Aucune matière imposée'))
   } else {
     const match = candidate.subjectIds.includes(need.subjectId)
     factors.push(
       factor(
         'subject',
-        'Matiere',
+        'Matière',
         w.subject,
         match ? 1 : 0,
         match
-          ? 'Matiere enseignee par le candidat'
-          : 'Matiere non declaree par le candidat',
+          ? 'Matière enseignée par le candidat'
+          : 'Matière non déclarée par le candidat',
       ),
     )
   }
@@ -127,11 +127,11 @@ export function scoreMatch(
     factors.push(
       factor(
         'competency',
-        'Competence evaluee',
+        'Compétence évaluée',
         w.competency,
         // Une exigence de certification non satisfaite annule le critere.
         need.requiresCertification ? 0 : 0.25,
-        'Competence non evaluee pour ce niveau',
+        'Compétence non évaluée pour ce niveau',
       ),
     )
   } else {
@@ -139,10 +139,10 @@ export function scoreMatch(
     factors.push(
       factor(
         'competency',
-        'Competence evaluee',
+        'Compétence évaluée',
         w.competency,
         best / 100,
-        `Competence verifiee — ${best} %`,
+        `Compétence vérifiée — ${best} %`,
       ),
     )
   }
@@ -153,10 +153,10 @@ export function scoreMatch(
     factors.push(
       factor(
         'experience',
-        'Experience',
+        'Expérience',
         w.experience,
         ratio,
-        `${candidate.yearsExperience} an(s) d’experience`,
+        `${candidate.yearsExperience} an(s) d’expérience`,
       ),
     )
   } else {
@@ -164,7 +164,7 @@ export function scoreMatch(
     factors.push(
       factor(
         'experience',
-        'Experience',
+        'Expérience',
         w.experience,
         ratio,
         ratio >= 1
@@ -177,7 +177,7 @@ export function scoreMatch(
   // Localisation — une ville differente n'est pas eliminatoire.
   if (!need.city) {
     factors.push(
-      factor('location', 'Localisation', w.location, 1, 'Aucune ville imposee'),
+      factor('location', 'Localisation', w.location, 1, 'Aucune ville imposée'),
     )
   } else {
     const same = candidate.city?.toLowerCase() === need.city.toLowerCase()
@@ -207,7 +207,7 @@ export function scoreMatch(
       availabilityRatio,
       {
         AVAILABLE: 'Disponible',
-        AVAILABLE_SOON: 'Bientot disponible',
+        AVAILABLE_SOON: 'Bientôt disponible',
         UNAVAILABLE: 'Indisponible',
       }[candidate.availability] ?? candidate.availability,
     ),
@@ -329,31 +329,31 @@ export function trustScore(input: TrustInput): {
   const dimensions: TrustDimension[] = [
     {
       key: 'identity',
-      label: 'Identite',
+      label: 'Identité',
       earned: input.identityVerified ? w.identity : 0,
       max: w.identity,
-      detail: input.identityVerified ? 'Identite verifiee' : 'Non verifiee',
+      detail: input.identityVerified ? 'Identité vérifiée' : 'Non vérifiée',
     },
     {
       key: 'diploma',
-      label: 'Diplome',
+      label: 'Diplôme',
       earned: input.diplomaVerified ? w.diploma : 0,
       max: w.diploma,
-      detail: input.diplomaVerified ? 'Diplome verifie' : 'Non verifie',
+      detail: input.diplomaVerified ? 'Diplôme vérifié' : 'Non vérifié',
     },
     {
       key: 'competency',
-      label: 'Competence',
+      label: 'Compétence',
       earned: Math.round((w.competency * best) / 100),
       max: w.competency,
       detail:
         best === 0
-          ? 'Aucune competence evaluee'
+          ? 'Aucune compétence évaluée'
           : `${input.certificationScores.length} certification(s), meilleur score ${best} %`,
     },
     {
       key: 'experience',
-      label: 'Experience',
+      label: 'Expérience',
       earned: Math.round(w.experience * experienceRatio),
       max: w.experience,
       detail: `${input.yearsExperience} an(s)`,
@@ -366,7 +366,7 @@ export function trustScore(input: TrustInput): {
           ? 0
           : Math.round((w.reputation * input.reviewAverage) / 100),
       max: w.reputation,
-      detail: input.reviewAverage == null ? 'Aucune evaluation' : `${Math.round(input.reviewAverage)} %`,
+      detail: input.reviewAverage == null ? 'Aucune évaluation' : `${Math.round(input.reviewAverage)} %`,
     },
     {
       key: 'history',

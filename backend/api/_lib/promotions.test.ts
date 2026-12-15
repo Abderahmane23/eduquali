@@ -73,7 +73,7 @@ describe('publier demande la formule, et le serveur la juge', () => {
 
   it('elle est reservee a un etablissement', () => {
     assert.match(publier, /institutionIdOf\(userId\)/)
-    assert.match(publier, /Reserve a un etablissement/)
+    assert.match(publier, /Réservé à un établissement/)
   })
 })
 

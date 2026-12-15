@@ -70,8 +70,7 @@ function SansServeur({ titre }: { titre: string }) {
     <div className="screen stack stack--loose">
       <h1 className="page-title">{titre}</h1>
       <Banner tone="attente">
-        Cette page lit vos classes sur le serveur EduQuali, qui n’est pas
-        relié à ce site.
+        Cette page est indisponible pour le moment. Réessayez plus tard.
       </Banner>
     </div>
   )
@@ -430,7 +429,7 @@ function Visibilite({ tableau }: { tableau: Tableau }) {
           />
           <RowItem
             icon="gift"
-            title={pluriel(visibilite.misesEnAvant, 'mise en avant', 'mises en avant')}
+            title={pluriel(visibilite.misesEnAvant, 'annonce en ligne', 'annonces en ligne')}
             sub={pluriel(
               visibilite.famillesAtteintes,
               'famille atteinte',

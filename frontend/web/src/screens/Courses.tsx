@@ -473,8 +473,8 @@ function BuyCourse({ course }: { course: VideoCourse }) {
               <p className="faint micro">{demande.paymentError}</p>
             ) : (
               <p className="faint micro">
-                Le paiement mobile arrive — nous vous recontactons pour
-                finaliser.
+                Le paiement n’a pas pu démarrer. Réessayez dans un instant, ou
+                appelez-nous.
               </p>
             )}
           </>

@@ -80,8 +80,7 @@ export function RelanceEssai() {
         </strong>
 
         <span className="small">
-          Pendant l’essai, tout est ouvert. Ensuite, ce qui reste ouvert
-          dépend de votre formule.
+          Ensuite, ce qui reste ouvert dépend de votre abonnement.
         </span>
 
         <div className="row row--end">
@@ -98,7 +97,7 @@ export function RelanceEssai() {
               navigate('/formules')
             }}
           >
-            Voir les formules
+            Voir les abonnements
           </button>
         </div>
       </div>

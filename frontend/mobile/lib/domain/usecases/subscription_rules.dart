@@ -395,8 +395,7 @@ String titreDeLaRelance(int joursRestants) => joursRestants <= 1
 /// fausse pour l'un des trois ferait plus de tort que pas de liste. La même
 /// phrase que sur le site, mot pour mot : c'est le même compte.
 const String phraseDeLaRelance =
-    'Pendant l’essai, tout est ouvert. Ensuite, ce qui reste ouvert dépend '
-    'de votre formule.';
+    'Ensuite, ce qui reste ouvert dépend de votre abonnement.';
 
 /// Le jour, en `AAAA-MM-JJ`. C'est la clé du « une fois par jour ».
 String jourDe(DateTime quand) =>

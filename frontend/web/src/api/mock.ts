@@ -563,14 +563,14 @@ export class MockApi implements VeriprofApi {
 
   async creerPromotion(): Promise<never> {
     throw new ApiError(
-      'Publier une mise en avant demande le serveur. Configurez-le.',
+      'Publier une annonce demande le serveur. Configurez-le.',
       501,
     )
   }
 
   async terminerPromotion(): Promise<void> {
     throw new ApiError(
-      'Retirer une mise en avant demande le serveur. Configurez-le.',
+      'Retirer une annonce demande le serveur. Configurez-le.',
       501,
     )
   }

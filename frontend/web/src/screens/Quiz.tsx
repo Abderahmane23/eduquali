@@ -102,8 +102,7 @@ export function TypesDeQuiz() {
 
       {!serveurDisponible && (
         <Banner tone="attente">
-          Les quiz demandent le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       )}
 
@@ -904,9 +903,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
          */
         setErreur(
           cause instanceof Error
-            ? `${cause.message} Un quiz se corrige sur le serveur : la bonne `
-              + `réponse n’est pas dans votre navigateur.`
-            : 'La correction a échoué.',
+            ? cause.message
+            : 'La correction n’a pas abouti. Réessayez.',
         )
       } finally {
         setEnvoi(false)

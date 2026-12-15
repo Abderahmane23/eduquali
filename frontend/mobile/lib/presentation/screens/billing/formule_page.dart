@@ -151,7 +151,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
       child: Scaffold(
         appBar: AppBar(
           leading: const BackButton(),
-          title: Text('Formule ${widget.formule.label}'),
+          title: Text('Abonnement ${widget.formule.label}'),
         ),
         body: SafeArea(
           child: ListView(
@@ -274,8 +274,8 @@ class _FormulePageState extends ConsumerState<FormulePage> {
           _relecture?.isActive ?? false
               ? 'Cet écran se met à jour tout seul dès que la confirmation '
                     'nous parvient.'
-              : 'Vous pouvez fermer cet écran : votre formule s’ouvrira dès que la '
-                    'confirmation nous parvient.',
+              : 'Vous pouvez fermer cet écran : votre abonnement s’ouvrira dès '
+                    'que la confirmation nous parvient.',
         ),
       ],
     };
@@ -292,10 +292,10 @@ class _FormulePageState extends ConsumerState<FormulePage> {
       InfoBanner(
         tone: StatusTone.success,
         message: fin == null
-            ? 'Paiement confirmé. Votre formule ${widget.formule.label} est '
-                  'ouverte.'
-            : 'Paiement confirmé. Votre formule ${widget.formule.label} est '
-                  'ouverte jusqu’au ${Fmt.date(fin)}.',
+            ? 'Paiement confirmé. Votre abonnement ${widget.formule.label} '
+                  'est ouvert.'
+            : 'Paiement confirmé. Votre abonnement ${widget.formule.label} '
+                  'est ouvert jusqu’au ${Fmt.date(fin)}.',
       ),
       const Gap(AppSpacing.lg),
 
@@ -305,7 +305,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
           children: [
             Text('Reçu', style: Theme.of(context).textTheme.titleMedium),
             const Gap(AppSpacing.md),
-            _Ligne(nom: 'Formule', valeur: widget.formule.label),
+            _Ligne(nom: 'Abonnement', valeur: widget.formule.label),
             _Ligne(
               nom: 'Montant',
               valeur: Fmt.money(etat?.montant ?? _demande?.montant ?? _prix),

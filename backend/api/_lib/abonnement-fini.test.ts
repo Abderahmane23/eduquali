@@ -96,7 +96,7 @@ describe('la lecture se ferme avec l’abonnement', () => {
     assert.match(lecture, /reason: 'SUBSCRIPTION_ENDED'/)
     assert.match(lecture, /endedAt:/)
     assert.match(lecture, /graceDays: JOURS_AVANT_PURGE/)
-    assert.match(lecture, /cours achetes sont gardes/)
+    assert.match(lecture, /cours achetés sont gardés/)
   })
 
   it('L’ACHAT N’EST PAS SUPPRIME', () => {

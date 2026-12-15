@@ -78,8 +78,7 @@ export function Classe() {
         <AppBar title="La classe" onBack />
         <div className="screen">
           <Banner tone="attente">
-            Cette page lit la classe sur le serveur EduQuali, qui n’est pas
-            relié à ce site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>

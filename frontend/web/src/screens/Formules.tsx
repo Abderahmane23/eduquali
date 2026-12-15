@@ -181,10 +181,9 @@ export function Formules() {
   if (!serveurDisponible) {
     return (
       <div className="screen stack stack--loose">
-        <PageHead title="Les formules" onBack />
+        <PageHead title="Les abonnements" onBack />
         <Banner tone="attente">
-          Cette page passe par le serveur EduQuali, qui n’est pas relié à ce
-          site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )
@@ -206,7 +205,7 @@ export function Formules() {
         <PageHead title="C’est fait" />
         {bandeauTest}
         <Banner tone="violette">
-          Votre formule est active
+          Votre abonnement est actif
           {suivi.renouvelleLe
             ? ` jusqu’au ${formatDate(suivi.renouvelleLe)}.`
             : '.'}
@@ -236,7 +235,7 @@ export function Formules() {
         ) : (
           <Banner tone="violette">
             Une demande de {gnf(demande.amount)} vient de partir vers votre
-            portefeuille. Tapez votre code pour la valider : votre formule s’ouvre
+            portefeuille. Tapez votre code pour la valider : votre abonnement s’ouvre
             dès que le paiement est confirmé.
           </Banner>
         )}
@@ -257,18 +256,19 @@ export function Formules() {
   // --- Le choix ---------------------------------------------------------------
   return (
     <div className="screen stack stack--loose">
-      <PageHead title="Les formules" onBack />
+      <PageHead title="Les abonnements" onBack />
 
       {etat.loading ? (
         <Skeleton height={56} count={1} />
       ) : essai?.enCours ? (
         <Banner tone="violette">
           Votre essai court encore {essai.joursRestants}{' '}
-          {essai.joursRestants > 1 ? 'jours' : 'jour'} : tout est ouvert, sans
-          rien payer. Vous pouvez prendre une formule dès maintenant, ou attendre.
+          {essai.joursRestants > 1 ? 'jours' : 'jour'}. Une séance en direct
+          se règle à sa réservation ; le reste est ouvert. Vous pouvez prendre
+          un abonnement dès maintenant, ou attendre.
         </Banner>
       ) : enCours && enCours.code !== 'FREE' ? (
-        <Banner tone="violette">Votre formule actuelle : {enCours.nom}.</Banner>
+        <Banner tone="violette">Votre abonnement actuel : {enCours.nom}.</Banner>
       ) : null}
 
       <div className="stack grid-cards">
@@ -291,7 +291,7 @@ export function Formules() {
                 onClick={() => setChoisie(formule.code)}
               >
                 {choisie === formule.code
-                  ? `${formule.nom} choisie`
+                  ? `${formule.nom} choisi`
                   : `Choisir ${formule.nom}`}
               </Button>
             </div>

@@ -19,7 +19,7 @@ import {
 } from '../components/ui'
 import { StatStrip } from '../components/kit'
 import { useAsync } from '../lib/useAsync'
-import { formatDate } from '../lib/format'
+import { abonnementLabel, formatDate, roleLabel } from '../lib/format'
 
 /**
  * La supervision : les totaux, et les listes derrière.
@@ -64,8 +64,7 @@ export function Supervision() {
         <AppBar title="Supervision" />
         <div className="screen">
           <Banner tone="attente">
-            Cet écran passe par le serveur EduQuali, qui n’est pas relié à ce
-            site.
+            Cette page est indisponible pour le moment. Réessayez plus tard.
           </Banner>
         </div>
       </>
@@ -302,7 +301,7 @@ function ChercherUnCompte() {
     } catch (cause) {
       setResultats(undefined)
       setErreur(
-        cause instanceof Error ? cause.message : 'Recherche impossible.',
+        cause instanceof Error ? cause.message : 'La recherche n’a pas abouti. Réessayez.',
       )
     } finally {
       setOccupe(false)
@@ -355,7 +354,7 @@ function ChercherUnCompte() {
                   <span className="muted small">{compte.phone}</span>
                 </span>
                 <span className="muted small">
-                  {compte.role}
+                  {roleLabel(compte.role)}
                   {/* L'état se dit avec un mot : une ligne grise sans
                       raison se lit comme une panne. */}
                   {compte.suspendu ? ' · Suspendu' : ''}
@@ -409,7 +408,7 @@ function Fiche({ id }: { id: string }) {
     <Card>
       <div className="stack stack--tight">
         <span className="muted small">
-          Compte créé le {formatDate(vue.creeLe)} · formule {vue.formule}
+          Compte créé le {formatDate(vue.creeLe)} · abonnement {abonnementLabel(vue.formule)}
           {vue.formuleFinitLe
             ? ` jusqu’au ${formatDate(vue.formuleFinitLe)}`
             : ''}

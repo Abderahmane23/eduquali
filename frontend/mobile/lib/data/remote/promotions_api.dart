@@ -189,7 +189,7 @@ class PromotionsApi {
       throw PromotionApiException(
         // Le message du serveur plutôt qu'un message générique : « la mise en
         // avant fait partie de la formule Illimité » dit quoi faire.
-        message ?? 'La mise en avant n’a pas pu être publiée.',
+        message ?? 'L’annonce n’a pas pu être publiée. Réessayez.',
         formuleRequise: erreur.response?.statusCode == 402,
       );
     }

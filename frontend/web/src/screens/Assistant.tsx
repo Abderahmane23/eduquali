@@ -232,8 +232,7 @@ export function Assistant() {
       <div className="screen stack stack--loose">
         <h1 className="page-title">Assistant</h1>
         <Banner tone="attente">
-          L’assistant passe par le serveur EduQuali, qui détient l’unique clé
-          du modèle. Il n’est pas relié à ce site.
+          Cette page est indisponible pour le moment. Réessayez plus tard.
         </Banner>
       </div>
     )

@@ -530,8 +530,8 @@ export function verdict(
     max: quota.max,
     periode: quota.periode,
     message:
-      `${compte} ${quand}, c’est la limite de la formule ${formule.nom}. `
-      + 'Changez de formule pour continuer.',
+      `${compte} ${quand}, c’est la limite de l’abonnement ${formule.nom}. `
+      + 'Changez d’abonnement pour continuer.',
   }
 }
 

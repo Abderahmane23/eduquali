@@ -194,7 +194,7 @@ app.use('*', async (c, next) => {
   if (!verdict.allowed) {
     c.header('Retry-After', String(verdict.retryAfter))
     return c.json(
-      { error: `Trop de requetes. Reessayez dans ${verdict.retryAfter} seconde(s).` },
+      { error: `Trop de requêtes. Réessayez dans ${verdict.retryAfter} seconde(s).` },
       429,
     )
   }
@@ -297,7 +297,7 @@ app.onError((error, c) => {
   return c.json(
     {
       error:
-        'Le serveur n’a pas pu traiter la demande. Reessayez dans un instant.',
+        'Le serveur n’a pas pu traiter la demande. Réessayez dans un instant.',
     },
     500,
   )
@@ -1378,7 +1378,7 @@ app.get('/teachers/stats', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve a un professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé à un professeur.' }, 403)
 
   const service = asService()
   const [fiche, cours] = await Promise.all([
@@ -1726,7 +1726,7 @@ const recordings = R2.isConfigured(recordingsConfig)
  */
 app.post('/live/sessions/:id/token', async (c) => {
   if (!livekit) {
-    return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
+    return c.json({ error: 'La salle de cours est indisponible pour le moment.' }, 503)
   }
 
   const sessionId = c.req.param('id')
@@ -1742,9 +1742,9 @@ app.post('/live/sessions/:id/token', async (c) => {
     .eq('id', sessionId)
     .maybeSingle()
 
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
   if (seance.status === 'CANCELLED') {
-    return c.json({ error: 'Cette seance est annulee.' }, 409)
+    return c.json({ error: 'Cette séance est annulée.' }, 409)
   }
 
   // La fenetre : quinze minutes avant le debut, et jusqu'a trente minutes apres
@@ -1759,14 +1759,14 @@ app.post('/live/sessions/:id/token', async (c) => {
   if (maintenant < ouverture) {
     return c.json(
       {
-        error: 'La salle ouvre quinze minutes avant le debut.',
+        error: 'La salle ouvre quinze minutes avant le début.',
         opensAt: new Date(ouverture).toISOString(),
       },
       409,
     )
   }
   if (maintenant > fermeture) {
-    return c.json({ error: 'Cette seance est terminee.' }, 409)
+    return c.json({ error: 'Cette séance est terminée.' }, 409)
   }
 
   const lie = seance.live_courses as unknown
@@ -1803,7 +1803,7 @@ app.post('/live/sessions/:id/token', async (c) => {
       .eq('user_id', userId)
       .maybeSingle()
     if (!eleve) {
-      return c.json({ error: 'Ce compte ne suit pas cette seance.' }, 403)
+      return c.json({ error: 'Ce compte ne suit pas cette séance.' }, 403)
     }
 
     const { data: inscriptions } = await service
@@ -1820,7 +1820,7 @@ app.post('/live/sessions/:id/token', async (c) => {
     if (places.length === 0) {
       // Une place retenue sans paiement expire au bout de vingt minutes. Ouvrir
       // la salle sur une reservation non payee reviendrait a donner le cours.
-      return c.json({ error: 'Votre place n’est pas encore payee.' }, 403)
+      return c.json({ error: 'Votre place n’est pas encore payée.' }, 403)
     }
 
     // Une seule place possible, donc on la prend. Le client peut encore
@@ -1834,7 +1834,7 @@ app.post('/live/sessions/:id/token', async (c) => {
 
     place = voulue ? (places.find((p) => p.id === voulue) ?? null) : places[0]
     if (!place) {
-      return c.json({ error: 'Cette place n’est pas la votre.' }, 403)
+      return c.json({ error: 'Cette place n’est pas la vôtre.' }, 403)
     }
   }
 
@@ -1929,7 +1929,7 @@ async function sessionForTeacher(
     .eq('id', sessionId)
     .maybeSingle()
 
-  if (!seance) return { ok: false, status: 404, error: 'Seance introuvable.' }
+  if (!seance) return { ok: false, status: 404, error: 'Séance introuvable.' }
 
   const cours = one(seance.live_courses as never) as
     | Record<string, unknown>
@@ -1942,7 +1942,7 @@ async function sessionForTeacher(
     .maybeSingle()
 
   if (!prof || !cours || prof.id !== cours.teacher_id) {
-    return { ok: false, status: 403, error: 'Cette seance n’est pas la votre.' }
+    return { ok: false, status: 403, error: 'Cette séance n’est pas la vôtre.' }
   }
   return { ok: true, session: seance, teacherId: String(prof.id) }
 }
@@ -1958,7 +1958,7 @@ async function sessionForTeacher(
  */
 app.post('/live/sessions/:id/open', async (c) => {
   if (!livekit) {
-    return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
+    return c.json({ error: 'La salle de cours est indisponible pour le moment.' }, 503)
   }
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -1969,7 +1969,7 @@ app.post('/live/sessions/:id/open', async (c) => {
   const seance = acces.session
   const sessionId = String(seance.id)
   if (seance.status === 'CANCELLED') {
-    return c.json({ error: 'Cette seance est annulee.' }, 409)
+    return c.json({ error: 'Cette séance est annulée.' }, 409)
   }
 
   // Meme fenetre que pour le jeton d'entree : ouvrir trois jours avant n'aurait
@@ -1981,14 +1981,14 @@ app.post('/live/sessions/:id/open', async (c) => {
   if (maintenant < debut - 15 * 60_000) {
     return c.json(
       {
-        error: 'La salle ouvre quinze minutes avant le debut.',
+        error: 'La salle ouvre quinze minutes avant le début.',
         opensAt: new Date(debut - 15 * 60_000).toISOString(),
       },
       409,
     )
   }
   if (maintenant > debut + duree + 30 * 60_000) {
-    return c.json({ error: 'Cette seance est terminee.' }, 409)
+    return c.json({ error: 'Cette séance est terminée.' }, 409)
   }
 
   const service = asService()
@@ -2044,7 +2044,7 @@ app.post('/live/sessions/:id/open', async (c) => {
  */
 app.post('/live/sessions/:id/close', async (c) => {
   if (!livekit) {
-    return c.json({ error: 'La visioconference n’est pas configuree.' }, 503)
+    return c.json({ error: 'La salle de cours est indisponible pour le moment.' }, 503)
   }
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -2136,7 +2136,7 @@ function minutesBetween(depuis: string, jusqu: Date): number {
  * retarder ceux qui comptent.
  */
 app.post('/live/webhooks/livekit', async (c) => {
-  if (!livekit) return c.json({ error: 'Non configure.' }, 503)
+  if (!livekit) return c.json({ error: 'Non configuré.' }, 503)
 
   const rawBody = await c.req.text()
   let evenement: LiveKitEvent
@@ -2421,7 +2421,7 @@ app.post('/live/sessions/:id/checkpoints', async (c) => {
 
   const parsed = checkpointSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
-    return c.json({ error: 'Module non precise (0 a 3).' }, 400)
+    return c.json({ error: 'Module non précisé (0 à 3).' }, 400)
   }
 
   const acces = await sessionForTeacher(c.req.param('id'), userId)
@@ -2459,7 +2459,7 @@ app.post('/live/sessions/:id/checkpoints', async (c) => {
     .single()
 
   if (error || !cree) {
-    return c.json({ error: 'Le point de controle n’a pas pu s’ouvrir.' }, 500)
+    return c.json({ error: 'Le point de contrôle n’a pas pu s’ouvrir.' }, 500)
   }
 
   return c.json({
@@ -2485,7 +2485,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
 
   const parsed = answerSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
-    return c.json({ error: 'Reponse attendue : YES, NO ou PARTLY.' }, 400)
+    return c.json({ error: 'Réponse attendue : YES, NO ou PARTLY.' }, 400)
   }
 
   const checkpointId = c.req.param('id')
@@ -2497,9 +2497,9 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
     .eq('id', checkpointId)
     .maybeSingle()
 
-  if (!point) return c.json({ error: 'Point de controle introuvable.' }, 404)
+  if (!point) return c.json({ error: 'Point de contrôle introuvable.' }, 404)
   if (point.closed_at != null) {
-    return c.json({ error: 'Ce module est termine.' }, 409)
+    return c.json({ error: 'Ce module est terminé.' }, 409)
   }
 
   const { data: parent } = await service
@@ -2508,7 +2508,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
     .eq('user_id', userId)
     .maybeSingle()
   if (!parent) {
-    return c.json({ error: 'Ce compte ne suit pas cette seance.' }, 403)
+    return c.json({ error: 'Ce compte ne suit pas cette séance.' }, 403)
   }
 
   const { data: places } = await service
@@ -2520,7 +2520,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
 
   const liste = places ?? []
   if (liste.length === 0) {
-    return c.json({ error: 'Votre place n’est pas encore payee.' }, 403)
+    return c.json({ error: 'Votre place n’est pas encore payée.' }, 403)
   }
 
   // Deux enfants sur la meme seance : chacun repond pour sa place. Le client
@@ -2536,7 +2536,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
   if (!place) {
     return c.json(
       {
-        error: 'Plusieurs places sur cette seance : indiquez qui repond.',
+        error: 'Plusieurs places sur cette séance : indiquez qui répond.',
         choices: liste.map((p) => ({ enrolmentId: p.id })),
       },
       409,
@@ -2556,7 +2556,7 @@ app.post('/live/checkpoints/:id/answer', async (c) => {
   )
 
   if (error) {
-    return c.json({ error: 'La reponse n’a pas pu etre enregistree.' }, 500)
+    return c.json({ error: 'La réponse n’a pas pu être enregistrée.' }, 500)
   }
   return c.json({ recorded: true, answer: parsed.data.answer })
 })
@@ -2586,7 +2586,7 @@ app.post('/live/checkpoints/:id/close', async (c) => {
     .eq('id', checkpointId)
     .maybeSingle()
 
-  if (!point) return c.json({ error: 'Point de controle introuvable.' }, 404)
+  if (!point) return c.json({ error: 'Point de contrôle introuvable.' }, 404)
 
   const acces = await sessionForTeacher(String(point.session_id), userId)
   if (!acces.ok) return c.json({ error: acces.error }, acces.status)
@@ -2820,7 +2820,7 @@ app.get('/live/my-sessions', async (c) => {
     .order('created_at', { ascending: false })
     .limit(60)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   const lignes = (data ?? []).flatMap((inscription) => {
     const seance = one(inscription.live_sessions as never) as
@@ -2963,7 +2963,7 @@ app.get('/live/presence', async (c) => {
     .is('left_at', null)
     .order('joined_at', { ascending: true })
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   return c.json(
     (data ?? []).map((ligne) => ({
@@ -3000,7 +3000,7 @@ app.get('/live/study-minutes', async (c) => {
     .select('session_id, subject_name, minutes, minutes_so_far')
     .gte('joined_at', depuis.toISOString())
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   const lignes = data ?? []
   const parMatiere = new Map<string, number>()
@@ -3112,15 +3112,15 @@ async function prevenirRediffusionPrete(
     }
     if (comptes.size === 0) return
 
-    const titre = String(cours?.title ?? '') || 'Votre seance'
+    const titre = String(cours?.title ?? '') || 'Votre séance'
 
     await service.from('notifications').insert(
       [...comptes].map((compte) => ({
         id: crypto.randomUUID(),
         user_id: compte,
         kind: 'REPLAY_READY',
-        title: `${titre} : la rediffusion est prete`,
-        body: 'Vous pouvez revoir la seance, et reprendre au module que vous avez manque.',
+        title: `${titre} : l’enregistrement est prêt`,
+        body: 'Vous pouvez revoir la séance, et reprendre au module que vous avez manqué.',
         // Le chemin exact de l'application : une notification dont le lien ne
         // mene nulle part est pire qu'absente. `notification-routes.test.ts`
         // compare cette forme aux routes declarees par go_router.
@@ -3134,7 +3134,7 @@ async function prevenirRediffusionPrete(
 
 app.get('/live/sessions/:id/replay', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -3149,7 +3149,7 @@ app.get('/live/sessions/:id/replay', async (c) => {
     .eq('id', sessionId)
     .maybeSingle()
 
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
 
   const cours = one(seance.live_courses as never) as
     | Record<string, unknown>
@@ -3187,7 +3187,7 @@ app.get('/live/sessions/:id/replay', async (c) => {
   }
 
   if (!autorise) {
-    return c.json({ error: 'Cette seance n’est pas accessible.' }, 403)
+    return c.json({ error: 'Cette séance n’est pas accessible.' }, 403)
   }
 
   const videoId = seance.recording_video_id as string | null
@@ -3398,7 +3398,7 @@ app.get('/live/sessions/:id/replay', async (c) => {
  */
 app.get('/videos/:itemId/url', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const userId = c.get('userId')
@@ -3452,11 +3452,11 @@ app.get('/videos/:itemId/url', async (c) => {
     return c.json(
       {
         error: fin.essai
-          ? `Votre essai de ${JOURS_ESSAI} jours est termine. La lecture `
-            + 'reprend des que vous prenez une formule — vos cours achetes '
-            + 'sont gardes.'
-          : 'Votre abonnement est arrive a son terme. La lecture reprend des '
-            + 'que vous renouvelez — vos cours achetes sont gardes.',
+          ? `Votre essai de ${JOURS_ESSAI} jours est terminé. La lecture `
+            + 'reprend dès que vous prenez un abonnement — vos cours achetés '
+            + 'sont gardés.'
+          : 'Votre abonnement est arrivé à son terme. La lecture reprend dès '
+            + 'que vous renouvelez — vos cours achetés sont gardés.',
         // Le meme motif dans les deux cas : c'est lui que les deux clients
         // reconnaissent pour afficher le mur. `essai` dit lequel des deux.
         reason: 'SUBSCRIPTION_ENDED',
@@ -3485,18 +3485,18 @@ app.get('/videos/:itemId/url', async (c) => {
   if (error || !element) {
     // Indistinguable d'un element inexistant, volontairement : dire « vous
     // n'avez pas achete » confirmerait l'existence du contenu.
-    return c.json({ error: 'Video indisponible.' }, 404)
+    return c.json({ error: 'Vidéo indisponible.' }, 404)
   }
 
   const videoId = element.provider_video_id as string | undefined
   if (!videoId) {
-    return c.json({ error: 'Cette video n’est pas encore deposee.' }, 409)
+    return c.json({ error: 'Cette vidéo n’est pas encore déposée.' }, 409)
   }
   // Ouvrir un lecteur sur une video encore en transcodage
   // donne un cadre noir.
   if (element.provider_status && element.provider_status !== 'READY') {
     return c.json(
-      { error: 'Cette video est en preparation.', status: element.provider_status },
+      { error: 'Cette vidéo est en préparation.', status: element.provider_status },
       409,
     )
   }
@@ -3537,7 +3537,7 @@ app.get('/videos/:itemId/url', async (c) => {
  */
 app.post('/videos/:itemId/telechargement', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const userId = c.get('userId')
@@ -3580,7 +3580,7 @@ app.post('/videos/:itemId/telechargement', async (c) => {
     // les deux refus demandent deux gestes differents.
     return c.json(
       {
-        error: 'Garder un cours sur l’appareil demande un etablissement abonne.',
+        error: 'Garder un cours sur l’appareil demande un établissement abonné.',
         refus: droit.refus,
       },
       403,
@@ -3595,14 +3595,14 @@ app.post('/videos/:itemId/telechargement', async (c) => {
     .eq('id', itemId)
     .maybeSingle()
 
-  if (error || !element) return c.json({ error: 'Video indisponible.' }, 404)
+  if (error || !element) return c.json({ error: 'Vidéo indisponible.' }, 404)
 
   const videoId = element.provider_video_id as string | undefined
   if (!videoId) {
-    return c.json({ error: 'Cette video n’est pas encore deposee.' }, 409)
+    return c.json({ error: 'Cette vidéo n’est pas encore déposée.' }, 409)
   }
   if (element.provider_status && element.provider_status !== 'READY') {
-    return c.json({ error: 'Cette video est en preparation.' }, 409)
+    return c.json({ error: 'Cette vidéo est en préparation.' }, 409)
   }
 
   // 3. Le MP4. `enableDownload` est idempotent : demande deux fois, il rend
@@ -3657,14 +3657,14 @@ app.post('/videos/:itemId/telechargement', async (c) => {
  */
 app.put('/videos/:itemId/sous-titres', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const langue = (c.req.query('langue') ?? 'fr').toLowerCase()
   if (!langueOuverte(langue)) {
@@ -3672,7 +3672,7 @@ app.put('/videos/:itemId/sous-titres', async (c) => {
       {
         error:
           'Cette langue de sous-titres n’est pas encore ouverte. Seul le '
-          + 'francais l’est.',
+          + 'français l’est.',
       },
       400,
     )
@@ -3697,12 +3697,12 @@ app.put('/videos/:itemId/sous-titres', async (c) => {
     .maybeSingle()
 
   if (!element || element.owner_teacher_id !== teacherId) {
-    return c.json({ error: 'Video introuvable.' }, 404)
+    return c.json({ error: 'Vidéo introuvable.' }, 404)
   }
 
   const videoId = element.provider_video_id as string | undefined
   if (!videoId) {
-    return c.json({ error: 'Cette video n’est pas encore deposee.' }, 409)
+    return c.json({ error: 'Cette vidéo n’est pas encore déposée.' }, 409)
   }
 
   const verdict = vttValable(await c.req.text().catch(() => ''))
@@ -3736,14 +3736,14 @@ app.put('/videos/:itemId/sous-titres', async (c) => {
  */
 app.delete('/videos/:itemId/sous-titres', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const itemId = c.req.param('itemId')
   const { data: element } = await asService()
@@ -3753,7 +3753,7 @@ app.delete('/videos/:itemId/sous-titres', async (c) => {
     .maybeSingle()
 
   if (!element || element.owner_teacher_id !== teacherId) {
-    return c.json({ error: 'Video introuvable.' }, 404)
+    return c.json({ error: 'Vidéo introuvable.' }, 404)
   }
 
   const langue = element.subtitles_lang as string | null
@@ -3778,7 +3778,7 @@ app.delete('/videos/:itemId/sous-titres', async (c) => {
  */
 app.get('/videos/:itemId/sous-titres', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const userId = c.get('userId')
@@ -3793,16 +3793,16 @@ app.get('/videos/:itemId/sous-titres', async (c) => {
 
   // Indistinguable d'un element inexistant, comme pour `/url` : dire « vous
   // n'avez pas achete » confirmerait l'existence du contenu.
-  if (error || !element) return c.json({ error: 'Video indisponible.' }, 404)
+  if (error || !element) return c.json({ error: 'Vidéo indisponible.' }, 404)
 
   const langue = element.subtitles_lang as string | null
   const videoId = element.provider_video_id as string | undefined
   if (!langue || !videoId) {
-    return c.json({ error: 'Cette video n’a pas de sous-titres.' }, 404)
+    return c.json({ error: 'Cette vidéo n’a pas de sous-titres.' }, 404)
   }
 
   const vtt = await video.getCaptions(videoId, langue)
-  if (!vtt) return c.json({ error: 'Cette video n’a pas de sous-titres.' }, 404)
+  if (!vtt) return c.json({ error: 'Cette vidéo n’a pas de sous-titres.' }, 404)
 
   // Du `text/vtt`, pas du JSON : c'est un fichier, et le lecteur le prend tel
   // quel.
@@ -3848,14 +3848,14 @@ const EXTRAIT_DIRECT = { debut: 0, duree: 15 * 60 } as const
  */
 app.post('/courses/:id/trailer', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const service = asService()
   const { data: cours } = await service
@@ -3883,11 +3883,11 @@ app.post('/courses/:id/trailer', async (c) => {
 
   const source = premiere?.provider_video_id as string | undefined
   if (!source) {
-    return c.json({ error: 'Ce cours n’a pas encore de video deposee.' }, 409)
+    return c.json({ error: 'Ce cours n’a pas encore de vidéo déposée.' }, 409)
   }
   if (premiere?.provider_status && premiere.provider_status !== 'READY') {
     // Decouper une video en transcodage rend un extrait noir. On attend.
-    return c.json({ error: 'La premiere video est en preparation.' }, 409)
+    return c.json({ error: 'La première vidéo est en préparation.' }, 409)
   }
 
   let extraitId: string
@@ -3904,7 +3904,7 @@ app.post('/courses/:id/trailer', async (c) => {
       .from('video_courses')
       .update({ trailer_status: 'FAILED' })
       .eq('id', cours.id)
-    return c.json({ error: 'L’extrait n’a pas pu etre prepare.' }, 502)
+    return c.json({ error: 'L’extrait n’a pas pu être préparé.' }, 502)
   }
 
   await service
@@ -3927,7 +3927,7 @@ app.post('/courses/:id/trailer', async (c) => {
  */
 app.get('/courses/:id/trailer', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   // Cle de service, et c'est sur : on ne lit que deux colonnes d'une fiche
@@ -4116,7 +4116,7 @@ app.post('/courses/:id/view', async (c) => {
       return c.json({ comptee: false, raison: 'deja-vue-aujourd-hui' })
     }
     console.error('[vue] insertion impossible', error)
-    return c.json({ error: 'La vue n’a pas pu etre comptee.' }, 500)
+    return c.json({ error: 'La vue n’a pas pu être comptée.' }, 500)
   }
 
   return c.json({ comptee: true })
@@ -4181,7 +4181,7 @@ app.post('/courses/:id/view', async (c) => {
  * et assez court pour qu'une correction se voie le jour meme.
  */
 app.get('/courses/:id/cover', async (c) => {
-  if (!video) return c.json({ error: 'Video non configuree.' }, 503)
+  if (!video) return c.json({ error: 'Vidéo non configurée.' }, 503)
 
   const service = asService()
 
@@ -4208,7 +4208,7 @@ app.get('/courses/:id/cover', async (c) => {
     .maybeSingle()
 
   const videoId = element?.provider_video_id as string | undefined
-  if (!videoId) return c.json({ error: 'Aucune video prete.' }, 404)
+  if (!videoId) return c.json({ error: 'Aucune vidéo prête.' }, 404)
 
   try {
     const lecture = await video.playbackUrls(videoId, { ttlSeconds: 3600 })
@@ -4309,7 +4309,7 @@ app.post('/courses/:id/like', async (c) => {
     // par le premier. On rend l'etat, pas une erreur.
     if (error && error.code !== '23505') {
       console.error('[j aime] insertion impossible', error)
-      return c.json({ error: 'Le j’aime n’a pas pu etre pose.' }, 500)
+      return c.json({ error: 'Le j’aime n’a pas pu être posé.' }, 500)
     }
   }
 
@@ -4396,7 +4396,7 @@ app.post('/courses/:id/share', async (c) => {
 
   if (error) {
     console.error('[partage] increment impossible', error)
-    return c.json({ error: 'Le partage n’a pas pu etre compte.' }, 500)
+    return c.json({ error: 'Le partage n’a pas pu être compté.' }, 500)
   }
   if (data == null) return c.json({ error: 'Cours introuvable.' }, 404)
 
@@ -4434,7 +4434,7 @@ app.post('/courses/:id/share', async (c) => {
  */
 app.get('/live/sessions/:id/preview', async (c) => {
   if (!video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const sessionId = c.req.param('id')
@@ -4449,7 +4449,7 @@ app.get('/live/sessions/:id/preview', async (c) => {
     .eq('id', sessionId)
     .maybeSingle()
 
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
   const ligne = seance as unknown as Record<string, unknown>
 
   const cours = one<Record<string, unknown>>(
@@ -4457,7 +4457,7 @@ app.get('/live/sessions/:id/preview', async (c) => {
   )
   // Un cours en brouillon n'a pas de vitrine : son apercu non plus.
   if (!cours || cours.status !== 'PUBLISHED') {
-    return c.json({ error: 'Seance introuvable.' }, 404)
+    return c.json({ error: 'Séance introuvable.' }, 404)
   }
 
   const enregistrement = ligne.recording_video_id as string | null
@@ -4479,7 +4479,7 @@ app.get('/live/sessions/:id/preview', async (c) => {
         videoId: enregistrement,
         startSeconds: EXTRAIT_DIRECT.debut,
         endSeconds: EXTRAIT_DIRECT.debut + EXTRAIT_DIRECT.duree,
-        name: `Apercu — ${String(cours.title ?? 'Cours en direct')}`,
+        name: `Aperçu — ${String(cours.title ?? 'Cours en direct')}`,
       })
       etat = 'TRANSFERRING'
     } catch (souci) {
@@ -4674,7 +4674,7 @@ async function generateSessions(
 app.post('/live/sessions/generate', async (c) => {
   const cle = c.req.header('X-Service-Key')
   if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return c.json({ error: 'Non autorise.' }, 401)
+    return c.json({ error: 'Non autorisé.' }, 401)
   }
   const bilan = await generateSessions()
   const liberees = await releaseExpiredSeats()
@@ -4814,13 +4814,13 @@ app.post('/live/instant', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = instantSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
     return c.json(
       {
-        error: 'Demande incomplete.',
+        error: 'Demande incomplète.',
         detail: corps.error.issues.map(
           (i) => `${i.path.join('.')}: ${i.message}`,
         ),
@@ -4843,7 +4843,7 @@ app.post('/live/instant', async (c) => {
       .eq('id', entree.levelId)
       .maybeSingle(),
   ])
-  if (!matiere) return c.json({ error: 'Matiere inconnue.' }, 400)
+  if (!matiere) return c.json({ error: 'Matière inconnue.' }, 400)
   if (!niveau) return c.json({ error: 'Classe inconnue.' }, 400)
 
   const titre =
@@ -4868,7 +4868,7 @@ app.post('/live/instant', async (c) => {
 
   if (souciCours || !cours) {
     console.error('[direct] creation du cours impossible', souciCours)
-    return c.json({ error: 'Creation impossible.' }, 500)
+    return c.json({ error: 'La création n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   /*
@@ -4895,7 +4895,7 @@ app.post('/live/instant', async (c) => {
 
   if (souciSeance || !seance) {
     console.error('[direct] creation de la seance impossible', souciSeance)
-    return c.json({ error: 'Creation impossible.' }, 500)
+    return c.json({ error: 'La création n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -4912,13 +4912,13 @@ app.post('/live/courses', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = coursSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
     return c.json(
       {
-        error: 'Demande incomplete.',
+        error: 'Demande incomplète.',
         detail: corps.error.issues.map(
           (i) => `${i.path.join('.')}: ${i.message}`,
         ),
@@ -5003,7 +5003,7 @@ app.post('/live/courses', async (c) => {
 
   if (error || !cours) {
     console.error('[cours] creation impossible', error)
-    return c.json({ error: 'Création impossible.' }, 500)
+    return c.json({ error: 'La création n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   /*
@@ -5120,7 +5120,7 @@ app.post('/live/courses/:id/quiz', async (c) => {
       )
     }
     console.error('[cours] attache impossible', error.message)
-    return c.json({ error: 'Enregistrement impossible.' }, 503)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json(data)
@@ -5137,7 +5137,7 @@ app.get('/live/courses/mine', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const service = asService()
   const { data: cours, error } = await service
@@ -5151,7 +5151,7 @@ app.get('/live/courses/mine', async (c) => {
 
   if (error) {
     console.error('[cours] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   // Le typage de supabase-js ne traverse pas une jointure imbriquee : il rend
@@ -5233,7 +5233,7 @@ const SEAT_HOLD_MINUTES = 20
  */
 app.post('/live/enrol', async (c) => {
   const parsed = enrolSchema.safeParse(await c.req.json().catch(() => ({})))
-  if (!parsed.success) return c.json({ error: 'Seance non precisee.' }, 400)
+  if (!parsed.success) return c.json({ error: 'Séance non précisée.' }, 400)
 
   const db = asUser(tokenOf(c))
   const { data: parent } = await db.from('students').select('id').maybeSingle()
@@ -5254,12 +5254,12 @@ app.post('/live/enrol', async (c) => {
     .eq('id', parsed.data.sessionId)
     .maybeSingle()
 
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
   if (seance.status !== 'PLANNED') {
-    return c.json({ error: 'Cette seance n’accepte plus d’inscription.' }, 409)
+    return c.json({ error: 'Cette séance n’accepte plus d’inscription.' }, 409)
   }
   if (new Date(String(seance.starts_at)).getTime() <= Date.now()) {
-    return c.json({ error: 'Cette seance a deja commence.' }, 409)
+    return c.json({ error: 'Cette séance a déjà commencé.' }, 409)
   }
 
   // PostgREST rend l'objet lie tantot seul, tantot dans un tableau selon la
@@ -5296,7 +5296,7 @@ app.post('/live/enrol', async (c) => {
     session: seance.id as string,
   })
   if (prise !== true) {
-    return c.json({ error: 'Cette seance est complete.' }, 409)
+    return c.json({ error: 'Cette séance est complète.' }, 409)
   }
 
   const rendreLaPlace = () =>
@@ -5349,7 +5349,7 @@ app.post('/live/enrol', async (c) => {
       .update({ status: 'CANCELLED' })
       .eq('id', inscription.id as string)
     await rendreLaPlace()
-    return c.json({ error: 'Le paiement n’a pas pu etre prepare.' }, 500)
+    return c.json({ error: 'Le paiement n’a pas pu être préparé.' }, 500)
   }
 
   const lancement = await startPayment(c, {
@@ -5563,7 +5563,7 @@ app.get('/live/sessions', async (c) => {
   const { data, error } = await requete
   if (error) {
     console.error('[direct] grille illisible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   const lignes = (data ?? []) as unknown as Record<string, unknown>[]
@@ -5692,7 +5692,7 @@ app.get('/live/courses/:id/sessions', async (c) => {
     .order('starts_at', { ascending: true })
     .limit(60)
 
-  if (rows.error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (rows.error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   return c.json(rows.data ?? [])
 })
 
@@ -5799,7 +5799,7 @@ const COURSE_COMMISSION = 0.2
 app.post('/purchases', async (c) => {
   const parsed = purchaseSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
-    return c.json({ error: 'Cours non precise.' }, 400)
+    return c.json({ error: 'Cours non précisé.' }, 400)
   }
 
   // La fiche de l'acheteur, lue sous SON jeton : c'est RLS qui garantit qu'on
@@ -6146,7 +6146,7 @@ app.post('/abonnement', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = abonnementSchema.safeParse(await c.req.json().catch(() => ({})))
-  if (!corps.success) return c.json({ error: 'Formule non précisée.' }, 400)
+  if (!corps.success) return c.json({ error: 'Choisissez un abonnement.' }, 400)
 
   const formule = FORMULES[corps.data.plan]
   const service = asService()
@@ -6431,7 +6431,7 @@ app.post('/payments/djomy/webhook', async (c) => {
     if (echecFormule) {
       // 500 : l'encaisseur réessaiera, et l'achat n'est pas perdu.
       console.error('[abonnement] statut non ecrit', echecFormule.message)
-      return c.json({ error: 'Mise à jour impossible.' }, 500)
+      return c.json({ error: 'La modification n’a pas été enregistrée. Réessayez dans un instant.' }, 500)
     }
 
     if (nouveau === 'PAID') {
@@ -6447,7 +6447,7 @@ app.post('/payments/djomy/webhook', async (c) => {
         // Payé et non activé est le pire état : on rend 500 pour que
         // l'encaisseur rejoue, et `activer_formule` reprendra où elle en est.
         console.error('[abonnement] formule non posee', echecActivation.message)
-        return c.json({ error: 'Activation impossible.' }, 500)
+        return c.json({ error: 'L’abonnement n’a pas pu être activé. Réessayez dans un instant.' }, 500)
       }
     }
 
@@ -6519,7 +6519,7 @@ app.post('/payments/djomy/webhook', async (c) => {
     // l'evenement — donc le reessai sera ignore. On retire la ligne de journal
     // pour que la reprise puisse reellement rejouer.
     await service.from('payment_events').delete().eq('event_id', eventId)
-    return c.json({ error: 'Mise a jour impossible.' }, 500)
+    return c.json({ error: 'La modification n’a pas été enregistrée. Réessayez dans un instant.' }, 500)
   }
 
   // Une inscription a une seance se confirme au paiement. Sans cela la place
@@ -6633,7 +6633,7 @@ async function courseOf(purchaseId: string): Promise<string | undefined> {
 app.post('/applications', async (c) => {
   const parsed = applySchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
-    return c.json({ error: 'Offre non precisee.' }, 400)
+    return c.json({ error: 'Offre non précisée.' }, 400)
   }
 
   const db = asUser(tokenOf(c))
@@ -6681,8 +6681,8 @@ app.post('/applications', async (c) => {
     return c.json(
       {
         error: duplicate
-          ? 'Vous avez deja postule a cette offre.'
-          : 'La candidature n’a pas pu etre enregistree.',
+          ? 'Vous avez déjà postulé à cette offre.'
+          : 'La candidature n’a pas pu être enregistrée.',
       },
       duplicate ? 409 : 500,
     )
@@ -6802,12 +6802,12 @@ const enrolmentSchema = z.object({
 app.post('/enrolments', async (c) => {
   const parsed = enrolmentSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!parsed.success) {
-    return c.json({ error: 'Etablissement non precise.' }, 400)
+    return c.json({ error: 'Établissement non précisé.' }, 400)
   }
 
   const db = asUser(tokenOf(c))
   const { data: eleve } = await db.from('students').select('id').maybeSingle()
-  if (!eleve) return c.json({ error: 'Profil eleve introuvable.' }, 403)
+  if (!eleve) return c.json({ error: 'Profil élève introuvable.' }, 403)
 
   const { data, error } = await db
     .from('enrolment_requests')
@@ -6826,8 +6826,8 @@ app.post('/enrolments', async (c) => {
     return c.json(
       {
         error: duplicate
-          ? 'Une demande est deja en cours dans cet etablissement.'
-          : 'La demande n’a pas pu etre enregistree.',
+          ? 'Une demande est déjà en cours dans cet établissement.'
+          : 'La demande n’a pas pu être enregistrée.',
       },
       duplicate ? 409 : 500,
     )
@@ -6976,7 +6976,7 @@ const submitSchema = z.object({
  */
 app.post('/tests/:id/submit', async (c) => {
   const parsed = submitSchema.safeParse(await c.req.json().catch(() => ({})))
-  if (!parsed.success) return c.json({ error: 'Reponses illisibles.' }, 400)
+  if (!parsed.success) return c.json({ error: 'Réponses illisibles.' }, 400)
 
   const testId = c.req.param('id')
   const db = asUser(tokenOf(c))
@@ -7191,7 +7191,7 @@ app.post('/account', async (c) => {
   )
   if (erreurProfil) {
     console.error('[account] profil non ecrit', erreurProfil)
-    return c.json({ error: 'Création du profil impossible.' }, 500)
+    return c.json({ error: 'Votre profil n’a pas pu être créé. Réessayez dans un instant.' }, 500)
   }
 
   // La fiche du role : c'est elle que les ecrans manipulent ensuite, et son
@@ -7371,7 +7371,7 @@ app.post('/teacher/competences', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = competencesSchema.safeParse(
     await c.req.json().catch(() => ({})),
@@ -7388,7 +7388,7 @@ app.post('/teacher/competences', async (c) => {
 
   if (error) {
     console.error('[competences] remplacement impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -7505,7 +7505,7 @@ app.post('/sync/push', async (c) => {
         entityId: push.entityId,
         status: refusePolitique ? 'conflict' : 'failed',
         message: refusePolitique
-          ? 'Cette donnee n’appartient pas a ce compte.'
+          ? 'Cette donnée n’appartient pas à ce compte.'
           : // Le detail technique reste dans les journaux : il nommerait des
             // colonnes et des contraintes.
             'Le serveur n’a pas pu enregistrer cette modification.',
@@ -7948,7 +7948,7 @@ app.get('/points/balance', async (c) => {
     .select('balance, entries, last_entry_at')
     .maybeSingle()
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   // Aucune ligne = aucun point encore gagne. Un zero, pas une erreur : c'est
   // l'etat de tout compte neuf, et le refuser afficherait un message d'echec a
@@ -7970,7 +7970,7 @@ app.get('/points/ledger', async (c) => {
     .order('created_at', { ascending: false })
     .limit(50)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   return c.json({ entries: data ?? [] })
 })
 
@@ -7983,7 +7983,7 @@ app.get('/contests', async (c) => {
     .order('opens_at', { ascending: true })
     .limit(20)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   const maintenant = Date.now()
   return c.json({
@@ -8060,7 +8060,7 @@ app.post('/contests/:id/submit', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const corps = submitContestSchema.safeParse(await c.req.json().catch(() => null))
-  if (!corps.success) return c.json({ error: 'Reponses illisibles.' }, 400)
+  if (!corps.success) return c.json({ error: 'Réponses illisibles.' }, 400)
 
   const contestId = c.req.param('id')
   const service = asService()
@@ -8075,7 +8075,7 @@ app.post('/contests/:id/submit', async (c) => {
   // La fermeture se verifie au moment de rendre, pas a l'ouverture : une copie
   // commencee a temps mais rendue le lendemain ne doit pas compter.
   if (Date.parse(concours.closes_at) < Date.now()) {
-    return c.json({ error: 'Ce concours est termine.' }, 409)
+    return c.json({ error: 'Ce concours est terminé.' }, 409)
   }
 
   const { data: participation } = await service
@@ -8090,7 +8090,7 @@ app.post('/contests/:id/submit', async (c) => {
   // Une copie se rend une fois : sans cela on recommencerait jusqu'a obtenir un
   // bon score, et le classement ne voudrait plus rien dire.
   if (participation.submitted_at) {
-    return c.json({ error: 'Votre copie est deja rendue.' }, 409)
+    return c.json({ error: 'Votre copie est déjà rendue.' }, 409)
   }
 
   const { data: questions } = await service
@@ -8119,7 +8119,7 @@ app.post('/contests/:id/submit', async (c) => {
     })
     .eq('id', participation.id)
 
-  if (error) return c.json({ error: 'Enregistrement impossible.' }, 500)
+  if (error) return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
 
   // Pas de points ici : ils sont attribues a la fermeture, quand le classement
   // est connu. Crediter maintenant demanderait de deviner le rang final.
@@ -8163,7 +8163,7 @@ app.get('/contests/:id/leaderboard', async (c) => {
     .select('user_id, score, started_at, submitted_at')
     .eq('contest_id', contestId)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   const vue = leaderboardFor(
     (participations ?? []).map((p) => ({
@@ -8220,7 +8220,7 @@ app.get('/contests/:id/leaderboard', async (c) => {
 app.post('/contests/:id/close', async (c) => {
   const cle = c.req.header('X-Service-Key')
   if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return c.json({ error: 'Non autorise.' }, 401)
+    return c.json({ error: 'Non autorisé.' }, 401)
   }
 
   const contestId = c.req.param('id')
@@ -8263,7 +8263,7 @@ app.post('/contests/:id/close', async (c) => {
   if (ecritures.length === 0) return c.json({ awarded: 0, alreadyClosed: false })
 
   const { error } = await service.from('point_ledger').insert(ecritures)
-  if (error) return c.json({ error: 'Attribution impossible.' }, 500)
+  if (error) return c.json({ error: 'L’attribution n’a pas abouti. Réessayez dans un instant.' }, 500)
 
   return c.json({ awarded: ecritures.length, alreadyClosed: false })
 })
@@ -8477,7 +8477,7 @@ app.get('/institution/visibilite', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const { data, error } = await asService()
     .from('institutions')
@@ -8487,7 +8487,7 @@ app.get('/institution/visibilite', async (c) => {
 
   if (error) {
     console.error('[ecole] visibilite illisible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({
@@ -8504,7 +8504,7 @@ app.post('/institution/visibilite', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const corps = visibiliteSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -8526,7 +8526,7 @@ app.post('/institution/visibilite', async (c) => {
 
   if (error) {
     console.error('[ecole] bascule impossible', error.message)
-    return c.json({ error: 'Enregistrement impossible.' }, 503)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({
@@ -8540,7 +8540,7 @@ app.post('/institution/classes', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const corps = classeSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -8613,7 +8613,7 @@ app.get('/institution/classes', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const service = asService()
 
@@ -8629,7 +8629,7 @@ app.get('/institution/classes', async (c) => {
 
   if (error) {
     console.error('[classes] lecture impossible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   const classes = (data ?? []).map((x) => {
@@ -8690,7 +8690,7 @@ app.post('/institution/classes/:id/eleves', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const corps = elevesSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -8716,7 +8716,7 @@ app.post('/institution/classes/:id/eleves', async (c) => {
 
   if (error) {
     console.error('[classes] eleves non ajoutes', error.message)
-    return c.json({ error: 'Ajout impossible.' }, 500)
+    return c.json({ error: 'L’ajout n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   /*
@@ -8778,7 +8778,7 @@ app.post('/institution/classes/:id/eleves', async (c) => {
 app.post('/institution/facturation/cycle', async (c) => {
   const cle = c.req.header('X-Service-Key')
   if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return c.json({ error: 'Non autorise.' }, 401)
+    return c.json({ error: 'Non autorisé.' }, 401)
   }
 
   const service = asService()
@@ -8794,7 +8794,7 @@ app.post('/institution/facturation/cycle', async (c) => {
 
   if (error) {
     console.error('[facturation] ecoles illisibles', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   const uniques = [
@@ -8845,7 +8845,7 @@ app.post('/institution/abonnement', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const corps = souscrireSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -8861,7 +8861,7 @@ app.post('/institution/abonnement', async (c) => {
 
   if (error) {
     console.error('[abonnement] souscription impossible', error.message)
-    return c.json({ error: 'Souscription impossible.' }, 500)
+    return c.json({ error: 'L’abonnement n’a pas pu être pris. Réessayez dans un instant.' }, 500)
   }
 
   return c.json(data)
@@ -8879,7 +8879,7 @@ app.get('/institution/abonnement', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const service = asService()
 
@@ -8944,7 +8944,7 @@ app.get('/institution/facturation', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const { data, error } = await asService()
     .from('institution_invoices')
@@ -8954,7 +8954,7 @@ app.get('/institution/facturation', async (c) => {
 
   if (error) {
     console.error('[facturation] lecture impossible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   const lignes = (data ?? []).map((x) => {
@@ -9014,7 +9014,7 @@ app.post('/institution/teachers/inviter', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const institutionId = await institutionIdOf(userId)
-  if (!institutionId) return c.json({ error: 'Reserve a un etablissement.' }, 403)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
   const corps = inviterSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -9112,7 +9112,7 @@ app.get('/teacher/invitations', async (c) => {
 
   if (error) {
     console.error('[invitations] lecture impossible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({
@@ -9148,7 +9148,7 @@ app.post('/teacher/invitations/:id', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = reponseInvitationSchema.safeParse(
     await c.req.json().catch(() => ({})),
@@ -9175,7 +9175,7 @@ app.post('/teacher/invitations/:id', async (c) => {
 
   if (error) {
     console.error('[invitations] reponse impossible', error.message)
-    return c.json({ error: 'Enregistrement impossible.' }, 503)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   if (!data || data.length === 0) {
@@ -9237,7 +9237,7 @@ app.get('/eleve/invitations', async (c) => {
 
   if (error) {
     console.error('[eleve] invitations illisibles', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   type Lie = Record<string, unknown> | Record<string, unknown>[] | null
@@ -9290,7 +9290,7 @@ app.post('/eleve/invitations/:id', async (c) => {
 
   if (error) {
     console.error('[eleve] reponse impossible', error.message)
-    return c.json({ error: 'Enregistrement impossible.' }, 503)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
   if (!data || data.length === 0) {
     return c.json({ error: 'Invitation introuvable.' }, 404)
@@ -9304,7 +9304,7 @@ app.post('/institution/teachers', async (c) => {
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
-    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
   const corps = nouveauProfesseurSchema.safeParse(
@@ -9314,7 +9314,7 @@ app.post('/institution/teachers', async (c) => {
   const { firstName, lastName, phone, email } = corps.data
 
   const numero = numeroNational(phone)
-  if (!numero) return c.json({ error: 'Numero invalide.' }, 400)
+  if (!numero) return c.json({ error: 'Numéro invalide.' }, 400)
 
   const service = asService()
 
@@ -9386,7 +9386,7 @@ app.post('/institution/teachers', async (c) => {
       })
     if (erreurCompte || !compte?.user) {
       console.error('[ecole] compte non cree', erreurCompte)
-      return c.json({ error: 'Compte non cree.' }, 500)
+      return c.json({ error: 'Compte non créé.' }, 500)
     }
 
     const { error: erreurProfil } = await service.from('profiles').insert({
@@ -9399,7 +9399,7 @@ app.post('/institution/teachers', async (c) => {
     })
     if (erreurProfil) {
       console.error('[ecole] profil non cree', erreurProfil)
-      return c.json({ error: 'Compte non cree.' }, 500)
+      return c.json({ error: 'Compte non créé.' }, 500)
     }
 
     const { data: prof, error: erreurProf } = await service
@@ -9409,7 +9409,7 @@ app.post('/institution/teachers', async (c) => {
       .single()
     if (erreurProf || !prof) {
       console.error('[ecole] fiche professeur non creee', erreurProf)
-      return c.json({ error: 'Compte non cree.' }, 500)
+      return c.json({ error: 'Compte non créé.' }, 500)
     }
     teacherId = prof.id as string
   }
@@ -9425,7 +9425,7 @@ app.post('/institution/teachers', async (c) => {
     })
   if (erreurLien && erreurLien.code !== '23505') {
     console.error('[ecole] rattachement impossible', erreurLien)
-    return c.json({ error: 'Rattachement impossible.' }, 500)
+    return c.json({ error: 'Le professeur n’a pas pu être ajouté. Réessayez dans un instant.' }, 500)
   }
 
   // Le groupe de sa classe, des maintenant : il doit exister avant le
@@ -9443,7 +9443,7 @@ app.post('/institution/teachers', async (c) => {
       .maybeSingle()
     const gabarit = gabaritIdentifiants({
       prenom: firstName,
-      ecole: (ecole?.name as string) ?? 'Votre etablissement',
+      ecole: (ecole?.name as string) ?? 'Votre établissement',
       identifiant: numero,
       motDePasse,
     })
@@ -9481,7 +9481,7 @@ app.get('/institution/teachers', async (c) => {
 
   if (error) {
     console.error('[ecole] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   const lignes = (data ?? []) as unknown as Record<string, unknown>[]
@@ -9549,7 +9549,7 @@ app.post('/teachers/:id/students', async (c) => {
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
 
   const numero = numeroNational(corps.data.phone)
-  if (!numero) return c.json({ error: 'Numero invalide.' }, 400)
+  if (!numero) return c.json({ error: 'Numéro invalide.' }, 400)
 
   // Le compte existe peut-etre deja : on le rattache tout de suite plutot
   // que d'attendre qu'il s'inscrive.
@@ -9576,10 +9576,10 @@ app.post('/teachers/:id/students', async (c) => {
     // `23505` : il est deja dans cette classe. Le dire plutot que de rendre
     // 500 — le professeur a appuye deux fois, ce n'est pas une panne.
     if (error.code === '23505') {
-      return c.json({ error: 'Cet eleve est deja dans votre classe.' }, 409)
+      return c.json({ error: 'Cet élève est déjà dans votre classe.' }, 409)
     }
     console.error('[classe] eleve non ajoute', error)
-    return c.json({ error: 'Eleve non ajoute.' }, 500)
+    return c.json({ error: 'Élève non ajouté.' }, 500)
   }
 
   // Le groupe, si personne ne l'a encore ouvert. Rejouable sans risque.
@@ -9619,7 +9619,7 @@ app.get('/teachers/:id/students', async (c) => {
 
   if (error) {
     console.error('[classe] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -9735,7 +9735,7 @@ app.post('/assignments', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = devoirSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -9770,7 +9770,7 @@ app.post('/assignments', async (c) => {
 
   if (error) {
     console.error('[devoirs] creation impossible', error)
-    return c.json({ error: 'Devoir non cree.' }, 500)
+    return c.json({ error: 'Devoir non créé.' }, 500)
   }
 
   return c.json(
@@ -9802,7 +9802,7 @@ app.get('/assignments', async (c) => {
 
   if (error) {
     console.error('[devoirs] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -9824,7 +9824,7 @@ app.get('/assignments/:id/grades', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const db = asUser(tokenOf(c))
   const devoirId = c.req.param('id')
@@ -9895,7 +9895,7 @@ app.put('/assignments/:id/grades', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = notesSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -9919,16 +9919,16 @@ app.put('/assignments/:id/grades', async (c) => {
     // l'eleve a quitte sa classe. Les deux sont des situations normales.
     if (error.code === '42501') {
       return c.json(
-        { error: 'Ce devoir ou cet eleve n’est pas le votre.' },
+        { error: 'Ce devoir ou cet élève n’est pas le vôtre.' },
         403,
       )
     }
     // Le declencheur du bareme leve un message en clair : on le transmet.
     if (error.message?.includes('bareme')) {
-      return c.json({ error: 'Une note depasse le bareme du devoir.' }, 400)
+      return c.json({ error: 'Une note dépasse le barème du devoir.' }, 400)
     }
     console.error('[notes] ecriture impossible', error)
-    return c.json({ error: 'Notes non enregistrees.' }, 500)
+    return c.json({ error: 'Notes non enregistrées.' }, 500)
   }
 
   return c.json({ saved: corps.data.grades.length })
@@ -9964,7 +9964,7 @@ app.get('/students/grades', async (c) => {
 
   if (souci) {
     console.error('[notes] eleves illisibles', souci)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   const eleves = (mesEleves ?? []) as unknown as Record<string, unknown>[]
@@ -9984,7 +9984,7 @@ app.get('/students/grades', async (c) => {
 
   if (error) {
     console.error('[notes] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   const notes = (notesBrutes ?? []) as unknown as Record<string, unknown>[]
@@ -10106,7 +10106,7 @@ app.get('/live/teacher/sessions', async (c) => {
     .order('starts_at', { ascending: true })
     .limit(10)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   // Les jointures `!inner` imbriquees depassent l'inference de supabase-js, qui
   // rend alors un type d'erreur. Le fichier fait deja ce transtypage pour les
@@ -10153,7 +10153,7 @@ app.get('/live/sessions/:id/roster', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const sessionId = c.req.param('id')
   const service = asService()
@@ -10172,7 +10172,7 @@ app.get('/live/sessions/:id/roster', async (c) => {
     unknown
   > | null
   if (!seance || cours?.teacher_id !== teacherId) {
-    return c.json({ error: 'Seance introuvable.' }, 404)
+    return c.json({ error: 'Séance introuvable.' }, 404)
   }
 
   const { data: places } = await service
@@ -10236,7 +10236,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = notifySchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -10258,7 +10258,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
     unknown
   > | null
   if (!seance || cours?.teacher_id !== teacherId) {
-    return c.json({ error: 'Seance introuvable.' }, 404)
+    return c.json({ error: 'Séance introuvable.' }, 404)
   }
 
   let requete = service
@@ -10270,13 +10270,13 @@ app.post('/live/sessions/:id/notify', async (c) => {
   if (!corps.data.all) {
     const choisies = corps.data.enrolmentIds ?? []
     if (choisies.length === 0) {
-      return c.json({ error: 'Personne a prevenir.' }, 400)
+      return c.json({ error: 'Personne à prévenir.' }, 400)
     }
     requete = requete.in('id', choisies)
   }
 
   const { data: places, error } = await requete
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   const matiere = cours?.subjects as { name?: string } | null
   const titre = (cours?.title as string) ?? matiere?.name ?? 'Cours en direct'
@@ -10316,7 +10316,7 @@ app.post('/live/sessions/:id/notify', async (c) => {
 
   if (erreurEcriture) {
     console.error('[live] notification impossible', erreurEcriture)
-    return c.json({ error: 'Envoi impossible.' }, 500)
+    return c.json({ error: 'L’envoi n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ notified: comptes.size })
@@ -10523,12 +10523,12 @@ app.post('/promotions/media', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!documents) {
-    return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
+    return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
   }
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
-    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
   const corps = await c.req
@@ -10603,7 +10603,7 @@ app.post('/promotions', async (c) => {
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
-    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
   const service = asService()
@@ -10644,7 +10644,7 @@ app.post('/promotions', async (c) => {
     return c.json(
       {
         error:
-          'La mise en avant fait partie de la formule '
+          'Les annonces font partie de l’abonnement '
           + `${FORMULES[FORMULE_PROMOTION].nom}.`,
         requires: FORMULE_PROMOTION,
       },
@@ -10684,7 +10684,7 @@ app.post('/promotions', async (c) => {
 
   if (error || !ligne) {
     console.error('[promotions] publication impossible', error)
-    return c.json({ error: 'La mise en avant n’a pas pu etre publiee.' }, 500)
+    return c.json({ error: 'L’annonce n’a pas pu être publiée.' }, 500)
   }
 
   return c.json(ligne, 201)
@@ -10747,7 +10747,7 @@ app.post('/institutions/:id/profile-view', async (c) => {
 
   if (error) {
     console.error('[ecole] vue de fiche non comptee', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   // `counted: false` n'est pas une erreur : la personne avait deja ouvert
@@ -10767,7 +10767,7 @@ app.post('/teachers/:id/profile-view', async (c) => {
 
   if (error) {
     console.error('[professeur] vue de fiche non comptee', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ counted: data === true })
@@ -10784,7 +10784,7 @@ app.post('/promotions/:id/click', async (c) => {
 
   if (error) {
     console.error('[promotions] clic non compte', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ counted: data === true })
@@ -11170,7 +11170,7 @@ app.get('/institutions/stats', async (c) => {
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
-    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
   const service = asService()
@@ -11310,9 +11310,9 @@ app.get('/institutions/:id', async (c) => {
 
   if (error) {
     console.error('[etablissement] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
-  if (!data) return c.json({ error: 'Etablissement introuvable.' }, 404)
+  if (!data) return c.json({ error: 'Établissement introuvable.' }, 404)
 
   // `select` concatene : voir la note au-dessus de `COLONNES_DEVOIR`, qui
   // explique pourquoi l'inference de supabase-js y renonce et pourquoi on
@@ -11371,7 +11371,7 @@ app.get('/promotions/mine', async (c) => {
 
   if (error) {
     console.error('[promotions] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -11397,7 +11397,7 @@ app.post('/promotions/:id/end', async (c) => {
 
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) {
-    return c.json({ error: 'Reserve a un etablissement.' }, 403)
+    return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
   const service = asService()
@@ -11413,7 +11413,7 @@ app.post('/promotions/:id/end', async (c) => {
 
   if (error) {
     console.error('[promotions] arret impossible', error)
-    return c.json({ error: 'Arret impossible.' }, 500)
+    return c.json({ error: 'L’annonce n’a pas pu être retirée. Réessayez dans un instant.' }, 500)
   }
   if (!data) return c.json({ error: 'Promotion introuvable.' }, 404)
 
@@ -11540,7 +11540,7 @@ app.get('/promotions/feed', async (c) => {
 
   if (error) {
     console.error('[promotions] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -11588,7 +11588,7 @@ app.post('/promotions/:id/view', async (c) => {
 
   if (error) {
     console.error('[promotions] affichage non compte', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   // `counted: false` n'est pas une erreur : la personne l'avait deja vue
@@ -11640,7 +11640,7 @@ app.get('/chat/groups', async (c) => {
 
   if (error) {
     console.error('[chat] lecture des groupes impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ groups: data ?? [] })
@@ -11676,7 +11676,7 @@ app.post('/chat/groups/:id/lu', async (c) => {
     const refuse = error.code === '42501' || /inaccessible/.test(error.message)
     if (refuse) return c.json({ error: 'Groupe inaccessible.' }, 403)
     console.error('[chat] marquage impossible', error.message)
-    return c.json({ error: 'Enregistrement impossible.' }, 503)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({ lastSeq: data })
@@ -11739,7 +11739,7 @@ app.get('/chat/groups/:id/messages', async (c) => {
   const { data: brutes, error } = await requete
   if (error) {
     console.error('[chat] lecture des messages impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   // `select` concatene : voir la note au-dessus de `COLONNES_DEVOIR`.
@@ -11888,7 +11888,7 @@ app.post('/chat/groups/:id/messages', async (c) => {
 
     if (!devoir || !teacherId || devoir.teacher_id !== teacherId) {
       return c.json(
-        { error: 'Cet exercice n\u2019est pas le votre.' },
+        { error: 'Cet exercice n\u2019est pas le vôtre.' },
         403,
       )
     }
@@ -11939,7 +11939,7 @@ app.post('/chat/groups/:id/messages', async (c) => {
       return c.json({ error: 'Vous ne faites plus partie de ce groupe.' }, 403)
     }
     console.error('[chat] envoi impossible', error)
-    return c.json({ error: 'Envoi impossible.' }, 500)
+    return c.json({ error: 'L’envoi n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   // Remonter le groupe dans la liste. Sous la cle de service : `chat_groups`
@@ -11977,7 +11977,7 @@ app.get('/shop/items', async (c) => {
     .eq('active', true)
     .order('position', { ascending: true })
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   // RLS limite la vue des soldes a sa propre ligne : pas de ligne = zero point.
   const { data: solde } = await db
@@ -12045,7 +12045,7 @@ app.get('/shop/favorites', async (c) => {
     .order('created_at', { ascending: false })
     .limit(20)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
   return c.json({
     items: (data ?? [])
@@ -12072,7 +12072,7 @@ app.put('/shop/items/:id/favorite', async (c) => {
       { onConflict: 'user_id,item_id' },
     )
 
-  if (error) return c.json({ error: 'Enregistrement impossible.' }, 500)
+  if (error) return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   return c.json({ favorite: true })
 })
 
@@ -12086,7 +12086,7 @@ app.delete('/shop/items/:id/favorite', async (c) => {
     .eq('user_id', userId)
     .eq('item_id', c.req.param('id'))
 
-  if (error) return c.json({ error: 'Suppression impossible.' }, 500)
+  if (error) return c.json({ error: 'La suppression n’a pas abouti. Réessayez dans un instant.' }, 500)
   return c.json({ favorite: false })
 })
 
@@ -12113,7 +12113,7 @@ app.post('/shop/items/:id/redeem', async (c) => {
 
   if (error) {
     console.error('[boutique] echange impossible', error)
-    return c.json({ error: 'Echange impossible pour le moment.' }, 500)
+    return c.json({ error: 'L’échange n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   const resultat = Array.isArray(data) ? data[0] : data
@@ -12130,13 +12130,13 @@ app.post('/shop/items/:id/redeem', async (c) => {
    */
   const motifs: Record<string, string> = {
     NOT_ENOUGH_POINTS: 'Il vous manque des points pour ce lot.',
-    OUT_OF_STOCK: 'Ce lot vient d’etre pris. Il revient bientot.',
+    OUT_OF_STOCK: 'Ce lot vient d’être pris. Il revient bientôt.',
     UNKNOWN_ITEM: 'Ce lot n’existe plus.',
-    DRAW_CLOSED: 'Le tirage de ce lot est deja passe.',
+    DRAW_CLOSED: 'Le tirage de ce lot est déjà passé.',
     NOT_SIGNED_IN: 'Connectez-vous.',
   }
   const motif = String(resultat?.reason ?? 'UNKNOWN_ITEM')
-  return c.json({ error: motifs[motif] ?? 'Echange refuse.', reason: motif }, 409)
+  return c.json({ error: motifs[motif] ?? 'Échange refusé.', reason: motif }, 409)
 })
 
 /** Ses propres demandes, en cours ou traitees. */
@@ -12150,7 +12150,7 @@ app.get('/shop/redemptions', async (c) => {
     .order('requested_at', { ascending: false })
     .limit(20)
 
-  if (error) return c.json({ error: 'Lecture impossible.' }, 500)
+  if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   return c.json({ redemptions: data ?? [] })
 })
 
@@ -12310,7 +12310,7 @@ async function cycleContests(now: Date = new Date()): Promise<{
 app.post('/contests/cycle', async (c) => {
   const cle = c.req.header('X-Service-Key')
   if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return c.json({ error: 'Non autorise.' }, 401)
+    return c.json({ error: 'Non autorisé.' }, 401)
   }
   return c.json(await cycleContests())
 })
@@ -12403,7 +12403,7 @@ app.get('/teacher/documents', async (c) => {
 
   if (error) {
     console.error('[pieces] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -12432,13 +12432,13 @@ app.post('/teacher/documents', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   if (!documents) {
     return c.json(
       {
         error:
-          'Le depot de pieces n’est pas configure sur ce serveur. '
+          'Le dépôt de pièces est indisponible pour le moment. '
           + 'Contactez le support.',
       },
       503,
@@ -12450,7 +12450,7 @@ app.post('/teacher/documents', async (c) => {
     return c.json(
       {
         error:
-          'Fichier refuse. Acceptes : photo JPEG, PNG, WEBP ou PDF, '
+          'Fichier refusé. Acceptés : photo JPEG, PNG, WEBP ou PDF, '
           + '12 Mo au maximum.',
       },
       400,
@@ -12488,7 +12488,7 @@ app.post('/teacher/documents', async (c) => {
 
   if (error || !ligne) {
     console.error('[pieces] creation impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   const url = await documents.presign({
@@ -12514,7 +12514,7 @@ app.post('/teacher/documents/:id/uploaded', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const { data, error } = await asService()
     .from('teacher_documents')
@@ -12529,9 +12529,9 @@ app.post('/teacher/documents/:id/uploaded', async (c) => {
 
   if (error) {
     console.error('[pieces] mise a jour impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
-  if (!data) return c.json({ error: 'Piece introuvable.' }, 404)
+  if (!data) return c.json({ error: 'Pièce introuvable.' }, 404)
 
   return c.json({ id: data.id, type: data.type, status: data.status })
 })
@@ -12567,7 +12567,7 @@ app.get('/teacher/revenue', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const service = asService()
 
@@ -12576,7 +12576,7 @@ app.get('/teacher/revenue', async (c) => {
   })
   if (error) {
     console.error('[revenus] calcul impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   // `returns table` rend un tableau d'une ligne.
@@ -12651,7 +12651,7 @@ app.post('/teacher/payouts', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = retraitSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
@@ -12662,7 +12662,7 @@ app.post('/teacher/payouts', async (c) => {
       {
         error:
           `Le retrait minimum est de ${RETRAIT_MINIMUM.toLocaleString('fr-FR')} `
-          + 'GNF : en dessous, la commission du transfert mange la somme.',
+          + 'GNF : en dessous, les frais de transfert dépasseraient le montant.',
       },
       400,
     )
@@ -12676,7 +12676,7 @@ app.post('/teacher/payouts', async (c) => {
   )
   if (erreurCalcul) {
     console.error('[retrait] calcul impossible', erreurCalcul)
-    return c.json({ error: 'Calcul impossible.' }, 500)
+    return c.json({ error: 'Le calcul n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
   const ligne = (Array.isArray(data) ? data[0] : data) as Record<
     string,
@@ -12728,7 +12728,7 @@ app.post('/teacher/payouts', async (c) => {
       )
     }
     console.error('[retrait] enregistrement impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -12792,7 +12792,7 @@ const offreDomicileSchema = z.object({
       o.hourlyRateMax === undefined
       || o.hourlyRate === undefined
       || o.hourlyRateMax >= o.hourlyRate,
-    { message: 'Le tarif maximum ne peut pas etre sous le minimum.' },
+    { message: 'Le tarif maximum ne peut pas être sous le minimum.' },
   )
 
 /**
@@ -12865,7 +12865,7 @@ app.get('/tutoring/offers', async (c) => {
   const { data, error } = await requete
   if (error) {
     console.error('[domicile] catalogue illisible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   const lignes = (data ?? []) as unknown as Record<string, unknown>[]
@@ -12934,7 +12934,7 @@ app.get('/tutoring/services/mine', async (c) => {
 
   if (error) {
     console.error('[domicile] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   // La relation imbriquee depasse l'inference de supabase-js, qui rend alors
@@ -12968,14 +12968,14 @@ app.post('/tutoring/services', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = offreDomicileSchema.safeParse(
     await c.req.json().catch(() => ({})),
   )
   if (!corps.success) {
     return c.json(
-      { error: 'Offre incomplete : matiere et au moins un niveau.' },
+      { error: 'Offre incomplète : matière et au moins un niveau.' },
       400,
     )
   }
@@ -13027,10 +13027,10 @@ app.post('/tutoring/services', async (c) => {
   if (error) {
     // 23503 : la matiere n'existe pas. Le dire plutot que « erreur serveur ».
     if (error.code === '23503') {
-      return c.json({ error: 'Matiere ou niveau inconnu.' }, 400)
+      return c.json({ error: 'Matière ou niveau inconnu.' }, 400)
     }
     console.error('[domicile] publication impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ id: data.id })
@@ -13042,7 +13042,7 @@ app.patch('/tutoring/services/:id', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = z
     .object({
@@ -13078,7 +13078,7 @@ app.patch('/tutoring/services/:id', async (c) => {
 
   if (error) {
     console.error('[domicile] mise a jour impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
   if (!data) return c.json({ error: 'Offre introuvable.' }, 404)
 
@@ -13124,7 +13124,7 @@ app.get('/tutoring/requests', async (c) => {
 
   if (error) {
     console.error('[domicile] demandes illisibles', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   const lignes = (data ?? []) as unknown as Record<string, unknown>[]
@@ -13161,7 +13161,7 @@ app.patch('/tutoring/requests/:id', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = z
     .object({ status: z.enum(['ACCEPTED', 'DECLINED']) })
@@ -13194,7 +13194,7 @@ app.patch('/tutoring/requests/:id', async (c) => {
 
   if (error) {
     console.error('[domicile] reponse impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ id: demandeId, status: corps.data.status })
@@ -13912,7 +13912,7 @@ app.get('/ai/courses', async (c) => {
 
   if (error) {
     console.error('[cours ia] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   /*
@@ -13954,7 +13954,7 @@ app.get('/ai/courses/:courseId', async (c) => {
   const { data, error } = await requete.maybeSingle()
   if (error) {
     console.error('[cours ia] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
   if (!data) return c.json({ error: 'Cours introuvable.' }, 404)
 
@@ -14081,7 +14081,7 @@ app.get('/ai/conversations', async (c) => {
 
   if (error) {
     console.error('[assistant] conversations illisibles', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -14253,7 +14253,7 @@ app.post('/ai/chat', async (c) => {
       .single()
     if (error || !nouveau) {
       console.error('[assistant] ouverture impossible', error)
-      return c.json({ error: 'Enregistrement impossible.' }, 500)
+      return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
     }
     filId = nouveau.id as string
   }
@@ -14452,7 +14452,7 @@ app.get('/courses/mine', async (c) => {
 
   if (error) {
     console.error('[cours] lecture impossible', error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   const lignes = (data ?? []) as unknown as Record<string, unknown>[]
@@ -15030,14 +15030,14 @@ app.post('/courses', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = coursVideoSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
     return c.json(
       {
         error:
-          'Cours incomplet : un titre, une matiere, un niveau, un prix et '
+          'Cours incomplet : un titre, une matière, un niveau, un prix et '
           + 'au moins un chapitre.',
       },
       400,
@@ -15063,10 +15063,10 @@ app.post('/courses', async (c) => {
 
   if (error) {
     if (error.code === '23503') {
-      return c.json({ error: 'Matiere inconnue.' }, 400)
+      return c.json({ error: 'Matière inconnue.' }, 400)
     }
     console.error('[cours] creation impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   const chapitres = cours.chapters.map((chapitre, index) => ({
@@ -15086,7 +15086,7 @@ app.post('/courses', async (c) => {
     // laisser un brouillon vide que le professeur ne saura pas reparer.
     await service.from('video_courses').delete().eq('id', coursId)
     console.error('[cours] chapitres impossibles', erreurChapitres)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({
@@ -15106,7 +15106,7 @@ app.get('/courses/:id/content', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const service = asService()
   const { data: cours } = await service
@@ -15260,16 +15260,16 @@ app.post('/courses/items', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   if (!documents) {
-    return c.json({ error: 'Le depot video n’est pas configure.' }, 503)
+    return c.json({ error: 'Le dépôt de vidéos est indisponible pour le moment.' }, 503)
   }
 
   const corps = elementSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
     return c.json(
-      { error: 'Video refusee. MP4, MOV ou WEBM, 600 Mo au maximum.' },
+      { error: 'Vidéo refusée. MP4, MOV ou WEBM, 600 Mo au maximum.' },
       400,
     )
   }
@@ -15307,7 +15307,7 @@ app.post('/courses/items', async (c) => {
 
   if (error) {
     console.error('[cours] element impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   const url = await documents.presign({
@@ -15363,7 +15363,7 @@ app.get('/courses/items/:id/resource', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!documents) {
-    return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
+    return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
   }
 
   const service = asService()
@@ -15394,7 +15394,7 @@ app.get('/courses/items/:id/resource', async (c) => {
   // Cloudflare Stream. Servir son fichier d'origine donnerait le master.
   if (element.kind === 'VIDEO') {
     return c.json(
-      { error: 'Une video ne se lit pas par cette adresse.' },
+      { error: 'Une vidéo ne se lit pas par cette adresse.' },
       409,
     )
   }
@@ -15442,7 +15442,7 @@ app.get('/courses/items/:id/resource', async (c) => {
 
   const cle = element.local_path as string | null
   if (!cle) {
-    return c.json({ error: 'Le professeur n’a pas encore depose ce fichier.' }, 409)
+    return c.json({ error: 'Le professeur n’a pas encore déposé ce fichier.' }, 409)
   }
 
   const url = await documents.presign({
@@ -15506,7 +15506,7 @@ app.get('/live/sessions/:id/ressources', async (c) => {
     .select('id, live_courses ( teacher_id )')
     .eq('id', sessionId)
     .maybeSingle()
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
 
   const cours = one(seance.live_courses as never) as
     | Record<string, unknown>
@@ -15534,7 +15534,7 @@ app.get('/live/sessions/:id/ressources', async (c) => {
   }
 
   if (!autorise) {
-    return c.json({ error: 'Cette seance n’est pas accessible.' }, 403)
+    return c.json({ error: 'Cette séance n’est pas accessible.' }, 403)
   }
 
   const { data: lignes } = await service
@@ -15612,11 +15612,11 @@ app.put('/live/sessions/:id/ressources', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const sessionId = c.req.param('id')
   const seance = await seanceDe(sessionId, teacherId)
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
 
   const corps = ressourcesSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
@@ -15637,7 +15637,7 @@ app.put('/live/sessions/:id/ressources', async (c) => {
   const ids = corps.data.itemIds
   if (new Set(ids).size !== ids.length) {
     return c.json(
-      { error: 'Une ressource est posee deux fois sur cette seance.' },
+      { error: 'Une ressource est posée deux fois sur cette séance.' },
       400,
     )
   }
@@ -15663,7 +15663,7 @@ app.put('/live/sessions/:id/ressources', async (c) => {
       return c.json(
         {
           error:
-            'Une de ces ressources n’est pas a vous. Deposez-la d’abord, ou '
+            'Une de ces ressources n’est pas à vous. Déposez-la d’abord, ou '
             + 'choisissez-en une autre.',
         },
         403,
@@ -15695,7 +15695,7 @@ app.put('/live/sessions/:id/ressources', async (c) => {
     )
     if (error) {
       console.error('[seance] ressources non posees', error)
-      return c.json({ error: 'Les ressources n’ont pas pu etre posees.' }, 500)
+      return c.json({ error: 'Les ressources n’ont pas pu être posées.' }, 500)
     }
   }
 
@@ -15770,15 +15770,15 @@ app.post('/courses/items/:id/envoi', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
   if (!documents) {
-    return c.json({ error: 'Le depot video n’est pas configure.' }, 503)
+    return c.json({ error: 'Le dépôt de vidéos est indisponible pour le moment.' }, 503)
   }
 
   const corps = envoiSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
     return c.json(
-      { error: 'Poids du fichier manquant, ou au-dela de 600 Mo.' },
+      { error: 'Poids du fichier manquant, ou au-delà de 600 Mo.' },
       400,
     )
   }
@@ -15815,7 +15815,7 @@ app.post('/courses/items/:id/envoi', async (c) => {
       uploadId = await documents.ouvrirEnvoi(cle)
     } catch (cause) {
       console.error('[envoi] ouverture impossible', cause)
-      return c.json({ error: 'Le depot n’a pas pu commencer.' }, 502)
+      return c.json({ error: 'Le dépôt n’a pas pu commencer.' }, 502)
     }
     await service
       .from('course_items')
@@ -15849,9 +15849,9 @@ app.get('/courses/items/:id/envoi/parties/:n', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
   if (!documents) {
-    return c.json({ error: 'Le depot video n’est pas configure.' }, 503)
+    return c.json({ error: 'Le dépôt de vidéos est indisponible pour le moment.' }, 503)
   }
 
   const element = await ressourceDe(c.req.param('id'), teacherId)
@@ -15875,7 +15875,7 @@ app.get('/courses/items/:id/envoi/parties/:n', async (c) => {
   const numero = Number(c.req.param('n'))
   if (!partieValable(numero, octets)) {
     return c.json(
-      { error: `Partie hors bornes : 1 a ${nombreDeParties(octets)}.` },
+      { error: `Partie hors bornes : 1 à ${nombreDeParties(octets)}.` },
       400,
     )
   }
@@ -15905,7 +15905,7 @@ app.put('/courses/items/:id/envoi/parties/:n', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const element = await ressourceDe(c.req.param('id'), teacherId)
   if (!element) return c.json({ error: 'Ressource introuvable.' }, 404)
@@ -15924,7 +15924,7 @@ app.put('/courses/items/:id/envoi/parties/:n', async (c) => {
     .object({ etag: z.string().min(1).max(200) })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!parse.success) {
-    return c.json({ error: 'Etiquette de la partie manquante.' }, 400)
+    return c.json({ error: 'Étiquette de la partie manquante.' }, 400)
   }
 
   /*
@@ -15946,7 +15946,7 @@ app.put('/courses/items/:id/envoi/parties/:n', async (c) => {
 
   if (error) {
     console.error('[envoi] partie non notee', error)
-    return c.json({ error: 'La partie n’a pas pu etre notee.' }, 500)
+    return c.json({ error: 'La partie n’a pas pu être notée.' }, 500)
   }
 
   return c.json({ ok: true, partNumber: numero })
@@ -15968,9 +15968,9 @@ app.post('/courses/items/:id/envoi/fermer', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
   if (!documents || !video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const element = await ressourceDe(c.req.param('id'), teacherId)
@@ -16007,7 +16007,7 @@ app.post('/courses/items/:id/envoi/fermer', async (c) => {
       .filter((n) => !parties.some((p) => p.partNumber === n))
     return c.json(
       {
-        error: 'Le depot n’est pas fini.',
+        error: 'Le dépôt n’est pas fini.',
         missing: manquantes,
         parts: attendues,
       },
@@ -16017,7 +16017,7 @@ app.post('/courses/items/:id/envoi/fermer', async (c) => {
 
   const recolle = await documents.fermerEnvoi({ key: cle, uploadId, parties })
   if (!recolle) {
-    return c.json({ error: 'Les parties n’ont pas pu etre assemblees.' }, 502)
+    return c.json({ error: 'Les parties n’ont pas pu être assemblées.' }, 502)
   }
 
   // L'envoi est fini : on efface son etat. Le garder ferait croire a un envoi
@@ -16060,7 +16060,7 @@ app.post('/courses/items/:id/envoi/fermer', async (c) => {
      * cela. L'etat reste `PENDING_UPLOAD` pour que l'ecran le propose.
      */
     return c.json(
-      { error: 'Le fichier est depose, mais la preparation n’a pas demarre.' },
+      { error: 'Le fichier est déposé, mais la préparation n’a pas démarré.' },
       502,
     )
   }
@@ -16071,10 +16071,10 @@ app.post('/courses/items/:id/uploaded', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   if (!documents || !video) {
-    return c.json({ error: 'L’hebergement video n’est pas configure.' }, 503)
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const service = asService()
@@ -16088,7 +16088,7 @@ app.post('/courses/items/:id/uploaded', async (c) => {
     .eq('course_chapters.video_courses.teacher_id', teacherId)
     .maybeSingle()
 
-  if (!lu) return c.json({ error: 'Element introuvable.' }, 404)
+  if (!lu) return c.json({ error: 'Élément introuvable.' }, 404)
   // Deux niveaux de `!inner` depassent l'inference de supabase-js.
   const element = lu as unknown as Record<string, unknown>
 
@@ -16123,7 +16123,7 @@ app.post('/courses/items/:id/uploaded', async (c) => {
       .update({ provider_status: 'FAILED' })
       .eq('id', element.id)
     return c.json(
-      { error: 'Le transfert vers l’hebergeur video a echoue.' },
+      { error: 'Le transfert vers l’hébergeur vidéo a échoué.' },
       502,
     )
   }
@@ -16158,7 +16158,7 @@ app.delete('/courses/:id', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const service = asService()
   const coursId = c.req.param('id')
@@ -16181,8 +16181,8 @@ app.delete('/courses/:id', async (c) => {
     return c.json(
       {
         error:
-          `Ce cours a ete achete ${achats} fois. Le supprimer reprendrait `
-          + 'a ces familles ce qu’elles ont paye. Masquez-le : il quitte '
+          `Ce cours a été acheté ${achats} fois. Le supprimer reprendrait `
+          + 'à ces familles ce qu’elles ont payé. Masquez-le : il quitte '
           + 'le catalogue, et reste visible pour elles.',
         purchases: achats,
         suggestion: 'HIDDEN',
@@ -16207,7 +16207,7 @@ app.delete('/courses/:id', async (c) => {
 
   if (error) {
     console.error('[cours] suppression impossible', error)
-    return c.json({ error: 'Suppression impossible.' }, 500)
+    return c.json({ error: 'La suppression n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ deleted: coursId, title: cours.title as string })
@@ -16218,7 +16218,7 @@ app.patch('/courses/:id', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve au professeur.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
 
   const corps = z
     .object({
@@ -16267,8 +16267,8 @@ app.patch('/courses/:id', async (c) => {
       return c.json(
         {
           error:
-            'Aucune video prete. Deposez au moins une video et attendez la '
-            + 'fin de sa preparation avant de publier.',
+            'Aucune vidéo prête. Déposez au moins une vidéo et attendez la '
+            + 'fin de sa préparation avant de publier.',
         },
         409,
       )
@@ -16290,7 +16290,7 @@ app.patch('/courses/:id', async (c) => {
 
   if (error) {
     console.error('[cours] mise a jour impossible', error)
-    return c.json({ error: 'Enregistrement impossible.' }, 500)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   return c.json({ id: data.id, status: data.status, price: data.price })
@@ -16346,7 +16346,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
     .eq('id', sessionId)
     .maybeSingle()
 
-  if (!seance) return c.json({ error: 'Seance introuvable.' }, 404)
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
 
   // La jointure `!inner` imbriquee depasse l'inference de supabase-js, qui
   // rend alors un type d'erreur. Meme transtypage que partout ailleurs.
@@ -16376,7 +16376,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
     // Indistinguable d'une seance inexistante, volontairement : dire « vous
     // n'avez pas de place sur cette seance » confirmerait qu'elle existe et
     // qui la suit.
-    return c.json({ error: 'Seance introuvable.' }, 404)
+    return c.json({ error: 'Séance introuvable.' }, 404)
   }
 
   // --- La presence --------------------------------------------------------
@@ -16522,12 +16522,12 @@ app.get('/live/sessions/:id/presence', async (c) => {
 
 /** Ce qu'on compte, et d'ou. */
 const CATEGORIES = {
-  eleves: { table: 'students', libelle: 'Eleves' },
+  eleves: { table: 'students', libelle: 'Élèves' },
   professeurs: { table: 'teachers', libelle: 'Professeurs' },
-  etablissements: { table: 'institutions', libelle: 'Etablissements' },
+  etablissements: { table: 'institutions', libelle: 'Établissements' },
   groupes: { table: 'chat_groups', libelle: 'Groupes' },
-  cours: { table: 'video_courses', libelle: 'Cours video' },
-  directs: { table: 'live_sessions', libelle: 'Seances en direct' },
+  cours: { table: 'video_courses', libelle: 'Cours vidéo' },
+  directs: { table: 'live_sessions', libelle: 'Séances en direct' },
 } as const
 
 /**
@@ -16539,7 +16539,7 @@ const CATEGORIES = {
  */
 app.get('/supervision/totaux', async (c) => {
   const admin = await operateurOf(c.get('userId'))
-  if (!admin) return c.json({ error: 'Reserve a l’administration.' }, 403)
+  if (!admin) return c.json({ error: 'Réservé à l’administration.' }, 403)
 
   const service = asService()
   const totaux: Record<string, { libelle: string; total: number }> = {}
@@ -16616,12 +16616,12 @@ const PAR_PAGE = 10
  */
 app.get('/supervision/comptes', async (c) => {
   if (!(await operateurOf(c.get('userId')))) {
-    return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+    return c.json({ error: 'Réservé à l’exploitation.' }, 403)
   }
 
   const q = (c.req.query('q') ?? '').trim()
   if (q.length < 2) {
-    return c.json({ error: 'Cherchez au moins deux caracteres.' }, 400)
+    return c.json({ error: 'Cherchez au moins deux caractères.' }, 400)
   }
 
   /*
@@ -16646,7 +16646,7 @@ app.get('/supervision/comptes', async (c) => {
    */
   const texte = q.replace(/[,()%.\\]/g, ' ').trim()
   if (texte.length < 2 && chiffres.length < 3) {
-    return c.json({ error: 'Cherchez au moins deux caracteres.' }, 400)
+    return c.json({ error: 'Cherchez au moins deux caractères.' }, 400)
   }
 
   const motifs =
@@ -16664,7 +16664,7 @@ app.get('/supervision/comptes', async (c) => {
 
   if (error) {
     console.error('[supervision] recherche impossible', error.message)
-    return c.json({ error: 'Recherche impossible.' }, 500)
+    return c.json({ error: 'La recherche n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
 
   /*
@@ -16706,7 +16706,7 @@ app.get('/supervision/comptes', async (c) => {
  */
 app.get('/supervision/comptes/:id', async (c) => {
   if (!(await operateurOf(c.get('userId')))) {
-    return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+    return c.json({ error: 'Réservé à l’exploitation.' }, 403)
   }
 
   const service = asService()
@@ -16805,14 +16805,14 @@ const suspensionSchema = z.object({
  */
 app.patch('/supervision/comptes/:id', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
-  if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
 
   const parsed = suspensionSchema.safeParse(await c.req.json().catch(() => ({})))
-  if (!parsed.success) return c.json({ error: 'Demande incomplete.' }, 400)
+  if (!parsed.success) return c.json({ error: 'Demande incomplète.' }, 400)
   const { suspendu, motif } = parsed.data
 
   if (suspendu && !(motif ?? '').trim()) {
-    return c.json({ error: 'Dites pourquoi : une suspension sans motif ne se leve pas.' }, 400)
+    return c.json({ error: 'Dites pourquoi : une suspension sans motif ne se lève pas.' }, 400)
   }
 
   const id = c.req.param('id')
@@ -16825,7 +16825,7 @@ app.patch('/supervision/comptes/:id', async (c) => {
    * suspension — le compte serait clos pour de bon.
    */
   if (id === operateur) {
-    return c.json({ error: 'Un compte ne se suspend pas lui-meme.' }, 409)
+    return c.json({ error: 'Un compte ne se suspend pas lui-même.' }, 409)
   }
 
   const service = asService()
@@ -16847,7 +16847,7 @@ app.patch('/supervision/comptes/:id', async (c) => {
 
   if (error) {
     console.error('[supervision] suspension impossible', error.message)
-    return c.json({ error: 'La modification n’a pas pu etre enregistree.' }, 500)
+    return c.json({ error: 'La modification n’a pas pu être enregistrée.' }, 500)
   }
 
   // L'intergiciel d'audit enregistre l'appel, l'appelant et la charge utile
@@ -16937,7 +16937,7 @@ app.post('/supervision/comptes/:id/mot-de-passe', async (c) => {
  */
 app.get('/supervision/:liste', async (c) => {
   const admin = await operateurOf(c.get('userId'))
-  if (!admin) return c.json({ error: 'Reserve a l’administration.' }, 403)
+  if (!admin) return c.json({ error: 'Réservé à l’administration.' }, 403)
 
   const nom = c.req.param('liste') as keyof typeof LISTES
   /*
@@ -16963,7 +16963,7 @@ app.get('/supervision/:liste', async (c) => {
 
   if (error) {
     console.error('[supervision] lecture impossible', nom, error)
-    return c.json({ error: 'Lecture impossible.' }, 500)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
   // La trace est ecrite par le middleware d'audit, qui couvre `/supervision`
@@ -16994,7 +16994,7 @@ async function operateurOf(userId: string | undefined): Promise<string | null> {
  */
 app.get('/operations/payouts', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
-  if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
 
   const service = asService()
   const { data, error } = await service
@@ -17073,10 +17073,10 @@ const decisionRetrait = z.object({
 
 app.post('/operations/payouts/:id/decision', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
-  if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
 
   const parsed = decisionRetrait.safeParse(await c.req.json().catch(() => ({})))
-  if (!parsed.success) return c.json({ error: 'Decision non precisee.' }, 400)
+  if (!parsed.success) return c.json({ error: 'Décision non précisée.' }, 400)
   const { decision, note, amountConfirmed } = parsed.data
 
   const service = asService()
@@ -17139,7 +17139,7 @@ app.post('/operations/payouts/:id/decision', async (c) => {
 /** La file des lots a remettre. */
 app.get('/operations/redemptions', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
-  if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
 
   /*
    * --- Une jointure impossible, trouvee le 26/10 ----------------------
@@ -17227,10 +17227,10 @@ const decisionLot = z.object({
 
 app.post('/operations/redemptions/:id/decision', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
-  if (!operateur) return c.json({ error: 'Reserve a l’exploitation.' }, 403)
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
 
   const parsed = decisionLot.safeParse(await c.req.json().catch(() => ({})))
-  if (!parsed.success) return c.json({ error: 'Decision non precisee.' }, 400)
+  if (!parsed.success) return c.json({ error: 'Décision non précisée.' }, 400)
   const { decision, note } = parsed.data
 
   const service = asService()
@@ -17263,7 +17263,7 @@ app.post('/operations/redemptions/:id/decision', async (c) => {
     if (raison === 'DEJA_TRANCHEE') {
       return c.json({ id, status: 'REFUSED', already: true })
     }
-    if (raison) return c.json({ error: 'Refus impossible.' }, 409)
+    if (raison) return c.json({ error: 'Le refus n’a pas été enregistré. Réessayez dans un instant.' }, 409)
 
     return c.json({
       id,
@@ -17333,11 +17333,11 @@ app.post('/quiz/images', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
   if (!documents) {
-    return c.json({ error: 'Le stockage n’est pas configure.' }, 503)
+    return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
   }
 
   const teacherId = await teacherIdOf(userId)
-  if (!teacherId) return c.json({ error: 'Reserve aux professeurs.' }, 403)
+  if (!teacherId) return c.json({ error: 'Réservé aux professeurs.' }, 403)
 
   const corps = await c.req
     .json<{ contentType?: unknown; sizeBytes?: unknown }>()
@@ -17468,10 +17468,10 @@ app.post('/quiz', async (c) => {
 
   if (error) {
     if (error.code === '42501') {
-      return c.json({ error: 'Reserve aux professeurs.' }, 403)
+      return c.json({ error: 'Réservé aux professeurs.' }, 403)
     }
     console.error('[quiz] creation impossible', error.message)
-    return c.json({ error: 'Creation impossible.' }, 503)
+    return c.json({ error: 'La création n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   // Le brouillon est en base dès maintenant : la suite de la saisie ne vit
@@ -17559,7 +17559,7 @@ app.post('/quiz/:id/etapes', async (c) => {
   if (error) {
     if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
     console.error('[quiz] etape impossible', error.message)
-    return c.json({ error: 'Enregistrement impossible.' }, 503)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({ etapeId: data, position: corps.data.position })
@@ -17593,9 +17593,9 @@ app.post('/quiz/:id/publier', async (c) => {
       return c.json(
         {
           error: rang
-            ? `L'etape ${rang} a besoin d'au moins deux reponses, dont une `
-              + 'marquee vraie.'
-            : 'Ajoutez au moins une etape avant de publier.',
+            ? `L'étape ${rang} a besoin d'au moins deux réponses, dont une `
+              + 'marquée vraie.'
+            : 'Ajoutez au moins une étape avant de publier.',
           etape: rang ? Number(rang) : null,
         },
         400,
@@ -17603,7 +17603,7 @@ app.post('/quiz/:id/publier', async (c) => {
     }
 
     console.error('[quiz] publication impossible', error.message)
-    return c.json({ error: 'Publication impossible.' }, 503)
+    return c.json({ error: 'La publication n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({ ...(data as Record<string, unknown>), status: 'PUBLISHED' })
@@ -17629,7 +17629,7 @@ app.post('/quiz/:id/retirer', async (c) => {
     if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
 
     console.error('[quiz] retrait impossible', error.message)
-    return c.json({ error: 'Retrait impossible.' }, 503)
+    return c.json({ error: 'Le quiz n’a pas pu être retiré. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({ ...(data as Record<string, unknown>), status: 'HIDDEN' })
@@ -17666,10 +17666,10 @@ app.delete('/quiz/:id', async (c) => {
       return c.json(
         {
           error: eleves
-            ? `Ce quiz a deja ete passe par ${eleves} eleve(s). Le `
+            ? `Ce quiz a déjà été passé par ${eleves} élève(s). Le `
               + 'supprimer effacerait leurs notes : retirez-le du '
-              + 'catalogue a la place.'
-            : 'Ce quiz a deja ete passe. Retirez-le du catalogue a la place.',
+              + 'catalogue à la place.'
+            : 'Ce quiz a déjà été passé. Retirez-le du catalogue à la place.',
           eleves: eleves ? Number(eleves) : null,
         },
         409,
@@ -17677,7 +17677,7 @@ app.delete('/quiz/:id', async (c) => {
     }
 
     console.error('[quiz] suppression impossible', error.message)
-    return c.json({ error: 'Suppression impossible.' }, 503)
+    return c.json({ error: 'La suppression n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json(data as Record<string, unknown>)
@@ -17701,7 +17701,7 @@ app.get('/quiz/:id', async (c) => {
 
   if (error) {
     console.error('[quiz] lecture impossible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   if (!data) return c.json({ error: 'Quiz introuvable.' }, 404)
@@ -17737,7 +17737,7 @@ app.get('/quiz/:id/essai', async (c) => {
 
   if (error) {
     console.error('[quiz] essai impossible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   // Nul veut dire « pas le vôtre », pas « introuvable ». On rend 404 dans les
@@ -17822,10 +17822,10 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
     // `42704` : l'etape n'existe pas. Un identifiant invente, ou une etape
     // supprimee pendant qu'on la passait.
     if (error.code === '42704') {
-      return c.json({ error: 'Cette etape n’existe plus.' }, 404)
+      return c.json({ error: 'Cette étape n’existe plus.' }, 404)
     }
     console.error('[quiz] correction impossible', error.message)
-    return c.json({ error: 'Correction impossible.' }, 503)
+    return c.json({ error: 'La correction n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
   return c.json(data)
@@ -17877,7 +17877,7 @@ app.get('/quiz/:id/resultats', async (c) => {
       return c.json({ error: 'Quiz inaccessible.' }, 403)
     }
     console.error('[quiz] resultats illisibles', error.message)
-    return c.json({ error: 'Resultats indisponibles.' }, 503)
+    return c.json({ error: 'Résultats indisponibles.' }, 503)
   }
 
   return c.json(data)
@@ -17900,7 +17900,7 @@ app.get('/quiz', async (c) => {
 
   if (error) {
     console.error('[quiz] catalogue illisible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({ quizzes: data ?? [] })
@@ -17923,7 +17923,7 @@ app.get('/teacher/quiz', async (c) => {
 
   if (error) {
     console.error('[quiz] liste du professeur illisible', error.message)
-    return c.json({ error: 'Lecture impossible.' }, 503)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
   return c.json({ quizzes: data ?? [] })

@@ -193,6 +193,19 @@ export const applicationStatusLabel = (code: string): string =>
     HIRED: 'Recruté',
   })[code] ?? code
 
+/** Le rôle d'un compte, en français : la supervision affichait « STUDENT ». */
+export const roleLabel = (code: string): string =>
+  ({
+    STUDENT: 'Élève',
+    TEACHER: 'Professeur',
+    INSTITUTION: 'Établissement',
+    ADMIN: 'Équipe EduQuali',
+  })[code] ?? code
+
+/** L'abonnement d'un compte, sous le nom qu'on lui vend. */
+export const abonnementLabel = (code: string): string =>
+  ({ FREE: 'Gratuit', PRO: 'Découverte', MASTER: 'Illimité' })[code] ?? code
+
 export const institutionTypeLabel = (code: string): string =>
   ({
     SCHOOL: 'École',

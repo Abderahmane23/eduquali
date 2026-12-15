@@ -399,7 +399,7 @@ export function LiveRoom() {
               a coupé en pleine séance cherche la rediffusion, pas une
               explication. */}
           <Link className="card-link" to={`/direct/${id}/rediffusion`}>
-            Voir la rediffusion
+            Voir l’enregistrement
           </Link>
           <p className="faint micro">
             Elle apparaît quelques minutes après la fin du cours.
@@ -458,8 +458,7 @@ export function LiveRoom() {
          */}
         {enregistrement === 'RECORDING' ? (
           <Banner tone="violette">
-            Cette séance est enregistrée. La rediffusion sera disponible pour les
-            élèves inscrits.
+            Cette séance est enregistrée. Les élèves inscrits pourront la revoir.
           </Banner>
         ) : null}
 
