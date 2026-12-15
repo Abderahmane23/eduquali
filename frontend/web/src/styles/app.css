@@ -6994,7 +6994,7 @@ html:has(.shell--public) {
 @media (min-width: 840px) {
   :root {
     --site-colonnes: 12;
-    --site-section: calc(var(--espace-9) + var(--espace-7));
+    --site-section: calc(var(--espace-9) + var(--espace-6));
     --site-titre: var(--espace-8);
   }
 
@@ -7168,8 +7168,11 @@ html:has(.shell--public) {
   :root {
     --site-gouttiere: var(--espace-7);
     --site-marge: var(--espace-8);
-    --site-section: calc(2 * var(--espace-9));
-    --site-titre: var(--espace-9);
+    /* 96 et 48 px, et non 128 et 64 (16/12) : la page faisait dix écrans
+       de haut à 1 440 px, et le propriétaire y défilait plus qu'il ne
+       lisait. L'air reste au-dessus de celui du téléphone. */
+    --site-section: calc(var(--espace-9) + var(--espace-7));
+    --site-titre: var(--espace-8);
   }
 
   .entete__lecteurs {
@@ -7181,11 +7184,11 @@ html:has(.shell--public) {
   }
 
   .site-titre {
-    font-size: 2.75rem;
+    font-size: 2.25rem;
   }
 
   .site-hero .affiche {
-    font-size: 3.5rem;
+    font-size: 3rem;
   }
 
   /* Le telephone s'ecarte : sa piece se pose a cote, pas dessus. */
@@ -7199,7 +7202,7 @@ html:has(.shell--public) {
   }
 
   .site-final h2 {
-    font-size: 3.5rem;
+    font-size: 2.75rem;
   }
 }
 
@@ -7412,5 +7415,335 @@ html:has(.shell--public) {
 
   .colonnes__piste {
     height: 168px;
+  }
+}
+
+/* =====================================================================
+   L'ordinateur (16/12)
+   =====================================================================
+
+   Demande du propriétaire, sur un portable de 1 366 × 657 :
+
+     * une police trop grosse, des boutons de téléphone ;
+     * un menu latéral derrière un ☰, le logo dedans, et un profil posé
+       sur une pastille colorée — « un en-tête normal, comme sur tous les
+       sites » ;
+     * une connexion qui dépassait de 53 px, et une inscription étalée sur
+       toute la largeur, sans carte, dont il fallait faire défiler la fin.
+
+   Rien ici ne touche le téléphone : tout est derrière 840 ou 1 200 px. */
+
+.topbar__nom {
+  display: none;
+}
+
+/* --- Des tailles d'ordinateur ----------------------------------------- */
+/*
+ * Le corps passe à 15 px et les titres d'un cran plus bas. Une page vue à
+ * 60 cm n'a pas besoin des tailles d'un écran tenu à 30 cm, et chaque
+ * cran gagné est une rangée de plus sans défiler.
+ */
+@media (min-width: 1200px) {
+  :root {
+    --t-titre-bureau: 1.75rem;
+    --t-titre-ecran: 1.5rem;
+    --t-titre-carte: 1.125rem;
+    --t-chiffre: 2.75rem;
+    --t-prix: 1.5rem;
+    --t-corps: 0.9375rem;
+    --t-corps-fort: 0.9375rem;
+    --t-bouton: 0.9375rem;
+    --t-donnee: 0.875rem;
+    --t-secondaire: 0.8125rem;
+  }
+
+  .btn {
+    font-size: var(--t-bouton);
+  }
+}
+
+/* Les cibles ne rapetissent qu'à la souris, jamais selon la largeur : une
+   tablette de 1 280 px reste un écran qu'on touche du doigt. 44 px reste
+   le plancher de la charte. */
+@media (pointer: fine) and (min-width: 1200px) {
+  :root {
+    --cible: 44px;
+    --cible-principale: 48px;
+  }
+}
+
+/* --- L'en-tête, une rangée -------------------------------------------- */
+/*
+ * À partir de 1 200 px, la navigation quitte la colonne de gauche pour la
+ * rangée du haut : l'enseigne à gauche, les destinations au milieu, la
+ * cloche et le compte à droite. C'est la forme qu'on reconnaît sans la
+ * lire. Le bouton ☰ disparaît : il n'y a plus rien à ouvrir, toutes les
+ * destinations sont visibles.
+ *
+ * Huit destinations (le professeur) tiennent à 1 200 px : les icônes
+ * partent, les mots restent. En dessous, rail et barre latérale
+ * reprennent exactement comme avant.
+ */
+@media (min-width: 1200px) {
+  :root {
+    --hauteur-barre: 64px;
+  }
+
+  .shell,
+  .shell--repliee {
+    padding-left: 0;
+    --largeur-nav: 0px;
+  }
+
+  .shell--plein,
+  .shell:not(:has(> .topbar)) {
+    --hauteur-barre: 0px;
+  }
+
+  .topbar,
+  .topbar.topbar--repliee {
+    position: sticky;
+    inset: auto;
+    top: 0;
+    width: auto;
+    border-right: none;
+    border-bottom: var(--trait-filet) solid var(--filet);
+  }
+
+  .topbar .topbar__inner {
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--espace-6);
+    max-width: var(--largeur-contenu);
+    /* Le filet du bas compte dans la hauteur annoncée. */
+    height: calc(var(--hauteur-barre) - var(--trait-filet));
+    margin-inline: auto;
+    padding: 0 var(--gouttiere);
+  }
+
+  .topbar .topbar__plier {
+    display: none;
+  }
+
+  .topbar .topbar__brand {
+    align-self: center;
+    margin: 0;
+    padding: 0;
+    color: var(--encre);
+  }
+
+  .topbar__nom {
+    display: inline;
+  }
+
+  .topbar .navlinks {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--espace-1);
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .topbar .navlinks__item {
+    position: relative;
+    justify-content: center;
+    padding: 0 var(--espace-3);
+    border-radius: 0;
+    background: transparent;
+    color: var(--crayon);
+    font-weight: 600;
+  }
+
+  .topbar .navlinks__item svg {
+    display: none;
+  }
+
+  .topbar .navlinks__item[aria-current='page'],
+  .topbar .navlinks__item:has([aria-current]) {
+    background: transparent;
+    color: var(--violette);
+  }
+
+  /* Le trait sous l'onglet courant, posé sur le filet de l'en-tête. Le mot
+     passe aussi en violette : la couleur n'est jamais seule. */
+  .topbar .navlinks__item:has([aria-current])::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--espace-3);
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--violette);
+  }
+
+  .topbar .topbar__compte,
+  .topbar.topbar--repliee .topbar__compte {
+    flex-direction: row;
+    align-self: center;
+    gap: var(--espace-1);
+    margin: 0 0 0 auto;
+  }
+
+  /* La cloche et le profil, sans pastille : deux icônes, comme partout. */
+  .topbar .cloche,
+  .topbar .topbar__account--quiet {
+    align-self: center;
+    margin: 0;
+    padding: 0;
+    width: var(--cible);
+    justify-content: center;
+    background: transparent;
+    color: var(--crayon);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+  .topbar .navlinks__item:hover,
+  .topbar .cloche:hover,
+  .topbar .topbar__account--quiet:hover {
+    background: transparent;
+    color: var(--encre);
+  }
+}
+
+/* --- La connexion tient dans l'écran ---------------------------------- */
+/*
+ * La carte se centre dans la hauteur qui reste sous l'en-tête, et tout ce
+ * qu'elle contient se règle sur cette hauteur : marges, écarts, titre.
+ * Sur 657 px, elle tient ; sur 900, elle respire.
+ */
+main:has(> .auth) {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 840px) {
+  .auth {
+    flex: 1;
+    align-items: center;
+    padding: clamp(12px, 3vh, 40px) var(--gouttiere);
+  }
+
+  .auth__carte {
+    max-width: 420px;
+    padding: clamp(20px, 4vh, 40px) clamp(24px, 3vw, 40px);
+  }
+
+  .auth__carte.stack--loose {
+    gap: clamp(10px, 2.2vh, 24px);
+  }
+
+  .auth__titre {
+    font-size: clamp(1.25rem, 0.75rem + 1.6vh, 1.75rem);
+  }
+
+  .auth__enseigne img {
+    width: clamp(28px, 4.4vh, 36px);
+    height: auto;
+  }
+}
+
+/* --- L'inscription, une carte à la hauteur de l'écran ----------------- */
+/*
+ * Une question par écran reste la bonne forme. Sur ordinateur, l'écran
+ * devient une carte, posée sur le papier avec une marge égale tout autour,
+ * et dont la hauteur est celle de la fenêtre moins ces marges : l'en-tête
+ * et le bouton sont toujours visibles, et ce qui est entre eux se règle
+ * sur la hauteur disponible — illustration, titre, écarts, choix.
+ *
+ * Une liste de quatre choix ou plus passe sur deux colonnes : c'est ce qui
+ * la fait tenir sans défiler. Le corps défile encore en dernier recours,
+ * sur un écran très bas, plutôt que de couper.
+ */
+@media (min-width: 840px) {
+  .flow {
+    --marge-carte: clamp(12px, 4vh, 48px);
+    --pad-carte: clamp(24px, 3.5vw, 48px);
+    /* Sous l'en-tête quand il y en a un (les questions d'après
+       l'inscription), seule sur la page sinon. */
+    height: calc(100dvh - var(--hauteur-barre) - 2 * var(--marge-carte));
+    max-height: none;
+    max-width: 760px;
+    margin: var(--marge-carte) auto;
+    border-radius: var(--rayon-feuille);
+    background: var(--feuille);
+    box-shadow: var(--ombre-repos);
+  }
+
+  .flow__head,
+  .flow__body,
+  .flow__foot {
+    max-width: none;
+  }
+
+  .flow__head {
+    padding: clamp(12px, 2.4vh, 24px) var(--pad-carte) 0;
+  }
+
+  .flow__body {
+    padding: clamp(12px, 2.6vh, 28px) var(--pad-carte);
+  }
+
+  .flow__foot {
+    padding: clamp(10px, 2vh, 20px) var(--pad-carte);
+    border-radius: 0 0 var(--rayon-feuille) var(--rayon-feuille);
+  }
+
+  .flow__erreur {
+    padding-inline: var(--pad-carte);
+  }
+
+  .flow__question {
+    font-size: clamp(1.375rem, 0.75rem + 2.4vh, 2.25rem);
+    margin-bottom: clamp(12px, 2.4vh, 24px);
+  }
+
+  /* La phrase sous le titre s'en rapproche de moitié, sans le toucher : la
+     marge négative du téléphone suppose un titre suivi de 20 px. */
+  .flow__body-text {
+    margin-top: calc(clamp(12px, 2.4vh, 24px) / -2);
+    margin-bottom: clamp(10px, 2vh, 20px);
+  }
+
+  .flow__illustration {
+    margin-bottom: clamp(8px, 2vh, 20px);
+  }
+
+  .flow__illustration img {
+    height: clamp(64px, 15vh, 180px);
+  }
+
+  .flow__body .choice {
+    padding: clamp(8px, 1.5vh, 16px) var(--espace-5);
+  }
+
+  .flow__body .stack:has(> .choice:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- Le tableau de l'école, plus court -------------------------------- */
+/*
+ * « À traiter » et les quatre chiffres partagent la première rangée : la
+ * page perd une rangée entière, et rien ne change d'ordre — la grille lit
+ * dans l'ordre du document, carte après carte. Sans rien à traiter, les
+ * chiffres reprennent toute la rangée.
+ */
+@media (min-width: 1200px) {
+  .ecole-grille > .card:first-child {
+    grid-column: auto;
+  }
+
+  .ecole-grille > .ecole-chiffres {
+    grid-column: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ecole-grille > .ecole-chiffres:first-child {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

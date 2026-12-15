@@ -25,7 +25,10 @@ SORTIE = os.path.join(ICI, "..", "public", "ecrans")
 # le panneau : on garde le haut, là où l'écran dit ce qu'il fait.
 POINTS = 390
 HAUTEUR = 604
-LARGEUR_FINALE = 600  # deux fois les 290 px affichés
+# Le téléphone montre l'écran sur 272 px. Deux fichiers : 560 px pour les
+# écrans denses (presque tous les téléphones), 280 px pour les autres. Le
+# navigateur prend le bon par `srcset`, et n'en télécharge qu'un.
+TAILLES = ((560, 74, ""), (280, 78, "-280"))
 
 MOBILES = {
     "classe": "classe",
@@ -46,11 +49,12 @@ def poser(source: str, nom: str) -> None:
     image = Image.open(source).convert("RGB")
     echelle = image.size[0] / POINTS
     image = image.crop((0, 0, image.size[0], round(HAUTEUR * echelle)))
-    haut = round(LARGEUR_FINALE * image.size[1] / image.size[0])
-    image = image.resize((LARGEUR_FINALE, haut), Image.LANCZOS)
-    cible = os.path.join(SORTIE, f"{nom}.webp")
-    image.save(cible, "WEBP", quality=84, method=6)
-    print(nom, image.size, f"{os.path.getsize(cible) / 1024:.0f} Ko")
+    for largeur, qualite, suffixe in TAILLES:
+        haut = round(largeur * image.size[1] / image.size[0])
+        reduite = image.resize((largeur, haut), Image.LANCZOS)
+        cible = os.path.join(SORTIE, f"{nom}{suffixe}.webp")
+        reduite.save(cible, "WEBP", quality=qualite, method=6)
+        print(nom, reduite.size, f"{os.path.getsize(cible) / 1024:.0f} Ko")
 
 
 os.makedirs(SORTIE, exist_ok=True)

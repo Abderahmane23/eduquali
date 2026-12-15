@@ -158,18 +158,24 @@ describe('les visuels', () => {
     expect(ecrans.length).toBeGreaterThanOrEqual(12)
     for (const { nom, alt } of ecrans) {
       expect(existsSync(`public/ecrans/${nom}.webp`), nom).toBe(true)
+      expect(existsSync(`public/ecrans/${nom}-280.webp`), nom).toBe(true)
       // Le texte de remplacement dit ce qu'on y voit, pas « capture d'écran ».
       expect(alt.length, nom).toBeGreaterThan(30)
       expect(alt, nom).not.toMatch(/capture/i)
     }
     // La place est réservée : rien ne saute au chargement.
-    expect(visuels).toContain('width={600}')
-    expect(visuels).toContain('height={929}')
+    expect(visuels).toContain('width={560}')
+    expect(visuels).toContain('height={867}')
   })
 
-  it('une page reste légère : chaque écran pèse moins de 60 Ko', () => {
+  it('une page reste légère : 30 Ko au plus par écran, 15 Ko en petite taille', () => {
+    // 16/12 : 22 à 35 Ko chacun, en 600 px, pour 272 px affichés. Le
+    // navigateur choisit la taille par `srcset` et n'en charge qu'une.
+    expect(visuels).toContain('-280.webp 280w')
+    expect(visuels).toContain('sizes="272px"')
     for (const { nom } of ecrans) {
-      expect(statSync(`public/ecrans/${nom}.webp`).size, nom).toBeLessThan(60_000)
+      expect(statSync(`public/ecrans/${nom}.webp`).size, nom).toBeLessThan(30_000)
+      expect(statSync(`public/ecrans/${nom}-280.webp`).size, nom).toBeLessThan(15_000)
     }
   })
 

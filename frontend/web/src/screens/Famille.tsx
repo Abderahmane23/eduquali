@@ -318,68 +318,6 @@ export function AccueilFamille() {
         title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
       />
 
-      <InvitationsEcole role="STUDENT" />
-      <CarteSecours eleve />
-
-      {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
-
-      {/*
-        Les quiz en premier — demande du 15/11.
-
-        C’est la seule section de cet écran qui se joue en une minute et
-        sans rendez-vous : un direct se regarde à l’heure dite, un cours
-        dure, et un quiz se passe maintenant. Ce qui demande le moins
-        d’engagement est ce qu’on ouvre le plus, et c’est pour cela qu’il
-        passe devant ce qui est périssable.
-
-        Une section absente plutôt que vide : `quiz_catalogue` ne rend que
-        les quiz publiés et publics, donc zéro quiz veut dire qu’aucun
-        professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
-        vide ne dirait rien à l’élève.
-      */}
-      {(quizzes.data?.quizzes ?? []).length > 0 ? (
-        <section className="stack stack--tight">
-          <h2 className="section-title">Quiz</h2>
-          <div className="scroller">
-            {(quizzes.data?.quizzes ?? []).map((q) => (
-              <CarteQuiz key={q.id} quiz={q} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {/*
-        Ce qui se passe maintenant, en premier : c'est perissable. Un direct
-        commence dans huit minutes, ou il est passe.
-      */}
-      {enDirect.length > 0 ? (
-        <section className="stack stack--tight">
-          <h2 className="section-title">En direct</h2>
-          <div className="scroller">
-            {enDirect.map((seance) => (
-              <CarteDirect
-                key={seance.id}
-                seance={seance}
-                maintenant={maintenant}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {populaires.length > 0 ? (
-        <section className="stack stack--tight">
-          <h2 className="section-title">
-            {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
-          </h2>
-          <div className="scroller">
-            {populaires.map((cours) => (
-              <CarteCours key={cours.id} cours={cours} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       {/*
         Deux colonnes à partir d'un écran large, une seule sur téléphone.
 
@@ -395,6 +333,68 @@ export function AccueilFamille() {
       */}
       <div className="pagegrid">
         <div className="pagegrid__main">
+          <InvitationsEcole role="STUDENT" />
+          <CarteSecours eleve />
+
+          {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
+
+          {/*
+            Les quiz en premier — demande du 15/11.
+
+            C’est la seule section de cet écran qui se joue en une minute et
+            sans rendez-vous : un direct se regarde à l’heure dite, un cours
+            dure, et un quiz se passe maintenant. Ce qui demande le moins
+            d’engagement est ce qu’on ouvre le plus, et c’est pour cela qu’il
+            passe devant ce qui est périssable.
+
+            Une section absente plutôt que vide : `quiz_catalogue` ne rend que
+            les quiz publiés et publics, donc zéro quiz veut dire qu’aucun
+            professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
+            vide ne dirait rien à l’élève.
+          */}
+          {(quizzes.data?.quizzes ?? []).length > 0 ? (
+            <section className="stack stack--tight">
+              <h2 className="section-title">Quiz</h2>
+              <div className="scroller">
+                {(quizzes.data?.quizzes ?? []).map((q) => (
+                  <CarteQuiz key={q.id} quiz={q} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/*
+            Ce qui se passe maintenant, en premier : c'est perissable. Un direct
+            commence dans huit minutes, ou il est passe.
+          */}
+          {enDirect.length > 0 ? (
+            <section className="stack stack--tight">
+              <h2 className="section-title">En direct</h2>
+              <div className="scroller">
+                {enDirect.map((seance) => (
+                  <CarteDirect
+                    key={seance.id}
+                    seance={seance}
+                    maintenant={maintenant}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {populaires.length > 0 ? (
+            <section className="stack stack--tight">
+              <h2 className="section-title">
+                {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
+              </h2>
+              <div className="scroller">
+                {populaires.map((cours) => (
+                  <CarteCours key={cours.id} cours={cours} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           {prochaine ? (
             <ProchaineSeance seance={prochaine} maintenant={maintenant} />
           ) : null}

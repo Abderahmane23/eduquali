@@ -124,29 +124,6 @@ export function Dashboard() {
         }
       />
 
-      <InvitationsEcole role="TEACHER" />
-      <CarteSecours />
-
-      {/*
-        Le gros bouton, en premier.
-
-        C'est la forme du tableau de bord du téléphone : une action majeure et
-        une seule, en haut, avant toute liste. Un professeur ouvre cette page
-        pour faire cours ou pour en publier un — pas pour lire des chiffres.
-      */}
-      {ouvrable ? (
-        <BigButton
-          icon="play"
-          onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}
-        >
-          Entrer dans la salle
-        </BigButton>
-      ) : (
-        <BigButton icon="plus" onClick={() => navigate('/direct/nouveau')}>
-          Publier un cours en direct
-        </BigButton>
-      )}
-
       {/*
         --- Pourquoi deux colonnes a partir de 1 024 px -------------------
 
@@ -161,6 +138,29 @@ export function Dashboard() {
       */}
       <div className="pagegrid">
         <div className="pagegrid__main">
+          <InvitationsEcole role="TEACHER" />
+          <CarteSecours />
+
+          {/*
+            Le gros bouton, en premier.
+
+            C'est la forme du tableau de bord du téléphone : une action majeure et
+            une seule, en haut, avant toute liste. Un professeur ouvre cette page
+            pour faire cours ou pour en publier un — pas pour lire des chiffres.
+          */}
+          {ouvrable ? (
+            <BigButton
+              icon="play"
+              onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}
+            >
+              Entrer dans la salle
+            </BigButton>
+          ) : (
+            <BigButton icon="plus" onClick={() => navigate('/direct/nouveau')}>
+              Publier un cours en direct
+            </BigButton>
+          )}
+
       {seances.loading ? (
         <Skeleton height={88} count={2} />
       ) : seances.error ? (

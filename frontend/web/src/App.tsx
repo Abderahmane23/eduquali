@@ -1549,6 +1549,11 @@ function TopBar({
           }
         >
           <img className="topbar__marque" src="/favicon.svg" alt="" />
+          {/* Le nom, sur ordinateur seulement : l'en-tête y est une rangée
+              et il a la place. Le lien le dit déjà par `aria-label`. */}
+          <span className="topbar__nom" aria-hidden="true">
+            EduQuali
+          </span>
         </Link>
 
         <nav className="navlinks" aria-label="Navigation principale">

@@ -120,11 +120,16 @@ export function VisuelDuSite({
     <div className={ecran.devant ? 'visuel visuel--devant' : 'visuel'}>
       <span className="visuel__exemple">Exemple</span>
       <div className="telephone">
+        {/* Deux tailles : le téléphone affiche l'écran sur 272 px, et un
+            écran ordinaire n'a pas à télécharger la version dense. */}
         <img
           src={`/ecrans/${nom}.webp`}
+          srcSet={`/ecrans/${nom}-280.webp 280w, /ecrans/${nom}.webp 560w`}
+          sizes="272px"
           alt={ecran.alt}
-          width={600}
-          height={929}
+          width={560}
+          height={867}
+          decoding="async"
           loading={prioritaire ? 'eager' : 'lazy'}
           fetchPriority={prioritaire ? 'high' : 'auto'}
         />
