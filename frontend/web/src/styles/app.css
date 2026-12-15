@@ -974,6 +974,8 @@
 }
 
 .navlinks__item {
+  /* Le souligne du navigateur : un menu n'est pas une liste de liens de texte. */
+  text-decoration: none;
   flex: none;
   scroll-snap-align: start;
   display: inline-flex;
@@ -4466,7 +4468,7 @@ h3,
     inset: 0 auto 0 0;
     width: var(--largeur-rail);
     border-bottom: none;
-    border-right: var(--trait-fin) solid var(--ligne);
+    border-right: var(--trait-fin) solid var(--filet);
   }
 
 
