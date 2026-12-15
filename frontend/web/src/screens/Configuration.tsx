@@ -519,7 +519,7 @@ function AjouterProfesseur() {
       return
     }
     if (numeroNational(numero).length !== 9) {
-      setErreur('Écris un numéro de neuf chiffres.')
+      setErreur('Écrivez un numéro de neuf chiffres.')
       return
     }
 
@@ -642,7 +642,7 @@ function InviterProfesseur() {
 
   const inviter = async () => {
     if (numeroNational(numero).length !== 9) {
-      setDit('Écris un numéro de neuf chiffres.')
+      setDit('Écrivez un numéro de neuf chiffres.')
       return
     }
     setEnvoi(true)

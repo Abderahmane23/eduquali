@@ -811,7 +811,7 @@ export function ContenuCours() {
         ) : (
           <Banner>
             {enPreparation > 0
-              ? 'Une vidéo est en préparation chez l’hébergeur. Cela prend quelques minutes ; reviens ensuite pour publier.'
+              ? 'Une vidéo est en préparation chez l’hébergeur. Cela prend quelques minutes ; revenez ensuite pour publier.'
               : 'Déposez au moins une vidéo pour pouvoir mettre ce cours en vente.'}
           </Banner>
         )}

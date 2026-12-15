@@ -1193,8 +1193,8 @@ function MultiChoice({
       {plafondMord ? (
         <p className="muted small">
           {plafond === 1
-            ? 'Un seul choix. Décoche pour en changer.'
-            : `${plafond} choix au maximum. Décoche pour en changer.`}
+            ? 'Un seul choix. Décochez pour en changer.'
+            : `${plafond} choix au maximum. Décochez pour en changer.`}
         </p>
       ) : null}
 

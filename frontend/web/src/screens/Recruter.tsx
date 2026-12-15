@@ -124,7 +124,7 @@ export function Recruter() {
                   ? 'Ses identifiants lui ont aussi été envoyés par courriel. ' +
                     'Transmettez-les-lui quand même : un courriel peut ne pas ' +
                     'arriver.'
-                  : 'Aucun courriel n’est parti. Transmets-lui ces ' +
+                  : 'Aucun courriel n’est parti. Transmettez-lui ces ' +
                     'identifiants : ce mot de passe ne s’affichera plus.'}
               </p>
             </>

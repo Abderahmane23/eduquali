@@ -294,7 +294,7 @@ export function NouveauQuiz() {
       }
     } else if (!remplies.some((r) => r.correcte)) {
       return (
-        'Marque au moins une réponse comme vraie. Sans cela, personne ne '
+        'Marquez au moins une réponse comme vraie. Sans cela, personne ne '
         + 'peut réussir cette étape — et rien ne le montrerait.'
       )
     }
@@ -482,7 +482,7 @@ export function NouveauQuiz() {
                 ? 'Écrivez-les dans le bon ordre. Vos élèves les recevront mélangés.'
                 : forme === 'MATCH'
                   ? 'Un mot, puis son vis-à-vis. Vos élèves recevront la colonne de droite mélangée.'
-                  : 'Coche les réponses vraies. Plusieurs peuvent l’être.'}
+                  : 'Cochez les réponses vraies. Plusieurs peuvent l’être.'}
           </p>
           <div className="stack">
             {reponses.map((reponse, i) => {

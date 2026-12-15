@@ -110,7 +110,7 @@ export function Concours() {
               icon="clock"
               tone="neutre"
               title={epreuve.title}
-              sub={`Ouvre le ${formatDate(epreuve.opens_at)}`}
+              sub={`Ouverture le ${formatDate(epreuve.opens_at)}`}
               end={<Chip>{epreuve.points_prize} pts</Chip>}
             />
           ))}

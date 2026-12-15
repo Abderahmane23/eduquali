@@ -255,7 +255,7 @@ export function Revenue() {
             {canal !== 'CASH' ? (
               <Field
                 label="Les 4 derniers chiffres de votre numéro"
-                hint="Pour que vous reconnaissiez le tien. Nous n’enregistrons jamais le numéro complet."
+                hint="Pour que vous reconnaissiez le vôtre. Nous n’enregistrons jamais le numéro complet."
               >
                 <TextInput
                   inputMode="numeric"

@@ -163,7 +163,7 @@ function Attente({
     return (
       <div className="stack stack--tight">
         <Banner tone="violette">
-          La rediffusion est en préparation. Compte quelques minutes après la fin
+          La rediffusion est en préparation. Comptez quelques minutes après la fin
           du cours.
         </Banner>
         <Button variant="ghost" onClick={onRelire}>
