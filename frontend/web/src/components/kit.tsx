@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 import { Icon, type IconName } from './ui'
@@ -130,7 +130,8 @@ export function Quinze({
         const rang = i + 1
         const classe =
           rang === mienne ? 'mienne' : rang <= n ? 'prise' : ''
-        return <i key={rang} className={classe} />
+        // Le rang sert au site, où les places se prennent une à une.
+        return <i key={rang} className={classe} style={{ '--rang': rang } as CSSProperties} />
       })}
     </div>
   )

@@ -4968,7 +4968,10 @@ h3,
      plutot que de la comprimer jusqu'a l'illisible. */
   flex-wrap: wrap;
   gap: var(--espace-2);
-  padding: var(--espace-3) var(--gouttiere);
+  /* Les memes bords que la grille du site : le logo tombe au-dessus du
+     titre, et non 12 a 200 px plus a gauche. */
+  padding: var(--espace-3)
+    max(var(--site-marge), calc((100% - var(--site-largeur)) / 2));
   background: var(--feuille);
   border-bottom: 1px solid var(--filet);
 }
@@ -5027,16 +5030,14 @@ h3,
 }
 
 .entete__actions .btn {
+  /* Une seule hauteur, connue : `--hauteur-entete` la compte. */
+  min-height: var(--cible);
   padding: var(--espace-2) var(--espace-3);
   font-size: var(--t-secondaire);
   white-space: nowrap;
 }
 
 @media (min-width: 600px) {
-  .entete {
-    padding: var(--espace-3) var(--espace-5);
-  }
-
   .entete__marque span {
     position: static;
     width: auto;
@@ -5049,7 +5050,20 @@ h3,
 
   .entete__actions .btn {
     padding: var(--espace-2) var(--espace-4);
-    font-size: var(--t-bouton);
+  }
+}
+
+@media (min-width: 840px) {
+  .entete {
+    flex-wrap: nowrap;
+    gap: var(--espace-5);
+  }
+
+  /* L'enseigne et les boutons prennent la meme part : les quatre lecteurs
+     restent au milieu. */
+  .entete__actions {
+    flex: 1 1 0;
+    justify-content: flex-end;
   }
 }
 
@@ -5814,26 +5828,49 @@ html {
 }
 
 /* ===========================================================================
- * Les pages publiques du site (14/12)
+ * Les pages publiques du site (14/12, refaites le 15/12)
  * ===========================================================================
  *
  * Quatre pages, un gabarit : `site/PagePublique.tsx`.
  *
- * --- Ce qui fait qu'une page ne ressemble pas a un gabarit ---------------
+ * --- Ce que le proprietaire a dit, et ce qu'on a mesure -------------------
  *
- * Le rythme change d'une section a l'autre : une promesse a gauche et le
- * produit a droite, trois questions en grands chiffres, puis des rangees ou
- * le texte et l'ecran alternent, des etapes posees sur un fond pale, des
- * questions a deplier, et une bande de marque pour finir. Aucune section
- * n'est trois cartes identiques.
+ * « Plat et condense. » La mesure disait pareil : 48 px en haut et en bas de
+ * chaque bande a toutes les largeurs, 24 px entre un titre et son contenu,
+ * sept sections de suite a moins de 0,035 de clarte l'une de l'autre, et des
+ * blocs alignes sur cinq verticales differentes.
  *
- * La violette n'est pas un decor : elle porte l'appel, et la derniere bande.
- * Le reste de la page est du papier et de l'encre, avec le surligneur sur
- * une seule phrase du titre — le geste de la marque.
+ * --- La grille ------------------------------------------------------------
  *
- * Aucune largeur fixe : chaque piste est en `minmax(0, …)`.
+ * Le fond d'une bande touche les bords ; le contenu tient dans `.site-grille`,
+ * centree par des marges automatiques. Quatre colonnes sur un telephone, huit
+ * des 600 px, douze des 840. L'en-tete et les listes publiques suivent les
+ * memes bords, pour que le logo, les titres et le pied tombent d'aplomb.
+ *
+ * --- Les fonds --------------------------------------------------------------
+ *
+ * Papier regle, feuille, lilas, papier, ardoise, papier, lilas, jaune pale,
+ * feuille, violette, ardoise. Une seule bande sombre dans la page : c'est la
+ * que se trouve l'argument le plus fort.
+ *
+ * Aucune largeur fixe : chaque piste est en `minmax(0, 1fr)`.
  */
+:root {
+  --site-colonnes: 4;
+  --site-gouttiere: var(--espace-4);
+  --site-marge: var(--espace-5);
+  --site-largeur: var(--largeur-contenu);
+  /* L'air au-dessus et au-dessous d'une section. */
+  --site-section: var(--espace-9);
+  /* L'ecart entre le titre d'une section et ce qu'il annonce. */
+  --site-titre: var(--espace-7);
+  /* L'en-tete colle : ce qui colle dessous doit connaitre sa hauteur. */
+  --hauteur-entete: calc(var(--cible) + 2 * var(--espace-3) + 1px);
+}
+
 .site {
+  /* Le rang d'un bloc dans sa suite. Le gabarit le pose ; zero par defaut. */
+  --rang: 0;
   display: flex;
   flex-direction: column;
   background: var(--papier);
@@ -5842,103 +5879,227 @@ html {
 
 /*
  * Les marges par defaut des titres et des paragraphes ne servent pas ici :
- * chaque bloc regle ses ecarts par `gap`. Sans cette remise a zero, un titre
- * se detachait de son sur-titre et de son texte de 70 px, et l'on ne lisait
- * plus trois lignes d'un meme propos. `:where` ne pese rien : toute classe
+ * chaque bloc regle ses ecarts par `gap`. `:where` ne pese rien : toute classe
  * qui pose sa marge garde le dernier mot.
  */
-.site :where(h1, h2, h3, p, ol, ul) {
+:where(.site, .site-pied) :where(h1, h2, h3, p, ol, ul) {
   margin: 0;
 }
 
-.site-colonne {
-  width: 100%;
-  max-width: var(--largeur-contenu-large);
+.site-grille {
+  display: grid;
+  grid-template-columns: repeat(var(--site-colonnes), minmax(0, 1fr));
+  column-gap: var(--site-gouttiere);
+  width: min(100% - 2 * var(--site-marge), var(--site-largeur));
   margin-inline: auto;
-  padding-inline: var(--gouttiere);
 }
 
-/* --- A qui parle la page ------------------------------------------------- */
+/* Un bloc prend toute la rangee tant que rien ne le place. */
+.site-grille > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Les listes publiques, l'aide et les mentions suivent les memes bords. */
+.shell--public .screen:not(.screen--narrow, .screen--bleed) {
+  max-width: calc(var(--site-largeur) + 2 * var(--site-marge));
+  padding-inline: var(--site-marge);
+}
+
+/* Une page courte garde son pied en bas de l'ecran : `100%` ne suivait
+   aucun parent haut, et le papier reparaissait sous l'ardoise. */
+.shell--public {
+  min-height: 100dvh;
+}
+
+.shell--public > main {
+  flex: 1 0 auto;
+}
+
+.shell--public .screen:not(.screen--bleed) {
+  padding-block: var(--espace-7) var(--espace-9);
+}
+
+html:has(.shell--public) {
+  scroll-padding-block-start: calc(var(--hauteur-entete) + var(--espace-4));
+}
+
+/* --- A qui parle la page, sur un telephone -------------------------------- */
 
 .site-lecteurs {
   display: flex;
-  gap: var(--espace-2);
-  width: 100%;
-  max-width: var(--largeur-contenu-large);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--espace-3);
+  width: min(100% - 2 * var(--site-marge), var(--site-largeur));
   margin-inline: auto;
-  padding: var(--espace-3) var(--gouttiere) 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding-top: var(--espace-2);
 }
 
-.site-lecteurs__lien {
-  flex: none;
+.site-lecteurs__lien,
+.entete__lien {
   display: inline-flex;
   align-items: center;
   min-height: var(--cible);
-  padding: 0 var(--espace-4);
-  border-radius: var(--rayon-pastille);
   color: var(--crayon);
+  font-size: var(--t-secondaire);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.site-lecteurs__lien:hover {
-  color: var(--encre);
-  background: var(--ligne);
+.site-lecteurs__lien:hover,
+.entete__lien:hover {
+  color: var(--violette);
 }
 
 /* La page ouverte ne se dit pas par la couleur seule : elle est soulignee. */
-.site-lecteurs__lien[aria-current='page'] {
+.site-lecteurs__lien[aria-current='page'],
+.entete__lien[aria-current='page'] {
   color: var(--encre);
-  background: var(--feuille);
-  box-shadow: var(--ombre-repos);
   text-decoration: underline;
-  text-decoration-color: var(--surligneur);
+  text-decoration-color: var(--violette);
   text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
+  text-underline-offset: 8px;
+}
+
+/* Les quatre lecteurs passent dans l'en-tete des 840 px. */
+.entete__lecteurs {
+  display: none;
 }
 
 .site-lecteurs__lien:focus-visible,
+.entete__lien:focus-visible,
 .site a:focus-visible,
+.site-pied a:focus-visible,
 .site-question summary:focus-visible {
   outline: var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
+}
+
+/* L'anneau de focus est violet : sur l'ardoise et sur la violette il
+   disparaissait (mesure : 1,00). */
+.site-bande--ardoise a:focus-visible,
+.site-final a:focus-visible,
+.site-pied a:focus-visible {
+  outline-color: var(--marque-papier);
+}
+
+/* --- Les titres et le texte ------------------------------------------------ */
+
+.site-titre {
+  max-width: 24ch;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-bureau);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.site h3 {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.site p {
+  max-width: 58ch;
+  line-height: var(--lh-corps);
+  text-wrap: pretty;
+}
+
+/* Les liens de texte, et eux seuls. `:where` : la regle pesait plus que
+   celles des liens de lecteur, et les peignait tous en violette. */
+:where(.site) a:not(.btn, .site-lecteurs__lien) {
+  color: var(--violette);
+}
+
+/* Un numero ne se coupe pas : « +224 / 613 11 08 97 ». */
+.site a[href^='tel:'] {
+  white-space: nowrap;
+}
+
+/* Le titre d'une section, au-dessus de ce qu'il annonce. */
+.site-tete {
+  margin-bottom: var(--site-titre);
+}
+
+/* Le titre d'une section, a cote de ce qu'il annonce. */
+.site-tete-gauche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  margin-bottom: var(--site-titre);
 }
 
 /* --- 1. La promesse ------------------------------------------------------- */
 
 .site-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-7);
-  align-items: center;
-  width: 100%;
-  max-width: var(--largeur-contenu-large);
-  margin-inline: auto;
-  padding: var(--espace-7) var(--gouttiere) var(--espace-8);
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--espace-7) var(--site-section);
+}
+
+/*
+ * Les lignes du cahier, sous l'ecran et jamais sous le texte : elles le
+ * barraient. Un masque n'ajoute pas de couleur. Le premier laisse voir
+ * `reglure` un pixel sur trente-deux ; le second pose du papier par-dessus,
+ * plein la ou l'on lit, et de plus en plus transparent en s'en eloignant.
+ */
+.site-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--papier);
+  -webkit-mask-image: linear-gradient(to bottom, #000 52%, transparent 80%);
+  mask-image: linear-gradient(to bottom, #000 52%, transparent 80%);
+}
+
+.site-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--reglure);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 31px, #000 31px);
+  mask-image: linear-gradient(to bottom, transparent 31px, #000 31px);
+  -webkit-mask-size: 100% 32px;
+  mask-size: 100% 32px;
 }
 
 .site-hero__texte {
   display: flex;
   flex-direction: column;
   gap: var(--espace-4);
-  min-width: 0;
+}
+
+.site-hero .etiquette {
+  max-width: 48ch;
+}
+
+.site-hero .affiche {
+  /* Le mot surligne est un bloc : s'il passe a la ligne au milieu, le trait
+     devient un pave. Sa taille suit donc l'ecran pour qu'il tienne d'un
+     tenant, des 320 px. */
+  font-size: clamp(1.625rem, 8vw, 2.75rem);
+  text-wrap: balance;
 }
 
 .site-hero__promesse {
-  max-width: 54ch;
-  font-size: var(--t-corps-fort);
-  line-height: var(--lh-corps);
-  color: var(--encre);
+  font-size: var(--t-bouton);
 }
 
-.site-hero__gestes {
+/* L'appel et sa note vont ensemble : ils se touchent, et se detachent du
+   texte qui les precede. */
+.site-gestes {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-3);
-  margin-top: var(--espace-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-4);
+  margin-top: var(--espace-3);
 }
 
 /* L'appel est long : il passe a la ligne plutot que de sortir de l'ecran. */
@@ -5949,17 +6110,41 @@ html {
 }
 
 .site-rassure {
-  max-width: 54ch;
   font-size: var(--t-secondaire);
-  line-height: var(--lh-secondaire);
   color: var(--crayon);
 }
 
-.site-hero__visuel {
-  min-width: 0;
+.site-hero__ecran {
+  margin-top: var(--espace-8);
 }
 
-/* --- Les visuels ---------------------------------------------------------- */
+/* --- Les ecrans, poses sur un panneau de couleur --------------------------- */
+
+.site-ecran {
+  display: grid;
+  align-items: center;
+  padding: var(--espace-4);
+  border-radius: var(--rayon-feuille);
+  background: var(--bande-pale);
+}
+
+.site-ecran--violette {
+  background: var(--marque-violette);
+}
+
+.site-ecran--jaune {
+  background: var(--surligneur-pale);
+}
+
+/* Sur l'ardoise, la carte blanche suffit : 16,6:1. */
+.site-bande--ardoise .site-ecran {
+  padding: 0;
+  background: none;
+}
+
+.site-bande--ardoise .visuel--carte {
+  max-width: none;
+}
 
 .visuel {
   position: relative;
@@ -5970,10 +6155,32 @@ html {
   display: flex;
   flex-direction: column;
   gap: var(--espace-5);
-  padding: var(--espace-6);
+  width: 100%;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: var(--espace-5);
   background: var(--feuille);
-  border-radius: var(--rayon-feuille);
-  box-shadow: var(--ombre-feuille);
+  color: var(--encre);
+  border-radius: var(--rayon-carte);
+  box-shadow: var(--ombre-survol);
+}
+
+/* Dans une carte etroite, la pastille passe sous le titre. */
+.visuel .row--between {
+  flex-wrap: wrap;
+}
+
+.visuel__tete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.visuel__titre {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  font-weight: 800;
+  line-height: var(--lh-titre);
 }
 
 /* « Exemple » : les noms et les nombres de la carte ne sont pas mesures. */
@@ -5993,7 +6200,12 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--espace-5);
+  gap: var(--espace-4);
+}
+
+.visuel .anneau {
+  width: 120px;
+  height: 120px;
 }
 
 .visuel__pastilles {
@@ -6006,15 +6218,6 @@ html {
   display: flex;
   align-items: baseline;
   gap: var(--espace-2);
-}
-
-.visuel--capture img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--rayon-feuille);
-  box-shadow: var(--ombre-feuille);
-  background: var(--feuille);
 }
 
 .visuel__liste {
@@ -6040,6 +6243,10 @@ html {
   overflow-wrap: anywhere;
 }
 
+.visuel__liste li > span:last-child {
+  flex: none;
+}
+
 .visuel__places {
   display: flex;
   flex-wrap: wrap;
@@ -6051,13 +6258,20 @@ html {
    reduisait a quinze points. */
 .visuel__places .quinze {
   flex: none;
-  width: 132px;
+  width: 176px;
 }
 
 /* --- Les bandes ----------------------------------------------------------- */
 
 .site-bande {
-  padding-block: var(--espace-8);
+  position: relative;
+  padding-block: var(--site-section);
+}
+
+/* Deux bandes du meme fond se suivent : un seul ecart entre elles. */
+.site-bande--papier + .site-bande--papier,
+.site-bande--feuille + .site-bande--feuille {
+  padding-block-start: 0;
 }
 
 .site-bande--feuille {
@@ -6065,44 +6279,93 @@ html {
 }
 
 .site-bande--pale {
-  background: var(--violette-pale);
+  background: var(--bande-pale);
 }
 
-.site-titre {
-  max-width: 24ch;
-  font-family: var(--font-titre);
-  font-size: var(--t-titre-bureau);
-  font-weight: 800;
-  line-height: var(--lh-titre);
-  letter-spacing: -0.02em;
-  color: var(--encre);
+.site-bande--jaune {
+  background: var(--surligneur-pale);
 }
 
-/* --- 2. Trois questions, en grands chiffres ------------------------------ */
+/* L'ardoise de l'ecolier, sa face quadrillee. On y ecrit a la craie ; la
+   carte posee dessus garde ses propres encres. */
+.site-bande--ardoise {
+  isolation: isolate;
+  background: var(--ardoise);
+  color: var(--marque-papier);
+}
 
-.site-scenes {
+.site-bande--ardoise::before,
+.site-bande--ardoise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--carreau);
+  -webkit-mask-size: 32px 32px;
+  mask-size: 32px 32px;
+}
+
+.site-bande--ardoise::before {
+  -webkit-mask-image: linear-gradient(to right, #000 1px, transparent 1px);
+  mask-image: linear-gradient(to right, #000 1px, transparent 1px);
+}
+
+.site-bande--ardoise::after {
+  -webkit-mask-image: linear-gradient(to bottom, #000 1px, transparent 1px);
+  mask-image: linear-gradient(to bottom, #000 1px, transparent 1px);
+}
+
+.site-bande--ardoise .etiquette {
+  color: var(--craie-douce);
+}
+
+/* --- 2. Est-ce pour moi ? -------------------------------------------------- */
+
+.site-suite {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-cas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding-block: var(--espace-6);
+  border-top: var(--trait-fort) solid var(--violette);
+}
+
+.site-cas + .site-cas {
+  border-top: var(--trait-fin) solid var(--ligne);
+}
+
+/* --- 3 et 6. Trois questions, trois etapes --------------------------------- */
+
+.site-trois {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-6);
-  margin: var(--espace-6) 0 0;
+  grid-template-columns: repeat(var(--site-colonnes), minmax(0, 1fr));
+  column-gap: var(--site-gouttiere);
+  row-gap: var(--espace-7);
   padding: 0;
   list-style: none;
 }
 
-.site-scene {
+.site-trois > * {
+  grid-column: 1 / -1;
+}
+
+.site-scene,
+.site-etape {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--cible) minmax(0, 1fr);
   gap: var(--espace-4);
   align-items: start;
-  /* Les trois questions ont la meme hauteur, pas le meme texte : sans ceci
-     la place en trop s'ajoutait sous le chiffre des plus courtes, et leurs
-     titres ne partaient plus de la meme ligne (mesure : 12 px d'ecart). */
   align-content: start;
 }
 
-/* Le texte d'une question : sa propre colonne, avec un seul ecart. Sans
-   elle, les trois questions ne partaient pas de la meme ligne. */
-.site-scene > div {
+.site-scene > div,
+.site-etape > div,
+.site-point {
   display: flex;
   flex-direction: column;
   gap: var(--espace-2);
@@ -6113,80 +6376,9 @@ html {
   font-family: var(--font-titre);
   font-size: var(--t-chiffre);
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.85;
   color: var(--violette);
   font-variant-numeric: tabular-nums;
-}
-
-.site-scene__question {
-  margin: 0;
-  font-family: var(--font-titre);
-  font-size: var(--t-titre-carte);
-  font-weight: 700;
-  line-height: var(--lh-titre);
-}
-
-.site-scene p,
-.site-atout__texte > p,
-.site-etape p,
-.site-question p,
-.site-questions__tete p {
-  max-width: 58ch;
-  line-height: var(--lh-corps);
-  color: var(--encre);
-}
-
-/* --- 3. Une chose par rangee, le texte et l'ecran alternes ---------------- */
-
-.site-atouts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-9);
-  padding-block: var(--espace-9);
-}
-
-.site-atout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-6);
-  align-items: center;
-}
-
-.site-atout__texte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-3);
-  min-width: 0;
-}
-
-.site-atout__visuel {
-  min-width: 0;
-}
-
-/* Le fait qui prouve : un trait de surligneur a gauche, comme dans une
-   marge de cahier. */
-.site-fait {
-  padding-left: var(--espace-3);
-  border-left: 4px solid var(--surligneur);
-  font-weight: 600;
-}
-
-/* --- 4. Les trois etapes -------------------------------------------------- */
-
-.site-etapes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-6);
-  margin: var(--espace-6) 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-etape {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  min-width: 0;
 }
 
 .site-etape__rang {
@@ -6199,48 +6391,140 @@ html {
   background: var(--violette);
   color: var(--sur-violette);
   font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
   font-weight: 800;
 }
 
-.site-etape h3 {
-  font-family: var(--font-titre);
-  font-size: var(--t-titre-carte);
-  font-weight: 700;
-  line-height: var(--lh-titre);
+/* Le chemin d'une etape a la suivante. */
+.site-etape:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--cible) + var(--espace-2));
+  bottom: calc(-1 * var(--espace-7) + var(--espace-2));
+  left: calc(var(--cible) / 2 - 1px);
+  width: 2px;
+  background: var(--violette);
+  transform-origin: top left;
 }
 
-/* --- 5. Les questions ----------------------------------------------------- */
-
-.site-questions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-6);
+.site-bande--jaune .site-gestes {
+  margin-top: var(--site-titre);
 }
 
-.site-questions__tete {
+.site-point {
+  padding-top: var(--espace-4);
+  border-top: var(--trait-fort) solid var(--violette);
+}
+
+.site-lien {
+  margin-top: var(--espace-7);
+}
+
+/* --- 4. Une chose par rangee, le texte et l'ecran alternes ---------------- */
+
+.site-atout__tete {
   display: flex;
   flex-direction: column;
   gap: var(--espace-3);
 }
 
-.site-questions__liste {
+.site-atout__propos {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  border-top: var(--trait-fin) solid var(--filet);
+  gap: var(--espace-6);
+  margin-top: var(--espace-4);
 }
 
+.site-atout__ecran {
+  margin-top: var(--espace-7);
+}
+
+/* Le fait qui prouve : un trait a gauche, comme dans la marge d'un cahier.
+   En violette sur le papier : le surligneur n'y tenait que 1,22:1. */
+.site-fait {
+  padding-left: var(--espace-4);
+  border-left: 4px solid var(--violette);
+  font-weight: 600;
+}
+
+.site-bande--ardoise .site-fait {
+  border-left: 4px solid var(--surligneur);
+}
+
+/* --- 5. Ce qui vient en plus, et ce que voit chacun ------------------------ */
+
+.site-aussi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.site-aussi + .site-aussi {
+  margin-top: var(--espace-8);
+}
+
+.site-aussi .site-ecran {
+  margin-bottom: var(--espace-4);
+}
+
+.site-roles {
+  display: grid;
+  grid-template-columns: repeat(var(--site-colonnes), minmax(0, 1fr));
+  column-gap: var(--site-gouttiere);
+  row-gap: var(--site-gouttiere);
+  padding: 0;
+  list-style: none;
+}
+
+.site-role {
+  grid-column: 1 / -1;
+  display: grid;
+  /* Sur un telephone, l'icone est a cote du texte : quatre cartes empilees
+     avec leur icone au-dessus faisaient un ecran et demi de plus. */
+  grid-template-columns: var(--cible) minmax(0, 1fr);
+  column-gap: var(--espace-4);
+  align-content: start;
+  padding: var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.site-role > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.site-role__icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  border-radius: var(--rayon-champ);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+}
+
+/* --- 7. Les questions ----------------------------------------------------- */
+
 .site-question {
-  border-bottom: var(--trait-fin) solid var(--filet);
+  border-top: var(--trait-fin) solid var(--ligne);
+}
+
+.site-question:last-child {
+  border-bottom: var(--trait-fin) solid var(--ligne);
 }
 
 .site-question summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espace-4);
+  gap: var(--espace-5);
   min-height: var(--cible-principale);
-  padding-block: var(--espace-3);
+  padding-block: var(--espace-4);
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -6250,60 +6534,81 @@ html {
   display: none;
 }
 
-/* Un plus qui devient un moins : l'etat ne se dit pas par la couleur. */
+@media (hover: hover) and (pointer: fine) {
+  .site-question summary:hover {
+    color: var(--violette);
+  }
+}
+
+/* Un plus qui tourne en croix : l'etat ne se dit pas par la couleur. */
 .site-question summary::after {
   content: '+';
   flex: none;
   font-family: var(--font-titre);
-  font-size: 1.5rem;
+  font-size: var(--t-prix);
   line-height: 1;
   color: var(--violette);
+  transition: transform var(--duree-courte) var(--courbe-sortie);
 }
 
 .site-question[open] summary::after {
-  content: '−';
+  transform: rotate(45deg);
 }
 
 .site-question p {
-  padding-bottom: var(--espace-4);
+  padding-bottom: var(--espace-5);
 }
 
-/* Les liens de texte, et eux seuls : `.site a` l'emportait sur `.btn--primary`
-   et peignait le libelle de l'appel de la couleur de son propre fond. */
-.site a:not(.btn) {
-  color: var(--violette);
-}
-
-/* --- 6. L'appel, et le pied ---------------------------------------------- */
+/* --- 8. L'appel, et le pied ---------------------------------------------- */
 
 .site-final {
   background: var(--marque-violette);
   color: var(--marque-papier);
-  padding-block: var(--espace-9);
 }
 
 .site-final__corps {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-3);
+  align-items: center;
+  gap: var(--espace-5);
+  text-align: center;
 }
 
 .site-final h2 {
-  max-width: 20ch;
+  max-width: 18ch;
   font-family: var(--font-titre);
   font-size: var(--t-affiche);
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1.1;
   letter-spacing: -0.02em;
-}
-
-.site-final p {
-  color: var(--sur-violette-doux);
+  text-wrap: balance;
 }
 
 .site-final__contact {
-  margin-top: var(--espace-3);
-  font-size: var(--t-secondaire);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--espace-5);
+}
+
+.site-final__contact span {
+  flex-basis: 100%;
+}
+
+.site-final__contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+}
+
+.site-final .site-gestes {
+  align-items: center;
+}
+
+/* La bande garde sa couleur dans les deux themes : le bouton aussi. */
+.site-final .btn--inverse {
+  background: var(--marque-papier);
+  color: var(--marque-violette);
 }
 
 .site-final a:not(.btn) {
@@ -6311,29 +6616,43 @@ html {
 }
 
 .site-pied {
-  padding-block: var(--espace-7) var(--espace-6);
-  background: var(--feuille);
-  border-top: var(--trait-fin) solid var(--filet);
+  padding-block: var(--espace-9);
+  background: var(--ardoise);
+  color: var(--marque-papier);
 }
 
-.site-pied__colonnes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espace-6);
+.site-pied .site-grille {
+  row-gap: var(--espace-7);
 }
 
-.site-pied nav {
+.site-pied__marque,
+.site-pied__menu {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-2);
-  min-width: 0;
+  align-items: flex-start;
+  gap: var(--espace-1);
+}
+
+.site-pied strong {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+}
+
+.site-pied .site-pied__menu {
+  grid-column: span 2;
+}
+
+.site-pied p {
+  color: var(--craie-douce);
 }
 
 .site-pied a {
   display: inline-flex;
   align-items: center;
   min-height: var(--cible);
-  color: var(--encre);
+  color: var(--marque-papier);
+  font-size: var(--t-secondaire);
   text-decoration: none;
 }
 
@@ -6341,98 +6660,478 @@ html {
   text-decoration: underline;
 }
 
-.site-pied__signature {
-  margin-top: var(--espace-6);
-  font-size: var(--t-secondaire);
-  color: var(--crayon);
+.site-pied__marque a {
+  color: var(--craie-violette);
 }
 
-/* --- L'apparition des sections ------------------------------------------
+/* A la souris, les liens du pied se resserrent. Au doigt, jamais. */
+@media (pointer: fine) {
+  .site-pied a {
+    min-height: var(--cible-pointeur);
+  }
+}
+
+/* --- Le mouvement -----------------------------------------------------------
  *
  * Un glissement, jamais un masquage.
  *
  * La premiere version posait `opacity: 0` en attendant que la section entre
- * dans l'ecran. Mesuree dans un navigateur dont les images n'avancent pas,
- * la page restait invisible : tout le texte attendait une animation. Sur un
- * telephone lent, c'est le contenu qui arrive en retard.
+ * dans l'ecran. Mesuree dans un navigateur dont les images n'avancent pas, la
+ * page restait invisible : tout le texte attendait une animation.
  *
- * Le texte est donc lisible a tout instant. Ce qui bouge : la section
- * remonte de quelques pixels en entrant, et son ecran s'approche. Si rien ne
- * tourne, on lit une page immobile — pas une page blanche.
+ * Le texte est donc lisible a tout instant. Ce qui bouge : les blocs remontent
+ * l'un apres l'autre, et le produit se dessine — les barres se remplissent,
+ * les places se prennent, les minutes se surlignent, l'anneau se ferme. C'est
+ * le sujet de la page, pas une decoration.
+ *
+ * Deux declencheurs : le haut de page a l'ouverture, le reste a l'entree dans
+ * l'ecran.
  */
-[data-apparition='attend'] {
-  transform: translateY(16px);
+.site-monte {
+  --retard: calc(var(--rang) * 2.5 * var(--decalage-liste));
 }
 
-[data-apparition='attend'] .visuel {
-  transform: scale(0.97);
-}
-
-[data-apparition] {
-  transition: transform var(--duree-moyenne) var(--courbe-sortie);
-}
-
-[data-apparition] .visuel {
+[data-apparition] .site-monte {
   transition: transform var(--duree-celebration) var(--courbe-sortie);
+  transition-delay: var(--retard);
+}
+
+[data-apparition='attend'] .site-monte {
+  transform: translateY(28px);
+}
+
+/* Les numeros arrivent avec leur etape, un peu apres. */
+[data-apparition] .site-etape__rang,
+[data-apparition] .site-role__icone {
+  transition: transform var(--duree-moyenne) var(--courbe-celebration);
+  transition-delay: calc(var(--retard) + 3 * var(--decalage-liste));
+}
+
+[data-apparition='attend'] .site-etape__rang,
+[data-apparition='attend'] .site-role__icone {
+  transform: scale(0.6);
+}
+
+/* Le chemin se trace d'une etape a la suivante. */
+[data-apparition] .site-etape::before {
+  transition: transform var(--duree-celebration) var(--courbe-sortie);
+  transition-delay: calc(var(--retard) + 6 * var(--decalage-liste));
+}
+
+[data-apparition='attend'] .site-etape::before {
+  transform: scale(0);
+}
+
+.visuel .progress__bar,
+.visuel .ligne-temps__presence {
+  transform-origin: left;
+}
+
+[data-apparition] .visuel .progress__bar,
+[data-apparition] .visuel .ligne-temps__presence {
+  transition: transform var(--duree-celebration) var(--courbe-deplacement);
+  transition-delay: calc(8 * var(--decalage-liste));
+}
+
+[data-apparition='attend'] .visuel .progress__bar,
+[data-apparition='attend'] .visuel .ligne-temps__presence {
+  transform: scaleX(0);
+}
+
+[data-apparition] .visuel .quinze i.prise {
+  transition: transform var(--duree-courte) var(--courbe-celebration);
+  transition-delay: calc((6 + var(--rang)) * var(--decalage-liste));
+}
+
+[data-apparition='attend'] .visuel .quinze i.prise {
+  transform: scale(0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-apparition='attend'],
-  [data-apparition='attend'] .visuel {
+  [data-apparition='attend'] .site-monte,
+  [data-apparition='attend'] .site-etape__rang,
+  [data-apparition='attend'] .site-role__icone,
+  [data-apparition='attend'] .site-etape::before,
+  [data-apparition='attend'] .visuel .progress__bar,
+  [data-apparition='attend'] .visuel .ligne-temps__presence,
+  [data-apparition='attend'] .visuel .quinze i.prise {
     transform: none;
   }
 }
 
+/* Le surligneur du titre passe sous le mot, au lieu de le decouper : le mot
+   se lit avant que le trait n'arrive. */
+:is(.site-hero, .site-final) .surlignage {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+
+:is(.site-hero, .site-final) .surlignage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--surligneur);
+  transform-origin: left;
+}
+
+/* Sur la violette, un mot a l'encre attendrait son trait sans se lire : celui
+   de l'appel final est donc pose d'emblee. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-hero__texte > * {
+    animation: site-monter var(--duree-celebration) var(--courbe-sortie) backwards;
+  }
+
+  .site-hero__texte > :nth-child(2) {
+    animation-delay: calc(2 * var(--decalage-liste));
+  }
+
+  .site-hero__texte > :nth-child(3) {
+    animation-delay: calc(4 * var(--decalage-liste));
+  }
+
+  .site-hero__texte > :nth-child(4) {
+    animation-delay: calc(6 * var(--decalage-liste));
+  }
+
+  .site-hero__ecran {
+    animation: site-approcher var(--duree-celebration) var(--courbe-sortie)
+      calc(4 * var(--decalage-liste)) backwards;
+  }
+
+  .site-hero .surlignage::before {
+    animation: site-tracer var(--duree-celebration) var(--courbe-deplacement)
+      calc(10 * var(--decalage-liste)) backwards;
+  }
+
+  .site-hero .progress__bar,
+  .site-hero .ligne-temps__presence {
+    animation: site-tracer var(--duree-celebration) var(--courbe-deplacement)
+      calc(16 * var(--decalage-liste)) backwards;
+  }
+
+  .site-hero .anneau__valeur {
+    animation: site-fermer calc(2 * var(--duree-celebration))
+      var(--courbe-sortie) calc(10 * var(--decalage-liste)) backwards;
+  }
+
+  .site-hero .quinze i.prise {
+    animation: site-prendre var(--duree-moyenne) var(--courbe-celebration)
+      calc((10 + 2 * var(--rang)) * var(--decalage-liste)) backwards;
+  }
+
+  .site-question[open] p {
+    animation: site-descendre var(--duree-courte) var(--courbe-sortie);
+  }
+}
+
+@keyframes site-monter {
+  from {
+    transform: translateY(20px);
+  }
+}
+
+@keyframes site-descendre {
+  from {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes site-approcher {
+  from {
+    transform: translateY(32px) scale(0.96);
+  }
+}
+
+@keyframes site-tracer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes site-prendre {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+/* Le tour de l'anneau vaut 327 : l'arc part de rien. */
+@keyframes site-fermer {
+  from {
+    stroke-dasharray: 0 327;
+  }
+}
+
+/* Qui demande plus de contraste ne veut pas de lignes derriere le texte. */
+@media (prefers-contrast: more) {
+  .site-hero::before,
+  .site-hero::after,
+  .site-bande--ardoise::before,
+  .site-bande--ardoise::after {
+    content: none;
+  }
+}
+
+/* --- Les paliers ------------------------------------------------------------ */
+
 @media (min-width: 600px) {
-  .site-scenes,
-  .site-etapes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  :root {
+    --site-colonnes: 8;
+    --site-gouttiere: var(--espace-6);
+    --site-marge: var(--espace-7);
+    --site-section: calc(var(--espace-9) + var(--espace-4));
   }
 
-  .site-scene {
+  .site-lecteurs {
+    justify-content: flex-start;
+    column-gap: var(--espace-6);
+  }
+
+  .site-ecran {
+    padding: var(--espace-7);
+  }
+
+  .visuel--carte {
+    padding: var(--espace-6);
+  }
+
+  .site-role {
+    grid-column: span 4;
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--espace-5);
+    padding: var(--espace-6);
   }
 
-  .site-pied__colonnes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .site-pied .site-grille > * {
+    grid-column: span 4;
+  }
+
+  .site-pied a {
+    font-size: var(--t-corps);
   }
 }
 
 @media (min-width: 840px) {
-  /* Sept et cinq : la promesse d'abord, le produit a cote. */
+  :root {
+    --site-colonnes: 12;
+    --site-section: calc(var(--espace-9) + var(--espace-7));
+    --site-titre: var(--espace-8);
+  }
+
+  .shell--public .site-lecteurs {
+    display: none;
+  }
+
+  .shell--public .screen:not(.screen--bleed) {
+    padding-block: var(--espace-9) var(--site-section);
+  }
+
+  .entete__lecteurs {
+    display: flex;
+    gap: var(--espace-5);
+  }
+
+  .site-titre {
+    font-size: 2.25rem;
+  }
+
+  .site-hero .affiche {
+    font-size: 2.375rem;
+  }
+
   .site-hero {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    padding-block: var(--espace-8) var(--espace-9);
+    padding-block: var(--espace-9) var(--site-section);
   }
 
-  .site-atout {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: var(--espace-8);
+  .site-hero::after {
+    -webkit-mask-image: linear-gradient(to right, #000 55%, transparent 80%);
+    mask-image: linear-gradient(to right, #000 55%, transparent 80%);
   }
 
-  /* Sans ecran : un enonce, le titre a gauche et le propos a droite. */
-  .site-atout--texte {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: start;
+  /* Sept et cinq : la promesse d'abord, le produit a cote. */
+  .site-hero .site-grille {
+    align-items: center;
+  }
+
+  .site-hero__texte {
+    grid-column: 1 / span 7;
+    gap: var(--espace-5);
+  }
+
+  .site-hero__ecran {
+    grid-column: 8 / -1;
+    margin-top: 0;
+  }
+
+  .site-ecran {
+    padding: var(--espace-5);
+  }
+
+  .visuel--carte {
+    padding: var(--espace-5);
+  }
+
+  .site-hero__promesse {
+    font-size: var(--t-titre-carte);
+  }
+
+  /* Un titre a gauche, une suite a droite. */
+  .site-tete-gauche {
+    grid-column: 1 / span 5;
+    align-self: start;
+    margin-bottom: 0;
+  }
+
+  .site-tete-gauche--colle {
+    position: sticky;
+    top: calc(var(--hauteur-entete) + var(--espace-7));
+  }
+
+  .site-suite {
+    grid-column: 7 / -1;
+  }
+
+  .site-trois > * {
+    grid-column: span 4;
+  }
+
+  .site-scene,
+  .site-etape {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-5);
+  }
+
+  /* Le chemin devient horizontal, d'un disque au suivant. */
+  .site-etape:not(:last-child)::before {
+    top: calc(var(--cible) / 2 - 1px);
+    bottom: auto;
+    left: calc(var(--cible) + var(--espace-3));
+    right: calc(-1 * var(--site-gouttiere) + var(--espace-3));
+    width: auto;
+    height: 2px;
+  }
+
+  /*
+   * Le texte et l'ecran, cote a cote. Le titre et le propos sont deux blocs
+   * empiles : la rangee du haut pousse, celle du bas pousse, et le texte reste
+   * au milieu de l'ecran.
+   */
+  .site-atout .site-grille {
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+
+  .site-atout__tete {
+    grid-column: 1 / span 6;
+    grid-row: 2;
+  }
+
+  .site-atout__propos {
+    grid-column: 1 / span 6;
+    grid-row: 3;
+    margin-top: var(--espace-5);
+  }
+
+  .site-atout__ecran {
+    grid-column: 8 / -1;
+    grid-row: 1 / -1;
+    align-self: center;
+    margin-top: 0;
   }
 
   /* Une rangee sur deux se retourne : l'oeil ne descend pas en ligne droite. */
-  .site-atout--inverse .site-atout__texte {
-    order: 2;
+  .site-atout--inverse .site-atout__tete,
+  .site-atout--inverse .site-atout__propos {
+    grid-column: 7 / -1;
   }
 
-  .site-atout--inverse {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  .site-atout--inverse .site-atout__ecran {
+    grid-column: 1 / span 5;
   }
 
-  .site-questions {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: start;
+  /* Sans ecran : un enonce, le titre a gauche et le propos a droite. */
+  .site-atout--texte .site-grille {
+    grid-template-rows: auto;
   }
 
-  .site-questions__tete {
-    position: sticky;
-    top: var(--espace-7);
+  .site-atout--texte .site-atout__tete {
+    grid-column: 1 / span 5;
+    grid-row: 1;
+  }
+
+  .site-atout--texte .site-atout__propos {
+    grid-column: 7 / -1;
+    grid-row: 1;
+    margin-top: var(--espace-7);
+  }
+
+  /* Les deux blocs partagent leurs quatre rangees : les ecrans ont la meme
+     hauteur, et les deux titres partent de la meme ligne. */
+  .site-aussi {
+    grid-column: span 6;
+    grid-row: span 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: var(--espace-3);
+  }
+
+  .site-aussi + .site-aussi {
+    margin-top: 0;
+  }
+
+
+  .site-role {
+    grid-column: span 6;
+  }
+
+  .site-final__corps {
+    grid-column: 3 / span 8;
+  }
+
+  .site-pied .site-grille > * {
+    grid-column: span 3;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --site-gouttiere: var(--espace-7);
+    --site-marge: var(--espace-8);
+    --site-section: calc(2 * var(--espace-9));
+    --site-titre: var(--espace-9);
+  }
+
+  .entete__lecteurs {
+    gap: var(--espace-7);
+  }
+
+  .entete__lien {
+    font-size: var(--t-corps);
+  }
+
+  .site-titre {
+    font-size: 2.75rem;
+  }
+
+  .site-hero .affiche {
+    font-size: 3.5rem;
+  }
+
+  .site-ecran {
+    padding: var(--espace-7);
+  }
+
+  .visuel--carte {
+    gap: var(--espace-6);
+    padding: var(--espace-6);
+  }
+
+  .site-role {
+    grid-column: span 3;
+  }
+
+  .site-final h2 {
+    font-size: 3.5rem;
   }
 }
 

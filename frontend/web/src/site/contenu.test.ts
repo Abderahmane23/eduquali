@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { APPEL, PAGES, pageDe } from './contenu'
+import { APPEL, PAGES, pageDe, typographie } from './contenu'
 
 /*
  * Ce que le propriétaire a décidé pour le site, le 14/12, tenu phrase par
@@ -20,7 +20,7 @@ function phrases(valeur: unknown): string[] {
   if (valeur && typeof valeur === 'object') {
     return Object.entries(valeur)
       // Les chemins et les clés ne sont pas du texte lu.
-      .filter(([cle]) => !['cle', 'chemin', 'inscription', 'visuel'].includes(cle))
+      .filter(([cle]) => !['cle', 'chemin', 'inscription', 'visuel', 'icone'].includes(cle))
       .flatMap(([, v]) => phrases(v))
   }
   return []
@@ -150,6 +150,8 @@ describe('les visuels', () => {
       'function Cours()',
       'function Candidature()',
       'function Annonce()',
+      'function Preuve()',
+      'function Fiche()',
     ]) {
       const debut = visuels.indexOf(carte)
       expect(debut, carte).toBeGreaterThan(0)
@@ -158,14 +160,13 @@ describe('les visuels', () => {
     }
   })
 
-  it('chaque capture citée existe, avec sa taille et son texte de remplacement', () => {
-    const captures = [...visuels.matchAll(/src: '(\/apercus\/[^']+)'/g)].map((m) => m[1])
-    expect(captures.length).toBeGreaterThanOrEqual(1)
-    for (const chemin of captures) {
-      expect(existsSync(`public${chemin}`), chemin).toBe(true)
-    }
-    expect((visuels.match(/alt: '/g) ?? []).length).toBe(captures.length)
-    expect((visuels.match(/largeur: \d+/g) ?? []).length).toBe(captures.length)
+  it('AUCUNE CAPTURE : tout est dessiné avec les composants du produit', () => {
+    /*
+     * La dernière capture, coupée au ras de son titre et floue sur un grand
+     * écran, était la seule carte à ne pas dire « Exemple ».
+     */
+    expect(visuels).not.toMatch(/<img|\.png|\.webp/)
+    expect(existsSync('public/apercus')).toBe(false)
   })
 
   it('LES VISUELS NE MONTRENT NI PRIX, NI NUMÉRO, NI TUTOIEMENT', () => {
@@ -177,22 +178,19 @@ describe('les visuels', () => {
     expect(visuels).not.toMatch(/GNF|\d\s?000/)
     expect(visuels).not.toMatch(/\b6\d{8}\b/)
     expect(visuels).not.toMatch(/(^|[^A-Za-zÀ-ÿ’'])(tu|ton|ta|tes|toi)([^A-Za-zÀ-ÿ]|$)/i)
-    // La seule capture gardée est la preuve de présence.
-    const captures = [...visuels.matchAll(/src: '(\/apercus\/[^']+)'/g)].map((m) => m[1])
-    expect(captures).toEqual(['/apercus/bande-preuve.png'])
   })
 
   it('chaque visuel demandé par une page est dessiné', () => {
     const demandes = new Set(
       PAGES.flatMap((p) => [
         p.hero.visuel,
-        ...p.atouts.flatMap((a) => (a.visuel ? [a.visuel] : [])),
+        ...[...p.atouts, ...(p.aussi?.atouts ?? [])].flatMap((a) =>
+          a.visuel ? [a.visuel] : [],
+        ),
       ]),
     )
     for (const nom of demandes) {
-      const dessine =
-        visuels.includes(`nom === '${nom}'`) || visuels.includes(`  ${nom}: {`)
-      expect(dessine, nom).toBe(true)
+      expect(visuels, nom).toMatch(new RegExp(`^  ${nom}: [A-Z]`, 'm'))
     }
   })
 })
@@ -267,5 +265,62 @@ describe('le mouvement ne cache rien', () => {
     for (const regle of regles) {
       expect(regle).not.toMatch(/opacity|visibility|display/)
     }
+  })
+})
+
+describe('la revue du 15/12', () => {
+  it('« SANS RIEN PAYER » NE SE DIT QU’À QUI NE PAIE RIEN', () => {
+    /*
+     * Une séance en direct se règle à la réservation, essai compris : le
+     * serveur refuse un prix nul. Les pages des élèves et des parents
+     * promettaient soixante jours « sans rien payer ».
+     */
+    for (const cle of ['eleves', 'parents'] as const) {
+      const page = pageDe(cle)
+      expect(page.final.texte, cle).toMatch(/à la réservation/)
+      for (const phrase of phrases(page)) {
+        expect(phrase, phrase).not.toMatch(/sans rien payer|tout ouvert/i)
+      }
+    }
+  })
+
+  it('l’accueil répond à « est-ce pour moi ? », et n’oublie pas le cabinet', () => {
+    const accueil = pageDe('ecoles')
+    expect(accueil.lecteurs?.cas.map((c) => c.nom).join(' ')).toMatch(/cabinet/)
+    expect(accueil.roles?.vues).toHaveLength(4)
+    expect(accueil.donnees?.points).toHaveLength(3)
+    // Trois piliers, et le reste en plus discret.
+    expect(accueil.atouts).toHaveLength(3)
+    expect(accueil.aussi?.atouts).toHaveLength(2)
+  })
+
+  it('CHAQUE SECTION ÉCRITE EST AFFICHÉE', () => {
+    // Elles sont facultatives : le gabarit peut en oublier une sans rien dire.
+    for (const section of ['lecteurs', 'aussi', 'roles', 'donnees']) {
+      expect(gabarit, section).toContain(`page.${section} ?`)
+    }
+  })
+
+  it('les espaces insécables sont posées partout', () => {
+    expect(typographie('Le cours a-t-il eu lieu ?')).toBe('Le cours a-t-il eu lieu\u202f?')
+    expect(typographie('« Vérifié »')).toBe('«\u00a0Vérifié\u00a0»')
+    for (const phrase of PAGES.flatMap(phrases)) {
+      expect(phrase, phrase).not.toMatch(/ [?!;:»]|« /)
+    }
+  })
+
+  it('« Essai gratuit », dans l’en-tête, mène à l’inscription du lecteur', () => {
+    const app = readFileSync('src/App.tsx', 'utf-8')
+    expect(app).toContain("to={page?.inscription ?? '/inscription'}")
+  })
+
+  it('LE LIEN PARTAGÉ DIT CE QUE DIT LA PAGE', () => {
+    const tete = readFileSync('index.html', 'utf-8').replace(/<!--[\s\S]*?-->/g, '')
+    // Faux : un professeur s'inscrit sans dossier vérifié.
+    expect(tete).not.toMatch(/trois contrôles/)
+    expect(tete).toMatch(/classes virtuelles/)
+    // Une adresse relative ne s'affiche ni dans WhatsApp ni dans Facebook.
+    expect(tete).toContain('content="https://eduquali.com/og.png"')
+    expect(existsSync('public/og.png')).toBe(true)
   })
 })

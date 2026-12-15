@@ -25,6 +25,8 @@ const charte = JSON.parse(
   color: {
     themes: { id: string; name: string }[]
     tokens: { name: string; value: Record<string, string>; usage: string }[]
+    /** Les couleurs des pages publiques : l'application mobile n'en a pas. */
+    site: { name: string; value: Record<string, string>; usage: string }[]
   }
   type: {
     fonts: { family: string; file: string; weight: string }[]
@@ -68,12 +70,7 @@ describe('la palette est celle de la charte, valeur par valeur', () => {
     expect(charte.color.themes.map((t) => t.id)).toEqual(['cahier', 'tableau'])
   })
 
-  for (const jeton of JSON.parse(
-    readFileSync('../../design/charte/tokens.json', 'utf-8'),
-  ).color.tokens as {
-    name: string
-    value: Record<string, string>
-  }[]) {
+  for (const jeton of [...charte.color.tokens, ...charte.color.site]) {
     it(`\`${jeton.name}\` vaut ${jeton.value.cahier} en Cahier`, () => {
       expect(
         cahier.get(`--${jeton.name}`),
@@ -119,7 +116,7 @@ describe('la palette est celle de la charte, valeur par valeur', () => {
      * imprimés), le `surligneur` et le `bon-point`. Un surligneur reste un
      * surligneur sur un tableau noir.
      */
-    for (const jeton of charte.color.tokens) {
+    for (const jeton of [...charte.color.tokens, ...charte.color.site]) {
       const nom = `--${jeton.name}`
       const changeDansLaCharte =
         jeton.value.cahier.toLowerCase() !== jeton.value.tableau.toLowerCase()

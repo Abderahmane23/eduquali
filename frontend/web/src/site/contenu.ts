@@ -26,6 +26,8 @@
  * Puis les élèves, les parents, et une porte pour les professeurs.
  */
 
+import type { IconName } from '../components/ui'
+
 /** Le seul appel à l'action du site. Écrit une fois. */
 export const APPEL = 'Obtenez vos 60 jours d’essai gratuit'
 
@@ -35,6 +37,7 @@ export type Visuel =
   | 'direct'
   | 'preuve'
   | 'candidature'
+  | 'fiche'
   | 'annonce'
   | 'cours'
 
@@ -58,6 +61,11 @@ export interface Atout {
    * remplir.
    */
   visuel?: Visuel
+  /**
+   * L'argument le plus fort de la page, posé sur l'ardoise : une seule bande
+   * sombre, au milieu, pour que l'œil s'y arrête.
+   */
+  ardoise?: true
 }
 
 export interface PageDuSite {
@@ -81,7 +89,20 @@ export interface PageDuSite {
   atouts: Atout[]
   etapes: { titre: string; liste: { titre: string; texte: string }[] }
   questions: { question: string; reponse: string }[]
-  final: { titre: string; texte: string }
+  final: { titre: Titre; texte: string }
+
+  // --- Les sections que l'accueil seul porte (15/12) ----------------------
+  /** « Est-ce pour mon type d'établissement ? », juste après la promesse. */
+  lecteurs?: { titre: string; texte: string; cas: { nom: string; texte: string }[] }
+  /** Ce qui vient en plus des trois piliers, en plus discret. */
+  aussi?: { titre: string; atouts: Atout[] }
+  /** « Mon équipe, mes élèves et les parents suivront-ils ? » */
+  roles?: {
+    titre: string
+    vues: { qui: string; texte: string; icone: IconName }[]
+  }
+  /** « Puis-je confier la liste de mes élèves ? » */
+  donnees?: { titre: string; points: { titre: string; texte: string }[] }
 }
 
 const ECOLES: PageDuSite = {
@@ -94,16 +115,15 @@ const ECOLES: PageDuSite = {
     surTitre: 'Fondateurs et directeurs d’écoles, de centres et de cabinets de formation',
     titre: {
       avant: 'Vos classes virtuelles, et la présence de chaque élève ',
-      surligne: 'comptée à la minute',
-      apres: '.',
+      surligne: 'comptée à la minute.',
+      apres: '',
     },
     texte:
-      'Vos professeurs donnent leurs cours en direct, à quinze élèves au '
-      + 'plus. Vous voyez qui a suivi, classe par classe, sans attendre la '
-      + 'fin du trimestre.',
+      'Vos professeurs donnent leurs cours en direct, depuis un téléphone ou '
+      + 'un ordinateur. Vous voyez qui a suivi, classe par classe, sans '
+      + 'attendre la fin du trimestre.',
     rassure:
-      'Sans carte bancaire. Trois étapes pour ouvrir le compte : votre '
-      + 'numéro, un mot de passe, le nom de votre établissement.',
+      'Sans carte bancaire. Votre compte se crée en trois étapes.',
     visuel: 'tableau',
   },
   constat: {
@@ -125,8 +145,8 @@ const ECOLES: PageDuSite = {
       {
         question: 'Qui recruter ?',
         texte:
-          'Faute de mieux, on recrute par relations. Et un dossier papier '
-          + 'ne dit pas si le diplôme est authentique.',
+          'On recrute souvent par relations. Et un dossier papier ne dit pas '
+          + 'si le diplôme est authentique.',
       },
     ],
   },
@@ -144,9 +164,9 @@ const ECOLES: PageDuSite = {
       rubrique: 'Les cours',
       titre: 'Vos professeurs enseignent en direct, à quinze élèves au plus',
       texte:
-        'L’élève lève la main pour parler, le professeur reprend avant de '
-        + 'continuer. La séance est enregistrée : une coupure de courant ne '
-        + 'fait pas perdre le cours, il se rattrape.',
+        'L’élève lève la main pour parler. Le professeur demande si chacun a '
+        + 'compris, et voit les réponses. La séance est enregistrée : après '
+        + 'une coupure de courant, le cours se rattrape.',
       fait: 'Quinze places par séance, pas une de plus.',
       visuel: 'direct',
     },
@@ -159,32 +179,124 @@ const ECOLES: PageDuSite = {
         + 'vous dit qui appeler.',
       fait: 'Compté par EduQuali, pas déclaré par l’élève.',
       visuel: 'preuve',
-    },
-    {
-      rubrique: 'Le recrutement',
-      titre: 'Recrutez des professeurs dont le dossier a été vérifié',
-      texte:
-        'Publiez un poste, recevez les candidatures, retenez ou écartez en '
-        + 'un geste. Un profil dont l’identité et le diplôme ont été vérifiés '
-        + 'le porte sur sa fiche.',
-      visuel: 'candidature',
-    },
-    {
-      rubrique: 'La visibilité',
-      titre: 'Les familles voient vos annonces, et vous savez combien',
-      texte:
-        'Inscriptions ouvertes, nouvelle filière, journée portes ouvertes : '
-        + 'publiez une annonce, et le compteur vous dit combien de familles '
-        + 'l’ont vue.',
-      visuel: 'annonce',
+      ardoise: true,
     },
   ],
+  aussi: {
+    titre: 'Et quand il vous manque un professeur ou des élèves',
+    atouts: [
+      {
+        rubrique: 'Le recrutement',
+        titre: 'Recrutez vos professeurs, et voyez qui a un dossier vérifié',
+        texte:
+          'Publiez un poste, recevez les candidatures, retenez ou écartez en '
+          + 'un geste. L’identité et le diplôme vérifiés se lisent sur la '
+          + 'fiche du professeur.',
+        visuel: 'candidature',
+      },
+      {
+        rubrique: 'Les annonces',
+        titre: 'Faites connaître vos inscriptions aux familles',
+        texte:
+          'Inscriptions ouvertes, nouvelle filière, journée portes ouvertes : '
+          + 'publiez une annonce, et le compteur vous dit combien de fois elle '
+          + 'a été vue.',
+        visuel: 'annonce',
+      },
+    ],
+  },
+  lecteurs: {
+    titre: 'Pour une école comme pour un cabinet de formation',
+    texte:
+      'Les classes, les séances et la présence fonctionnent partout de la '
+      + 'même façon.',
+    cas: [
+      {
+        nom: 'Une école ou un lycée',
+        texte:
+          'Une classe par année et par section, du collège à la Terminale. Les '
+          + 'parents lisent la présence dans le compte de leur enfant.',
+      },
+      {
+        nom: 'Un centre ou un cabinet de formation',
+        texte:
+          'Une classe par promotion ou par module : comptabilité, gestion, '
+          + 'marketing, informatique, droit. Vos formateurs enseignent en '
+          + 'direct, et vous savez qui a suivi.',
+      },
+      {
+        nom: 'Une université ou un institut',
+        texte:
+          'Des classes de la licence au master, et des enseignants que vous '
+          + 'recrutez en voyant qui a un dossier vérifié.',
+      },
+    ],
+  },
+  roles: {
+    titre: 'Ce que voit chacun dans votre établissement',
+    vues: [
+      {
+        qui: 'Le directeur',
+        icone: 'gauge',
+        texte:
+          'La présence par classe et par semaine, les séances tenues et à '
+          + 'venir, et en tête de liste les élèves qui ont le moins suivi.',
+      },
+      {
+        qui: 'Le professeur',
+        icone: 'diploma',
+        texte:
+          'Ses séances et les élèves attendus. En cours, les mains levées, et '
+          + 'les réponses à ses questions, que la classe ne voit pas.',
+      },
+      {
+        qui: 'L’élève',
+        icone: 'user',
+        texte:
+          'L’invitation de son établissement, le groupe de sa classe, la salle '
+          + 'de cours sur son téléphone, et l’enregistrement d’une séance '
+          + 'manquée.',
+      },
+      {
+        qui: 'Le parent',
+        icone: 'home',
+        texte:
+          'Dans le compte de son enfant, après chaque séance : il était là ou '
+          + 'non, les minutes suivies, l’heure d’arrivée.',
+      },
+    ],
+  },
+  donnees: {
+    titre: 'Ce que deviennent les données de vos élèves',
+    points: [
+      {
+        titre: 'Vous ne voyez que vos élèves',
+        texte:
+          'Et dans les séances de vos professeurs seulement. Un cours qu’un '
+          + 'élève prend ailleurs ne remonte pas chez vous.',
+      },
+      {
+        titre: 'L’élève rejoint sa classe lui-même',
+        texte:
+          'En acceptant votre invitation. Un groupe de classe ne s’ouvre qu’à '
+          + 'ses membres, même si la fiche de votre établissement est visible '
+          + 'de tous.',
+      },
+      {
+        titre: 'Ni publicité, ni revente',
+        texte:
+          'Les données servent à donner les cours et à compter la présence.',
+      },
+    ],
+  },
   etapes: {
     titre: 'Comment créer vos classes virtuelles',
     liste: [
       {
-        titre: 'Ouvrez votre compte',
-        texte: 'Votre numéro, un mot de passe, le nom de votre établissement.',
+        titre: 'Créez votre compte',
+        texte:
+          'Votre numéro, un mot de passe et le nom de votre établissement. '
+          + 'Puis une adresse de courriel, pour retrouver votre compte.',
       },
       {
         titre: 'Ajoutez vos professeurs et vos classes',
@@ -194,7 +306,9 @@ const ECOLES: PageDuSite = {
       },
       {
         titre: 'Collez la liste de vos élèves',
-        texte: 'Un nom et un numéro par ligne : la classe est prête.',
+        texte:
+          'Un nom et un numéro par ligne. Chaque élève crée ensuite son compte '
+          + 'avec ce numéro, et rejoint sa classe.',
       },
     ],
   },
@@ -228,20 +342,25 @@ const ECOLES: PageDuSite = {
         + 'fiche.',
     },
     {
-      question: 'Que deviennent les données de nos élèves ?',
+      question: 'Comment nos élèves rejoignent-ils leur classe ?',
       reponse:
-        'Elles servent à donner les cours et à compter la présence, rien '
-        + 'd’autre : ni publicité, ni revente. Vous ne voyez la présence que '
-        + 'de vos élèves, dans les séances de vos professeurs. Le détail est '
-        + 'dans nos mentions légales.',
+        'Prévenez-les : chacun crée son compte avec le numéro que vous avez '
+        + 'saisi, puis accepte l’invitation de votre établissement. Tant qu’il '
+        + 'ne l’a pas fait, il apparaît « Invité » dans votre tableau de bord.',
     },
     {
-      question: 'Un cabinet de formation peut-il l’utiliser, ou seulement une école ?',
+      question: 'Nos classes comptent plus de quinze élèves.',
       reponse:
-        'Oui. À l’inscription vous indiquez votre type d’établissement : '
-        + 'école, lycée, université, institut, centre de formation ou club de '
-        + 'révision. Les classes, les séances et la présence fonctionnent de '
-        + 'la même façon.',
+        'Une séance en direct compte quinze places, pour que le professeur '
+        + 'puisse répondre à chacun. Pour une classe plus nombreuse, il '
+        + 'programme plusieurs séances.',
+    },
+    {
+      question: 'Les séances en direct sont-elles comprises dans l’essai ?',
+      reponse:
+        'L’essai couvre votre espace : classes, présence, recrutement, '
+        + 'annonces. Une séance en direct se règle à la réservation, par '
+        + 'l’élève ou sa famille, au tarif fixé par le professeur.',
     },
     {
       question: 'Faut-il une carte bancaire pour commencer ?',
@@ -250,13 +369,16 @@ const ECOLES: PageDuSite = {
     {
       question: 'Que se passe-t-il après les soixante jours ?',
       reponse:
-        'Vous choisissez une formule depuis votre espace. Rien n’est prélevé '
-        + 'automatiquement, et vos classes comme vos élèves sont conservés.',
+        'Vous réglez au mois ou à l’année, depuis votre espace. Rien n’est '
+        + 'prélevé automatiquement. Sans abonnement, vos classes et vos élèves '
+        + 'restent lisibles, et les ajouts attendent le paiement.',
     },
   ],
   final: {
-    titre: 'Créez vos classes virtuelles.',
-    texte: 'Soixante jours, tout ouvert, sans rien payer.',
+    titre: { avant: 'Créez vos ', surligne: 'classes virtuelles.', apres: '' },
+    texte:
+      'Soixante jours pour créer vos classes, ajouter vos professeurs et '
+      + 'suivre la présence, sans rien payer.',
   },
 }
 
@@ -270,12 +392,12 @@ const ELEVES: PageDuSite = {
     surTitre: 'Élèves du collège, du lycée et de l’université',
     titre: {
       avant: 'Suivez vos cours ',
-      surligne: 'en direct',
-      apres: ', avec un professeur qui vous répond.',
+      surligne: 'en direct,',
+      apres: ' avec un professeur qui vous répond.',
     },
     texte:
-      'Quinze élèves par séance, pas un de plus. Vous levez la main, le '
-      + 'professeur reprend. Et si le courant coupe, le cours se rattrape.',
+      'Quinze élèves par séance, pas un de plus. Vous levez la main, et le '
+      + 'professeur vous répond. Si le courant coupe, le cours se rattrape.',
     rassure: 'Sans carte bancaire. Sur votre téléphone, ou sur ce site.',
     visuel: 'direct',
   },
@@ -305,9 +427,9 @@ const ELEVES: PageDuSite = {
       rubrique: 'Le direct',
       titre: 'Un vrai cours, avec un professeur présent',
       texte:
-        'La séance a lieu à heure fixe, à quinze au plus. Vous levez la main '
-        + 'pour parler, et le professeur vérifie que tout le monde a compris '
-        + 'avant de continuer.',
+        'La séance a lieu à heure fixe. Vous levez la main pour parler, et le '
+        + 'professeur vérifie que chacun a compris avant de continuer. Les '
+        + 'cours sont rangés par matière et par classe, du collège au master.',
       fait: 'Quinze places par séance, pas une de plus.',
     },
     {
@@ -317,6 +439,7 @@ const ELEVES: PageDuSite = {
         'La séance est enregistrée. Si le réseau ou le courant vous a '
         + 'lâché, vous la reprenez sur l’enregistrement.',
       visuel: 'preuve',
+      ardoise: true,
     },
     {
       rubrique: 'Les révisions',
@@ -326,12 +449,20 @@ const ELEVES: PageDuSite = {
         + 'chapitre, et des quiz pour vous tester avant un devoir.',
       visuel: 'cours',
     },
+    {
+      rubrique: 'Entre deux cours',
+      titre: 'Vous bloquez sur un exercice ? L’assistant vous montre la méthode',
+      texte:
+        'Il ne donne pas la réponse : il vous guide une étape à la fois, et '
+        + 'vérifie que vous suivez.',
+      fait: 'Sans limite pendant l’essai.',
+    },
   ],
   etapes: {
     titre: 'Comment suivre votre premier cours',
     liste: [
       {
-        titre: 'Ouvrez votre compte',
+        titre: 'Créez votre compte',
         texte: 'Votre numéro, un mot de passe, votre nom.',
       },
       {
@@ -359,8 +490,9 @@ const ELEVES: PageDuSite = {
     {
       question: 'Comment se paie un cours ?',
       reponse:
-        'Par Orange Money ou MTN MoMo. Votre téléphone reçoit une demande à '
-        + 'valider ; vous pouvez aussi indiquer le numéro d’un parent.',
+        'À la réservation, par Orange Money ou MTN MoMo, pendant l’essai comme '
+        + 'après. Votre téléphone reçoit une demande à valider ; vous pouvez '
+        + 'aussi indiquer le numéro d’un parent.',
     },
     {
       question: 'Faut-il une carte bancaire ?',
@@ -368,8 +500,11 @@ const ELEVES: PageDuSite = {
     },
   ],
   final: {
-    titre: 'Votre place est dans la classe.',
-    texte: 'Soixante jours, tout ouvert, sans rien payer.',
+    titre: { avant: 'Votre place est ', surligne: 'dans la classe.', apres: '' },
+    texte:
+      'Soixante jours d’essai : l’assistant et les quiz sans limite. Une '
+      + 'séance en direct se règle à la réservation, par Orange Money ou MTN '
+      + 'MoMo.',
   },
 }
 
@@ -383,8 +518,8 @@ const PARENTS: PageDuSite = {
     surTitre: 'Parents d’élèves',
     titre: {
       avant: 'Votre enfant était en cours. ',
-      surligne: 'Vous le voyez',
-      apres: '.',
+      surligne: 'Vous le voyez.',
+      apres: '',
     },
     texte:
       'Après chaque séance, EduQuali affiche les minutes suivies, l’heure '
@@ -427,7 +562,8 @@ const PARENTS: PageDuSite = {
         'Chaque professeur a sa fiche : ses matières, son parcours, et la '
         + 'mention « Vérifié » quand son identité et son diplôme ont été '
         + 'contrôlés.',
-      visuel: 'candidature',
+      visuel: 'fiche',
+      ardoise: true,
     },
     {
       rubrique: 'Le groupe',
@@ -443,7 +579,7 @@ const PARENTS: PageDuSite = {
     titre: 'Comment commencer',
     liste: [
       {
-        titre: 'Ouvrez le compte de votre enfant',
+        titre: 'Créez le compte de votre enfant',
         texte: 'Un numéro, un mot de passe, son nom.',
       },
       {
@@ -472,8 +608,10 @@ const PARENTS: PageDuSite = {
     {
       question: 'Qui voit les informations de mon enfant ?',
       reponse:
-        'Le professeur voit le prénom des élèves inscrits à sa séance. Le '
-        + 'détail est dans nos mentions légales.',
+        'Le professeur voit le prénom des élèves inscrits à sa séance. Si son '
+        + 'école l’a inscrit dans une classe et qu’il l’a rejointe, elle voit '
+        + 'sa présence aux cours de ses professeurs. Le détail est dans nos '
+        + 'mentions légales.',
     },
     {
       question: 'Et s’il manque une séance ?',
@@ -483,8 +621,10 @@ const PARENTS: PageDuSite = {
     },
   ],
   final: {
-    titre: 'Vous payez, vous savez.',
-    texte: 'Soixante jours, tout ouvert, sans rien payer.',
+    titre: { avant: 'Vous payez, ', surligne: 'vous savez.', apres: '' },
+    texte:
+      'Soixante jours d’essai, sans carte bancaire. Chaque séance se règle à '
+      + 'la réservation, depuis le numéro de votre choix.',
   },
 }
 
@@ -498,13 +638,12 @@ const PROFESSEURS: PageDuSite = {
     surTitre: 'Professeurs et répétiteurs',
     titre: {
       avant: 'Quinze élèves, ',
-      surligne: 'sans un trajet',
-      apres: '.',
+      surligne: 'sans un trajet.',
+      apres: '',
     },
     texte:
-      'Donnez vos cours en direct depuis chez vous, vendez vos cours '
-      + 'enregistrés au prix que vous fixez, et répondez aux offres des '
-      + 'écoles qui cherchent votre matière.',
+      'Donnez vos cours en direct depuis chez vous. Vendez aussi vos cours '
+      + 'enregistrés, et répondez aux offres des écoles.',
     rassure: 'Sans carte bancaire. Un téléphone ou un ordinateur suffit.',
     visuel: 'direct',
   },
@@ -532,8 +671,9 @@ const PROFESSEURS: PageDuSite = {
       rubrique: 'Le direct',
       titre: 'Une séance, quinze élèves',
       texte:
-        'Vous fixez l’heure, la matière et la classe. Les élèves réservent '
-        + 'leur place, et vous voyez qui est attendu avant d’ouvrir la salle.',
+        'Vous choisissez le créneau, la matière, la classe et votre prix par '
+        + 'élève. Les élèves réservent leur place, et vous voyez qui est '
+        + 'attendu avant d’entrer dans la salle.',
       fait: 'Quinze places par séance, pas une de plus.',
     },
     {
@@ -544,6 +684,7 @@ const PROFESSEURS: PageDuSite = {
         + 'vous est indiquée avant la mise en vente, et chaque achat '
         + 's’affiche sur votre tableau de bord.',
       visuel: 'cours',
+      ardoise: true,
     },
     {
       rubrique: 'Les écoles',
@@ -551,14 +692,14 @@ const PROFESSEURS: PageDuSite = {
       texte:
         'Vous voyez les offres dans vos matières. Un dossier vérifié — '
         + 'identité et diplôme — s’affiche sur votre fiche et vous distingue.',
-      visuel: 'candidature',
+      visuel: 'fiche',
     },
   ],
   etapes: {
     titre: 'Comment donner votre premier cours',
     liste: [
       {
-        titre: 'Ouvrez votre compte',
+        titre: 'Créez votre compte',
         texte: 'Votre numéro, un mot de passe, votre nom.',
       },
       {
@@ -581,12 +722,18 @@ const PROFESSEURS: PageDuSite = {
     {
       question: 'Quelle part EduQuali retient-il ?',
       reponse:
-        'Elle vous est indiquée dans votre espace, avant chaque mise en '
-        + 'vente.',
+        'Votre part s’affiche à côté du prix, pendant que vous le '
+        + 'saisissez.',
     },
     {
       question: 'De quel matériel ai-je besoin ?',
       reponse: 'Un téléphone ou un ordinateur, et une connexion.',
+    },
+    {
+      question: 'Une école peut-elle m’ajouter à ses professeurs ?',
+      reponse:
+        'Oui. Elle vous invite par votre numéro. Vous voyez l’invitation dans '
+        + 'votre espace, et vous décidez de la rejoindre.',
     },
     {
       question: 'Puis-je enseigner plusieurs matières ?',
@@ -596,13 +743,53 @@ const PROFESSEURS: PageDuSite = {
     },
   ],
   final: {
-    titre: 'Enseignez à quinze, depuis chez vous.',
-    texte: 'Soixante jours, tout ouvert, sans rien payer.',
+    titre: {
+      avant: 'Enseignez à quinze élèves, ',
+      surligne: 'depuis chez vous.',
+      apres: '',
+    },
+    texte:
+      'Soixante jours d’essai pour publier vos cours et recevoir vos premières '
+      + 'réservations, sans rien payer.',
   },
 }
 
+/**
+ * Les espaces insécables du français, posées une fois pour tout le site.
+ *
+ * Une espace ordinaire devant « ? » ou « : » laisse le signe passer seul à la
+ * ligne suivante : sur un téléphone, la première phrase de l'accueil
+ * commençait par « : ». Les écrire à la main dans chaque phrase, c'est en
+ * oublier une sur dix ; on les pose donc ici, sur toutes.
+ */
+export function typographie(texte: string): string {
+  return texte
+    .replace(/ ([?!;])/g, '\u202f$1')
+    .replace(/ :/g, '\u00a0:')
+    .replace(/« /g, '«\u00a0')
+    .replace(/ »/g, '\u00a0»')
+}
+
+const NON_LUS = new Set(['cle', 'chemin', 'inscription', 'visuel', 'icone'])
+
+function habiller<T>(valeur: T): T {
+  if (typeof valeur === 'string') return typographie(valeur) as T
+  if (Array.isArray(valeur)) return valeur.map(habiller) as T
+  if (valeur && typeof valeur === 'object') {
+    return Object.fromEntries(
+      Object.entries(valeur).map(([cle, v]) => [
+        cle,
+        NON_LUS.has(cle) ? v : habiller(v),
+      ]),
+    ) as T
+  }
+  return valeur
+}
+
 /** Les quatre pages, dans l'ordre de la navigation. */
-export const PAGES: PageDuSite[] = [ECOLES, ELEVES, PARENTS, PROFESSEURS]
+export const PAGES: PageDuSite[] = [ECOLES, ELEVES, PARENTS, PROFESSEURS].map(
+  habiller,
+)
 
 export function pageDe(cle: PageDuSite['cle']): PageDuSite {
   const page = PAGES.find((p) => p.cle === cle)

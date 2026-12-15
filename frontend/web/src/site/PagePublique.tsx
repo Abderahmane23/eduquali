@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
-import { Affiche } from '../components/kit'
+import { Affiche, Surlignage } from '../components/kit'
+import { Icon } from '../components/ui'
 import {
   COURRIEL,
   LIEN_COURRIEL,
@@ -9,7 +10,7 @@ import {
   lienTelephone,
   numeroAffiche,
 } from '../lib/contact'
-import { APPEL, PAGES, type PageDuSite } from './contenu'
+import { APPEL, PAGES, type Atout, type PageDuSite, type Visuel } from './contenu'
 import { VisuelDuSite } from './Visuels'
 
 /**
@@ -25,14 +26,23 @@ import { VisuelDuSite } from './Visuels'
  * --- L'ordre des sections, et pourquoi c'est celui-là --------------------
  *
  *   1. la promesse, l'appel, et le produit montré tout de suite ;
- *   2. ce que le lecteur vit aujourd'hui, en trois questions qu'il se pose ;
- *   3. ce que le produit fait, une chose par rangée, le texte et l'écran
- *      alternés — pas trois cartes identiques ;
- *   4. les trois étapes : la première doit avoir l'air facile ;
- *   5. ses objections, auxquelles on répond sans détour ;
- *   6. l'appel, le même qu'en haut, et un numéro pour qui préfère parler.
+ *   2. « est-ce pour moi ? » : école, centre, université (accueil) ;
+ *   3. ce que le lecteur vit aujourd'hui, en trois questions qu'il se pose ;
+ *   4. ce que le produit fait, une chose par rangée, le texte et l'écran
+ *      alternés. L'argument le plus fort est sur l'ardoise, au milieu ;
+ *   5. ce qui vient en plus, puis ce que voit chacun (accueil) ;
+ *   6. les trois étapes : la première doit avoir l'air facile ;
+ *   7. les données, puis les objections, auxquelles on répond sans détour ;
+ *   8. l'appel, le même qu'en haut, et un numéro pour qui préfère parler.
  *
  * Pas de témoignages : il n'en existe pas encore, et on n'en invente pas.
+ *
+ * --- Douze colonnes --------------------------------------------------------
+ *
+ * Le fond d'une bande touche les bords de l'écran ; `.site-grille`, dedans,
+ * tient le contenu : quatre colonnes sur un téléphone, huit, puis douze, et
+ * des marges automatiques de chaque côté. Chaque bloc s'y pose par sa classe,
+ * dans la feuille de style : aucune largeur n'est écrite ici.
  *
  * --- Un seul appel à l'action -------------------------------------------
  *
@@ -41,21 +51,25 @@ import { VisuelDuSite } from './Visuels'
  */
 
 /**
- * Fait paraître une section quand elle entre dans l'écran.
+ * Anime une section quand elle entre dans l'écran.
  *
- * Le contenu est visible par défaut : c'est le script qui le masque puis le
- * révèle. Sans script, ou si l'observateur n'existe pas, rien n'est caché —
- * une page qui reste blanche parce qu'une animation n'a pas tourné est pire
- * qu'une page sans animation. Et qui a demandé moins de mouvement ne voit
- * aucun effet.
+ * Le contenu est visible par défaut : c'est le script qui pose « attend »,
+ * puis « vu ». Sans script, ou si l'observateur n'existe pas, rien ne bouge
+ * et rien n'est caché — une page qui reste blanche parce qu'une animation n'a
+ * pas tourné est pire qu'une page sans animation. Et qui a demandé moins de
+ * mouvement ne voit aucun effet.
+ *
+ * `part` : combien du bloc doit être à l'écran avant qu'il ne parte.
  */
-function useApparition<T extends HTMLElement>() {
+function useApparition<T extends HTMLElement>(part: number) {
   const cible = useRef<T>(null)
 
   useEffect(() => {
     const noeud = cible.current
     if (!noeud || typeof IntersectionObserver === 'undefined') return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Déjà à l'écran : la reculer pour la faire revenir la ferait sursauter.
+    if (noeud.getBoundingClientRect().top < window.innerHeight) return
 
     noeud.dataset.apparition = 'attend'
     const observateur = new IntersectionObserver(
@@ -67,11 +81,11 @@ function useApparition<T extends HTMLElement>() {
           }
         }
       },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
+      { rootMargin: '0px 0px -12% 0px', threshold: part },
     )
     observateur.observe(noeud)
     return () => observateur.disconnect()
-  }, [])
+  }, [part])
 
   return cible
 }
@@ -79,19 +93,37 @@ function useApparition<T extends HTMLElement>() {
 function Section({
   className,
   children,
-  etiquette,
 }: {
   className: string
-  children: React.ReactNode
-  etiquette?: string
+  children: ReactNode
 }) {
-  const cible = useApparition<HTMLElement>()
+  const cible = useApparition<HTMLDivElement>(0)
   return (
-    <section className={className} ref={cible} aria-label={etiquette}>
-      {children}
+    <section className={className}>
+      <div className="site-grille" ref={cible}>
+        {children}
+      </div>
     </section>
   )
 }
+
+/**
+ * L'écran d'une section, qui s'anime quand ON LE VOIT.
+ *
+ * Il a son propre déclencheur : sur un téléphone, il est sous son texte, et
+ * ses barres se remplissaient pendant qu'on lisait encore le titre.
+ */
+function Ecran({ nom, className }: { nom: Visuel; className: string }) {
+  const cible = useApparition<HTMLDivElement>(0.4)
+  return (
+    <div className={className} style={rang(2)} ref={cible}>
+      <VisuelDuSite nom={nom} />
+    </div>
+  )
+}
+
+/** Le rang dans une suite : il décale l'arrivée, il ne change pas l'ordre. */
+const rang = (n: number) => ({ '--rang': n }) as CSSProperties
 
 function Appel({ vers, inverse }: { vers: string; inverse?: boolean }) {
   return (
@@ -101,6 +133,40 @@ function Appel({ vers, inverse }: { vers: string; inverse?: boolean }) {
     >
       {APPEL}
     </Link>
+  )
+}
+
+/** Une chose que le produit fait. Le numéro décide du côté de l'écran. */
+function Rangee({ atout, numero }: { atout: Atout; numero: number }) {
+  const inverse = Boolean(atout.visuel) && numero % 2 === 1
+  return (
+    <Section
+      className={[
+        'site-bande site-atout',
+        atout.ardoise ? 'site-bande--ardoise' : 'site-bande--papier',
+        // Sans écran, la rangée devient un énoncé : le titre à gauche, le
+        // propos à droite. Avec, une sur deux se retourne.
+        atout.visuel ? '' : 'site-atout--texte',
+        inverse ? 'site-atout--inverse' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div className="site-atout__tete site-monte">
+        <p className="etiquette">{atout.rubrique}</p>
+        <h2 className="site-titre">{atout.titre}</h2>
+      </div>
+      <div className="site-atout__propos site-monte" style={rang(1)}>
+        <p>{atout.texte}</p>
+        {atout.fait ? <p className="site-fait">{atout.fait}</p> : null}
+      </div>
+      {atout.visuel ? (
+        <Ecran
+          nom={atout.visuel}
+          className="site-atout__ecran site-ecran site-monte"
+        />
+      ) : null}
+    </Section>
   )
 }
 
@@ -115,7 +181,10 @@ export function PagePublique({ page }: { page: PageDuSite }) {
 
   return (
     <div className="site">
-      {/* À qui parle cette page, et les trois autres. */}
+      {/*
+        À qui parle cette page, et les trois autres. Dès 840 px l'en-tête les
+        porte lui-même, et cette rangée s'efface.
+      */}
       <nav className="site-lecteurs" aria-label="Vous êtes">
         {PAGES.map((p) => (
           <NavLink
@@ -131,197 +200,186 @@ export function PagePublique({ page }: { page: PageDuSite }) {
 
       {/* --- 1. La promesse ------------------------------------------- */}
       <header className="site-hero">
-        <div className="site-hero__texte">
-          <p className="etiquette">{page.hero.surTitre}</p>
-          <Affiche
-            before={page.hero.titre.avant}
-            accented={page.hero.titre.surligne}
-            after={page.hero.titre.apres}
-          />
-          <p className="site-hero__promesse">{page.hero.texte}</p>
-          <div className="site-hero__gestes">
-            <Appel vers={page.inscription} />
+        <div className="site-grille">
+          <div className="site-hero__texte">
+            <p className="etiquette">{page.hero.surTitre}</p>
+            <Affiche
+              before={page.hero.titre.avant}
+              accented={page.hero.titre.surligne}
+              after={page.hero.titre.apres}
+            />
+            <p className="site-hero__promesse">{page.hero.texte}</p>
+            <div className="site-gestes">
+              <Appel vers={page.inscription} />
+              <p className="site-rassure">{page.hero.rassure}</p>
+            </div>
           </div>
-          <p className="site-rassure">{page.hero.rassure}</p>
-        </div>
-        <div className="site-hero__visuel">
-          <VisuelDuSite nom={page.hero.visuel} prioritaire />
+          <div className="site-hero__ecran site-ecran site-ecran--violette">
+            <VisuelDuSite nom={page.hero.visuel} />
+          </div>
         </div>
       </header>
 
-      {/* --- 2. Ce que le lecteur vit aujourd'hui ---------------------- */}
-      <Section className="site-bande site-bande--feuille">
-        <div className="site-colonne">
-          <h2 className="site-titre">{page.constat.titre}</h2>
-          <ol className="site-scenes">
-            {page.constat.scenes.map((scene, index) => (
-              <li className="site-scene" key={scene.question}>
-                <span className="site-scene__rang" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
+      {/* --- 2. Est-ce pour moi ? -------------------------------------- */}
+      {page.lecteurs ? (
+        <Section className="site-bande site-bande--feuille">
+          <div className="site-tete-gauche site-monte">
+            <h2 className="site-titre">{page.lecteurs.titre}</h2>
+            <p>{page.lecteurs.texte}</p>
+          </div>
+          <div className="site-suite">
+            {page.lecteurs.cas.map((cas, index) => (
+              <div className="site-cas site-monte" style={rang(index)} key={cas.nom}>
+                <h3>{cas.nom}</h3>
+                <p>{cas.texte}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+
+      {/* --- 3. Ce que le lecteur vit aujourd'hui ---------------------- */}
+      <Section className="site-bande site-bande--pale">
+        <h2 className="site-titre site-tete site-monte">{page.constat.titre}</h2>
+        <ol className="site-trois">
+          {page.constat.scenes.map((scene, index) => (
+            <li className="site-scene site-monte" style={rang(index)} key={scene.question}>
+              <span className="site-scene__rang" aria-hidden="true">
+                {index + 1}
+              </span>
+              <div>
+                <h3>{scene.question}</h3>
+                <p>{scene.texte}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      {/* --- 4. Ce que le produit fait, une chose par rangée ------------ */}
+      {page.atouts.map((atout, index) => (
+        <Rangee key={atout.titre} atout={atout} numero={index} />
+      ))}
+
+      {/* --- 5. Ce qui vient en plus, et ce que voit chacun ------------- */}
+      {page.aussi ? (
+        <Section className="site-bande site-bande--papier">
+          <h2 className="site-titre site-tete site-monte">{page.aussi.titre}</h2>
+          {page.aussi.atouts.map((atout, index) => (
+            <div className="site-aussi site-monte" style={rang(index)} key={atout.titre}>
+              {atout.visuel ? (
+                <Ecran
+                  nom={atout.visuel}
+                  className={index % 2 === 0 ? 'site-ecran' : 'site-ecran site-ecran--jaune'}
+                />
+              ) : null}
+              <p className="etiquette">{atout.rubrique}</p>
+              <h3>{atout.titre}</h3>
+              <p>{atout.texte}</p>
+            </div>
+          ))}
+        </Section>
+      ) : null}
+
+      {page.roles ? (
+        <Section className="site-bande site-bande--pale">
+          <h2 className="site-titre site-tete site-monte">{page.roles.titre}</h2>
+          <ul className="site-roles">
+            {page.roles.vues.map((vue, index) => (
+              <li className="site-role site-monte" style={rang(index)} key={vue.qui}>
+                <span className="site-role__icone">
+                  <Icon name={vue.icone} size={24} />
                 </span>
                 <div>
-                  <h3 className="site-scene__question">{scene.question}</h3>
-                  <p>{scene.texte}</p>
+                  <h3>{vue.qui}</h3>
+                  <p>{vue.texte}</p>
                 </div>
               </li>
             ))}
-          </ol>
-        </div>
-      </Section>
+          </ul>
+        </Section>
+      ) : null}
 
-      {/* --- 3. Ce que le produit fait, une chose par rangée ------------ */}
-      <div className="site-colonne site-atouts">
-        {page.atouts.map((atout, index) => (
-          <Section
-            key={atout.titre}
-            className={[
-              'site-atout',
-              // Sans écran, la rangée devient un énoncé : le titre à gauche,
-              // le propos à droite. Avec, une sur deux se retourne.
-              atout.visuel ? '' : 'site-atout--texte',
-              atout.visuel && index % 2 === 1 ? 'site-atout--inverse' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {atout.visuel ? (
-              <>
-                <div className="site-atout__texte">
-                  <p className="etiquette">{atout.rubrique}</p>
-                  <h2 className="site-titre">{atout.titre}</h2>
-                  <p>{atout.texte}</p>
-                  {atout.fait ? <p className="site-fait">{atout.fait}</p> : null}
-                </div>
-                <div className="site-atout__visuel">
-                  <VisuelDuSite nom={atout.visuel} />
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="site-atout__texte">
-                  <p className="etiquette">{atout.rubrique}</p>
-                  <h2 className="site-titre">{atout.titre}</h2>
-                </div>
-                <div className="site-atout__texte">
-                  <p>{atout.texte}</p>
-                  {atout.fait ? <p className="site-fait">{atout.fait}</p> : null}
-                </div>
-              </>
-            )}
-          </Section>
-        ))}
-      </div>
-
-      {/* --- 4. Les trois étapes -------------------------------------- */}
-      <Section className="site-bande site-bande--pale">
-        <div className="site-colonne">
-          <h2 className="site-titre">{page.etapes.titre}</h2>
-          <ol className="site-etapes">
-            {page.etapes.liste.map((etape, index) => (
-              <li className="site-etape" key={etape.titre}>
-                <span className="site-etape__rang" aria-hidden="true">
-                  {index + 1}
-                </span>
+      {/* --- 6. Les trois étapes -------------------------------------- */}
+      <Section className="site-bande site-bande--jaune">
+        <h2 className="site-titre site-tete site-monte">{page.etapes.titre}</h2>
+        <ol className="site-trois">
+          {page.etapes.liste.map((etape, index) => (
+            <li className="site-etape site-monte" style={rang(index)} key={etape.titre}>
+              <span className="site-etape__rang" aria-hidden="true">
+                {index + 1}
+              </span>
+              <div>
                 <h3>{etape.titre}</h3>
                 <p>{etape.texte}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="site-gestes">
+          <Appel vers={page.inscription} />
+        </div>
+      </Section>
+
+      {/* --- 7. Les données, puis les objections ------------------------ */}
+      {page.donnees ? (
+        <Section className="site-bande site-bande--feuille">
+          <h2 className="site-titre site-tete site-monte">{page.donnees.titre}</h2>
+          <ul className="site-trois">
+            {page.donnees.points.map((point, index) => (
+              <li className="site-point site-monte" style={rang(index)} key={point.titre}>
+                <h3>{point.titre}</h3>
+                <p>{point.texte}</p>
               </li>
             ))}
-          </ol>
-          <div className="site-hero__gestes">
-            <Appel vers={page.inscription} />
-          </div>
+          </ul>
+          <p className="site-lien">
+            <Link to="/mentions-legales">Lire nos mentions légales</Link>
+          </p>
+        </Section>
+      ) : null}
+
+      <Section className="site-bande site-bande--feuille">
+        <div className="site-tete-gauche site-tete-gauche--colle">
+          <h2 className="site-titre">Vos questions</h2>
+          <p>
+            Une autre question&nbsp;? Appelez le{' '}
+            <a href={lienTelephone(NUMEROS[0])}>{numeroAffiche(NUMEROS[0])}</a>{' '}
+            ou écrivez à <a href={LIEN_COURRIEL}>{COURRIEL}</a>.
+          </p>
+        </div>
+        <div className="site-suite">
+          {page.questions.map((q) => (
+            <details className="site-question" key={q.question}>
+              <summary>{q.question}</summary>
+              <p>{q.reponse}</p>
+            </details>
+          ))}
         </div>
       </Section>
 
-      {/* --- 5. Les objections ---------------------------------------- */}
-      <Section className="site-bande">
-        <div className="site-colonne site-questions">
-          <div className="site-questions__tete">
-            <h2 className="site-titre">Vos questions</h2>
-            <p>
-              Une autre question&nbsp;? Appelez le{' '}
-              <a href={lienTelephone(NUMEROS[0])}>{numeroAffiche(NUMEROS[0])}</a>{' '}
-              ou écrivez à <a href={LIEN_COURRIEL}>{COURRIEL}</a>.
-            </p>
-          </div>
-          <div className="site-questions__liste">
-            {page.questions.map((q) => (
-              <details className="site-question" key={q.question}>
-                <summary>{q.question}</summary>
-                <p>{q.reponse}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      {/* --- 6. L'appel, le même qu'en haut ---------------------------- */}
-      <Section className="site-final">
-        <div className="site-colonne site-final__corps">
-          <h2>{page.final.titre}</h2>
+      {/* --- 8. L'appel, le même qu'en haut ---------------------------- */}
+      <Section className="site-bande site-final">
+        <div className="site-final__corps site-monte">
+          <h2>
+            {page.final.titre.avant}
+            <Surlignage>{page.final.titre.surligne}</Surlignage>
+            {page.final.titre.apres}
+          </h2>
           <p>{page.final.texte}</p>
-          <div className="site-hero__gestes">
+          <div className="site-gestes">
             <Appel vers={page.inscription} inverse />
           </div>
           <p className="site-final__contact">
-            Vous préférez en parler&nbsp;?{' '}
-            {NUMEROS.map((numero, index) => (
-              <span key={numero}>
-                <a href={lienTelephone(numero)}>{numeroAffiche(numero)}</a>
-                {index < NUMEROS.length - 1 ? ' · ' : ''}
-              </span>
+            <span>Vous préférez en parler&nbsp;?</span>
+            {NUMEROS.map((numero) => (
+              <a key={numero} href={lienTelephone(numero)}>
+                {numeroAffiche(numero)}
+              </a>
             ))}
           </p>
         </div>
       </Section>
-
-      <PiedDuSite />
     </div>
-  )
-}
-
-/**
- * Le pied : les pages qu'on doit pouvoir atteindre sans qu'elles disputent
- * rien à l'appel du haut.
- *
- * Les listes publiques (professeurs, cours, directs, établissements) sont
- * indexables, et c'est par elles qu'on trouve le produit. Les retirer de la
- * navigation sans les remettre ici les rendrait introuvables.
- */
-function PiedDuSite() {
-  return (
-    <footer className="site-pied">
-      <div className="site-colonne site-pied__colonnes">
-        <nav aria-label="EduQuali pour">
-          <strong>EduQuali pour</strong>
-          {/*
-            Écrits en toutes lettres, et non tirés de `PAGES` : l'épreuve de
-            navigation cherche une porte vers chaque route déclarée, et elle
-            lit des adresses, pas des variables.
-          */}
-          <Link to="/">Les établissements</Link>
-          <Link to="/eleves">Les élèves</Link>
-          <Link to="/parents">Les parents</Link>
-          <Link to="/enseigner">Les professeurs</Link>
-        </nav>
-        <nav aria-label="Parcourir">
-          <strong>Parcourir</strong>
-          <Link to="/recherche">Chercher un professeur</Link>
-          <Link to="/professeurs">L’annuaire des professeurs</Link>
-          <Link to="/direct">Les cours en direct</Link>
-          <Link to="/cours">Les cours enregistrés</Link>
-          <Link to="/etablissements">L’annuaire des établissements</Link>
-        </nav>
-        <nav aria-label="EduQuali">
-          <strong>EduQuali</strong>
-          <Link to="/contact">Nous joindre</Link>
-          <Link to="/mentions-legales">Mentions légales</Link>
-          <Link to="/connexion">Se connecter</Link>
-        </nav>
-      </div>
-      <p className="site-colonne site-pied__signature">
-        EduQuali — Conakry, République de Guinée
-      </p>
-    </footer>
   )
 }

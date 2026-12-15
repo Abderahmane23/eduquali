@@ -34,6 +34,8 @@ import {
   PageParents,
   PageProfesseurs,
 } from './screens/Accueil'
+import { PiedDuSite } from './site/PiedDuSite'
+import { PAGES } from './site/contenu'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
 
@@ -776,6 +778,16 @@ export default function App() {
       </main>
 
       {/*
+        Le pied du site, pour qui visite : les quatre pages, les listes,
+        l'aide. Une session ouverte a son menu, et sa barre basse passerait
+        par-dessus.
+      */}
+      {!visiteur || isFlow || isFocus
+      || location.pathname.startsWith('/connexion') ? null : (
+        <PiedDuSite />
+      )}
+
+      {/*
         La barre basse, apres le contenu dans le DOM comme a l'ecran.
 
         Elle ne parait que sur telephone (la CSS la cache des 600 px, ou le
@@ -1412,6 +1424,12 @@ function EnTetePublic() {
    * autour de lui.
    */
   const surLaConnexion = location.pathname.startsWith('/connexion')
+  /*
+   * « Essai gratuit » mène à l'inscription du lecteur de la page. Une
+   * directrice d'école sur l'accueil arrivait sur le choix du profil, que
+   * l'appel de la page lui épargne deux centimètres plus bas.
+   */
+  const page = PAGES.find((p) => p.chemin === location.pathname)
 
   return (
     <header className="entete">
@@ -1419,6 +1437,18 @@ function EnTetePublic() {
         <img src="/favicon.svg" alt="" width={28} height={28} />
         <span>EduQuali</span>
       </Link>
+
+      {/* Les quatre lecteurs, dès que la largeur le permet. En dessous,
+          c'est la page qui les porte, sous l'en-tête. */}
+      {surLaConnexion ? null : (
+        <nav className="entete__lecteurs" aria-label="Vous êtes">
+          {PAGES.map((p) => (
+            <NavLink key={p.cle} to={p.chemin} end className="entete__lien">
+              {p.onglet}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
       {surLaConnexion ? null : (
         <nav className="entete__actions" aria-label="Compte">
@@ -1430,7 +1460,10 @@ function EnTetePublic() {
             « Obtenez vos 60 jours d'essai gratuit » sur un telephone, et
             c'est le meme geste — ouvrir un compte, soixante jours ouverts.
           */}
-          <Link className="btn btn--primary" to="/inscription">
+          <Link
+            className="btn btn--primary"
+            to={page?.inscription ?? '/inscription'}
+          >
             Essai gratuit
           </Link>
         </nav>

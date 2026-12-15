@@ -135,6 +135,20 @@
   --marque-encre: #1e1a3a;
   --marque-papier: #faf7f2;
 
+  /*
+   * Les pages publiques du site (15/12), et elles seules.
+   *
+   * Mesure avant : sept sections de suite separees par 0,023 a 0,035 de
+   * clarte, donc une seule page blanche a l'oeil. `bande-pale` porte l'ecart
+   * a 0,060, et `ardoise` pose une bande sombre au milieu.
+   */
+  --bande-pale: #e4e0f8;
+  --ardoise: #1e1a3a;
+  --craie-douce: #c9c3da;
+  --craie-violette: #c4bfff;
+  --reglure: #dcd7ec;
+  --carreau: #29244a;
+
   /* === Typographie ==================================================== */
   --font-titre: "Gabarito", system-ui, sans-serif;
   --font-texte: "Lexend", system-ui, sans-serif;
@@ -315,6 +329,11 @@
   /* `surligneur` et `sur-surligneur` sont fixes dans les deux thèmes :
      les redéfinir ici les ferait dériver. Seul le pâle change. */
   --surligneur-pale: #4a3e0e;
+
+  --bande-pale: #261f52;
+  --ardoise: #0b0916;
+  --reglure: #2a2448;
+  --carreau: #1a1630;
 
   --vert: #8fe0b4;
   --vert-pale: #143a27;

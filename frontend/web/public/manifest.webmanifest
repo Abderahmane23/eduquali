@@ -1,13 +1,13 @@
 {
-  "name": "EduQuali — Trouvez le professeur qu'il vous faut",
+  "name": "EduQuali — Vos classes virtuelles",
   "short_name": "EduQuali",
-  "description": "Des cours en direct, à quinze, sur le programme guinéen.",
+  "description": "Vos classes virtuelles, et la présence comptée à la minute.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6f5fb",
+  "background_color": "#FAF7F2",
   "theme_color": "#3A2FC9",
   "icons": [
     {

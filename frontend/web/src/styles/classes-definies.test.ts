@@ -73,7 +73,13 @@ const classesEmployees = (): Map<string, string[]> => {
    *
    * `App.tsx` est lu aussi : il porte l’ossature, le rail et le pied.
    */
-  for (const dossier of ['src/screens', 'src/components', 'src/onboarding', 'src/app']) {
+  for (const dossier of [
+    'src/screens',
+    'src/components',
+    'src/onboarding',
+    'src/app',
+    'src/site',
+  ]) {
     for (const f of readdirSync(dossier)) {
       if (!f.endsWith('.tsx') || f.includes('.test.')) continue
       const src = sansCommentairesTsx(readFileSync(`${dossier}/${f}`, 'utf-8'))

@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
+
 import { Anneau } from '../components/Anneau'
-import { Annotation, Quinze } from '../components/kit'
+import { Annotation, LigneDuTemps, Quinze, Surlignage } from '../components/kit'
 import { Chip, Progress } from '../components/ui'
 import type { Visuel } from './contenu'
 
@@ -18,11 +20,12 @@ import type { Visuel } from './contenu'
  * dans le produit. Elles restent nettes à toute taille et suivent la charte
  * si elle change.
  *
- * Une seule **capture** : la preuve de présence, qui ne porte ni prix ni
- * numéro. Les autres captures de l'application ont été écartées le 14/12 :
+ * Aucune **capture**. Celles de l'application ont été écartées le 14/12 :
  * elles montraient des prix (« 25 000 GNF »), que le propriétaire ne veut pas
  * sur le site, du tutoiement, que le produit n'emploie plus, et des numéros
- * de téléphone d'exemple qui ressemblaient à des vrais.
+ * de téléphone d'exemple qui ressemblaient à des vrais. La dernière, la preuve
+ * de présence, est partie le 15/12 : coupée au ras de son titre, floue sur un
+ * grand écran, et la seule à ne pas dire « Exemple ».
  *
  * --- Un exemple se dit ----------------------------------------------------
  *
@@ -91,6 +94,33 @@ function Candidature() {
           <Chip tone="ok">Diplôme vérifié</Chip>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** La fiche d'un professeur, telle qu'une famille ou une école la lit. */
+function Fiche() {
+  return (
+    <div className="visuel visuel--carte">
+      <Exemple />
+      <div className="visuel__tete">
+        <strong className="visuel__titre">Mariama Condé</strong>
+        <span className="small">Professeur · Conakry</span>
+        <div className="visuel__pastilles">
+          <Chip tone="ok">Identité vérifiée</Chip>
+          <Chip tone="ok">Diplôme vérifié</Chip>
+        </div>
+      </div>
+      <ul className="visuel__liste">
+        <li>
+          <span>Mathématiques</span>
+          <span>10e à Terminale</span>
+        </li>
+        <li>
+          <span>Physique</span>
+          <span>10e et 11e année</span>
+        </li>
+      </ul>
     </div>
   )
 }
@@ -190,45 +220,48 @@ function Cours() {
   )
 }
 
-/** Les captures de l'application, avec leur taille : rien ne saute au chargement. */
-const CAPTURES: Partial<
-  Record<Visuel, { src: string; alt: string; largeur: number; hauteur: number }>
-> = {
-  preuve: {
-    src: '/apercus/bande-preuve.png',
-    alt: 'Écran de l’application : « Aïssatou était là », 52 minutes suivies sur 60',
-    largeur: 1170,
-    hauteur: 785,
-  },
-}
-
-export function VisuelDuSite({
-  nom,
-  prioritaire,
-}: {
-  nom: Visuel
-  /** Le visuel du haut de page : chargé tout de suite, pas à l'approche. */
-  prioritaire?: boolean
-}) {
-  if (nom === 'tableau') return <Tableau />
-  if (nom === 'classe') return <Classe />
-  if (nom === 'direct') return <Direct />
-  if (nom === 'cours') return <Cours />
-  if (nom === 'candidature') return <Candidature />
-  if (nom === 'annonce') return <Annonce />
-
-  const capture = CAPTURES[nom]
-  if (!capture) return null
-
+/** La preuve de présence : les minutes suivies, au surligneur. */
+function Preuve() {
   return (
-    <div className="visuel visuel--capture">
-      <img
-        src={capture.src}
-        alt={capture.alt}
-        width={capture.largeur}
-        height={capture.hauteur}
-        loading={prioritaire ? 'eager' : 'lazy'}
-      />
+    <div className="visuel visuel--carte">
+      <Exemple />
+      <div className="visuel__tete">
+        <strong className="visuel__titre">
+          Aïssatou <Surlignage>était là.</Surlignage>
+        </strong>
+        <span className="small">Mathématiques · 10e année · samedi, 16 h 00</span>
+      </div>
+      <p className="visuel__chiffre">
+        <span className="indicateur__valeur">52</span>
+        <span>minutes sur 60</span>
+      </p>
+      <LigneDuTemps minutesSuivies={52} minutesTotales={60} debutMinute={4} />
+      <ul className="visuel__liste">
+        <li>
+          <span>Heure d’arrivée</span>
+          <span>16 h 04</span>
+        </li>
+        <li>
+          <span>Réponses au professeur</span>
+          <span>3 sur 3</span>
+        </li>
+      </ul>
     </div>
   )
+}
+
+const VISUELS: Record<Visuel, () => ReactNode> = {
+  tableau: Tableau,
+  classe: Classe,
+  direct: Direct,
+  preuve: Preuve,
+  candidature: Candidature,
+  fiche: Fiche,
+  annonce: Annonce,
+  cours: Cours,
+}
+
+export function VisuelDuSite({ nom }: { nom: Visuel }) {
+  const Carte = VISUELS[nom]
+  return <Carte />
 }
