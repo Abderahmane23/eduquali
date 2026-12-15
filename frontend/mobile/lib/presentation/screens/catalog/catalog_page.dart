@@ -93,7 +93,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Catalogue indisponible',
-          message: 'Réessaie dans un instant.',
+          message: 'Réessayez dans un instant.',
         ),
         data: (all) {
           // Les matières présentes, et elles seules : une puce « Chimie »
@@ -131,7 +131,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
               GradientHero(
                 title: 'Catalogue',
                 subtitle: teacher
-                    ? 'Tes cours vidéo en vente'
+                    ? 'Vos cours vidéo en vente'
                     : 'Cours vidéo par nos professeurs',
                 actions: [
                   if (teacher)
@@ -305,7 +305,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
       builder: (dialog) => AlertDialog(
         title: Text(course.title),
         content: Text(
-          '${Fmt.money(course.price)} — il te revient '
+          '${Fmt.money(course.price)} — il vous revient '
           '${Fmt.money(course.net)}.\n'
           '${course.videoCount} vidéo'
           '${course.videoCount > 1 ? "s" : ""}, '
@@ -360,7 +360,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         SnackBar(
           content: Text(
             '« ${course.title} » est réservé aux élèves de '
-            '${course.teacherName}. Demande-lui de toi ajouter à sa classe.',
+            '${course.teacherName}. Demandez-lui de vous ajouter à sa classe.',
           ),
         ),
       );
@@ -401,7 +401,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
           .purchase(courseId: course.id, studentId: studentId);
       refreshVideoCourses(ref);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Cours ajouté à tes cours.')),
+        const SnackBar(content: Text('Cours ajouté à vos cours.')),
       );
     } on VideoCourseException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
@@ -519,7 +519,7 @@ class _CourseCard extends StatelessWidget {
             '${course.purchaseCount > 1 ? "s" : ""}',
           ),
         if (owned)
-          const MetaText('Tu l’as')
+          const MetaText('Vous l’avez')
         /*
          * Un prix sur un cours qu'on ne peut pas acheter est une invitation
          * a essayer, puis un refus. On dit **pourquoi** a la place, et c'est

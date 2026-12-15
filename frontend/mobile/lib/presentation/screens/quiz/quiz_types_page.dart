@@ -70,7 +70,7 @@ class QuizTypesPage extends StatelessWidget {
           padding: AppSpacing.page,
           children: [
             const Text(
-              'Quel genre de quiz veux-tu créer ?',
+              'Quel genre de quiz voulez-vous créer ?',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -79,7 +79,7 @@ class QuizTypesPage extends StatelessWidget {
             ),
             const Gap(AppSpacing.xs),
             const Text(
-              'Tes élèves le retrouveront dans leur compte, et au catalogue.',
+              'Vos élèves le retrouveront dans leur compte, et au catalogue.',
               style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
             ),
             const Gap(AppSpacing.xl),

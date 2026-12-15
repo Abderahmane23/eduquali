@@ -437,7 +437,7 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
         _envoi = false;
         _erreur = erreur.horsLigne
             ? '${erreur.message} Un quiz se corrige sur le serveur : sans '
-                  'réseau, la bonne réponse n’est pas sur ton téléphone.'
+                  'réseau, la bonne réponse n’est pas sur votre téléphone.'
             : erreur.message;
       });
     }
@@ -582,8 +582,8 @@ class _QuizPassagePageState extends ConsumerState<QuizPassagePage> {
               if (_forme == 'ORDER' || _forme == 'MATCH') ...[
                 Text(
                   _forme == 'ORDER'
-                      ? 'Remets-les dans le bon ordre.'
-                      : 'Touche un mot, puis son vis-à-vis.',
+                      ? 'Remettez-les dans le bon ordre.'
+                      : 'Touchez un mot, puis son vis-à-vis.',
                   style: const TextStyle(
                     fontSize: 15,
                     color: AppColors.textSecondary,

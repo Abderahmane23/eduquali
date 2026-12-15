@@ -101,7 +101,7 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
       if (!mounted) return;
       setState(() {
         _erreur =
-            'La vidéo n’a pas pu être lue. Vérifie ta connexion et '
+            'La vidéo n’a pas pu être lue. Vérifiez votre connexion et '
             'réessayez.';
       });
       return;
@@ -249,7 +249,7 @@ class _SessionReplayPageState extends ConsumerState<SessionReplayPage> {
             // Le lien est signé et temporaire : le dire évite qu'on le partage
             // en croyant offrir le cours, et qu'on s'étonne qu'il expire.
             Text(
-              'Cette vidéo t’est réservée. Le lien expire au bout de '
+              'Cette vidéo vous est réservée. Le lien expire au bout de '
               'quelques heures.',
               style: Theme.of(
                 context,
@@ -411,7 +411,7 @@ class _Attente extends StatelessWidget {
       ),
       'FAILED' => const InfoBanner(
         message:
-            'L’enregistrement de cette séance n’a pas abouti. Ton professeur '
+            'L’enregistrement de cette séance n’a pas abouti. Votre professeur '
             'peut reprendre les points manqués au prochain cours — '
             'signalez-le-lui.',
         tone: StatusTone.warning,

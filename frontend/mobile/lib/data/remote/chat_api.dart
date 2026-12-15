@@ -190,9 +190,9 @@ class ChatApi {
     return switch (erreur.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
-      DioExceptionType.receiveTimeout => 'Délai dépassé. Réessaie.',
+      DioExceptionType.receiveTimeout => 'Délai dépassé. Réessayez.',
       DioExceptionType.connectionError =>
-        'Serveur injoignable. Vérifie ta connexion.',
+        'Serveur injoignable. Vérifiez votre connexion.',
       _ => 'Le serveur n’a pas pu traiter la demande.',
     };
   }

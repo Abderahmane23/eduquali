@@ -137,7 +137,7 @@ void main() {
       final contrat = sansCommentaires.substring(
         sansCommentaires.indexOf('Future<bool> _contratAccepte()'),
       );
-      expect(contrat, contains('il te revient'));
+      expect(contrat, contains('il vous revient'));
       expect(AppConstants.videoCourseNet(50000), 40000);
     },
   );

@@ -117,8 +117,8 @@ String motDAttente({
     return 'Demande enregistrée. Il reste à régler $montant.';
   }
   final nom = portefeuille?.nom ?? 'L’opérateur';
-  return 'Valide le paiement de $montant sur ton téléphone. '
-      '$nom t’a envoyé une demande de confirmation.';
+  return 'Validez le paiement de $montant sur votre téléphone. '
+      '$nom vous a envoyé une demande de confirmation.';
 }
 
 /// Le reçu d'un achat payé.

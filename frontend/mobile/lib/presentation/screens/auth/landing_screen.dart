@@ -147,8 +147,8 @@ class LandingScreen extends ConsumerWidget {
                        * deuxième page, pas à la première.
                        */
                           const Text(
-                            'Accède à des cours en ligne, des vidéos pédagogiques '
-                            'et des enseignants qualifiés pour préparer tes '
+                            'Accédez à des cours en ligne, des vidéos pédagogiques '
+                            'et des enseignants qualifiés pour préparer vos '
                             'examens sereinement.',
                             style: TextStyle(
                               fontSize: 16,

@@ -326,7 +326,7 @@ class _PourVotreNiveau extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         KitSectionTitle(
-          title: 'Pour ton niveau',
+          title: 'Pour votre niveau',
           actionLabel: 'Tout le catalogue',
           onAction: () => context.go(Routes.eleveCatalog),
         ),
@@ -404,7 +404,7 @@ class _MesProfesseurs extends ConsumerWidget {
             icon: Icons.person_search_outlined,
             message:
                 'Aucun professeur pour le moment. Ceux qui se déplacent près '
-                'de chez toi apparaissent dans la recherche.',
+                'de chez vous apparaissent dans la recherche.',
             actionLabel: 'Chercher un professeur',
             onAction: () => context.push(Routes.eleveTeachers),
           ),
@@ -463,7 +463,7 @@ class _MesFavoris extends ConsumerWidget {
                   icon: Icons.favorite_border,
                   message:
                       'Mettez un lot de côté dans la boutique : il apparaîtra '
-                      'ici, avec ce qu’il te reste à gagner.',
+                      'ici, avec ce qu’il vous reste à gagner.',
                   actionLabel: 'Voir les lots',
                   onAction: () => context.push(Routes.shop),
                 )

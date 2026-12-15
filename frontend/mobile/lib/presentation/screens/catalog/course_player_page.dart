@@ -320,7 +320,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text('$souci Réessaie.')));
+        ..showSnackBar(SnackBar(content: Text('$souci Réessayez.')));
       return;
     }
     if (!mounted) return;
@@ -344,9 +344,9 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         SnackBar(
           content: Text(
             adresse.estUnLien
-                ? 'Lien copié. Colle-le dans ton navigateur.'
+                ? 'Lien copié. Collez-le dans votre navigateur.'
                 : 'Adresse copiée, valable $minutes minutes. Collez-la dans '
-                      'ton navigateur pour ouvrir le document.',
+                      'votre navigateur pour ouvrir le document.',
           ),
         ),
       );
@@ -444,10 +444,10 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
         if (!mounted) return;
         _dire(
           etat.enEchec
-              ? 'La préparation du fichier a échoué. Réessaie dans un '
+              ? 'La préparation du fichier a échoué. Réessayez dans un '
                     'instant.'
               : 'Le fichier se prépare (${etat.avancement.round()} %). '
-                    'Réessaie dans un instant.',
+                    'Réessayez dans un instant.',
         );
         return;
       }
@@ -461,7 +461,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
           .read(courseContentRepositoryProvider)
           .marquerGarde(element.id, chemin);
       if (!mounted) return;
-      _dire('Gardé sur le téléphone. Tu peux le revoir sans réseau.');
+      _dire('Gardé sur le téléphone. Vous pouvez le revoir sans réseau.');
       await _charger();
     } on TelechargementImpossible catch (erreur) {
       if (!mounted) return;
@@ -474,7 +474,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
       if (mounted) _dire(erreur.message);
     } catch (erreur) {
       if (mounted) {
-        _dire('Le téléchargement s’est interrompu. Réessaie : rien n’est '
+        _dire('Le téléchargement s’est interrompu. Réessayez : rien n’est '
             'perdu.');
       }
     } finally {
@@ -535,7 +535,7 @@ class _CoursePlayerPageState extends ConsumerState<CoursePlayerPage> {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
-          const SnackBar(content: Text('Ton j’aime n’est pas parti.')),
+          const SnackBar(content: Text('Votre j’aime n’est pas parti.')),
         );
       return;
     }
@@ -1409,7 +1409,7 @@ class _CommentairesState extends ConsumerState<_Commentaires> {
               minLines: 1,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: 'Pose ta question…',
+                hintText: 'Posez votre question…',
                 suffixIcon: IconButton(
                   onPressed: _envoi ? null : _envoyer,
                   tooltip: 'Poser ma question',
@@ -1456,10 +1456,10 @@ class _MurDeFinDAbonnement extends StatelessWidget {
       icone: Icons.lock_clock,
       // Le statut, au présent, et sans le mot « expiré » : ce qui intéresse
       // la personne est ce qu’elle ne peut plus faire.
-      statut: 'Tes cours sont en pause',
+      statut: 'Vos cours sont en pause',
       explication:
-          'Ton abonnement est arrivé à son terme. La lecture reprend dès '
-          'que tu renouvelles.',
+          'Votre abonnement est arrivé à son terme. La lecture reprend dès '
+          'que vous renouvelez.',
       // Le repère : le seul chiffre de cet écran, et le seul qui compte.
       // Pluriel juste à un jour près — « 1 jour », pas « 1 jours ».
       repere: restants == null
@@ -1478,8 +1478,8 @@ class _MurDeFinDAbonnement extends StatelessWidget {
         context,
         required: SubscriptionPlan.recommended,
         because:
-            'Ton abonnement est arrivé à son terme. Il rouvre la lecture de '
-            'tous tes cours, y compris ceux que tu as déjà payés.',
+            'Votre abonnement est arrivé à son terme. Il rouvre la lecture de '
+            'tous vos cours, y compris ceux que vous avez déjà payés.',
       ),
     );
   }

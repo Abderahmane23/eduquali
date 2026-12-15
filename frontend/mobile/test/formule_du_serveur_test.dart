@@ -321,11 +321,11 @@ void main() {
 
   group('Le rappel de fin d’essai', () {
     test('le titre dit le nombre de jours', () {
-      expect(titreDeLaRelance(10), 'Ton essai se termine dans 10 jours');
-      expect(titreDeLaRelance(2), 'Ton essai se termine dans 2 jours');
+      expect(titreDeLaRelance(10), 'Votre essai se termine dans 10 jours');
+      expect(titreDeLaRelance(2), 'Votre essai se termine dans 2 jours');
       // « dans 1 jours » se voit, et « 1 jour » en promet un entier.
-      expect(titreDeLaRelance(1), 'Dernier jour de ton essai');
-      expect(titreDeLaRelance(0), 'Dernier jour de ton essai');
+      expect(titreDeLaRelance(1), 'Dernier jour de votre essai');
+      expect(titreDeLaRelance(0), 'Dernier jour de votre essai');
     });
 
     test('la même phrase que sur le site', () {
@@ -415,7 +415,7 @@ void main() {
       // Et l'échec dit que rien n'a changé.
       expect(
         CodeDemande.envoiEchoue.phrase,
-        contains('Ton mot de passe n’a pas changé'),
+        contains('Votre mot de passe n’a pas changé'),
       );
     });
 

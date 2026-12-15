@@ -245,8 +245,8 @@ class _FlowBodyState extends ConsumerState<_FlowBody> {
             const Gap(AppSpacing.md),
             const InfoBanner(
               message:
-                  'Ce numéro a déjà un compte. Connecte-toi plutôt que de '
-                  'recommencer : tes cours et tes paiements y sont déjà.',
+                  'Ce numéro a déjà un compte. Connectez-vous plutôt que de '
+                  'recommencer : vos cours et vos paiements y sont déjà.',
               tone: StatusTone.warning,
             ),
           ],

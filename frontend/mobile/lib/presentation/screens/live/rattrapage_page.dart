@@ -86,7 +86,7 @@ class _RattrapagePageState extends ConsumerState<RattrapagePage> {
                       const KitEmpty(
                         icon: Icons.history,
                         message:
-                            'Rien à rattraper. Les séances auxquelles tu as '
+                            'Rien à rattraper. Les séances auxquelles vous avez '
                             'une place apparaîtront ici après le cours.',
                       )
                     else

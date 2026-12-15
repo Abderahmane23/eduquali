@@ -125,9 +125,9 @@ String? tutoringAvailabilityProblem({
 }) {
   if (days.length < minTutoringDays) {
     final missing = minTutoringDays - days.length;
-    return 'Choisis encore $missing jour${missing > 1 ? "s" : ""} : '
+    return 'Choisissez encore $missing jour${missing > 1 ? "s" : ""} : '
         'il en faut $minTutoringDays au minimum.';
   }
-  if (slots.isEmpty) return 'Choisis au moins un moment de la journée.';
+  if (slots.isEmpty) return 'Choisissez au moins un moment de la journée.';
   return null;
 }

@@ -20,7 +20,7 @@ class TypeAheadTags extends StatefulWidget {
     required this.options,
     required this.selected,
     required this.onToggle,
-    this.hint = 'Tape pour chercher…',
+    this.hint = 'Tapez pour chercher…',
     this.emptyMessage = 'Aucun résultat',
     this.allowCustom = false,
     this.onCustom,

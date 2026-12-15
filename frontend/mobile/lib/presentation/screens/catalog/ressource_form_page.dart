@@ -136,7 +136,7 @@ class _RessourceFormPageState extends ConsumerState<RessourceFormPage> {
           children: [
             // Le genre d'abord : il change ce que le reste du formulaire
             // demande — un fichier, ou une adresse.
-            const FieldLabel('Ce que tu déposes'),
+            const FieldLabel('Ce que vous déposez'),
             SegmentedToggle(
               labels: [for (final genre in GenreRessource.values) genre.label],
               selected: GenreRessource.values.indexOf(_genre),
@@ -164,7 +164,7 @@ class _RessourceFormPageState extends ConsumerState<RessourceFormPage> {
                   PickerOption(value: matiere.id, label: matiere.name),
               ],
               selected: _matiereId == null ? const [] : [_matiereId!],
-              hint: 'Tape une matière…',
+              hint: 'Tapez une matière…',
               emptyMessage: 'Aucune matière ne correspond',
               onToggle: (id) => setState(
                 () => _matiereId = _matiereId == id ? null : id,
@@ -194,7 +194,7 @@ class _RessourceFormPageState extends ConsumerState<RessourceFormPage> {
                   PickerOption(value: niveau.id, label: niveau.name),
               ],
               selected: _niveauId == null ? const [] : [_niveauId!],
-              hint: 'Tape une classe…',
+              hint: 'Tapez une classe…',
               emptyMessage: 'Aucune classe ne correspond',
               onToggle: (id) =>
                   setState(() => _niveauId = _niveauId == id ? null : id),
@@ -242,7 +242,7 @@ class _RessourceFormPageState extends ConsumerState<RessourceFormPage> {
             // Nul et zéro ne disent pas la même chose, et on ne tape pas zéro
             // par hasard : c'est presque toujours un prix pas fini d'écrire.
             const MetaText(
-              'Laisse vide si elle se vend avec son cours.',
+              'Laissez vide si elle se vend avec son cours.',
             ),
             _Manque(manques['prix']),
 
@@ -254,8 +254,8 @@ class _RessourceFormPageState extends ConsumerState<RessourceFormPage> {
             const Gap(AppSpacing.md),
             MetaText(
               widget.chapterId == null
-                  ? 'Elle ira dans ta bibliothèque. Tu pourras la poser sur '
-                        'un cours ou sur une séance quand tu voudras.'
+                  ? 'Elle ira dans votre bibliothèque. Vous pourrez la poser sur '
+                        'un cours ou sur une séance quand vous voudrez.'
                   : 'Elle sera rangée dans ce chapitre.',
             ),
           ],

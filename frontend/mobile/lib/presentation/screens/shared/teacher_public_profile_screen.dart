@@ -154,7 +154,7 @@ class _TutoringSection extends ConsumerWidget {
                         },
                   child: Text(
                     enAttente
-                        ? 'Ce professeur te répondra bientôt'
+                        ? 'Ce professeur vous répondra bientôt'
                         : 'Réserver ce professeur',
                   ),
                 ),
@@ -594,7 +594,7 @@ class _Body extends ConsumerWidget {
         required: PaidFeature.contact.requires,
         because:
             'Écrire à un professeur fait partie du compte Pro. Sans lui, '
-            'tu peux consulter les fiches, pas prendre contact.',
+            'vous pouvez consulter les fiches, pas prendre contact.',
       );
       return;
     }
@@ -641,8 +641,8 @@ class _Body extends ConsumerWidget {
               .push(
                 userId: compte,
                 kind: NotificationKind.message,
-                title: 'Un établissement t’écrit',
-                body: '${session.displayName} te contacte au sujet d’un poste.',
+                title: 'Un établissement vous écrit',
+                body: '${session.displayName} vous contacte au sujet d’un poste.',
                 route: '/messages/$fil',
               );
         }

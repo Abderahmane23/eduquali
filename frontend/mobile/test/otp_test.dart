@@ -158,7 +158,7 @@ void main() {
       );
       expect(login.contains('auth.login(_phone.text, _password.text)'), isTrue);
       expect(
-        login.contains('Entre ton mot de passe.'),
+        login.contains('Entrez votre mot de passe.'),
         isTrue,
         reason: 'un champ vide doit le dire, pas ouvrir la session',
       );

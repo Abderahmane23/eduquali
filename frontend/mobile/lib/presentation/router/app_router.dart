@@ -121,7 +121,7 @@ abstract final class Routes {
   /// compte. Vide pour une ecole : elle va droit au pop-up.
   static const essentiel = '/profil/essentiel';
 
-  /// Le pop-up « ton compte est pret ». Une adresse et non un etat : les
+  /// Le pop-up « votre compte est pret ». Une adresse et non un etat : les
   /// ecrans essentiels passent entre l’inscription et lui.
   static const comptePret = '/profil/compte-pret';
 
@@ -894,7 +894,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   essentiels = spec.etapesEssentielles(answers).length;
                 } catch (_) {
                   // Le parcours ne se charge pas : on passe au pop-up, qui
-                  // dit « ton compte est pret » — ce qui reste vrai.
+                  // dit « votre compte est pret » — ce qui reste vrai.
                 }
               }
 

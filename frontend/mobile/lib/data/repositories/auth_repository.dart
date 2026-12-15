@@ -312,8 +312,8 @@ class AuthRepository {
     } on RemoteAuthException catch (erreur) {
       throw AuthException(
         erreur.offline
-            ? 'Creer un compte demande une connexion. Réessaie des que tu '
-                  'as du reseau — ensuite l\'application fonctionne hors ligne.'
+            ? 'Creer un compte demande une connexion. Réessayez des que vous '
+                  'avez du reseau — ensuite l\'application fonctionne hors ligne.'
             : erreur.message,
       );
     }
@@ -738,7 +738,7 @@ class AuthRepository {
       case OtpOutcome.expired:
         throw const AuthException('Code expiré. Demandez un nouveau code.');
       case OtpOutcome.wrong:
-        throw const AuthException('Code incorrect. Vérifie et réessayez.');
+        throw const AuthException('Code incorrect. Vérifiez et réessayez.');
       case OtpOutcome.accepted:
       case OtpOutcome.acceptedOffline:
         break;
@@ -814,7 +814,7 @@ class AuthRepository {
   static void _checkPassword(String password) {
     if (password.length < minPasswordLength) {
       throw const AuthException(
-        'Choisis un mot de passe de $minPasswordLength caracteres au moins.',
+        'Choisissez un mot de passe de $minPasswordLength caracteres au moins.',
       );
     }
   }

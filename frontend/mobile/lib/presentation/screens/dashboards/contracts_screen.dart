@@ -38,7 +38,7 @@ class ContractsScreen extends ConsumerWidget {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Liste indisponible',
-          message: 'Réessaie dans un instant.',
+          message: 'Réessayez dans un instant.',
         ),
         data: (items) => ListView(
           padding: const EdgeInsets.fromLTRB(

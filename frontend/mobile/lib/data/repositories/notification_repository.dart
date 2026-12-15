@@ -122,7 +122,7 @@ class NotificationRepository {
         id: '${userId}_identity_reminder',
         userId: userId,
         kind: NotificationKind.profileIncomplete,
-        title: 'Vérifie ton identité',
+        title: 'Vérifiez votre identité',
         body:
             'Le badge « Identité vérifiée » est le premier critère consulte '
             'par les établissements.',
@@ -155,7 +155,7 @@ class NotificationRepository {
         kind: NotificationKind.testAvailable,
         title: '$count test(s) disponible(s)',
         body:
-            'Passe tes évaluations pour obtenir des certifications par '
+            'Passez vos évaluations pour obtenir des certifications par '
             'matière et niveau.',
         route: '/teacher/tests',
       );

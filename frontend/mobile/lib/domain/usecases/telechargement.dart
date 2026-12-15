@@ -139,8 +139,8 @@ class DroitDeTelecharger {
 String motDuRefus(RefusDeTelechargement refus) => switch (refus) {
   RefusDeTelechargement.sansEcole =>
     'Garder un cours sur le téléphone est réservé aux élèves d’un '
-        'établissement abonné. Rejoins la classe de ton école pour l’ouvrir.',
+        'établissement abonné. Rejoignez la classe de votre école pour l’ouvrir.',
   RefusDeTelechargement.ecoleNonAbonnee =>
-    'L’abonnement de ton établissement est arrivé à son terme. Parles-en à '
-        'ton école : les cours gardés reviennent au renouvellement.',
+    'L’abonnement de votre établissement est arrivé à son terme. Parlez-en à '
+        'votre école : les cours gardés reviennent au renouvellement.',
 };

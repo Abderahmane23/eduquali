@@ -85,12 +85,12 @@ void main() {
       expect(mot, contains('25 000 GNF'));
       // Le geste est sur l'appareil du payeur, qui n'est pas forcément
       // celui-ci : on paie souvent avec le portefeuille d'un proche.
-      expect(mot, contains('ton téléphone'));
+      expect(mot, contains('votre téléphone'));
     });
 
     test('aucune confirmation n’est partie : on ne promet pas de sonnerie', () {
       /*
-       * Dire « valide sur ton téléphone » quand rien n'est parti fait
+       * Dire « validez sur votre téléphone » quand rien n'est parti fait
        * attendre une sonnerie qui ne viendra pas — et on conclut que
        * l'application est cassée.
        */

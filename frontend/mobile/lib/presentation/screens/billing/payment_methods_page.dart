@@ -41,8 +41,8 @@ class PaymentMethodsPage extends ConsumerWidget {
           DashboardCard(
             title: 'Mes moyens de paiement',
             emptyMessage:
-                'Aucun moyen enregistré. Ajoutes-en un pour régler sans '
-                'ressaisir ton numéro à chaque fois.',
+                'Aucun moyen enregistré. Ajoutez-en un pour régler sans '
+                'ressaisir votre numéro à chaque fois.',
             addLabel: 'ajouter un moyen de paiement',
             onAdd: () => _add(context, ref),
             rows: [
@@ -113,7 +113,7 @@ class PaymentMethodsPage extends ConsumerWidget {
         content: Text(
           method.isDefault
               ? 'C’est le moyen proposé au moment de payer.'
-              : 'Veux-tu en faire ton moyen par défaut ?',
+              : 'Voulez-vous en faire votre moyen par défaut ?',
         ),
         actions: [
           TextButton(
@@ -225,7 +225,7 @@ class _AddSheetState extends State<_AddSheet> {
               const Gap(AppSpacing.xs),
               Text(
                 'C’est le seul moyen de paiement accepté pour le moment. Rien '
-                'n’est débité maintenant : tu confirmeras sur ton téléphone '
+                'n’est débité maintenant : vous confirmerez sur votre téléphone '
                 'au moment de l’achat.',
                 style: text.bodyMedium,
               ),

@@ -266,14 +266,14 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                     labelText: 'Message de motivation (facultatif)',
                     alignLabelWithHint: true,
                     hintText:
-                        'Presente en quelques lignes ce qui te rend '
+                        'Présentez en quelques lignes ce qui vous rend '
                         'pertinent pour ce poste.',
                   ),
                 ),
                 const Gap(AppSpacing.sm),
                 const InfoBanner(
                   message:
-                      'Ton profil vérifié, tes certifications et ton '
+                      'Votre profil vérifié, vos certifications et votre '
                       'experience seront transmis a l’établissement.',
                   tone: StatusTone.info,
                 ),
@@ -346,7 +346,7 @@ class _MatchBreakdown extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Calculee a partir de ton profil',
+                      'Calculee a partir de votre profil',
                       style: text.bodySmall,
                     ),
                   ],

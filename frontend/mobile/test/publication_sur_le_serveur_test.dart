@@ -149,7 +149,7 @@ void main() {
           isA<DepotImpossible>().having(
             (e) => e.message,
             'message',
-            contains('tes élèves'),
+            contains('vos élèves'),
           ),
         ),
       );

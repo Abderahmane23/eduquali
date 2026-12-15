@@ -385,8 +385,8 @@ bool relanceDue({
 /// « dans 1 jours » : la faute se voit, et « 1 jour » laisse croire qu'il en
 /// reste un entier quand il reste des heures.
 String titreDeLaRelance(int joursRestants) => joursRestants <= 1
-    ? 'Dernier jour de ton essai'
-    : 'Ton essai se termine dans $joursRestants jours';
+    ? 'Dernier jour de votre essai'
+    : 'Votre essai se termine dans $joursRestants jours';
 
 /// Ce que le rappel dit, et ce qu'il ne dit pas.
 ///
@@ -396,7 +396,7 @@ String titreDeLaRelance(int joursRestants) => joursRestants <= 1
 /// phrase que sur le site, mot pour mot : c'est le même compte.
 const String phraseDeLaRelance =
     'Pendant l’essai, tout est ouvert. Ensuite, ce qui reste ouvert dépend '
-    'de ta formule.';
+    'de votre formule.';
 
 /// Le jour, en `AAAA-MM-JJ`. C'est la clé du « une fois par jour ».
 String jourDe(DateTime quand) =>

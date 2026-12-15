@@ -222,8 +222,8 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                   title: 'Aucune séance programmée',
                   message:
                       _erreur ??
-                      'Publie ton premier cours : choisis la matière, la '
-                          'classe, le prix et tes créneaux. Les séances se '
+                      'Publiez votre premier cours : choisissez la matière, la '
+                          'classe, le prix et vos créneaux. Les séances se '
                           'programment ensuite toutes seules.',
                   actionLabel: 'Publier un cours',
                   onAction: () => context.push(Routes.publishCourse),
@@ -341,7 +341,7 @@ class _TeacherLivePageState extends ConsumerState<TeacherLivePage> {
                       icon: Icons.group_outlined,
                       message:
                           'Aucune place vendue pour cette séance. Invitez des '
-                          'familles que tu connais déjà.',
+                          'familles que vous connaissez déjà.',
                       actionLabel: 'Ouvrir mon répertoire',
                       onAction: _ouvrirRepertoire,
                     )
@@ -587,7 +587,7 @@ class _Repertoire extends ConsumerWidget {
               ),
               const Gap(AppSpacing.xs),
               const MetaText(
-                'Les familles que tu connais déjà : séances suivies et '
+                'Les familles que vous connaissez déjà : séances suivies et '
                 'contrats en cours.',
               ),
               const Gap(AppSpacing.lg),
@@ -595,9 +595,9 @@ class _Repertoire extends ConsumerWidget {
                 const KitEmpty(
                   icon: Icons.contacts_outlined,
                   message:
-                      'Ton répertoire se remplit tout seul : une famille y '
-                      'entre dès qu’elle suit une de tes séances ou signe un '
-                      'contrat avec toi.',
+                      'Votre répertoire se remplit tout seul : une famille y '
+                      'entre dès qu’elle suit une de vos séances ou signe un '
+                      'contrat avec vous.',
                 )
               else
                 Flexible(

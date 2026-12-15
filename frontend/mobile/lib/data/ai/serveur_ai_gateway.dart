@@ -94,7 +94,7 @@ class ServeurAiGateway implements AiGateway {
       // L'état hors ligne, demandé au §5 : un message clair, et **aucun
       // débit**. Rien n'est parti, donc rien n'est compté.
       throw const AiException(
-        'L’assistant a besoin du serveur. Rien ne t’a été débité — '
+        'L’assistant a besoin du serveur. Rien ne vous a été débité — '
         'réessayez quand la connexion revient.',
       );
     }
@@ -123,7 +123,7 @@ class ServeurAiGateway implements AiGateway {
         // Une réponse vide n'est pas une réponse. Le dire plutôt que
         // d'afficher une bulle blanche, qui se lit comme un plantage.
         throw const AiException(
-          'L’assistant n’a rien répondu. Reformule ta question.',
+          'L’assistant n’a rien répondu. Reformulez votre question.',
         );
       }
       return texte;
@@ -201,7 +201,7 @@ class ServeurAiGateway implements AiGateway {
   /// — ce qui est la première question qu'on se pose.
   static String _raison(DioException erreur) {
     if (erreur.error is BackendUnavailable) {
-      return 'L’assistant a besoin du serveur. Rien ne t’a été débité.';
+      return 'L’assistant a besoin du serveur. Rien ne vous a été débité.';
     }
 
     final dit = erreur.response?.data;
@@ -210,11 +210,11 @@ class ServeurAiGateway implements AiGateway {
     return switch (erreur.type) {
       DioExceptionType.connectionTimeout || DioExceptionType.sendTimeout =>
         'La connexion a mis trop de temps. '
-            'Rien ne t’a été débité.',
+            'Rien ne vous a été débité.',
       // Le délai de **réception** est à part : la question est partie, donc
       // l'appel sera peut-être compté. On ne promet pas le contraire.
       DioExceptionType.receiveTimeout =>
-        'L’assistant met trop de temps à répondre. Réessaie dans un moment.',
+        'L’assistant met trop de temps à répondre. Réessayez dans un moment.',
       DioExceptionType.connectionError => 'Serveur injoignable.',
       _ => 'L’assistant n’a pas répondu correctement.',
     };

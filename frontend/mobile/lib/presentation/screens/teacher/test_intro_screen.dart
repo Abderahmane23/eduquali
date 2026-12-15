@@ -163,7 +163,7 @@ class _TestIntroScreenState extends ConsumerState<TestIntroScreen> {
                       title: 'Fonctionne hors ligne',
                       message:
                           'Les questions sont telechargees avant le demarrage. '
-                          'Si la connexion est perdue, le test continue et tes '
+                          'Si la connexion est perdue, le test continue et vos '
                           'réponses sont enregistrees sur l’appareil, puis '
                           'synchronisees automatiquement.',
                       tone: StatusTone.info,
@@ -176,7 +176,7 @@ class _TestIntroScreenState extends ConsumerState<TestIntroScreen> {
                       InfoBanner(
                         title: 'Déjà certifié a ${test.certification!.score} %',
                         message:
-                            'Repasser le test remplacera ta certification '
+                            'Repasser le test remplacera votre certification '
                             'actuelle pour ${test.subject.name} — '
                             '${test.level.name}.',
                         tone: StatusTone.warning,
@@ -184,7 +184,7 @@ class _TestIntroScreenState extends ConsumerState<TestIntroScreen> {
                     else
                       Text(
                         'En cas de réussite, une certification « ${test.subject.name} — '
-                        '${test.level.name} » sera ajoutee a ton profil et '
+                        '${test.level.name} » sera ajoutee a votre profil et '
                         'visible par les établissements.',
                         style: text.bodySmall,
                       ),

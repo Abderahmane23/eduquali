@@ -111,14 +111,14 @@ void main() {
     test('DEUX REFUS, DEUX GESTES', () {
       /*
        * Un seul message pour les deux enverrait la moitié des gens au
-       * mauvais endroit : dire « rejoins une classe » à quelqu'un qui est
+       * mauvais endroit : dire « rejoignez une classe » à quelqu'un qui est
        * déjà dans celle d'une école non abonnée le fait tourner en rond.
        */
       final sansEcole = motDuRefus(RefusDeTelechargement.sansEcole);
       final nonAbonnee = motDuRefus(RefusDeTelechargement.ecoleNonAbonnee);
 
-      expect(sansEcole, contains('Rejoins'));
-      expect(nonAbonnee, contains('ton école'));
+      expect(sansEcole, contains('Rejoignez'));
+      expect(nonAbonnee, contains('votre école'));
       expect(sansEcole, isNot(nonAbonnee));
     });
 

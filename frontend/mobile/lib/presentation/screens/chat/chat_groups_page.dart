@@ -118,7 +118,7 @@ class ChatGroupsPage extends ConsumerWidget {
                      */
                     error: (_, _) => const KitEmpty(
                       icon: Icons.cloud_off_outlined,
-                      message: 'Indisponible. Tire vers le bas pour réessayer.',
+                      message: 'Indisponible. Tirez vers le bas pour réessayer.',
                     ),
                     data: (liste) => liste.isEmpty
                         ? const KitEmpty(

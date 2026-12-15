@@ -56,7 +56,7 @@ class _TeacherLevelsScreenState extends ConsumerState<TeacherLevelsScreen> {
         body: EmptyState(
           icon: Icons.menu_book_outlined,
           title: 'Aucune matière selectionnee',
-          message: 'Choisis d’abord les matières que tu enseignes.',
+          message: 'Choisissez d’abord les matières que vous enseignez.',
           actionLabel: 'Ajouter mes matières',
           onAction: () => context.pushReplacement('/teacher/subjects'),
         ),
@@ -113,7 +113,7 @@ class _TeacherLevelsScreenState extends ConsumerState<TeacherLevelsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'A quels niveaux enseignes-tu cette matière ?',
+                    'A quels niveaux enseignez-vous cette matière ?',
                     style: text.bodyMedium,
                   ),
                 ],

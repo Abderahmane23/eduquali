@@ -146,7 +146,7 @@ Map<String, String> ceQuiManque(BrouillonRessource b) {
   // faire, et non ce qui est faux — « Le titre est obligatoire » accuse,
   // « Donne un titre » demande.
   if (b.titre.trim().isEmpty) {
-    manques['titre'] = 'Donne un titre : c’est ce que l’élève lira.';
+    manques['titre'] = 'Donnez un titre : c’est ce que l’élève lira.';
   } else if (b.titre.trim().length < 3) {
     // Trois caractères : « TP » passe, un titre vide déguisé en « . » non.
     manques['titre'] = 'Un titre d’au moins trois lettres.';
@@ -154,12 +154,12 @@ Map<String, String> ceQuiManque(BrouillonRessource b) {
 
   if (b.subjectId == null) {
     manques['matiere'] =
-        'Choisis la matière : c’est elle qui fait trouver ta ressource.';
+        'Choisissez la matière : c’est elle qui fait trouver votre ressource.';
   }
 
   if (b.description.trim().isEmpty) {
     manques['description'] =
-        'Dis en une phrase ce que l’élève y trouvera.';
+        'Dites en une phrase ce que l’élève y trouvera.';
   }
 
   /*
@@ -172,11 +172,11 @@ Map<String, String> ceQuiManque(BrouillonRessource b) {
   if (b.genre.attendUnFichier) {
     if ((b.cheminLocal ?? '').trim().isEmpty) {
       manques['fichier'] = b.genre == GenreRessource.video
-          ? 'Choisis la vidéo à déposer.'
-          : 'Choisis le document à déposer.';
+          ? 'Choisissez la vidéo à déposer.'
+          : 'Choisissez le document à déposer.';
     }
   } else if ((b.adresse ?? '').trim().isEmpty) {
-    manques['adresse'] = 'Colle l’adresse du lien.';
+    manques['adresse'] = 'Collez l’adresse du lien.';
   }
 
   /*
@@ -190,7 +190,7 @@ Map<String, String> ceQuiManque(BrouillonRessource b) {
   final prix = b.prix;
   if (prix != null && prix <= 0) {
     manques['prix'] =
-        'Laisse le prix vide si elle ne se vend pas à part, ou mets un '
+        'Laissez le prix vide si elle ne se vend pas à part, ou mettez un '
         'montant.';
   }
 

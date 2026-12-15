@@ -74,9 +74,9 @@ enum CaptureTarget {
 
   String get instruction => switch (this) {
     CaptureTarget.selfie =>
-      'Place ton visage dans le cadre, dans un endroit bien eclaire.',
+      'Placez votre visage dans le cadre, dans un endroit bien eclaire.',
     CaptureTarget.idFront =>
-      'Cadre le recto de ta piece d’identité, a plat et sans reflet.',
+      'Cadrez le recto de votre piece d’identité, a plat et sans reflet.',
     CaptureTarget.idBack =>
       'Retournez la piece et cadrez le verso de la même manière.',
     CaptureTarget.diploma =>
@@ -182,7 +182,7 @@ class SimulatedCaptureAnalyzer implements CaptureAnalyzer {
         label: target.requiresLiveness ? 'Visage detecte' : 'Document detecte',
         satisfied: gates.subjectPresent,
         hint: target.requiresLiveness
-            ? 'Place ton visage face a la camera'
+            ? 'Placez votre visage face a la camera'
             : 'Placez le document dans le cadre',
       ),
       CaptureCheck(
@@ -194,7 +194,7 @@ class SimulatedCaptureAnalyzer implements CaptureAnalyzer {
         label: 'Cadrage correct',
         satisfied: gates.centered,
         hint: target.requiresLiveness
-            ? 'Centre ton visage dans le cadre'
+            ? 'Centrez votre visage dans le cadre'
             : 'Alignez le document sur les bords du cadre',
       ),
       if (target.requiresLiveness)

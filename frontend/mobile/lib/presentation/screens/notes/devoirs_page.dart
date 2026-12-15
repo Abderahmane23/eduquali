@@ -71,8 +71,8 @@ class DevoirsPage extends ConsumerWidget {
                     icon: Icons.assignment_outlined,
                     title: 'Aucun devoir',
                     message:
-                        'Crée un devoir pour noter ta classe, ou un '
-                        'exercice à partager dans ton groupe.',
+                        'Créez un devoir pour noter votre classe, ou un '
+                        'exercice à partager dans votre groupe.',
                     actionLabel: 'Créer un devoir',
                     onAction: () => _ouvrirLaCreation(context, ref),
                   ),
@@ -324,9 +324,9 @@ class _CreationState extends ConsumerState<_Creation> {
               _forme == null
                   // Les deux cas, écrits : « aucun » n'est pas un défaut de
                   // saisie, c'est le cas le plus courant.
-                  ? 'Non : tu noteras un devoir fait sur papier.'
-                  : 'Oui : tes élèves le feront dans l’application, et tu '
-                        'pourras le partager dans le groupe de la classe.',
+                  ? 'Non : vous noterez un devoir fait sur papier.'
+                  : 'Oui : vos élèves le feront dans l’application, et vous '
+                        'pourrez le partager dans le groupe de la classe.',
             ),
             const Gap(AppSpacing.sm),
             Wrap(

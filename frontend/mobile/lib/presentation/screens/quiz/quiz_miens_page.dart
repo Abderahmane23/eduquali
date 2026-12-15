@@ -69,7 +69,7 @@ class QuizMiensPage extends ConsumerWidget {
                   tone: StatusTone.warning,
                   message: erreur is QuizApiException
                       ? erreur.message
-                      : 'Tes quiz n’ont pas pu être chargés.',
+                      : 'Vos quiz n’ont pas pu être chargés.',
                 ),
               ],
             ),

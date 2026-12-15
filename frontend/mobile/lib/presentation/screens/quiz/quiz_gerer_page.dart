@@ -125,7 +125,7 @@ class _QuizGererPageState extends ConsumerState<QuizGererPage> {
                 children: const [
                   InfoBanner(
                     tone: StatusTone.warning,
-                    message: 'Ce quiz n’est pas dans tes quiz.',
+                    message: 'Ce quiz n’est pas dans vos quiz.',
                   ),
                 ],
               );

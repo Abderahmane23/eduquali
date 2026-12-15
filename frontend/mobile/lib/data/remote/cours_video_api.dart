@@ -237,7 +237,7 @@ class CoursVideoApi {
         final etag = reponse.headers.value('etag');
         if (etag == null || etag.isEmpty) {
           throw const DepotImpossible(
-            'Le stockage n’a pas confirmé cette partie. Réessaie : les '
+            'Le stockage n’a pas confirmé cette partie. Réessayez : les '
             'parties déjà envoyées sont gardées.',
           );
         }
@@ -270,7 +270,7 @@ class CoursVideoApi {
        */
       throw DepotImpossible(
         'L’envoi s’est interrompu. ${_raison(erreur)} '
-        'Réessaie : les parties déjà envoyées sont gardées.',
+        'Réessayez : les parties déjà envoyées sont gardées.',
       );
     }
 
@@ -476,7 +476,7 @@ class CoursVideoApi {
   void _exigeUnServeur() {
     if (!isConfigured) {
       throw const DepotImpossible(
-        'Publier un cours a besoin du serveur : c’est là que tes élèves le '
+        'Publier un cours a besoin du serveur : c’est là que vos élèves le '
         'verront.',
       );
     }

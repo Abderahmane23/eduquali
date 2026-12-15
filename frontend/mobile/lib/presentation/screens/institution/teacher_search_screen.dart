@@ -212,7 +212,7 @@ class TeacherSearchScreen extends ConsumerWidget {
                     icon: Icons.person_search_outlined,
                     title: 'Aucun enseignant trouve',
                     message:
-                        'Élargis tes critères : matière, niveau, ville ou '
+                        'Élargissez vos critères : matière, niveau, ville ou '
                         'exigence de certification.',
                     actionLabel: filters.activeCount > 0
                         ? 'Reinitialiser les filtres'

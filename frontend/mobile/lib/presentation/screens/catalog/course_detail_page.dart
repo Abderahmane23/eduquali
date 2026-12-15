@@ -126,7 +126,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
         error: (erreur, _) => KitEmpty(
           icon: Icons.cloud_off_outlined,
           message:
-              'La fiche de ce cours n’a pas pu être lue. Vérifie ta '
+              'La fiche de ce cours n’a pas pu être lue. Vérifiez votre '
               'connexion.\n\n$erreur',
         ),
         data: (donnees) => donnees == null
@@ -427,8 +427,8 @@ class _Action extends StatelessWidget {
         ),
         const Gap(AppSpacing.sm),
         Text(
-          'Une fois acheté, le cours reste à toi : tu le revois autant '
-          'de fois que tu veux.',
+          'Une fois acheté, le cours reste à vous : vous le revoyez autant '
+          'de fois que vous voulez.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),

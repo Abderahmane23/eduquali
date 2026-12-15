@@ -221,7 +221,7 @@ class TutoringRequestCard extends StatelessWidget {
             const Gap(AppSpacing.md),
             const InfoBanner(
               message:
-                  'Le professeur a accepté. Il te contacte pour fixer '
+                  'Le professeur a accepté. Il vous contacte pour fixer '
                   'le premier cours.',
               tone: StatusTone.success,
               icon: Icons.check_circle_outline,

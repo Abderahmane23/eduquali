@@ -178,7 +178,7 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
                   child: alreadySigned
                       ? const OutlinedButton(
                           onPressed: null,
-                          child: Text('Tu as signe ce contrat'),
+                          child: Text('Vous avez signe ce contrat'),
                         )
                       : FilledButton.icon(
                           onPressed: () =>

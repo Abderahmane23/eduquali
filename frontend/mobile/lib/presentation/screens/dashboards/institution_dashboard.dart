@@ -267,7 +267,7 @@ class _CeQuOnVoitDeVous extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           KitSectionTitle(
-            title: 'Ce qu’on voit de toi',
+            title: 'Ce qu’on voit de vous',
             // La fenetre vient du serveur et n'est pas retapee ici : le jour
             // ou elle change, cette phrase suit. Une legende qui mentirait
             // sur un chiffre le rendrait inutilisable.
@@ -279,19 +279,19 @@ class _CeQuOnVoitDeVous extends ConsumerWidget {
                 MetricCard(
                   icon: Icons.visibility_outlined,
                   value: Fmt.compte(lus.vuesDuProfil),
-                  label: 'Vues de ta fiche',
+                  label: 'Vues de votre fiche',
                 ),
                 MetricCard(
                   icon: Icons.campaign_outlined,
                   value: Fmt.compte(lus.vuesDesMisesEnAvant),
-                  label: 'Affichages de tes mises en avant',
+                  label: 'Affichages de vos mises en avant',
                   tone: StatusTone.warning,
                   onTap: () => context.push(Routes.institutionPromotions),
                 ),
                 MetricCard(
                   icon: Icons.touch_app_outlined,
                   value: Fmt.compte(lus.clicsSurLesMisesEnAvant),
-                  label: 'Clics sur tes mises en avant',
+                  label: 'Clics sur vos mises en avant',
                   tone: StatusTone.warning,
                   onTap: () => context.push(Routes.institutionPromotions),
                 ),
@@ -313,7 +313,7 @@ class _CeQuOnVoitDeVous extends ConsumerWidget {
             KitEmpty(
               icon: Icons.cloud_off_outlined,
               message:
-                  'Tes chiffres n’ont pas pu être lus. Ils ne sont pas à '
+                  'Vos chiffres n’ont pas pu être lus. Ils ne sont pas à '
                   'zéro — ils sont indisponibles.',
               actionLabel: 'Réessayer',
               onAction: () => ref.invalidate(chiffresDeLEcoleProvider),

@@ -95,7 +95,7 @@ class _QuizLancerPageState extends ConsumerState<QuizLancerPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(),
-        title: const Text('Ton quiz'),
+        title: const Text('Votre quiz'),
       ),
       body: SafeArea(
         child: ListView(
@@ -113,14 +113,14 @@ class _QuizLancerPageState extends ConsumerState<QuizLancerPage> {
                   Expanded(
                     child: Text(
                       _publie
-                          ? 'Ton quiz est en ligne. Il apparaît maintenant '
-                                'dans le compte de tes élèves et au catalogue, '
+                          ? 'Votre quiz est en ligne. Il apparaît maintenant '
+                                'dans le compte de vos élèves et au catalogue, '
                                 'dans la section des quiz gratuits.'
                           : widget.etapes > 0
                           ? 'Enregistré : ${widget.etapes} '
                                 '${widget.etapes == 1 ? 'étape' : 'étapes'}. '
-                                'Rien n’est encore visible par tes élèves.'
-                          : 'Enregistré. Rien n’est encore visible par tes '
+                                'Rien n’est encore visible par vos élèves.'
+                          : 'Enregistré. Rien n’est encore visible par vos '
                                 'élèves.',
                       style: const TextStyle(
                         fontSize: 16,
@@ -155,7 +155,7 @@ class _QuizLancerPageState extends ConsumerState<QuizLancerPage> {
                   // On dit ce que le bouton fait, et non « lancer » tout
                   // court : un mot qui peut vouloir dire « publier » ou
                   // « démarrer une séance » n'informe personne.
-                  : 'Le publier : tes élèves le trouveront dans leur compte '
+                  : 'Le publier : vos élèves le trouveront dans leur compte '
                         'et au catalogue, et le passeront quand ils veulent.',
               ton: StatusTone.success,
               onTap: _occupe
@@ -177,7 +177,7 @@ class _QuizLancerPageState extends ConsumerState<QuizLancerPage> {
 
             const Gap(AppSpacing.xl),
             const Text(
-              'Un quiz publié reste modifiable : tes élèves verront la '
+              'Un quiz publié reste modifiable : vos élèves verront la '
               'nouvelle version la prochaine fois qu’ils l’ouvriront.',
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),

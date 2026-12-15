@@ -414,7 +414,7 @@ class TeacherDashboard extends ConsumerWidget {
            */
           if (offres.isNotEmpty)
             KitCarousel(
-              title: 'Offres pour toi',
+              title: 'Offres pour vous',
               actionLabel: 'Voir tout',
               onAction: () => context.go(Routes.teacherOffers),
               children: [
@@ -683,19 +683,19 @@ class _CeQuOnVoitDeVous extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const KitSectionTitle(title: 'Ce qu’on voit de toi'),
+          const KitSectionTitle(title: 'Ce qu’on voit de vous'),
           if (lus != null)
             KitGrid(
               children: [
                 MetricCard(
                   icon: Icons.visibility_outlined,
                   value: Fmt.compte(lus.vuesDuProfil),
-                  label: 'Vues de ta fiche',
+                  label: 'Vues de votre fiche',
                 ),
                 MetricCard(
                   icon: Icons.play_circle_outline,
                   value: Fmt.compte(lus.vuesDesCours),
-                  label: 'Vues de tes cours',
+                  label: 'Vues de vos cours',
                   tone: StatusTone.success,
                   onTap: () => context.push(Routes.teacherCatalog),
                 ),
@@ -705,7 +705,7 @@ class _CeQuOnVoitDeVous extends ConsumerWidget {
             KitEmpty(
               icon: Icons.cloud_off_outlined,
               message:
-                  'Tes chiffres n’ont pas pu être lus. Ils ne sont pas à '
+                  'Vos chiffres n’ont pas pu être lus. Ils ne sont pas à '
                   'zéro — ils sont indisponibles.',
               actionLabel: 'Réessayer',
               onAction: () => ref.invalidate(chiffresDuProfesseurProvider),
@@ -764,7 +764,7 @@ class _CeQueVousAvezGagne extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           KitSectionTitle(
-            title: 'Ce que tu as gagné',
+            title: 'Ce que vous avez gagné',
             // Ce qu'il peut demander maintenant, dans le titre : c'est la
             // seule ligne qui mène à un geste.
             actionLabel: lus == null || lus.disponible <= 0
@@ -817,7 +817,7 @@ class _CeQueVousAvezGagne extends ConsumerWidget {
             KitEmpty(
               icon: Icons.cloud_off_outlined,
               message:
-                  'Tes revenus n’ont pas pu être lus. Ils ne sont pas à '
+                  'Vos revenus n’ont pas pu être lus. Ils ne sont pas à '
                   'zéro — ils sont indisponibles.',
               actionLabel: 'Réessayer',
               onAction: () => ref.invalidate(revenusDuProfesseurProvider),

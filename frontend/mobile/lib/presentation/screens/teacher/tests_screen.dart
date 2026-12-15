@@ -36,7 +36,7 @@ class TestsScreen extends ConsumerWidget {
               icon: Icons.fact_check_outlined,
               title: 'Aucun test disponible',
               message:
-                  'Sélectionne tes matières et tes niveaux : un test te '
+                  'Sélectionnez vos matières et vos niveaux : un test vous '
                   'sera propose pour chaque combinaison.',
               actionLabel: 'Ajouter mes matières',
               onAction: () => context.push('/teacher/subjects'),

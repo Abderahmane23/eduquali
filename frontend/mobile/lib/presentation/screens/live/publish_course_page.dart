@@ -78,8 +78,8 @@ class _PublishCoursePageState extends ConsumerState<PublishCoursePage> {
   /// Un bouton grisé sans explication se lit comme une panne : on dit donc
   /// quoi faire, au lieu de laisser deviner.
   String? get _manque {
-    if (_matiereId == null) return 'Choisis la matière.';
-    if (_niveauId == null) return 'Choisis la classe.';
+    if (_matiereId == null) return 'Choisissez la matière.';
+    if (_niveauId == null) return 'Choisissez la classe.';
     final prix = int.tryParse(_prix.text.trim());
     if (prix == null) return 'Le prix doit être un nombre.';
     /*
@@ -95,7 +95,7 @@ class _PublishCoursePageState extends ConsumerState<PublishCoursePage> {
     if (prix > AppConstants.prixSeanceMax) {
       return 'Le prix maximum est de ${Fmt.money(AppConstants.prixSeanceMax)}.';
     }
-    if (_creneaux.isEmpty) return 'Choisis au moins un créneau.';
+    if (_creneaux.isEmpty) return 'Choisissez au moins un créneau.';
     return null;
   }
 
@@ -158,7 +158,7 @@ class _PublishCoursePageState extends ConsumerState<PublishCoursePage> {
           content: Text(
             cours.sessionsCreated == 0
                 ? 'Cours publié, mais aucune séance n’a pu être posée. '
-                      'Vérifie tes créneaux.'
+                      'Vérifiez vos créneaux.'
                 : '${cours.title} publié · ${cours.sessionsCreated} séance'
                       '${cours.sessionsCreated > 1 ? 's' : ''} programmée'
                       '${cours.sessionsCreated > 1 ? 's' : ''}',
@@ -219,7 +219,7 @@ class _PublishCoursePageState extends ConsumerState<PublishCoursePage> {
 
             const Gap(AppSpacing.xl),
             FormSection(
-              title: 'Ce que tu enseignes',
+              title: 'Ce que vous enseignez',
               children: [
                 /*
                  * B1 : le titre et la description.
@@ -396,7 +396,7 @@ class _PublishCoursePageState extends ConsumerState<PublishCoursePage> {
                   KitEmpty(
                     icon: Icons.cloud_off_outlined,
                     message:
-                        'Les créneaux n’ont pas pu être lus. Vérifie ta '
+                        'Les créneaux n’ont pas pu être lus. Vérifiez votre '
                         'connexion.',
                     actionLabel: 'Réessayer',
                     onAction: () => ref.invalidate(liveSlotsProvider),
@@ -408,7 +408,7 @@ class _PublishCoursePageState extends ConsumerState<PublishCoursePage> {
                   )
                 else ...[
                   MetaText(
-                    'Choisis jusqu’à $_creneauxMax créneaux. Chacun '
+                    'Choisissez jusqu’à $_creneauxMax créneaux. Chacun '
                     'donne une séance par semaine, quatre semaines à '
                     'l’avance.',
                   ),
@@ -518,7 +518,7 @@ class _Gain extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Une séance pleine te rapporte',
+            'Une séance pleine vous rapporte',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const Gap(2),
@@ -530,7 +530,7 @@ class _Gain extends StatelessWidget {
           const Gap(4),
           MetaText(
             '$places élèves × ${Fmt.money(prix)} = ${Fmt.money(brut)}, '
-            'dont 60 % pour toi',
+            'dont 60 % pour vous',
           ),
         ],
       ),
@@ -729,12 +729,12 @@ class _ChoixDuQuiz extends ConsumerWidget {
       if (miens.isEmpty) return const SizedBox.shrink();
       return FormSection(
         title: 'Quiz',
-        subtitle: 'Aucun de tes quiz n’est encore en ligne.',
+        subtitle: 'Aucun de vos quiz n’est encore en ligne.',
         children: [
           InfoBanner(
             tone: StatusTone.info,
             message:
-                'Tu as ${miens.length} '
+                'Vous avez ${miens.length} '
                 '${miens.length == 1 ? 'brouillon' : 'brouillons'}. '
                 'Lancez-en un depuis « Mes quiz » pour pouvoir l’attacher à '
                 'ce cours.',
@@ -806,7 +806,7 @@ class _ChoixDuQuiz extends ConsumerWidget {
         // decoche en se retouchant n'est pas evidente sur une liste.
         if (choisi != null)
           Text(
-            'Touche-le à nouveau pour ne pas en attacher.',
+            'Touchez-le à nouveau pour ne pas en attacher.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
       ],

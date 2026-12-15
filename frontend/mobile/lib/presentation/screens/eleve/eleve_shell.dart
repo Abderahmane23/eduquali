@@ -129,7 +129,7 @@ class _SchoolsTab extends ConsumerWidget {
           title: 'Écoles et universités',
           subtitle: city == null
               ? 'Tous les établissements'
-              : 'À $city — et partout ailleurs si tu élargis',
+              : 'À $city — et partout ailleurs si vous élargissez',
         ),
         Expanded(
           child: async.when(
@@ -268,7 +268,7 @@ class _TeachersTab extends ConsumerWidget {
         _Header(
           title: 'Professeurs disponibles',
           subtitle: city == null
-              ? 'Renseigne ta ville pour voir ceux près de chez toi'
+              ? 'Renseignez votre ville pour voir ceux près de chez vous'
               : 'À $city',
         ),
 

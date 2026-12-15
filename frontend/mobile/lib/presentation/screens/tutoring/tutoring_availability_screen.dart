@@ -51,7 +51,7 @@ class _AvailabilityState extends ConsumerState<TutoringAvailabilityScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Text('Quand peux-tu donner des cours ?', style: text.titleMedium),
+            Text('Quand pouvez-vous donner des cours ?', style: text.titleMedium),
             const Gap(AppSpacing.xs),
             Text(
               'Les familles voient ces créneaux avant de réserver. '

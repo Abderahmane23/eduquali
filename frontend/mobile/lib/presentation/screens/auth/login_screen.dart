@@ -65,7 +65,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // mot de passe a l'inscription, et les comptes anterieurs passent par
       // « Mot de passe oublie » pour en poser un.
       if (_password.text.isEmpty) {
-        setState(() => _error = 'Entre ton mot de passe.');
+        setState(() => _error = 'Entrez votre mot de passe.');
         return;
       }
       final session = await auth.login(_phone.text, _password.text);

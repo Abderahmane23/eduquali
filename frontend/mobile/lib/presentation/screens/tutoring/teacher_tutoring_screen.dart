@@ -63,14 +63,14 @@ class _Requests extends ConsumerWidget {
       error: (_, _) => const EmptyState(
         icon: Icons.error_outline,
         title: 'Impossible d’afficher les demandes',
-        message: 'Réessaie dans un instant.',
+        message: 'Réessayez dans un instant.',
       ),
       data: (items) {
         if (items.isEmpty) {
           return const EmptyState(
             icon: Icons.inbox_outlined,
             title: 'Aucune demande pour l’instant',
-            message: 'Les familles qui réservent tes cours apparaîtront ici.',
+            message: 'Les familles qui réservent vos cours apparaîtront ici.',
           );
         }
         return RefreshIndicator(
@@ -180,8 +180,8 @@ class _Offers extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, _) => const EmptyState(
         icon: Icons.error_outline,
-        title: 'Impossible d’afficher tes offres',
-        message: 'Réessaie dans un instant.',
+        title: 'Impossible d’afficher vos offres',
+        message: 'Réessayez dans un instant.',
       ),
       data: (items) {
         if (items.isEmpty) {
@@ -191,11 +191,11 @@ class _Offers extends ConsumerWidget {
               Expanded(
                 child: EmptyState(
                   icon: Icons.home_work_outlined,
-                  title: 'Donne des cours près de chez toi',
+                  title: 'Donnez des cours près de chez vous',
                   message:
-                      'Quatre questions : tes jours, tes créneaux, ce que '
-                      'tu enseignes, tes conditions. Les parents de ton '
-                      'quartier verront ensuite ton offre.',
+                      'Quatre questions : vos jours, vos créneaux, ce que '
+                      'vous enseignez, vos conditions. Les parents de votre '
+                      'quartier verront ensuite votre offre.',
                   // Un seul chemin d'entree, guide : sans disponibilites la
                   // publication est de toute facon refusee, alors autant
                   // poser les deux dans le meme mouvement.

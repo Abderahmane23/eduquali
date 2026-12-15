@@ -67,8 +67,8 @@ class QuizCataloguePage extends ConsumerWidget {
                         // une panne, « vos professeurs en publieront » dit que
                         // l'endroit est bon et qu'il faut revenir.
                         message:
-                            'Tes professeurs en publieront. Ils apparaîtront '
-                            'ici, et dans ton compte.',
+                            'Vos professeurs en publieront. Ils apparaîtront '
+                            'ici, et dans votre compte.',
                       ),
                     ],
                   )

@@ -71,7 +71,7 @@ class _TeacherOffersTabState extends ConsumerState<TeacherOffersTab> {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Impossible d’afficher les offres',
-          message: 'Réessaie dans un instant.',
+          message: 'Réessayez dans un instant.',
         ),
         data: (all) {
           final shown = [
@@ -161,8 +161,8 @@ class _TeacherOffersTabState extends ConsumerState<TeacherOffersTab> {
                       KitEmpty(
                         icon: Icons.work_off_outlined,
                         message:
-                            'Aucune offre dans tes matières. Ajoute celles '
-                            'que tu enseignes pour voir ce qui te '
+                            'Aucune offre dans vos matières. Ajoutez celles '
+                            'que vous enseignez pour voir ce qui vous '
                             'correspond.',
                         actionLabel: 'Ajouter mes matières',
                         onAction: () => context.push('/teacher/subjects'),

@@ -109,8 +109,8 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
       // on renvoie à la connexion plutôt que de laisser croire à un échec.
       setState(
         () => _error =
-            'Ton mot de passe est changé. '
-            '${etat.error ?? 'Connecte-toi avec le nouveau.'}',
+            'Votre mot de passe est changé. '
+            '${etat.error ?? 'Connectez-vous avec le nouveau.'}',
       );
     } on MotDePasseRefuse catch (refus) {
       if (mounted) setState(() => _error = refus.message);
@@ -137,7 +137,7 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
           padding: AppSpacing.page,
           children: [
             Text(
-              'On envoie un code à l’adresse de ton compte, puis tu choisis '
+              'On envoie un code à l’adresse de votre compte, puis vous choisissez '
               'un nouveau mot de passe.',
               style: text.bodyMedium,
             ),

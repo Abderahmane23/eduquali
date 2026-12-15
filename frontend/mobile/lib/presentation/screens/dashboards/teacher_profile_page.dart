@@ -187,7 +187,7 @@ class TeacherProfilePage extends ConsumerWidget {
                     ..showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Indisponible. Dépose ton CV dans '
+                          'Indisponible. Déposez votre CV dans '
                           '« Ajouter des documents ».',
                         ),
                       ),

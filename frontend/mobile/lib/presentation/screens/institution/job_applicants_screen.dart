@@ -52,7 +52,7 @@ class JobApplicantsScreen extends ConsumerWidget {
               title: 'Aucune candidature',
               message:
                   'Les candidatures reçues apparaîtront ici, classees par '
-                  'pertinence selon tes critères.',
+                  'pertinence selon vos critères.',
             );
           }
 
@@ -64,7 +64,7 @@ class JobApplicantsScreen extends ConsumerWidget {
             children: [
               Text(
                 '${candidates.length} candidature(s) — classees par '
-                'compatibilite avec ton offre.',
+                'compatibilite avec votre offre.',
                 style: text.bodySmall,
               ),
               const Gap(AppSpacing.lg),

@@ -301,7 +301,7 @@ describe('le professeur voit vraiment ce qu’on lui envoie', () => {
      */
     assert.match(
       mobile('presentation/screens/teacher/invitations_section.dart'),
-      /tu rejoins cet établissement/,
+      /vous rejoignez cet établissement/,
     )
   })
 })

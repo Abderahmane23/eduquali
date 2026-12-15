@@ -299,9 +299,9 @@ class _Corps extends StatelessWidget {
           InfoBanner(
             tone: StatusTone.neutral,
             message: cours.enPreparation > 0
-                ? 'Une vidéo est en préparation chez l’hébergeur. Tire pour '
+                ? 'Une vidéo est en préparation chez l’hébergeur. Tirez pour '
                       'rafraîchir : son état est redemandé à chaque lecture.'
-                : 'Dépose au moins une vidéo pour mettre ce cours en vente.',
+                : 'Déposez au moins une vidéo pour mettre ce cours en vente.',
           )
         else if (enVente)
           OutlinedButton(

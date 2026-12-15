@@ -436,7 +436,7 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
     final ville = _city ?? defauts.ville;
     if (matiere == null || ville == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choisis la matière et la ville.')),
+        const SnackBar(content: Text('Choisissez la matière et la ville.')),
       );
       return;
     }
@@ -541,7 +541,7 @@ class _InvitePicker extends ConsumerWidget {
       return AppCard(
         child: Text(
           'Aucun enseignant disponible pour l’invitation. Affinez d’abord '
-          'ta recherche dans l’onglet Enseignants.',
+          'votre recherche dans l’onglet Enseignants.',
           style: text.bodySmall,
         ),
       );

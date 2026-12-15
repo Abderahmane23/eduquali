@@ -33,15 +33,15 @@ void main() {
       tester,
       EtatFerme(
         icone: Icons.lock_clock,
-        statut: 'Tes cours sont en pause',
-        explication: 'La lecture reprend dès que tu renouvelles.',
+        statut: 'Vos cours sont en pause',
+        explication: 'La lecture reprend dès que vous renouvelez.',
         repere: 'Encore 5 jours sur ce téléphone.',
         actionLabel: 'Renouveler mon abonnement',
         onAction: () => appuye = true,
       ),
     );
 
-    expect(find.text('Tes cours sont en pause'), findsOneWidget);
+    expect(find.text('Vos cours sont en pause'), findsOneWidget);
     expect(find.text('Encore 5 jours sur ce téléphone.'), findsOneWidget);
     expect(find.text('Renouveler mon abonnement'), findsOneWidget);
 
@@ -60,8 +60,8 @@ void main() {
       tester,
       const EtatFerme(
         icone: Icons.lock_clock,
-        statut: 'Tes cours sont en pause',
-        explication: 'La lecture reprend dès que tu renouvelles.',
+        statut: 'Vos cours sont en pause',
+        explication: 'La lecture reprend dès que vous renouvelez.',
       ),
     );
 
@@ -96,12 +96,12 @@ void main() {
       tester,
       const EtatFerme(
         icone: Icons.lock_clock,
-        statut: 'Tes cours sont en pause',
-        explication: 'La lecture reprend dès que tu renouvelles.',
+        statut: 'Vos cours sont en pause',
+        explication: 'La lecture reprend dès que vous renouvelez.',
       ),
     );
 
-    final titre = tester.widget<Text>(find.text('Tes cours sont en pause'));
+    final titre = tester.widget<Text>(find.text('Vos cours sont en pause'));
     final attendu = AppTheme.light.textTheme.headlineSmall;
     expect(titre.style?.fontSize, attendu?.fontSize);
     expect(titre.style?.fontFamily, attendu?.fontFamily);

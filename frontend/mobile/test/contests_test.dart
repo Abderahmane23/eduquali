@@ -414,7 +414,7 @@ void main() {
         'lib/presentation/screens/contests/shop_page.dart',
       ).readAsStringSync();
       final dialogue = page.substring(page.indexOf('Tenter ma chance ?'));
-      expect(dialogue.contains('dépensés, que tu gagnes ou non'), isTrue);
+      expect(dialogue.contains('dépensés, que vous gagnez ou non'), isTrue);
     });
   });
 }

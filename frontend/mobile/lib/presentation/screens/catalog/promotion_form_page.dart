@@ -63,17 +63,17 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
     // il n'a pas de formule — et lui dire « dans LA formule Master » lui
     // ferait croire qu'il ne peut pas publier.
     if (allows(_plan, PaidFeature.promotion)) {
-      return 'Comprise dans ta formule Master · 30 jours en ligne';
+      return 'Comprise dans votre formule Master · 30 jours en ligne';
     }
     if (ref.watch(droitOuvertProvider)(PaidFeature.promotion)) {
-      return 'Ouverte pendant ton essai · 30 jours en ligne';
+      return 'Ouverte pendant votre essai · 30 jours en ligne';
     }
     return 'Comprise dans la formule Master · 30 jours en ligne';
   }
 
   String? get _blocking {
-    if (_title.text.trim().isEmpty) return 'Donne un titre à ton annonce.';
-    if (_media.isEmpty) return 'Ajoute au moins une image ou une vidéo.';
+    if (_title.text.trim().isEmpty) return 'Donnez un titre à votre annonce.';
+    if (_media.isEmpty) return 'Ajoutez au moins une image ou une vidéo.';
     return null;
   }
 
@@ -112,7 +112,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
                     color: AppColors.infoSurface,
                     borderColor: AppColors.infoSurface,
                     child: Text(
-                      'Montre ton établissement à plus de '
+                      'Montrez votre établissement à plus de '
                       '${AppConstants.promotionReach} parents et étudiants.',
                       style: text.titleSmall,
                     ),
@@ -134,8 +134,8 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
                     controller: _message,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      labelText: 'Ton message (facultatif)',
-                      hintText: 'Ce qui distingue ton établissement',
+                      labelText: 'Votre message (facultatif)',
+                      hintText: 'Ce qui distingue votre établissement',
                     ),
                   ),
 
@@ -283,7 +283,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       refreshPromotions(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ta promotion est en ligne.')),
+        const SnackBar(content: Text('Votre promotion est en ligne.')),
       );
       // Droit sur ses chiffres, et non retour au formulaire vide : la
       // phrase « en ligne » ne dit pas ce que la promotion rapporte, et
@@ -307,7 +307,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
         context,
         required: SubscriptionPlan.master,
         because:
-            'La mise en avant fait partie de la formule Master : ton '
+            'La mise en avant fait partie de la formule Master : votre '
             'établissement apparaît auprès des familles qui cherchent une '
             'école près de chez elles.',
       );
@@ -344,8 +344,8 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       if (adresse == null) {
         setState(
           () => _error =
-              'Le dépôt des images n’a pas répondu. Vérifie ta '
-              'connexion et réessaie.',
+              'Le dépôt des images n’a pas répondu. Vérifiez votre '
+              'connexion et réessayez.',
         );
         return null;
       }
@@ -356,7 +356,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
         contentType: _typeDe(chemin),
       );
       if (!envoye) {
-        setState(() => _error = 'L’envoi d’une image a échoué. Réessaie.');
+        setState(() => _error = 'L’envoi d’une image a échoué. Réessayez.');
         return null;
       }
       cles.add(adresse.key);
@@ -432,9 +432,9 @@ class _Portee extends StatelessWidget {
           Text(
             publique
                 ? 'Les élèves et les professeurs qui ne connaissent pas '
-                      'encore ton établissement le verront aussi.'
-                : 'Tes professeurs sous contrat et les familles dont un '
-                      'enfant est inscrit chez toi.',
+                      'encore votre établissement le verront aussi.'
+                : 'Vos professeurs sous contrat et les familles dont un '
+                      'enfant est inscrit chez vous.',
             style: texte.bodySmall?.copyWith(color: AppColors.crayon),
           ),
         ],

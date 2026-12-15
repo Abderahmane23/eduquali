@@ -333,15 +333,15 @@ class VideoCoursesRepository {
     List<String> videoPaths = const [],
   }) async {
     if (title.trim().isEmpty) {
-      throw const VideoCourseException('Donne un titre à ton cours.');
+      throw const VideoCourseException('Donnez un titre à votre cours.');
     }
     if (price <= 0) {
-      throw const VideoCourseException('Indique le prix de ton cours.');
+      throw const VideoCourseException('Indiquez le prix de votre cours.');
     }
     // Un cours sans vidéo n'est pas un cours : le publier ferait payer un
     // élève pour une page vide.
     if (videoPaths.isEmpty) {
-      throw const VideoCourseException('Ajoute au moins une vidéo.');
+      throw const VideoCourseException('Ajoutez au moins une vidéo.');
     }
 
     final id = _uuid.v4();
@@ -421,7 +421,7 @@ class VideoCoursesRepository {
             ))
             .getSingleOrNull();
     if (already != null) {
-      throw const VideoCourseException('Tu as déjà ce cours.');
+      throw const VideoCourseException('Vous avez déjà ce cours.');
     }
 
     final id = _uuid.v4();

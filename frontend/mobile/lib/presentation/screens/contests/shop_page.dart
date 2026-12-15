@@ -101,7 +101,7 @@ class _Solde extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const MetaText('Tes points'),
+          const MetaText('Vos points'),
           const Gap(AppSpacing.xs),
           Text(
             Fmt.money(shop.balance, withCurrency: false),
@@ -320,9 +320,9 @@ class _LotCardState extends ConsumerState<_LotCard> {
               // l'apprendre après coup se vit comme un vol.
               ? '${Fmt.money(lot.pointsPrice, withCurrency: false)} points pour '
                     'une chance de gagner ${lot.name}. Les points misés sont '
-                    'dépensés, que tu gagnes ou non.'
+                    'dépensés, que vous gagnez ou non.'
               : '${Fmt.money(lot.pointsPrice, withCurrency: false)} points seront '
-                    'retirés de ton solde. Un responsable te contactera pour '
+                    'retirés de votre solde. Un responsable vous contactera pour '
                     'la remise.',
         ),
         actions: [
@@ -348,7 +348,7 @@ class _LotCardState extends ConsumerState<_LotCard> {
           content: Text(
             lot.isRaffle
                 ? 'Chance enregistrée pour ${lot.name}. Résultat au tirage.'
-                : 'Demande enregistrée. Un responsable te contactera pour '
+                : 'Demande enregistrée. Un responsable vous contactera pour '
                       '${lot.name}.',
           ),
         ),

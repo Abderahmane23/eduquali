@@ -163,7 +163,7 @@ class _Ladder extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const MetaText('Ta place'),
+                        const MetaText('Votre place'),
                         const Gap(AppSpacing.xs),
                         Text(
                           '${vue.myRank}${vue.myRank == 1 ? 're' : 'e'} sur '
@@ -188,7 +188,7 @@ class _Ladder extends ConsumerWidget {
             const InfoBanner(
               icon: Icons.how_to_reg_outlined,
               tone: StatusTone.neutral,
-              message: 'Tu n’as pas encore rendu de copie pour ce concours.',
+              message: 'Vous n’avez pas encore rendu de copie pour ce concours.',
             ),
 
           const Gap(AppSpacing.lg),
@@ -244,7 +244,7 @@ class _PointsTab extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const MetaText('Tes points'),
+                const MetaText('Vos points'),
                 const Gap(AppSpacing.xs),
                 Text(
                   '${compte.balance}',

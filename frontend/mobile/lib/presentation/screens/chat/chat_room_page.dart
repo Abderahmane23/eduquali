@@ -316,7 +316,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
                             : 'Discussion indisponible',
                         message:
                             _erreur ??
-                            'Pose ta question : tout le groupe la voit, et '
+                            'Posez votre question : tout le groupe la voit, et '
                                 'la réponse servira aussi aux autres.',
                       ),
                     )
@@ -433,7 +433,7 @@ class _Ligne extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        message.authorId == moi ? 'Tu' : message.authorName,
+                        message.authorId == moi ? 'Vous' : message.authorName,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,

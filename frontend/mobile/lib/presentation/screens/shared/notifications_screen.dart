@@ -69,8 +69,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               icon: Icons.notifications_none,
               title: 'Aucune notification',
               message:
-                  'Tu seras prevenu des qu’un document est vérifié, qu’une '
-                  'offre correspond a ton profil ou qu’un établissement te '
+                  'Vous serez prevenu des qu’un document est vérifié, qu’une '
+                  'offre correspond a votre profil ou qu’un établissement vous '
                   'contacte.',
             );
           }

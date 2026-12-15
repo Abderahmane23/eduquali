@@ -54,7 +54,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
             const Gap(AppSpacing.xl),
 
             Text(
-              'Ces documents servent uniquement a vérifier ton identité. '
+              'Ces documents servent uniquement a vérifier votre identité. '
               'Ils sont chiffres et ne sont jamais affiches aux '
               'établissements.',
               style: text.bodyMedium,
@@ -108,7 +108,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
               step: 1,
               title: 'Selfie',
               description:
-                  'Prends une photo de ton visage, dans un endroit bien '
+                  'Prenez une photo de votre visage, dans un endroit bien '
                   'eclaire, sans lunettes de soleil ni couvre-chef.',
               done: state.hasSelfie,
               busy: _busy,
@@ -123,7 +123,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
               step: 2,
               title: 'Piece d’identité',
               description:
-                  'Photographie le recto de ta piece d’identité, puis le '
+                  'Photographiez le recto de votre piece d’identité, puis le '
                   'verso si necessaire. Les informations seront extraites '
                   'automatiquement.',
               done: state.hasIdCard,
@@ -160,9 +160,9 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
 
             const Gap(AppSpacing.xl),
             const InfoBanner(
-              title: 'Protection de tes données',
+              title: 'Protection de vos données',
               message:
-                  'Les données issues de ta piece d’identité ne figurent '
+                  'Les données issues de votre piece d’identité ne figurent '
                   'dans aucun journal applicatif et sont conservees selon la '
                   'politique de conservation en vigueur.',
               tone: StatusTone.neutral,
@@ -253,18 +253,18 @@ class _StatusHeader extends StatelessWidget {
       VerificationStatus.verified => (
         StatusTone.success,
         Icons.verified,
-        'Ton identité a ete vérifiée.',
+        'Votre identité a ete vérifiée.',
       ),
       VerificationStatus.inReview => (
         StatusTone.info,
         Icons.hourglass_top,
-        'Tes documents sont en cours de vérification. Tu seras notifie du '
+        'Vos documents sont en cours de vérification. Vous serez notifie du '
             'résultat.',
       ),
       VerificationStatus.rejected => (
         StatusTone.danger,
         Icons.cancel_outlined,
-        'Tes documents ont ete rejetes. Reprends les photos en suivant les '
+        'Vos documents ont ete rejetes. Reprenez les photos en suivant les '
             'consignes.',
       ),
       VerificationStatus.needsFix => (

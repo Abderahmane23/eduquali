@@ -82,7 +82,7 @@ class _SignatureScreenState extends ConsumerState<SignatureScreen> {
                     ),
                     const Gap(AppSpacing.sm),
                     Text(
-                      'Trace ta signature dans le cadre ci-dessous.',
+                      'Tracez votre signature dans le cadre ci-dessous.',
                       style: text.bodyMedium,
                     ),
                     const Gap(AppSpacing.lg),
@@ -160,7 +160,7 @@ class _SignatureScreenState extends ConsumerState<SignatureScreen> {
                     const Gap(AppSpacing.lg),
                     const InfoBanner(
                       message:
-                          'Ta signature sera annexee au contrat conserve '
+                          'Votre signature sera annexee au contrat conserve '
                           'dans l’espace de recrutement. Les coordonnées des '
                           'deux parties seront alors accessibles.',
                       tone: StatusTone.info,

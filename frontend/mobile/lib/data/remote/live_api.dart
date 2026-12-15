@@ -511,9 +511,9 @@ class LiveApi {
     return switch (erreur.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
-      DioExceptionType.receiveTimeout => 'Délai dépassé. Réessaie.',
+      DioExceptionType.receiveTimeout => 'Délai dépassé. Réessayez.',
       DioExceptionType.connectionError =>
-        'Serveur injoignable. Vérifie ta connexion.',
+        'Serveur injoignable. Vérifiez votre connexion.',
       _ => 'Le serveur n’a pas pu traiter la demande.',
     };
   }
@@ -654,8 +654,8 @@ class TeacherContact {
   final List<String> sources;
 
   String get origin => sources.contains('CONTRACT')
-      ? 'Sous contrat avec toi'
-      : 'A suivi tes séances';
+      ? 'Sous contrat avec vous'
+      : 'A suivi vos séances';
 }
 
 /// Un créneau de la liste fermée du serveur.

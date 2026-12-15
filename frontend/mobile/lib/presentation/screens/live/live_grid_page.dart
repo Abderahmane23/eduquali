@@ -195,7 +195,7 @@ class _LiveGridPageState extends ConsumerState<LiveGridPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Tu lèves la main pour parler, et le professeur réexplique ce '
+                    'Vous lèvez la main pour parler, et le professeur réexplique ce '
                     'qui n’est pas passé avant de continuer.',
                   ),
                   const Gap(16),
@@ -565,7 +565,7 @@ class _MaSeanceCard extends StatelessWidget {
                           children: [
                             Text(
                               seance.studentName == null
-                                  ? 'Tu as suivi '
+                                  ? 'Vous avez suivi '
                                         '${seance.minutesAttended} minutes '
                                         'sur ${seance.durationMinutes}.'
                                   : '${seance.studentName} a suivi '

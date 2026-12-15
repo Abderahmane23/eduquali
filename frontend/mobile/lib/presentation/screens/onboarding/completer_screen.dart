@@ -169,7 +169,7 @@ class EssentielScreen extends ConsumerWidget {
   }
 }
 
-/// Le pop-up « ton compte est pret », avec son adresse.
+/// Le pop-up « votre compte est pret », avec son adresse.
 ///
 /// --- Pourquoi un ecran et non un appel ---------------------------------
 ///
@@ -269,7 +269,7 @@ Future<bool> montrerLePopUpDuCompte(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Ton compte est prêt.',
+            'Votre compte est prêt.',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
@@ -299,7 +299,7 @@ Future<bool> montrerLePopUpDuCompte(
             ),
           ] else
             const Text(
-              'Tu peux commencer.',
+              'Vous pouvez commencer.',
               style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
             ),
 
@@ -339,10 +339,10 @@ Future<bool> montrerLePopUpDuCompte(
 /// professeur, et sans matière déclarée elle ne le trouve pas.
 String _pourquoiCompleter(String role) => switch (role) {
   'TEACHER' =>
-    'Sans tes matières et tes classes, aucune famille ne te trouve en '
+    'Sans vos matières et vos classes, aucune famille ne vous trouve en '
         'cherchant un professeur.',
   'INSTITUTION' =>
-    'Tes matières et tes horaires décident des professeurs qu’on te propose.',
-  'STUDENT' => 'Ta classe décide des cours qu’on te montre.',
-  _ => 'Quelques questions pour que la plateforme te serve.',
+    'Vos matières et vos horaires décident des professeurs qu’on vous propose.',
+  'STUDENT' => 'Votre classe décide des cours qu’on vous montre.',
+  _ => 'Quelques questions pour que la plateforme vous serve.',
 };

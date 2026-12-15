@@ -66,8 +66,8 @@ class TestRunnerScreen extends ConsumerWidget {
     builder: (dialogContext) => AlertDialog(
       title: const Text('Quitter le test ?'),
       content: const Text(
-        'Ta progression est enregistree sur l’appareil. Tu pourras '
-        'reprendre le test la ou tu t’es arrete.',
+        'Votre progression est enregistree sur l’appareil. Vous pourrez '
+        'reprendre le test la ou vous vous êtes arrete.',
       ),
       actions: [
         TextButton(
@@ -284,7 +284,7 @@ class _RunnerBody extends ConsumerWidget {
               ? 'Il reste $unanswered question(s) sans réponse. Elles seront '
                     'comptees comme incorrectes.\n\nLes réponses ne sont plus '
                     'modifiables après soumission.'
-              : 'Tu as repondu a toutes les questions.\n\nLes réponses ne '
+              : 'Vous avez repondu a toutes les questions.\n\nLes réponses ne '
                     'sont plus modifiables après soumission.',
         ),
         actions: [

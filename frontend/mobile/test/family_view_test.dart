@@ -222,7 +222,7 @@ void main() {
     });
 
     test('verrouille la réservation tant que la demande est sans réponse', () {
-      expect(fiche.contains('Ce professeur te répondra bientôt'), isTrue);
+      expect(fiche.contains('Ce professeur vous répondra bientôt'), isTrue);
       expect(
         fiche.contains('TutoringStatus.sent'),
         isTrue,
@@ -350,7 +350,7 @@ void main() {
     test('« votre promotion est en ligne » mène à ses chiffres', () {
       // Le formulaire revenait en arrière : la phrase était le dernier mot
       // de l'application sur ce que la mise en avant rapporte.
-      expect(promotion.contains('Ta promotion est en ligne.'), isTrue);
+      expect(promotion.contains('Votre promotion est en ligne.'), isTrue);
       expect(
         promotion.contains('context.go(Routes.institutionPromotions)'),
         isTrue,

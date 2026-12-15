@@ -184,7 +184,7 @@ class _AchatPageState extends ConsumerState<AchatPage> {
     // La peur à laquelle cette ligne répond : « est-ce que je dois payer
     // depuis mon propre compte ? »
     const MetaText(
-      'Laisse vide pour utiliser le numéro de ton compte. Tu peux aussi '
+      'Laissez vide pour utiliser le numéro de votre compte. Vous pouvez aussi '
       'mettre celui d’un parent.',
     ),
     const Gap(AppSpacing.lg),
@@ -209,7 +209,7 @@ class _AchatPageState extends ConsumerState<AchatPage> {
 
     const Gap(AppSpacing.sm),
     const MetaText(
-      'Ton téléphone recevra une demande à valider. Aucune coordonnée de '
+      'Votre téléphone recevra une demande à valider. Aucune coordonnée de '
       'paiement ne passe par EduQuali.',
     ),
   ];
@@ -257,7 +257,7 @@ class _AchatPageState extends ConsumerState<AchatPage> {
           _relecture?.isActive ?? false
               ? 'Cet écran se met à jour tout seul dès que la confirmation '
                     'nous parvient.'
-              : 'Tu peux fermer cet écran : le cours s’ouvrira dès que la '
+              : 'Vous pouvez fermer cet écran : le cours s’ouvrira dès que la '
                     'confirmation nous parvient.',
         ),
       ],
@@ -284,7 +284,7 @@ class _AchatPageState extends ConsumerState<AchatPage> {
     return [
       const InfoBanner(
         tone: StatusTone.success,
-        message: 'Paiement confirmé. Le cours est à toi.',
+        message: 'Paiement confirmé. Le cours est à vous.',
       ),
       const Gap(AppSpacing.lg),
 
@@ -308,7 +308,7 @@ class _AchatPageState extends ConsumerState<AchatPage> {
       ),
       const Gap(AppSpacing.md),
       const MetaText(
-        'Garde la référence : c’est elle qu’on demande en cas de litige '
+        'Gardez la référence : c’est elle qu’on demande en cas de litige '
         'avec l’opérateur.',
       ),
       const Gap(AppSpacing.lg),

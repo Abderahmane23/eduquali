@@ -38,7 +38,7 @@ void main() {
     'Mes séances à domicile':
         'distingue DEUX agendas sous le titre « Mon agenda » : sans elle, on '
         'ne sait pas lequel on ouvre.',
-    'Aucun de tes quiz n’est encore en ligne.':
+    'Aucun de vos quiz n’est encore en ligne.':
         'un état de SES données, pas une description : il a des brouillons '
         'et rien en ligne, et sans cette ligne la section « Quiz » serait '
         'un titre au-dessus de rien.',

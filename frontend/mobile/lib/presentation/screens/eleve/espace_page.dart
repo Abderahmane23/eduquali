@@ -165,7 +165,7 @@ class _EspacePageState extends ConsumerState<EspacePage> {
                       const Gap(AppSpacing.md),
                       const MetaText(
                         'Un cours effacé se regarde toujours avec le réseau, '
-                        'et se garde à nouveau quand tu veux.',
+                        'et se garde à nouveau quand vous voulez.',
                       ),
                     ],
                   ],

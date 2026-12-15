@@ -104,7 +104,7 @@ class MotDePasseApi {
       // à tenter, et il vaut mieux le dire que laisser réessayer.
       DioExceptionType.connectionError =>
         'Pas de connexion. Le mot de passe se change avec du réseau.',
-      _ => 'La demande n’a pas abouti. Réessaie dans un instant.',
+      _ => 'La demande n’a pas abouti. Réessayez dans un instant.',
     };
   }
 }
@@ -144,18 +144,18 @@ enum CodeDemande {
   /// compte et le même courriel.
   String get phrase => switch (this) {
     CodeDemande.envoye =>
-      'Un code vient de partir vers l’adresse de ton compte. Recopie-le '
-          'ci-dessous avec ton nouveau mot de passe. Jusque-là, ton mot de '
+      'Un code vient de partir vers l’adresse de votre compte. Recopiez-le '
+          'ci-dessous avec votre nouveau mot de passe. Jusque-là, votre mot de '
           'passe actuel fonctionne toujours.',
     CodeDemande.aucunCourriel =>
       'Ce compte n’a pas d’adresse courriel enregistrée, donc rien ne peut '
-          'y être envoyé. Écris-nous depuis la page Contact avec ton numéro.',
+          'y être envoyé. Écrivez-nous depuis la page Contact avec votre numéro.',
     CodeDemande.nonConfigure =>
       'L’envoi de courriels n’est pas encore activé sur ce serveur. Ce '
-          'n’est pas ton compte qui est en cause — écris-nous depuis la '
+          'n’est pas votre compte qui est en cause — écrivez-nous depuis la '
           'page Contact.',
     CodeDemande.envoiEchoue =>
-      'Le code n’est pas parti. Ton mot de passe n’a pas changé — tu entres '
-          'toujours avec celui que tu connais. Réessaie dans un instant.',
+      'Le code n’est pas parti. Votre mot de passe n’a pas changé — vous entrez '
+          'toujours avec celui que vous connaissez. Réessayez dans un instant.',
   };
 }

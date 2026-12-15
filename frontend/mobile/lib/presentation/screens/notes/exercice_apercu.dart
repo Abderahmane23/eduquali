@@ -76,7 +76,7 @@ class _CartesAApparier extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Relie chaque ville à sa région',
+            'Reliez chaque ville à sa région',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               color: AppColors.encre,

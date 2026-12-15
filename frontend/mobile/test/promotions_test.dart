@@ -31,7 +31,7 @@ void main() {
     test('un titre, sinon rien ne part', () {
       expect(
         pourquoiPasEnLigne(titre: '', images: ['a.jpg']),
-        'Donne un titre à ta promotion.',
+        'Donnez un titre à votre promotion.',
       );
       expect(
         pourquoiPasEnLigne(titre: '   ', images: ['a.jpg']),
@@ -47,7 +47,7 @@ void main() {
        */
       expect(
         pourquoiPasEnLigne(titre: 'Portes ouvertes', images: const []),
-        'Ajoute au moins une image ou vidéo.',
+        'Ajoutez au moins une image ou vidéo.',
       );
     });
 

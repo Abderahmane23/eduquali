@@ -48,7 +48,7 @@ abstract final class Validators {
   }
 
   static String? confirmPassword(String? value, String original) {
-    if ((value ?? '').isEmpty) return 'Confirme le mot de passe';
+    if ((value ?? '').isEmpty) return 'Confirmez le mot de passe';
     if (value != original) return 'Les mots de passe ne correspondent pas';
     return null;
   }

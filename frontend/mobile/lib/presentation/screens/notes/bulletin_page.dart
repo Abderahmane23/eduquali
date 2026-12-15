@@ -86,7 +86,7 @@ class _Echec extends StatelessWidget {
         // Le message du serveur, et la phrase qui lève l'ambiguïté. Sans
         // elle, « indisponible » se lit « il n'a pas de notes ».
         message:
-            '$message\n\nCe n’est pas que ton enfant n’a aucune note : '
+            '$message\n\nCe n’est pas que votre enfant n’a aucune note : '
             'elles n’ont pas pu être lues.',
         actionLabel: 'Réessayer',
         onAction: () => ref.invalidate(bulletinsProvider),
@@ -115,9 +115,9 @@ class _AucunEleve extends StatelessWidget {
          * Sans cette phrase, l'écran ressemble à une fonction en panne.
          */
         message:
-            'Les notes apparaissent ici dès qu’un professeur t’ajoute à '
+            'Les notes apparaissent ici dès qu’un professeur vous ajoute à '
             'sa classe, avec le numéro de ce compte. C’est lui qui le fait — '
-            'tu n’as rien à saisir.',
+            'vous n’avez rien à saisir.',
       ),
     ],
   );

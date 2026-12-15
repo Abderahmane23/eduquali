@@ -36,7 +36,7 @@ class NetworkBanner extends ConsumerWidget {
 
     final (message, tone, icon) = switch (state) {
       NetworkState.noNetwork => (
-        'Aucun réseau — tes modifications sont enregistrees sur l’appareil.',
+        'Aucun réseau — vos modifications sont enregistrees sur l’appareil.',
         _Tone.warning,
         Icons.signal_cellular_off,
       ),

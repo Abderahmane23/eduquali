@@ -53,7 +53,7 @@ const Map<UserRole, List<ActionDAjout>> actionsParRole = {
       route: Routes.courseNew,
       label: 'Un cours vidéo',
       icon: Icons.play_circle_outline,
-      detail: 'Des chapitres, au prix que tu fixes',
+      detail: 'Des chapitres, au prix que vous fixez',
     ),
     (
       route: Routes.quizNew,

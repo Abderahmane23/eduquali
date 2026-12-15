@@ -148,7 +148,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       ],
                       onChanged: (value) => setState(() => _city = value),
                       validator: (value) =>
-                          value == null ? 'Sélectionne ta ville' : null,
+                          value == null ? 'Sélectionnez votre ville' : null,
                     ),
                     const Gap(AppSpacing.lg),
 
@@ -169,7 +169,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                         labelText: 'Presentation',
                         alignLabelWithHint: true,
                         hintText:
-                            'Décris ton parcours et tes specialites en '
+                            'Décrivez votre parcours et vos specialites en '
                             'quelques lignes.',
                       ),
                     ),
@@ -193,7 +193,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                                 Text(profile.phone, style: text.titleSmall),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Ton numéro n’est jamais visible avant '
+                                  'Votre numéro n’est jamais visible avant '
                                   'recrutement.',
                                   style: text.labelSmall,
                                 ),

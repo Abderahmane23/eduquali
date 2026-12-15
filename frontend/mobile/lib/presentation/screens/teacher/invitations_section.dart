@@ -53,8 +53,8 @@ class InvitationsSection extends ConsumerWidget {
       children: [
         KitSectionTitle(
           title: liste.length == 1
-              ? 'Une école t’invite'
-              : '${liste.length} écoles t’invitent',
+              ? 'Une école vous invite'
+              : '${liste.length} écoles vous invitent',
         ),
         for (final invitation in liste)
           Padding(
@@ -167,8 +167,8 @@ class _CarteState extends ConsumerState<_Carte> {
            * qu'il refuse.
            */
           const Text(
-            'En acceptant, tu rejoins cet établissement : tu verras les '
-            'groupes des classes où tu enseignes, et l’école pourra t’'
+            'En acceptant, vous rejoignez cet établissement : vous verrez les '
+            'groupes des classes où vous enseignez, et l’école pourra vous '
             'attribuer des matières.',
             style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),

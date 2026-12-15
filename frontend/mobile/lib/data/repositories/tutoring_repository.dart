@@ -178,10 +178,10 @@ class TutoringRepository {
     String? description,
   }) async {
     if (levelIds.isEmpty) {
-      throw const TutoringException('Choisis au moins une classe.');
+      throw const TutoringException('Choisissez au moins une classe.');
     }
     if (hourlyRate <= 0) {
-      throw const TutoringException('Indique un tarif horaire.');
+      throw const TutoringException('Indiquez un tarif horaire.');
     }
     // Un plafond sous le plancher n'est pas corrige en silence en inversant
     // les deux bornes : inverser ferait annoncer un tarif que le professeur
@@ -200,7 +200,7 @@ class TutoringRepository {
       slots: availability.slots,
     );
     if (problem != null) {
-      throw TutoringException('Indique d’abord tes disponibilités. $problem');
+      throw TutoringException('Indiquez d’abord vos disponibilités. $problem');
     }
 
     final id = _uuid.v4();
@@ -335,7 +335,7 @@ class TutoringRepository {
       existing.map((r) => TutoringStatus.fromCode(r.status)),
     )) {
       throw const TutoringException(
-        'Tu as déjà une demande en cours pour cette offre.',
+        'Vous avez déjà une demande en cours pour cette offre.',
       );
     }
 

@@ -123,7 +123,7 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
             kind: NotificationKind.message,
             title: 'Nouvelle demande de cours',
             body:
-                '${session.displayName} t’ecrit au sujet de '
+                '${session.displayName} vous ecrit au sujet de '
                 '${widget.offer.subjectName}.',
             route: '/messages/$filId',
           );
@@ -200,7 +200,7 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
               const Gap(AppSpacing.sm),
               Center(
                 child: Text(
-                  'Rien à payer maintenant. Le professeur te répond ici.',
+                  'Rien à payer maintenant. Le professeur vous répond ici.',
                   style: text.bodySmall,
                 ),
               ),

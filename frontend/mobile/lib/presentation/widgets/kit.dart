@@ -2116,7 +2116,7 @@ class EtatFerme extends StatelessWidget {
   /// Pourquoi, et ce qui le rouvre. Deux lignes au plus.
   final String explication;
 
-  /// Le fait qui décide — « tes cours partent dans 5 jours ».
+  /// Le fait qui décide — « vos cours partent dans 5 jours ».
   final String? repere;
 
   final IconData? iconeDuRepere;

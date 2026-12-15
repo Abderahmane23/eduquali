@@ -68,8 +68,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       required: PaidFeature.assistant.requires,
       because:
           'L’assistant fait partie de l’abonnement : il construit '
-          'tes cours, corrige les exercices et répond aux questions de '
-          'tes élèves.',
+          'vos cours, corrige les exercices et répond aux questions de '
+          'vos élèves.',
     );
   }
 
@@ -201,8 +201,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
               child: InfoBanner(
                 message: !quota.disponible
-                    ? 'L’assistant est en pause. Rien ne t’a été débité.'
-                    : 'Tu as utilisé tes ${quota.limite} messages '
+                    ? 'L’assistant est en pause. Rien ne vous a été débité.'
+                    : 'Vous avez utilisé vos ${quota.limite} messages '
                           'd’aujourd’hui. Le compteur repart demain.',
                 tone: StatusTone.warning,
                 icon: Icons.hourglass_top_outlined,
@@ -470,7 +470,7 @@ class _Bubble extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text('Ton cours est prêt', style: text.titleMedium),
+                    child: Text('Votre cours est prêt', style: text.titleMedium),
                   ),
                   if (course.version > 1)
                     StatusPill(
@@ -600,7 +600,7 @@ class _Composer extends StatelessWidget {
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                hintText: 'Écris ta question…',
+                hintText: 'Écrivez votre question…',
                 isDense: true,
               ),
             ),

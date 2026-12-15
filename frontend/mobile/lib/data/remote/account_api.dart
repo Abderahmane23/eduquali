@@ -134,7 +134,7 @@ class AccountApi {
     }
     return switch (erreur.type) {
       DioExceptionType.connectionError =>
-        'Serveur injoignable. Vérifie ta connexion.',
+        'Serveur injoignable. Vérifiez votre connexion.',
       DioExceptionType.connectionTimeout ||
       DioExceptionType.receiveTimeout => 'Délai dépassé.',
       _ => 'Le serveur n’a pas pu enregistrer le compte.',

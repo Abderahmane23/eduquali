@@ -345,7 +345,7 @@ void main() {
       // Une famille ne peut pas s'y ajouter elle-même : c'est le professeur
       // qui inscrit son numéro. Sans cette phrase, l'écran ressemble à une
       // fonction en panne.
-      expect(bulletin, contains('dès qu’un professeur t’ajoute'));
+      expect(bulletin, contains('dès qu’un professeur vous ajoute'));
     });
 
     test('le partage joint l’identifiant, et non une copie de l’énoncé', () {

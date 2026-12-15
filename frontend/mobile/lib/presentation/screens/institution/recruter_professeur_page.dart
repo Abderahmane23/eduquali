@@ -52,8 +52,8 @@ class _RecruterState extends ConsumerState<RecruterProfesseurPage> {
   }
 
   String? get _manque {
-    if (_prenom.text.trim().isEmpty) return 'Indique son prénom.';
-    if (_nom.text.trim().isEmpty) return 'Indique son nom.';
+    if (_prenom.text.trim().isEmpty) return 'Indiquez son prénom.';
+    if (_nom.text.trim().isEmpty) return 'Indiquez son nom.';
     final numero = Validators.phone(_telephone.text.trim());
     if (numero != null) return numero;
     final adresse = _courriel.text.trim();
@@ -209,7 +209,7 @@ class _Identifiants extends StatelessWidget {
             // un mot de passe qui ne viendra pas.
             message:
                 'Ce professeur avait déjà un compte EduQuali. Il est '
-                'maintenant rattaché à ton établissement, et garde ses '
+                'maintenant rattaché à votre établissement, et garde ses '
                 'identifiants habituels.',
             tone: StatusTone.info,
           )
@@ -247,9 +247,9 @@ class _Identifiants extends StatelessWidget {
           MetaText(
             cree.courrielParti
                 ? 'Ses identifiants lui ont aussi été envoyés par courriel. '
-                      'Transmets-les-lui quand même : un courriel peut ne '
+                      'Transmettez-les-lui quand même : un courriel peut ne '
                       'pas arriver.'
-                : 'Aucun courriel n’est parti. Transmets-lui ces '
+                : 'Aucun courriel n’est parti. Transmettez-lui ces '
                       'identifiants : ce mot de passe ne s’affichera plus.',
           ),
         ],

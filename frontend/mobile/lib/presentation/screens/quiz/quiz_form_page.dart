@@ -149,10 +149,10 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
   /// la fois donne un pavé qu'on ne lit pas.
   String? get _cequiManque {
     if (_quizId == null && _titre.text.trim().isEmpty) {
-      return 'Donne un titre à ton quiz — c’est ce que les élèves verront.';
+      return 'Donnez un titre à votre quiz — c’est ce que les élèves verront.';
     }
     if (_question.text.trim().isEmpty) {
-      return 'Écris la question ou le contexte de cette étape.';
+      return 'Écrivez la question ou le contexte de cette étape.';
     }
 
     final remplies = _reponses
@@ -173,7 +173,7 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
     switch (_forme) {
       case 'TF':
         if (remplies.where((r) => r.correcte).length != 1) {
-          return 'Dis laquelle des deux est vraie.';
+          return 'Dites laquelle des deux est vraie.';
         }
 
       case 'ORDER':
@@ -201,7 +201,7 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
 
       default:
         if (!remplies.any((r) => r.correcte)) {
-          return 'Marque au moins une réponse comme vraie. Sans cela, '
+          return 'Marquez au moins une réponse comme vraie. Sans cela, '
               'personne ne peut réussir cette étape — et rien ne le '
               'montrerait.';
         }
@@ -296,7 +296,7 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
         _occupe = false;
         _erreur = erreur.horsLigne
             ? 'Cette étape n’a pas pu être envoyée : ${erreur.message} '
-                  'Ce que tu vois n’est pas perdu, et les étapes '
+                  'Ce que vous voyez n’est pas perdu, et les étapes '
                   'précédentes sont enregistrées.'
             : erreur.message;
       });
@@ -434,12 +434,12 @@ class _QuizFormPageState extends ConsumerState<QuizFormPage> {
                    */
                   Text(
                     switch (_forme) {
-                      'TF' => 'Dis laquelle des deux est vraie.',
+                      'TF' => 'Dites laquelle des deux est vraie.',
                       'ORDER' =>
-                        'Écris-les dans le BON ordre. Tes élèves les '
+                        'Écrivez-les dans le BON ordre. Vos élèves les '
                             'recevront mélangés.',
                       'MATCH' =>
-                        'Un mot à gauche, son vis-à-vis à droite. Tes élèves '
+                        'Un mot à gauche, son vis-à-vis à droite. Vos élèves '
                             'recevront la colonne de droite mélangée.',
                       _ =>
                         'Touchez la pastille pour marquer une réponse '

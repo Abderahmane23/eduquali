@@ -85,7 +85,7 @@ class QuizApi {
     final taille = await fichier.length();
     final type = _typeImage(fichier.path);
     if (type == null) {
-      throw const QuizApiException('Choisis une image JPEG, PNG ou WebP.');
+      throw const QuizApiException('Choisissez une image JPEG, PNG ou WebP.');
     }
 
     final corps = await _appel<Map<String, dynamic>>(
@@ -128,7 +128,7 @@ class QuizApi {
       );
     } on DioException {
       throw const QuizApiException(
-        'L’image n’a pas pu être envoyée. Réessaie — le reste de ton '
+        'L’image n’a pas pu être envoyée. Réessayez — le reste de votre '
         'étape est intact.',
       );
     }

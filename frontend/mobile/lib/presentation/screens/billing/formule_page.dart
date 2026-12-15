@@ -165,7 +165,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
               // La peur à laquelle cette ligne répond : « est-ce que ça se
               // renouvelle tout seul ? »
               const MetaText(
-                'Un seul paiement. Rien n’est prélevé ensuite sans toi.',
+                'Un seul paiement. Rien n’est prélevé ensuite sans vous.',
               ),
               const Gap(AppSpacing.lg),
 
@@ -203,7 +203,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
     ),
     const Gap(AppSpacing.sm),
     const MetaText(
-      'Laisse vide pour utiliser le numéro de ton compte. Tu peux aussi '
+      'Laissez vide pour utiliser le numéro de votre compte. Vous pouvez aussi '
       'mettre celui d’un parent.',
     ),
     const Gap(AppSpacing.lg),
@@ -228,7 +228,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
 
     const Gap(AppSpacing.sm),
     const MetaText(
-      'Ton téléphone recevra une demande à valider. Aucune coordonnée de '
+      'Votre téléphone recevra une demande à valider. Aucune coordonnée de '
       'paiement ne passe par EduQuali.',
     ),
   ];
@@ -274,7 +274,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
           _relecture?.isActive ?? false
               ? 'Cet écran se met à jour tout seul dès que la confirmation '
                     'nous parvient.'
-              : 'Tu peux fermer cet écran : ta formule s’ouvrira dès que la '
+              : 'Vous pouvez fermer cet écran : votre formule s’ouvrira dès que la '
                     'confirmation nous parvient.',
         ),
       ],
@@ -292,9 +292,9 @@ class _FormulePageState extends ConsumerState<FormulePage> {
       InfoBanner(
         tone: StatusTone.success,
         message: fin == null
-            ? 'Paiement confirmé. Ta formule ${widget.formule.label} est '
+            ? 'Paiement confirmé. Votre formule ${widget.formule.label} est '
                   'ouverte.'
-            : 'Paiement confirmé. Ta formule ${widget.formule.label} est '
+            : 'Paiement confirmé. Votre formule ${widget.formule.label} est '
                   'ouverte jusqu’au ${Fmt.date(fin)}.',
       ),
       const Gap(AppSpacing.lg),
@@ -325,7 +325,7 @@ class _FormulePageState extends ConsumerState<FormulePage> {
       ),
       const Gap(AppSpacing.md),
       const MetaText(
-        'Garde la référence : c’est elle qu’on demande en cas de litige '
+        'Gardez la référence : c’est elle qu’on demande en cas de litige '
         'avec l’opérateur.',
       ),
       const Gap(AppSpacing.lg),

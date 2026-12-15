@@ -147,8 +147,8 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
 
   /// Ce qui manque, en une phrase. `null` = publiable.
   String? get _blocking {
-    if (_title.text.trim().isEmpty) return 'Donne un titre à ton cours.';
-    if (_nombreDeVideos == 0) return 'Ajoute au moins une vidéo.';
+    if (_title.text.trim().isEmpty) return 'Donnez un titre à votre cours.';
+    if (_nombreDeVideos == 0) return 'Ajoutez au moins une vidéo.';
     for (var i = 0; i < _chapitres.length; i++) {
       if (_chapitres[i].titre.text.trim().isEmpty) {
         return 'Donnez un titre au chapitre ${i + 1}.';
@@ -175,7 +175,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
      * refusait. Le chiffre rassurait au moment où il était faux.
      */
     if (_price.text.trim().isEmpty) {
-      return 'Indique le prix de ton cours, ou 0 pour l’offrir.';
+      return 'Indiquez le prix de votre cours, ou 0 pour l’offrir.';
     }
     if (_amount < AppConstants.prixCoursVideoMin) {
       return 'Le prix ne peut pas être négatif.';
@@ -244,7 +244,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     // l'étiquette la retire, c'est le seul moyen de revenir
                     // en arrière.
                     selected: _subjectId == null ? const [] : [_subjectId!],
-                    hint: 'Tape une matière…',
+                    hint: 'Tapez une matière…',
                     emptyMessage: 'Aucune matière ne correspond',
                     onToggle: (id) => setState(
                       () => _subjectId = _subjectId == id ? null : id,
@@ -272,7 +272,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
                     // obliger à le publier deux fois ferait deux cours à
                     // tenir à jour.
                     selected: _levelIds.toList(),
-                    hint: 'Tape une classe…',
+                    hint: 'Tapez une classe…',
                     emptyMessage: 'Aucune classe ne correspond',
                     onToggle: (id) => setState(
                       () => _levelIds.contains(id)
@@ -503,7 +503,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
             ),
             const Gap(AppSpacing.md),
             Text(
-              'Tu ne paies rien pour publier. Sur chaque vente, EduQuali '
+              'Vous ne payez rien pour publier. Sur chaque vente, EduQuali '
               'garde $part % — hébergement des vidéos et encaissement.',
             ),
             const Gap(AppSpacing.md),
@@ -511,15 +511,15 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
               color: AppColors.violettePale,
               borderColor: AppColors.violettePale,
               child: Text(
-                'Sur ${Fmt.money(_amount)}, il te revient '
+                'Sur ${Fmt.money(_amount)}, il vous revient '
                 '${Fmt.money(net)}.',
                 style: Theme.of(feuille).textTheme.titleSmall,
               ),
             ),
             const Gap(AppSpacing.md),
             const MetaText(
-              'Le prix affiché à l’élève est celui que tu fixes. Tu '
-              'peux retirer ton cours de la vente à tout moment ; les '
+              'Le prix affiché à l’élève est celui que vous fixez. Vous '
+              'pouvez retirer votre cours de la vente à tout moment ; les '
               'élèves qui l’ont déjà acheté le gardent.',
             ),
             const Gap(AppSpacing.lg),
@@ -589,7 +589,7 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
     final api = ref.read(coursVideoApiProvider);
     final matiereId = _subjectId;
     if (matiereId == null) {
-      setState(() => _error = 'Choisis la matière de ton cours.');
+      setState(() => _error = 'Choisissez la matière de votre cours.');
       return;
     }
 
@@ -666,8 +666,8 @@ class _CourseFormPageState extends ConsumerState<CourseFormPage> {
         SnackBar(
           content: Text(
             aDeposer.isEmpty
-                ? 'Ton cours est en vente.'
-                : 'Ton cours est en vente, avec '
+                ? 'Votre cours est en vente.'
+                : 'Votre cours est en vente, avec '
                       '${aDeposer.length} vidéo'
                       '${aDeposer.length > 1 ? "s" : ""}.',
           ),
@@ -923,7 +923,7 @@ class _Commission extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Sur ${Fmt.money(price)}, il te revient ${Fmt.money(net)}.',
+            'Sur ${Fmt.money(price)}, il vous revient ${Fmt.money(net)}.',
             style: text.titleSmall,
           ),
           const SizedBox(height: 3),
@@ -933,8 +933,8 @@ class _Commission extends StatelessWidget {
             // garde de l'argent n'a pas de nom ; EduQuali en a un. Et
             // « garder » se dit ; « retenir » est un mot de bulletin de paie.
             'EduQuali garde $part % — hébergement des vidéos et '
-            'encaissement. Le prix affiché à l’élève est celui que tu '
-            'fixes.',
+            'encaissement. Le prix affiché à l’élève est celui que vous '
+            'fixez.',
             style: text.bodySmall,
           ),
         ],

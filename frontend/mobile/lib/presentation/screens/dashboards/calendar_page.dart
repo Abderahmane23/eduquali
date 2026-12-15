@@ -48,7 +48,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       error: (_) => const EmptyState(
         icon: Icons.error_outline,
         title: 'Calendrier indisponible',
-        message: 'Réessaie dans un instant.',
+        message: 'Réessayez dans un instant.',
       ),
       data: (all) {
         final now = DateTime.now();

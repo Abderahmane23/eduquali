@@ -47,7 +47,7 @@ class DiplomasScreen extends ConsumerWidget {
               icon: Icons.school_outlined,
               title: 'Aucun diplôme',
               message:
-                  'Ajoute ton diplôme et son justificatif pour obtenir le '
+                  'Ajoutez votre diplôme et son justificatif pour obtenir le '
                   'badge « Diplôme vérifié ».',
               actionLabel: 'Ajouter un diplôme',
               onAction: () => context.push('/teacher/diplomas/add'),
@@ -95,7 +95,7 @@ class DiplomasScreen extends ConsumerWidget {
         title: const Text('Supprimer ce diplôme ?'),
         content: Text(
           '« ${diploma.diplomaType} — ${diploma.institutionName} » ainsi que '
-          'son justificatif seront supprimes de ton appareil.',
+          'son justificatif seront supprimes de votre appareil.',
         ),
         actions: [
           TextButton(

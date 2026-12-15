@@ -109,8 +109,8 @@ class _EtatDeLaPage extends ConsumerState<ChangerMotDePassePage> {
               const InfoBanner(
                 tone: StatusTone.success,
                 message:
-                    'Mot de passe changé. Tu entres avec le nouveau, sur '
-                    'tous tes appareils.',
+                    'Mot de passe changé. Vous entrez avec le nouveau, sur '
+                    'tous vos appareils.',
               ),
               const Gap(AppSpacing.lg),
             ],

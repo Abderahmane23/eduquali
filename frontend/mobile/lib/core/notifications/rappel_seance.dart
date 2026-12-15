@@ -138,7 +138,7 @@ class RappelSeance {
     try {
       await _plugin.zonedSchedule(
         idPour(sessionId),
-        'Ton cours commence dans une heure',
+        'Votre cours commence dans une heure',
         titre,
         tz.TZDateTime.from(quand, tz.local),
         const NotificationDetails(

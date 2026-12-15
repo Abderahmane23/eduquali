@@ -290,7 +290,7 @@ class ContractsRepository {
   Future<void> terminate(String contractId, {required String reason}) async {
     if (reason.trim().isEmpty) {
       throw const WorkContractException(
-        'Indique la raison de la résiliation.',
+        'Indiquez la raison de la résiliation.',
       );
     }
     final now = DateTime.now();

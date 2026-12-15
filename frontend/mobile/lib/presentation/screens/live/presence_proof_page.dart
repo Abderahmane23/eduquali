@@ -74,7 +74,7 @@ class _PresenceProofPageState extends ConsumerState<PresenceProofPage> {
       setState(() {
         _erreur =
             'La preuve de présence n’a pas pu être lue. '
-            'Réessaie dans un instant.';
+            'Réessayez dans un instant.';
         _charge = true;
       });
     }
@@ -131,7 +131,7 @@ class _Reponse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final qui = preuve.studentName ?? 'Tu';
+    final qui = preuve.studentName ?? 'Vous';
     final texte = Theme.of(context).textTheme;
 
     /*
@@ -161,7 +161,7 @@ class _Reponse extends StatelessWidget {
            */
           Text(
             preuve.studentName == null
-                ? 'Tu n’etais pas en cours.'
+                ? 'Vous n’etiez pas en cours.'
                 : '$qui n’était pas en cours.',
             style: texte.headlineMedium,
           ),

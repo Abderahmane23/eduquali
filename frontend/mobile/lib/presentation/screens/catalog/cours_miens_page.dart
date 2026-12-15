@@ -62,7 +62,7 @@ class CoursMiensPage extends ConsumerWidget {
                   tone: StatusTone.warning,
                   message: erreur is DepotImpossible
                       ? erreur.message
-                      : 'Tes cours n’ont pas pu être chargés.',
+                      : 'Vos cours n’ont pas pu être chargés.',
                 ),
               ],
             ),

@@ -135,7 +135,7 @@ class LocalIdentityCheckService implements IdentityCheckService {
         qualityScore: 20,
         livenessPassed: false,
         message:
-            'Photo trop peu detaillee. Place-toi dans un endroit bien eclaire.',
+            'Photo trop peu detaillee. Placez-vous dans un endroit bien eclaire.',
       );
     }
 
@@ -147,7 +147,7 @@ class LocalIdentityCheckService implements IdentityCheckService {
       qualityScore: quality,
       livenessPassed: true,
       message: quality < 55
-          ? 'Qualite insuffisante. Rapproche-toi et évite le contre-jour.'
+          ? 'Qualite insuffisante. Rapprochez-vous et évite le contre-jour.'
           : null,
     );
   }

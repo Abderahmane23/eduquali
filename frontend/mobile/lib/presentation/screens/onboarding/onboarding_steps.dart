@@ -533,7 +533,7 @@ class _FieldView extends ConsumerWidget {
               value: known || field.allowCustom ? value as String? : null,
               enabled: !waiting,
               helperText: waiting
-                  ? 'Choisis d’abord : ${filterLabel ?? "la réponse précédente"}'
+                  ? 'Choisissez d’abord : ${filterLabel ?? "la réponse précédente"}'
                   : null,
               options: [
                 for (final option in items)
@@ -939,7 +939,7 @@ class MultiChoiceStepView extends ConsumerWidget {
           allValue: all?.value,
           max: step.maxSelected,
         ),
-        hint: step.searchHint ?? 'Tape pour chercher…',
+        hint: step.searchHint ?? 'Tapez pour chercher…',
       );
     }
 
@@ -1008,8 +1008,8 @@ class MultiChoiceStepView extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
           child: InfoBanner(
             message: plafond == 1
-                ? 'Un seul choix. Décoche pour en changer.'
-                : '$plafond choix au maximum. Décoche pour en changer.',
+                ? 'Un seul choix. Décochez pour en changer.'
+                : '$plafond choix au maximum. Décochez pour en changer.',
             tone: StatusTone.info,
             icon: Icons.info_outline,
           ),
@@ -1300,8 +1300,8 @@ class _DayHoursState extends ConsumerState<DayHoursStepView> {
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: InfoBanner(
               message: manquants == 1
-                  ? 'Choisis encore un jour.'
-                  : 'Choisis encore $manquants jours.',
+                  ? 'Choisissez encore un jour.'
+                  : 'Choisissez encore $manquants jours.',
               tone: StatusTone.info,
               icon: Icons.info_outline,
             ),

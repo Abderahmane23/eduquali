@@ -51,8 +51,8 @@ class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Sélectionne les matières que tu es capable d’enseigner. '
-                  'Tu choisiras ensuite les niveaux pour chacune.',
+                  'Sélectionnez les matières que vous êtes capable d’enseigner. '
+                  'Vous choisirez ensuite les niveaux pour chacune.',
                   style: text.bodyMedium,
                 ),
               ),
@@ -67,7 +67,7 @@ class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
                         PickerOption(value: subject.id, label: subject.name),
                     ],
                     selected: _selection!.toList(),
-                    hint: 'Tape une matière…',
+                    hint: 'Tapez une matière…',
                     emptyMessage: 'Aucune matière ne correspond',
                     onToggle: (id) => setState(() {
                       if (!_selection!.remove(id)) _selection!.add(id);

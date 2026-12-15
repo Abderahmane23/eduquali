@@ -33,7 +33,7 @@ class MessagesPage extends ConsumerWidget {
         error: (_) => const EmptyState(
           icon: Icons.error_outline,
           title: 'Messages indisponibles',
-          message: 'Réessaie dans un instant.',
+          message: 'Réessayez dans un instant.',
         ),
         data: (items) {
           final nonLus = items.fold<int>(0, (n, c) => n + c.unread);
@@ -43,7 +43,7 @@ class MessagesPage extends ConsumerWidget {
               GradientHero(
                 title: 'Messages',
                 subtitle: nonLus == 0
-                    ? 'Tes échanges avec les familles et les professeurs'
+                    ? 'Vos échanges avec les familles et les professeurs'
                     : nonLus == 1
                     ? '1 message non lu'
                     : '$nonLus messages non lus',
@@ -184,7 +184,7 @@ class _ConversationState extends ConsumerState<ConversationScreen> {
                     const KitEmpty(
                       icon: Icons.waving_hand_outlined,
                       message:
-                          'Écris le premier message. Les numéros et les '
+                          'Écrivez le premier message. Les numéros et les '
                           'adresses restent masqués tant que rien n’est '
                           'conclu.',
                     )
@@ -216,7 +216,7 @@ class _ConversationState extends ConsumerState<ConversationScreen> {
                         minLines: 1,
                         maxLines: 4,
                         decoration: const InputDecoration(
-                          hintText: 'Ton message…',
+                          hintText: 'Votre message…',
                           helperText:
                               'Numéros et adresses masqués pour l’instant',
                         ),

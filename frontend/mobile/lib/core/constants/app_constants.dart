@@ -5,7 +5,7 @@
 /// disponibles hors ligne.
 abstract final class AppConstants {
   static const String appName = 'Eduquali';
-  static const String appTagline = 'Des professeurs vérifiés, près de chez toi';
+  static const String appTagline = 'Des professeurs vérifiés, près de chez vous';
   static const String currency = 'GNF';
   static const String defaultCountry = 'Guinée';
   static const String phonePrefix = '+224';

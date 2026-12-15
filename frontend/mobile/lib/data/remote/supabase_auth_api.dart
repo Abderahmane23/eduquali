@@ -132,7 +132,7 @@ class SupabaseAuthApi {
     if (userId == null) {
       throw const RemoteAuthException(
         'Le compte a ete cree mais le serveur ne l\'a pas confirme. '
-        'Essaie de toi connecter.',
+        'Essayez de vous connecter.',
       );
     }
 
@@ -249,7 +249,7 @@ class SupabaseAuthApi {
     if (texte.contains('already registered') ||
         texte.contains('already exists') ||
         code == 422) {
-      return 'Ce numero a deja un compte. Essaie de toi connecter.';
+      return 'Ce numero a deja un compte. Essayez de vous connecter.';
     }
     if (texte.contains('invalid login') || code == 400) {
       return 'Numero ou mot de passe incorrect.';

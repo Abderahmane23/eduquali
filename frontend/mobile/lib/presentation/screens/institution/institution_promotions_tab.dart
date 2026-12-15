@@ -91,7 +91,7 @@ class InstitutionPromotionsTab extends ConsumerWidget {
                   KitEmpty(
                     icon: Icons.campaign_outlined,
                     message:
-                        'Aucune promotion. Une mise en avant place ton '
+                        'Aucune promotion. Une mise en avant place votre '
                         'établissement devant les familles qui cherchent une '
                         'école près de chez elles.',
                     actionLabel: 'Mettre en ligne une promotion',
@@ -213,8 +213,8 @@ class _PromotionCard extends ConsumerWidget {
       builder: (_) => AlertDialog(
         title: const Text('Retirer cette promotion ?'),
         content: const Text(
-          'Elle ne sera plus montrée aux familles. Tu pourras en mettre '
-          'une autre en ligne quand tu voudras.',
+          'Elle ne sera plus montrée aux familles. Vous pourrez en mettre '
+          'une autre en ligne quand vous voudrez.',
         ),
         actions: [
           TextButton(

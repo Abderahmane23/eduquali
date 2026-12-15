@@ -124,8 +124,8 @@ class _CorrectionPageState extends ConsumerState<CorrectionPage> {
         messenger.showSnackBar(
           const SnackBar(
             content: Text(
-              'Ton groupe de classe n\u2019existe pas encore : il se cree '
-              'quand ton premier eleve entre dans la classe.',
+              'Votre groupe de classe n\u2019existe pas encore : il se cree '
+              'quand votre premier eleve entre dans la classe.',
             ),
           ),
         );
@@ -219,7 +219,7 @@ class _CorrectionPageState extends ConsumerState<CorrectionPage> {
                 icon: Icons.cloud_off_outlined,
                 title: 'Classe indisponible',
                 message:
-                    '$error\n\nLa liste de ta classe n’a pas pu être lue. '
+                    '$error\n\nLa liste de votre classe n’a pas pu être lue. '
                     'Ne corrigez pas de mémoire : les notes déjà posées ne '
                     'sont pas affichées non plus.',
                 actionLabel: 'Réessayer',
@@ -299,12 +299,12 @@ class _ClasseVide extends StatelessWidget {
     padding: EdgeInsets.all(AppSpacing.screenH),
     child: EmptyState(
       icon: Icons.groups_outlined,
-      title: 'Aucun élève dans ta classe',
+      title: 'Aucun élève dans votre classe',
       // Dire où on les ajoute. Un état vide qui ne dit pas comment en sortir
       // est un cul-de-sac.
       message:
-          'Ajoute tes élèves depuis « Ma classe », avec leur numéro. Les '
-          'notes que tu poses apparaissent alors sur le téléphone de leur '
+          'Ajoutez vos élèves depuis « Ma classe », avec leur numéro. Les '
+          'notes que vous posez apparaissent alors sur le téléphone de leur '
           'famille.',
     ),
   );
