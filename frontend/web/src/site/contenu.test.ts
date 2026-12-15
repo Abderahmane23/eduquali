@@ -184,12 +184,44 @@ describe('les visuels', () => {
 
   it('chaque visuel demandé par une page est dessiné', () => {
     const demandes = new Set(
-      PAGES.flatMap((p) => [p.hero.visuel, ...p.atouts.map((a) => a.visuel)]),
+      PAGES.flatMap((p) => [
+        p.hero.visuel,
+        ...p.atouts.flatMap((a) => (a.visuel ? [a.visuel] : [])),
+      ]),
     )
     for (const nom of demandes) {
       const dessine =
         visuels.includes(`nom === '${nom}'`) || visuels.includes(`  ${nom}: {`)
       expect(dessine, nom).toBe(true)
+    }
+  })
+})
+
+describe('ce que la passe critique a relevé', () => {
+  it('AUCUN VISUEL NE SE MONTRE DEUX FOIS DE SUITE', () => {
+    /*
+     * Sur trois pages, la carte du haut revenait dans la première rangée :
+     * la même image deux fois se lit comme un gabarit qu'on a oublié de
+     * remplir.
+     */
+    for (const page of PAGES) {
+      const suite = [page.hero.visuel, ...page.atouts.map((a) => a.visuel)]
+      for (let i = 1; i < suite.length; i += 1) {
+        if (suite[i]) expect(suite[i], `${page.cle}, rangée ${i}`).not.toBe(suite[i - 1])
+      }
+      expect(page.atouts[0].visuel, page.cle).not.toBe(page.hero.visuel)
+    }
+  })
+
+  it('le texte sous le titre commence par le lecteur, pas par le produit', () => {
+    for (const page of PAGES) {
+      expect(page.hero.texte, page.cle).not.toMatch(/^EduQuali/)
+    }
+  })
+
+  it('un titre de section n’est pas un décompte', () => {
+    for (const page of PAGES) {
+      expect(page.etapes.titre, page.cle).not.toMatch(/^(Deux|Trois|Quatre|Cinq|\d)/)
     }
   })
 })

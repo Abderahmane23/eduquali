@@ -174,17 +174,40 @@ export function PagePublique({ page }: { page: PageDuSite }) {
         {page.atouts.map((atout, index) => (
           <Section
             key={atout.titre}
-            className={`site-atout${index % 2 === 1 ? ' site-atout--inverse' : ''}`}
+            className={[
+              'site-atout',
+              // Sans écran, la rangée devient un énoncé : le titre à gauche,
+              // le propos à droite. Avec, une sur deux se retourne.
+              atout.visuel ? '' : 'site-atout--texte',
+              atout.visuel && index % 2 === 1 ? 'site-atout--inverse' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           >
-            <div className="site-atout__texte">
-              <p className="etiquette">{atout.rubrique}</p>
-              <h2 className="site-titre">{atout.titre}</h2>
-              <p>{atout.texte}</p>
-              {atout.fait ? <p className="site-fait">{atout.fait}</p> : null}
-            </div>
-            <div className="site-atout__visuel">
-              <VisuelDuSite nom={atout.visuel} />
-            </div>
+            {atout.visuel ? (
+              <>
+                <div className="site-atout__texte">
+                  <p className="etiquette">{atout.rubrique}</p>
+                  <h2 className="site-titre">{atout.titre}</h2>
+                  <p>{atout.texte}</p>
+                  {atout.fait ? <p className="site-fait">{atout.fait}</p> : null}
+                </div>
+                <div className="site-atout__visuel">
+                  <VisuelDuSite nom={atout.visuel} />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="site-atout__texte">
+                  <p className="etiquette">{atout.rubrique}</p>
+                  <h2 className="site-titre">{atout.titre}</h2>
+                </div>
+                <div className="site-atout__texte">
+                  <p>{atout.texte}</p>
+                  {atout.fait ? <p className="site-fait">{atout.fait}</p> : null}
+                </div>
+              </>
+            )}
           </Section>
         ))}
       </div>
@@ -287,7 +310,7 @@ function PiedDuSite() {
           <Link to="/professeurs">L’annuaire des professeurs</Link>
           <Link to="/direct">Les cours en direct</Link>
           <Link to="/cours">Les cours enregistrés</Link>
-          <Link to="/etablissements">Les établissements</Link>
+          <Link to="/etablissements">L’annuaire des établissements</Link>
         </nav>
         <nav aria-label="EduQuali">
           <strong>EduQuali</strong>

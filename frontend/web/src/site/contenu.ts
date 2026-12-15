@@ -52,7 +52,12 @@ export interface Atout {
   texte: string
   /** Le fait qui le prouve, dit en une ligne. Facultatif. */
   fait?: string
-  visuel: Visuel
+  /**
+   * L'écran qui le montre. Absent quand le haut de page le montre déjà : la
+   * même carte deux fois de suite se lit comme un gabarit qu'on a oublié de
+   * remplir.
+   */
+  visuel?: Visuel
 }
 
 export interface PageDuSite {
@@ -93,9 +98,9 @@ const ECOLES: PageDuSite = {
       apres: '.',
     },
     texte:
-      'EduQuali met votre établissement en ligne : vos professeurs donnent '
-      + 'leurs cours en direct, à quinze élèves au plus, et vous voyez qui a '
-      + 'suivi, classe par classe.',
+      'Vos professeurs donnent leurs cours en direct, à quinze élèves au '
+      + 'plus. Vous voyez qui a suivi, classe par classe, sans attendre la '
+      + 'fin du trimestre.',
     rassure:
       'Sans carte bancaire. Trois étapes pour ouvrir le compte : votre '
       + 'numéro, un mot de passe, le nom de votre établissement.',
@@ -175,7 +180,7 @@ const ECOLES: PageDuSite = {
     },
   ],
   etapes: {
-    titre: 'Trois étapes pour ouvrir vos classes',
+    titre: 'Comment ouvrir vos classes',
     liste: [
       {
         titre: 'Ouvrez votre compte',
@@ -304,7 +309,6 @@ const ELEVES: PageDuSite = {
         + 'pour parler, et le professeur vérifie que tout le monde a compris '
         + 'avant de continuer.',
       fait: 'Quinze places par séance, pas une de plus.',
-      visuel: 'direct',
     },
     {
       rubrique: 'Le rattrapage',
@@ -324,7 +328,7 @@ const ELEVES: PageDuSite = {
     },
   ],
   etapes: {
-    titre: 'Trois étapes pour suivre votre premier cours',
+    titre: 'Comment suivre votre premier cours',
     liste: [
       {
         titre: 'Ouvrez votre compte',
@@ -415,7 +419,6 @@ const PARENTS: PageDuSite = {
         'Combien de minutes il a suivies, à quelle heure il est arrivé, à '
         + 'combien de questions du professeur il a répondu.',
       fait: 'Compté par EduQuali, pas déclaré par l’élève.',
-      visuel: 'preuve',
     },
     {
       rubrique: 'Le professeur',
@@ -437,7 +440,7 @@ const PARENTS: PageDuSite = {
     },
   ],
   etapes: {
-    titre: 'Trois étapes pour commencer',
+    titre: 'Comment commencer',
     liste: [
       {
         titre: 'Ouvrez le compte de votre enfant',
@@ -532,7 +535,6 @@ const PROFESSEURS: PageDuSite = {
         'Vous fixez l’heure, la matière et la classe. Les élèves réservent '
         + 'leur place, et vous voyez qui est attendu avant d’ouvrir la salle.',
       fait: 'Quinze places par séance, pas une de plus.',
-      visuel: 'direct',
     },
     {
       rubrique: 'Vos cours vidéo',
@@ -553,7 +555,7 @@ const PROFESSEURS: PageDuSite = {
     },
   ],
   etapes: {
-    titre: 'Trois étapes pour donner votre premier cours',
+    titre: 'Comment donner votre premier cours',
     liste: [
       {
         titre: 'Ouvrez votre compte',

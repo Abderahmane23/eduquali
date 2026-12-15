@@ -6333,6 +6333,12 @@ html {
     gap: var(--espace-8);
   }
 
+  /* Sans ecran : un enonce, le titre a gauche et le propos a droite. */
+  .site-atout--texte {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
   /* Une rangee sur deux se retourne : l'oeil ne descend pas en ligne droite. */
   .site-atout--inverse .site-atout__texte {
     order: 2;
