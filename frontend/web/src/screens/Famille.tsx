@@ -16,6 +16,7 @@ import {
   Statut,
   gnf,
 } from '../components/kit'
+import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { classer } from '../lib/classement'
@@ -297,6 +298,7 @@ export function AccueilFamille() {
           title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
         />
         <InvitationsEcole role="STUDENT" />
+        <CarteSecours eleve />
         <EmptyState
           icon="clock"
           title="Aucune séance réservée"
@@ -317,6 +319,7 @@ export function AccueilFamille() {
       />
 
       <InvitationsEcole role="STUDENT" />
+      <CarteSecours eleve />
 
       {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 

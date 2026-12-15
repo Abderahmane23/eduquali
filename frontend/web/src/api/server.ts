@@ -729,6 +729,18 @@ export const supervision = {
       `/supervision/comptes/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: { suspendu, motif } },
     ),
+
+  /**
+   * Remettre un mot de passe provisoire, à qui n'a pas d'adresse de secours.
+   *
+   * Rendu une seule fois : le journal garde le motif et l'opérateur, jamais
+   * le mot de passe.
+   */
+  motDePasseProvisoire: (id: string, motif: string) =>
+    appel<{ motDePasse: string }>(
+      `/supervision/comptes/${encodeURIComponent(id)}/mot-de-passe`,
+      { method: 'POST', body: { motif } },
+    ),
 }
 
 export const classe = {
@@ -1316,6 +1328,41 @@ export interface PresenceEcole {
   classes: { id: string; nom: string }[]
   eleves: PresenceDUnEleve[]
   seances: PresenceDUneSeance[]
+}
+
+/** Où en est l'adresse de secours du compte. */
+export interface EtatDuSecours {
+  /** Masquée (« m•••a@gmail.com »), ou nulle s'il n'y en a pas de prouvée. */
+  adresse: string | null
+  /** Le serveur a de quoi envoyer. */
+  possible: boolean
+  /** Une école ne la remet pas à plus tard. */
+  obligatoire: boolean
+  motDePasseRequis: boolean
+  /** Faut-il montrer la carte sur l'accueil ? */
+  rappel: boolean
+}
+
+/**
+ * L'adresse de secours : où part le code d'un mot de passe oublié.
+ *
+ * Prouvée par un code avant d'être enregistrée : une faute de frappe enverrait
+ * sinon la clé du compte à un inconnu.
+ */
+export const secours = {
+  lire: () => appel<EtatDuSecours>('/account/secours'),
+  demander: (adresse: string, motDePasse?: string) =>
+    appel<{ etat: 'envoye' | 'non-configure' | 'envoi-echoue' }>(
+      '/account/secours',
+      { method: 'POST', body: { adresse, motDePasse } },
+    ),
+  confirmer: (code: string) =>
+    appel<{ etat: 'confirme'; adresse: string }>('/account/secours/confirmer', {
+      method: 'POST',
+      body: { code },
+    }),
+  plusTard: () =>
+    appel<{ vue: true }>('/account/secours/plus-tard', { method: 'POST' }),
 }
 
 /** Une école qui invite : un professeur à la rejoindre, un élève dans sa classe. */

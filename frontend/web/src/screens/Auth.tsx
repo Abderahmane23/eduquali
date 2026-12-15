@@ -5,6 +5,7 @@ import { numeroEnForme, numeroNational } from '../api/numero'
 import { ApiError } from '../api/client'
 import { compte, motDePasse } from '../api/server'
 import { useSession } from '../app/session'
+import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
 
 /*
  * --- L'ancienne page d'accueil est partie le 12/12 ----------------------
@@ -80,6 +81,8 @@ export function Login() {
    */
   const [oubli, setOubli] = useState<string>()
   const [envoiOubli, setEnvoiOubli] = useState(false)
+  /** Sans code possible, la sortie est un appel : les numéros s'affichent. */
+  const [appeler, setAppeler] = useState(false)
 
   /*
    * Le second temps de la récupération.
@@ -132,13 +135,12 @@ export function Login() {
             + 'ci-dessous avec votre nouveau mot de passe. Jusque-là, votre mot '
             + 'de passe actuel fonctionne toujours.'
           : etat === 'aucun-courriel'
-            ? 'Ce compte n’a pas d’adresse courriel enregistrée, donc rien ne '
-              + 'peut y être envoyé. Écrivez-nous depuis la page Contact avec '
-              + 'votre numéro.'
+            ? 'Ce numéro n’a pas d’adresse de secours. Appelez-nous : nous '
+              + 'vérifions votre identité, puis nous vous donnons un mot de '
+              + 'passe provisoire.'
             : etat === 'non-configure'
-              ? 'L’envoi de courriels n’est pas encore activé sur ce serveur. '
-                + 'Ce n’est pas votre compte qui est en cause — écrivez-nous '
-                + 'depuis la page Contact.'
+              ? 'L’envoi de codes est momentanément indisponible. Appelez-nous : '
+                + 'nous vous donnons un mot de passe provisoire.'
               /*
                * L'envoi a échoué, et rien n'a changé : depuis 0075 la
                * demande n'écrit plus de mot de passe, elle pose un code.
@@ -150,6 +152,7 @@ export function Login() {
                 + 'dans un instant.',
       )
       if (etat === 'envoye') setAttendCode(true)
+      setAppeler(etat !== 'envoye')
     } catch (cause) {
       setOubli(
         cause instanceof Error
@@ -361,6 +364,18 @@ export function Login() {
       </Button>
 
       {oubli ? <Banner tone="attente">{oubli}</Banner> : null}
+
+      {appeler ? (
+        <ul className="contact-liste">
+          {NUMEROS.map((numero) => (
+            <li key={numero}>
+              <a className="contact-lien" href={lienTelephone(numero)}>
+                {numeroAffiche(numero)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {attendCode ? (
         <div className="stack stack--tight">

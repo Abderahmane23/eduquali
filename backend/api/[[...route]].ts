@@ -21,6 +21,8 @@ import {
   envoyerCourriel,
   courrielConfigure,
   gabaritCodeDeReinitialisation,
+  gabaritConfirmerSecours,
+  gabaritSecoursChange,
   gabaritIdentifiants,
   gabaritInvitationSms,
 } from './_lib/courriel'
@@ -49,6 +51,13 @@ import {
   type Ressource,
 } from './_lib/formules'
 import { fenetreDe } from './_lib/tableau-ecole'
+import {
+  MINUTES_DU_CODE,
+  adresseLisible,
+  adresseMasquee,
+  motDePasseRequis,
+  rappelDu,
+} from './_lib/secours'
 import {
   nombreDeParties,
   partieValable,
@@ -696,11 +705,16 @@ app.post('/auth/mot-de-passe/oublie', async (c) => {
 
   const { data: profil } = await service
     .from('profiles')
-    .select('id, email, first_name')
+    .select('id, email, courriel_confirme_le, first_name')
     .eq('phone', national)
     .maybeSingle()
 
-  const adresse = (profil?.email ?? '').trim()
+  // Une adresse PROUVEE, et elle seule (0081). Celle qu'un directeur a saisie
+  // pour son professeur a servi a envoyer ses identifiants ; une faute de
+  // frappe y enverrait la cle du compte a un inconnu.
+  const adresse = profil?.courriel_confirme_le
+    ? ((profil.email as string | null) ?? '').trim()
+    : ''
   // Un numéro inconnu et un compte sans adresse rendent la **même** réponse.
   if (!profil || adresse === '') {
     return c.json({ etat: 'aucun-courriel' })
@@ -886,6 +900,30 @@ const changementSchema = z.object({
   nouveau: z.string().min(8).max(128),
 })
 
+/**
+ * Le mot de passe actuel ouvre-t-il ce compte ?
+ *
+ * Un client anonyme, sans session gardee : on ne veut que le verdict.
+ * L'adresse du compte se lit dans le jeton, jamais dans le corps.
+ *
+ * L'appelant compte les essais AVANT, sur `changer:<compte>` : deux routes
+ * posent la meme question, et deux compteurs doubleraient le nombre de mots
+ * de passe qu'une session ouverte peut essayer.
+ */
+async function motDePasseActuel(
+  jeton: string | undefined,
+  actuel: string,
+): Promise<'bon' | 'faux' | 'illisible'> {
+  const { data: identite } = await asUser(jeton).auth.getUser(jeton)
+  const adresse = identite.user?.email
+  if (!adresse) return 'illisible'
+  const { error } = await asUser().auth.signInWithPassword({
+    email: adresse,
+    password: actuel,
+  })
+  return error ? 'faux' : 'bon'
+}
+
 app.post('/auth/mot-de-passe/changer', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -923,20 +961,11 @@ app.post('/auth/mot-de-passe/changer', async (c) => {
     })
   }
 
-  const jeton = tokenOf(c)
-  const { data: identite } = await asUser(jeton).auth.getUser(jeton)
-  const adresse = identite.user?.email
-  if (!adresse) {
+  const verdict = await motDePasseActuel(tokenOf(c), corps.data.actuel)
+  if (verdict === 'illisible') {
     return c.json({ error: 'Compte illisible. Reconnectez-vous.' }, 400)
   }
-
-  // La preuve : le mot de passe actuel ouvre-t-il ce compte ? Un client
-  // anonyme, sans session gardée — on ne veut que le verdict.
-  const { error: refus } = await asUser().auth.signInWithPassword({
-    email: adresse,
-    password: corps.data.actuel,
-  })
-  if (refus) {
+  if (verdict === 'faux') {
     return c.json({ error: 'Le mot de passe actuel n’est pas le bon.' }, 403)
   }
 
@@ -949,6 +978,281 @@ app.post('/auth/mot-de-passe/changer', async (c) => {
   }
 
   return c.json({ etat: 'change' })
+})
+
+/**
+ * L'adresse de secours : celle qui rend son compte a quelqu'un.
+ *
+ * --- Ce qui etait casse ------------------------------------------------
+ *
+ * « Mot de passe oublie » marchait et ne servait a personne : il ecrit a
+ * `profiles.email`, et aucun des 85 comptes n'en avait, parce qu'aucun ecran
+ * ne la demandait (mesure le 15/12).
+ *
+ * --- Ce qui la tient ---------------------------------------------------
+ *
+ * Cette adresse peut changer le mot de passe : c'est une cle du compte.
+ *
+ *   * elle est **prouvee** avant d'etre ecrite : un code y part ;
+ *   * la remplacer, ou la poser passe l'heure de l'inscription, demande le
+ *     **mot de passe actuel** — sans quoi une minute sur un telephone prete
+ *     suffirait a prendre le compte pour de bon ;
+ *   * l'ancienne adresse est **prevenue** quand elle est remplacee ;
+ *   * l'ecran ne la recoit que **masquee**.
+ *
+ * La connexion ne change pas : on entre avec son numero.
+ */
+async function etatDuSecours(userId: string) {
+  const { data } = await asService()
+    .from('profiles')
+    .select(
+      'role, first_name, email, courriel_confirme_le, secours_vu_le, created_at',
+    )
+    .eq('id', userId)
+    .maybeSingle()
+  if (!data) return null
+
+  const maintenant = new Date()
+  const adresse = data.courriel_confirme_le
+    ? ((data.email as string | null) ?? '').trim()
+    : ''
+  return {
+    adresse,
+    prenom: (data.first_name as string | null) ?? '',
+    role: data.role as string,
+    motDePasseRequis: motDePasseRequis({
+      aUneAdresse: adresse !== '',
+      creeLe: new Date(data.created_at as string),
+      maintenant,
+    }),
+    rappel: rappelDu({
+      confirmee: adresse !== '',
+      role: data.role as string,
+      vuLe: (data.secours_vu_le as string | null) ?? null,
+      possible: courrielConfigure(),
+      maintenant,
+    }),
+  }
+}
+
+app.get('/account/secours', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const etat = await etatDuSecours(userId)
+  if (!etat) return c.json({ error: 'Compte introuvable.' }, 404)
+
+  return c.json({
+    adresse: etat.adresse === '' ? null : adresseMasquee(etat.adresse),
+    possible: courrielConfigure(),
+    // Une ecole ne la remet pas a plus tard : elle tient les donnees de ses
+    // eleves et un abonnement.
+    obligatoire: etat.role === 'INSTITUTION',
+    motDePasseRequis: etat.motDePasseRequis,
+    rappel: etat.rappel,
+  })
+})
+
+const secoursSchema = z.object({
+  adresse: z.string().max(200),
+  motDePasse: z.string().min(1).max(128).optional(),
+})
+
+app.post('/account/secours', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = secoursSchema.safeParse(await c.req.json().catch(() => ({})))
+  const adresse = corps.success ? adresseLisible(corps.data.adresse) : null
+  if (!corps.success || !adresse) {
+    return c.json(
+      { error: 'Cette adresse ne semble pas complète. Exemple : nom@gmail.com' },
+      400,
+    )
+  }
+
+  const etat = await etatDuSecours(userId)
+  if (!etat) return c.json({ error: 'Compte introuvable.' }, 404)
+
+  if (!courrielConfigure()) return c.json({ etat: 'non-configure' })
+
+  const service = asService()
+
+  if (etat.motDePasseRequis) {
+    if (!corps.data.motDePasse) {
+      return c.json(
+        { error: 'Saisissez votre mot de passe actuel.', motif: 'mot-de-passe' },
+        403,
+      )
+    }
+    const { data: essais } = await service.rpc('compter_verification', {
+      p_empreinte: `changer:${userId}`,
+      p_fenetre_secondes: 600,
+    })
+    if (typeof essais === 'number' && essais > 5) {
+      return c.json({ error: 'Trop d’essais. Réessayez dans dix minutes.' }, 429, {
+        'Retry-After': '600',
+      })
+    }
+    if ((await motDePasseActuel(tokenOf(c), corps.data.motDePasse)) !== 'bon') {
+      return c.json(
+        {
+          error: 'Le mot de passe actuel n’est pas le bon.',
+          motif: 'mot-de-passe',
+        },
+        403,
+      )
+    }
+  }
+
+  /*
+   * Deux plafonds : par compte, et par boite visee.
+   *
+   * Le second protege quelqu'un qui n'a rien demande : sans lui, cette route
+   * ecrirait a n'importe quelle adresse autant de fois qu'on ouvre de
+   * comptes. Le compteur indisponible ferme la route : mieux vaut attendre
+   * que servir de canon a courriels.
+   */
+  for (const empreinte of [
+    `secours:${userId}`,
+    `secours-cible:${await empreinteDe(adresse)}`,
+  ]) {
+    const { data: envois, error } = await service.rpc('compter_verification', {
+      p_empreinte: empreinte,
+      p_fenetre_secondes: 600,
+    })
+    if (error) {
+      console.error('[secours] compteur indisponible', error.message)
+      return c.json({ error: 'Service indisponible.' }, 503)
+    }
+    if (typeof envois === 'number' && envois > 3) {
+      return c.json({ error: 'Trop de demandes. Réessayez dans dix minutes.' }, 429, {
+        'Retry-After': '600',
+      })
+    }
+  }
+
+  const code = codeDeReinitialisation()
+  const { error: erreurDemande } = await service
+    .from('courriels_a_confirmer')
+    .insert({
+      user_id: userId,
+      adresse,
+      // L'adresse entre dans l'empreinte : un code recu sur l'une ne
+      // confirme pas l'autre.
+      code_hache: await empreinteDe(`secours:${userId}:${adresse}:${code}`),
+      expire_le: new Date(Date.now() + MINUTES_DU_CODE * 60_000).toISOString(),
+    })
+  if (erreurDemande) {
+    console.error('[secours] demande non enregistree', erreurDemande.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+
+  const envoi = await envoyerCourriel({
+    a: adresse,
+    ...gabaritConfirmerSecours({
+      prenom: etat.prenom || 'bonjour',
+      code,
+      minutes: MINUTES_DU_CODE,
+    }),
+  })
+  if (!envoi.parti) {
+    console.error('[secours] courriel non parti', envoi)
+    return c.json({ etat: 'envoi-echoue' })
+  }
+  return c.json({ etat: 'envoye', minutes: MINUTES_DU_CODE })
+})
+
+const confirmerSecoursSchema = z.object({ code: z.string().min(4).max(12) })
+
+app.post('/account/secours/confirmer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = confirmerSecoursSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) return c.json({ error: 'Le code fait six chiffres.' }, 400)
+
+  const service = asService()
+  const refus = () => c.json({ error: 'Code incorrect ou expiré.' }, 400)
+
+  // La derniere demande seule est recevable, comme pour le mot de passe.
+  const { data: demande } = await service
+    .from('courriels_a_confirmer')
+    .select('id, adresse, code_hache, expire_le, essais, utilise_le')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (!demande || demande.utilise_le) return refus()
+  if (new Date(demande.expire_le as string).getTime() < Date.now()) return refus()
+  if ((demande.essais as number) >= 5) return refus()
+
+  const adresse = demande.adresse as string
+  const attendu = await empreinteDe(
+    `secours:${userId}:${adresse}:${corps.data.code.trim()}`,
+  )
+  if (!memeEmpreinte(attendu, demande.code_hache as string)) {
+    await service
+      .from('courriels_a_confirmer')
+      .update({ essais: (demande.essais as number) + 1 })
+      .eq('id', demande.id as string)
+    return refus()
+  }
+
+  const avant = await etatDuSecours(userId)
+  const maintenant = new Date().toISOString()
+  const { error } = await service
+    .from('profiles')
+    .update({ email: adresse, courriel_confirme_le: maintenant })
+    .eq('id', userId)
+  if (error) {
+    console.error('[secours] adresse non ecrite', error.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+
+  await service
+    .from('courriels_a_confirmer')
+    .update({ utilise_le: maintenant })
+    .eq('id', demande.id as string)
+
+  // Un code de mot de passe deja parti chez l'ANCIENNE adresse ne doit plus
+  // ouvrir le compte.
+  await service
+    .from('reinitialisations')
+    .update({ expire_le: maintenant })
+    .eq('user_id', userId)
+    .is('utilise_le', null)
+
+  if (avant && avant.adresse !== '' && avant.adresse !== adresse) {
+    // Prevenir l'ancienne : si ce n'est pas la personne qui a change, c'est
+    // le seul message qu'elle recevra.
+    const envoi = await envoyerCourriel({
+      a: avant.adresse,
+      ...gabaritSecoursChange({ prenom: avant.prenom || 'bonjour' }),
+    })
+    if (!envoi.parti) console.error('[secours] ancienne adresse non prevenue', envoi)
+  }
+
+  return c.json({ etat: 'confirme', adresse: adresseMasquee(adresse) })
+})
+
+/** « Plus tard » : la carte revient dans trente jours. */
+app.post('/account/secours/plus-tard', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const { error } = await asService()
+    .from('profiles')
+    .update({ secours_vu_le: jourDe(new Date()) })
+    .eq('id', userId)
+  if (error) {
+    console.error('[secours] report non ecrit', error.message)
+    return c.json({ error: 'Service indisponible.' }, 503)
+  }
+  return c.json({ vue: true })
 })
 
 // --- Referentiel (§8, §9) --------------------------------------------------
@@ -9064,7 +9368,14 @@ app.post('/institution/teachers', async (c) => {
 
   {
     motDePasse = motDePasseProvisoire()
-    const adresse = email ?? `${numero}@telephone.eduquali.gn`
+    /*
+     * Toujours l'identite du NUMERO, meme quand l'ecole donne un courriel
+     * (15/12). La connexion ne connait que le numero : elle cherche
+     * `<numero>@telephone.eduquali.gn`. Creer le compte sous son vrai
+     * courriel le rendait introuvable — un professeur qui recevait ses
+     * identifiants par courriel ne pouvait jamais s'en servir.
+     */
+    const adresse = `${numero}@telephone.eduquali.gn`
 
     const { data: compte, error: erreurCompte } =
       await service.auth.admin.createUser({
@@ -16542,6 +16853,78 @@ app.patch('/supervision/comptes/:id', async (c) => {
   // L'intergiciel d'audit enregistre l'appel, l'appelant et la charge utile
   // — donc le motif avec. Un second enregistrement ferait deux lignes.
   return c.json({ id, suspendu })
+})
+
+const motifProvisoireSchema = z.object({
+  motif: z.string().trim().min(10).max(500),
+})
+
+/**
+ * Remettre un mot de passe provisoire, au telephone.
+ *
+ * Pour qui n'a pas d'adresse de secours : la personne appelle, l'operateur
+ * verifie son identite, et lui dicte un mot de passe qu'elle changera.
+ *
+ * **Ce geste ouvre le compte de quelqu'un.** Il est donc tenu par quatre
+ * choses : le role d'exploitation verifie a chaque appel ; un motif d'au
+ * moins dix caracteres — ce qui a ete verifie — qui part au journal avec le
+ * nom de l'operateur ; jamais sur un compte d'exploitation, le sien compris ;
+ * et l'adresse de secours prevenue s'il y en a une.
+ *
+ * Le mot de passe est rendu UNE fois, dans la reponse. Le journal garde la
+ * demande, jamais la reponse.
+ */
+app.post('/supervision/comptes/:id/mot-de-passe', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = motifProvisoireSchema.safeParse(
+    await c.req.json().catch(() => ({})),
+  )
+  if (!corps.success) {
+    return c.json(
+      { error: 'Écrivez comment vous avez vérifié l’identité de la personne.' },
+      400,
+    )
+  }
+
+  const id = c.req.param('id')
+  const service = asService()
+  const { data: compte } = await service
+    .from('profiles')
+    .select('id, role, suspended')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (!compte) return c.json({ error: 'Compte introuvable.' }, 404)
+  if (compte.role === 'ADMIN') {
+    return c.json(
+      { error: 'Un compte d’exploitation ne se réinitialise pas ici.' },
+      409,
+    )
+  }
+  if (compte.suspended) {
+    return c.json({ error: 'Ce compte est suspendu. Réactivez-le d’abord.' }, 409)
+  }
+
+  const motDePasse = motDePasseProvisoire()
+  const { error } = await service.auth.admin.updateUserById(id, {
+    password: motDePasse,
+  })
+  if (error) {
+    console.error('[supervision] mot de passe non pose', error.message)
+    return c.json({ error: 'Le mot de passe n’a pas pu être posé.' }, 503)
+  }
+
+  const secours = await etatDuSecours(id)
+  if (secours && secours.adresse !== '') {
+    await envoyerCourriel({
+      a: secours.adresse,
+      ...gabaritSecoursChange({ prenom: secours.prenom || 'bonjour', provisoire: true }),
+    })
+  }
+
+  return c.json({ motDePasse })
 })
 
 /**

@@ -154,6 +154,8 @@
 /* --- Titres d'ecran -------------------------------------------------- */
 
 .page-title {
+  /* Un titre de trois lignes se lisait comme trois titres. */
+  line-height: var(--lh-titre);
   font-size: var(--t-titre-ecran);
   margin-bottom: var(--espace-2);
 }

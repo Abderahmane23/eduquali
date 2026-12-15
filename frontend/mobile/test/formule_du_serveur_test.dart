@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:veriprof/core/constants/app_constants.dart';
 import 'package:veriprof/core/constants/app_enums.dart';
 import 'package:veriprof/core/security/secure_store.dart';
 import 'package:veriprof/data/local/database/app_database.dart';
@@ -417,6 +418,28 @@ void main() {
         CodeDemande.envoiEchoue.phrase,
         contains('Votre mot de passe n’a pas changé'),
       );
+    });
+
+    test('LES NUMÉROS À APPELER SONT LES VRAIS, ET CEUX DU SITE', () {
+      /*
+       * L'application portait « +224 000 00 00 00 » et une adresse en `.gn` :
+       * des espaces réservés, dans une version déjà distribuée. Sans adresse
+       * de secours, ces numéros sont la seule sortie d'un mot de passe oublié.
+       */
+      final site = _lire('../web/src/lib/contact.ts');
+      for (final numero in AppConstants.supportPhones) {
+        final national = numero.replaceAll(RegExp(r'\D'), '').substring(3);
+        expect(national, matches(r'^6\d{8}$'));
+        expect(site, contains("'$national'"));
+      }
+      expect(AppConstants.supportPhones.length, 3);
+      expect(site, contains("'${AppConstants.supportEmail}'"));
+
+      final connexion = _lire('../web/src/screens/Auth.tsx')
+          .replaceAll(RegExp(r"'\s*\+\s*'"), '');
+      for (final etat in [CodeDemande.aucunCourriel, CodeDemande.nonConfigure]) {
+        expect(connexion, contains(etat.phrase));
+      }
     });
 
     test('changer son mot de passe passe par le serveur d’abord', () {

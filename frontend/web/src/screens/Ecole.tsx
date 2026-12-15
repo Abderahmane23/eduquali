@@ -9,6 +9,7 @@ import {
   type TableauEcole as Tableau,
 } from '../api/server'
 import { useSession } from '../app/session'
+import { CarteSecours } from '../components/AdresseDeSecours'
 import { Anneau } from '../components/Anneau'
 import { PageHead, RowItem, SegmentedToggle } from '../components/kit'
 import {
@@ -101,6 +102,8 @@ export function TableauEcole() {
         onChoix={setChoix}
         onDetail={() => navigate('/presence')}
       />
+
+      <CarteSecours />
 
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
 

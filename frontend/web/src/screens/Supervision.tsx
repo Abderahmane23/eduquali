@@ -11,6 +11,7 @@ import {
   Banner,
   Button,
   Card,
+  Dialogue,
   EmptyState,
   Field,
   Skeleton,
@@ -474,7 +475,99 @@ function Fiche({ id }: { id: string }) {
               ? 'Réactiver ce compte'
               : 'Suspendre ce compte'}
         </Button>
+
+        {vue.suspendu ? null : <MotDePasseProvisoire id={id} />}
       </div>
     </Card>
+  )
+}
+
+/**
+ * Remettre un mot de passe provisoire à quelqu'un qui appelle.
+ *
+ * Pour un compte sans adresse de secours. Le motif dit ce qui a été vérifié ;
+ * il part au journal avec le nom de l'opérateur. Le mot de passe s'affiche
+ * une fois : il n'est gardé nulle part.
+ */
+function MotDePasseProvisoire({ id }: { id: string }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [motif, setMotif] = useState('')
+  const [remis, setRemis] = useState<string>()
+  const [erreur, setErreur] = useState<string>()
+  const [occupe, setOccupe] = useState(false)
+
+  const fermer = () => {
+    setOuvert(false)
+    setMotif('')
+    setRemis(undefined)
+    setErreur(undefined)
+  }
+
+  const remettre = async () => {
+    setOccupe(true)
+    setErreur(undefined)
+    try {
+      const { motDePasse } = await supervision.motDePasseProvisoire(id, motif.trim())
+      setRemis(motDePasse)
+    } catch (cause) {
+      setErreur(
+        cause instanceof Error
+          ? cause.message
+          : 'Le mot de passe n’a pas pu être posé. Réessayez.',
+      )
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <>
+      <Button variant="ghost" onClick={() => setOuvert(true)}>
+        Remettre un mot de passe provisoire
+      </Button>
+      {ouvert ? (
+        <Dialogue titre="Mot de passe provisoire" onFermer={fermer}>
+          {remis ? (
+            <>
+              <p>
+                Dictez-le maintenant, il ne s’affichera plus. La personne le
+                change ensuite depuis son profil.
+              </p>
+              <p className="chiffre">{remis}</p>
+              <Button block onClick={fermer}>
+                C’est noté
+              </Button>
+            </>
+          ) : (
+            <>
+              <Field
+                label="Comment avez-vous vérifié son identité ?"
+                hint="Écrit dans le journal, avec votre nom."
+                error={erreur}
+              >
+                <TextInput
+                  value={motif}
+                  maxLength={500}
+                  placeholder="A donné son école, sa classe et son dernier cours."
+                  onChange={(e) => setMotif(e.target.value)}
+                />
+              </Field>
+              <p className="small">
+                Son mot de passe actuel cessera de fonctionner.
+              </p>
+              <Button
+                block
+                disabled={motif.trim().length < 10}
+                occupe={occupe}
+                libelleOccupe="Un instant…"
+                onClick={remettre}
+              >
+                Créer le mot de passe
+              </Button>
+            </>
+          )}
+        </Dialogue>
+      ) : null}
+    </>
   )
 }

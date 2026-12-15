@@ -166,6 +166,23 @@ class _ResetState extends ConsumerState<PasswordResetScreen> {
               ),
             ],
 
+            // Sans code possible, la sortie est un appel.
+            if (demande != null && !_attendLeCode) ...[
+              const Gap(AppSpacing.md),
+              for (final numero in AppConstants.supportPhones)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: SelectableText(
+                    numero,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+            ],
+
             if (_attendLeCode) ...[
               const Gap(AppSpacing.lg),
               TextField(

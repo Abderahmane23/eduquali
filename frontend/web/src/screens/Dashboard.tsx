@@ -10,6 +10,7 @@ import {
   RowItem,
   gnfCourt,
 } from '../components/kit'
+import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Card, Chip, EmptyState, Icon, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
@@ -126,6 +127,7 @@ export function Dashboard() {
       />
 
       <InvitationsEcole role="TEACHER" />
+      <CarteSecours />
 
       {/*
         Le gros bouton, en premier.

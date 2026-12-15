@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useState, useCallback } from 'react'
 import {
   Link,
   NavLink,
@@ -166,6 +166,9 @@ const Contact = lazy(() =>
 const MentionsLegales = lazy(() =>
   import('./screens/Legal').then((m) => ({ default: m.MentionsLegales })),
 )
+const EcranSecours = lazy(() =>
+  import('./screens/Secours').then((m) => ({ default: m.EcranSecours })),
+)
 const CandidaturesEcole = lazy(() =>
   import('./screens/Recrutement').then((m) => ({ default: m.CandidaturesEcole })),
 )
@@ -285,7 +288,11 @@ export default function App() {
 
   // Le parcours d'inscription occupe l'ecran entier : ni barre d'onglets ni
   // en-tete ne doivent distraire de la question posee.
-  const isFlow = location.pathname.startsWith('/inscription')
+  // L'adresse de secours est la derniere question de l'inscription : la
+  // barre de navigation y ferait croire qu'on est deja arrive.
+  const isFlow =
+    location.pathname.startsWith('/inscription')
+    || location.pathname === '/profil/secours'
 
   /*
    * Les ecrans de lecture passent en plein ecran sur un ordinateur (08/11).
@@ -628,6 +635,7 @@ export default function App() {
                 compte : ce qui decide du premier ecran. Sans eux, un
                 professeur arrive sur une liste d’offres vide.
               */}
+              <Route path="/profil/secours" element={<Guard><SecoursRoute /></Guard>} />
               <Route
                 path="/profil/essentiel"
                 element={<Guard><EssentielRoute /></Guard>}
@@ -924,6 +932,37 @@ function CompleterRoute() {
 }
 
 /**
+ * L'adresse de secours, puis la suite de l'inscription.
+ *
+ * La suite est calculee ici et non a l'inscription : un professeur a des
+ * ecrans essentiels, une ecole n'en a aucun et va droit au pop-up.
+ */
+function SecoursRoute() {
+  const { session } = useSession()
+  const navigate = useNavigate()
+  const role = session?.role ?? 'STUDENT'
+
+  const suite = useCallback(async () => {
+    let essentiels = 0
+    try {
+      if (role in AUDIENCE_BY_ROLE) {
+        const audience =
+          AUDIENCE_BY_ROLE[role as keyof typeof AUDIENCE_BY_ROLE]
+        essentiels = etapesEssentielles(await loadFlow(audience)).length
+      }
+    } catch {
+      // Le parcours ne se charge pas : on passe au pop-up, qui dit « votre
+      // compte est pret » — ce qui reste vrai.
+    }
+    navigate(essentiels > 0 ? '/profil/essentiel' : '/profil/compte-pret', {
+      replace: true,
+    })
+  }, [role, navigate])
+
+  return <EcranSecours role={role} onSuite={suite} />
+}
+
+/**
  * `Essentiel`, qui mene au pop-up et non a l’accueil.
  *
  * L’ordre compte : le pop-up annonce ce qui RESTE, donc il vient apres
@@ -1031,19 +1070,12 @@ function SignupRoute({ presetRole }: { presetRole?: Role }) {
          * premier ecran ne depend d’aucune reponse, et son type a un
          * defaut cote serveur.
          */
-        const audience = AUDIENCE_BY_ROLE[role]
-        let essentiels = 0
-        try {
-          essentiels = etapesEssentielles(await loadFlow(audience)).length
-        } catch {
-          // Le parcours ne se charge pas : on passe au pop-up, qui dit
-          // « ton compte est pret » — ce qui reste vrai.
-        }
-
-        navigate(
-          essentiels > 0 ? '/profil/essentiel' : '/profil/compte-pret',
-          { replace: true },
-        )
+        /*
+         * L'adresse de secours d'abord (15/12) : une question, pendant que le
+         * mot de passe qu'elle protege vient d'etre choisi. `EcranSecours`
+         * mene ensuite aux ecrans essentiels, ou au pop-up.
+         */
+        navigate('/profil/secours', { replace: true })
       }}
     />
   )

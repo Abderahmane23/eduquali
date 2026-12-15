@@ -228,6 +228,89 @@ export function gabaritCodeDeReinitialisation(donnees: {
  */
 
 /**
+ * Le code qui prouve une adresse de secours.
+ *
+ * Il part peut-etre chez quelqu'un qui n'a rien demande — une faute de
+ * frappe suffit. La derniere phrase est donc pour cette personne-la : il n'y
+ * a rien a faire, et rien n'a ete cree a son nom.
+ */
+export function gabaritConfirmerSecours(donnees: {
+  prenom: string
+  code: string
+  minutes: number
+}): { sujet: string; html: string; texte: string } {
+  const { prenom, code, minutes } = donnees
+  const sujet = 'Votre code EduQuali pour confirmer cette adresse'
+
+  const texte = [
+    `Bonjour ${prenom},`,
+    '',
+    'Recopiez ce code dans EduQuali pour confirmer votre adresse :',
+    '',
+    code,
+    '',
+    `Il est valable ${minutes} minutes.`,
+    '',
+    'Cette adresse servira à retrouver votre compte si vous oubliez votre mot de passe.',
+    '',
+    'Vous n’avez rien demandé ? Ignorez ce message : sans ce code, votre adresse n’est enregistrée nulle part.',
+  ].join('\n')
+
+  const html = [
+    '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
+    `<p>Bonjour ${echapper(prenom)},</p>`,
+    '<p>Recopiez ce code dans EduQuali pour confirmer votre adresse\u00a0:</p>',
+    '<p style="background:#F6F5FB;padding:16px;border-radius:12px">',
+    '<strong style="font-size:28px;letter-spacing:4px">',
+    echapper(code),
+    '</strong>',
+    '</p>',
+    `<p>Il est valable ${minutes} minutes.</p>`,
+    '<p>Cette adresse servira à retrouver votre compte si vous oubliez votre mot de passe.</p>',
+    '<p style="color:#5e5873">Vous n’avez rien demandé\u00a0? Ignorez ce message\u00a0: ',
+    'sans ce code, votre adresse n’est enregistrée nulle part.</p>',
+    '</div>',
+  ].join('')
+
+  return { sujet, html, texte }
+}
+
+/**
+ * Une cle du compte vient de changer, et l'ancienne adresse est prevenue.
+ *
+ * Deux cas, un seul message a lire : « si ce n'est pas vous, appelez-nous ».
+ * Ni code, ni lien : un courriel d'alerte qui porte un lien apprend aux gens
+ * a cliquer sur les faux.
+ */
+export function gabaritSecoursChange(donnees: {
+  prenom: string
+  /** Vrai quand l'equipe a remis un mot de passe provisoire par telephone. */
+  provisoire?: boolean
+}): { sujet: string; html: string; texte: string } {
+  const { prenom, provisoire } = donnees
+  const fait = provisoire
+    ? 'Un mot de passe provisoire vient d’être remis par téléphone pour votre compte EduQuali.'
+    : 'L’adresse de secours de votre compte EduQuali vient d’être remplacée. Celle-ci ne sert plus.'
+  const alerte =
+    'Ce n’est pas vous ? Appelez-nous au +224 611 72 51 21, ou répondez à ce message.'
+  const sujet = provisoire
+    ? 'Un mot de passe provisoire a été remis pour votre compte EduQuali'
+    : 'L’adresse de secours de votre compte EduQuali a changé'
+
+  return {
+    sujet,
+    texte: [`Bonjour ${prenom},`, '', fait, '', alerte].join('\n'),
+    html: [
+      '<div style="font-family:system-ui,sans-serif;font-size:15px;color:#141038">',
+      `<p>Bonjour ${echapper(prenom)},</p>`,
+      `<p>${fait}</p>`,
+      `<p><strong>${alerte.replace(' ?', '\u00a0?')}</strong></p>`,
+      '</div>',
+    ].join(''),
+  }
+}
+
+/**
  * Le gabarit d'invitation d'un eleve, par SMS.
  *
  * **Non branche**, et c'est demande tel quel : aucun operateur n'est

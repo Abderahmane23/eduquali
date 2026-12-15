@@ -10,15 +10,19 @@ abstract final class AppConstants {
   static const String defaultCountry = 'Guinée';
   static const String phonePrefix = '+224';
 
-  // --- Assistance — configurable en back-office.
+  // --- Assistance.
   //
-  // À REMPLACER avant diffusion : ces trois valeurs sont des espaces
-  // réservés, pas les coordonnées réelles d'Eduquali. Elles vivent ici pour
-  // qu'une correction touche un fichier et non trois écrans, mais telles
-  // quelles elles envoient les utilisateurs dans le vide.
-  static const String supportPhone = '+224 000 00 00 00';
-  static const String supportWhatsApp = '+224 000 00 00 00';
-  static const String supportEmail = 'contact@eduquali.gn';
+  // Les coordonnees reelles, donnees par le proprietaire le 14/12 ; ce sont
+  // celles de `frontend/web/src/lib/contact.ts`, et une epreuve les compare.
+  // Jusqu'au 15/12 c'etaient des espaces reserves — « 000 00 00 00 » et une
+  // adresse en `.gn` — dans une application deja distribuee.
+  static const List<String> supportPhones = [
+    '+224 611 72 51 21',
+    '+224 613 11 08 97',
+    '+224 626 37 41 03',
+  ];
+  static const String supportPhone = '+224 611 72 51 21';
+  static const String supportEmail = 'contact@eduquali.com';
 
   /// Adresse de l'API, fixee a la compilation :
   ///

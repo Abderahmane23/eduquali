@@ -128,20 +128,19 @@ class _Canal {
   final String label;
   final String valeur;
 
-  static const tous = [
-    _Canal(
-      icon: Icons.call_outlined,
-      tone: StatusTone.primary,
-      label: 'Téléphone',
-      valeur: AppConstants.supportPhone,
-    ),
-    _Canal(
-      icon: Icons.chat_outlined,
-      tone: StatusTone.success,
-      label: 'WhatsApp',
-      valeur: AppConstants.supportWhatsApp,
-    ),
-    _Canal(
+  /// Les trois numeros, puis le courriel.
+  ///
+  /// Pas de ligne « WhatsApp » : personne n'a confirme que l'un de ces
+  /// numeros y repond, et l'annoncer ferait ecrire dans le vide.
+  static final tous = [
+    for (final numero in AppConstants.supportPhones)
+      _Canal(
+        icon: Icons.call_outlined,
+        tone: StatusTone.primary,
+        label: 'Téléphone',
+        valeur: numero,
+      ),
+    const _Canal(
       icon: Icons.mail_outline,
       tone: StatusTone.info,
       label: 'Courriel',

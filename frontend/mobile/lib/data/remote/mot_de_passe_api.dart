@@ -148,12 +148,11 @@ enum CodeDemande {
           'ci-dessous avec votre nouveau mot de passe. Jusque-là, votre mot de '
           'passe actuel fonctionne toujours.',
     CodeDemande.aucunCourriel =>
-      'Ce compte n’a pas d’adresse courriel enregistrée, donc rien ne peut '
-          'y être envoyé. Écrivez-nous depuis la page Contact avec votre numéro.',
+      'Ce numéro n’a pas d’adresse de secours. Appelez-nous : nous vérifions '
+          'votre identité, puis nous vous donnons un mot de passe provisoire.',
     CodeDemande.nonConfigure =>
-      'L’envoi de courriels n’est pas encore activé sur ce serveur. Ce '
-          'n’est pas votre compte qui est en cause — écrivez-nous depuis la '
-          'page Contact.',
+      'L’envoi de codes est momentanément indisponible. Appelez-nous : nous '
+          'vous donnons un mot de passe provisoire.',
     CodeDemande.envoiEchoue =>
       'Le code n’est pas parti. Votre mot de passe n’a pas changé — vous entrez '
           'toujours avec celui que vous connaissez. Réessayez dans un instant.',

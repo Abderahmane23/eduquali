@@ -21,6 +21,12 @@ const REDACTED_KEYS = [
   'password',
   'motdepasse',
   'mot_de_passe',
+  // « Changer mon mot de passe » les nomme ainsi. Ajoutes le 15/12, AVANT
+  // qu'un seul ait ete ecrit : la route datait de la veille.
+  'actuel',
+  'nouveau',
+  // L'adresse de secours : elle peut changer le mot de passe.
+  'adresse',
   'pin',
   'token',
   'access_token',

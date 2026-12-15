@@ -23,6 +23,7 @@ import {
   TextInput,
 } from '../components/ui'
 import { gnf, RowItem } from '../components/kit'
+import { SecoursDuProfil } from '../components/AdresseDeSecours'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -189,6 +190,12 @@ function ChangerMotDePasse() {
 }
 
 /** Bouton de sortie, commun aux trois profils. */
+/** L'adresse de secours ; pour un élève, celle d'un parent fait aussi bien. */
+function SecoursDuCompte() {
+  const { session } = useSession()
+  return <SecoursDuProfil eleve={session?.role === 'STUDENT'} />
+}
+
 /**
  * Le bas de chaque profil : nous joindre, les mentions, sortir.
  *
@@ -276,6 +283,7 @@ function InstitutionProfile() {
         )}
 
         <ChangerMotDePasse />
+        <SecoursDuCompte />
         <SignOut />
       </div>
     </>
@@ -316,6 +324,7 @@ function EleveProfile() {
         <TempsDeCours />
 
         <ChangerMotDePasse />
+        <SecoursDuCompte />
         <SignOut />
       </div>
     </>
@@ -416,6 +425,7 @@ function TeacherProfileView() {
             description="Ajoutez votre matière, votre niveau et une photo : c’est ce que les familles regardent d’abord."
           />
           <ChangerMotDePasse />
+          <SecoursDuCompte />
         <SignOut />
         </div>
       </>
@@ -512,6 +522,7 @@ function TeacherProfileView() {
         <RetirerDesFonds />
 
         <ChangerMotDePasse />
+        <SecoursDuCompte />
         <SignOut />
       </div>
     </>
