@@ -124,8 +124,8 @@ class _CorrectionPageState extends ConsumerState<CorrectionPage> {
         messenger.showSnackBar(
           const SnackBar(
             content: Text(
-              'Votre groupe de classe n\u2019existe pas encore : il se cree '
-              'quand votre premier eleve entre dans la classe.',
+              'Votre groupe de classe n\u2019existe pas encore : il se crée '
+              'quand votre premier élève entre dans la classe.',
             ),
           ),
         );

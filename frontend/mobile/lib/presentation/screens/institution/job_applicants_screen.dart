@@ -32,7 +32,8 @@ class JobApplicantsScreen extends ConsumerWidget {
             if (jobAsync.valueOrNull case final job?)
               Text(
                 job.title,
-                style: text.labelSmall,
+                // Blanc sur la barre violette : l'encre y etait illisible.
+                style: text.labelSmall?.copyWith(color: Colors.white),
                 overflow: TextOverflow.ellipsis,
               ),
           ],
@@ -51,7 +52,7 @@ class JobApplicantsScreen extends ConsumerWidget {
               icon: Icons.inbox_outlined,
               title: 'Aucune candidature',
               message:
-                  'Les candidatures reçues apparaîtront ici, classees par '
+                  'Les candidatures reçues apparaîtront ici, classées par '
                   'pertinence selon vos critères.',
             );
           }
@@ -63,16 +64,19 @@ class JobApplicantsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               Text(
-                '${candidates.length} candidature(s) — classees par '
-                'compatibilite avec votre offre.',
+                '${candidates.length} candidature'
+                '${candidates.length > 1 ? 's, classées' : ', classée'} par '
+                'compatibilité avec votre offre.',
                 style: text.bodySmall,
               ),
               const Gap(AppSpacing.lg),
 
               if (shortlisted.isNotEmpty) ...[
                 SectionHeader(
-                  title: 'Preselectionnes',
-                  subtitle: '${shortlisted.length} profil(s)',
+                  title: 'Candidats retenus',
+                  subtitle:
+                      '${shortlisted.length} profil'
+                      '${shortlisted.length > 1 ? 's' : ''}',
                 ),
                 const Gap(AppSpacing.md),
                 for (final candidate in shortlisted)
@@ -181,7 +185,7 @@ class _ApplicantCard extends ConsumerWidget {
                           : AppColors.textPrimary,
                     ),
                   ),
-                  Text('compatibilite', style: text.labelSmall),
+                  Text('compatibilité', style: text.labelSmall),
                 ],
               ),
             ],
@@ -198,15 +202,18 @@ class _ApplicantCard extends ConsumerWidget {
           ),
 
           const SizedBox(height: 10),
-          Row(
+          // Un `Wrap`, et non une `Row` : « Candidature envoyée » sortait de la
+          // carte de 40 points sur un telephone de 390.
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 Fmt.experience(profile.yearsExperience),
                 style: text.bodySmall,
               ),
-              const SizedBox(width: 12),
               Text(profile.city ?? '—', style: text.bodySmall),
-              const Spacer(),
               if (candidate.applicationStatus != null)
                 StatusPill.application(candidate.applicationStatus!),
             ],
@@ -230,7 +237,7 @@ class _ApplicantCard extends ConsumerWidget {
                     size: 18,
                   ),
                   label: Text(
-                    candidate.shortlisted ? 'Retirer' : 'Preselectionner',
+                    candidate.shortlisted ? 'Retirer' : 'Retenir',
                     overflow: TextOverflow.ellipsis,
                   ),
                   style: OutlinedButton.styleFrom(

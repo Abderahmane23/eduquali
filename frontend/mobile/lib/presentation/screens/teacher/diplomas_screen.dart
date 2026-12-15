@@ -58,7 +58,7 @@ class DiplomasScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
             children: [
               Text(
-                'Chaque diplôme est controle par notre equipe. Un justificatif '
+                'Chaque diplôme est contrôlé par notre équipe. Un justificatif '
                 'lisible accéléré la vérification.',
                 style: text.bodyMedium,
               ),

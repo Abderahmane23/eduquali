@@ -231,7 +231,10 @@ class _Corps extends StatelessWidget {
     final occupe = envoi != null;
 
     return ListView(
-      padding: AppSpacing.page,
+      padding: AppSpacing.page.copyWith(
+            top: AppSpacing.lg,
+            bottom: AppSpacing.xxl,
+          ),
       children: [
         Text(
           cours.titre,

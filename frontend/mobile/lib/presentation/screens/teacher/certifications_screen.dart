@@ -56,7 +56,7 @@ class CertificationsScreen extends ConsumerWidget {
             children: [
               Text(
                 'Vos compétences sont evaluees pour chaque couple matière et '
-                'niveau. Les établissements voient precisement ce qui a ete '
+                'niveau. Les établissements voient précisément ce qui a été '
                 'vérifié.',
                 style: text.bodyMedium,
               ),

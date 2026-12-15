@@ -113,7 +113,7 @@ class _Body extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Cet indice agrege des éléments verifiables : identité, '
-                      'diplôme, compétence, experience, reputation et '
+                      'diplôme, compétence, expérience, réputation et '
                       'historique.',
                       style: text.bodySmall,
                     ),

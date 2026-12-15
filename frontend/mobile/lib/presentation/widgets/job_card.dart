@@ -125,7 +125,7 @@ class JobCard extends StatelessWidget {
               const Spacer(),
               if (offer.isPrivate) ...[
                 const TagChip(
-                  label: 'Offre privee',
+                  label: 'Offre privée',
                   icon: Icons.lock_outline,
                   tone: StatusTone.warning,
                 ),

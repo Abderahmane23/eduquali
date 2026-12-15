@@ -201,7 +201,7 @@ class CatalogueApi {
       DioExceptionType.receiveTimeout ||
       DioExceptionType.sendTimeout => 'La connexion a mis trop de temps.',
       DioExceptionType.connectionError => 'Serveur injoignable.',
-      _ => 'Le serveur n a pas repondu correctement.',
+      _ => 'Le serveur n’a pas répondu correctement.',
     };
   }
 }

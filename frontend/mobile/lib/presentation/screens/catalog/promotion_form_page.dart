@@ -283,7 +283,7 @@ class _PromotionFormState extends ConsumerState<PromotionFormPage> {
       refreshPromotions(ref);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Votre promotion est en ligne.')),
+        const SnackBar(content: Text('Votre annonce est en ligne.')),
       );
       // Droit sur ses chiffres, et non retour au formulaire vide : la
       // phrase « en ligne » ne dit pas ce que la promotion rapporte, et

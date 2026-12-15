@@ -6118,17 +6118,20 @@ html:has(.shell--public) {
   margin-top: var(--espace-8);
 }
 
-/* --- Les ecrans, poses sur un panneau de couleur --------------------------- */
-
+/* --- Les ecrans, poses sur un panneau de couleur ---------------------------
+ *
+ * Un telephone qui depasse du bas du panneau : l'ecran continue, on n'en
+ * montre que le haut. Les images viennent de l'application (voir
+ * `Visuels.tsx`).
+ */
 .site-ecran {
-  display: grid;
-  align-items: center;
-  padding: var(--espace-4);
   border-radius: var(--rayon-feuille);
   background: var(--bande-pale);
+  overflow: hidden;
 }
 
-.site-ecran--violette {
+.site-ecran--violette,
+.site-bande--ardoise .site-ecran {
   background: var(--marque-violette);
 }
 
@@ -6136,129 +6139,71 @@ html:has(.shell--public) {
   background: var(--surligneur-pale);
 }
 
-/* Sur l'ardoise, la carte blanche suffit : 16,6:1. */
-.site-bande--ardoise .site-ecran {
-  padding: 0;
-  background: none;
-}
-
-.site-bande--ardoise .visuel--carte {
-  max-width: none;
-}
-
 .visuel {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3);
   min-width: 0;
+  padding: var(--espace-4) var(--espace-4) 0;
 }
 
-.visuel--carte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-5);
-  width: 100%;
-  max-width: 460px;
-  margin-inline: auto;
-  padding: var(--espace-5);
-  background: var(--feuille);
-  color: var(--encre);
-  border-radius: var(--rayon-carte);
-  box-shadow: var(--ombre-survol);
-}
-
-/* Dans une carte etroite, la pastille passe sous le titre. */
-.visuel .row--between {
-  flex-wrap: wrap;
-}
-
-.visuel__tete {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-}
-
-.visuel__titre {
-  font-family: var(--font-titre);
-  font-size: var(--t-titre-ecran);
-  font-weight: 800;
-  line-height: var(--lh-titre);
-}
-
-/* « Exemple » : les noms et les nombres de la carte ne sont pas mesures. */
+/* « Exemple » : les noms et les nombres de l'ecran ne sont pas mesures. */
 .visuel__exemple {
   align-self: flex-start;
   padding: 2px var(--espace-2);
   border-radius: var(--rayon-pastille);
-  background: var(--surligneur-pale);
-  color: var(--sur-surligneur);
+  background: var(--feuille);
+  color: var(--encre);
   font-size: var(--t-etiquette);
   font-weight: 600;
   letter-spacing: var(--ls-etiquette);
   text-transform: uppercase;
 }
 
-.visuel__presence {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espace-4);
+.telephone {
+  width: min(100%, 290px);
+  padding: 9px 9px 0;
+  border-radius: 40px 40px 0 0;
+  background: var(--marque-encre);
+  box-shadow: var(--ombre-dialogue);
 }
 
-.visuel .anneau {
-  width: 120px;
-  height: 120px;
+.telephone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 31px 31px 0 0;
 }
 
-.visuel__pastilles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-2);
-}
-
-.visuel__chiffre {
-  display: flex;
-  align-items: baseline;
-  gap: var(--espace-2);
-}
-
-.visuel__liste {
+/* La piece qui bouge, devant le telephone et un peu a cote. */
+.visuel__devant {
+  position: absolute;
+  right: var(--espace-3);
+  bottom: var(--espace-4);
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.visuel__liste li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--espace-3);
-  min-height: var(--cible);
-  border-top: var(--trait-fin) solid var(--filet);
+  width: 208px;
+  padding: var(--espace-3);
+  border-radius: var(--rayon-bouton);
+  background: var(--feuille);
+  color: var(--encre);
+  font-size: var(--t-secondaire);
+  box-shadow: var(--ombre-dialogue);
 }
 
-.visuel__liste li > span:first-child {
-  min-width: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.visuel__devant strong {
+  white-space: nowrap;
 }
 
-.visuel__liste li > span:last-child {
-  flex: none;
+.visuel__devant .quinze {
+  gap: 6px;
 }
 
-.visuel__places {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espace-4);
-}
-
-/* Les quinze places sont une grille en fractions : sans largeur, elle se
-   reduisait a quinze points. */
-.visuel__places .quinze {
-  flex: none;
-  width: 176px;
+.visuel__devant .progress {
+  height: 8px;
 }
 
 /* --- Les bandes ----------------------------------------------------------- */
@@ -6722,19 +6667,34 @@ html:has(.shell--public) {
   transform: scale(0);
 }
 
-.visuel .progress__bar,
-.visuel .ligne-temps__presence {
+.visuel .progress__bar {
   transform-origin: left;
 }
 
-[data-apparition] .visuel .progress__bar,
-[data-apparition] .visuel .ligne-temps__presence {
+[data-apparition] .telephone,
+[data-apparition] .visuel__devant {
+  transition: transform var(--duree-celebration) var(--courbe-sortie);
+}
+
+[data-apparition] .visuel__devant {
+  transition-timing-function: var(--courbe-celebration);
+  transition-delay: calc(5 * var(--decalage-liste));
+}
+
+[data-apparition='attend'] .telephone {
+  transform: translateY(48px);
+}
+
+[data-apparition='attend'] .visuel__devant {
+  transform: translateY(40px) scale(0.92);
+}
+
+[data-apparition] .visuel .progress__bar {
   transition: transform var(--duree-celebration) var(--courbe-deplacement);
   transition-delay: calc(8 * var(--decalage-liste));
 }
 
-[data-apparition='attend'] .visuel .progress__bar,
-[data-apparition='attend'] .visuel .ligne-temps__presence {
+[data-apparition='attend'] .visuel .progress__bar {
   transform: scaleX(0);
 }
 
@@ -6752,8 +6712,9 @@ html:has(.shell--public) {
   [data-apparition='attend'] .site-etape__rang,
   [data-apparition='attend'] .site-role__icone,
   [data-apparition='attend'] .site-etape::before,
+  [data-apparition='attend'] .telephone,
+  [data-apparition='attend'] .visuel__devant,
   [data-apparition='attend'] .visuel .progress__bar,
-  [data-apparition='attend'] .visuel .ligne-temps__presence,
   [data-apparition='attend'] .visuel .quinze i.prise {
     transform: none;
   }
@@ -6805,15 +6766,14 @@ html:has(.shell--public) {
       calc(10 * var(--decalage-liste)) backwards;
   }
 
-  .site-hero .progress__bar,
-  .site-hero .ligne-temps__presence {
+  .site-hero .progress__bar {
     animation: site-tracer var(--duree-celebration) var(--courbe-deplacement)
       calc(16 * var(--decalage-liste)) backwards;
   }
 
-  .site-hero .anneau__valeur {
-    animation: site-fermer calc(2 * var(--duree-celebration))
-      var(--courbe-sortie) calc(10 * var(--decalage-liste)) backwards;
+  .site-hero .visuel__devant {
+    animation: site-approcher var(--duree-celebration) var(--courbe-celebration)
+      calc(12 * var(--decalage-liste)) backwards;
   }
 
   .site-hero .quinze i.prise {
@@ -6856,13 +6816,6 @@ html:has(.shell--public) {
   }
 }
 
-/* Le tour de l'anneau vaut 327 : l'arc part de rien. */
-@keyframes site-fermer {
-  from {
-    stroke-dasharray: 0 327;
-  }
-}
-
 /* Qui demande plus de contraste ne veut pas de lignes derriere le texte. */
 @media (prefers-contrast: more) {
   .site-hero::before,
@@ -6886,14 +6839,6 @@ html:has(.shell--public) {
   .site-lecteurs {
     justify-content: flex-start;
     column-gap: var(--espace-6);
-  }
-
-  .site-ecran {
-    padding: var(--espace-7);
-  }
-
-  .visuel--carte {
-    padding: var(--espace-6);
   }
 
   .site-role {
@@ -6962,14 +6907,6 @@ html:has(.shell--public) {
   .site-hero__ecran {
     grid-column: 8 / -1;
     margin-top: 0;
-  }
-
-  .site-ecran {
-    padding: var(--espace-5);
-  }
-
-  .visuel--carte {
-    padding: var(--espace-5);
   }
 
   .site-hero__promesse {
@@ -7117,13 +7054,10 @@ html:has(.shell--public) {
     font-size: 3.5rem;
   }
 
-  .site-ecran {
-    padding: var(--espace-7);
-  }
-
-  .visuel--carte {
-    gap: var(--espace-6);
-    padding: var(--espace-6);
+  /* Le telephone s'ecarte : sa piece se pose a cote, pas dessus. */
+  .visuel--devant .telephone {
+    align-self: flex-start;
+    margin-left: var(--espace-5);
   }
 
   .site-role {

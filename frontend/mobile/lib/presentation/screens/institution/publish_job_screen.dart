@@ -110,8 +110,8 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: _VisibilityOption(
-                            label: 'Privee',
-                            description: 'Reservee aux profils invites',
+                            label: 'Privée',
+                            description: 'Réservée aux profils invités',
                             icon: Icons.lock_outline,
                             selected: _visibility == JobVisibility.private,
                             onTap: () => setState(
@@ -126,7 +126,7 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
                       const Gap(AppSpacing.md),
                       const InfoBanner(
                         message:
-                            'L’offre privee n’apparait pas publiquement. Le '
+                            'L’offre privée n’apparaît pas publiquement. Le '
                             'recrutement reste gere sur EduQuali : '
                             'invitation, candidature, entretien, offre, '
                             'contrat.',
@@ -372,7 +372,7 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
                       )
                     : Text(
                         _visibility == JobVisibility.private
-                            ? 'Publier l’offre privee'
+                            ? 'Publier l’offre privée'
                             : 'Publier l’offre',
                       ),
               ),
@@ -552,7 +552,7 @@ class _InvitePicker extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Inviter des enseignants (${selected.length} selectionne(s))',
+            'Inviter des enseignants (${selected.length} sélectionné(s))',
             style: text.titleSmall,
           ),
           const SizedBox(height: 10),

@@ -28,7 +28,7 @@ abstract final class ContractBuilder {
     final buffer = StringBuffer()
       ..writeln('CONTRAT DE TRAVAIL')
       ..writeln('Référence : $reference')
-      ..writeln('Etabli le ${Fmt.date(issuedAt)}')
+      ..writeln('Établi le ${Fmt.date(issuedAt)}')
       ..writeln()
       ..writeln('ENTRE LES SOUSSIGNES')
       ..writeln()
@@ -47,11 +47,11 @@ abstract final class ContractBuilder {
       ..writeln('  ${teacher.city ?? "Guinée"}')
       ..writeln('  ci-après denomme « l’Enseignant »')
       ..writeln()
-      ..writeln('IL A ETE CONVENU CE QUI SUIT')
+      ..writeln('IL A ÉTÉ CONVENU CE QUI SUIT')
       ..writeln()
       ..writeln('ARTICLE 1 — OBJET')
       ..writeln(
-        'L’Employeur engage l’Enseignant en qualite de ${offer.position}, '
+        'L’Employeur engage l’Enseignant en qualité de ${offer.position}, '
         'pour l’enseignement de la matière ${job.subject.name} '
         'au(x) niveau(x) ${job.levelLabel}.',
       )
@@ -82,7 +82,7 @@ abstract final class ContractBuilder {
 
     buffer
       ..writeln()
-      ..writeln('ARTICLE 4 — REMUNERATION')
+      ..writeln('ARTICLE 4 — RÉMUNÉRATION')
       ..writeln(
         'La rémunération mensuelle brute est fixee a '
         '${Fmt.money(offer.monthlySalary)}, payable selon les modalites en '
@@ -113,14 +113,14 @@ abstract final class ContractBuilder {
       ..writeln('ARTICLE $nextArticle — OBLIGATIONS DE L’ENSEIGNANT')
       ..writeln(
         'L’Enseignant s’engage a assurer les enseignements confies, a '
-        'respecter le reglement interieur de l’établissement, ainsi qu’a '
+        'respecter le règlement intérieur de l’établissement, ainsi qu’à '
         'participer aux activites pedagogiques associees a sa fonction '
         '(préparation, évaluation, jurys et reunions).',
       )
       ..writeln()
-      ..writeln('ARTICLE ${nextArticle + 1} — QUALIFICATIONS VERIFIEES')
+      ..writeln('ARTICLE ${nextArticle + 1} — QUALIFICATIONS VÉRIFIÉES')
       ..writeln(
-        'Les éléments suivants ont ete vérifiés par la plateforme '
+        'Les éléments suivants ont été vérifiés par la plateforme '
         'prealablement a la signature :',
       );
 
@@ -139,7 +139,7 @@ abstract final class ContractBuilder {
       ..writeln('ARTICLE ${nextArticle + 2} — DROIT APPLICABLE')
       ..writeln(
         'Le présent contrat est regi par la legislation du travail applicable '
-        'en Republique de Guinée. Tout differend releve des juridictions '
+        'en République de Guinée. Tout différend relève des juridictions '
         'competentes.',
       )
       ..writeln()
@@ -151,9 +151,9 @@ abstract final class ContractBuilder {
       ..writeln('L’Enseignant : ${teacher.fullName}')
       ..writeln()
       ..writeln(
-        'Document genere par la plateforme a partir des conditions acceptees '
+        'Document généré par la plateforme à partir des conditions acceptées '
         'par les deux parties. La valeur juridique de la signature '
-        'electronique doit etre appreciee au regard du cadre applicable.',
+        'électronique doit être appréciée au regard du cadre applicable.',
       );
 
     return buffer.toString();

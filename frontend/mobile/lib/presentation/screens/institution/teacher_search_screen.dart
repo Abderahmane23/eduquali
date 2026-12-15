@@ -369,7 +369,7 @@ class _CandidateCard extends StatelessWidget {
                 color: AppColors.textTertiary,
               ),
               const SizedBox(width: 3),
-              Text(profile.city ?? 'Non renseignee', style: text.bodySmall),
+              Text(profile.city ?? 'Non renseignée', style: text.bodySmall),
               const SizedBox(width: 12),
               Text(
                 Fmt.experience(profile.anneesDExperience),

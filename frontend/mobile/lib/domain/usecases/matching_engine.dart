@@ -195,7 +195,7 @@ abstract final class MatchingEngine {
         label: 'Matière',
         weight: weight,
         ratio: 1,
-        detail: 'Aucune matière imposee',
+        detail: 'Aucune matière imposée',
       );
     }
     final match = candidate.subjectIds.contains(need.subjectId);
@@ -205,8 +205,8 @@ abstract final class MatchingEngine {
       weight: weight,
       ratio: match ? 1 : 0,
       detail: match
-          ? 'Matière enseignee par le candidat'
-          : 'Matière non declaree par le candidat',
+          ? 'Matière enseignée par le candidat'
+          : 'Matière non déclarée par le candidat',
     );
   }
 
@@ -256,7 +256,7 @@ abstract final class MatchingEngine {
         label: 'Expérience',
         weight: weight,
         ratio: ratio,
-        detail: '${candidate.yearsExperience} an(s) d’experience',
+        detail: '${candidate.yearsExperience} an(s) d’expérience',
       );
     }
     final ratio = (candidate.yearsExperience / need.minExperience).clamp(
@@ -285,7 +285,7 @@ abstract final class MatchingEngine {
         label: 'Localisation',
         weight: weight,
         ratio: 1,
-        detail: 'Aucune ville imposee',
+        detail: 'Aucune ville imposée',
       );
     }
     final same =
@@ -298,8 +298,8 @@ abstract final class MatchingEngine {
       // Une ville différente n'est pas eliminatoire : mobilité possible.
       ratio: same ? 1 : 0.3,
       detail: same
-          ? 'Reside a ${need.city}'
-          : 'Reside a ${candidate.city ?? "ville non renseignee"}',
+          ? 'Réside à ${need.city}'
+          : 'Réside à ${candidate.city ?? "ville non renseignée"}',
     );
   }
 

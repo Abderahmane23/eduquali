@@ -118,7 +118,7 @@ abstract final class ProfileCompletionCalculator {
       ),
       CompletionStep(
         key: 'experience',
-        label: 'Renseigner votre experience',
+        label: 'Renseigner votre expérience',
         done: input.experienceCount > 0,
         weight: w['experience']!,
         route: '/teacher/experience',

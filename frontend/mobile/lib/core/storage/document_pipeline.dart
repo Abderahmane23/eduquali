@@ -39,8 +39,8 @@ class DocumentTooLarge implements Exception {
   String toString() {
     final mo = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
     final max = AppConstants.documentMaxBytes ~/ (1024 * 1024);
-    return 'Ce fichier pese $mo Mo, au-dela de la limite de $max Mo. '
-        'Reduisez-le ou photographiez seulement la page utile.';
+    return 'Ce fichier pèse $mo Mo, au-delà de la limite de $max Mo. '
+        'Réduisez-le ou photographiez seulement la page utile.';
   }
 }
 
@@ -82,8 +82,8 @@ class MediaTooLarge implements Exception {
   String toString() {
     final mo = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
     final max = maxBytes ~/ (1024 * 1024);
-    return 'Ce fichier pese $mo Mo, au-dela de la limite de $max Mo. '
-        'Decoupez-le en plusieurs parties, ou reduisez sa qualite.';
+    return 'Ce fichier pèse $mo Mo, au-delà de la limite de $max Mo. '
+        'Découpez-le en plusieurs parties, ou réduisez sa qualité.';
   }
 }
 

@@ -147,7 +147,7 @@ class LocalIdentityCheckService implements IdentityCheckService {
       qualityScore: quality,
       livenessPassed: true,
       message: quality < 55
-          ? 'Qualite insuffisante. Rapprochez-vous et évite le contre-jour.'
+          ? 'Qualité insuffisante. Rapprochez-vous et évitez le contre-jour.'
           : null,
     );
   }

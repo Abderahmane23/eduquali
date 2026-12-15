@@ -131,12 +131,12 @@ abstract final class TrustScoreCalculator {
         earned: experience,
         max: w['experience']!,
         detail: input.verifiedExperienceCount > 0
-            ? '${input.yearsExperience} an(s), ${input.verifiedExperienceCount} experience(s) vérifiée(s)'
+            ? '${input.yearsExperience} an(s), ${input.verifiedExperienceCount} expérience(s) vérifiée(s)'
             : '${input.yearsExperience} an(s) declare(s)',
       ),
       TrustDimension(
         key: 'reputation',
-        label: 'Reputation',
+        label: 'Réputation',
         earned: reputation,
         max: w['reputation']!,
         detail: input.reviewAverage == null

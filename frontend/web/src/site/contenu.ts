@@ -31,15 +31,20 @@ import type { IconName } from '../components/ui'
 /** Le seul appel à l'action du site. Écrit une fois. */
 export const APPEL = 'Obtenez vos 60 jours d’essai gratuit'
 
+/** Les écrans du produit. `Visuels.tsx` les porte, `/ecrans/` les sert. */
 export type Visuel =
   | 'tableau'
   | 'classe'
   | 'direct'
+  | 'seances'
   | 'preuve'
   | 'candidature'
-  | 'fiche'
   | 'annonce'
   | 'cours'
+  | 'depot'
+  | 'offres'
+  | 'fiche'
+  | 'assistant'
 
 export interface Titre {
   avant: string
@@ -399,7 +404,7 @@ const ELEVES: PageDuSite = {
       'Quinze élèves par séance, pas un de plus. Vous levez la main, et le '
       + 'professeur vous répond. Si le courant coupe, le cours se rattrape.',
     rassure: 'Sans carte bancaire. Sur votre téléphone, ou sur ce site.',
-    visuel: 'direct',
+    visuel: 'seances',
   },
   constat: {
     titre: 'Ce qui manque quand on révise seul',
@@ -456,6 +461,7 @@ const ELEVES: PageDuSite = {
         'Il ne donne pas la réponse : il vous guide une étape à la fois, et '
         + 'vérifie que vous suivez.',
       fait: 'Sans limite pendant l’essai.',
+      visuel: 'assistant',
     },
   ],
   etapes: {
@@ -572,7 +578,7 @@ const PARENTS: PageDuSite = {
         'Votre enfant peut poser sa question. Et si le courant a coupé, la '
         + 'séance se reprend sur son enregistrement.',
       fait: 'Quinze places par séance, pas une de plus.',
-      visuel: 'direct',
+      visuel: 'seances',
     },
   ],
   etapes: {
@@ -683,7 +689,7 @@ const PROFESSEURS: PageDuSite = {
         'Vous déposez vos vidéos, chapitre par chapitre. La part retenue '
         + 'vous est indiquée avant la mise en vente, et chaque achat '
         + 's’affiche sur votre tableau de bord.',
-      visuel: 'cours',
+      visuel: 'depot',
       ardoise: true,
     },
     {
@@ -692,7 +698,7 @@ const PROFESSEURS: PageDuSite = {
       texte:
         'Vous voyez les offres dans vos matières. Un dossier vérifié — '
         + 'identité et diplôme — s’affiche sur votre fiche et vous distingue.',
-      visuel: 'fiche',
+      visuel: 'offres',
     },
   ],
   etapes: {

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { APPEL, PAGES, pageDe, typographie } from './contenu'
@@ -137,47 +137,57 @@ describe('ce que chaque page contient', () => {
 })
 
 describe('les visuels', () => {
+  const ecrans = [...visuels.matchAll(/^  ([a-z]+): \{\s*alt: '([^']+)'/gm)].map(
+    (m) => ({ nom: m[1], alt: m[2] }),
+  )
+
   it('UN EXEMPLE SE DIT', () => {
     /*
-     * Les cartes dessinées portent des noms et des nombres inventés pour
-     * l'illustration. Sans le mot « Exemple », « 18 présences sur 22 » se
-     * lirait comme un résultat mesuré chez un client.
+     * Les noms et les nombres des écrans sont inventés pour l'illustration.
+     * Sans le mot « Exemple », « 121 présences sur 148 » se lirait comme un
+     * résultat mesuré chez un client. Un seul composant les dessine : il le
+     * dit une fois pour tous.
      */
-    for (const carte of [
-      'function Tableau()',
-      'function Classe()',
-      'function Direct()',
-      'function Cours()',
-      'function Candidature()',
-      'function Annonce()',
-      'function Preuve()',
-      'function Fiche()',
-    ]) {
-      const debut = visuels.indexOf(carte)
-      expect(debut, carte).toBeGreaterThan(0)
-      const corps = visuels.slice(debut, visuels.indexOf('\n}\n', debut))
-      expect(corps, carte).toContain('<Exemple />')
+    expect(visuels).toContain('<span className="visuel__exemple">Exemple</span>')
+    expect((visuels.match(/<img/g) ?? []).length).toBe(1)
+  })
+
+  it('DE VRAIS ÉCRANS, qui existent et qui se décrivent', () => {
+    // Demande du propriétaire, 15/12 : des captures de l'application, à la
+    // place des cartes dessinées.
+    expect(ecrans.length).toBeGreaterThanOrEqual(12)
+    for (const { nom, alt } of ecrans) {
+      expect(existsSync(`public/ecrans/${nom}.webp`), nom).toBe(true)
+      // Le texte de remplacement dit ce qu'on y voit, pas « capture d'écran ».
+      expect(alt.length, nom).toBeGreaterThan(30)
+      expect(alt, nom).not.toMatch(/capture/i)
+    }
+    // La place est réservée : rien ne saute au chargement.
+    expect(visuels).toContain('width={600}')
+    expect(visuels).toContain('height={929}')
+  })
+
+  it('une page reste légère : chaque écran pèse moins de 60 Ko', () => {
+    for (const { nom } of ecrans) {
+      expect(statSync(`public/ecrans/${nom}.webp`).size, nom).toBeLessThan(60_000)
     }
   })
 
-  it('AUCUNE CAPTURE : tout est dessiné avec les composants du produit', () => {
+  it('LES DONNÉES DES ÉCRANS NE PORTENT NI PRIX, NI NUMÉRO, NI ÉTABLISSEMENT RÉEL', () => {
     /*
-     * La dernière capture, coupée au ras de son titre et floue sur un grand
-     * écran, était la seule carte à ne pas dire « Exemple ».
+     * Une image ne se relit pas en épreuve : on relit ce qui l'a produite.
+     * Les captures d'avant montraient « 25 000 GNF », « Tu lèves la main » et
+     * des numéros d'exemple qui ressemblaient à des vrais.
      */
-    expect(visuels).not.toMatch(/<img|\.png|\.webp/)
-    expect(existsSync('public/apercus')).toBe(false)
-  })
-
-  it('LES VISUELS NE MONTRENT NI PRIX, NI NUMÉRO, NI TUTOIEMENT', () => {
-    /*
-     * Les captures de l'application reprises d'abord montraient « 25 000 GNF »
-     * et « Tu lèves la main ». Un texte de page peut être irréprochable et
-     * l'image à côté dire le contraire : ce sont les images qu'on regarde.
-     */
+    const source = readFileSync(
+      '../mobile/tool/captures/site_test.dart',
+      'utf-8',
+    ).replace(/\/\/[^\n]*/g, '')
+    expect(source).not.toMatch(/GNF|price: [1-9]|prix: [1-9]/)
+    expect(source).not.toMatch(/\b6\d{8}\b/)
+    expect(source).not.toMatch(/Gamal|Kofi|Nongo|Sonfonia/i)
+    expect(source).not.toMatch(/(^|[^A-Za-zÀ-ÿ’'])(tu|ton|ta|tes|toi)([^A-Za-zÀ-ÿ]|$)/i)
     expect(visuels).not.toMatch(/GNF|\d\s?000/)
-    expect(visuels).not.toMatch(/\b6\d{8}\b/)
-    expect(visuels).not.toMatch(/(^|[^A-Za-zÀ-ÿ’'])(tu|ton|ta|tes|toi)([^A-Za-zÀ-ÿ]|$)/i)
   })
 
   it('chaque visuel demandé par une page est dessiné', () => {
@@ -190,7 +200,7 @@ describe('les visuels', () => {
       ]),
     )
     for (const nom of demandes) {
-      expect(visuels, nom).toMatch(new RegExp(`^  ${nom}: [A-Z]`, 'm'))
+      expect(ecrans.map((e) => e.nom), nom).toContain(nom)
     }
   })
 })

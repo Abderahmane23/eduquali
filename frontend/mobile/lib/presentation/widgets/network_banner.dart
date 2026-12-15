@@ -36,12 +36,12 @@ class NetworkBanner extends ConsumerWidget {
 
     final (message, tone, icon) = switch (state) {
       NetworkState.noNetwork => (
-        'Aucun réseau — vos modifications sont enregistrees sur l’appareil.',
+        'Aucun réseau — vos modifications sont enregistrées sur l’appareil.',
         _Tone.warning,
         Icons.signal_cellular_off,
       ),
       NetworkState.networkAvailable => (
-        'Réseau sans acces Internet — synchronisation en attente.',
+        'Réseau sans accès Internet — synchronisation en attente.',
         _Tone.warning,
         Icons.wifi_off,
       ),
@@ -80,7 +80,7 @@ class NetworkBanner extends ConsumerWidget {
       // quelque chose a l'utilisateur.
       NetworkState.serverAvailable when sync!.abandoned > 0 => (
         '${sync.abandoned} modification(s) n’ont pas pu partir — '
-            'touchez pour reessayer.',
+            'touchez pour réessayer.',
         _Tone.warning,
         Icons.sync_problem,
       ),
@@ -90,7 +90,7 @@ class NetworkBanner extends ConsumerWidget {
         Icons.call_split,
       ),
       NetworkState.serverAvailable => (
-        '${sync!.pending + sync.failed} operation(s) a synchroniser',
+        '${sync!.pending + sync.failed} opération(s) à synchroniser',
         _Tone.info,
         Icons.sync,
       ),

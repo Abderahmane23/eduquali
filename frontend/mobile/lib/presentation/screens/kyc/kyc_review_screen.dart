@@ -43,7 +43,7 @@ class KycReviewScreen extends ConsumerWidget {
         Text(
           state.isComplete
               ? 'Votre dossier est complet. Vous pouvez le transmettre.'
-              : 'Certaines pieces manquent. Vous pouvez les ajouter maintenant '
+              : 'Certaines pièces manquent. Vous pouvez les ajouter maintenant '
                     'ou poursuivre et les fournir plus tard.',
           style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),
@@ -64,7 +64,7 @@ class KycReviewScreen extends ConsumerWidget {
             tone: StatusTone.warning,
             icon: Icons.privacy_tip_outlined,
             message:
-                'Le consentement n’a pas ete recueilli. Il sera obligatoire '
+                'Le consentement n’a pas été recueilli. Il sera obligatoire '
                 'avant toute transmission reelle.',
           ),
         if (!state.consentGiven) const Gap(AppSpacing.lg),
@@ -167,7 +167,7 @@ class _ReviewRow extends StatelessWidget {
                 else
                   Text(
                     step == KycStep.idBack
-                        ? 'Non fourni — facultatif selon la piece'
+                        ? 'Non fourni — facultatif selon la pièce'
                         : 'Non fourni',
                     style: text.bodySmall?.copyWith(
                       color: AppColors.textSecondary,
@@ -178,7 +178,7 @@ class _ReviewRow extends StatelessWidget {
           ),
           const Gap(AppSpacing.md),
           if (provided)
-            StatusPill(label: 'Prete', tone: StatusTone.success)
+            StatusPill(label: 'Prête', tone: StatusTone.success)
           else
             TextButton(onPressed: onRetake, child: const Text('Ajouter')),
         ],
@@ -215,11 +215,11 @@ class _SubmittedView extends StatelessWidget {
           ),
         ),
         const Gap(AppSpacing.xl),
-        Center(child: Text('Simulation terminee', style: text.headlineSmall)),
+        Center(child: Text('Simulation terminée', style: text.headlineSmall)),
         const Gap(AppSpacing.sm),
         Text(
-          'Le parcours a ete joue de bout en bout. Aucune donnée n’a ete '
-          'transmise et aucun service externe n’a ete appele.',
+          'Le parcours a été joué de bout en bout. Aucune donnée n’a été '
+          'transmise et aucun service externe n’a été appelé.',
           textAlign: TextAlign.center,
           style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),

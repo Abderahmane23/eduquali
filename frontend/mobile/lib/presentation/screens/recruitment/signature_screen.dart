@@ -219,7 +219,7 @@ class _SignatureScreenState extends ConsumerState<SignatureScreen> {
       context.pop();
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Signature enregistree.')));
+      ).showSnackBar(const SnackBar(content: Text('Signature enregistrée.')));
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);

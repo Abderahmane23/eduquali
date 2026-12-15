@@ -95,7 +95,7 @@ class SyncApi {
   String _describe(DioException error) => switch (error.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => 'Delai depasse',
+    DioExceptionType.receiveTimeout => 'Délai dépassé',
     DioExceptionType.connectionError => 'Serveur injoignable',
     DioExceptionType.badResponse =>
       'Réponse serveur ${error.response?.statusCode}',

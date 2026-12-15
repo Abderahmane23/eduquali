@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
 
-import { Anneau } from '../components/Anneau'
-import { Annotation, LigneDuTemps, Quinze, Surlignage } from '../components/kit'
-import { Chip, Progress } from '../components/ui'
+import { Quinze } from '../components/kit'
+import { Progress } from '../components/ui'
 import type { Visuel } from './contenu'
 
 /**
- * Ce que le site montre du produit.
+ * Ce que le site montre du produit : ses vrais écrans.
  *
  * --- Des écrans, pas des illustrations ----------------------------------
  *
@@ -15,53 +14,44 @@ import type { Visuel } from './contenu'
  * le produit lui-même : on reconnaît un outil qui existe, et on cesse de se
  * demander si c'est un projet.
  *
- * Des **cartes dessinées avec les composants de l'application** — le même
- * anneau, les mêmes barres, les mêmes quinze places, les mêmes pastilles que
- * dans le produit. Elles restent nettes à toute taille et suivent la charte
- * si elle change.
+ * Demande du propriétaire, 15/12 : de vraies captures de l'application
+ * mobile, à la place des cartes dessinées. Dix en viennent ; deux n'y ont pas
+ * leur pareil et viennent de l'application web à la taille d'un téléphone.
+ * `scripts/ecrans_du_site.py` dit comment les refaire — à chaque fois qu'un
+ * écran change.
  *
- * Aucune **capture**. Celles de l'application ont été écartées le 14/12 :
- * elles montraient des prix (« 25 000 GNF »), que le propriétaire ne veut pas
- * sur le site, du tutoiement, que le produit n'emploie plus, et des numéros
- * de téléphone d'exemple qui ressemblaient à des vrais. La dernière, la preuve
- * de présence, est partie le 15/12 : coupée au ras de son titre, floue sur un
- * grand écran, et la seule à ne pas dire « Exemple ».
+ * --- Ce qu'elles ne montrent pas -----------------------------------------
+ *
+ * Ni prix, ni numéro, ni tutoiement, ni établissement réel. Les captures du
+ * 14/12 portaient les trois premiers, et avaient été écartées pour cela : les
+ * données d'exemple sont maintenant choisies pour le site.
  *
  * --- Un exemple se dit ----------------------------------------------------
  *
- * Les noms et les nombres de ces cartes sont inventés pour l'illustration, et
- * chacune le dit : « Exemple ». Sans ce mot, « 18 présences sur 20 » se
- * lirait comme un résultat mesuré chez un client.
+ * Les noms et les nombres sont inventés, et chaque écran le dit : « Exemple ».
+ * Sans ce mot, « 121 présences sur 148 » se lirait comme un résultat mesuré
+ * chez un client.
  */
 
-function Exemple() {
-  return <span className="visuel__exemple">Exemple</span>
+interface Ecran {
+  alt: string
+  /**
+   * Une pièce de l'écran, agrandie et posée devant : c'est elle qui bouge,
+   * une image ne le fait pas. Pour les écrans qui ont un chiffre à montrer.
+   */
+  devant?: ReactNode
 }
 
-/** Le tableau de bord d'une école : l'anneau, et une barre par classe. */
-function Tableau() {
-  const classes = [
-    { nom: '10e année A', suivies: 9, places: 10 },
-    { nom: '11e année A', suivies: 6, places: 8 },
-    { nom: 'Terminale SM', suivies: 3, places: 4 },
-  ]
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="visuel__presence">
-        <Anneau valeur={18 / 22} description="Exemple : 18 présences sur 22 places">
-          <span className="anneau__nombre">18</span>
-          <span className="anneau__sur">sur 22</span>
-        </Anneau>
-        <div className="stack stack--tight">
-          <strong className="carte-titre">Présence de vos élèves</strong>
-          <span className="small">sur les 7 derniers jours</span>
-          <Annotation>Compté à la minute</Annotation>
-        </div>
-      </div>
-      <ul className="barres">
-        {classes.map((classe) => (
-          <li className="barres__ligne" key={classe.nom}>
+const ECRANS: Record<Visuel, Ecran> = {
+  tableau: {
+    alt: 'Tableau de bord d’une école : 121 présences sur 148, sur trente jours',
+    devant: (
+      <>
+        {[
+          { nom: '10e année A', suivies: 54, places: 60 },
+          { nom: 'Terminale SM', suivies: 36, places: 40 },
+        ].map((classe) => (
+          <div className="barres__ligne" key={classe.nom}>
             <div className="barres__tete">
               <strong>{classe.nom}</strong>
               <span>
@@ -69,199 +59,82 @@ function Tableau() {
               </span>
             </div>
             <Progress value={classe.suivies / classe.places} />
-          </li>
+          </div>
         ))}
-      </ul>
-    </div>
-  )
-}
-
-/** Une candidature reçue, avec ce qui a été vérifié. */
-function Candidature() {
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="stack stack--tight">
-        <div className="row row--between">
-          <strong className="carte-titre">Mariama Condé</strong>
-          <Chip tone="attente">À traiter</Chip>
-        </div>
-        <span className="small">
-          Professeur de mathématiques, Terminale · Conakry
-        </span>
-        <div className="visuel__pastilles">
-          <Chip tone="ok">Identité vérifiée</Chip>
-          <Chip tone="ok">Diplôme vérifié</Chip>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** La fiche d'un professeur, telle qu'une famille ou une école la lit. */
-function Fiche() {
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="visuel__tete">
-        <strong className="visuel__titre">Mariama Condé</strong>
-        <span className="small">Professeur · Conakry</span>
-        <div className="visuel__pastilles">
-          <Chip tone="ok">Identité vérifiée</Chip>
-          <Chip tone="ok">Diplôme vérifié</Chip>
-        </div>
-      </div>
-      <ul className="visuel__liste">
-        <li>
-          <span>Mathématiques</span>
-          <span>10e à Terminale</span>
-        </li>
-        <li>
-          <span>Physique</span>
-          <span>10e et 11e année</span>
-        </li>
-      </ul>
-    </div>
-  )
-}
-
-/** Une mise en avant, et le nombre de familles qui l'ont vue. */
-function Annonce() {
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="stack stack--tight">
-        <div className="row row--between">
-          <strong className="carte-titre">Inscriptions ouvertes pour la rentrée</strong>
-          <Chip tone="ok">En ligne</Chip>
-        </div>
-        <p className="visuel__chiffre">
-          <span className="indicateur__valeur">142</span>
-          <span>familles atteintes</span>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-/** Une classe : ses élèves, et qui a déjà rejoint. Aucun numéro. */
-function Classe() {
-  const eleves = [
-    { nom: 'Mariama Diallo', inscrit: true },
-    { nom: 'Kadiatou Bah', inscrit: true },
-    { nom: 'Ibrahima Sow', inscrit: false },
-  ]
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="row row--between">
-        <strong className="carte-titre">10e année A</strong>
-        <span className="small">3 élèves</span>
-      </div>
-      <ul className="visuel__liste">
-        {eleves.map((eleve) => (
-          <li key={eleve.nom}>
-            <span>{eleve.nom}</span>
-            <Chip tone={eleve.inscrit ? 'ok' : 'attente'}>
-              {eleve.inscrit ? 'Inscrit' : 'Invité'}
-            </Chip>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/** Une séance en direct : ses quinze places, et celles qui sont prises. */
-function Direct() {
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="stack stack--tight">
-        <div className="row row--between">
-          <strong className="carte-titre">Mathématiques</strong>
-          <Chip tone="violette">En direct</Chip>
-        </div>
-        <span className="small">10e année · samedi, 16 h 00 · M. Diallo</span>
-      </div>
-      <div className="visuel__places">
+      </>
+    ),
+  },
+  classe: {
+    alt: 'La classe d’un professeur : le nom de chaque élève, « Inscrit » ou « Invité »',
+  },
+  direct: {
+    alt: 'Un cours en direct vu par le professeur : dix élèves en salle, douze attendus, quinze places',
+    devant: (
+      <>
         <Quinze prises={12} label="Exemple : 12 places prises sur 15" />
         <span className="small">
           <strong>12 places prises</strong> sur 15
         </span>
-      </div>
-    </div>
-  )
+      </>
+    ),
+  },
+  seances: {
+    alt: 'Les séances d’un élève : la prochaine, et une séance passée avec son enregistrement',
+  },
+  preuve: {
+    alt: 'La présence d’une élève : « Aïssatou était là », 52 minutes suivies sur 60',
+  },
+  candidature: {
+    alt: 'Les candidatures reçues par une école, avec « Écarter » et « Retenir »',
+  },
+  annonce: {
+    alt: 'Les annonces d’une école en ligne, et le nombre d’affichages de chacune',
+  },
+  cours: {
+    alt: 'Un cours enregistré : son professeur, sa durée et ses chapitres',
+  },
+  depot: {
+    alt: 'Les vidéos déposées par un professeur, chapitre par chapitre',
+  },
+  offres: {
+    alt: 'Les offres d’emploi publiées par des établissements, vues par un professeur',
+  },
+  fiche: {
+    alt: 'La fiche d’une professeure : identité, diplôme et compétence vérifiés, classes enseignées',
+  },
+  assistant: {
+    alt: 'L’assistant explique le théorème de Thalès en posant une question à l’élève',
+  },
 }
 
-/** Un cours enregistré : ses chapitres. Aucun prix. */
-function Cours() {
-  const chapitres = [
-    { titre: 'Les fonctions affines', duree: '18 min' },
-    { titre: 'Le sens de variation', duree: '22 min' },
-    { titre: 'Exercices corrigés', duree: '15 min' },
-  ]
+export function VisuelDuSite({
+  nom,
+  prioritaire,
+}: {
+  nom: Visuel
+  /** L'écran du haut de page : chargé tout de suite, pas à l'approche. */
+  prioritaire?: boolean
+}) {
+  const ecran = ECRANS[nom]
   return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="stack stack--tight">
-        <strong className="carte-titre">Les fonctions</strong>
-        <span className="small">Mathématiques · 11e année</span>
+    <div className={ecran.devant ? 'visuel visuel--devant' : 'visuel'}>
+      <span className="visuel__exemple">Exemple</span>
+      <div className="telephone">
+        <img
+          src={`/ecrans/${nom}.webp`}
+          alt={ecran.alt}
+          width={600}
+          height={929}
+          loading={prioritaire ? 'eager' : 'lazy'}
+          fetchPriority={prioritaire ? 'high' : 'auto'}
+        />
       </div>
-      <ol className="visuel__liste">
-        {chapitres.map((chapitre) => (
-          <li key={chapitre.titre}>
-            <span>{chapitre.titre}</span>
-            <span className="small">{chapitre.duree}</span>
-          </li>
-        ))}
-      </ol>
+      {ecran.devant ? (
+        // Redite agrandie de l'écran : l'image porte déjà son texte.
+        <div className="visuel__devant" aria-hidden="true">
+          {ecran.devant}
+        </div>
+      ) : null}
     </div>
   )
-}
-
-/** La preuve de présence : les minutes suivies, au surligneur. */
-function Preuve() {
-  return (
-    <div className="visuel visuel--carte">
-      <Exemple />
-      <div className="visuel__tete">
-        <strong className="visuel__titre">
-          Aïssatou <Surlignage>était là.</Surlignage>
-        </strong>
-        <span className="small">Mathématiques · 10e année · samedi, 16 h 00</span>
-      </div>
-      <p className="visuel__chiffre">
-        <span className="indicateur__valeur">52</span>
-        <span>minutes sur 60</span>
-      </p>
-      <LigneDuTemps minutesSuivies={52} minutesTotales={60} debutMinute={4} />
-      <ul className="visuel__liste">
-        <li>
-          <span>Heure d’arrivée</span>
-          <span>16 h 04</span>
-        </li>
-        <li>
-          <span>Réponses au professeur</span>
-          <span>3 sur 3</span>
-        </li>
-      </ul>
-    </div>
-  )
-}
-
-const VISUELS: Record<Visuel, () => ReactNode> = {
-  tableau: Tableau,
-  classe: Classe,
-  direct: Direct,
-  preuve: Preuve,
-  candidature: Candidature,
-  fiche: Fiche,
-  annonce: Annonce,
-  cours: Cours,
-}
-
-export function VisuelDuSite({ nom }: { nom: Visuel }) {
-  const Carte = VISUELS[nom]
-  return <Carte />
 }

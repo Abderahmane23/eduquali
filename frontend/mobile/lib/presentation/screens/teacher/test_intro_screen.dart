@@ -164,7 +164,7 @@ class _TestIntroScreenState extends ConsumerState<TestIntroScreen> {
                       message:
                           'Les questions sont telechargees avant le demarrage. '
                           'Si la connexion est perdue, le test continue et vos '
-                          'réponses sont enregistrees sur l’appareil, puis '
+                          'réponses sont enregistrées sur l’appareil, puis '
                           'synchronisees automatiquement.',
                       tone: StatusTone.info,
                       icon: Icons.wifi_off_outlined,
@@ -184,7 +184,7 @@ class _TestIntroScreenState extends ConsumerState<TestIntroScreen> {
                     else
                       Text(
                         'En cas de réussite, une certification « ${test.subject.name} — '
-                        '${test.level.name} » sera ajoutee a votre profil et '
+                        '${test.level.name} » sera ajoutée à votre profil et '
                         'visible par les établissements.',
                         style: text.bodySmall,
                       ),

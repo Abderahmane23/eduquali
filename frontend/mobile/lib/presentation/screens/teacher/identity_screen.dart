@@ -87,7 +87,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
                         ),
                         const Gap(AppSpacing.xs),
                         Text(
-                          'Consentement, selfie et piece d’identité, étape par '
+                          'Consentement, selfie et pièce d’identité, étape par '
                           'étape. Mode démonstration : rien n’est transmis.',
                           style: text.bodySmall?.copyWith(
                             color: AppColors.primaryDark,
@@ -121,10 +121,10 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
             // Étape 2 — piece d'identité.
             _StepCard(
               step: 2,
-              title: 'Piece d’identité',
+              title: 'Pièce d’identité',
               description:
-                  'Photographiez le recto de votre piece d’identité, puis le '
-                  'verso si necessaire. Les informations seront extraites '
+                  'Photographiez le recto de votre pièce d’identité, puis le '
+                  'verso si nécessaire. Les informations seront extraites '
                   'automatiquement.',
               done: state.hasIdCard,
               busy: _busy,
@@ -162,7 +162,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
             const InfoBanner(
               title: 'Protection de vos données',
               message:
-                  'Les données issues de votre piece d’identité ne figurent '
+                  'Les données issues de votre pièce d’identité ne figurent '
                   'dans aucun journal applicatif et sont conservees selon la '
                   'politique de conservation en vigueur.',
               tone: StatusTone.neutral,
@@ -253,7 +253,7 @@ class _StatusHeader extends StatelessWidget {
       VerificationStatus.verified => (
         StatusTone.success,
         Icons.verified,
-        'Votre identité a ete vérifiée.',
+        'Votre identité a été vérifiée.',
       ),
       VerificationStatus.inReview => (
         StatusTone.info,
@@ -264,7 +264,7 @@ class _StatusHeader extends StatelessWidget {
       VerificationStatus.rejected => (
         StatusTone.danger,
         Icons.cancel_outlined,
-        'Vos documents ont ete rejetes. Reprenez les photos en suivant les '
+        'Vos documents ont été rejetés. Reprenez les photos en suivant les '
             'consignes.',
       ),
       VerificationStatus.needsFix => (
@@ -421,8 +421,8 @@ class _ExtractedFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <(String, String?)>[
       ('Nom', data.lastName),
-      ('Prenom', data.firstName),
-      ('Numéro de piece', data.documentNumber),
+      ('Prénom', data.firstName),
+      ('Numéro de pièce', data.documentNumber),
       ('Nationalite', data.nationality),
       ('Sexe', data.sex),
     ];

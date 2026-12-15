@@ -113,7 +113,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                                 ),
                               if (offer.isPrivate)
                                 const TagChip(
-                                  label: 'Offre privee',
+                                  label: 'Offre privée',
                                   icon: Icons.lock_outline,
                                   tone: StatusTone.warning,
                                 ),
@@ -140,7 +140,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                           ],
 
                           const Gap(AppSpacing.xl),
-                          Text('Details', style: text.titleMedium),
+                          Text('Détails', style: text.titleMedium),
                           const Gap(AppSpacing.md),
                           AppCard(
                             child: Column(
@@ -148,7 +148,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                                 InfoRow(
                                   label: 'Expérience requise',
                                   value: offer.minExperience == 0
-                                      ? 'Non precisee'
+                                      ? 'Non précisée'
                                       : '${offer.minExperience} an(s) minimum',
                                 ),
                                 const Divider(height: 20),
@@ -274,7 +274,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 const InfoBanner(
                   message:
                       'Votre profil vérifié, vos certifications et votre '
-                      'experience seront transmis a l’établissement.',
+                      'expérience seront transmis à l’établissement.',
                   tone: StatusTone.info,
                 ),
                 const Gap(AppSpacing.xl),
@@ -346,7 +346,7 @@ class _MatchBreakdown extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Calculee a partir de votre profil',
+                      'Calculée à partir de votre profil',
                       style: text.bodySmall,
                     ),
                   ],

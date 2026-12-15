@@ -70,12 +70,12 @@ class SyncScreen extends ConsumerWidget {
             child: Column(
               children: [
                 InfoRow(
-                  label: 'Operations en attente',
+                  label: 'Opérations en attente',
                   value: '${sync?.pending ?? 0}',
                 ),
                 const Divider(height: 20),
                 InfoRow(
-                  label: 'Operations en echec',
+                  label: 'Opérations en échec',
                   value: '${sync?.failed ?? 0}',
                   valueColor: (sync?.failed ?? 0) > 0 ? AppColors.danger : null,
                 ),
@@ -112,8 +112,8 @@ class SyncScreen extends ConsumerWidget {
             const InfoBanner(
               title: 'Conflits detectes',
               message:
-                  'Une donnée a ete modifiee sur un autre appareil. Aucune '
-                  'modification n’est ecrasee silencieusement : ces operations '
+                  'Une donnée a été modifiée sur un autre appareil. Aucune '
+                  'modification n’est écrasée silencieusement : ces opérations '
                   'sont mises de cote pour résolution.',
               tone: StatusTone.warning,
               icon: Icons.merge_type,
@@ -151,7 +151,7 @@ class SyncScreen extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () => ref.read(syncEngineProvider).retryFailed(),
               icon: const Icon(Icons.refresh, size: 19),
-              label: const Text('Reessayer les operations en echec'),
+              label: const Text('Réessayer les opérations en échec'),
             ),
           ],
 
@@ -159,7 +159,7 @@ class SyncScreen extends ConsumerWidget {
           const InfoBanner(
             title: 'Fonctionnement hors ligne',
             message:
-                'Vos actions sont d’abord enregistrees sur l’appareil, puis '
+                'Vos actions sont d’abord enregistrées sur l’appareil, puis '
                 'transmises au serveur des qu’il redevient joignable. Vous '
                 'pouvez continuer a utiliser l’application sans connexion.',
             tone: StatusTone.info,
@@ -189,8 +189,8 @@ class _NetworkStep extends StatelessWidget {
     final description = switch (state) {
       NetworkState.noNetwork => 'Aucune interface réseau active',
       NetworkState.networkAvailable =>
-        'Une interface est active, sans acces Internet confirme',
-      NetworkState.internetReachable => 'Internet repond aux requetes',
+        'Une interface est active, sans accès Internet confirmé',
+      NetworkState.internetReachable => 'Internet répond aux requêtes',
       NetworkState.serverAvailable =>
         'L’API de la plateforme est joignable — synchronisation possible',
     };

@@ -334,7 +334,7 @@ class _Body extends ConsumerWidget {
                     if (profile.capabilities.isEmpty)
                       AppCard(
                         child: Text(
-                          'Aucune matière declaree pour le moment.',
+                          'Aucune matière déclarée pour le moment.',
                           style: text.bodyMedium,
                         ),
                       )
@@ -375,7 +375,7 @@ class _Body extends ConsumerWidget {
                                           )
                                         else
                                           Text(
-                                            'Non evalue',
+                                            'Non évalué',
                                             style: text.labelSmall,
                                           ),
                                       ],
@@ -389,7 +389,7 @@ class _Body extends ConsumerWidget {
                     const Gap(AppSpacing.lg),
 
                     // Reputation vérifiée (§33).
-                    Text('Reputation', style: text.titleMedium),
+                    Text('Réputation', style: text.titleMedium),
                     const Gap(AppSpacing.md),
                     Row(
                       children: [
@@ -403,7 +403,7 @@ class _Body extends ConsumerWidget {
                         Expanded(
                           child: StatTile(
                             value: '${profile.yearsExperience}',
-                            label: 'An(s) d’experience',
+                            label: 'An(s) d’expérience',
                           ),
                         ),
                       ],
@@ -432,7 +432,7 @@ class _Body extends ConsumerWidget {
 
                     if (profile.bio != null) ...[
                       const Gap(AppSpacing.xl),
-                      Text('Presentation', style: text.titleMedium),
+                      Text('Présentation', style: text.titleMedium),
                       const Gap(AppSpacing.md),
                       Text(
                         profile.bio!,
@@ -665,7 +665,7 @@ class _Body extends ConsumerWidget {
         const SnackBar(
           content: Text(
             'Ce candidat n’a pas postule a cette offre. Invitez-le via une '
-            'offre privee.',
+            'offre privée.',
           ),
         ),
       );

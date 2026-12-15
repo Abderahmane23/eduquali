@@ -163,7 +163,7 @@ class _ApplicationCard extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Retirer la candidature ?'),
         content: Text(
-          'Votre candidature pour « ${application.job.title} » sera retiree. '
+          'Votre candidature pour « ${application.job.title} » sera retirée. '
           'Vous pourrez candidater a nouveau tant que l’offre est ouverte.',
         ),
         actions: [
@@ -204,7 +204,7 @@ class _StatusTimeline extends StatelessWidget {
     if (status.isClosed) {
       return InfoBanner(
         message: status == ApplicationStatus.rejected
-            ? 'Cette candidature n’a pas ete retenue.'
+            ? 'Cette candidature n’a pas été retenue.'
             : 'Vous avez retire cette candidature.',
         tone: StatusTone.neutral,
         icon: Icons.info_outline,

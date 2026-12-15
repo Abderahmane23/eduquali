@@ -245,7 +245,7 @@ class SyncEngine {
                     : SyncItemStatus.failed.code,
               ),
               retryCount: Value(essais),
-              lastError: Value(result.message ?? 'Echec inconnu'),
+              lastError: Value(result.message ?? 'Échec inconnu'),
               updatedAt: Value(DateTime.now()),
             ),
           );

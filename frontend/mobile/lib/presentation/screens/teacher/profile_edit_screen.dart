@@ -108,9 +108,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                             controller: _firstName,
                             textCapitalization: TextCapitalization.words,
                             decoration: const InputDecoration(
-                              labelText: 'Prenom',
+                              labelText: 'Prénom',
                             ),
-                            validator: (v) => Validators.name(v, 'Le prenom'),
+                            validator: (v) => Validators.name(v, 'Le prénom'),
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
@@ -166,7 +166,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       maxLines: 4,
                       maxLength: 400,
                       decoration: const InputDecoration(
-                        labelText: 'Presentation',
+                        labelText: 'Présentation',
                         alignLabelWithHint: true,
                         hintText:
                             'Décrivez votre parcours et vos specialites en '

@@ -58,7 +58,7 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
               icon: Icons.description_outlined,
               title: 'Aucun contrat a etablir',
               message:
-                  'Le contrat est genere une fois la proposition de '
+                  'Le contrat est généré une fois la proposition de '
                   'recrutement acceptée par l’enseignant.',
             );
           }
@@ -91,7 +91,7 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
                               Text(contract.reference, style: text.titleMedium),
                               const SizedBox(height: 2),
                               Text(
-                                'Etabli le ${Fmt.date(contract.createdAt)}',
+                                'Établi le ${Fmt.date(contract.createdAt)}',
                                 style: text.bodySmall,
                               ),
                             ],
@@ -157,8 +157,8 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
                     const Gap(AppSpacing.lg),
                     const InfoBanner(
                       message:
-                          'La valeur juridique de la signature electronique '
-                          'doit etre appreciee au regard du cadre applicable en '
+                          'La valeur juridique de la signature électronique '
+                          'doit être appréciée au regard du cadre applicable en '
                           'Guinée. Une validation juridique prealable est '
                           'requise avant mise en production.',
                       tone: StatusTone.neutral,
@@ -347,8 +347,8 @@ class _GeneratePrompt extends StatelessWidget {
           ),
           const Gap(AppSpacing.sm),
           Text(
-            'Le contrat sera etabli a partir du modèle d’EduQuali et des '
-            'conditions acceptees par les deux parties.',
+            'Le contrat sera établi à partir du modèle d’EduQuali et des '
+            'conditions acceptées par les deux parties.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),

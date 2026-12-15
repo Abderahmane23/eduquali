@@ -313,7 +313,7 @@ class AuthRepository {
       throw AuthException(
         erreur.offline
             ? 'Creer un compte demande une connexion. Réessayez des que vous '
-                  'avez du reseau — ensuite l\'application fonctionne hors ligne.'
+                  'avez du réseau — ensuite l\'application fonctionne hors ligne.'
             : erreur.message,
       );
     }
@@ -625,7 +625,7 @@ class AuthRepository {
       _db.users,
     )..where((t) => t.phone.equals(normalized))).getSingleOrNull();
     if (existing != null) {
-      throw const AuthException('Un compte existe deja avec ce numero.');
+      throw const AuthException('Un compte existe déjà avec ce numéro.');
     }
 
     final userId = await _reserveAccountId(phone, password);
@@ -814,7 +814,7 @@ class AuthRepository {
   static void _checkPassword(String password) {
     if (password.length < minPasswordLength) {
       throw const AuthException(
-        'Choisissez un mot de passe de $minPasswordLength caracteres au moins.',
+        'Choisissez un mot de passe de $minPasswordLength caractères au moins.',
       );
     }
   }
@@ -896,8 +896,8 @@ class AuthRepository {
         // appareil. Le dire precisement vaut mieux que « numero inconnu », qui
         // enverrait creer un deuxieme compte sur le meme numero.
         throw const AuthException(
-          'Ce compte existe mais ses donnees ne sont pas encore sur cet '
-          'appareil. Lancez la synchronisation depuis un reseau, puis '
+          'Ce compte existe mais ses données ne sont pas encore sur cet '
+          'appareil. Lancez la synchronisation depuis un réseau, puis '
           'reessayez.',
         );
       }

@@ -25,7 +25,7 @@ class TropDAppareils implements Exception {
   final int max;
 
   @override
-  String toString() => 'Ce compte est deja ouvert sur $max appareils.';
+  String toString() => 'Ce compte est déjà ouvert sur $max appareils.';
 }
 
 /// Session utilisateur courante (§39).

@@ -343,14 +343,14 @@ void main() {
 
     test('l’établissement a un onglet Promotion', () {
       expect(coquille.contains('Routes.institutionPromotions'), isTrue);
-      expect(coquille.contains("label: 'Promotion'"), isTrue);
+      expect(coquille.contains("label: 'Annonces'"), isTrue);
       expect(router.contains('path: Routes.institutionPromotions'), isTrue);
     });
 
-    test('« votre promotion est en ligne » mène à ses chiffres', () {
+    test('« votre annonce est en ligne » mène à ses chiffres', () {
       // Le formulaire revenait en arrière : la phrase était le dernier mot
       // de l'application sur ce que la mise en avant rapporte.
-      expect(promotion.contains('Votre promotion est en ligne.'), isTrue);
+      expect(promotion.contains('Votre annonce est en ligne.'), isTrue);
       expect(
         promotion.contains('context.go(Routes.institutionPromotions)'),
         isTrue,

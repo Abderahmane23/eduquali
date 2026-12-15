@@ -70,12 +70,12 @@ enum NetworkState {
 
 /// Statuts de vérification communs aux identités, diplômes et experiences (§7).
 enum VerificationStatus {
-  none('NONE', 'Non renseigne'),
+  none('NONE', 'Non renseigné'),
   pending('PENDING', 'En attente'),
   inReview('IN_REVIEW', 'En cours de vérification'),
   verified('VERIFIED', 'Vérifié'),
-  rejected('REJECTED', 'Rejete'),
-  needsFix('NEEDS_FIX', 'A corriger');
+  rejected('REJECTED', 'Rejeté'),
+  needsFix('NEEDS_FIX', 'À corriger');
 
   const VerificationStatus(this.code, this.label);
   final String code;
@@ -138,7 +138,7 @@ enum InstitutionType {
 
 enum ContractType {
   permanent('PERMANENT', 'Contrat permanent'),
-  fixedTerm('FIXED_TERM', 'Contrat a durée determinee'),
+  fixedTerm('FIXED_TERM', 'Contrat à durée déterminée'),
   hourly('HOURLY', 'Vacation horaire'),
   internship('INTERNSHIP', 'Stage'),
   replacement('REPLACEMENT', 'Remplacement');
@@ -164,7 +164,7 @@ enum ContractType {
 
 enum JobVisibility {
   public('PUBLIC', 'Offre publique'),
-  private('PRIVATE', 'Offre privee');
+  private('PRIVATE', 'Offre privée');
 
   const JobVisibility(this.code, this.label);
   final String code;
@@ -178,7 +178,7 @@ enum JobStatus {
   draft('DRAFT', 'Brouillon'),
   published('PUBLISHED', 'Publiée'),
   paused('PAUSED', 'Suspendue'),
-  closed('CLOSED', 'Cloturee');
+  closed('CLOSED', 'Clôturée');
 
   const JobStatus(this.code, this.label);
   final String code;
@@ -198,7 +198,7 @@ enum ApplicationStatus {
   accepted('ACCEPTED', 'Acceptée', 5),
   rejected('REJECTED', 'Refusée', 6),
   hired('HIRED', 'Recruté', 7),
-  withdrawn('WITHDRAWN', 'Retiree', 8);
+  withdrawn('WITHDRAWN', 'Retirée', 8);
 
   const ApplicationStatus(this.code, this.label, this.order);
   final String code;
@@ -215,7 +215,7 @@ enum ApplicationStatus {
 /// Workflow de recrutement (§28).
 enum RecruitmentStage {
   application('APPLICATION', 'Candidature', 0),
-  shortlisted('SHORTLISTED', 'Preselection', 1),
+  shortlisted('SHORTLISTED', 'Présélection', 1),
   interview('INTERVIEW', 'Entretien', 2),
   offerSent('OFFER_SENT', 'Offre envoyée', 3),
   offerAccepted('OFFER_ACCEPTED', 'Offre acceptée', 4),
@@ -243,7 +243,7 @@ enum RecruitmentStage {
 
 enum InterviewMode {
   onSite('ON_SITE', 'Sur place'),
-  video('VIDEO', 'Visioconference'),
+  video('VIDEO', 'Visioconférence'),
   phone('PHONE', 'Appel telephonique');
 
   const InterviewMode(this.code, this.label);
@@ -276,7 +276,7 @@ enum OfferStatus {
   accepted('ACCEPTED', 'Acceptée'),
   changeRequested('CHANGE_REQUESTED', 'Modification demandee'),
   declined('DECLINED', 'Refusée'),
-  withdrawn('WITHDRAWN', 'Retiree');
+  withdrawn('WITHDRAWN', 'Retirée');
 
   const OfferStatus(this.code, this.label);
   final String code;
@@ -290,7 +290,7 @@ enum ContractStatus {
   draft('DRAFT', 'Brouillon'),
   pendingSignature('PENDING_SIGNATURE', 'En attente de signature'),
   signed('SIGNED', 'Signe'),
-  cancelled('CANCELLED', 'Annule');
+  cancelled('CANCELLED', 'Annulé');
 
   const ContractStatus(this.code, this.label);
   final String code;
@@ -302,10 +302,10 @@ enum ContractStatus {
 
 /// Statuts d'une session de test (§10.3, §11).
 enum TestSessionStatus {
-  created('CREATED', 'Creee'),
+  created('CREATED', 'Créée'),
   inProgress('IN_PROGRESS', 'En cours'),
   submitted('SUBMITTED', 'Soumise'),
-  scored('SCORED', 'Corrigee'),
+  scored('SCORED', 'Corrigée'),
   expired('EXPIRED', 'Expiree'),
   abandoned('ABANDONED', 'Abandonnee');
 
@@ -325,13 +325,13 @@ enum TestSessionStatus {
 /// Types de documents televerses (§46).
 enum DocumentType {
   selfie('SELFIE', 'Selfie'),
-  idFront('ID_FRONT', 'Piece d’identité — recto'),
-  idBack('ID_BACK', 'Piece d’identité — verso'),
+  idFront('ID_FRONT', 'Pièce d’identité — recto'),
+  idBack('ID_BACK', 'Pièce d’identité — verso'),
 
   /// Le curriculum vitae, demande a l'inscription.
   cv('CV', 'CV'),
   diploma('DIPLOMA', 'Diplôme'),
-  experienceProof('EXPERIENCE_PROOF', 'Justificatif d’experience'),
+  experienceProof('EXPERIENCE_PROOF', 'Justificatif d’expérience'),
   institutionDoc('INSTITUTION_DOC', 'Document établissement'),
   contract('CONTRACT', 'Contrat'),
   other('OTHER', 'Autre document');
@@ -353,7 +353,7 @@ enum DocumentUploadStatus {
   uploaded('UPLOADED', 'Envoyé'),
   serverProcessing('SERVER_PROCESSING', 'Traitement serveur'),
   verified('VERIFIED', 'Vérifié'),
-  rejected('REJECTED', 'Rejete');
+  rejected('REJECTED', 'Rejeté');
 
   const DocumentUploadStatus(this.code, this.label);
   final String code;
@@ -410,7 +410,7 @@ enum SyncItemStatus {
 enum NotificationKind {
   profileIncomplete('PROFILE_INCOMPLETE', 'Profil incomplet'),
   documentVerified('DOCUMENT_VERIFIED', 'Document vérifié'),
-  documentRejected('DOCUMENT_REJECTED', 'Document rejete'),
+  documentRejected('DOCUMENT_REJECTED', 'Document rejeté'),
   testAvailable('TEST_AVAILABLE', 'Test disponible'),
   testPassed('TEST_PASSED', 'Test réussi'),
   newJob('NEW_JOB', 'Nouvelle offre'),

@@ -215,7 +215,7 @@ export function PagePublique({ page }: { page: PageDuSite }) {
             </div>
           </div>
           <div className="site-hero__ecran site-ecran site-ecran--violette">
-            <VisuelDuSite nom={page.hero.visuel} />
+            <VisuelDuSite nom={page.hero.visuel} prioritaire />
           </div>
         </div>
       </header>

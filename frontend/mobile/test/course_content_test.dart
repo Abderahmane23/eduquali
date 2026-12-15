@@ -441,7 +441,7 @@ void main() {
       expect(message, contains('120.0 Mo'));
       expect(message, contains('80 Mo'));
       // Le message dit quoi faire, pas seulement ce qui ne va pas.
-      expect(message, contains('Decoupez'));
+      expect(message, contains('Découpez'));
     });
 
     test('une ressource garde la limite documentaire', () {

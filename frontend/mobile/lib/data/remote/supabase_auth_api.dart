@@ -131,7 +131,7 @@ class SupabaseAuthApi {
     final userId = _idDe(reponse);
     if (userId == null) {
       throw const RemoteAuthException(
-        'Le compte a ete cree mais le serveur ne l\'a pas confirme. '
+        'Le compte a été créé mais le serveur ne l\'a pas confirmé. '
         'Essayez de vous connecter.',
       );
     }
@@ -160,7 +160,7 @@ class SupabaseAuthApi {
     final userId = _idDe(reponse);
     final acces = reponse['access_token'] as String?;
     if (userId == null || acces == null) {
-      throw const RemoteAuthException('Numero ou mot de passe incorrect.');
+      throw const RemoteAuthException('Numéro ou mot de passe incorrect.');
     }
     return RemoteAccount(
       userId: userId,
@@ -249,10 +249,10 @@ class SupabaseAuthApi {
     if (texte.contains('already registered') ||
         texte.contains('already exists') ||
         code == 422) {
-      return 'Ce numero a deja un compte. Essayez de vous connecter.';
+      return 'Ce numéro a déjà un compte. Essayez de vous connecter.';
     }
     if (texte.contains('invalid login') || code == 400) {
-      return 'Numero ou mot de passe incorrect.';
+      return 'Numéro ou mot de passe incorrect.';
     }
     if (texte.contains('password')) {
       return 'Mot de passe trop court.';

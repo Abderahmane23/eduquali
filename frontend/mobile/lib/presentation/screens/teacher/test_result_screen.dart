@@ -44,7 +44,7 @@ class TestResultScreen extends ConsumerWidget {
             return const EmptyState(
               icon: Icons.help_outline,
               title: 'Aucun résultat',
-              message: 'Cette session n’a pas encore ete corrigee.',
+              message: 'Cette session n’a pas encore été corrigée.',
             );
           }
           return _ResultBody(result: result, sessionId: sessionId, text: text);
@@ -110,7 +110,7 @@ class _ResultBody extends StatelessWidget {
                     ? 'Compétence certifiée'
                     : 'Seuil non atteint',
                 message: result.passed
-                    ? 'Votre certification a ete ajoutee a votre profil et sera '
+                    ? 'Votre certification a été ajoutée à votre profil et sera '
                           'visible par les établissements après synchronisation.'
                     : 'Le score minimum requis est de ${result.passingScore} %. '
                           'Vous pouvez repasser ce test ulterieurement.',
@@ -153,7 +153,7 @@ class _ResultBody extends StatelessWidget {
 
               // Le serveur reste la source officielle du résultat (§11).
               Text(
-                'Ce résultat a ete calcule sur l’appareil pour un affichage '
+                'Ce résultat a été calculé sur l’appareil pour un affichage '
                 'immediat. Il sera confirme par le serveur lors de la '
                 'prochaine synchronisation.',
                 style: text.bodySmall,
@@ -175,7 +175,7 @@ class _ResultBody extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: () =>
                         context.push('/teacher/result/$sessionId/detail'),
-                    child: const Text('Voir le detail'),
+                    child: const Text('Voir le détail'),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),

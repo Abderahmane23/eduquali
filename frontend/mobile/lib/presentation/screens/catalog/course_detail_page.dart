@@ -189,10 +189,15 @@ class _Corps extends ConsumerWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  StatusPill(
-                    label: Fmt.money(cours.prix),
-                    tone: StatusTone.primary,
-                  ),
+                  // Un cours achete ne redit pas son prix : il dit qu'il est a
+                  // vous.
+                  if (cours.achete)
+                    const StatusPill(label: 'Acheté', tone: StatusTone.success)
+                  else
+                    StatusPill(
+                      label: Fmt.money(cours.prix),
+                      tone: StatusTone.primary,
+                    ),
                   if (cours.matiere case final m?)
                     StatusPill(label: m, tone: StatusTone.neutral),
                   // La durée totale, quand le fournisseur l'a rendue. Un

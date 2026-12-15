@@ -176,9 +176,9 @@ class _DiplomaFormScreenState extends ConsumerState<DiplomaFormScreen> {
                     InfoBanner(
                       message: _document == null
                           ? 'Sans justificatif, le diplôme restera au statut '
-                                '« A corriger » et ne pourra pas etre vérifié.'
+                                '« À corriger » et ne pourra pas être vérifié.'
                           : 'Le document sera televerse dès que le serveur sera '
-                                'joignable, puis controle par notre equipe.',
+                                'joignable, puis contrôlé par notre équipe.',
                       tone: _document == null
                           ? StatusTone.warning
                           : StatusTone.info,

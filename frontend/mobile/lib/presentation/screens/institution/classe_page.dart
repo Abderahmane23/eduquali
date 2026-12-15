@@ -147,7 +147,10 @@ class _ClasseState extends ConsumerState<ClassePage> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: AppSpacing.page,
+          padding: AppSpacing.page.copyWith(
+            top: AppSpacing.lg,
+            bottom: AppSpacing.xxl,
+          ),
           children: [
             Text('Ajouter un élève', style: text.titleSmall),
             const Gap(AppSpacing.sm),

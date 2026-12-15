@@ -51,7 +51,7 @@ class TestRunnerScreen extends ConsumerWidget {
                 icon: Icons.help_outline,
                 title: 'Aucune question disponible',
                 message:
-                    'La banque de questions de ce test n’a pas pu etre chargee.',
+                    'La banque de questions de ce test n’a pas pu être chargée.',
               );
             }
             return _RunnerBody(session: session, sessionId: sessionId);
@@ -66,8 +66,8 @@ class TestRunnerScreen extends ConsumerWidget {
     builder: (dialogContext) => AlertDialog(
       title: const Text('Quitter le test ?'),
       content: const Text(
-        'Votre progression est enregistree sur l’appareil. Vous pourrez '
-        'reprendre le test la ou vous vous êtes arrete.',
+        'Votre progression est enregistrée sur l’appareil. Vous pourrez '
+        'reprendre le test là où vous vous êtes arrêté.',
       ),
       actions: [
         TextButton(
@@ -234,7 +234,7 @@ class _RunnerBody extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: controller.previous,
-                      child: const Text('Precedent'),
+                      child: const Text('Précédent'),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -284,7 +284,7 @@ class _RunnerBody extends ConsumerWidget {
               ? 'Il reste $unanswered question(s) sans réponse. Elles seront '
                     'comptees comme incorrectes.\n\nLes réponses ne sont plus '
                     'modifiables après soumission.'
-              : 'Vous avez repondu a toutes les questions.\n\nLes réponses ne '
+              : 'Vous avez répondu à toutes les questions.\n\nLes réponses ne '
                     'sont plus modifiables après soumission.',
         ),
         actions: [

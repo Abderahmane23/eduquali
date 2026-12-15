@@ -140,7 +140,7 @@ class _Placeholder extends StatelessWidget {
             child: Text(
               // L'apercu camera temps reel remplacera ce reperage lors du
               // branchement de la detection embarquee.
-              'Apercu camera',
+              'Aperçu caméra',
               textAlign: TextAlign.center,
               style: Theme.of(
                 context,

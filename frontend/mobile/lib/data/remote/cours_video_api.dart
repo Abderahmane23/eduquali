@@ -394,7 +394,7 @@ class CoursVideoApi {
       );
       final corps = reponse.data;
       if (corps == null) {
-        throw const DepotImpossible('Le serveur a repondu sans contenu.');
+        throw const DepotImpossible('Le serveur a répondu sans contenu.');
       }
       return ContenuDeMonCours.fromJson(corps);
     } on DioException catch (erreur) {

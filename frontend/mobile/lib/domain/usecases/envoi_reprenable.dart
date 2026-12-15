@@ -44,7 +44,7 @@ int nombreDeParties(int octets) {
 /// La dernière partie est plus courte, et c'est la seule que le protocole
 /// autorise à l'être.
 ({int debut, int fin}) bornesDeLaPartie(int numero, int octets) {
-  assert(numero >= 1, 'les parties sont numerotees a partir de 1');
+  assert(numero >= 1, 'les parties sont numérotées à partir de 1');
   final debut = (numero - 1) * tailleDUnePartie;
   final fin = debut + tailleDUnePartie;
   return (debut: debut, fin: fin > octets ? octets : fin);

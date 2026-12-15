@@ -48,12 +48,12 @@ class _KycConsentScreenState extends ConsumerState<KycConsentScreen> {
           icon: Icons.photo_camera_front_outlined,
           title: 'Un selfie',
           detail:
-              'Pour confirmer que vous êtes bien la personne qui cree le profil.',
+              'Pour confirmer que vous êtes bien la personne qui crée le profil.',
         ),
         const Gap(AppSpacing.lg),
         const _ConsentPoint(
           icon: Icons.badge_outlined,
-          title: 'Votre piece d’identité',
+          title: 'Votre pièce d’identité',
           detail:
               'Pour vérifier votre nom et votre date de naissance. Le numéro '
               'complet n’est jamais affiche sur votre profil public.',
@@ -75,7 +75,7 @@ class _KycConsentScreenState extends ConsumerState<KycConsentScreen> {
           message:
               'Aucune donnée n’est transmise et aucun service externe n’est '
               'appele. Les images restent sur cet appareil et chaque étape '
-              'peut etre passee.',
+              'peut être passée.',
         ),
         const Gap(AppSpacing.xl),
 
@@ -96,7 +96,7 @@ class _KycConsentScreenState extends ConsumerState<KycConsentScreen> {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
-                      'J’accepte que mon selfie et ma piece d’identité soient '
+                      'J’accepte que mon selfie et ma pièce d’identité soient '
                       'utilises pour vérifier mon identité.',
                       style: text.bodyMedium,
                     ),

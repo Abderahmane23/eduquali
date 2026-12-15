@@ -65,7 +65,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                         Availability.availableSoon =>
                           'Vous serez disponible prochainement',
                         Availability.unavailable =>
-                          'Vous ne souhaitez pas etre contacte pour le moment',
+                          'Vous ne souhaitez pas être contacté pour le moment',
                       },
                       selected: _availability == option,
                       onTap: () => setState(() => _availability = option),

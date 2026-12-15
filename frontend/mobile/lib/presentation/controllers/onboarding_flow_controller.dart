@@ -223,7 +223,7 @@ final onboardingOptionsProvider =
                 value: region.code,
                 label: region.name,
                 description: region.isSpecial
-                    ? 'Region speciale, decoupee en communes'
+                    ? 'Région spéciale, découpée en communes'
                     : null,
               ),
           ];
@@ -239,7 +239,7 @@ final onboardingOptionsProvider =
               OnboardingOption(
                 value: division.name,
                 label: division.name,
-                description: division.recent ? 'Prefecture recente' : null,
+                description: division.recent ? 'Préfecture récente' : null,
                 groups: [division.regionCode],
               ),
           ];

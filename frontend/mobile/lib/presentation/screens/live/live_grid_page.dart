@@ -195,7 +195,7 @@ class _LiveGridPageState extends ConsumerState<LiveGridPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Vous lèvez la main pour parler, et le professeur réexplique ce '
+                    'Vous levez la main pour parler, et le professeur réexplique ce '
                     'qui n’est pas passé avant de continuer.',
                   ),
                   const Gap(16),
@@ -575,7 +575,7 @@ class _MaSeanceCard extends StatelessWidget {
                             ),
                             const Gap(AppSpacing.espace1),
                             Text(
-                              'Voir la preuve de presence',
+                              'Voir la preuve de présence',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: AppColors.violette),
                             ),

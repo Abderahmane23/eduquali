@@ -44,11 +44,11 @@ class ExperienceScreen extends ConsumerWidget {
           if (profile.experiences.isEmpty) {
             return EmptyState(
               icon: Icons.work_history_outlined,
-              title: 'Aucune experience',
+              title: 'Aucune expérience',
               message:
                   'Renseignez vos postes precedents : ils construisent votre '
-                  'reputation professionnelle.',
-              actionLabel: 'Ajouter une experience',
+                  'réputation professionnelle.',
+              actionLabel: 'Ajouter une expérience',
               onAction: () => _openForm(context, ref),
             );
           }
@@ -257,7 +257,7 @@ class _ExperienceFormState extends ConsumerState<_ExperienceForm> {
                 ),
                 const Gap(AppSpacing.xl),
                 Text(
-                  'Ajouter une experience',
+                  'Ajouter une expérience',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const Gap(AppSpacing.xl),
@@ -349,7 +349,7 @@ class _ExperienceFormState extends ConsumerState<_ExperienceForm> {
                 const Gap(AppSpacing.xl),
                 const FieldLabel('Qui peut confirmer ce poste ?'),
                 const Text(
-                  'Le numero ou le courriel de l’etablissement. Nous le '
+                  'Le numéro ou le courriel de l’établissement. Nous le '
                   'contactons pour verifier, et votre fiche porte alors le '
                   'badge correspondant.',
                   style: TextStyle(
@@ -362,7 +362,7 @@ class _ExperienceFormState extends ConsumerState<_ExperienceForm> {
                   controller: _contactPhone,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
-                    labelText: 'Telephone de l’etablissement (facultatif)',
+                    labelText: 'Téléphone de l’établissement (facultatif)',
                     prefixIcon: Icon(Icons.call_outlined, size: 20),
                   ),
                   // Facultatif : un professeur qui ne l'a pas sous la main
@@ -377,7 +377,7 @@ class _ExperienceFormState extends ConsumerState<_ExperienceForm> {
                   controller: _contactEmail,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Courriel de l’etablissement (facultatif)',
+                    labelText: 'Courriel de l’établissement (facultatif)',
                     prefixIcon: Icon(Icons.mail_outline, size: 20),
                   ),
                   validator: (v) =>

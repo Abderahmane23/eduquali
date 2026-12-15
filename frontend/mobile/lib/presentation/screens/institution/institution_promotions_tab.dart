@@ -51,7 +51,7 @@ class InstitutionPromotionsTab extends ConsumerWidget {
         padding: EdgeInsets.zero,
         children: [
           GradientHero(
-            title: 'Ma promotion',
+            title: 'Mes annonces',
 
             // Le sous-titre « Ce que votre mise en avant a rapporte » est
             // parti le 25/10. Il annoncait un bilan que le bandeau juste
@@ -60,7 +60,7 @@ class InstitutionPromotionsTab extends ConsumerWidget {
             actions: [
               HeroIconButton(
                 icon: Icons.add,
-                tooltip: 'Nouvelle promotion',
+                tooltip: 'Nouvelle annonce',
                 onPressed: () => context.push(Routes.promotionNew),
               ),
             ],
@@ -111,7 +111,7 @@ class InstitutionPromotionsTab extends ConsumerWidget {
                     const Gap(AppSpacing.lg),
                   ],
                   AddPill(
-                    label: 'Nouvelle promotion',
+                    label: 'Nouvelle annonce',
                     onTap: () => context.push(Routes.promotionNew),
                   ),
                 ],
@@ -211,7 +211,7 @@ class _PromotionCard extends ConsumerWidget {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Retirer cette promotion ?'),
+        title: const Text('Retirer cette annonce ?'),
         content: const Text(
           'Elle ne sera plus montrée aux familles. Vous pourrez en mettre '
           'une autre en ligne quand vous voudrez.',

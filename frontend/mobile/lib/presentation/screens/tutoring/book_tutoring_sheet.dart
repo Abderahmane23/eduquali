@@ -123,7 +123,7 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
             kind: NotificationKind.message,
             title: 'Nouvelle demande de cours',
             body:
-                '${session.displayName} vous ecrit au sujet de '
+                '${session.displayName} vous écrit au sujet de '
                 '${widget.offer.subjectName}.',
             route: '/messages/$filId',
           );

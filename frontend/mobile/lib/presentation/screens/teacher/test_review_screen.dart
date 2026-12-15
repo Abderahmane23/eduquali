@@ -18,21 +18,21 @@ class TestReviewScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Detail des réponses'),
+        title: const Text('Détail des réponses'),
         leading: const BackButton(),
       ),
       body: reviewAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => EmptyState(
           icon: Icons.error_outline,
-          title: 'Detail indisponible',
+          title: 'Détail indisponible',
           message: '$error',
         ),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyState(
               icon: Icons.help_outline,
-              title: 'Aucune réponse enregistree',
+              title: 'Aucune réponse enregistrée',
             );
           }
 

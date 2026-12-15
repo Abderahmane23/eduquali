@@ -67,8 +67,8 @@ enum CaptureTarget {
 
   String get title => switch (this) {
     CaptureTarget.selfie => 'Selfie',
-    CaptureTarget.idFront => 'Piece d’identité — recto',
-    CaptureTarget.idBack => 'Piece d’identité — verso',
+    CaptureTarget.idFront => 'Pièce d’identité — recto',
+    CaptureTarget.idBack => 'Pièce d’identité — verso',
     CaptureTarget.diploma => 'Diplôme',
   };
 
@@ -76,9 +76,9 @@ enum CaptureTarget {
     CaptureTarget.selfie =>
       'Placez votre visage dans le cadre, dans un endroit bien eclaire.',
     CaptureTarget.idFront =>
-      'Cadrez le recto de votre piece d’identité, a plat et sans reflet.',
+      'Cadrez le recto de votre pièce d’identité, à plat et sans reflet.',
     CaptureTarget.idBack =>
-      'Retournez la piece et cadrez le verso de la même manière.',
+      'Retournez la pièce et cadrez le verso de la même manière.',
     CaptureTarget.diploma =>
       'Cadrez l’integralite du diplôme, texte lisible et sans ombre portee.',
   };
@@ -182,7 +182,7 @@ class SimulatedCaptureAnalyzer implements CaptureAnalyzer {
         label: target.requiresLiveness ? 'Visage detecte' : 'Document detecte',
         satisfied: gates.subjectPresent,
         hint: target.requiresLiveness
-            ? 'Placez votre visage face a la camera'
+            ? 'Placez votre visage face à la caméra'
             : 'Placez le document dans le cadre',
       ),
       CaptureCheck(

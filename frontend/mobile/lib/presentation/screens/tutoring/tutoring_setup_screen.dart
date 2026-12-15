@@ -89,7 +89,7 @@ class _SetupState extends ConsumerState<TutoringSetupScreen> {
           // Dit avant l'envoi, et non apres : a ce moment-la l'offre serait
           // refusee par la base avec un message qui ne parle pas francais.
           : _plafondSousLePlancher
-          ? 'Le tarif maximum ne peut pas etre sous le minimum.'
+          ? 'Le tarif maximum ne peut pas être sous le minimum.'
           : _city.text.trim().isEmpty
           ? 'Indiquez votre ville.'
           : null,

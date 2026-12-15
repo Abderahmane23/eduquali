@@ -204,7 +204,7 @@ class _TimelineTab extends ConsumerWidget {
               isInstitution
                   ? 'Aucune proposition envoyée. Une proposition officialise '
                         'les conditions du poste.'
-                  : 'Vous n’avez pas encore recu de proposition.',
+                  : 'Vous n’avez pas encore reçu de proposition.',
               style: text.bodyMedium,
             ),
           ),
@@ -237,7 +237,7 @@ class _TimelineTab extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         room.contract == null
-                            ? 'A partir des conditions acceptees'
+                            ? 'À partir des conditions acceptées'
                             : room.contract!.status.label,
                         style: text.bodySmall,
                       ),
@@ -1170,7 +1170,7 @@ class _InternalNotesState extends ConsumerState<_InternalNotes> {
           maxLines: 4,
           decoration: const InputDecoration(
             hintText:
-                'Impressions d’entretien, points a vérifier, decision de '
+                'Impressions d’entretien, points à vérifier, décision de '
                 'l’equipe…',
             border: InputBorder.none,
             contentPadding: EdgeInsets.zero,
@@ -1183,7 +1183,7 @@ class _InternalNotesState extends ConsumerState<_InternalNotes> {
                 .saveInternalNotes(widget.roomId, _controller.text);
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Notes enregistrees.')),
+              const SnackBar(content: Text('Notes enregistrées.')),
             );
           },
           child: const Text('Enregistrer l’offre'),
@@ -1295,7 +1295,7 @@ class _InterviewFormState extends State<_InterviewForm> {
               controller: _location,
               decoration: InputDecoration(
                 labelText: _mode == InterviewMode.video
-                    ? 'Lien de visioconference'
+                    ? 'Lien de visioconférence'
                     : 'Lieu de l’entretien',
               ),
             ),
@@ -1618,7 +1618,7 @@ class _ReviewFormState extends State<_ReviewForm> {
             ),
             const Gap(AppSpacing.sm),
             Text(
-              'Votre évaluation alimente la reputation vérifiée de '
+              'Votre évaluation alimente la réputation vérifiée de '
               'l’enseignant.',
               style: text.bodySmall,
             ),

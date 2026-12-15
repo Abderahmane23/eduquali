@@ -309,7 +309,7 @@ class _Classe extends StatelessWidget {
         Semantics(
           button: true,
           expanded: !repliee,
-          label: '${classe.name}, ${matieres.length} matieres',
+          label: '${classe.name}, ${matieres.length} matières',
           child: Pressable(
             onTap: onBascule,
             child: Padding(

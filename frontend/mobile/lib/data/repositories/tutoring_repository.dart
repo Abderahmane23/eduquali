@@ -188,7 +188,7 @@ class TutoringRepository {
     // n'a jamais ecrit, et c'est la famille qui lirait le mauvais nombre.
     if (hourlyRateMax != null && hourlyRateMax < hourlyRate) {
       throw const TutoringException(
-        'Le tarif maximum ne peut pas etre sous le minimum.',
+        'Le tarif maximum ne peut pas être sous le minimum.',
       );
     }
 

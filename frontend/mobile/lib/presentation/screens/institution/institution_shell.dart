@@ -71,7 +71,7 @@ class InstitutionShell extends ConsumerWidget {
       path: Routes.institutionPromotions,
       icon: Icons.campaign_outlined,
       active: Icons.campaign,
-      label: 'Promotion',
+      label: 'Annonces',
     ),
     (
       path: Routes.institutionProfile,
@@ -277,7 +277,7 @@ class _InstitutionJobCard extends ConsumerWidget {
               children: [
                 if (job.isPrivate)
                   const TagChip(
-                    label: 'Offre privee',
+                    label: 'Offre privée',
                     icon: Icons.lock_outline,
                     tone: StatusTone.warning,
                   ),

@@ -124,7 +124,7 @@ abstract final class Fmt {
   /// « 5 ans d'experience »
   static String experience(int years) {
     if (years <= 0) return 'Débutant';
-    return years == 1 ? '1 an d’experience' : '$years ans d’experience';
+    return years == 1 ? '1 an d’expérience' : '$years ans d’expérience';
   }
 
   /// Période d'une experience professionnelle.
