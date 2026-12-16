@@ -83,7 +83,14 @@ export function Replay() {
                 // `key` sur le départ : changer `src` seul ne fait pas toujours
                 // recharger un `iframe`, et le module resterait au premier.
                 key={depart}
-                src={depart > 0 ? `${etat.embed}&t=${depart}` : etat.embed}
+                // `startTime`, le paramètre du lecteur Stream, après un `?` :
+                // `&t=` collé à `/iframe` donnait une adresse invalide, et
+                // « Reprendre au module 2 » ne reprenait rien (16/12).
+                src={
+                  depart > 0
+                    ? `${etat.embed}${etat.embed.includes('?') ? '&' : '?'}startTime=${depart}s`
+                    : etat.embed
+                }
                 title={etat.title ?? 'Enregistrement de la séance'}
                 loading="lazy"
                 allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"

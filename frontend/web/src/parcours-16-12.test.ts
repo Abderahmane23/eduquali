@@ -1,0 +1,133 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * Le parcours complet des trois comptes (16/12) : ce qu'il a trouvé sur le
+ * site, et qui ne doit pas revenir. Chaque épreuve nomme le geste cassé.
+ */
+const lire = (chemin: string) => readFileSync(chemin, 'utf-8').replace(/\r\n/g, '\n')
+
+const serveur = lire('src/api/server.ts')
+const supabase = lire('src/api/supabase.ts')
+
+describe('l’école', () => {
+  it('ses annonces sont les siennes, pas celles des autres écoles', () => {
+    const mes = supabase.slice(supabase.indexOf('async mesPromotions'))
+    expect(mes.slice(0, 1200)).toContain(".eq('institution_id', ecoleId)")
+  })
+
+  it('le collage des élèves ne ferme plus son dialogue', () => {
+    expect(lire('src/screens/Configuration.tsx')).toContain(
+      'if (classes.loading && !classes.data)',
+    )
+  })
+
+  it('l’essai se dit dans le dialogue d’abonnement, et on ne paie pas deux fois', () => {
+    const config = lire('src/screens/Configuration.tsx')
+    expect(config).toContain('a?.essai?.enCours')
+    expect(config).toContain('disabled={occupe !== null || a.ouvert}')
+  })
+
+  it('la fin d’essai mène une école à son abonnement, pas aux formules individuelles', () => {
+    expect(lire('src/components/RelanceEssai.tsx')).toContain(
+      "session?.role === 'INSTITUTION'",
+    )
+  })
+
+  it('on ne lui pose plus de questions dont la réponse se perd', () => {
+    expect(lire('src/App.tsx')).toContain("role === 'INSTITUTION' || !parcours.data")
+  })
+})
+
+describe('le professeur', () => {
+  it('voit sa pièce la plus récente, pas la plus ancienne', () => {
+    const dossier = lire('src/screens/Dossier.tsx')
+    expect(dossier).not.toContain('.at(-1)')
+    expect(dossier).toContain('toutes.find((p) => p.type === type)')
+  })
+
+  it('ne rouvre pas une séance terminée', () => {
+    expect(lire('src/screens/Dashboard.tsx')).toContain("seance.status === 'DONE'")
+  })
+
+  it('reste dans la salle si la fermeture échoue, et le lit', () => {
+    const salle = lire('src/screens/Room.tsx')
+    const fermer = salle.slice(salle.indexOf('await api.closeRoom(id)'))
+    expect(fermer.slice(0, 120)).toContain('await room.disconnect()')
+    expect(salle).toContain('La séance n’est pas terminée : réessayez.')
+    // Le bandeau d'erreur existe aussi dans la salle, pas seulement au sas.
+    expect(salle.match(/\{erreur \? <Banner tone="ko">\{erreur\}<\/Banner> : null\}/g)?.length).toBe(2)
+  })
+
+  it('n’ouvre pas un cinquième point de contrôle', () => {
+    expect(lire('src/screens/Room.tsx')).toContain('Les quatre modules sont faits.')
+  })
+
+  it('relit ses vraies paires matière → niveaux', () => {
+    expect(lire('src/screens/Competences.tsx')).toContain('competences.lire()')
+    expect(serveur).toContain("'/teacher/competences',\n    ),")
+  })
+
+  it('sait que l’envoi de son test a échoué, et peut le renvoyer', () => {
+    expect(lire('src/screens/Tests.tsx')).toContain('Renvoyer mes réponses')
+  })
+
+  it('n’a plus de bouton vers une discussion qui n’existe pas', () => {
+    const domicile = lire('src/screens/Tutoring.tsx')
+    expect(domicile).not.toContain('Ouvrir la discussion\n')
+    expect(domicile).toContain('demande.studentName ?? demande.childName')
+  })
+
+  it('ouvre une salle instantanée au prix d’un direct', () => {
+    expect(lire('src/screens/CourseStudio.tsx')).toContain(
+      'prixHorsBornes(montant(), PRIX_SEANCE_DIRECT)',
+    )
+  })
+})
+
+describe('l’élève', () => {
+  it('sa classe est enregistrée, et l’accueil classe les cours selon elle', () => {
+    expect(lire('src/onboarding/profil.ts')).toContain('eleveFiche.classe(classe)')
+    const accueil = lire('src/screens/Famille.tsx')
+    expect(accueil).toContain('eleveFiche.lire()')
+    expect(accueil).not.toContain('api.children()')
+  })
+
+  it('la carte d’un direct mène à une page qui existe', () => {
+    expect(lire('src/screens/Famille.tsx')).not.toContain('to={`/direct/${seance.id}`}')
+  })
+
+  it('une erreur de lecture ne se dit pas « aucune séance »', () => {
+    expect(lire('src/screens/Famille.tsx')).toContain('{etat.error ? null : <EmptyState')
+  })
+
+  it('« Mettre de côté » envoie un PUT, comme la route', () => {
+    expect(serveur).toContain("{ method: oui ? 'PUT' : 'DELETE' }")
+  })
+
+  it('la rediffusion reprend au module demandé', () => {
+    const replay = lire('src/screens/Replay.tsx')
+    expect(replay).toContain('startTime=')
+    expect(replay).not.toContain('&t=${depart}')
+  })
+
+  it('un concours se passe et se rend', () => {
+    expect(lire('src/screens/Concours.tsx')).toContain('state: { testId: epreuve.test_id }')
+    expect(lire('src/App.tsx')).toContain('path="/concours/:id/passer"')
+    expect(lire('src/screens/PasserConcours.tsx')).toContain('concours.rendre(id, reponses)')
+  })
+
+  it('un cours acheté qui ne se charge pas n’est pas « pas à vous »', () => {
+    expect(lire('src/screens/CoursePlayer.tsx')).toContain('if (sommaire.error)')
+  })
+})
+
+describe('tout le monde', () => {
+  it('une connexion qui ne répond pas finit par le dire', () => {
+    expect(lire('src/screens/Auth.tsx')).toContain('La connexion ne répond pas.')
+  })
+
+  it('un refus « pièces non vérifiées » mène au dossier', () => {
+    expect(lire('src/screens/Live.tsx')).toContain('Ouvrir mon dossier')
+  })
+})

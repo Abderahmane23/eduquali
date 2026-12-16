@@ -1748,6 +1748,11 @@ app.post('/live/sessions/:id/token', async (c) => {
   if (seance.status === 'CANCELLED') {
     return c.json({ error: 'Cette séance est annulée.' }, 409)
   }
+  // Terminée par le professeur, la salle est fermée (16/12). Y entrer
+  // recréait une salle vide, et la présence s'y comptait après le cours.
+  if (seance.status === 'DONE') {
+    return c.json({ error: 'Cette séance est terminée.' }, 409)
+  }
 
   // La fenetre : quinze minutes avant le debut, et jusqu'a trente minutes apres
   // la fin. Avant, il n'y a rien a rejoindre ; apres, la salle est fermee et un
@@ -1972,6 +1977,12 @@ app.post('/live/sessions/:id/open', async (c) => {
   const sessionId = String(seance.id)
   if (seance.status === 'CANCELLED') {
     return c.json({ error: 'Cette séance est annulée.' }, 409)
+  }
+  // Terminée, elle ne se rouvre pas (16/12) : rouvrir la repassait en direct,
+  // les élèves lisaient « Rejoindre maintenant », et la suite n'était pas
+  // enregistrée.
+  if (seance.status === 'DONE') {
+    return c.json({ error: 'Cette séance est terminée.' }, 409)
   }
 
   // Meme fenetre que pour le jeton d'entree : ouvrir trois jours avant n'aurait
@@ -5054,6 +5065,8 @@ app.post('/live/instant', async (c) => {
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  const manque = await piecesManquantes(teacherId)
+  if (manque) return c.json({ error: manque, dossier: true }, 403)
 
   const corps = instantSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
@@ -5152,6 +5165,8 @@ app.post('/live/courses', async (c) => {
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  const manque = await piecesManquantes(teacherId)
+  if (manque) return c.json({ error: manque, dossier: true }, 403)
 
   const corps = coursSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) {
@@ -5522,11 +5537,55 @@ app.post('/live/enrol', async (c) => {
     .eq('student_id', studentId)
     .limit(1)
   const { data: dejas } = await dejaQuery
-  if (dejas && dejas.length > 0) {
+  const deja = dejas && dejas.length > 0 ? dejas[0] : null
+
+  /*
+   * Une place déjà demandée (16/12).
+   *
+   * Elle répondait « déjà inscrit » quel que soit son état. Après un paiement
+   * refusé ou vingt minutes sans valider, la place passe à CANCELLED : l'élève
+   * lisait « Il reste à régler 0 GNF », et la séance lui restait fermée.
+   * Maintenant : confirmée ou en cours de validation, on le dit ; en attente
+   * sans paiement lancé, on le relance ; annulée, on la reprend, siège compris
+   * (plus bas, après la prise du siège).
+   */
+  const { data: achatLie } = deja
+    ? await service
+        .from('course_purchases')
+        .select('id, status, amount, provider_ref')
+        .eq('enrolment_id', deja.id as string)
+        .maybeSingle()
+    : { data: null }
+
+  if (deja && deja.status !== 'CANCELLED') {
+    const aRelancer =
+      deja.status === 'PENDING'
+      && achatLie != null
+      && achatLie.status === 'PENDING'
+      && achatLie.provider_ref == null
+    if (!aRelancer || !achatLie) {
+      return c.json({
+        id: deja.id,
+        status: deja.status,
+        amount: Number(achatLie?.amount ?? prix),
+        alreadyEnrolled: true,
+      })
+    }
+    const relance = await startPayment(c, {
+      purchaseId: achatLie.id as string,
+      amount: Number(achatLie.amount ?? prix),
+      method: parsed.data.method,
+      payerPhone: parsed.data.payerPhone,
+      courseTitle: String(cours.title ?? 'Cours en direct'),
+    })
     return c.json({
-      id: dejas[0].id,
-      status: dejas[0].status,
+      id: deja.id,
+      purchaseId: achatLie.id,
+      status: 'PENDING',
+      amount: Number(achatLie.amount ?? prix),
+      holdsMinutes: SEAT_HOLD_MINUTES,
       alreadyEnrolled: true,
+      ...relance,
     })
   }
 
@@ -5540,6 +5599,68 @@ app.post('/live/enrol', async (c) => {
 
   const rendreLaPlace = () =>
     service.rpc('release_session_seat', { session: seance.id as string })
+
+  // La place annulée se reprend : même ligne, même achat, siège repris.
+  if (deja) {
+    const commissionReprise = Math.round(prix * COURSE_COMMISSION)
+    const { error: echecReprise } = await service
+      .from('session_enrolments')
+      .update({
+        status: 'PENDING',
+        holds_until: new Date(Date.now() + SEAT_HOLD_MINUTES * 60_000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', deja.id as string)
+    const achatRepris = achatLie
+      ? await service
+          .from('course_purchases')
+          .update({
+            status: 'PENDING',
+            provider_ref: null,
+            amount: prix,
+            commission: commissionReprise,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', achatLie.id as string)
+          .select('id')
+          .single()
+      : await service
+          .from('course_purchases')
+          .insert({
+            id: crypto.randomUUID(),
+            course_id: null,
+            enrolment_id: deja.id as string,
+            student_id: studentId,
+            amount: prix,
+            commission: commissionReprise,
+            status: 'PENDING',
+          })
+          .select('id')
+          .single()
+    if (echecReprise || achatRepris.error || !achatRepris.data) {
+      await rendreLaPlace()
+      return c.json({ error: 'Le paiement n’a pas pu être préparé.' }, 500)
+    }
+    const lancement = await startPayment(c, {
+      purchaseId: achatRepris.data.id as string,
+      amount: prix,
+      method: parsed.data.method,
+      payerPhone: parsed.data.payerPhone,
+      courseTitle: String(cours.title ?? 'Cours en direct'),
+    })
+    return c.json(
+      {
+        id: deja.id,
+        purchaseId: achatRepris.data.id,
+        status: 'PENDING',
+        amount: prix,
+        holdsMinutes: SEAT_HOLD_MINUTES,
+        alreadyEnrolled: false,
+        ...lancement,
+      },
+      201,
+    )
+  }
 
   // 2. L'inscription, qui retient la place.
   const { data: inscription, error: echecInscription } = await service
@@ -6080,8 +6201,12 @@ app.post('/purchases', async (c) => {
     // qui n'a pas abouti : l'appel a Djomy a echoue, ou aucun n'a ete fait. La
     // contrainte d'unicite empeche d'en creer une seconde, donc sans cette
     // reprise le cours devenait inachetable pour toujours.
+    //
+    // Un paiement refusé ou abandonné se retente aussi (16/12) : la ligne
+    // restait FAILED, et « Réessayer » renvoyait le même échec.
+    const echoue = existing.status === 'FAILED' || existing.status === 'CANCELLED'
     const aRelancer =
-      existing.status === 'PENDING' && existing.provider_ref == null
+      (existing.status === 'PENDING' && existing.provider_ref == null) || echoue
 
     if (!aRelancer) {
       return c.json({
@@ -6092,9 +6217,29 @@ app.post('/purchases', async (c) => {
       })
     }
 
+    let montant = Number(existing.amount ?? 0)
+    if (echoue) {
+      // La ligne repart à zéro, au prix du jour.
+      montant = Number(course.price ?? 0)
+      if (montant <= 0) return c.json({ error: 'Ce cours n’a pas de prix.' }, 409)
+      const { error: remise } = await service
+        .from('course_purchases')
+        .update({
+          status: 'PENDING',
+          provider_ref: null,
+          amount: montant,
+          commission: Math.round(montant * COURSE_COMMISSION),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existing.id as string)
+      if (remise) {
+        return c.json({ error: 'La demande n’a pas pu être enregistrée.' }, 500)
+      }
+    }
+
     const relance = await startPayment(c, {
       purchaseId: existing.id as string,
-      amount: Number(existing.amount ?? 0),
+      amount: montant,
       method: parsed.data.method,
       payerPhone: parsed.data.payerPhone,
       courseTitle: String(course.title ?? ''),
@@ -6102,7 +6247,7 @@ app.post('/purchases', async (c) => {
     return c.json({
       id: existing.id,
       status: 'PENDING',
-      amount: existing.amount,
+      amount: montant,
       alreadyRequested: true,
       ...relance,
     })
@@ -6386,6 +6531,23 @@ app.post('/abonnement', async (c) => {
 
   const corps = abonnementSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Choisissez un abonnement.' }, 400)
+
+  // Une école a son propre abonnement, par élève (/institution/abonnement).
+  // Une formule individuelle payée par une école ne rouvrait rien (16/12).
+  const { data: qui } = await asService()
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .maybeSingle()
+  if (qui?.role === 'INSTITUTION') {
+    return c.json(
+      {
+        error: 'L’abonnement d’un établissement se règle par élève, depuis « Classes ».',
+        chemin: '/configuration',
+      },
+      409,
+    )
+  }
 
   const formule = FORMULES[corps.data.plan]
   const service = asService()
@@ -7603,6 +7765,89 @@ app.get('/account/telechargement', async (c) => {
   })
 
   return c.json(verdict)
+})
+
+/**
+ * La classe d'un élève, après ses questions essentielles (16/12).
+ *
+ * Le site posait la question et ne gardait pas la réponse : `students.level_id`
+ * restait vide, et rien ne s'ordonnait selon la classe de l'élève. La classe
+ * est vérifiée avant d'être écrite — une valeur inventée resterait sinon dans
+ * la fiche, et les listes filtrées dessus seraient vides.
+ */
+/** La classe enregistrée de l'élève : l'accueil classe les cours selon elle. */
+app.get('/eleve/classe', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data } = await asService()
+    .from('students')
+    .select('level_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  return c.json({ levelId: (data?.level_id as string | null) ?? null })
+})
+
+app.post('/eleve/classe', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const levelId = typeof corps.levelId === 'string' ? corps.levelId.trim() : ''
+  if (!levelId || levelId.length > 64) {
+    return c.json({ error: 'Choisissez votre classe.' }, 400)
+  }
+
+  const service = asService()
+  const { data: niveau } = await service
+    .from('levels')
+    .select('id')
+    .eq('id', levelId)
+    .maybeSingle()
+  if (!niveau) return c.json({ error: 'Cette classe n’existe pas.' }, 400)
+
+  const { data: fiche, error } = await service
+    .from('students')
+    .update({ level_id: levelId })
+    .eq('user_id', userId)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[eleve] classe non enregistree', error)
+    return c.json({ error: 'Votre classe n’a pas pu être enregistrée. Réessayez.' }, 500)
+  }
+  if (!fiche) return c.json({ error: 'Réservé aux élèves.' }, 403)
+
+  return c.json({ levelId })
+})
+
+/**
+ * Ce que le professeur a déclaré, matière par matière (16/12).
+ *
+ * L'écran « Mes compétences » cochait TOUS les niveaux sur CHAQUE matière, faute
+ * de lire les paires : enregistrer pour un autre changement déclarait alors
+ * des combinaisons jamais choisies, puisque l'écriture remplace tout.
+ */
+app.get('/teacher/competences', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const service = asService()
+  const [{ data: matieres }, { data: niveaux }] = await Promise.all([
+    service.from('teacher_subjects').select('subject_id').eq('teacher_id', teacherId),
+    service.from('teacher_levels').select('subject_id, level_id').eq('teacher_id', teacherId),
+  ])
+  const paires = new Map<string, string[]>()
+  for (const m of matieres ?? []) paires.set(String(m.subject_id), [])
+  for (const n of niveaux ?? []) {
+    const cle = String(n.subject_id ?? '')
+    if (!paires.has(cle)) continue
+    paires.get(cle)!.push(String(n.level_id))
+  }
+  return c.json({
+    subjects: [...paires].map(([subjectId, levelIds]) => ({ subjectId, levelIds })),
+  })
 })
 
 app.post('/teacher/competences', async (c) => {
@@ -9144,9 +9389,28 @@ app.get('/institution/abonnement', async (c) => {
 
   const eleves = count ?? 0
 
+  /*
+   * L'essai, dit au dialogue (16/12). `ecole_a_acces` ouvre tout pendant
+   * soixante jours après la création du compte (0077), mais cette réponse ne
+   * le disait pas : le dialogue affirmait « bloqué jusqu'au paiement » à une
+   * école en plein essai, qui souscrivait alors avec zéro élève.
+   */
+  const { data: gestionnaire } = await service
+    .from('profiles')
+    .select('created_at')
+    .eq('id', userId)
+    .maybeSingle()
+  const finEssai = gestionnaire?.created_at
+    ? new Date(new Date(String(gestionnaire.created_at)).getTime() + JOURS_ESSAI * 86_400_000)
+    : null
+  const essai = finEssai && finEssai.getTime() > Date.now()
+    ? { enCours: true, finitLe: finEssai.toISOString() }
+    : { enCours: false, finitLe: finEssai?.toISOString() ?? null }
+
   return c.json({
     ouvert,
     finitLe,
+    essai,
     formule: courant ? String(courant.formule) : null,
     eleves,
     prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
@@ -9710,11 +9974,27 @@ app.get('/institution/teachers', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
-  const { data, error } = await asUser(tokenOf(c))
+  /*
+   * Sous la clé de service, une fois l'école connue (16/12).
+   *
+   * La lecture passait par le jeton de l'école, et `profiles` n'est lisible
+   * que par son titulaire : les noms revenaient vides, et « Nouvelle classe »
+   * proposait des professeurs sans nom. Le filtre sur l'établissement remplace
+   * la règle de ligne qu'on contourne.
+   */
+  const { data: ecole } = await asService()
+    .from('institutions')
+    .select('id')
+    .eq('owner_id', userId)
+    .maybeSingle()
+  if (!ecole) return c.json({ error: 'Réservé aux établissements.' }, 403)
+
+  const { data, error } = await asService()
     .from('institution_teachers')
     .select(
       'id, created_at, status, teachers ( id, headline, profiles!teachers_user_id_fkey ( first_name, last_name, phone ) )',
     )
+    .eq('institution_id', ecole.id as string)
     .eq('status', 'ACTIVE')
     .order('created_at', { ascending: false })
 
@@ -10306,6 +10586,29 @@ app.get('/students/grades', async (c) => {
 // --- Le professeur et sa classe ---------------------------------------------
 
 /** L'identifiant professeur de l'appelant, ou null. */
+/**
+ * Un direct ne se lance qu'avec une identité et un diplôme vérifiés (16/12).
+ *
+ * C'est la règle du mobile (`dossier_professeur.dart`) : une famille paie pour
+ * un professeur dont on a vu la pièce. Le site la contournait, et le serveur
+ * ne la vérifiait pas. Rend la phrase à afficher, ou `null` si rien ne manque.
+ */
+async function piecesManquantes(teacherId: string): Promise<string | null> {
+  const { data } = await asService()
+    .from('teachers')
+    .select('identity_status, diploma_status')
+    .eq('id', teacherId)
+    .maybeSingle()
+  const manque = [
+    data?.identity_status === 'VERIFIED' ? null : 'votre identité',
+    data?.diploma_status === 'VERIFIED' ? null : 'votre diplôme',
+  ].filter((x): x is string => x !== null)
+  if (manque.length === 0) return null
+  return manque.length === 2
+    ? 'Pour lancer un cours en direct, votre identité et votre diplôme doivent être vérifiés. Déposez-les depuis votre dossier.'
+    : `Pour lancer un cours en direct, ${manque[0]} doit être vérifié${manque[0] === 'votre identité' ? 'e' : ''}. Déposez la pièce depuis votre dossier.`
+}
+
 async function teacherIdOf(userId: string): Promise<string | null> {
   const { data } = await asService()
     .from('teachers')
@@ -13505,6 +13808,9 @@ const CONSIGNES: Record<string, string> = {
     'francs guineens, Conakry, marche de Madina.',
     '',
     'Trois paragraphes au maximum. Pas de formule de politesse longue.',
+    // Le produit vouvoie tout le monde, eleves compris (16/12) : sans cette
+    // ligne, une consigne ecrite au « tu » donnait des reponses au « tu ».
+    'Tu vouvoies toujours l eleve : « vous », jamais « tu ».',
   ].join('\n'),
   COURSE: [
     'Tu aides un professeur guineen a preparer son cours.',
@@ -13514,6 +13820,7 @@ const CONSIGNES: Record<string, string> = {
     'guineen et aux manuels en usage.',
     '',
     'Tu es concret. Pas de conseils pedagogiques generaux.',
+    'Tu vouvoies toujours le professeur.',
   ].join('\n'),
   GENERAL: [
     'Tu reponds aux questions sur Eduquali et sur la scolarite en Guinee,',
@@ -13523,6 +13830,7 @@ const CONSIGNES: Record<string, string> = {
     'renvoies vers le support. Si tu ne sais pas, tu le dis.',
     '',
     'Court : deux paragraphes au maximum.',
+    'Tu vouvoies toujours la personne : « vous », jamais « tu ».',
   ].join('\n'),
 }
 

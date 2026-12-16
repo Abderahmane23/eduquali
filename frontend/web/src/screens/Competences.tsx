@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { competences } from '../api/server'
+import { competences, serveurDisponible } from '../api/server'
 import type { RefItem } from '../api/types'
 import { useSession } from '../app/session'
 import { PageHead, Statut } from '../components/kit'
@@ -67,16 +67,30 @@ export function Competences() {
    * sur chaque matière déclarée : c'est ce que la base contient dans
    * l'immense majorité des cas, et l'écran reste modifiable.
    */
+  //
+  // Depuis le 16/12, on lit les vraies paires : tout cocher partout faisait
+  // déclarer, au premier enregistrement, des combinaisons jamais choisies.
+  // L'ancienne déduction ne sert plus que si la lecture échoue.
+  const paires = useAsync(
+    () => (serveurDisponible ? competences.lire() : Promise.resolve(null)),
+    [],
+  )
   useEffect(() => {
-    if (charge || !fiche.data) return
+    if (charge || !fiche.data || paires.loading) return
     const depart = new Map<string, Set<string>>()
-    const tousNiveaux = new Set(fiche.data.levels.map((n) => n.id))
-    for (const matiere of fiche.data.subjects) {
-      depart.set(matiere.id, new Set(tousNiveaux))
+    if (paires.data) {
+      for (const p of paires.data.subjects) {
+        depart.set(p.subjectId, new Set(p.levelIds))
+      }
+    } else {
+      const tousNiveaux = new Set(fiche.data.levels.map((n) => n.id))
+      for (const matiere of fiche.data.subjects) {
+        depart.set(matiere.id, new Set(tousNiveaux))
+      }
     }
     setChoix(depart)
     setCharge(true)
-  }, [fiche.data, charge])
+  }, [fiche.data, charge, paires.loading, paires.data])
 
   const parPalier = useMemo(() => {
     const paquets = new Map<string, RefItem[]>()
@@ -246,7 +260,7 @@ export function Competences() {
         {choix.size === 0 ? (
           <p className="faint micro">
             Choisissez au moins une matière, puis les niveaux que vous y
-            enseignes.
+            enseignez.
           </p>
         ) : null}
       </div>

@@ -73,6 +73,8 @@ export function Dashboard() {
    * pas le montrer.
    */
   const ouvrable = liste.find((seance) => {
+    // Terminée, elle ne se rouvre pas : le serveur le refuse (16/12).
+    if (seance.status === 'DONE' || seance.status === 'CANCELLED') return false
     const debut = Date.parse(seance.startsAt)
     const fin = debut + seance.durationMinutes * 60_000
     return maintenant >= debut - 15 * 60_000 && maintenant <= fin + 30 * 60_000
@@ -89,6 +91,7 @@ export function Dashboard() {
     .filter(
       (s) =>
         s.status !== 'CANCELLED'
+        && s.status !== 'DONE'
         && Date.parse(s.startsAt) + s.durationMinutes * 60_000 > maintenant,
     )
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))

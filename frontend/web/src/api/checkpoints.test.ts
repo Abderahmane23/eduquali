@@ -387,7 +387,9 @@ describe('les repères de modules dans la rediffusion', () => {
   it('les deux clients proposent les modules', () => {
     const site = code('src/screens/Replay.tsx')
     expect(site).toContain('Reprendre à')
-    expect(site).toContain('t=${depart}')
+    // `startTime`, le paramètre du lecteur Stream, après un `?` (16/12) :
+    // cette épreuve exigeait `&t=`, collé à `/iframe`, qui ne reprenait rien.
+    expect(site).toContain('startTime=${depart}s')
     // `key` sur le départ : changer `src` seul ne recharge pas toujours un
     // `iframe`.
     expect(site).toContain('key={depart}')

@@ -6,6 +6,7 @@ import type { CourseChapterPreview, CourseItemPreview } from '../api/types'
 import {
   AppBar,
   Banner,
+  Button,
   Card,
   EmptyState,
   Icon,
@@ -71,6 +72,20 @@ export function CoursePlayer() {
         <AppBar title="Cours" onBack />
         <div className="screen">
           <Skeleton height={200} count={2} />
+        </div>
+      </>
+    )
+  }
+
+  // Une lecture ratée n'est pas « pas à vous » (16/12) : on le disait à
+  // quelqu'un qui avait peut-être payé.
+  if (sommaire.error) {
+    return (
+      <>
+        <AppBar title={cours.data?.title ?? 'Cours'} onBack />
+        <div className="screen stack">
+          <Banner tone="ko">{sommaire.error}</Banner>
+          <Button onClick={sommaire.reload}>Réessayer</Button>
         </div>
       </>
     )

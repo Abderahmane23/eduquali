@@ -169,7 +169,26 @@ export function Login() {
     setBusy(true)
     setError(undefined)
     try {
-      await login(phone, password)
+      // Vingt secondes au plus (16/12). Sur une ligne qui ne répond pas, le
+      // bouton restait sur « Connexion… » sans fin, et rien ne disait que
+      // c'était le réseau et non le mot de passe.
+      let minuterie: number | undefined
+      const delai = new Promise<never>((_, refuser) => {
+        minuterie = window.setTimeout(
+          () =>
+            refuser(
+              new Error(
+                'La connexion ne répond pas. Vérifiez votre réseau, puis réessayez.',
+              ),
+            ),
+          20_000,
+        )
+      })
+      try {
+        await Promise.race([login(phone, password), delai])
+      } finally {
+        window.clearTimeout(minuterie)
+      }
       /*
        * Vers la racine, et non vers un ecran nomme.
        *

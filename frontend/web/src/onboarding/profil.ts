@@ -1,4 +1,4 @@
-import { competences, serveurDisponible } from '../api/server'
+import { competences, eleveFiche, serveurDisponible } from '../api/server'
 import type { Answers, Role } from './spec'
 
 /**
@@ -56,8 +56,9 @@ export function pourquoiCompleter(role: Role): string {
       return 'Sans vos matières et vos classes, aucune famille ne vous trouve '
         + 'en cherchant un professeur.'
     case 'INSTITUTION':
-      return 'Vos matières et vos horaires décident des professeurs qu’on '
-        + 'vous propose.'
+      // Ces réponses ne sont gardées nulle part pour l'instant : on ne
+      // promet rien qu'elles ne font pas (16/12).
+      return 'Quelques questions pour mieux connaître votre établissement.'
     case 'STUDENT':
       return 'Votre classe décide des cours qu’on vous montre.'
     default:
@@ -100,6 +101,22 @@ export async function enregistrerLeProfil(
       } catch {
         // Le professeur arrive sans matières et les déclare depuis son
         // dossier, ce qui est exactement l'état d'avant.
+      }
+    }
+  }
+
+  /*
+   * L'élève : sa classe (16/12). La question était posée, la réponse perdue —
+   * `students.level_id` restait vide, et rien ne s'ordonnait selon elle.
+   */
+  if (role === 'STUDENT' && serveurDisponible) {
+    const classe = texte(answers, 'level_id')
+    if (classe) {
+      try {
+        await eleveFiche.classe(classe)
+        ecrites = true
+      } catch {
+        // La classe se redonne depuis le profil ; l'accueil reste utilisable.
       }
     }
   }

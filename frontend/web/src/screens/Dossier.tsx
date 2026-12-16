@@ -117,9 +117,12 @@ export function Dossier() {
   // Les pièces lues au chargement, plus celles déposées depuis : recharger la
   // liste entière après chaque dépôt ferait clignoter la page sur une
   // connexion lente.
-  const toutes = [...(pieces.data?.documents ?? []), ...deposees]
-  const derniere = (type: TypePiece) =>
-    toutes.filter((p) => p.type === type).at(-1)
+  //
+  // La plus récente d'abord : le serveur rend ses pièces de la plus récente
+  // à la plus ancienne, et prendre le dernier élément donnait la PLUS ANCIENNE. Un
+  // diplôme refusé puis redéposé restait « refusé » au rechargement (16/12).
+  const toutes = [...[...deposees].reverse(), ...(pieces.data?.documents ?? [])]
+  const derniere = (type: TypePiece) => toutes.find((p) => p.type === type)
 
   const deposer = async (type: TypePiece, fichier: File) => {
     setEnCours(type)

@@ -18,7 +18,7 @@ import {
   TextInput,
 } from '../components/ui'
 import { COMMISSION_VENTE, netVente } from '../lib/format'
-import { PRIX_COURS_VIDEO, prixHorsBornes } from '../lib/prix'
+import { PRIX_COURS_VIDEO, PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -374,6 +374,16 @@ export function NouveauCours() {
 
   /** Ouvrir la salle tout de suite. */
   const demarrerLeDirect = async () => {
+    // Un direct a ses propres bornes (16/12) : le prix d'un cours vidéo
+    // (0 à 2 000 000 GNF) partait tel quel, et le serveur répondait
+    // « Demande incomplète. » sans dire quoi corriger.
+    if (prixHorsBornes(montant(), PRIX_SEANCE_DIRECT)) {
+      setErreur(
+        `Un cours en direct coûte entre ${PRIX_SEANCE_DIRECT.minGnf.toLocaleString('fr-FR')} `
+          + `et ${PRIX_SEANCE_DIRECT.maxGnf.toLocaleString('fr-FR')} GNF par élève.`,
+      )
+      return
+    }
     setEnvoi(true)
     setErreur(undefined)
     try {
@@ -439,8 +449,7 @@ export function NouveauCours() {
             <div className="stack stack--tight">
               <strong>Démarrer le direct maintenant</strong>
               <p className="muted small">
-                La salle s’ouvre tout de suite. Vous invitez vos élèves, et
-                ceux qui ont installé l’application sont prévenus.
+                La salle s’ouvre tout de suite.
               </p>
               <Button block onClick={demarrerLeDirect} occupe={envoi}
         libelleOccupe="Ouverture…">

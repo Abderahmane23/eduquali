@@ -94,7 +94,13 @@ export function RelanceEssai() {
             className="btn btn--primary"
             onClick={() => {
               fermer()
-              navigate('/formules')
+              // Une école a son abonnement par élève, dans « Classes » ; les
+              // formules sont celles d'un compte individuel (16/12).
+              if (session?.role === 'INSTITUTION') {
+                navigate('/configuration', { state: { ouvrir: 'abonnement' } })
+              } else {
+                navigate('/formules')
+              }
             }}
           >
             Voir les abonnements

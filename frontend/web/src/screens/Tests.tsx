@@ -114,6 +114,7 @@ export function TestRunner() {
   const [remaining, setRemaining] = useState(0)
   const [result, setResult] = useState<TestResult>()
   const [submitting, setSubmitting] = useState(false)
+  const [erreur, setErreur] = useState<string>()
 
   const tests = useAsync(
     () => (session?.teacherId ? api.tests(session.teacherId) : Promise.resolve([])),
@@ -136,8 +137,17 @@ export function TestRunner() {
   const submit = useMemo(
     () => async () => {
       setSubmitting(true)
+      setErreur(undefined)
       try {
         setResult(await api.submitTest(id, answers))
+      } catch (cause) {
+        // Dit, et rattrapable (16/12) : sans cela, à la fin du chrono, le
+        // professeur restait sur 0:00 sans savoir que rien n'était parti.
+        setErreur(
+          cause instanceof Error
+            ? cause.message
+            : 'Vos réponses ne sont pas parties. Réessayez.',
+        )
       } finally {
         setSubmitting(false)
       }
@@ -146,7 +156,7 @@ export function TestRunner() {
   )
 
   useEffect(() => {
-    if (!started || result) return
+    if (!started || result || erreur) return
     if (remaining <= 0) {
       // Temps ecoule : la copie part en l'etat, comme en salle d'examen.
       void submit()
@@ -154,7 +164,7 @@ export function TestRunner() {
     }
     const timer = setTimeout(() => setRemaining((r) => r - 1), 1000)
     return () => clearTimeout(timer)
-  }, [started, remaining, result, submit])
+  }, [started, remaining, result, submit, erreur])
 
   if (result) return <Result test={test?.title ?? ''} result={result} />
 
@@ -186,6 +196,15 @@ export function TestRunner() {
     )
   }
 
+  if (questions.error) {
+    return (
+      <div className="screen stack">
+        <Banner tone="ko">{questions.error}</Banner>
+        <Button onClick={questions.reload}>Réessayer</Button>
+      </div>
+    )
+  }
+
   const list = questions.data ?? []
   const question = list[index]
   if (!question) return <EmptyState
@@ -210,6 +229,14 @@ export function TestRunner() {
 
       <div className="screen stack stack--loose">
         <Progress value={(index + 1) / list.length} />
+        {erreur ? (
+          <div className="stack stack--tight">
+            <Banner tone="ko">{erreur}</Banner>
+            <Button variant="ghost" disabled={submitting} onClick={() => void submit()}>
+              Renvoyer mes réponses
+            </Button>
+          </div>
+        ) : null}
         <h2>{question.statement}</h2>
 
         <div className="stack stack--tight">

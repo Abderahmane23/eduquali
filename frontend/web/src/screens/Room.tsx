@@ -444,10 +444,23 @@ export function LiveRoom() {
     }
   }
 
+  const quatreModulesFaits =
+    new Set(panneau.filter((p) => p.closedAt).map((p) => p.moduleIndex)).size >= 4
+
   /** Le professeur ouvre le point de contrôle du module courant. */
   const ouvrirPoint = async () => {
     try {
       const point = await api.openCheckpoint(id, moduleEnCours)
+      // Déjà fermé (le serveur rend le point existant) : on passe au
+      // suivant, sans l'annoncer comme ouvert aux élèves.
+      if (point.closedAt) {
+        setPanneau((actuels) => [
+          ...actuels.filter((p) => p.moduleIndex !== point.moduleIndex),
+          point,
+        ])
+        setModuleEnCours((index) => Math.min(index + 1, 3))
+        return
+      }
       setPointOuvert(point)
       setPanneau((actuels) => [
         ...actuels.filter((p) => p.moduleIndex !== point.moduleIndex),
@@ -599,6 +612,11 @@ export function LiveRoom() {
             sachent n'est pas une préférence d'affichage. L'information vient du
             serveur, pas d'une supposition de cet écran.
          */}
+        {/* Les erreurs de la salle elle-même (16/12) : le bandeau n'existait
+            que dans le sas, et une réponse refusée, une parole non donnée ou
+            une fermeture échouée passaient sans un mot. */}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+
         {enregistrement === 'RECORDING' ? (
           <Banner tone="violette">
             Cette séance est enregistrée. Les élèves inscrits pourront la revoir.
@@ -671,6 +689,11 @@ export function LiveRoom() {
                   <Button variant="ghost" onClick={fermerPoint}>
                     Fermer le module {pointOuvert.moduleIndex + 1}
                   </Button>
+                ) : quatreModulesFaits ? (
+                  // Après le quatrième, plus rien à ouvrir (16/12) : le
+                  // bouton « Ouvrir le module 4 » restait, et rouvrait un
+                  // point déjà fermé dont les réponses étaient refusées.
+                  <span className="faint micro">Les quatre modules sont faits.</span>
                 ) : (
                   <Button variant="ghost" onClick={ouvrirPoint}>
                     Ouvrir le module {moduleEnCours + 1}
@@ -852,10 +875,17 @@ export function LiveRoom() {
                 setFermeture(true)
                 try {
                   await api.closeRoom(id)
-                } catch (cause) {
-                  console.error('[salle] fermeture', cause)
-                } finally {
                   await room.disconnect()
+                } catch (cause) {
+                  // On reste dans la salle (16/12) : déconnecter après un
+                  // échec faisait croire la séance terminée, alors qu'elle
+                  // restait en direct et que l'enregistrement continuait.
+                  setErreur(
+                    cause instanceof Error
+                      ? `${cause.message} La séance n’est pas terminée : réessayez.`
+                      : 'La séance n’est pas terminée : réessayez.',
+                  )
+                } finally {
                   setFermeture(false)
                 }
               }}

@@ -1412,10 +1412,23 @@ export class SupabaseApi implements VeriprofApi {
    * voit de la publicite, et cette regle-la n'est pas une regle de ligne.
    */
   async mesPromotions(): Promise<MaPromotion[]> {
+    /*
+     * Filtrée sur l'établissement (16/12). Une autre politique laisse lire
+     * toute annonce ACTIVE — c'est le fil des familles —, et sans ce filtre la
+     * page « Annonces » montrait comme siennes celles des autres écoles, les
+     * comptait, et « Retirer » sur l'une d'elles ne faisait rien.
+     */
+    const { data: session } = await this.db.auth.getSession()
+    const userId = session.session?.user.id
+    const ecoleId = userId
+      ? await this.ownRowId('institutions', 'owner_id', userId)
+      : null
+    if (!ecoleId) return []
     const rows = await this.rows(() =>
       this.db
         .from('promotions')
         .select('id, title, message, status, views, starts_at, ends_at, created_at')
+        .eq('institution_id', ecoleId)
         .order('created_at', { ascending: false }),
     )
 

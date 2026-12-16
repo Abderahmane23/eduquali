@@ -2,14 +2,14 @@
 -- Eduquali — schema complet pour un projet Supabase NEUF
 -- =====================================================================
 --
--- Genere le 2026-12-15 par `node backend/scripts/build-schema-file.mjs`.
+-- Genere le 2026-12-16 par `node backend/scripts/build-schema-file.mjs`.
 -- NE PAS MODIFIER CE FICHIER : il est reecrit a chaque appel du script. La
 -- verite vit dans `backend/supabase/migrations/`, que deux controles
 -- verifient (`npm run check` dans `backend/`).
 --
 -- --- Ce qu'il fait ----------------------------------------------------------
 --
--- Les 83 migrations, dans l'ordre. Certaines defont ce que les
+-- Les 85 migrations, dans l'ordre. Certaines defont ce que les
 -- precedentes ont fait — la 0008 retire le systeme de credits que la 0006
 -- avait pose. C'est voulu : rejouer l'histoire donne exactement l'etat que les
 -- deux controles valident, alors qu'un schema « nettoye » serait une version
@@ -15109,6 +15109,157 @@ from (values
   ('tch_lansana_yansane',    'Enseignant en économie')
 ) as v(id, titre)
 where teachers.id = v.id;
+
+
+-- ---------------------------------------------------------------------
+-- 0084_les_revenus_ne_comptent_que_le_paye.sql
+-- ---------------------------------------------------------------------
+
+-- Les revenus d'un professeur ne comptent que les achats payes (16/12).
+--
+-- La branche `videos` de `revenus_enseignant` additionnait toutes les lignes
+-- de `course_purchases`, quel que soit leur statut. Or `/purchases` cree la
+-- ligne en PENDING des que l'eleve lance le paiement : un achat abandonne
+-- apparaissait comme « disponible », et `/teacher/payouts` acceptait un
+-- retrait sur cette somme. Trouve par la relecture du parcours professeur.
+--
+-- Seul ce filtre change ; le reste de la fonction est celui de 0069.
+
+create or replace function revenus_enseignant(prof text)
+  returns table (
+    direct_gnf     bigint,
+    videos_gnf     bigint,
+    contrats_gnf   bigint,
+    retire_gnf     bigint,
+    en_cours_gnf   bigint,
+    places         bigint,
+    achats         bigint
+  )
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+as $$
+  with direct as (
+    select
+      -- 80 % : le prix moins la commission de 20 %. Entier, arrondi vers le
+      -- bas comme partout ailleurs dans ce depot.
+      coalesce(sum((lc.price * 80) / 100), 0)::bigint as montant,
+      count(*)::bigint                                as places
+    from session_enrolments se
+    join live_sessions ls on ls.id = se.session_id
+    join live_courses  lc on lc.id = ls.live_course_id
+    where lc.teacher_id = prof
+      and se.status = 'CONFIRMED'
+  ),
+  videos as (
+    select
+      coalesce(sum(cp.amount - cp.commission), 0)::bigint as montant,
+      count(*)::bigint                                    as achats
+    from course_purchases cp
+    join video_courses vc on vc.id = cp.course_id
+    where vc.teacher_id = prof
+      -- Paye seulement. `/purchases` cree la ligne en PENDING avant que
+      -- l'eleve valide sur son telephone : un achat abandonne comptait
+      -- comme gagne, et un retrait pouvait etre demande dessus.
+      and cp.status = 'PAID'
+  ),
+  contrats as (
+    select coalesce(sum(pay.amount), 0)::bigint as montant
+    from contract_payments pay
+    join work_contracts wc on wc.id = pay.contract_id
+    where wc.teacher_id = prof
+      and pay.status = 'PAID'
+  ),
+  retraits as (
+    select
+      coalesce(sum(amount) filter (where status = 'PAID'), 0)::bigint
+        as regle,
+      coalesce(sum(amount) filter (where status in ('REQUESTED', 'APPROVED')),
+               0)::bigint
+        as en_cours
+    from payout_requests
+    where teacher_id = prof
+  )
+  select
+    direct.montant,
+    videos.montant,
+    contrats.montant,
+    retraits.regle,
+    retraits.en_cours,
+    direct.places,
+    videos.achats
+  from direct, videos, contrats, retraits;
+$$;
+
+
+-- ---------------------------------------------------------------------
+-- 0085_une_ecole_ne_voit_que_les_siens.sql
+-- ---------------------------------------------------------------------
+
+-- Deux droits trop larges sur les classes d'une ecole (16/12).
+--
+-- Trouves par la relecture du parcours « Ecole ». Les deux ne servent qu'a qui
+-- interroge la base directement avec son jeton : le Worker filtre de son cote.
+-- C'est justement ce chemin-la que ces regles doivent fermer.
+--
+-- 1. `classes_matieres_gestion` verifiait que la classe est a l'ecole, pas que
+--    le professeur y travaille. Une ecole pouvait mettre n'importe quel
+--    professeur dans un groupe de matiere, sans son accord, et lui ouvrir le
+--    groupe et ses eleves. Le Worker refuse deja (`/institution/classes`) :
+--    la base refuse maintenant aussi.
+--
+-- 2. `teacher_students_lecture` laissait une ecole lire TOUS les eleves des
+--    professeurs qu'elle emploie : ceux qu'une autre ecole leur avait confies,
+--    et ceux qu'ils suivent en particulier, noms et numeros compris. Une
+--    ecole ne lit plus que les lignes qu'elle a ajoutees (`added_by`).
+
+drop policy if exists classes_matieres_gestion on institution_class_subjects;
+create policy classes_matieres_gestion on institution_class_subjects
+  for all
+  using (
+    class_id in (
+      select id from institution_classes
+       where institution_id = my_institution_id()
+    )
+  )
+  with check (
+    class_id in (
+      select id from institution_classes
+       where institution_id = my_institution_id()
+    )
+    and teacher_id in (
+      select teacher_id from institution_teachers
+       where institution_id = my_institution_id()
+         and status = 'ACTIVE'
+    )
+  );
+
+drop policy if exists teacher_students_lecture on teacher_students;
+create policy teacher_students_lecture on teacher_students
+  for select using (
+    -- Le professeur voit sa classe.
+    exists (
+      select 1 from teachers t
+       where t.id = teacher_students.teacher_id
+         and t.user_id = auth.uid()
+    )
+    -- L'eleve voit la ligne qui le concerne, et elle seule.
+    or teacher_students.student_user_id = auth.uid()
+    -- L'ecole voit les eleves qu'ELLE a confies a un professeur qu'elle
+    -- emploie, et pas ceux des autres.
+    or (
+      teacher_students.added_by = auth.uid()
+      and exists (
+        select 1
+          from institution_teachers it
+          join institutions i on i.id = it.institution_id
+         where it.teacher_id = teacher_students.teacher_id
+           and it.status = 'ACTIVE'
+           and i.owner_id = auth.uid()
+      )
+    )
+  );
 
 
 commit;

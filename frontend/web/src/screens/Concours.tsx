@@ -156,10 +156,13 @@ function CarteOuverte({ epreuve }: { epreuve: Epreuve }) {
     setErreur(undefined)
     try {
       await api.participer(epreuve.id)
-      // Le test lui-même vit sur `/tests/:id` : c'est le même moteur que les
-      // tests de compétence, et en écrire un second ferait deux façons de
-      // corriger la même copie.
-      navigate(`/tests/${epreuve.test_id}`)
+      // Le passage a son écran (16/12). Il menait à `/tests/:id`, qui ne
+      // charge les questions que pour un professeur et corrige sous un
+      // compte professeur : l'élève voyait zéro question, et sa copie
+      // n'arrivait jamais au concours.
+      navigate(`/concours/${epreuve.id}/passer`, {
+        state: { testId: epreuve.test_id },
+      })
     } catch (cause) {
       setErreur(
         cause instanceof Error

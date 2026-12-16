@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { api } from '../api'
 import {
@@ -57,9 +58,15 @@ export function Configuration() {
    * Un seul dialogue à la fois : c'est ce que garantit une valeur unique, là
    * où quatre booléens finiraient par en ouvrir deux.
    */
+  // Le rappel de fin d'essai mène droit au dialogue d'abonnement.
+  const { state } = useLocation()
   const [ouvert, setOuvert] = useState<
     'classe' | 'professeur' | 'abonnement' | 'visibilite' | null
-  >(null)
+  >(() =>
+    (state as { ouvrir?: string } | null)?.ouvrir === 'abonnement'
+      ? 'abonnement'
+      : null,
+  )
   const [dejaInscrit, setDejaInscrit] = useState(false)
   const classes = useAsync(
     () => (serveurDisponible ? ecole.classes() : Promise.resolve(undefined)),
@@ -81,7 +88,10 @@ export function Configuration() {
     )
   }
 
-  if (classes.loading) {
+  // Le squelette seulement au premier chargement. Relire après un collage
+  // démontait la carte de la classe : le dialogue se fermait, et la
+  // directrice ne voyait ni les lignes refusées ni le montant (16/12).
+  if (classes.loading && !classes.data) {
     return (
       <div className="screen">
         <Skeleton height={120} count={3} />
@@ -298,6 +308,20 @@ function Abonnement() {
               : '—'}
             .
           </Banner>
+        ) : a?.essai?.enCours ? (
+          /*
+            L'essai, dit tel qu'il est (16/12). Le dialogue affirmait
+            « bloqué jusqu'au paiement » à une école en plein essai, alors
+            que tout lui était ouvert.
+          */
+          <Banner tone="violette">
+            <strong>Essai gratuit</strong> jusqu’au{' '}
+            {a.essai.finitLe
+              ? new Date(a.essai.finitLe).toLocaleDateString('fr-FR')
+              : '—'}
+            . Classes, élèves et présence sont ouverts. L’abonnement prend le
+            relais à la fin de l’essai.
+          </Banner>
         ) : (
           /*
             Ce qui est bloqué, dit avant qu'on s'y heurte.
@@ -329,7 +353,10 @@ function Abonnement() {
                 sub={`${a.mois.jours} jours · ${gnf(a.mois.montantGnf)}`}
                 end={
                   <Button
-                    disabled={occupe !== null}
+                    // Pas de second abonnement par-dessus le premier : il
+                    // partirait d'aujourd'hui et les jours restants seraient
+                    // payés deux fois (16/12).
+                    disabled={occupe !== null || a.ouvert}
                     onClick={() => souscrire('MOIS')}
                   >
                     {occupe === 'MOIS' ? 'En cours…' : 'Payer au mois'}
@@ -348,7 +375,7 @@ function Abonnement() {
                   + 'économisés'}
                 end={
                   <Button
-                    disabled={occupe !== null}
+                    disabled={occupe !== null || a.ouvert}
                     onClick={() => souscrire('ANNEE')}
                   >
                     {occupe === 'ANNEE' ? 'En cours…' : 'Payer à l’année'}

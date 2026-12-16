@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import {
+  eleveFiche,
   quiz as quizApi,
   serveurDisponible,
   type QuizDuCatalogue,
@@ -163,10 +164,15 @@ export function AccueilFamille() {
         : Promise.resolve({ quizzes: [] as QuizDuCatalogue[] }),
     [],
   )
-  // Les enfants suivis, pour la pertinence du classement. Leur absence
-  // n'est pas une panne : elle vaut « aucune classe privilegiee ».
-  const enfants = useAsync(
-    () => (session ? api.children() : Promise.resolve([])),
+  // La classe de l'élève, pour la pertinence du classement (16/12). On lisait
+  // ici les « enfants », une table supprimée depuis 0064 : deux 404 à chaque
+  // accueil, et aucun cours jamais mis en avant. Son absence n'est pas une
+  // panne : elle vaut « aucune classe privilégiée ».
+  const maClasse = useAsync(
+    () =>
+      session && serveurDisponible
+        ? eleveFiche.lire().catch(() => ({ levelId: null }))
+        : Promise.resolve({ levelId: null }),
     [session?.userId],
   )
 
@@ -224,11 +230,9 @@ export function AccueilFamille() {
    */
   const niveauxSuivis = useMemo(() => {
     const ids = new Set<string>()
-    for (const enfant of enfants.data ?? []) {
-      if (enfant.levelId) ids.add(enfant.levelId)
-    }
+    if (maClasse.data?.levelId) ids.add(maClasse.data.levelId)
     return ids
-  }, [enfants.data])
+  }, [maClasse.data])
 
   const populaires = useMemo(
     () =>
@@ -299,11 +303,14 @@ export function AccueilFamille() {
         />
         <InvitationsEcole role="STUDENT" />
         <CarteSecours eleve />
-        <EmptyState
+        {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
+            disait à un élève qui en avait peut-être trois. */}
+        {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
+        {etat.error ? null : <EmptyState
           icon="clock"
           title="Aucune séance réservée"
           description="Cherchez un cours en direct et réservez une place : elle est gardée jusqu’à l’heure."
-        />
+        />}
         <BigButton icon="search" onClick={() => navigate('/direct')}>
           Voir les cours en direct
         </BigButton>
@@ -531,7 +538,9 @@ function CarteDirect({
   const minutes = Math.max(0, Math.round((debut - maintenant) / 60_000))
 
   return (
-    <Link className="card card-link" to={`/direct/${seance.id}`}>
+    // `/direct/:id` n'existe pas (16/12) : la carte menait à « Cette page
+    // n'existe pas ». La grille des directs est la bonne porte.
+    <Link className="card card-link" to="/direct">
       <div className="stack stack--tight">
         <div className="row row--between">
           <Chip tone={commence ? 'violette' : undefined}>
@@ -729,7 +738,7 @@ export function MesSeances() {
         <EmptyState
           icon="clock"
           title="Aucune séance"
-          description="Les séances passées et à venir de cet élève s’afficheront ici."
+          description="Vos séances passées et à venir s’afficheront ici."
         />
       ) : null}
 

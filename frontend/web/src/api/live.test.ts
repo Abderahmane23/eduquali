@@ -90,9 +90,15 @@ describe('les quinze places', () => {
       worker.indexOf("app.post('/live/enrol'"),
       worker.indexOf('async function releaseExpiredSeats'),
     )
-    expect(bloc.indexOf('claim_session_seat')).toBeLessThan(
-      bloc.indexOf('startPayment'),
-    )
+    // Une place NOUVELLE ou reprise : le siège avant le paiement. La relance
+    // d'une place encore retenue (16/12) paie sans reprendre de siège — elle
+    // l'a déjà —, d'où la recherche du premier paiement APRÈS la prise.
+    const prise = bloc.indexOf('claim_session_seat')
+    expect(prise).toBeGreaterThan(0)
+    expect(bloc.indexOf('purchaseId: achatRepris.data.id')).toBeGreaterThan(prise)
+    expect(bloc.indexOf('purchaseId: achat.id')).toBeGreaterThan(prise)
+    // Et la relance ne touche qu'une place en attente, sans paiement lancé.
+    expect(bloc).toContain("achatLie.provider_ref == null")
     // Et il la rend si la suite échoue.
     expect(bloc).toContain('rendreLaPlace')
   })

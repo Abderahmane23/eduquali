@@ -281,7 +281,7 @@ function PromouvoirLaSeance({
         <EmptyState
           icon="user"
           title="Aucun élève dans votre classe"
-          description="Ajoutez vos élèves depuis votre tableau de bord : ils apparaîtront ici, prêts à être prévenus."
+          description="Les élèves inscrits à vos séances, et ceux que votre école vous confie, apparaîtront ici, prêts à être prévenus."
         />
       ) : (
         eleves.map((eleve) => {

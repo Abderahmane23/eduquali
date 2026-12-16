@@ -391,7 +391,8 @@ function Demandes({
             <div className="stack stack--tight">
               <div className="row row--between">
                 <strong>
-                  {demande.subject ?? 'Cours'} — {demande.childName}
+                  {demande.subject ?? 'Cours'} —{' '}
+                  {demande.studentName ?? demande.childName ?? 'Élève'}
                 </strong>
                 <Chip tone={etatLu.ton}>{etatLu.texte}</Chip>
               </div>
@@ -421,15 +422,12 @@ function Demandes({
                     Refuser
                   </Button>
                 </div>
-              ) : demande.status === 'ACCEPTED' ? (
-                /* Accepter ouvre le groupe de discussion : c'est le moment où
-                   les deux personnes ont une raison de se parler, et c'est ce
-                   passage qui transforme une annonce en relation. */
-                <Link className="btn btn--ghost" to="/messages">
-                  <Icon name="chat" size={18} />
-                  Ouvrir la discussion
-                </Link>
               ) : null}
+              {/*
+                « Ouvrir la discussion » est retiré (16/12) : accepter n'ouvre
+                aucun groupe côté serveur, et le bouton menait à une
+                messagerie vide. Il reviendra avec le groupe.
+              */}
             </div>
           </Card>
         )

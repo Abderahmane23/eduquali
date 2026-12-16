@@ -198,6 +198,9 @@ const Presence = lazy(() =>
 const Concours = lazy(() =>
   import('./screens/Concours').then((m) => ({ default: m.Concours })),
 )
+const PasserConcours = lazy(() =>
+  import('./screens/PasserConcours').then((m) => ({ default: m.PasserConcours })),
+)
 /*
  * L'exploitation, ouverte le 17/10.
  *
@@ -689,6 +692,10 @@ export default function App() {
               {/* Gardee : on ne participe pas a un concours sans compte, et
                   le serveur refuserait l'inscription. */}
               <Route path="/concours" element={<Guard><Concours /></Guard>} />
+              <Route
+                path="/concours/:id/passer"
+                element={<Guard><PasserConcours /></Guard>}
+              />
               {/*
                 Gardee deux fois, et il le faut.
                 `Guard` demande une session ; le serveur verifie a chaque
@@ -1018,7 +1025,13 @@ function ComptePretRoute() {
   // vrai, et c’est mieux qu’une attente devant un fond vide.
   if (parcours.loading) return null
 
-  const restantes = parcours.data ? etapesProfil(parcours.data).length : 0
+  // Une école n'a plus de questions à compléter : ses réponses n'étaient
+  // gardées nulle part, ni ici ni par le mobile (16/12). On ne pose pas une
+  // question dont la réponse se perd.
+  const restantes =
+    role === 'INSTITUTION' || !parcours.data
+      ? 0
+      : etapesProfil(parcours.data).length
   const accueil = accueilDe(role)
 
   return (

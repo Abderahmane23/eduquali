@@ -150,7 +150,22 @@ export interface Piece {
  * coupe, un professeur déclaré sur une matière et plus aucun niveau — donc
  * introuvable, sans que rien ne l'ait signalé.
  */
+/** La classe de l'élève, après ses questions essentielles (16/12). */
+export const eleveFiche = {
+  lire: () => appel<{ levelId: string | null }>('/eleve/classe'),
+  classe: (levelId: string) =>
+    appel<{ levelId: string }>('/eleve/classe', {
+      method: 'POST',
+      body: { levelId },
+    }),
+}
+
 export const competences = {
+  /** Les paires matière → niveaux, telles qu'enregistrées. */
+  lire: () =>
+    appel<{ subjects: { subjectId: string; levelIds: string[] }[] }>(
+      '/teacher/competences',
+    ),
   declarer: (subjects: { subjectId: string; levelIds: string[] }[]) =>
     appel<{ subjects: number; levels: number }>('/teacher/competences', {
       method: 'POST',
@@ -457,7 +472,9 @@ export interface DemandeDomicile {
   preferredStart: string | null
   createdAt: string
   respondedAt: string | null
-  childName: string
+  /** Le serveur l'appelle `studentName` ; `childName` reste pour l'ancien. */
+  studentName?: string
+  childName?: string
   subject: string | null
 }
 
@@ -1514,6 +1531,8 @@ export const ecole = {
     appel<{
       ouvert: boolean
       finitLe: string | null
+      /** Les soixante jours d'essai : tout est ouvert sans abonnement. */
+      essai?: { enCours: boolean; finitLe: string | null }
       formule: 'MOIS' | 'ANNEE' | null
       eleves: number
       prixParEleveGnf: number
@@ -1605,7 +1624,9 @@ export const boutique = {
   favori: (id: string, oui: boolean) =>
     appel<{ favorite: boolean }>(
       `/shop/items/${encodeURIComponent(id)}/favorite`,
-      { method: oui ? 'POST' : 'DELETE' },
+      // PUT, comme la route (16/12) : un POST répondait « introuvable », et
+      // le bouton « Mettre de côté » ne faisait rien.
+      { method: oui ? 'PUT' : 'DELETE' },
     ),
 
   echanger: (id: string) =>
@@ -1712,6 +1733,13 @@ export const concours = {
   classement: (id: string) =>
     appel<Classement>(
       `/contests/${encodeURIComponent(id)}/leaderboard`,
+    ),
+
+  /** Rendre sa copie (16/12) : la route existait, rien ne l'appelait. */
+  rendre: (id: string, answers: Record<string, string>) =>
+    appel<{ score: number; correctCount: number; totalQuestions: number }>(
+      `/contests/${encodeURIComponent(id)}/submit`,
+      { method: 'POST', body: { answers } },
     ),
 }
 

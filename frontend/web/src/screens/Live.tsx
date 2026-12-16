@@ -650,7 +650,10 @@ export function LiveCourseForm() {
         publish: true,
         quizId: quizId ?? undefined,
       })
-      navigate('/direct', { replace: true })
+      // Vers le tableau, qui montre la prochaine séance (16/12). La grille
+      // publique ne montre que les matières déclarées et quatre semaines :
+      // le professeur n'y voyait pas son cours, et le republiait.
+      navigate('/tableau', { replace: true })
     } catch (cause) {
       setErreur(
         cause instanceof Error ? cause.message : 'Le cours n’a pas été créé.',
@@ -681,6 +684,12 @@ export function LiveCourseForm() {
       <AppBar title="Ouvrir un cours en direct" onBack />
       <div className="screen stack stack--loose">
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+        {/* Pièces non vérifiées : le serveur refuse, et le chemin est le dossier. */}
+        {erreur?.includes('votre dossier') ? (
+          <Link className="btn btn--ghost" to="/profil/dossier">
+            Ouvrir mon dossier
+          </Link>
+        ) : null}
 
         <Field label="Matière">
           <Select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
