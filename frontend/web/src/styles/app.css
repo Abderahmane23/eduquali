@@ -6124,7 +6124,9 @@ html:has(.shell--public) {
 .site-titre {
   max-width: 24ch;
   font-family: var(--font-titre);
-  font-size: var(--t-titre-bureau);
+  /* 26 px sur un téléphone, 30 sur un ordinateur (17/12) : les titres de
+     section dépassaient celui du haut de page. */
+  font-size: 1.625rem;
   font-weight: 800;
   line-height: var(--lh-titre);
   letter-spacing: -0.02em;
@@ -6218,7 +6220,7 @@ html:has(.shell--public) {
   /* Le mot surligne est un bloc : s'il passe a la ligne au milieu, le trait
      devient un pave. Sa taille suit donc l'ecran pour qu'il tienne d'un
      tenant, des 320 px. */
-  font-size: clamp(1.625rem, 8vw, 2.75rem);
+  font-size: clamp(1.5rem, 7.2vw, 2.5rem);
   text-wrap: balance;
 }
 
@@ -6296,8 +6298,10 @@ html:has(.shell--public) {
   text-transform: uppercase;
 }
 
+/* L'écran entier, jamais recadré : on le lit (17/12). Il rapetisse
+   seulement — 431 px de haut à 290 de large, c'était tout un écran. */
 .telephone {
-  width: min(100%, 290px);
+  width: min(100%, 260px);
   padding: 9px 9px 0;
   border-radius: 40px 40px 0 0;
   background: var(--marque-encre);
@@ -6656,7 +6660,7 @@ html:has(.shell--public) {
 .site-final h2 {
   max-width: 18ch;
   font-family: var(--font-titre);
-  font-size: var(--t-affiche);
+  font-size: clamp(1.5rem, 7.2vw, 2.5rem);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -6994,8 +6998,11 @@ html:has(.shell--public) {
 @media (min-width: 840px) {
   :root {
     --site-colonnes: 12;
-    --site-section: calc(var(--espace-9) + var(--espace-6));
-    --site-titre: var(--espace-8);
+    /* L'air suit aussi la hauteur de l'écran (17/12) : un portable de
+       1 366 × 768 zoomé à 125 % n'a que 520 px, et chaque bande y prenait
+       un écran entier. 64 px au moins, jamais plus qu'avant. */
+    --site-section: clamp(var(--espace-9), 10vh, calc(var(--espace-9) + var(--espace-6)));
+    --site-titre: clamp(var(--espace-7), 5vh, var(--espace-8));
   }
 
   .shell--public .site-lecteurs {
@@ -7012,15 +7019,16 @@ html:has(.shell--public) {
   }
 
   .site-titre {
-    font-size: 2.25rem;
+    font-size: 1.875rem;
   }
 
   .site-hero .affiche {
-    font-size: 2.375rem;
+    font-size: 2.25rem;
   }
 
+  /* Le bouton d'essai tient dans le premier écran, même à 520 px de haut. */
   .site-hero {
-    padding-block: var(--espace-9) var(--site-section);
+    padding-block: clamp(var(--espace-7), 7vh, var(--espace-9)) var(--site-section);
   }
 
   .site-hero::after {
@@ -7044,7 +7052,11 @@ html:has(.shell--public) {
   }
 
   .site-hero__promesse {
-    font-size: var(--t-titre-carte);
+    font-size: 1.0625rem;
+  }
+
+  .telephone {
+    width: min(100%, 220px);
   }
 
   /* Un titre a gauche, une suite a droite. */
@@ -7171,8 +7183,7 @@ html:has(.shell--public) {
     /* 96 et 48 px, et non 128 et 64 (16/12) : la page faisait dix écrans
        de haut à 1 440 px, et le propriétaire y défilait plus qu'il ne
        lisait. L'air reste au-dessus de celui du téléphone. */
-    --site-section: calc(var(--espace-9) + var(--espace-7));
-    --site-titre: var(--espace-8);
+    --site-section: clamp(var(--espace-9), 10vh, calc(var(--espace-9) + var(--espace-7)));
   }
 
   .entete__lecteurs {
@@ -7183,12 +7194,8 @@ html:has(.shell--public) {
     font-size: var(--t-corps);
   }
 
-  .site-titre {
-    font-size: 2.25rem;
-  }
-
   .site-hero .affiche {
-    font-size: 3rem;
+    font-size: 2.5rem;
   }
 
   /* Le telephone s'ecarte : sa piece se pose a cote, pas dessus. */
@@ -7202,7 +7209,7 @@ html:has(.shell--public) {
   }
 
   .site-final h2 {
-    font-size: 2.75rem;
+    font-size: 2.25rem;
   }
 }
 

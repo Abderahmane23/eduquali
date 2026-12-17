@@ -61,6 +61,20 @@ describe('la grille', () => {
     expect(gabarit).not.toMatch(/(width|maxWidth|padding|margin):/)
   })
 
+  /*
+   * 17/12 : un portable de 1 366 × 768 zoomé à 125 % n'affiche que 520 px.
+   * Le téléphone en faisait 431, et le bouton d'essai tombait sous l'écran.
+   */
+  it('LE PREMIER ÉCRAN TIENT DANS 520 PX : un téléphone plus petit, un air qui suit la hauteur', () => {
+    expect(regle('.telephone')).toContain('width: min(100%, 260px)')
+    expect(regle('  .telephone')).toContain('width: min(100%, 220px)')
+    // L'écran se montre entier : le propriétaire veut le lire (17/12).
+    expect(regle('.telephone img')).not.toMatch(/object-fit|aspect-ratio/)
+    expect(regle('  .site-hero')).toMatch(/padding-block: clamp\([^;]*vh/)
+    const airs = [...css.matchAll(/--site-section: ([^;]+);/g)].map((m) => m[1])
+    for (const air of airs.slice(2)) expect(air).toMatch(/^clamp\(var\(--espace-9\), \d+vh,/)
+  })
+
   it('l’air grandit avec l’écran, et ne repasse jamais sous 64 px', () => {
     const airs = [...css.matchAll(/--site-section: ([^;]+);/g)].map((m) => m[1])
     expect(airs).toHaveLength(4)

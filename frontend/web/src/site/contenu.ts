@@ -117,16 +117,15 @@ const ECOLES: PageDuSite = {
   titreDeLaPage: 'EduQuali — Vos classes virtuelles, la présence comptée à la minute',
   inscription: '/inscription/etablissement',
   hero: {
-    surTitre: 'Fondateurs et directeurs d’écoles, de centres et de cabinets de formation',
+    surTitre: 'Écoles, centres et cabinets de formation',
     titre: {
-      avant: 'Vos classes virtuelles, et la présence de chaque élève ',
+      avant: 'Vos classes virtuelles, la présence de chaque élève ',
       surligne: 'comptée à la minute.',
       apres: '',
     },
     texte:
-      'Vos professeurs donnent leurs cours en direct, depuis un téléphone ou '
-      + 'un ordinateur. Vous voyez qui a suivi, classe par classe, sans '
-      + 'attendre la fin du trimestre.',
+      'Vos professeurs enseignent en direct. Vous voyez qui a suivi, classe '
+      + 'par classe.',
     rassure:
       'Sans carte bancaire. Votre compte se crée en trois étapes.',
     visuel: 'tableau',
@@ -169,9 +168,9 @@ const ECOLES: PageDuSite = {
       rubrique: 'Les cours',
       titre: 'Vos professeurs enseignent en direct, à quinze élèves au plus',
       texte:
-        'L’élève lève la main pour parler. Le professeur demande si chacun a '
-        + 'compris, et voit les réponses. La séance est enregistrée : après '
-        + 'une coupure de courant, le cours se rattrape.',
+        'L’élève lève la main pour parler, et le professeur voit qui a '
+        + 'compris. La séance est enregistrée : après une coupure de courant, '
+        + 'elle se rattrape.',
       fait: 'Quinze places par séance, pas une de plus.',
       visuel: 'direct',
     },
@@ -401,8 +400,8 @@ const ELEVES: PageDuSite = {
       apres: ' avec un professeur qui vous répond.',
     },
     texte:
-      'Quinze élèves par séance, pas un de plus. Vous levez la main, et le '
-      + 'professeur vous répond. Si le courant coupe, le cours se rattrape.',
+      'Quinze élèves par séance au plus. Si le courant coupe, le cours se '
+      + 'rattrape.',
     rassure: 'Sans carte bancaire. Sur votre téléphone, ou sur ce site.',
     visuel: 'seances',
   },
@@ -432,9 +431,9 @@ const ELEVES: PageDuSite = {
       rubrique: 'Le direct',
       titre: 'Un vrai cours, avec un professeur présent',
       texte:
-        'La séance a lieu à heure fixe. Vous levez la main pour parler, et le '
-        + 'professeur vérifie que chacun a compris avant de continuer. Les '
-        + 'cours sont rangés par matière et par classe, du collège au master.',
+        'Vous levez la main pour parler, et le professeur vérifie que chacun '
+        + 'a compris. Les cours sont rangés par matière et par classe, du '
+        + 'collège au master.',
       fait: 'Quinze places par séance, pas une de plus.',
     },
     {

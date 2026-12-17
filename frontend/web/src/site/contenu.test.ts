@@ -250,6 +250,22 @@ describe('ce que la passe critique a relevé', () => {
       expect(page.etapes.titre, page.cle).not.toMatch(/^(Deux|Trois|Quatre|Cinq|\d)/)
     }
   })
+
+  /*
+   * 17/12 : « les textes sont trop grands, je ne vois qu’une partie ». Le
+   * titre et la phrase dessous se lisent d’un coup d’œil, ou pas du tout.
+   */
+  it('LE HAUT DE PAGE TIENT EN 25 MOTS, et un bloc en deux phrases', () => {
+    const mots = (t: string) => t.split(/\s+/).filter((m) => /\p{L}|\d/u.test(m)).length
+    const phrases = (t: string) => (t.match(/[.?!](\s|$)/g) ?? []).length
+    for (const page of PAGES) {
+      const { avant, surligne, apres } = page.hero.titre
+      expect(mots(`${avant}${surligne}${apres} ${page.hero.texte}`), page.cle).toBeLessThanOrEqual(25)
+      for (const atout of page.atouts) {
+        expect(phrases(atout.texte), `${page.cle} : ${atout.titre}`).toBeLessThanOrEqual(2)
+      }
+    }
+  })
 })
 
 describe('le mouvement ne cache rien', () => {
