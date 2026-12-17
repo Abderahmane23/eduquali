@@ -8,6 +8,7 @@ import {
   type CandidatureRecue,
   type NouvelleOffre,
   type OffreDeLEcole,
+  recrutement,
 } from '../api/server'
 import { EnteteRecrutement } from '../components/EnteteRecrutement'
 import {
@@ -26,6 +27,7 @@ import {
 import { pluriel } from '../lib/ecole'
 import { contractLabel } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { SalonsEnCours } from './SalonRecrutement'
 
 /*
  * Le recrutement d'une école : ses offres, et leurs candidats.
@@ -306,6 +308,7 @@ export function CandidaturesEcole() {
   return (
     <div className="screen stack stack--loose">
       <EnteteRecrutement aTraiter={aTraiter} />
+      <SalonsEnCours />
 
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -431,9 +434,41 @@ function CarteCandidature({
               Retenir
             </Button>
           </div>
+        ) : candidature.status === 'SHORTLISTED' ? (
+          <Contacter candidatureId={candidature.id} />
         ) : null}
       </div>
     </Card>
+  )
+}
+
+/**
+ * Après « Retenir », la suite (17/12) : « Contacter » ouvre le salon de
+ * recrutement, ou rend celui qui existe déjà. La fiche publique disait
+ * « ouvrez l'application », et l'application gardait le salon pour elle.
+ */
+function Contacter({ candidatureId }: { candidatureId: string }) {
+  const navigate = useNavigate()
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const ouvrir = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      const { id } = await recrutement.contacter(candidatureId)
+      navigate(`/recrutement/${id}`)
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
+      setEnvoi(false)
+    }
+  }
+  return (
+    <div className="stack stack--tight">
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <Button occupe={envoi} libelleOccupe="Ouverture…" onClick={ouvrir}>
+        Contacter
+      </Button>
+    </div>
   )
 }
 

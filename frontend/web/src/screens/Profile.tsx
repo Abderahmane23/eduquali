@@ -28,6 +28,7 @@ import { gnf, RowItem } from '../components/kit'
 import { SecoursDuProfil } from '../components/AdresseDeSecours'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { SalonsEnCours } from './SalonRecrutement'
 
 /** Profil public de l'enseignant (§15). */
 /**
@@ -778,6 +779,7 @@ export function Applications() {
     <>
       <AppBar title="Mes candidatures" />
       <div className="screen stack">
+        <SalonsEnCours />
         {state.loading ? (
           <Skeleton height={96} />
         ) : state.error ? (

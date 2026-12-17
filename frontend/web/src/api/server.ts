@@ -1567,6 +1567,75 @@ export const notifications = {
     }),
 }
 
+/* ===========================================================================
+ * Le recrutement après « Retenir » (17/12)
+ * ===========================================================================*/
+
+export interface SalonResume {
+  id: string
+  etape: string
+  misAJour: string
+  poste: string
+  avec: string
+}
+
+export interface Salon {
+  id: string
+  qui: 'ECOLE' | 'PROF'
+  etape: string
+  poste: string
+  ecole: string
+  professeur: string
+  teacherId: string
+  messages: { id: string; deMoi: boolean; role: string; texte: string; envoyeLe: string }[]
+  entretiens: { id: string; le: string; mode: string; statut: string; lieu: string | null; lien: string | null; commentaire: string | null }[]
+  proposition: {
+    id: string
+    poste: string
+    typeContrat: string
+    salaireMensuel: number
+    debut: string
+    dureeMois: number | null
+    essaiJours: number | null
+    horaires: string | null
+    statut: string
+    demande: string | null
+  } | null
+  contrat: {
+    id: string
+    reference: string
+    texte: string
+    statut: string
+    signeParLeProfesseur: string | null
+    signeParLEcole: string | null
+    signataireProfesseur: string | null
+    signataireEcole: string | null
+  } | null
+}
+
+export const recrutement = {
+  contacter: (candidatureId: string) =>
+    appel<{ id: string }>(`/institution/candidatures/${encodeURIComponent(candidatureId)}/salon`, { method: 'POST' }),
+  salons: () => appel<{ salons: SalonResume[] }>('/recrutement/salons'),
+  salon: (id: string) => appel<Salon>(`/recrutement/salons/${encodeURIComponent(id)}`),
+  ecrire: (id: string, body: string) =>
+    appel<{ id: string; masque: boolean }>(`/recrutement/salons/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { body } }),
+  proposerEntretien: (id: string, input: { scheduledAt: string; mode: 'ON_SITE' | 'ONLINE'; location?: string; meetingLink?: string }) =>
+    appel<{ ok: boolean }>(`/recrutement/salons/${encodeURIComponent(id)}/entretiens`, { method: 'POST', body: input }),
+  repondreEntretien: (entretienId: string, accepter: boolean) =>
+    appel<{ statut: string }>(`/recrutement/entretiens/${encodeURIComponent(entretienId)}/reponse`, { method: 'POST', body: { accepter } }),
+  proposer: (id: string, input: { position: string; contractType: string; monthlySalary: number; startDate: string; durationMonths?: number; trialPeriodDays?: number; schedule?: string }) =>
+    appel<{ id: string }>(`/recrutement/salons/${encodeURIComponent(id)}/proposition`, { method: 'POST', body: input }),
+  repondreProposition: (propositionId: string, reponse: 'ACCEPTED' | 'CHANGES_REQUESTED' | 'DECLINED', note?: string) =>
+    appel<{ statut: string }>(`/recrutement/propositions/${encodeURIComponent(propositionId)}/reponse`, { method: 'POST', body: { reponse, note } }),
+  preparerContrat: (id: string) =>
+    appel<{ id: string }>(`/recrutement/salons/${encodeURIComponent(id)}/contrat`, { method: 'POST' }),
+  signer: (contratId: string, nomComplet: string) =>
+    appel<{ statut: string }>(`/recrutement/contrats/${encodeURIComponent(contratId)}/signer`, { method: 'POST', body: { nomComplet } }),
+  embaucher: (id: string) =>
+    appel<{ id: string }>(`/recrutement/salons/${encodeURIComponent(id)}/embauche`, { method: 'POST' }),
+}
+
 export interface FicheClasse {
   id: string
   nom: string

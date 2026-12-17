@@ -198,6 +198,12 @@ const Presence = lazy(() =>
 const Concours = lazy(() =>
   import('./screens/Concours').then((m) => ({ default: m.Concours })),
 )
+const SalonRecrutement = lazy(() =>
+  import('./screens/SalonRecrutement').then((m) => ({ default: m.SalonRecrutement })),
+)
+const MesSalons = lazy(() =>
+  import('./screens/SalonRecrutement').then((m) => ({ default: m.MesSalons })),
+)
 const ClasseEcole = lazy(() =>
   import('./screens/ClasseEcole').then((m) => ({ default: m.ClasseEcole })),
 )
@@ -616,6 +622,11 @@ export default function App() {
               />
               <Route path="/messages" element={<Guard><Messages /></Guard>} />
               <Route path="/messages/:id" element={<Guard><Messages /></Guard>} />
+              <Route path="/recrutement" element={<Guard><MesSalons /></Guard>} />
+              <Route
+                path="/recrutement/:id"
+                element={<Guard><SalonRecrutement /></Guard>}
+              />
               <Route
                 path="/classes/:id"
                 element={<Guard><ClasseEcole /></Guard>}

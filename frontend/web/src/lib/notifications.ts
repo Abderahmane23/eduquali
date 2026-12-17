@@ -29,6 +29,9 @@ const TRADUITS: Record<string, string> = {
 
 export function cheminDuSite(chemin: string | null): string | null {
   if (!chemin) return null
+  // Le salon de recrutement : `/rooms/:id` pour l'application, `/recrutement/:id` ici.
+  const salon = chemin.match(/^\/rooms\/([^/]+)$/)
+  if (salon) return `/recrutement/${salon[1]}`
   if (MEMES.some((forme) => forme.test(chemin))) return chemin
   return TRADUITS[chemin] ?? null
 }

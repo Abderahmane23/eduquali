@@ -32,6 +32,14 @@ import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
 import { essaiDuDepot } from './_lib/controle-stockage'
+import {
+  coordonneesVisibles,
+  etapeApres,
+  fraisDeReussite,
+  masquerCoordonnees,
+  texteDuContrat,
+  type Etape,
+} from './_lib/recrutement'
 import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
@@ -10280,6 +10288,518 @@ app.patch('/institution/profil', async (c) => {
     return c.json({ error: 'Le profil n’a pas pu être enregistré. Réessayez.' }, 500)
   }
   return c.json({ ok: true })
+})
+
+/* ===========================================================================
+ * Le recrutement après « Retenir » (17/12) — règles dans `_lib/recrutement.ts`
+ * ===========================================================================*/
+
+/** Le salon, si l'appelant en est une partie : l'école, ou son professeur. */
+async function salonDe(
+  roomId: string,
+  userId: string,
+): Promise<
+  | { ok: true; salon: Record<string, unknown>; qui: 'ECOLE' | 'PROF' }
+  | { ok: false; status: 403 | 404; error: string }
+> {
+  const service = asService()
+  const { data: salon } = await service
+    .from('recruitment_rooms')
+    .select('id, application_id, job_id, teacher_id, institution_id, stage, created_at, updated_at')
+    .eq('id', roomId)
+    .maybeSingle()
+  if (!salon) return { ok: false, status: 404, error: 'Salon introuvable.' }
+  const institutionId = await institutionIdOf(userId)
+  if (institutionId && institutionId === salon.institution_id) {
+    return { ok: true, salon, qui: 'ECOLE' }
+  }
+  const teacherId = await teacherIdOf(userId)
+  if (teacherId && teacherId === salon.teacher_id) {
+    return { ok: true, salon, qui: 'PROF' }
+  }
+  return { ok: false, status: 403, error: 'Ce salon n’est pas le vôtre.' }
+}
+
+async function avancerSalon(roomId: string, de: string, vers: Etape, acteur: string, note?: string) {
+  const suivante = etapeApres(de, vers)
+  if (suivante === de) return de
+  const service = asService()
+  await service
+    .from('recruitment_rooms')
+    .update({ stage: suivante, updated_at: new Date().toISOString() })
+    .eq('id', roomId)
+  await service.from('recruitment_events').insert({
+    id: crypto.randomUUID(),
+    room_id: roomId,
+    from_stage: de,
+    to_stage: suivante,
+    note: note ?? null,
+    actor_id: acteur,
+  })
+  return suivante
+}
+
+/** Prévient l'autre partie ; l'échec d'une notification n'annule rien. */
+async function prevenirLAutre(
+  salon: Record<string, unknown>,
+  qui: 'ECOLE' | 'PROF',
+  kind: string,
+  titre: string,
+  corps: string,
+) {
+  const service = asService()
+  let compte: string | undefined
+  if (qui === 'ECOLE') {
+    const { data } = await service.from('teachers').select('user_id').eq('id', String(salon.teacher_id)).maybeSingle()
+    compte = data?.user_id as string | undefined
+  } else {
+    const { data } = await service.from('institutions').select('owner_id').eq('id', String(salon.institution_id)).maybeSingle()
+    compte = data?.owner_id as string | undefined
+  }
+  if (!compte) return
+  await service
+    .from('notifications')
+    .insert({
+      id: crypto.randomUUID(),
+      user_id: compte,
+      kind,
+      title: titre,
+      body: corps,
+      route: `/rooms/${String(salon.id)}`,
+    })
+    .then(() => undefined, () => undefined)
+}
+
+/** « Contacter » un candidat retenu : ouvre le salon, ou rend celui qui existe. */
+app.post('/institution/candidatures/:id/salon', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const service = asService()
+  const { data: candidature } = await service
+    .from('applications')
+    .select('id, status, teacher_id, job:jobs!inner ( id, title, institution_id )')
+    .eq('id', c.req.param('id'))
+    .eq('job.institution_id', institutionId)
+    .maybeSingle()
+  if (!candidature) return c.json({ error: 'Candidature introuvable.' }, 404)
+
+  const { data: existant } = await service
+    .from('recruitment_rooms')
+    .select('id')
+    .eq('application_id', candidature.id as string)
+    .limit(1)
+  if ((existant ?? []).length > 0) return c.json({ id: existant![0].id })
+
+  const job = one(candidature.job as never) as { id?: string; title?: string } | undefined
+  const id = crypto.randomUUID()
+  const { error } = await service.from('recruitment_rooms').insert({
+    id,
+    application_id: candidature.id,
+    job_id: job?.id ?? null,
+    teacher_id: candidature.teacher_id,
+    institution_id: institutionId,
+    stage: 'SHORTLISTED',
+  })
+  if (error) {
+    console.error('[recrutement] salon', error)
+    return c.json({ error: 'Le salon n’a pas pu s’ouvrir. Réessayez.' }, 500)
+  }
+  await service.from('applications').update({ status: 'SHORTLISTED' }).eq('id', candidature.id as string)
+  await prevenirLAutre(
+    { id, teacher_id: candidature.teacher_id, institution_id: institutionId },
+    'ECOLE',
+    'RECRUITMENT',
+    'Une école veut vous rencontrer',
+    `Votre candidature « ${job?.title ?? 'à une offre'} » est retenue. Le salon de recrutement est ouvert.`,
+  )
+  return c.json({ id }, 201)
+})
+
+/** Les salons de l'appelant, école ou professeur. */
+app.get('/recrutement/salons', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const [institutionId, teacherId] = await Promise.all([institutionIdOf(userId), teacherIdOf(userId)])
+  if (!institutionId && !teacherId) return c.json({ salons: [] })
+
+  let requete = asService()
+    .from('recruitment_rooms')
+    .select(
+      'id, stage, updated_at, jobs ( title ), institutions ( name ), '
+        + 'teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) )',
+    )
+    .order('updated_at', { ascending: false })
+    .limit(50)
+  requete = institutionId
+    ? requete.eq('institution_id', institutionId)
+    : requete.eq('teacher_id', teacherId as string)
+  const { data } = await requete
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  return c.json({
+    salons: lignes.map((l) => {
+      const prof = one(l.teachers as never) as Record<string, unknown> | undefined
+      const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
+      return {
+        id: l.id,
+        etape: l.stage,
+        misAJour: l.updated_at,
+        poste: (one(l.jobs as never) as { title?: string } | undefined)?.title ?? 'Recrutement',
+        avec: institutionId
+          ? `${identite?.first_name ?? ''} ${identite?.last_name ?? ''}`.trim() || 'Professeur'
+          : (one(l.institutions as never) as { name?: string } | undefined)?.name ?? 'Établissement',
+      }
+    }),
+  })
+})
+
+/** Le salon : où en est le recrutement, et tout ce qui s'y est dit. */
+app.get('/recrutement/salons/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const acces = await salonDe(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  const { salon, qui } = acces
+  const roomId = String(salon.id)
+  const service = asService()
+
+  const [job, ecole, prof, messages, entretiens, propositions, contrats] = await Promise.all([
+    salon.job_id
+      ? service.from('jobs').select('title').eq('id', String(salon.job_id)).maybeSingle()
+      : Promise.resolve({ data: null }),
+    service.from('institutions').select('name').eq('id', String(salon.institution_id)).maybeSingle(),
+    service
+      .from('teachers')
+      .select('id, headline, profiles!teachers_user_id_fkey ( first_name, last_name )')
+      .eq('id', String(salon.teacher_id))
+      .maybeSingle(),
+    service
+      .from('messages')
+      .select('id, sender_id, sender_role, body, sent_at')
+      .eq('room_id', roomId)
+      .order('sent_at', { ascending: true })
+      .limit(200),
+    service.from('interviews').select('id, scheduled_at, mode, status, location, meeting_link, comment').eq('room_id', roomId).order('scheduled_at'),
+    service.from('recruitment_offers').select('*').eq('room_id', roomId).order('created_at', { ascending: false }).limit(1),
+    service.from('contracts').select('id, reference, body_text, status, teacher_signed_at, institution_signed_at, teacher_signature_path, institution_signature_path').eq('room_id', roomId).order('created_at', { ascending: false }).limit(1),
+  ])
+
+  const visibles = coordonneesVisibles(String(salon.stage))
+  const identite = one((prof.data as Record<string, unknown> | null)?.profiles as never) as Record<string, unknown> | undefined
+  const proposition = (propositions.data ?? [])[0] as Record<string, unknown> | undefined
+  const contrat = (contrats.data ?? [])[0] as Record<string, unknown> | undefined
+  return c.json({
+    id: roomId,
+    qui,
+    etape: salon.stage,
+    poste: (job.data as { title?: string } | null)?.title ?? 'Recrutement',
+    ecole: (ecole.data as { name?: string } | null)?.name ?? 'Établissement',
+    professeur: identite ? `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim() : 'Professeur',
+    teacherId: salon.teacher_id,
+    messages: (messages.data ?? []).map((m) => ({
+      id: m.id,
+      deMoi: m.sender_id === userId,
+      role: m.sender_role,
+      texte: visibles ? String(m.body) : masquerCoordonnees(String(m.body)).texte,
+      envoyeLe: m.sent_at,
+    })),
+    entretiens: (entretiens.data ?? []).map((e) => ({
+      id: e.id,
+      le: e.scheduled_at,
+      mode: e.mode,
+      statut: e.status,
+      lieu: e.location,
+      lien: e.meeting_link,
+      commentaire: e.comment,
+    })),
+    proposition: proposition
+      ? {
+          id: proposition.id,
+          poste: proposition.position,
+          typeContrat: proposition.contract_type,
+          salaireMensuel: proposition.monthly_salary,
+          debut: proposition.start_date,
+          dureeMois: proposition.duration_months,
+          essaiJours: proposition.trial_period_days,
+          horaires: proposition.schedule,
+          statut: proposition.status,
+          demande: proposition.change_request,
+        }
+      : null,
+    contrat: contrat
+      ? {
+          id: contrat.id,
+          reference: contrat.reference,
+          texte: contrat.body_text,
+          statut: contrat.status,
+          signeParLeProfesseur: contrat.teacher_signed_at,
+          signeParLEcole: contrat.institution_signed_at,
+          signataireProfesseur: String(contrat.teacher_signature_path ?? '').replace(/^nom:/, '') || null,
+          signataireEcole: String(contrat.institution_signature_path ?? '').replace(/^nom:/, '') || null,
+        }
+      : null,
+  })
+})
+
+app.post('/recrutement/salons/:id/messages', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const acces = await salonDe(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const texte = texteCourt(corps.body, 4000)
+  if (!texte) return c.json({ error: 'Écrivez un message.' }, 400)
+
+  // Le texte d'origine est gardé ; le masquage est une couche d'affichage,
+  // levée à la signature du contrat. `masked` dit qu'il y avait à cacher.
+  const masque = !coordonneesVisibles(String(acces.salon.stage)) && masquerCoordonnees(texte).masque
+  const id = crypto.randomUUID()
+  const { error } = await asService().from('messages').insert({
+    id,
+    room_id: acces.salon.id,
+    sender_id: userId,
+    sender_role: acces.qui === 'ECOLE' ? 'INSTITUTION' : 'TEACHER',
+    body: texte,
+    masked: masque,
+  })
+  if (error) return c.json({ error: 'Le message n’est pas parti. Réessayez.' }, 500)
+  await prevenirLAutre(acces.salon, acces.qui, 'MESSAGE', 'Nouveau message de recrutement', texte.slice(0, 80))
+  return c.json({ id, masque }, 201)
+})
+
+app.post('/recrutement/salons/:id/entretiens', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const acces = await salonDe(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  if (acces.qui !== 'ECOLE') return c.json({ error: 'L’école propose l’entretien.' }, 403)
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const le = typeof corps.scheduledAt === 'string' ? Date.parse(corps.scheduledAt) : NaN
+  if (!Number.isFinite(le) || le < Date.now()) return c.json({ error: 'Choisissez une date à venir.' }, 400)
+  const mode = corps.mode === 'ONLINE' ? 'ONLINE' : 'ON_SITE'
+  const { error } = await asService().from('interviews').insert({
+    id: crypto.randomUUID(),
+    room_id: acces.salon.id,
+    scheduled_at: new Date(le).toISOString(),
+    mode,
+    status: 'PROPOSED',
+    location: texteCourt(corps.location, 200) || null,
+    meeting_link: texteCourt(corps.meetingLink, 300) || null,
+    comment: texteCourt(corps.comment, 500) || null,
+  })
+  if (error) return c.json({ error: 'L’entretien n’a pas pu être proposé. Réessayez.' }, 500)
+  await avancerSalon(String(acces.salon.id), String(acces.salon.stage), 'INTERVIEW', userId)
+  await prevenirLAutre(acces.salon, 'ECOLE', 'INTERVIEW', 'Un entretien vous est proposé',
+    new Date(le).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Conakry' }))
+  return c.json({ ok: true }, 201)
+})
+
+app.post('/recrutement/entretiens/:id/reponse', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const { data: entretien } = await service.from('interviews').select('id, room_id, status').eq('id', c.req.param('id')).maybeSingle()
+  if (!entretien) return c.json({ error: 'Entretien introuvable.' }, 404)
+  const acces = await salonDe(String(entretien.room_id), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  if (acces.qui !== 'PROF') return c.json({ error: 'Le professeur répond à l’entretien.' }, 403)
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const statut = corps.accepter === true ? 'ACCEPTED' : 'DECLINED'
+  await service.from('interviews').update({ status: statut, updated_at: new Date().toISOString() }).eq('id', entretien.id as string)
+  await prevenirLAutre(acces.salon, 'PROF', 'INTERVIEW',
+    statut === 'ACCEPTED' ? 'Entretien accepté' : 'Entretien décliné', 'Le professeur a répondu à votre proposition d’entretien.')
+  return c.json({ statut })
+})
+
+app.post('/recrutement/salons/:id/proposition', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const acces = await salonDe(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  if (acces.qui !== 'ECOLE') return c.json({ error: 'L’école fait la proposition.' }, 403)
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const poste = texteCourt(corps.position, 120)
+  const type = ['PERMANENT', 'FIXED_TERM', 'HOURLY'].includes(String(corps.contractType)) ? String(corps.contractType) : ''
+  const salaire = Number(corps.monthlySalary)
+  const debut = typeof corps.startDate === 'string' ? Date.parse(corps.startDate) : NaN
+  if (!poste || !type || !Number.isInteger(salaire) || salaire <= 0 || !Number.isFinite(debut)) {
+    return c.json({ error: 'Il faut le poste, le type de contrat, le salaire mensuel et la date de début.' }, 400)
+  }
+  const duree = Number(corps.durationMonths)
+  const essai = Number(corps.trialPeriodDays)
+  const { data, error } = await asService().from('recruitment_offers').insert({
+    id: crypto.randomUUID(),
+    room_id: acces.salon.id,
+    position: poste,
+    contract_type: type,
+    monthly_salary: salaire,
+    start_date: new Date(debut).toISOString(),
+    duration_months: Number.isInteger(duree) && duree > 0 ? duree : null,
+    trial_period_days: Number.isInteger(essai) && essai >= 0 ? essai : null,
+    schedule: texteCourt(corps.schedule, 200) || null,
+    status: 'SENT',
+    sent_at: new Date().toISOString(),
+  }).select('id').single()
+  if (error || !data) return c.json({ error: 'La proposition n’a pas pu partir. Réessayez.' }, 500)
+  await avancerSalon(String(acces.salon.id), String(acces.salon.stage), 'OFFER_SENT', userId)
+  await prevenirLAutre(acces.salon, 'ECOLE', 'OFFER', 'Une proposition d’embauche',
+    `${poste} · ${salaire.toLocaleString('fr-FR')} GNF par mois.`)
+  return c.json({ id: data.id }, 201)
+})
+
+app.post('/recrutement/propositions/:id/reponse', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const { data: offre } = await service.from('recruitment_offers').select('id, room_id, status').eq('id', c.req.param('id')).maybeSingle()
+  if (!offre) return c.json({ error: 'Proposition introuvable.' }, 404)
+  const acces = await salonDe(String(offre.room_id), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  if (acces.qui !== 'PROF') return c.json({ error: 'Le professeur répond à la proposition.' }, 403)
+  if (offre.status !== 'SENT') return c.json({ error: 'Cette proposition a déjà une réponse.' }, 409)
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const reponse = ['ACCEPTED', 'CHANGES_REQUESTED', 'DECLINED'].includes(String(corps.reponse)) ? String(corps.reponse) : ''
+  if (!reponse) return c.json({ error: 'Acceptez, demandez une modification, ou déclinez.' }, 400)
+  await service.from('recruitment_offers').update({
+    status: reponse,
+    change_request: reponse === 'CHANGES_REQUESTED' ? texteCourt(corps.note, 500) || null : null,
+    responded_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }).eq('id', offre.id as string)
+  if (reponse === 'ACCEPTED') {
+    await avancerSalon(String(acces.salon.id), String(acces.salon.stage), 'OFFER_ACCEPTED', userId)
+  }
+  await prevenirLAutre(acces.salon, 'PROF', 'OFFER',
+    reponse === 'ACCEPTED' ? 'Proposition acceptée' : reponse === 'DECLINED' ? 'Proposition déclinée' : 'Modification demandée',
+    'Le professeur a répondu à votre proposition.')
+  return c.json({ statut: reponse })
+})
+
+app.post('/recrutement/salons/:id/contrat', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const acces = await salonDe(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  if (acces.qui !== 'ECOLE') return c.json({ error: 'L’école prépare le contrat.' }, 403)
+  const service = asService()
+  const { data: offres } = await service.from('recruitment_offers').select('*').eq('room_id', String(acces.salon.id)).eq('status', 'ACCEPTED').order('created_at', { ascending: false }).limit(1)
+  const offre = (offres ?? [])[0] as Record<string, unknown> | undefined
+  if (!offre) return c.json({ error: 'Il faut d’abord une proposition acceptée.' }, 409)
+  const { data: deja } = await service.from('contracts').select('id').eq('offer_id', String(offre.id)).limit(1)
+  if ((deja ?? []).length > 0) return c.json({ id: deja![0].id })
+
+  const [{ data: ecole }, { data: prof }] = await Promise.all([
+    service.from('institutions').select('name').eq('id', String(acces.salon.institution_id)).maybeSingle(),
+    service.from('teachers').select('profiles!teachers_user_id_fkey ( first_name, last_name )').eq('id', String(acces.salon.teacher_id)).maybeSingle(),
+  ])
+  const identite = one((prof as Record<string, unknown> | null)?.profiles as never) as Record<string, unknown> | undefined
+  const jour = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const reference = `EQ-${jour}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`
+  const id = crypto.randomUUID()
+  const { error } = await service.from('contracts').insert({
+    id,
+    room_id: acces.salon.id,
+    offer_id: offre.id,
+    reference,
+    body_text: texteDuContrat({
+      reference,
+      ecole: String(ecole?.name ?? 'L’établissement'),
+      professeur: `${identite?.first_name ?? ''} ${identite?.last_name ?? ''}`.trim() || 'Le professeur',
+      poste: String(offre.position),
+      typeContrat: String(offre.contract_type),
+      salaireMensuel: Number(offre.monthly_salary),
+      debut: String(offre.start_date),
+      dureeMois: offre.duration_months as number | null,
+      essaiJours: offre.trial_period_days as number | null,
+      horaires: offre.schedule as string | null,
+    }),
+    status: 'PENDING_SIGNATURES',
+  })
+  if (error) return c.json({ error: 'Le contrat n’a pas pu être préparé. Réessayez.' }, 500)
+  await prevenirLAutre(acces.salon, 'ECOLE', 'CONTRACT', 'Votre contrat est prêt', `Contrat ${reference} : lisez-le et signez-le.`)
+  return c.json({ id, reference }, 201)
+})
+
+/**
+ * Signer : le nom complet tapé, horodaté (17/12). Le téléphone dessine une
+ * signature ; le site prend le nom. Chacun signe une fois.
+ */
+app.post('/recrutement/contrats/:id/signer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const { data: contrat } = await service.from('contracts').select('id, room_id, status, teacher_signed_at, institution_signed_at').eq('id', c.req.param('id')).maybeSingle()
+  if (!contrat) return c.json({ error: 'Contrat introuvable.' }, 404)
+  const acces = await salonDe(String(contrat.room_id), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const nom = texteCourt(corps.nomComplet, 120)
+  if (nom.length < 3) return c.json({ error: 'Écrivez votre nom complet pour signer.' }, 400)
+
+  const maintenant = new Date().toISOString()
+  const ecole = acces.qui === 'ECOLE'
+  if ((ecole ? contrat.institution_signed_at : contrat.teacher_signed_at) != null) {
+    return c.json({ error: 'Vous avez déjà signé ce contrat.' }, 409)
+  }
+  const signeParLesDeux = ecole ? contrat.teacher_signed_at != null : contrat.institution_signed_at != null
+  await service.from('contracts').update({
+    ...(ecole
+      ? { institution_signed_at: maintenant, institution_signature_path: `nom:${nom}` }
+      : { teacher_signed_at: maintenant, teacher_signature_path: `nom:${nom}` }),
+    status: signeParLesDeux ? 'SIGNED' : 'PENDING_SIGNATURES',
+    updated_at: maintenant,
+  }).eq('id', contrat.id as string)
+  if (signeParLesDeux) {
+    await avancerSalon(String(acces.salon.id), String(acces.salon.stage), 'CONTRACT_SIGNED', userId)
+  }
+  await prevenirLAutre(acces.salon, acces.qui, 'CONTRACT',
+    signeParLesDeux ? 'Contrat signé par les deux parties' : 'Contrat signé, à votre tour',
+    signeParLesDeux ? 'Le contrat est complet.' : 'L’autre partie a signé. Il reste votre signature.')
+  return c.json({ statut: signeParLesDeux ? 'SIGNED' : 'PENDING_SIGNATURES' })
+})
+
+/** Confirmer l'embauche : contrat signé par les deux, puis l'école l'enregistre. */
+app.post('/recrutement/salons/:id/embauche', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const acces = await salonDe(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  if (acces.qui !== 'ECOLE') return c.json({ error: 'L’école confirme l’embauche.' }, 403)
+  const service = asService()
+  const { data: contrats } = await service.from('contracts').select('id, status, offer_id').eq('room_id', String(acces.salon.id)).order('created_at', { ascending: false }).limit(1)
+  const contrat = (contrats ?? [])[0] as Record<string, unknown> | undefined
+  if (!contrat || contrat.status !== 'SIGNED') {
+    return c.json({ error: 'Le contrat doit être signé par les deux parties.' }, 409)
+  }
+  const { data: deja } = await service.from('recruitments').select('id').eq('room_id', String(acces.salon.id)).limit(1)
+  if ((deja ?? []).length > 0) return c.json({ id: deja![0].id })
+  const { data: offre } = await service.from('recruitment_offers').select('monthly_salary, start_date, trial_period_days').eq('id', String(contrat.offer_id)).maybeSingle()
+  const id = crypto.randomUUID()
+  const salaire = Number(offre?.monthly_salary ?? 0)
+  const { error } = await service.from('recruitments').insert({
+    id,
+    room_id: acces.salon.id,
+    teacher_id: acces.salon.teacher_id,
+    institution_id: acces.salon.institution_id,
+    contract_id: contrat.id,
+    start_date: offre?.start_date ?? new Date().toISOString(),
+    monthly_salary: salaire,
+    trial_period_days: offre?.trial_period_days ?? null,
+    success_fee_amount: fraisDeReussite(salaire),
+  })
+  if (error) return c.json({ error: 'L’embauche n’a pas pu être enregistrée. Réessayez.' }, 500)
+  // Embauché, il rejoint l'établissement (s'il n'y était pas déjà).
+  const { data: lien } = await service.from('institution_teachers').select('id, status').eq('institution_id', String(acces.salon.institution_id)).eq('teacher_id', String(acces.salon.teacher_id)).maybeSingle()
+  if (!lien) {
+    await service.from('institution_teachers').insert({ institution_id: acces.salon.institution_id, teacher_id: acces.salon.teacher_id, status: 'ACTIVE' }).then(() => undefined, () => undefined)
+  } else if (lien.status !== 'ACTIVE') {
+    await service.from('institution_teachers').update({ status: 'ACTIVE' }).eq('id', lien.id as string)
+  }
+  await avancerSalon(String(acces.salon.id), String(acces.salon.stage), 'HIRED', userId)
+  await prevenirLAutre(acces.salon, 'ECOLE', 'RECRUITMENT', 'Embauche confirmée', 'Bienvenue dans l’établissement.')
+  return c.json({ id }, 201)
 })
 
 app.get('/institution/teachers', async (c) => {

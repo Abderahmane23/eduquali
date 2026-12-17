@@ -143,3 +143,53 @@ describe('tout le monde', () => {
     expect(lire('src/screens/Live.tsx')).toContain('Ouvrir mon dossier')
   })
 })
+
+describe('ce qui manquait sur le web (17/12)', () => {
+  const app = lire('src/App.tsx')
+
+  it('chaque nouvel écran a sa route', () => {
+    for (const chemin of [
+      'path="/direct/mes-seances"',
+      'path="/classes/:id"',
+      'path="/recrutement"',
+      'path="/recrutement/:id"',
+    ]) {
+      expect(app, chemin).toContain(chemin)
+    }
+  })
+
+  it('le professeur : ses séances, l’annulation, son dossier complet', () => {
+    expect(lire('src/screens/MesSeancesProf.tsx')).toContain('prof.annuler(seance.id)')
+    const dossier = lire('src/screens/Dossier.tsx')
+    expect(dossier).toContain('dossierComplet.ajouterExperience')
+    expect(dossier).toContain('dossierComplet.disponibilite')
+    expect(dossier).toContain('dossierComplet.diplome')
+  })
+
+  it('l’élève : ses cours, payer sa place, sa classe, revenir, le domicile', () => {
+    const accueil = lire('src/screens/Famille.tsx')
+    expect(accueil).toContain('mesCours.achetes()')
+    expect(accueil).toContain('<PayerLaPlace')
+    expect(lire('src/screens/Live.tsx')).toContain('eleveFiche.lire()')
+    expect(lire('src/screens/Room.tsx')).toContain('Revenir dans la salle')
+    expect(lire('src/screens/Teachers.tsx')).toContain('domicile.demander(')
+  })
+
+  it('l’école : clôture, score, fiche de classe, professeurs, factures, profil', () => {
+    expect(lire('src/screens/Offers.tsx')).toContain('ecole.cloturerOffre(job.id)')
+    expect(lire('src/screens/Recrutement.tsx')).toContain('% de correspondance')
+    expect(lire('src/screens/ClasseEcole.tsx')).toContain('ecole.retirerEleve(id, eleveId)')
+    const config = lire('src/screens/Configuration.tsx')
+    expect(config).toContain('ecole.retirerProfesseur(id)')
+    expect(config).toContain('Factures émises')
+    expect(lire('src/screens/Profile.tsx')).toContain('ecole.modifierProfil(valeurs)')
+  })
+
+  it('le recrutement après « Retenir » : contacter, entretien, proposition, contrat, embauche', () => {
+    const salon = lire('src/screens/SalonRecrutement.tsx')
+    for (const geste of ['proposerEntretien', 'proposer(', 'preparerContrat', 'signer(', 'embaucher(']) {
+      expect(salon, geste).toContain(`recrutement.${geste}`)
+    }
+    expect(lire('src/screens/Recrutement.tsx')).toContain('recrutement.contacter(candidatureId)')
+  })
+})
