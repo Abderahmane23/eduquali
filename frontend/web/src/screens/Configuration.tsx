@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { api } from '../api'
 import {
@@ -191,6 +191,8 @@ export function Configuration() {
         </div>
       </Card>
 
+      <VosProfesseurs />
+
       {ouvert === 'classe' ? (
         <Dialogue titre="Nouvelle classe" onFermer={fermer}>
           <NouvelleClasse
@@ -226,6 +228,26 @@ export function Configuration() {
             </p>
           ) : null}
           <Abonnement />
+          {/* Les factures émises, lisibles (17/12). La réponse les portait,
+              l'écran ne montrait que le total du mois. */}
+          {factures && factures.lignes.length > 0 ? (
+            <div className="stack stack--tight">
+              <h3 className="etiquette">Factures émises</h3>
+              <div className="lignes">
+                {factures.lignes.slice(0, 12).map((ligne) => (
+                  <RowItem
+                    key={ligne.id}
+                    icon="file"
+                    title={`${gnf(ligne.montantGnf)} · ${ligne.eleves} élève${ligne.eleves > 1 ? 's' : ''}`}
+                    sub={`${ligne.motif === 'INITIAL' ? 'Souscription' : 'Élèves ajoutés'} · ${new Date(ligne.emiseLe).toLocaleDateString('fr-FR')}`}
+                  />
+                ))}
+              </div>
+              <p className="faint micro">
+                Total émis : {gnf(factures.totalGnf)}. Le règlement se fait à part.
+              </p>
+            </div>
+          ) : null}
         </Dialogue>
       ) : null}
 
@@ -963,6 +985,10 @@ function ClasseCard({
 
       {ouvert ? (
         <Dialogue titre={classe.nom} onFermer={() => setOuvert(false)}>
+          {/* La fiche : matières, inscrits, invités, « Retirer » (17/12). */}
+          <Link className="small" to={`/classes/${classe.id}`}>
+            Voir la fiche de la classe
+          </Link>
           <h3 className="etiquette">Ajouter des élèves</h3>
         <Field
           label="Coller la liste des élèves"
@@ -1022,5 +1048,67 @@ function ClasseCard({
         </Dialogue>
       ) : null}
     </>
+  )
+}
+
+/**
+ * Vos professeurs, et « Retirer » (17/12). La seule liste était le menu
+ * déroulant de « Nouvelle classe ». Le serveur refuse de retirer un
+ * professeur qui enseigne encore une matière, et dit laquelle.
+ */
+function VosProfesseurs() {
+  const profs = useAsync(
+    () => (serveurDisponible ? classeApi.professeurs() : Promise.resolve(undefined)),
+    [],
+  )
+  const [aRetirer, setARetirer] = useState<string>()
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const liste = profs.data?.teachers ?? []
+  if (liste.length === 0) return null
+
+  const retirer = async (id: string) => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await ecole.retirerProfesseur(id)
+      setARetirer(undefined)
+      profs.reload()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <h2 className="etiquette">Vos professeurs</h2>
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+        {liste.map((p) => (
+          <div className="row row--between small" key={p.id}>
+            <span>
+              <strong>{`${p.firstName} ${p.lastName}`.trim() || 'Professeur'}</strong>
+              {p.headline ? ` · ${p.headline}` : ''}
+            </span>
+            {aRetirer === p.id ? (
+              <span className="row" style={{ gap: 'var(--espace-2)' }}>
+                <Button variant="ghost" occupe={envoi} libelleOccupe="Retrait…" onClick={() => retirer(p.id)}>
+                  Confirmer
+                </Button>
+                <Button variant="quiet" onClick={() => setARetirer(undefined)}>
+                  Garder
+                </Button>
+              </span>
+            ) : (
+              <Button variant="quiet" onClick={() => setARetirer(p.id)}>
+                Retirer
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
   )
 }

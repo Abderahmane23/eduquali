@@ -583,7 +583,7 @@ export class SupabaseApi implements VeriprofApi {
   private readonly jobColumns = `
     id, title, city, contract_type, description, salary_min, salary_max,
     salary_published, min_experience, requires_certification, level_ids,
-    published_at, created_at,
+    published_at, created_at, status,
     subjects ( id, name, code ),
     institutions ( id, name, type, city, address, description,
                    verification_status ),
@@ -648,10 +648,20 @@ export class SupabaseApi implements VeriprofApi {
     note?: string,
   ): Promise<Application> {
     const levels = await this.levelsById()
+    /*
+     * Par le serveur (17/12) : il calcule le score de correspondance que
+     * l'école lit pour classer les candidats, et refuse une offre clôturée.
+     * L'insertion directe ne faisait ni l'un ni l'autre.
+     */
+    void teacherId
+    const cree = await this.callApi('/applications', {
+      method: 'POST',
+      body: { jobId, ...(note ? { note } : {}) },
+    })
     const { data, error } = await this.db
       .from('applications')
-      .insert({ teacher_id: teacherId, job_id: jobId, cover_note: note ?? null })
       .select(`id, status, applied_at, match_score, jobs ( ${this.jobColumns} )`)
+      .eq('id', String(cree.id ?? ''))
       .single()
     if (error) this.fail(error)
     return toApplication(data as Row, levels)

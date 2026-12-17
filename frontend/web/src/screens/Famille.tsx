@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import {
   eleveFiche,
+  mesCours,
   quiz as quizApi,
   serveurDisponible,
   type QuizDuCatalogue,
@@ -23,6 +24,7 @@ import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/
 import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
+import { EnrolForm } from './Live'
 
 /*
  * L'espace d'une famille.
@@ -314,6 +316,7 @@ export function AccueilFamille() {
         <BigButton icon="search" onClick={() => navigate('/direct')}>
           Voir les cours en direct
         </BigButton>
+        <MesCoursAchetes />
         <Explorer />
       </div>
     )
@@ -444,10 +447,56 @@ export function AccueilFamille() {
             </section>
           ) : null}
 
+          <MesCoursAchetes />
           <Explorer />
         </aside>
       </div>
     </div>
+  )
+}
+
+/**
+ * « Mes cours » : les cours vidéo achetés, comme sur le téléphone (17/12).
+ * Rien ne s'affiche tant qu'il n'y en a pas : une section vide ne dirait rien.
+ */
+/**
+ * Payer une place restée en attente (17/12). Il n'y avait aucun bouton : une
+ * place dont le paiement avait échoué ou expiré restait « en attente » sans
+ * chemin. Le serveur relance le paiement, ou reprend la place annulée.
+ */
+function PayerLaPlace({ seance }: { seance: MySession }) {
+  const [ouvert, setOuvert] = useState(false)
+  if (!ouvert) {
+    return (
+      <Button variant="ghost" onClick={() => setOuvert(true)}>
+        Payer ma place
+      </Button>
+    )
+  }
+  return <EnrolForm seance={{ id: seance.sessionId, price: seance.price }} />
+}
+
+function MesCoursAchetes() {
+  const navigate = useNavigate()
+  const achetes = useAsync(
+    () => (serveurDisponible ? mesCours.achetes().catch(() => []) : Promise.resolve([])),
+    [],
+  )
+  const liste = achetes.data ?? []
+  if (liste.length === 0) return null
+  return (
+    <section className="stack stack--tight">
+      <h2 className="section-title">Mes cours</h2>
+      {liste.slice(0, 6).map((cours) => (
+        <RowItem
+          key={cours.id}
+          title={cours.title}
+          sub={[cours.subject?.name, cours.teacherName].filter(Boolean).join(' · ')}
+          icon="play"
+          onClick={() => navigate(`/cours/${cours.id}/lecture`)}
+        />
+      ))}
+    </section>
   )
 }
 
@@ -622,9 +671,12 @@ function ProchaineSeance({
           trouver la place vendue.
         */}
         {payee ? null : (
-          <Statut ton="attente" icon="clock">
-            Paiement en attente — la place n’est pas encore gardée
-          </Statut>
+          <>
+            <Statut ton="attente" icon="clock">
+              Paiement en attente — la place n’est pas encore gardée
+            </Statut>
+            <PayerLaPlace seance={seance} />
+          </>
         )}
 
         {peutEntrer ? (
@@ -836,9 +888,12 @@ function CarteSeance({
                 Entrer en classe
               </Button>
             ) : (
-              <Statut ton={payee ? 'ok' : 'attente'} icon="clock">
-                {payee ? 'Place gardée' : 'Paiement en attente'}
-              </Statut>
+              <div className="stack stack--tight">
+                <Statut ton={payee ? 'ok' : 'attente'} icon="clock">
+                  {payee ? 'Place gardée' : 'Paiement en attente'}
+                </Statut>
+                {payee ? null : <PayerLaPlace seance={seance} />}
+              </div>
             )
           ) : (
             <Button

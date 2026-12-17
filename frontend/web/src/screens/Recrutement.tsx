@@ -324,22 +324,51 @@ export function CandidaturesEcole() {
           }
         />
       ) : (
-        <div className="stack grid-cards">
-          {liste.map((candidature) => (
-            <CarteCandidature
-              key={candidature.id}
-              candidature={candidature}
-              occupee={occupee === candidature.id}
-              onProfil={() =>
-                navigate(`/professeurs/${candidature.professeur.id}`)
-              }
-              onRepondre={(statut) => repondre(candidature.id, statut)}
-            />
+        /*
+          Rangées par offre, les plus proches du poste d'abord (17/12),
+          comme sur le téléphone : à plat et par date, on comparait deux
+          candidats à des postes différents.
+        */
+        <div className="stack stack--loose">
+          {parOffre(liste).map(({ offre, candidatures }) => (
+            <section className="stack stack--tight" key={offre.id}>
+              <h2 className="section-title">
+                {offre.titre} · {candidatures.length} candidature
+                {candidatures.length > 1 ? 's' : ''}
+              </h2>
+              <div className="stack grid-cards">
+                {candidatures.map((candidature) => (
+                  <CarteCandidature
+                    key={candidature.id}
+                    candidature={candidature}
+                    occupee={occupee === candidature.id}
+                    onProfil={() =>
+                      navigate(`/professeurs/${candidature.professeur.id}`)
+                    }
+                    onRepondre={(statut) => repondre(candidature.id, statut)}
+                  />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
     </div>
   )
+}
+
+/** Les candidatures par offre ; dans une offre, le meilleur score d'abord. */
+function parOffre(liste: CandidatureRecue[]) {
+  const offres = new Map<string, { offre: CandidatureRecue['offre']; candidatures: CandidatureRecue[] }>()
+  for (const c of liste) {
+    const cle = c.offre.id
+    if (!offres.has(cle)) offres.set(cle, { offre: c.offre, candidatures: [] })
+    offres.get(cle)!.candidatures.push(c)
+  }
+  for (const groupe of offres.values()) {
+    groupe.candidatures.sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+  }
+  return [...offres.values()]
 }
 
 /**
@@ -384,6 +413,11 @@ function CarteCandidature({
           {[offre.titre, professeur.ville].filter(Boolean).join(' · ')}
         </span>
         {verifie ? <Chip tone="ok">{verifie}</Chip> : null}
+        {typeof candidature.score === 'number' ? (
+          <Chip tone={candidature.score >= 75 ? 'ok' : undefined}>
+            {candidature.score} % de correspondance
+          </Chip>
+        ) : null}
         {enAttente ? (
           <div className="reponses">
             <Button

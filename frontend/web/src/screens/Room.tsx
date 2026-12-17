@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  DisconnectReason,
   RemoteTrack,
   Room,
   RoomEvent,
@@ -48,7 +49,9 @@ import {
 export function LiveRoom() {
   const { id = '' } = useParams()
 
-  const [etat, setEtat] = useState<'sas' | 'connexion' | 'salle' | 'fini'>('sas')
+  const [etat, setEtat] = useState<
+    'sas' | 'connexion' | 'salle' | 'fini' | 'coupe'
+  >('sas')
   const [erreur, setErreur] = useState<string>()
   const [role, setRole] = useState<'teacher' | 'student'>('student')
 
@@ -254,7 +257,19 @@ export function LiveRoom() {
       .on(RoomEvent.DataReceived, surDonnees)
       .on(RoomEvent.ParticipantPermissionsChanged, surDroits)
       .on(RoomEvent.ConnectionQualityChanged, surQualite)
-      .on(RoomEvent.Disconnected, () => setEtat('fini'))
+      /*
+       * Partir et être coupé ne se confondent plus (17/12). Un départ voulu,
+       * une salle fermée par le professeur ou un renvoi mènent à la fin ;
+       * une coupure de réseau propose de revenir, sans repasser par le sas.
+       */
+      .on(RoomEvent.Disconnected, (raison?: DisconnectReason) => {
+        const voulu =
+          raison === DisconnectReason.CLIENT_INITIATED
+          || raison === DisconnectReason.ROOM_DELETED
+          || raison === DisconnectReason.PARTICIPANT_REMOVED
+          || raison === DisconnectReason.DUPLICATE_IDENTITY
+        setEtat(voulu ? 'fini' : 'coupe')
+      })
 
     return () => {
       // Quitter sans se déconnecter laisse la caméra allumée et le flux
@@ -542,6 +557,27 @@ export function LiveRoom() {
   }
 
   // --- Écrans --------------------------------------------------------------
+
+  if (etat === 'coupe') {
+    return (
+      <>
+        <AppBar title="Connexion coupée" onBack />
+        <div className="screen stack">
+          <Banner tone="attente">
+            La connexion a coupé. Vous pouvez revenir dans la salle tant que la
+            séance n’est pas terminée.
+          </Banner>
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+          <Button block onClick={() => rejoindre(role === 'teacher' ? camera : false)}>
+            Revenir dans la salle
+          </Button>
+          <Link className="card-link" to={`/direct/${id}/rediffusion`}>
+            Voir l’enregistrement
+          </Link>
+        </div>
+      </>
+    )
+  }
 
   if (etat === 'fini') {
     return (

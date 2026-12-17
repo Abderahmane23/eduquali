@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import {
   droits,
+  ecole,
   motDePasse,
   revenus,
   serveurDisponible,
@@ -19,6 +20,7 @@ import {
   Field,
   Icon,
   Progress,
+  Select,
   Skeleton,
   TextInput,
 } from '../components/ui'
@@ -237,6 +239,80 @@ function SignOut() {
   )
 }
 
+/**
+ * Modifier le profil de l'établissement (17/12) : il était en lecture seule.
+ * Le nom, le type, la ville et la description ; la vérification ne bouge pas.
+ */
+function ModifierEtablissement({
+  actuel,
+  onFait,
+}: {
+  actuel: { name: string; type: string; city: string; description: string }
+  onFait: () => void
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  const [valeurs, setValeurs] = useState(actuel)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  if (!ouvert) {
+    return (
+      <Button variant="ghost" onClick={() => setOuvert(true)}>
+        Modifier le profil de l’établissement
+      </Button>
+    )
+  }
+  const enregistrer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await ecole.modifierProfil(valeurs)
+      setOuvert(false)
+      onFait()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <Field label="Nom">
+          <TextInput value={valeurs.name} maxLength={120} onChange={(e) => setValeurs({ ...valeurs, name: e.target.value })} />
+        </Field>
+        <Field label="Type">
+          <Select value={valeurs.type} onChange={(e) => setValeurs({ ...valeurs, type: e.target.value })}>
+            {['SCHOOL', 'HIGH_SCHOOL', 'UNIVERSITY', 'INSTITUTE', 'TRAINING_CENTER', 'OTHER'].map((t) => (
+              <option key={t} value={t}>
+                {institutionTypeLabel(t)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Ville">
+          <TextInput value={valeurs.city} maxLength={80} onChange={(e) => setValeurs({ ...valeurs, city: e.target.value })} />
+        </Field>
+        <Field label="Description">
+          <textarea
+            className="field__input"
+            rows={4}
+            maxLength={1000}
+            value={valeurs.description}
+            onChange={(e) => setValeurs({ ...valeurs, description: e.target.value })}
+          />
+        </Field>
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+        <Button occupe={envoi} libelleOccupe="Enregistrement…" onClick={enregistrer}>
+          Enregistrer
+        </Button>
+        <Button variant="quiet" onClick={() => setOuvert(false)}>
+          Annuler
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
 function InstitutionProfile() {
   const { session } = useSession()
   const schools = useAsync(() => api.institutions(), [])
@@ -278,6 +354,18 @@ function InstitutionProfile() {
 
             {mine?.description ? (
               <p className="muted small">{mine.description}</p>
+            ) : null}
+
+            {mine ? (
+              <ModifierEtablissement
+                actuel={{
+                  name: mine.name,
+                  type: mine.type,
+                  city: mine.city ?? '',
+                  description: mine.description ?? '',
+                }}
+                onFait={schools.reload}
+              />
             ) : null}
           </>
         )}

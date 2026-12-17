@@ -21,6 +21,7 @@ import {
   salaryRange,
 } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { ecole } from '../api/server'
 import type { JobOffer } from '../api/types'
 import { RecrutementEcole } from './Recrutement'
 
@@ -257,9 +258,12 @@ export function OfferDetail() {
            * publié l'offre. Un élève et une autre école ne voient plus rien
            * ici : il n'y a aucun geste à leur proposer.
            */
-          <Button block onClick={() => navigate('/candidatures')}>
-            Voir les candidatures
-          </Button>
+          <div className="stack stack--tight">
+            <Button block onClick={() => navigate('/candidatures')}>
+              Voir les candidatures
+            </Button>
+            <ClotureOffre job={job} />
+          </div>
         ) : null}
 
         {applied ? (
@@ -277,6 +281,53 @@ function Row({ icon, label }: { icon: 'place' | 'clock' | 'briefcase' | 'user'; 
     <div className="row muted small">
       <Icon name={icon} size={16} />
       <span>{label}</span>
+    </div>
+  )
+}
+
+/**
+ * Clôturer son offre (17/12). La route existait, rien ne l'appelait : une
+ * offre pourvue continuait de recevoir des candidatures. Clôturée, elle n'en
+ * reçoit plus (0088) ; celles déjà reçues restent lisibles.
+ */
+function ClotureOffre({ job }: { job: JobOffer }) {
+  const [confirmer, setConfirmer] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const [close, setClose] = useState(job.status === 'CLOSED')
+
+  if (close) {
+    return <p className="faint micro">Offre clôturée : elle ne reçoit plus de candidature.</p>
+  }
+  if (!confirmer) {
+    return (
+      <Button variant="quiet" block onClick={() => setConfirmer(true)}>
+        Clôturer l’offre
+      </Button>
+    )
+  }
+  const cloturer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await ecole.cloturerOffre(job.id)
+      setClose(true)
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+  return (
+    <div className="stack stack--tight">
+      <p className="small">Plus personne ne pourra postuler. Les candidatures reçues restent.</p>
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <Button variant="ghost" block occupe={envoi} libelleOccupe="Clôture…" onClick={cloturer}>
+        Confirmer la clôture
+      </Button>
+      <Button variant="quiet" block onClick={() => setConfirmer(false)}>
+        Garder l’offre ouverte
+      </Button>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import {
   domicile,
@@ -12,6 +12,7 @@ import {
 import { useSession } from '../app/session'
 import {
   PageHead,
+  RowItem,
   SegmentedToggle,
   Tile,
   gnf,
@@ -98,6 +99,36 @@ const MODES: Record<ModeDomicile, string> = {
  * Côté famille : le catalogue
  * =========================================================================*/
 
+/**
+ * Les demandes envoyées, comme sur le téléphone (17/12). Absente tant qu'il
+ * n'y en a pas.
+ */
+function MesDemandes() {
+  const navigate = useNavigate()
+  const demandes = useAsync(
+    () => domicile.mesDemandes().catch(() => ({ requests: [] })),
+    [],
+  )
+  const liste = demandes.data?.requests ?? []
+  if (liste.length === 0) return null
+  const etat = (s: string) =>
+    s === 'ACCEPTED' ? 'Acceptée' : s === 'DECLINED' ? 'Refusée' : 'En attente de réponse'
+  return (
+    <section className="stack stack--tight">
+      <h2 className="section-title">Mes demandes</h2>
+      {liste.map((d) => (
+        <RowItem
+          key={d.id}
+          title={[d.subject ?? 'Cours', d.teacherName].filter(Boolean).join(' · ')}
+          sub={etat(d.status)}
+          icon="pin"
+          onClick={d.teacherId ? () => navigate(`/professeurs/${d.teacherId}`) : undefined}
+        />
+      ))}
+    </section>
+  )
+}
+
 function CoteFamille() {
   const { session } = useSession()
   const [params] = useSearchParams()
@@ -143,6 +174,8 @@ function CoteFamille() {
       <PageHead
         title="Un professeur chez vous"
       />
+
+      {session?.studentId ? <MesDemandes /> : null}
 
       {/* Les filtres a droite, les offres a gauche : la forme de toutes les
           places de marche, et pour une raison concrete — on affine en

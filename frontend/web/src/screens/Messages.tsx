@@ -10,6 +10,7 @@ import { useSession } from '../app/session'
 import { Tile } from '../components/kit'
 import {
   Banner,
+  Chip,
   Button,
   EmptyState,
   Icon,
@@ -18,6 +19,13 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { relative } from '../lib/format'
+import {
+  iconeDe,
+  nomComplet,
+  rangerGroupes,
+  sousTitre,
+  type LigneDeGroupe,
+} from '../lib/groupes'
 
 /**
  * La messagerie.
@@ -82,7 +90,7 @@ export function Messages() {
         <EmptyState
           icon="chat"
           title="Aucune discussion"
-          description="Un groupe s’ouvre autour d’une séance : il apparaît ici dès que votre place est confirmée."
+          description="Un groupe s’ouvre autour d’une séance, d’une classe ou d’un contrat : il apparaît ici dès que vous en faites partie."
         />
       </div>
     )
@@ -103,12 +111,14 @@ export function Messages() {
     */
     <div className="screen chat" data-ouvert={id ? 'true' : undefined}>
       <div className="chat__list">
-        {liste.map((groupe) => (
+        {/* En arbre, comme sur le téléphone : la classe, puis ses matières
+            (17/12). Dix « Mathématiques » à plat ne se distinguaient pas. */}
+        {rangerGroupes(liste).map((ligne) => (
           <GroupeLigne
-            key={groupe.id}
-            groupe={groupe}
-            actif={groupe.id === choisi}
-            onOpen={() => navigate(`/messages/${groupe.id}`)}
+            key={ligne.groupe.id}
+            ligne={ligne}
+            actif={ligne.groupe.id === choisi}
+            onOpen={() => navigate(`/messages/${ligne.groupe.id}`)}
           />
         ))}
       </div>
@@ -117,7 +127,9 @@ export function Messages() {
         <Fil
           key={choisi}
           groupe={liste.find((g) => g.id === choisi) ?? liste[0]}
+          nom={nomComplet(liste.find((g) => g.id === choisi) ?? liste[0], liste)}
           onBack={() => navigate('/messages')}
+          onLu={groupes.reload}
         />
       ) : null}
     </div>
@@ -125,32 +137,45 @@ export function Messages() {
 }
 
 function GroupeLigne({
-  groupe,
+  ligne,
   actif,
   onOpen,
 }: {
-  groupe: Groupe
+  ligne: LigneDeGroupe
   actif: boolean
   onOpen: () => void
 }) {
+  const { groupe } = ligne
   return (
     <button
       type="button"
       className="rowitem"
       onClick={onOpen}
       aria-current={actif ? 'true' : undefined}
-      style={
-        actif
+      style={{
+        ...(ligne.profondeur === 1 ? { marginInlineStart: 'var(--espace-6)' } : {}),
+        ...(actif
           ? { borderColor: 'var(--violette)', background: 'var(--violette-pale)' }
-          : undefined
-      }
+          : {}),
+      }}
     >
       <Tile
-        icon={groupe.kind === 'COURSE' ? 'clock' : 'briefcase'}
+        icon={iconeDe(groupe.kind)}
         tone={groupe.kind === 'COURSE' ? 'violette' : 'neutre'}
       />
       <span className="rowitem__body">
-        <span className="rowitem__title">{groupe.name}</span>
+        <span className="rowitem__title">
+          {ligne.nom}
+          {ligne.nonLus > 0 ? (
+            <>
+              {' '}
+              <Chip tone="violette">
+                {ligne.nonLus > 9 ? '9+' : ligne.nonLus}
+                <span className="sr-only"> non lus</span>
+              </Chip>
+            </>
+          ) : null}
+        </span>
         <span className="rowitem__sub">
           {groupe.lastBody ?? 'Aucun message pour l’instant'}
         </span>
@@ -169,7 +194,17 @@ function GroupeLigne({
  * bas, et l'on remonte. Cinquante à la fois — assez pour remplir un écran
  * deux fois, pas assez pour faire attendre sur un réseau lent.
  */
-function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
+function Fil({
+  groupe,
+  nom,
+  onBack,
+  onLu,
+}: {
+  groupe: Groupe
+  nom: string
+  onBack: () => void
+  onLu: () => void
+}) {
   const { session } = useSession()
   const [messages, setMessages] = useState<MessageGroupe[]>()
   const [erreur, setErreur] = useState<string>()
@@ -182,7 +217,14 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
     discussion
       .messages(groupe.id)
       .then((corps) => {
-        if (vivant) setMessages(corps.messages)
+        if (!vivant) return
+        setMessages(corps.messages)
+        // Lu jusqu'au dernier message affiché (17/12) : la pastille de
+        // non-lus s'éteint, ici et sur le téléphone.
+        const dernier = Math.max(0, ...corps.messages.map((m) => m.seq ?? 0))
+        if (dernier > 0 && groupe.unread > 0) {
+          discussion.lu(groupe.id, dernier).then(onLu).catch(() => undefined)
+        }
       })
       .catch((cause: unknown) => {
         if (vivant) {
@@ -258,14 +300,10 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
         >
           <Icon name="back" size={20} />
         </button>
-        <Tile icon={groupe.kind === 'COURSE' ? 'clock' : 'briefcase'} size={18} />
+        <Tile icon={iconeDe(groupe.kind)} size={18} />
         <div className="stack stack--tight" style={{ gap: 0 }}>
-          <strong>{groupe.name}</strong>
-          <span className="faint micro">
-            {groupe.kind === 'COURSE'
-              ? 'Le groupe du cours : vous et les familles inscrites'
-              : 'Le groupe du contrat'}
-          </span>
+          <strong>{nom}</strong>
+          <span className="faint micro">{sousTitre(groupe.kind)}</span>
         </div>
       </header>
 
@@ -274,8 +312,8 @@ function Fil({ groupe, onBack }: { groupe: Groupe; onBack: () => void }) {
           <Skeleton height={48} count={3} />
         ) : messages.length === 0 ? (
           <p className="faint small centered">
-            Personne n’a encore écrit. Un premier message — « bonjour, le cours
-            commence lundi à 17 h » — suffit souvent à lancer les questions.
+            Personne n’a encore écrit. Un premier message suffit souvent à
+            lancer les questions.
           </p>
         ) : (
           messages.map((message) => {

@@ -139,6 +139,8 @@ export interface JobOffer {
   requiresCertification: boolean
   publishedAt: string
   applicationCount: number
+  /** PUBLISHED, CLOSED… : une offre clôturée ne reçoit plus de candidature. */
+  status?: string
 }
 
 /** Contribution d'un critère au score, pour rester explicable (§22). */

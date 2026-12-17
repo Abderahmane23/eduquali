@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../api'
+import { domicile } from '../api/server'
 import { useSession } from '../app/session'
 import { AppGate } from '../components/AppGate'
 import { EnteteRecrutement } from '../components/EnteteRecrutement'
@@ -10,12 +11,15 @@ import {
   AppBar,
   Avatar,
   Banner,
+  Button,
   Card,
   Chip,
   EmptyState,
+  Field,
   Icon,
   Select,
   Skeleton,
+  TextInput,
 } from '../components/ui'
 import { availabilityLabel, experienceLabel, hourlyRange } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
@@ -176,6 +180,7 @@ export function Teachers() {
  */
 export function TeacherDetail() {
   const { id = '' } = useParams()
+  const { session } = useSession()
   const state = useAsync(() => api.teacher(id), [id])
 
   if (state.loading) {
@@ -264,11 +269,13 @@ export function TeacherDetail() {
             </div>
           </Card>
 
-          <AppGate action="contacter ce professeur" />
+          {/* Un élève demande un cours sous l'offre elle-même (17/12) ; les
+              autres comptes gardent le renvoi vers l'application. */}
+          {session?.studentId ? null : <AppGate action="contacter ce professeur" />}
         </aside>
 
         <div className="detail__main stack stack--loose">
-        <TutoringOffers teacherId={profile.id} />
+        <TutoringOffers teacherId={profile.id} peutDemander={session?.studentId != null} />
 
         {verifies.length > 0 ? (
           <section className="stack stack--tight">
@@ -367,7 +374,13 @@ export function TeacherDetail() {
  * Rien ne s'affiche quand il n'y a aucune offre : une section vide intitulee
  * « Cours a domicile » laisse croire que le professeur refuse de se deplacer.
  */
-function TutoringOffers({ teacherId }: { teacherId: string }) {
+function TutoringOffers({
+  teacherId,
+  peutDemander,
+}: {
+  teacherId: string
+  peutDemander: boolean
+}) {
   const state = useAsync(() => api.tutoringOffers(teacherId), [teacherId])
   const offres = state.data ?? []
 
@@ -416,10 +429,78 @@ function TutoringOffers({ teacherId }: { teacherId: string }) {
             {offre.description ? (
               <p className="muted small">{offre.description}</p>
             ) : null}
+
+            {peutDemander ? <DemanderCeCours serviceId={offre.id} /> : null}
           </div>
         </Card>
       ))}
     </section>
+  )
+}
+
+/**
+ * Demander ce cours (17/12) : un mot, une date si l'on veut, et rien à payer
+ * maintenant. Le professeur est prévenu et accepte ou non.
+ */
+function DemanderCeCours({ serviceId }: { serviceId: string }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [mot, setMot] = useState('')
+  const [debut, setDebut] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const [envoyee, setEnvoyee] = useState(false)
+
+  if (envoyee) {
+    return (
+      <Banner tone="violette">
+        Demande envoyée. Le professeur vous répond ici et dans vos notifications.
+      </Banner>
+    )
+  }
+  if (!ouvert) {
+    return (
+      <Button variant="ghost" onClick={() => setOuvert(true)}>
+        Demander ce cours
+      </Button>
+    )
+  }
+
+  const envoyer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await domicile.demander({
+        serviceId,
+        message: mot.trim() || undefined,
+        preferredStart: debut || undefined,
+      })
+      setEnvoyee(true)
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'La demande n’est pas partie. Réessayez.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <div className="stack stack--tight">
+      <Field label="Un mot pour le professeur (facultatif)">
+        <TextInput
+          value={mot}
+          maxLength={300}
+          placeholder="La classe, les difficultés, les jours qui vous arrangent."
+          onChange={(e) => setMot(e.target.value)}
+        />
+      </Field>
+      <Field label="À partir du (facultatif)">
+        <TextInput type="date" value={debut} onChange={(e) => setDebut(e.target.value)} />
+      </Field>
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <Button occupe={envoi} libelleOccupe="Envoi…" onClick={envoyer}>
+        Envoyer ma demande
+      </Button>
+      <p className="faint micro">Rien à payer maintenant.</p>
+    </div>
   )
 }
 

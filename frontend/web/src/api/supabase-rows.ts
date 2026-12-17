@@ -316,6 +316,7 @@ export function toJobOffer(row: Row, levelsById: Map<string, RefItem>): JobOffer
     publishedAt: maybeText(row, 'published_at') ?? text(row, 'created_at'),
     // PostgREST rend un agregat `count` sous forme de tableau d'objets.
     applicationCount: countOf(row, 'applications'),
+    status: maybeText(row, 'status'),
   }
 }
 

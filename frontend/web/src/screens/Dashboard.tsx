@@ -178,7 +178,7 @@ export function Dashboard() {
           <div className="row row--between">
             <h2 className="section-title">Prochaine séance</h2>
             {aVenir.length > 1 ? (
-              <Link className="small" to="/direct">
+              <Link className="small" to="/direct/mes-seances">
                 Les {aVenir.length} séances
               </Link>
             ) : null}

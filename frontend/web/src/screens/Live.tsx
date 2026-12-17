@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { api } from '../api'
-import { quiz as quizApi } from '../api/server'
+import { eleveFiche, quiz as quizApi, serveurDisponible } from '../api/server'
 import { useSession } from '../app/session'
 import { PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { AppGate } from '../components/AppGate'
@@ -78,7 +78,26 @@ export function LiveGrid() {
         : Promise.resolve(null),
     [session?.teacherId],
   )
-  const seances = useAsync(() => api.liveSessions({}), [])
+  /*
+   * La classe de l'élève (17/12) : la grille s'ouvre sur ses cours, et un
+   * geste montre toutes les classes. Sans classe enregistrée, tout s'affiche.
+   */
+  const [toutesLesClasses, setToutesLesClasses] = useState(false)
+  const maClasse = useAsync(
+    () =>
+      session?.studentId && serveurDisponible
+        ? eleveFiche.lire().catch(() => ({ levelId: null }))
+        : Promise.resolve({ levelId: null as string | null }),
+    [session?.studentId],
+  )
+  const niveauFiltre = toutesLesClasses ? undefined : (maClasse.data?.levelId ?? undefined)
+  const seances = useAsync(
+    () =>
+      maClasse.loading
+        ? Promise.resolve([])
+        : api.liveSessions(niveauFiltre ? { levelId: niveauFiltre } : {}),
+    [niveauFiltre, maClasse.loading],
+  )
 
   const sesMatieres = new Set((fiche.data?.subjects ?? []).map((m) => m.id))
 
@@ -126,6 +145,19 @@ export function LiveGrid() {
           pas doit se nommer, sinon un professeur de maths croit qu'il n'y a
           pas de cours de français sur la plateforme.
         */}
+        {maClasse.data?.levelId ? (
+          <div className="row row--between">
+            <p className="muted small">
+              {toutesLesClasses
+                ? 'Les cours de toutes les classes.'
+                : 'Les cours de votre classe.'}
+            </p>
+            <Button variant="quiet" onClick={() => setToutesLesClasses((v) => !v)}>
+              {toutesLesClasses ? 'Revenir à ma classe' : 'Voir toutes les classes'}
+            </Button>
+          </div>
+        ) : null}
+
         {sesMatieres.size > 0 ? (
           <p className="muted small">
             Les séances de vos matières :{' '}
@@ -408,7 +440,8 @@ function SessionCard({ seance }: { seance: LiveSession }) {
  * confirme sur son téléphone. Inventer un second parcours de paiement pour le
  * même geste obligerait à l'apprendre deux fois.
  */
-function EnrolForm({ seance }: { seance: LiveSession }) {
+/** Réutilisé par « Payer ma place » sur l'accueil de l'élève (17/12). */
+export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'> }) {
   const [payerPhone, setPayerPhone] = useState('')
   const [resultat, setResultat] = useState<EnrolmentResult>()
   const [erreur, setErreur] = useState<string>()

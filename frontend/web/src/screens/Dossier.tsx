@@ -1,16 +1,27 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { dossier, serveurDisponible, type Piece, type TypePiece } from '../api/server'
+import {
+  dossier,
+  dossierComplet,
+  serveurDisponible,
+  type Piece,
+  type TypePiece,
+} from '../api/server'
+import type { Availability, Expérience } from '../api/types'
 import { useSession } from '../app/session'
 import { Tile } from '../components/kit'
 import {
   AppBar,
   Banner,
+  Button,
   Chip,
+  Field,
   Icon,
   Progress,
+  Select,
   Skeleton,
+  TextInput,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 
@@ -257,6 +268,18 @@ export function Dossier() {
           )}
         </section>
 
+        {/* Le reste du dossier, comme sur le téléphone (17/12). */}
+        {fiche.data ? (
+          <>
+            <Disponibilite
+              actuelle={fiche.data.availability}
+              onChange={fiche.reload}
+            />
+            <Experiences liste={fiche.data.experiences} onChange={fiche.reload} />
+            <FicheDiplome />
+          </>
+        ) : null}
+
         <p className="faint micro measure">
           Vos pièces ne sont jamais visibles par les familles ni par les
           établissements. Elles servent uniquement à la vérification, et le dépôt est
@@ -267,6 +290,233 @@ export function Dossier() {
         </div>
       </div>
     </>
+  )
+}
+
+function Disponibilite({
+  actuelle,
+  onChange,
+}: {
+  actuelle: Availability
+  onChange: () => void
+}) {
+  const [etat, setEtat] = useState<Availability>(actuelle)
+  const [aPartirDu, setAPartirDu] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [message, setMessage] = useState<{ ton: 'ok' | 'ko'; texte: string }>()
+
+  const enregistrer = async () => {
+    setEnvoi(true)
+    setMessage(undefined)
+    try {
+      await dossierComplet.disponibilite(etat, aPartirDu || undefined)
+      setMessage({ ton: 'ok', texte: 'Disponibilité enregistrée.' })
+      onChange()
+    } catch (cause) {
+      setMessage({ ton: 'ko', texte: cause instanceof Error ? cause.message : 'Réessayez.' })
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <section className="card stack stack--tight">
+      <h2 className="section-title">Disponibilité</h2>
+      <Field label="Êtes-vous disponible pour un poste ?">
+        <Select value={etat} onChange={(e) => setEtat(e.target.value as Availability)}>
+          <option value="AVAILABLE">Disponible</option>
+          <option value="AVAILABLE_SOON">Bientôt disponible</option>
+          <option value="UNAVAILABLE">Indisponible</option>
+        </Select>
+      </Field>
+      {etat === 'AVAILABLE_SOON' ? (
+        <Field label="À partir du">
+          <TextInput type="date" value={aPartirDu} onChange={(e) => setAPartirDu(e.target.value)} />
+        </Field>
+      ) : null}
+      {message ? <Banner tone={message.ton === 'ok' ? 'violette' : 'ko'}>{message.texte}</Banner> : null}
+      <Button variant="ghost" occupe={envoi} libelleOccupe="Enregistrement…" onClick={enregistrer}>
+        Enregistrer
+      </Button>
+    </section>
+  )
+}
+
+function Experiences({
+  liste,
+  onChange,
+}: {
+  liste: Expérience[]
+  onChange: () => void
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  const [etablissement, setEtablissement] = useState('')
+  const [poste, setPoste] = useState('')
+  const [ville, setVille] = useState('')
+  const [debut, setDebut] = useState('')
+  const [fin, setFin] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+
+  const ajouter = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await dossierComplet.ajouterExperience({
+        institutionName: etablissement,
+        position: poste,
+        city: ville || undefined,
+        startDate: debut,
+        endDate: fin || undefined,
+      })
+      setOuvert(false)
+      setEtablissement('')
+      setPoste('')
+      setVille('')
+      setDebut('')
+      setFin('')
+      onChange()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  const retirer = async (id: string) => {
+    try {
+      await dossierComplet.retirerExperience(id)
+      onChange()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
+    }
+  }
+
+  return (
+    <section className="card stack stack--tight">
+      <h2 className="section-title">Expérience</h2>
+      {liste.length === 0 ? (
+        <p className="muted small">
+          Les établissements regardent où vous avez enseigné. Ajoutez vos postes.
+        </p>
+      ) : (
+        liste.map((x) => (
+          <div className="row row--between small" key={x.id}>
+            <span>
+              <strong>{x.position}</strong> · {x.institutionName}
+              {x.city ? `, ${x.city}` : ''} · {x.startYear}
+              {x.endYear ? `–${x.endYear}` : ' – aujourd’hui'}
+              {x.verified ? ' · vérifiée' : ''}
+            </span>
+            <Button variant="quiet" onClick={() => retirer(x.id)}>
+              Retirer
+            </Button>
+          </div>
+        ))
+      )}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      {ouvert ? (
+        <div className="stack stack--tight">
+          <Field label="Établissement">
+            <TextInput value={etablissement} maxLength={120} onChange={(e) => setEtablissement(e.target.value)} />
+          </Field>
+          <Field label="Poste">
+            <TextInput value={poste} maxLength={120} placeholder="Professeur de mathématiques" onChange={(e) => setPoste(e.target.value)} />
+          </Field>
+          <Field label="Ville (facultatif)">
+            <TextInput value={ville} maxLength={80} onChange={(e) => setVille(e.target.value)} />
+          </Field>
+          <Field label="Début">
+            <TextInput type="date" value={debut} onChange={(e) => setDebut(e.target.value)} />
+          </Field>
+          <Field label="Fin (vide si c’est votre poste actuel)">
+            <TextInput type="date" value={fin} onChange={(e) => setFin(e.target.value)} />
+          </Field>
+          <Button
+            disabled={!etablissement.trim() || !poste.trim() || !debut}
+            occupe={envoi}
+            libelleOccupe="Enregistrement…"
+            onClick={ajouter}
+          >
+            Ajouter ce poste
+          </Button>
+        </div>
+      ) : (
+        <Button variant="ghost" onClick={() => setOuvert(true)}>
+          Ajouter une expérience
+        </Button>
+      )}
+    </section>
+  )
+}
+
+function FicheDiplome() {
+  const [ouvert, setOuvert] = useState(false)
+  const [type, setType] = useState('')
+  const [etablissement, setEtablissement] = useState('')
+  const [domaine, setDomaine] = useState('')
+  const [annee, setAnnee] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [message, setMessage] = useState<{ ton: 'ok' | 'ko'; texte: string }>()
+
+  const enregistrer = async () => {
+    setEnvoi(true)
+    setMessage(undefined)
+    try {
+      await dossierComplet.diplome({
+        diplomaType: type,
+        institutionName: etablissement,
+        field: domaine || undefined,
+        graduationYear: Number(annee),
+      })
+      setMessage({
+        ton: 'ok',
+        texte: 'Fiche enregistrée. Déposez aussi la copie du diplôme dans « Les pièces ».',
+      })
+      setOuvert(false)
+    } catch (cause) {
+      setMessage({ ton: 'ko', texte: cause instanceof Error ? cause.message : 'Réessayez.' })
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <section className="card stack stack--tight">
+      <h2 className="section-title">Diplôme</h2>
+      <p className="muted small">
+        Le diplôme, l’établissement et l’année : c’est ce qu’on vérifie sur la copie.
+      </p>
+      {message ? <Banner tone={message.ton === 'ok' ? 'violette' : 'ko'}>{message.texte}</Banner> : null}
+      {ouvert ? (
+        <div className="stack stack--tight">
+          <Field label="Diplôme">
+            <TextInput value={type} maxLength={80} placeholder="Licence, Master, CAPES…" onChange={(e) => setType(e.target.value)} />
+          </Field>
+          <Field label="Établissement">
+            <TextInput value={etablissement} maxLength={120} onChange={(e) => setEtablissement(e.target.value)} />
+          </Field>
+          <Field label="Domaine (facultatif)">
+            <TextInput value={domaine} maxLength={120} placeholder="Mathématiques" onChange={(e) => setDomaine(e.target.value)} />
+          </Field>
+          <Field label="Année d’obtention">
+            <TextInput type="number" inputMode="numeric" value={annee} onChange={(e) => setAnnee(e.target.value)} />
+          </Field>
+          <Button
+            disabled={!type.trim() || !etablissement.trim() || !annee}
+            occupe={envoi}
+            libelleOccupe="Enregistrement…"
+            onClick={enregistrer}
+          >
+            Enregistrer la fiche
+          </Button>
+        </div>
+      ) : (
+        <Button variant="ghost" onClick={() => setOuvert(true)}>
+          Renseigner mon diplôme
+        </Button>
+      )}
+    </section>
   )
 }
 

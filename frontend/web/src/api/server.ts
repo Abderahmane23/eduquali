@@ -150,6 +150,27 @@ export interface Piece {
  * coupe, un professeur déclaré sur une matière et plus aucun niveau — donc
  * introuvable, sans que rien ne l'ait signalé.
  */
+/**
+ * Les cours vidéo achetés (17/12).
+ *
+ * Le catalogue du serveur marque chaque cours `purchased` pour le compte
+ * connecté : la liste « Mes cours » en est le filtre, sans route de plus.
+ */
+export interface CoursAchete {
+  id: string
+  title: string
+  teacherName: string
+  subject: { id: string; name: string } | null
+  purchased: boolean
+}
+
+export const mesCours = {
+  achetes: async () => {
+    const { courses } = await appel<{ courses: CoursAchete[] }>('/courses?limit=100')
+    return courses.filter((c) => c.purchased)
+  },
+}
+
 /** La classe de l'élève, après ses questions essentielles (16/12). */
 export const eleveFiche = {
   lire: () => appel<{ levelId: string | null }>('/eleve/classe'),
@@ -158,6 +179,32 @@ export const eleveFiche = {
       method: 'POST',
       body: { levelId },
     }),
+}
+
+/** Le dossier au-delà des pièces : expérience, disponibilité, diplôme (17/12). */
+export const dossierComplet = {
+  ajouterExperience: (input: {
+    institutionName: string
+    position: string
+    city?: string
+    startDate: string
+    endDate?: string
+  }) => appel<{ id: string }>('/teacher/experiences', { method: 'POST', body: input }),
+  retirerExperience: (id: string) =>
+    appel<{ ok: boolean }>(`/teacher/experiences/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  disponibilite: (availability: string, availableFrom?: string) =>
+    appel<{ availability: string }>('/teacher/disponibilite', {
+      method: 'PUT',
+      body: { availability, availableFrom },
+    }),
+  diplome: (input: {
+    diplomaType: string
+    institutionName: string
+    field?: string
+    graduationYear: number
+  }) => appel<{ id: string }>('/teacher/diplome', { method: 'POST', body: input }),
 }
 
 export const competences = {
@@ -542,6 +589,26 @@ export const domicile = {
 
   demandes: () => appel<{ requests: DemandeDomicile[] }>('/tutoring/requests'),
 
+  /** Un élève demande un cours à domicile (17/12). */
+  demander: (input: { serviceId: string; message?: string; preferredStart?: string }) =>
+    appel<{ id: string; status: string }>('/tutoring/requests', {
+      method: 'POST',
+      body: input,
+    }),
+
+  /** Les demandes envoyées par l'élève. */
+  mesDemandes: () =>
+    appel<{
+      requests: {
+        id: string
+        status: string
+        createdAt: string
+        subject: string | null
+        teacherId: string | null
+        teacherName: string
+      }[]
+    }>('/tutoring/requests/mine'),
+
   repondre: (id: string, status: 'ACCEPTED' | 'DECLINED') =>
     appel<{ id: string; status: string }>(
       `/tutoring/requests/${encodeURIComponent(id)}`,
@@ -555,11 +622,16 @@ export const domicile = {
 
 export interface Groupe {
   id: string
-  kind: 'COURSE' | 'CONTRACT'
+  kind: 'COURSE' | 'CONTRACT' | 'CLASSE' | 'CLASSE_ECOLE' | 'MATIERE'
   sourceId: string
+  /** Le groupe de la classe, pour un groupe de matière. */
+  parentId: string | null
   name: string
   lastBody: string | null
   lastAt: string | null
+  /** Les messages des autres au-delà de ce qu'on a lu (0061). */
+  unread: number
+  estAdmin?: boolean
 }
 
 export interface MessageGroupe {
@@ -570,9 +642,17 @@ export interface MessageGroupe {
   authorRole: string
   body: string
   sentAt: string
+  /** Le rang du message : c'est lui qu'on marque comme lu. */
+  seq?: number
 }
 
 export const discussion = {
+  /** Lu jusqu'à ce message (17/12). Le curseur ne recule jamais. */
+  lu: (id: string, seq: number) =>
+    appel<{ lastSeq: number }>(`/chat/groups/${encodeURIComponent(id)}/lu`, {
+      method: 'POST',
+      body: { seq },
+    }),
   groupes: () => appel<{ groups: Groupe[] }>('/chat/groups'),
   messages: (id: string, before?: string) => {
     const qs = before ? `?before=${encodeURIComponent(before)}` : ''
@@ -605,6 +685,8 @@ export interface SeanceProf {
   seats: number
   title: string | null
   subject: string | null
+  /** RECORDING, READY, FAILED… : la rediffusion existe-t-elle ? */
+  recording?: string | null
 }
 
 export interface Inscrit {
@@ -630,6 +712,17 @@ export interface MonCoursVideo {
 
 export const prof = {
   seances: () => appel<{ sessions: SeanceProf[] }>('/live/teacher/sessions'),
+
+  /** À venir ET passées, soixante jours (17/12) : la page « Mes séances ». */
+  toutesMesSeances: () =>
+    appel<{ sessions: SeanceProf[] }>('/live/teacher/sessions?passees=1'),
+
+  /** Annuler une séance à venir sans place payée ; les inscrits sont prévenus. */
+  annuler: (sessionId: string) =>
+    appel<{ id: string; status: string; prevenus: number }>(
+      `/live/sessions/${encodeURIComponent(sessionId)}/cancel`,
+      { method: 'POST' },
+    ),
 
   inscrits: (sessionId: string) =>
     appel<{ expected: number; present: number; roster: Inscrit[] }>(
@@ -1276,6 +1369,8 @@ export interface CandidatureRecue {
   id: string
   status: string
   appliedAt: string
+  /** La correspondance au poste, de 0 à 100, figée au dépôt (17/12). */
+  score?: number | null
   offre: { id: string; titre: string }
   professeur: {
     id: string
@@ -1472,7 +1567,37 @@ export const notifications = {
     }),
 }
 
+export interface FicheClasse {
+  id: string
+  nom: string
+  niveau: string | null
+  matieres: { id: string; subjectId: string; matiere: string; teacherId: string; professeur: string }[]
+  eleves: { id: string; nom: string; numero: string | null; inscrit: boolean; statut: string }[]
+}
+
 export const ecole = {
+  /** La fiche d'une classe : matières, professeurs, élèves (17/12). */
+  classe: (id: string) =>
+    appel<FicheClasse>(`/institution/classes/${encodeURIComponent(id)}`),
+
+  /** Retirer un élève parti : il quitte la classe et n'est plus facturé. */
+  retirerEleve: (classeId: string, eleveId: string) =>
+    appel<{ id: string }>(
+      `/institution/classes/${encodeURIComponent(classeId)}/eleves/${encodeURIComponent(eleveId)}/retirer`,
+      { method: 'POST' },
+    ),
+
+  /** Retirer un professeur qui n'enseigne plus aucune matière de l'école. */
+  retirerProfesseur: (teacherId: string) =>
+    appel<{ teacherId: string }>(
+      `/institution/teachers/${encodeURIComponent(teacherId)}/retirer`,
+      { method: 'POST' },
+    ),
+
+  /** Le profil de l'établissement : nom, type, ville, description. */
+  modifierProfil: (input: { name?: string; type?: string; city?: string; description?: string }) =>
+    appel<{ ok: boolean }>('/institution/profil', { method: 'PATCH', body: input }),
+
   /**
    * Le tableau de bord : les classes, les séances tenues, la présence.
    *

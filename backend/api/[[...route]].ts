@@ -7045,10 +7045,14 @@ app.post('/applications', async (c) => {
   const service = asService()
   const { data: job } = await service
     .from('jobs')
-    .select('id, subject_id, level_ids, city, min_experience, requires_certification')
+    .select('id, status, subject_id, level_ids, city, min_experience, requires_certification')
     .eq('id', parsed.data.jobId)
     .maybeSingle()
   if (!job) return c.json({ error: 'Offre introuvable.' }, 404)
+  // Une offre clôturée ne reçoit plus de candidature (17/12).
+  if (job.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cette offre est clôturée.' }, 409)
+  }
 
   const profile = await loadTeacher(teacher.id as string)
   // Le score est fige a la candidature : le profil evoluera, la decision de
@@ -7828,6 +7832,134 @@ app.post('/eleve/classe', async (c) => {
  * de lire les paires : enregistrer pour un autre changement déclarait alors
  * des combinaisons jamais choisies, puisque l'écriture remplace tout.
  */
+/**
+ * Le dossier du professeur, au-delà des pièces (17/12) : expérience,
+ * disponibilité, fiche diplôme.
+ *
+ * Le site ne savait que déposer des fichiers. Le téléphone écrit ces fiches par
+ * sa file de synchronisation, qui refusait l'expérience (clés en camelCase) et
+ * le diplôme (entité refusée) : elles n'arrivaient jamais. Ces routes écrivent
+ * pour le compte du professeur, et ne touchent jamais un statut de
+ * vérification — c'est l'exploitation qui vérifie.
+ */
+const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/
+const texteCourt = (v: unknown, max: number): string =>
+  typeof v === 'string' ? v.trim().slice(0, max) : ''
+
+app.post('/teacher/experiences', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const etablissement = texteCourt(corps.institutionName, 120)
+  const poste = texteCourt(corps.position, 120)
+  const debut = typeof corps.startDate === 'string' && DATE_ISO.test(corps.startDate) ? corps.startDate : ''
+  const fin = typeof corps.endDate === 'string' && DATE_ISO.test(corps.endDate) ? corps.endDate : null
+  if (!etablissement || !poste || !debut) {
+    return c.json({ error: 'Il faut l’établissement, le poste et la date de début.' }, 400)
+  }
+  if (fin && fin < debut) {
+    return c.json({ error: 'La date de fin précède la date de début.' }, 400)
+  }
+
+  const { data, error } = await asService()
+    .from('teacher_experiences')
+    .insert({
+      id: crypto.randomUUID(),
+      teacher_id: teacherId,
+      institution_name: etablissement,
+      position: poste,
+      city: texteCourt(corps.city, 80) || null,
+      start_date: debut,
+      end_date: fin,
+      is_current: fin == null,
+      description: texteCourt(corps.description, 500) || null,
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[dossier] experience', error)
+    return c.json({ error: 'L’expérience n’a pas pu être enregistrée. Réessayez.' }, 500)
+  }
+  return c.json({ id: data.id }, 201)
+})
+
+app.delete('/teacher/experiences/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  await asService()
+    .from('teacher_experiences')
+    .delete()
+    .eq('id', c.req.param('id'))
+    .eq('teacher_id', teacherId)
+  return c.json({ ok: true })
+})
+
+app.put('/teacher/disponibilite', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const etat = String(corps.availability ?? '')
+  if (!['AVAILABLE', 'AVAILABLE_SOON', 'UNAVAILABLE'].includes(etat)) {
+    return c.json({ error: 'Choisissez votre disponibilité.' }, 400)
+  }
+  const aPartirDu =
+    etat === 'AVAILABLE_SOON' && typeof corps.availableFrom === 'string' && DATE_ISO.test(corps.availableFrom)
+      ? corps.availableFrom
+      : null
+  const { error } = await asService()
+    .from('teachers')
+    .update({ availability: etat, available_from: aPartirDu, updated_at: new Date().toISOString() })
+    .eq('id', teacherId)
+  if (error) {
+    console.error('[dossier] disponibilite', error)
+    return c.json({ error: 'La disponibilité n’a pas pu être enregistrée. Réessayez.' }, 500)
+  }
+  return c.json({ availability: etat, availableFrom: aPartirDu })
+})
+
+app.post('/teacher/diplome', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const type = texteCourt(corps.diplomaType, 80)
+  const etablissement = texteCourt(corps.institutionName, 120)
+  const annee = Number(corps.graduationYear)
+  const anneeMax = new Date().getFullYear() + 1
+  if (!type || !etablissement || !Number.isInteger(annee) || annee < 1950 || annee > anneeMax) {
+    return c.json({ error: 'Il faut le diplôme, l’établissement et l’année d’obtention.' }, 400)
+  }
+  const { data, error } = await asService()
+    .from('teacher_diplomas')
+    .insert({
+      id: crypto.randomUUID(),
+      teacher_id: teacherId,
+      diploma_type: type,
+      institution_name: etablissement,
+      field: texteCourt(corps.field, 120) || null,
+      speciality: texteCourt(corps.speciality, 120) || null,
+      graduation_year: annee,
+      academic_level: texteCourt(corps.academicLevel, 60) || null,
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[dossier] diplome', error)
+    return c.json({ error: 'La fiche diplôme n’a pas pu être enregistrée. Réessayez.' }, 500)
+  }
+  return c.json({ id: data.id }, 201)
+})
+
 app.get('/teacher/competences', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -9971,6 +10103,185 @@ app.post('/institution/teachers', async (c) => {
 })
 
 /** Les professeurs de l'etablissement. */
+/**
+ * La fiche d'une classe, et ce qu'on y retire (17/12).
+ *
+ * La liste des classes ne donnait que des nombres : la directrice ne voyait ni
+ * qui était inscrit ou seulement invité, ni qui enseignait quelle matière, et
+ * rien ne retirait un élève parti — il restait facturé.
+ */
+app.get('/institution/classes/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const service = asService()
+  const { data: classe } = await service
+    .from('institution_classes')
+    .select('id, name, level_id, levels ( name )')
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .maybeSingle()
+  if (!classe) return c.json({ error: 'Classe introuvable.' }, 404)
+
+  const [{ data: matieres }, { data: eleves }] = await Promise.all([
+    service
+      .from('institution_class_subjects')
+      .select('id, subject_id, teacher_id, subjects ( name ), teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )')
+      .eq('class_id', classe.id as string),
+    service
+      .from('institution_class_students')
+      .select('id, student_name, student_phone, student_user_id, status, created_at')
+      .eq('class_id', classe.id as string)
+      .neq('status', 'ENDED')
+      .order('student_name'),
+  ])
+
+  const lignes = (matieres ?? []) as unknown as Record<string, unknown>[]
+  return c.json({
+    id: classe.id,
+    nom: classe.name,
+    niveau: (one(classe.levels as never) as { name?: string } | undefined)?.name ?? null,
+    matieres: lignes.map((m) => {
+      const prof = one(m.teachers as never) as Record<string, unknown> | undefined
+      const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
+      return {
+        id: m.id,
+        subjectId: m.subject_id,
+        matiere: (one(m.subjects as never) as { name?: string } | undefined)?.name ?? '',
+        teacherId: m.teacher_id,
+        professeur: identite
+          ? `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim()
+          : '',
+      }
+    }),
+    eleves: (eleves ?? []).map((e) => ({
+      id: e.id,
+      nom: e.student_name,
+      numero: e.student_phone,
+      inscrit: e.student_user_id != null,
+      statut: e.status,
+    })),
+  })
+})
+
+app.post('/institution/classes/:id/eleves/:eleveId/retirer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const service = asService()
+  const { data: classe } = await service
+    .from('institution_classes')
+    .select('id')
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .maybeSingle()
+  if (!classe) return c.json({ error: 'Classe introuvable.' }, 404)
+
+  // ENDED, pas une suppression : l'élève a été dans la classe, et la présence
+  // passée reste lisible. Il quitte aussi les groupes de la classe (0056).
+  const { data, error } = await service
+    .from('institution_class_students')
+    .update({ status: 'ENDED' })
+    .eq('id', c.req.param('eleveId'))
+    .eq('class_id', classe.id as string)
+    .select('id')
+    .maybeSingle()
+  if (error) return c.json({ error: 'Le retrait n’a pas abouti. Réessayez.' }, 500)
+  if (!data) return c.json({ error: 'Élève introuvable dans cette classe.' }, 404)
+  return c.json({ id: data.id, statut: 'ENDED' })
+})
+
+/**
+ * Retirer un professeur de l'établissement (17/12).
+ *
+ * Refusé tant qu'il enseigne une matière d'une classe : ses groupes de matière
+ * lui restent ouverts tant qu'il en est le professeur, et le retirer de
+ * l'école sans les reprendre lui laisserait l'accès aux élèves.
+ */
+app.post('/institution/teachers/:teacherId/retirer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const teacherId = c.req.param('teacherId')
+  const service = asService()
+  const { data: enseigne } = await service
+    .from('institution_class_subjects')
+    .select('id, subjects ( name ), institution_classes!inner ( name, institution_id )')
+    .eq('teacher_id', teacherId)
+    .eq('institution_classes.institution_id', institutionId)
+  const matieres = (enseigne ?? []) as unknown as Record<string, unknown>[]
+  if (matieres.length > 0) {
+    const liste = matieres
+      .map((m) => {
+        const classe = one(m.institution_classes as never) as { name?: string } | undefined
+        const matiere = one(m.subjects as never) as { name?: string } | undefined
+        return `${classe?.name ?? 'classe'} · ${matiere?.name ?? 'matière'}`
+      })
+      .join(', ')
+    return c.json(
+      { error: `Il enseigne encore : ${liste}. Confiez d’abord ces matières à un autre professeur.` },
+      409,
+    )
+  }
+
+  const { data, error } = await service
+    .from('institution_teachers')
+    .update({ status: 'ENDED' })
+    .eq('institution_id', institutionId)
+    .eq('teacher_id', teacherId)
+    .eq('status', 'ACTIVE')
+    .select('id')
+  if (error) return c.json({ error: 'Le retrait n’a pas abouti. Réessayez.' }, 500)
+  if (!data || data.length === 0) return c.json({ error: 'Ce professeur n’est pas dans votre établissement.' }, 404)
+  return c.json({ teacherId, statut: 'ENDED' })
+})
+
+/**
+ * Le profil de l'établissement, modifiable (17/12) : nom, type, ville,
+ * description. Sous la clé de service et colonne par colonne — l'écriture
+ * directe aurait aussi permis de toucher les compteurs de la vitrine.
+ */
+const TYPES_ETABLISSEMENT = ['SCHOOL', 'HIGH_SCHOOL', 'UNIVERSITY', 'INSTITUTE', 'TRAINING_CENTER', 'OTHER']
+app.patch('/institution/profil', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const champs: Record<string, unknown> = {}
+  const nom = texteCourt(corps.name, 120)
+  if (corps.name !== undefined) {
+    if (nom.length < 2) return c.json({ error: 'Le nom de l’établissement est trop court.' }, 400)
+    champs.name = nom
+  }
+  if (corps.type !== undefined) {
+    if (!TYPES_ETABLISSEMENT.includes(String(corps.type))) {
+      return c.json({ error: 'Type d’établissement inconnu.' }, 400)
+    }
+    champs.type = corps.type
+  }
+  if (corps.city !== undefined) champs.city = texteCourt(corps.city, 80) || null
+  if (corps.description !== undefined) champs.description = texteCourt(corps.description, 1000) || null
+  if (Object.keys(champs).length === 0) return c.json({ error: 'Rien à modifier.' }, 400)
+
+  const { error } = await asService()
+    .from('institutions')
+    .update({ ...champs, updated_at: new Date().toISOString() })
+    .eq('id', institutionId)
+  if (error) {
+    console.error('[ecole] profil', error)
+    return c.json({ error: 'Le profil n’a pas pu être enregistré. Réessayez.' }, 500)
+  }
+  return c.json({ ok: true })
+})
+
 app.get('/institution/teachers', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -10634,20 +10945,27 @@ app.get('/live/teacher/sessions', async (c) => {
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ sessions: [] })
 
+  // `?passees=1` (17/12) : la page « Mes séances » montre aussi les
+  // soixante derniers jours, avec l'état de l'enregistrement. Sans lui, la
+  // réponse reste celle du tableau de bord.
+  const passees = c.req.query('passees') === '1'
   const service = asService()
   const { data, error } = await service
     .from('live_sessions')
     .select(
-      'id, starts_at, duration_minutes, status, seats_taken, ' +
+      'id, starts_at, duration_minutes, status, seats_taken, recording_status, ' +
         'live_courses!inner ( id, title, teacher_id, seats, subjects ( name ) )',
     )
     .eq('live_courses.teacher_id', teacherId)
     .neq('status', 'CANCELLED')
-    // Les seances d'hier n'interessent plus personne ; celle d'il y a deux
+    // Les seances d'hier n'interessent plus le tableau ; celle d'il y a deux
     // heures peut encore attendre une rediffusion ou un retardataire.
-    .gte('starts_at', new Date(Date.now() - 4 * 3600_000).toISOString())
-    .order('starts_at', { ascending: true })
-    .limit(10)
+    .gte(
+      'starts_at',
+      new Date(Date.now() - (passees ? 60 * 86_400_000 : 4 * 3600_000)).toISOString(),
+    )
+    .order('starts_at', { ascending: !passees })
+    .limit(passees ? 60 : 10)
 
   if (error) return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
 
@@ -10673,9 +10991,100 @@ app.get('/live/teacher/sessions', async (c) => {
         seats: cours?.seats ?? 0,
         title: cours?.title ?? null,
         subject: matiere?.name ?? null,
+        recording: seance.recording_status ?? null,
       }
     }),
   })
+})
+
+/**
+ * Annuler une séance (17/12).
+ *
+ * Il n'existait aucune route : la base laissait le professeur écrire le statut,
+ * sans prévenir personne ni rendre les places. Ici, une séance à venir dont
+ * AUCUNE place n'est payée s'annule : les places en attente sont rendues et
+ * les inscrits prévenus. Une place payée demande un remboursement, qui passe
+ * par l'exploitation : la route le dit au lieu d'annuler à moitié.
+ */
+app.post('/live/sessions/:id/cancel', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const acces = await sessionForTeacher(c.req.param('id'), userId)
+  if (!acces.ok) return c.json({ error: acces.error }, acces.status)
+  const seance = acces.session
+  const sessionId = String(seance.id)
+
+  if (seance.status !== 'PLANNED') {
+    return c.json({ error: 'Seule une séance à venir s’annule.' }, 409)
+  }
+  if (new Date(String(seance.starts_at)).getTime() <= Date.now()) {
+    return c.json({ error: 'Cette séance a déjà commencé.' }, 409)
+  }
+
+  const service = asService()
+  const { data: places } = await service
+    .from('session_enrolments')
+    .select('id, status, students ( user_id )')
+    .eq('session_id', sessionId)
+    .neq('status', 'CANCELLED')
+  const ids = (places ?? []).map((p) => p.id as string)
+
+  if (ids.length > 0) {
+    const { count: payees } = await service
+      .from('course_purchases')
+      .select('id', { count: 'exact', head: true })
+      .in('enrolment_id', ids)
+      .eq('status', 'PAID')
+    if ((payees ?? 0) > 0) {
+      return c.json(
+        {
+          error:
+            `${payees} élève${(payees ?? 0) > 1 ? 's ont' : ' a'} déjà payé. Écrivez à `
+            + 'contact@eduquali.com pour annuler et rembourser.',
+        },
+        409,
+      )
+    }
+  }
+
+  await service
+    .from('live_sessions')
+    .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
+    .eq('id', sessionId)
+  if (ids.length > 0) {
+    await service
+      .from('session_enrolments')
+      .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
+      .in('id', ids)
+    await service
+      .from('course_purchases')
+      .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
+      .in('enrolment_id', ids)
+      .eq('status', 'PENDING')
+
+    const cours = one(seance.live_courses as never) as { title?: string } | undefined
+    const comptes = (places ?? [])
+      .map((p) => (one(p.students as never) as { user_id?: string } | undefined)?.user_id)
+      .filter((u): u is string => typeof u === 'string')
+    if (comptes.length > 0) {
+      await service
+        .from('notifications')
+        .insert(
+          comptes.map((compte) => ({
+            id: crypto.randomUUID(),
+            user_id: compte,
+            kind: 'LIVE_STARTING',
+            title: `${cours?.title ?? 'Votre séance'} est annulée`,
+            body: 'Le professeur a annulé cette séance. Aucun paiement n’a été pris.',
+            route: '/direct',
+          })),
+        )
+        .then(() => undefined, () => undefined)
+    }
+  }
+
+  return c.json({ id: sessionId, status: 'CANCELLED', prevenus: ids.length })
 })
 
 /**
@@ -11575,7 +11984,7 @@ app.get('/institution/candidatures', async (c) => {
   const { data, error } = await asService()
     .from('applications')
     .select(
-      'id, status, applied_at, '
+      'id, status, applied_at, match_score, '
         + 'job:jobs!inner ( id, title, institution_id ), '
         + 'teacher:teachers ( id, headline, city, identity_status, '
         // Le lien est nomme : `teachers` rejoint `profiles` par deux cles, et
@@ -11603,6 +12012,9 @@ app.get('/institution/candidatures', async (c) => {
         id: row.id,
         status: row.status,
         appliedAt: row.applied_at,
+        // Le score figé au dépôt (0 à 100), pour ranger les candidats d'une
+        // même offre (17/12). Nul pour une candidature d'avant le calcul.
+        score: typeof row.match_score === 'number' ? row.match_score : null,
         offre: { id: job?.id, titre: job?.title },
         // Ce que la fiche publique du professeur montre déjà, et rien de
         // plus : ni numéro, ni courriel.
@@ -13664,6 +14076,142 @@ app.patch('/tutoring/services/:id', async (c) => {
  * seule chose qui rende acceptable qu'un inconnu publie une offre a domicile
  * pour des mineurs.
  */
+/**
+ * Demander un cours à domicile, et retrouver ses demandes (17/12).
+ *
+ * Seul le téléphone écrivait, par sa file de synchronisation, et ne vérifiait
+ * qu'une demande ouverte par offre sur l'appareil. Le site renvoyait à
+ * l'application. Ici le serveur vérifie l'offre, refuse une seconde demande
+ * ouverte et prévient le professeur.
+ */
+app.post('/tutoring/requests', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+  const serviceId = typeof corps.serviceId === 'string' ? corps.serviceId : ''
+  const message =
+    typeof corps.message === 'string' ? corps.message.trim().slice(0, 300) : ''
+  const debut =
+    typeof corps.preferredStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(corps.preferredStart)
+      ? corps.preferredStart
+      : null
+  if (!serviceId) return c.json({ error: 'Choisissez un cours.' }, 400)
+
+  const service = asService()
+  const { data: eleve } = await service
+    .from('students')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (!eleve) return c.json({ error: 'Réservé aux élèves et aux familles.' }, 403)
+
+  const { data: offre } = await service
+    .from('tutoring_services')
+    .select('id, active, teacher_id, subjects ( name ), teachers ( user_id )')
+    .eq('id', serviceId)
+    .maybeSingle()
+  if (!offre || offre.active !== true) {
+    return c.json({ error: 'Ce cours n’est plus proposé.' }, 409)
+  }
+
+  const { data: ouverte } = await service
+    .from('tutoring_requests')
+    .select('id')
+    .eq('student_id', eleve.id as string)
+    .eq('service_id', serviceId)
+    .in('status', ['SENT', 'ACCEPTED'])
+    .limit(1)
+  if ((ouverte ?? []).length > 0) {
+    return c.json({ error: 'Vous avez déjà une demande en cours pour ce cours.' }, 409)
+  }
+
+  const { data: creee, error } = await service
+    .from('tutoring_requests')
+    .insert({
+      id: crypto.randomUUID(),
+      student_id: eleve.id as string,
+      service_id: serviceId,
+      message: message || null,
+      preferred_start: debut,
+      status: 'SENT',
+    })
+    .select('id, status')
+    .single()
+  if (error || !creee) {
+    console.error('[domicile] demande non enregistree', error)
+    return c.json({ error: 'La demande n’a pas pu être envoyée. Réessayez.' }, 500)
+  }
+
+  // Le professeur est prévenu ; l'échec d'une notification n'annule pas la
+  // demande, qui reste visible dans sa liste.
+  const prof = one(offre.teachers as never) as { user_id?: string } | undefined
+  const matiere = (one(offre.subjects as never) as { name?: string } | undefined)?.name
+  if (prof?.user_id) {
+    const { data: profil } = await service
+      .from('profiles')
+      .select('first_name')
+      .eq('id', userId)
+      .maybeSingle()
+    await service
+      .from('notifications')
+      .insert({
+        id: crypto.randomUUID(),
+        user_id: prof.user_id,
+        kind: 'MESSAGE',
+        title: 'Une demande de cours à domicile',
+        body: `${(profil?.first_name as string | undefined) ?? 'Un élève'} demande des cours${matiere ? ` de ${matiere}` : ''}.`,
+        route: '/teacher/tutoring',
+      })
+      .then(() => undefined, () => undefined)
+  }
+
+  return c.json({ id: creee.id, status: creee.status }, 201)
+})
+
+app.get('/tutoring/requests/mine', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const { data: eleve } = await service
+    .from('students')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (!eleve) return c.json({ requests: [] })
+
+  const { data } = await service
+    .from('tutoring_requests')
+    .select(
+      'id, status, message, preferred_start, created_at, responded_at, '
+        + 'tutoring_services ( id, subjects ( name ), teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) ) )',
+    )
+    .eq('student_id', eleve.id as string)
+    .order('created_at', { ascending: false })
+    .limit(30)
+
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  return c.json({
+    requests: lignes.map((ligne) => {
+      const offre = one(ligne.tutoring_services as never) as Record<string, unknown> | undefined
+      const prof = one(offre?.teachers as never) as Record<string, unknown> | undefined
+      const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
+      return {
+        id: ligne.id,
+        status: ligne.status,
+        createdAt: ligne.created_at,
+        respondedAt: ligne.responded_at,
+        preferredStart: ligne.preferred_start,
+        subject: (one(offre?.subjects as never) as { name?: string } | undefined)?.name ?? null,
+        teacherId: prof?.id ?? null,
+        teacherName: identite
+          ? `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim()
+          : '',
+      }
+    }),
+  })
+})
+
 app.get('/tutoring/requests', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)

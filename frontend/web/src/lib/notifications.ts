@@ -23,6 +23,8 @@ const TRADUITS: Record<string, string> = {
   '/institution/jobs': '/offres',
   '/institution/promotions': '/mises-en-avant',
   '/discussions': '/messages',
+  // Une demande de cours à domicile reçue (17/12).
+  '/teacher/tutoring': '/domicile',
 }
 
 export function cheminDuSite(chemin: string | null): string | null {

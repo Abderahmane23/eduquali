@@ -58,7 +58,8 @@ describe('le professeur', () => {
     expect(fermer.slice(0, 120)).toContain('await room.disconnect()')
     expect(salle).toContain('La séance n’est pas terminée : réessayez.')
     // Le bandeau d'erreur existe aussi dans la salle, pas seulement au sas.
-    expect(salle.match(/\{erreur \? <Banner tone="ko">\{erreur\}<\/Banner> : null\}/g)?.length).toBe(2)
+    // Au sas, dans la salle, et sur l'écran de coupure (17/12).
+    expect(salle.match(/\{erreur \? <Banner tone="ko">\{erreur\}<\/Banner> : null\}/g)?.length).toBeGreaterThanOrEqual(2)
   })
 
   it('n’ouvre pas un cinquième point de contrôle', () => {
