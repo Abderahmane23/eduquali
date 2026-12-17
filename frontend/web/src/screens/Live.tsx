@@ -691,6 +691,27 @@ export function LiveCourseForm() {
           </Link>
         ) : null}
 
+        {/* Une liste qui n'a pas chargé se dit (16/12) : sur une ligne coupée,
+            le formulaire montrait « Matière » et « Classe » vides, sans un
+            mot, et rien ne pouvait se publier. */}
+        {subjects.error || levels.error ? (
+          <div className="stack stack--tight">
+            <Banner tone="ko">
+              Les matières et les classes n’ont pas pu se charger. Vérifiez
+              votre réseau.
+            </Banner>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                subjects.reload()
+                levels.reload()
+              }}
+            >
+              Réessayer
+            </Button>
+          </div>
+        ) : null}
+
         <Field label="Matière">
           <Select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
             <option value="">Choisir…</option>

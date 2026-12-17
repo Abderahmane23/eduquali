@@ -31,6 +31,7 @@ import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' 
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
+import { essaiDuDepot } from './_lib/controle-stockage'
 import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
@@ -12898,6 +12899,30 @@ const documentsConfig = {
 const documents = R2.isConfigured(documentsConfig)
   ? new R2(documentsConfig)
   : null
+
+/**
+ * Les dépôts R2 répondent-ils, avec les clés du serveur ? (17/12)
+ *
+ * Réservé à la clé de service, comme `/live/etat`. Dépose, relit et efface un
+ * petit fichier dans chaque dépôt : voir `_lib/controle-stockage.ts`. Ne rend
+ * aucune clé, seulement oui/non et le code d'erreur de R2.
+ */
+app.get('/stockage/etat', async (c) => {
+  const cle = c.req.header('X-Service-Key')
+  if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return c.json({ error: 'Non autorisé.' }, 401)
+  }
+  const [enregistrements, pieces] = await Promise.all([
+    recordings ? essaiDuDepot(recordings) : Promise.resolve(null),
+    documents ? essaiDuDepot(documents) : Promise.resolve(null),
+  ])
+  return c.json({
+    enregistrements: enregistrements ?? { configure: false },
+    documents: pieces ?? { configure: false },
+    // Le même dépôt sert aux deux quand R2_DOCUMENTS_BUCKET est vide.
+    memeDepot: documentsConfig.bucket === recordingsConfig.bucket,
+  })
+})
 
 /** Les types de piece qu'un professeur depose lui-meme. */
 const TYPES_PIECE = ['ID_FRONT', 'ID_BACK', 'SELFIE', 'DIPLOMA', 'CV'] as const

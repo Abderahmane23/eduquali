@@ -127,6 +127,10 @@ describe('tout le monde', () => {
     expect(lire('src/screens/Auth.tsx')).toContain('La connexion ne répond pas.')
   })
 
+  it('un formulaire dont les listes n’ont pas chargé le dit', () => {
+    expect(lire('src/screens/Live.tsx')).toContain('subjects.error || levels.error')
+  })
+
   it('un refus « pièces non vérifiées » mène au dossier', () => {
     expect(lire('src/screens/Live.tsx')).toContain('Ouvrir mon dossier')
   })

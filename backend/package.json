@@ -18,6 +18,7 @@
     "seed:accounts": "node scripts/seed-demo-accounts.mjs",
     "seed:institution": "node scripts/seed-demo-institution.mjs",
     "check:livekit": "node --env-file=.env scripts/check-livekit.mjs",
+    "check:r2": "node --experimental-strip-types --env-file=.env scripts/check-r2.mjs",
     "menage": "node --env-file=.env scripts/menage-comptes-fictifs.mjs",
     "check:schema-file": "node scripts/check-schema-file.mjs",
     "check:db": "node scripts/check-schema-db.mjs",

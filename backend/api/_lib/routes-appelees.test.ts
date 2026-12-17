@@ -240,6 +240,15 @@ const SANS_CLIENT: {
       + 'si un cours peut avoir lieu ; cela n’a pas a etre public.',
   },
   {
+    methode: 'GET',
+    chemin: '/stockage/etat',
+    nature: 'OPS',
+    dossier: 'controle',
+    pourquoi:
+      '`npm run check:r2` la lit apres chaque renouvellement des cles R2. Elle '
+      + 'dit si un cours s’enregistre et si une piece se depose.',
+  },
+  {
     methode: 'POST',
     chemin: '/live/rappels',
     nature: 'OPS',
