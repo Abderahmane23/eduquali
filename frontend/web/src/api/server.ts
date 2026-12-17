@@ -191,11 +191,28 @@ export const competences = {
  * la protection qui parle, et l'écran doit le dire sans accuser la personne.
  */
 export const numero = {
-  libre: (saisi: string) =>
-    appel<{ valide: boolean; libre: boolean | null }>(
-      `/auth/numero-libre?numero=${encodeURIComponent(saisi)}`,
-      { public: true },
-    ),
+  /*
+   * Huit secondes au plus (17/12). Une réponse qui ne venait jamais laissait
+   * l'inscription sur « Vérification du numéro… », et « Continuer » ne menait
+   * nulle part. Passé ce délai, l'écran dit « vérification impossible, vous
+   * pouvez continuer » : le compte vérifie de toute façon le numéro à la fin.
+   */
+  libre: (saisi: string) => {
+    let minuterie: ReturnType<typeof setTimeout> | undefined
+    const delai = new Promise<never>((_, refuser) => {
+      minuterie = setTimeout(
+        () => refuser(new Error('La vérification du numéro ne répond pas.')),
+        8_000,
+      )
+    })
+    return Promise.race([
+      appel<{ valide: boolean; libre: boolean | null }>(
+        `/auth/numero-libre?numero=${encodeURIComponent(saisi)}`,
+        { public: true },
+      ),
+      delai,
+    ]).finally(() => clearTimeout(minuterie))
+  },
 }
 
 /**

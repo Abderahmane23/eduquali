@@ -130,7 +130,8 @@ export function CoursePlayer() {
         */}
         {cours.data?.teacherName ? (
           <p className="muted small">
-            Par {cours.data.teacherName}. Revu autant de fois qu’il faut.
+            Par {cours.data.teacherName}. Revu autant de fois qu’il faut pendant
+            votre abonnement.
           </p>
         ) : null}
 

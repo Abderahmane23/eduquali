@@ -100,6 +100,37 @@ export class CloudflareStream {
     return true
   }
 
+  /**
+   * Stream accepte-t-il notre jeton, et combien reste-t-il ? (17/12)
+   *
+   * Un compte sans abonnement Stream, ou un jeton sans « Stream : Edit »,
+   * répond 403 : les rediffusions et les cours vidéo ne marchent pas, et rien
+   * ne le disait avant le premier élève devant un écran noir.
+   */
+  async etat(): Promise<{
+    acceptee: boolean
+    code?: number
+    motif?: string
+    minutes?: number
+    limite?: number
+    videos?: number
+  }> {
+    try {
+      // `call` rend déjà le `result` de Cloudflare.
+      const r = await this.call('/storage-usage')
+      return {
+        acceptee: true,
+        minutes: Number(r.totalStorageMinutes ?? 0),
+        limite: Number(r.totalStorageMinutesLimit ?? 0),
+        videos: Number(r.videoCount ?? 0),
+      }
+    } catch (cause) {
+      return cause instanceof StreamError
+        ? { acceptee: false, code: cause.status, motif: cause.message.slice(0, 160) }
+        : { acceptee: false }
+    }
+  }
+
   private get base(): string {
     return `${API}/accounts/${this.config.accountId}/stream`
   }

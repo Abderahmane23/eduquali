@@ -312,7 +312,7 @@ function Ouvrir({ courseId }: { courseId: string }) {
         Lire le cours
       </Button>
       <p className="faint micro">
-        Payé une fois, revu autant de fois qu’il faut.
+        Payé une fois, revu autant de fois qu’il faut pendant votre abonnement.
       </p>
     </div>
   )

@@ -353,13 +353,16 @@ function Abonnement() {
                 sub={`${a.mois.jours} jours · ${gnf(a.mois.montantGnf)}`}
                 end={
                   <Button
-                    // Pas de second abonnement par-dessus le premier : il
-                    // partirait d'aujourd'hui et les jours restants seraient
-                    // payés deux fois (16/12).
-                    disabled={occupe !== null || a.ouvert}
+                    // Pendant un abonnement, on prolonge : la nouvelle
+                    // période part de la fin de l'actuelle (0087, 17/12).
+                    disabled={occupe !== null}
                     onClick={() => souscrire('MOIS')}
                   >
-                    {occupe === 'MOIS' ? 'En cours…' : 'Payer au mois'}
+                    {occupe === 'MOIS'
+                      ? 'En cours…'
+                      : a.ouvert
+                        ? 'Prolonger d’un mois'
+                        : 'Payer au mois'}
                   </Button>
                 }
               />
@@ -375,10 +378,14 @@ function Abonnement() {
                   + 'économisés'}
                 end={
                   <Button
-                    disabled={occupe !== null || a.ouvert}
+                    disabled={occupe !== null}
                     onClick={() => souscrire('ANNEE')}
                   >
-                    {occupe === 'ANNEE' ? 'En cours…' : 'Payer à l’année'}
+                    {occupe === 'ANNEE'
+                      ? 'En cours…'
+                      : a.ouvert
+                        ? 'Prolonger d’un an'
+                        : 'Payer à l’année'}
                   </Button>
                 }
               />

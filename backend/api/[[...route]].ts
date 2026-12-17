@@ -12912,13 +12912,16 @@ app.get('/stockage/etat', async (c) => {
   if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return c.json({ error: 'Non autorisé.' }, 401)
   }
-  const [enregistrements, pieces] = await Promise.all([
+  const [enregistrements, pieces, lecture] = await Promise.all([
     recordings ? essaiDuDepot(recordings) : Promise.resolve(null),
     documents ? essaiDuDepot(documents) : Promise.resolve(null),
+    video ? video.etat() : Promise.resolve(null),
   ])
   return c.json({
     enregistrements: enregistrements ?? { configure: false },
     documents: pieces ?? { configure: false },
+    // Cloudflare Stream : les rediffusions et les cours vidéo en dépendent.
+    stream: lecture ?? { configure: false },
     // Le même dépôt sert aux deux quand R2_DOCUMENTS_BUCKET est vide.
     memeDepot: documentsConfig.bucket === recordingsConfig.bucket,
   })
@@ -18388,15 +18391,30 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
 
   // `repondre_etape` corrige **et** inscrit ; `corriger_etape` corrige seule.
   // Les deux rendent le meme verdict, donc l'ecran ne change pas.
-  const sansInscrire = corps.data.essai || corps.data.expire
-  const { data, error } = sansInscrire
+  //
+  // Depuis le 17/12 :
+  //   * l'essai (corriger sans inscrire) n'est qu'a l'AUTEUR du quiz. Il etait
+  //     ouvert a tous : un eleve lisait la correction sans laisser de trace,
+  //     puis repondait juste ;
+  //   * une etape expiree s'inscrit comme non repondue (aucune case), et
+  //     comme la premiere reponse compte, on ne la rattrape plus apres avoir
+  //     vu la correction.
+  let essaiDeLAuteur = false
+  if (corps.data.essai) {
+    const { data: auteur } = await asService().rpc('auteur_de_l_etape', {
+      p_etape: c.req.param('id'),
+    })
+    essaiDeLAuteur =
+      typeof auteur === 'string' && auteur === (await teacherIdOf(userId))
+  }
+  const { data, error } = essaiDeLAuteur
     ? await asService().rpc('corriger_etape', {
         p_etape: c.req.param('id'),
         p_cochees: corps.data.cochees,
       })
     : await asService().rpc('repondre_etape', {
         p_etape: c.req.param('id'),
-        p_cochees: corps.data.cochees,
+        p_cochees: corps.data.expire ? [] : corps.data.cochees,
         p_user: userId,
       })
 

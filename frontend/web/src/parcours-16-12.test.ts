@@ -25,7 +25,9 @@ describe('l’école', () => {
   it('l’essai se dit dans le dialogue d’abonnement, et on ne paie pas deux fois', () => {
     const config = lire('src/screens/Configuration.tsx')
     expect(config).toContain('a?.essai?.enCours')
-    expect(config).toContain('disabled={occupe !== null || a.ouvert}')
+    // Prolonger part de la fin de la période en cours (0087) : plus de jours
+    // payés deux fois, donc le bouton reste ouvert et dit « Prolonger ».
+    expect(config).toContain('Prolonger d’un mois')
   })
 
   it('la fin d’essai mène une école à son abonnement, pas aux formules individuelles', () => {
@@ -125,6 +127,11 @@ describe('l’élève', () => {
 describe('tout le monde', () => {
   it('une connexion qui ne répond pas finit par le dire', () => {
     expect(lire('src/screens/Auth.tsx')).toContain('La connexion ne répond pas.')
+  })
+
+  it('la vérification du numéro ne bloque pas l’inscription plus de huit secondes', () => {
+    const libre = serveur.slice(serveur.indexOf('export const numero = {'))
+    expect(libre.slice(0, 1200)).toContain('8_000')
   })
 
   it('un formulaire dont les listes n’ont pas chargé le dit', () => {

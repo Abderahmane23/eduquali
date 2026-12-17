@@ -71,6 +71,16 @@ if (!etat.ok) {
   const corps = await etat.json()
   toutVa = dire('enregistrements', corps.enregistrements) && toutVa
   toutVa = dire('documents', corps.documents) && toutVa
+  const s = corps.stream ?? {}
+  if (s.configure === false) {
+    console.log('  stream : non configure')
+    toutVa = false
+  } else if (s.acceptee) {
+    console.log(`  stream : OK (${s.videos} video(s), ${Math.round(s.minutes)} min stockees sur ${s.limite})`)
+  } else {
+    console.log(`  stream : REFUSE (${s.code ?? ''} ${s.motif ?? ''})`)
+    toutVa = false
+  }
 }
 
 if (!toutVa) {

@@ -45,6 +45,33 @@ describe('l’argent', () => {
   })
 })
 
+describe('les règles tranchées le 17/12', () => {
+  const lireSql = (f: string) => readFileSync(`supabase/migrations/${f}`, 'utf-8')
+
+  it('la part du direct est ce qui a été encaissé, pas le prix du jour', () => {
+    const sql = lireSql('0086_le_direct_compte_ce_qui_est_encaisse.sql')
+    const direct = sql.slice(sql.indexOf('with direct as ('), sql.indexOf('videos as ('))
+    assert.match(direct, /from course_purchases cp/)
+    assert.match(direct, /cp\.status = 'PAID'/)
+    assert.doesNotMatch(direct, /lc\.price/)
+  })
+
+  it('une école : facture au vrai nombre d’élèves, renouvellement à la fin de la période', () => {
+    const sql = lireSql('0087_abonnement_ecole_et_premiere_reponse.sql')
+    assert.doesNotMatch(sql, /greatest\(v_eleves, 1\)/)
+    assert.match(sql, /coalesce\(max\(finit_le\), now\(\)\)/)
+    assert.match(sql, /and commence_le <= now\(\)/)
+  })
+
+  it('un quiz : la première réponse compte, l’essai n’est qu’à l’auteur', () => {
+    const sql = lireSql('0087_abonnement_ecole_et_premiere_reponse.sql')
+    assert.match(sql, /on conflict \(user_id, step_id\) do nothing/)
+    const corriger = corpsDe("app.post('/quiz/etapes/:id/corriger'")
+    assert.match(corriger, /rpc\('auteur_de_l_etape'/)
+    assert.match(corriger, /corps\.data\.expire \? \[\] : corps\.data\.cochees/)
+  })
+})
+
 describe('le direct', () => {
   it('se lance seulement avec une identité et un diplôme vérifiés, comme sur le mobile', () => {
     for (const tete of ["app.post('/live/instant'", "app.post('/live/courses'"]) {
