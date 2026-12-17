@@ -9310,6 +9310,42 @@ const elevesSchema = z.object({
     .max(200),
 })
 
+/*
+ * Un élève qui a déjà un compte entre dans la classe sans invitation :
+ * `ajouter_eleves` le rattache par son numéro. Il ne l'apprenait qu'en
+ * tombant sur le groupe de la classe (parcours du 17/12). Un échec ne
+ * fait pas échouer l'import.
+ */
+async function prevenirLesInscrits(classeId: string, depuis: string) {
+  const service = asService()
+  const { data } = await service
+    .from('institution_class_students')
+    .select('student_user_id, institution_classes ( name, institutions ( name ) )')
+    .eq('class_id', classeId)
+    .eq('status', 'ACTIVE')
+    .not('student_user_id', 'is', null)
+    .gte('created_at', depuis)
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  if (!lignes.length) return
+
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  const classe = one(lignes[0].institution_classes as Lie)
+  const ecole = one(classe?.institutions as Lie)
+  await service
+    .from('notifications')
+    .insert(
+      lignes.map((l) => ({
+        id: crypto.randomUUID(),
+        user_id: String(l.student_user_id),
+        kind: 'MESSAGE',
+        title: `Vous êtes dans la classe ${String(classe?.name ?? '')}`,
+        body: `${String(ecole?.name ?? 'Votre école')} vous a inscrit. Le groupe de la classe est dans vos messages.`,
+        route: '/discussions',
+      })),
+    )
+    .then(() => undefined, () => undefined)
+}
+
 app.post('/institution/classes/:id/eleves', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -9332,6 +9368,9 @@ app.post('/institution/classes/:id/eleves', async (c) => {
     return c.json(await refusDeLEcole(institutionId), 402)
   }
 
+  // Quelques secondes de marge : l'horloge du Worker et celle de la base.
+  const depuis = new Date(Date.now() - 5000).toISOString()
+
   const { data, error } = await asService().rpc('ajouter_eleves', {
     p_institution: institutionId,
     p_classe: c.req.param('id'),
@@ -9343,6 +9382,8 @@ app.post('/institution/classes/:id/eleves', async (c) => {
     console.error('[classes] eleves non ajoutes', error.message)
     return c.json({ error: 'L’ajout n’a pas abouti. Réessayez dans un instant.' }, 500)
   }
+
+  await prevenirLesInscrits(c.req.param('id'), depuis)
 
   /*
    * --- La difference est facturée tout de suite (30/10) ----------------

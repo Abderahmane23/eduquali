@@ -88,6 +88,20 @@ describe('le direct', () => {
   })
 })
 
+describe('la classe', () => {
+  it('un élève déjà inscrit, ajouté par son numéro, en est prévenu', () => {
+    const ajout = corpsDe("app.post('/institution/classes/:id/eleves'")
+    assert.ok(
+      ajout.indexOf('await prevenirLesInscrits(') > ajout.indexOf("rpc('ajouter_eleves'"),
+      'prévenu après l’ajout',
+    )
+    const aide = corpsDe('async function prevenirLesInscrits(')
+    assert.match(aide, /\.eq\('status', 'ACTIVE'\)/)
+    assert.match(aide, /\.gte\('created_at', depuis\)/)
+    assert.match(aide, /route: '\/discussions'/)
+  })
+})
+
 describe('les droits d’une école, dans la base', () => {
   const sql = readFileSync(
     'supabase/migrations/0085_une_ecole_ne_voit_que_les_siens.sql',
