@@ -255,6 +255,23 @@ describe('ce que la passe critique a relevé', () => {
    * 17/12 : « les textes sont trop grands, je ne vois qu’une partie ». Le
    * titre et la phrase dessous se lisent d’un coup d’œil, ou pas du tout.
    */
+  /*
+   * Le panel de directeurs simulés (18/12) : un fondateur découvrait à la
+   * septième question que les familles paient chaque place, et se demandait
+   * qui était derrière le site avant de cliquer.
+   */
+  it('QUI PAIE UNE SÉANCE se dit dans « Les cours », pas seulement dans la FAQ', () => {
+    const cours = pageDe('ecoles').atouts.find((a) => a.rubrique === 'Les cours')
+    expect(cours?.texte).toMatch(/se règle à la réservation/)
+    expect(pageDe('ecoles').hero.texte).toMatch(/^Grève ou coupure/)
+  })
+
+  it('un numéro sous l’appel du haut, en lien et non en second bouton', () => {
+    const gabarit = readFileSync('src/site/PagePublique.tsx', 'utf-8')
+    const haut = gabarit.slice(gabarit.indexOf('<header className="site-hero">'), gabarit.indexOf('</header>'))
+    expect(haut).toMatch(/<a href=\{lienTelephone\(NUMEROS\[0\]\)\}>/)
+  })
+
   it('LE HAUT DE PAGE TIENT EN 25 MOTS, et un bloc en deux phrases', () => {
     const mots = (t: string) => t.split(/\s+/).filter((m) => /\p{L}|\d/u.test(m)).length
     const phrases = (t: string) => (t.match(/[.?!](\s|$)/g) ?? []).length

@@ -123,9 +123,9 @@ const ECOLES: PageDuSite = {
       surligne: 'comptée à la minute.',
       apres: '',
     },
-    texte:
-      'Vos professeurs enseignent en direct. Vous voyez qui a suivi, classe '
-      + 'par classe.',
+    // Le moment où une école en dur s'en sert, dit tout de suite (panel du
+    // 18/12) : le titre disait « classes virtuelles » sans dire quand.
+    texte: 'Grève ou coupure : vos professeurs continuent le cours en direct.',
     rassure:
       'Sans carte bancaire. Votre compte se crée en trois étapes.',
     visuel: 'tableau',
@@ -167,10 +167,13 @@ const ECOLES: PageDuSite = {
     {
       rubrique: 'Les cours',
       titre: 'Vos professeurs enseignent en direct, à quinze élèves au plus',
+      // Qui paie la place, dit ici et non à la septième question (panel du
+      // 18/12) : un fondateur qui le découvre en bas de page le lit comme
+      // une chose cachée.
       texte:
         'L’élève lève la main pour parler, et le professeur voit qui a '
-        + 'compris. La séance est enregistrée : après une coupure de courant, '
-        + 'elle se rattrape.',
+        + 'compris. Chaque place se règle à la réservation, par l’élève ou sa '
+        + 'famille, par Orange Money ou MTN MoMo.',
       fait: 'Quinze places par séance, pas une de plus.',
       visuel: 'direct',
     },
@@ -373,7 +376,8 @@ const ECOLES: PageDuSite = {
     {
       question: 'Que se passe-t-il après les soixante jours ?',
       reponse:
-        'Vous réglez au mois ou à l’année, depuis votre espace. Rien n’est '
+        'Vous réglez un tarif par élève inscrit, au mois ou à l’année, depuis '
+        + 'votre espace. Rien n’est '
         + 'prélevé automatiquement. Sans abonnement, vos classes et vos élèves '
         + 'restent lisibles, et les ajouts attendent le paiement.',
     },

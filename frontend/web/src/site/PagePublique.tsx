@@ -212,6 +212,12 @@ export function PagePublique({ page }: { page: PageDuSite }) {
             <div className="site-gestes">
               <Appel vers={page.inscription} />
               <p className="site-rassure">{page.hero.rassure}</p>
+              {/* Un numéro, en lien et non en second bouton (panel du 18/12) :
+                  « qui est derrière ? » se demandait avant de cliquer. */}
+              <p className="site-rassure">
+                Une question avant de commencer&nbsp;? Appelez le{' '}
+                <a href={lienTelephone(NUMEROS[0])}>{numeroAffiche(NUMEROS[0])}</a>.
+              </p>
             </div>
           </div>
           <div className="site-hero__ecran site-ecran site-ecran--violette">
