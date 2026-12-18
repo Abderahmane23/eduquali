@@ -159,6 +159,24 @@ def verifier_les_gardes(apk: Path) -> list[str]:
     return [p for p in GARDES if p.encode('ascii') not in octets]
 
 
+def version_courte() -> tuple[str, str]:
+    """« 1.3.0+40 » dans pubspec.yaml donne (« 1.3 », « 40 »).
+
+    Le zero final part : « 1.3 » se dit et se compare d'un coup d'oeil, et
+    c'est sous ce nom que l'APK circule. Un correctif garde son troisieme
+    chiffre (« 1.3.1 »).
+    """
+    ligne = next(
+        l for l in (MOBILE / 'pubspec.yaml').read_text(encoding='utf-8').splitlines()
+        if l.startswith('version:')
+    )
+    complete, _, numero = ligne.split(':', 1)[1].strip().partition('+')
+    morceaux = complete.split('.')
+    if len(morceaux) == 3 and morceaux[2] == '0':
+        morceaux = morceaux[:2]
+    return '.'.join(morceaux), numero
+
+
 def main(argv: list[str]) -> int:
     env = lire_env(ENV)
     url = env.get('SUPABASE_URL', '')
@@ -196,10 +214,18 @@ def main(argv: list[str]) -> int:
     # Un silence qui aurait l'air d'une desactivation voulue.
     otp_hors_ligne = 'true' if '--otp-hors-ligne' in argv else 'false'
 
+    nom, numero = version_courte()
+
     commande = [
         'flutter',
         'build',
         'apk',
+        # La version se dit court (18/12) : « 1.3 », puis « 1.4 ». Flutter
+        # exige x.y.z dans pubspec.yaml ; le nom affiche, lui, peut etre court.
+        # Le numero de build reste celui de pubspec : Android exige seulement
+        # qu'il augmente d'une version a l'autre.
+        f'--build-name={nom}',
+        f'--build-number={numero}',
         # Flutter exige Gradle >= 9.3.1 depuis decembre. Le 9.3.1 est sur
         # la machine mais re-resout les artefacts Kotlin, et
         # `plugins.gradle.org` est injoignable d'ici. Le 9.1.0 a tout en
@@ -218,6 +244,7 @@ def main(argv: list[str]) -> int:
         f'--dart-define=OFFLINE_OTP={otp_hors_ligne}',
     ]
 
+    print('  Version   :', nom, f'(build {numero})')
     print('  API       :', API)
     print('  Site      :', SITE)
     print('  Supabase  :', url)

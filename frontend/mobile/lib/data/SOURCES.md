@@ -54,6 +54,7 @@ fichier.
 | Points et boutique | `points_api.dart` | ça touche à un solde |
 | Compte, formule | `account_api.dart` | le serveur accorde, le client affiche |
 | École, classes | `classe_api.dart` | ces tables n'ont aucune politique d'écriture |
+| Emploi : offres, candidatures, candidats, salon de recrutement | `emploi_api.dart` | **un recrutement se fait à deux.** Jusqu'au 18/12, les offres, les candidatures et le salon vivaient dans la base du téléphone, qui ne reçoit que ce qu'il écrit : un professeur ne voyait pas les offres des écoles, une école pas ses candidats, et une notification de recrutement ouvrait un salon vide. Ce sont les routes du site, sans exception. Seule la compatibilité d'une offre avec le professeur qui la lit se calcule encore ici, sur son propre profil — c'est ce que garde `job_repository`, qui ne stocke plus rien | oui, `GET /jobs`, `POST /applications`, `GET /institution/candidatures`, `GET /recrutement/salons/:id` et leurs gestes |
 | Chiffres de la vitrine | `vitrine_api.dart` | ces chiffres comptent **des gens**, et une base locale ne voit qu'un appareil |
 | Professeurs | `professeurs_api.dart` | la base locale n'en contenait que des inventés ; le serveur en a quarante-quatre, et son classement voit tout le monde |
 | Quiz | `quiz_api.dart` | **la correction n'existe que sur le serveur** : `quiz_answers` n'a aucune politique de lecture, et une copie locale rendrait le quiz inutile — il suffirait de lire la bonne réponse dans la base du téléphone |
@@ -81,11 +82,9 @@ fichier.
 | Expériences déclarées | `teacher_experiences` (dans `teacher_repository`) | saisies sur l'appareil | oui |
 | Favoris | `favourites_repository` | un geste qui doit marcher sans réseau | oui |
 | J'aime sur un cours vidéo | `video_likes_repository` | les cœurs s'affichent sans réseau — mais **le serveur décide** : `POST /courses/:id/like` sait si la ligne existe, et il tient le compte public `like_count`. La table locale est un cache de lecture, écrit à partir de sa réponse et jamais l'inverse. Aimer hors ligne échoue avec une phrase, et ne s'empile pas | **non** |
-| Candidatures | `job_repository` | écrites sur l'appareil, et relues souvent | oui |
 | Brouillons de cours | `video_courses_repository` | un professeur construit un cours sur plusieurs jours | **non** |
 | Contenu d'un cours acheté | `course_content_repository` | on révise hors réseau | **non** |
 | Fils à deux | `conversations_repository` | déjà reçus, relus sans réseau | **non** |
-| Salons de recrutement | `recruitment_repository` | un entretien se prépare hors ligne | **non** |
 | Concours et tests | `test_repository` | un test commencé doit pouvoir finir | **non** |
 | Notifications | `notification_repository` | déjà reçues, lisibles sans réseau | **non** |
 | Moyens de paiement | `payment_methods_repository` | seuls les quatre derniers chiffres, et rien de plus | **non** |

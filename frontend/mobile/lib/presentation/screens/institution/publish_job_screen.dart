@@ -32,12 +32,10 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
   final Set<String> _levelIds = {};
   String? _city;
   ContractType _contractType = ContractType.permanent;
-  JobVisibility _visibility = JobVisibility.public;
   bool _salaryPublished = true;
   bool _requiresCertification = false;
   int _minExperience = 0;
   DateTime? _startDate;
-  final Set<String> _invited = {};
   bool _saving = false;
 
   @override
@@ -91,59 +89,9 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Visibilité : publique ou privee (§29).
-                    Text('Visibilité de l’offre', style: text.titleMedium),
-                    const Gap(AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _VisibilityOption(
-                            label: 'Publique',
-                            description: 'Visible par tous les enseignants',
-                            icon: Icons.public,
-                            selected: _visibility == JobVisibility.public,
-                            onTap: () => setState(
-                              () => _visibility = JobVisibility.public,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: _VisibilityOption(
-                            label: 'Privée',
-                            description: 'Réservée aux profils invités',
-                            icon: Icons.lock_outline,
-                            selected: _visibility == JobVisibility.private,
-                            onTap: () => setState(
-                              () => _visibility = JobVisibility.private,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    if (_visibility == JobVisibility.private) ...[
-                      const Gap(AppSpacing.md),
-                      const InfoBanner(
-                        message:
-                            'L’offre privée n’apparaît pas publiquement. Le '
-                            'recrutement reste gere sur EduQuali : '
-                            'invitation, candidature, entretien, offre, '
-                            'contrat.',
-                        tone: StatusTone.info,
-                      ),
-                      const Gap(AppSpacing.md),
-                      _InvitePicker(
-                        selected: _invited,
-                        onChanged: (ids) => setState(
-                          () => _invited
-                            ..clear()
-                            ..addAll(ids),
-                        ),
-                      ),
-                    ],
-
-                    const Gap(AppSpacing.xl),
+                    // Plus de choix « publique / privée » (18/12) : une offre
+                    // privée n'existait que sur ce téléphone, jamais sur le
+                    // serveur ni sur le site. Toute offre est publique.
                     Text('Le poste', style: text.titleMedium),
                     const Gap(AppSpacing.md),
 
@@ -370,11 +318,7 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(
-                        _visibility == JobVisibility.private
-                            ? 'Publier l’offre privée'
-                            : 'Publier l’offre',
-                      ),
+                    : const Text('Publier l’offre'),
               ),
             ),
           ),
@@ -442,141 +386,40 @@ class _PublishJobScreenState extends ConsumerState<PublishJobScreen> {
     }
 
     setState(() => _saving = true);
-    await ref
-        .read(jobRepositoryProvider)
-        .publishJob(
-          institutionId: institutionId,
-          title: _title.text.trim(),
-          subjectId: matiere,
-          levelIds: _levelIds.toList(),
-          city: ville,
-          contractType: _contractType,
-          visibility: _visibility,
-          description: _description.text.trim().isEmpty
-              ? null
-              : _description.text.trim(),
-          salaryMin: int.tryParse(_salaryMin.text.trim()),
-          salaryMax: int.tryParse(_salaryMax.text.trim()),
-          salaryPublished: _salaryPublished,
-          minExperience: _minExperience,
-          requiresCertification: _requiresCertification,
-          startDate: _startDate,
-          invitedTeacherIds: _visibility == JobVisibility.private
-              ? _invited.toList()
-              : const [],
-        );
+    // Sur le serveur (18/12) : il refuse une école dont l'abonnement est échu,
+    // ou un salaire minimum au-dessus du maximum, et le dit en une phrase.
+    try {
+      await ref
+          .read(jobRepositoryProvider)
+          .publishJob(
+            title: _title.text.trim(),
+            subjectId: matiere,
+            levelIds: _levelIds.toList(),
+            city: ville,
+            contractType: _contractType,
+            description: _description.text.trim().isEmpty
+                ? null
+                : _description.text.trim(),
+            salaryMin: int.tryParse(_salaryMin.text.trim()),
+            salaryMax: int.tryParse(_salaryMax.text.trim()),
+            salaryPublished: _salaryPublished,
+            minExperience: _minExperience,
+            requiresCertification: _requiresCertification,
+            startDate: _startDate,
+          );
+    } on Object catch (erreur) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$erreur')));
+      return;
+    }
 
     ref.invalidate(institutionJobsProvider);
+    ref.invalidate(institutionStatsProvider);
     if (!mounted) return;
     setState(() => _saving = false);
     context.pop();
-  }
-}
-
-class _VisibilityOption extends StatelessWidget {
-  const _VisibilityOption({
-    required this.label,
-    required this.description,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String description;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(AppRadius.md),
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.primarySurface : null,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: selected ? AppColors.primary : AppColors.border,
-          width: selected ? 1.6 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: selected ? AppColors.primary : AppColors.textSecondary,
-          ),
-          const SizedBox(height: 9),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: selected ? AppColors.primary : null,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(description, style: Theme.of(context).textTheme.labelSmall),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Selection des enseignants invites sur une offre privee (§29).
-class _InvitePicker extends ConsumerWidget {
-  const _InvitePicker({required this.selected, required this.onChanged});
-
-  final Set<String> selected;
-  final ValueChanged<Set<String>> onChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final candidates = ref.watch(teacherSearchProvider).valueOrNull ?? const [];
-    final text = Theme.of(context).textTheme;
-
-    if (candidates.isEmpty) {
-      return AppCard(
-        child: Text(
-          'Aucun enseignant disponible pour l’invitation. Affinez d’abord '
-          'votre recherche dans l’onglet Enseignants.',
-          style: text.bodySmall,
-        ),
-      );
-    }
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Inviter des enseignants (${selected.length} sélectionné(s))',
-            style: text.titleSmall,
-          ),
-          const SizedBox(height: 10),
-          for (final candidate in candidates.take(8))
-            CheckboxListTile(
-              value: selected.contains(candidate.teacherId),
-              onChanged: (checked) {
-                final next = {...selected};
-                if (checked ?? false) {
-                  next.add(candidate.teacherId);
-                } else {
-                  next.remove(candidate.teacherId);
-                }
-                onChanged(next);
-              },
-              title: Text(candidate.fullName, style: text.bodyLarge),
-              subtitle: Text(candidate.headline, style: text.labelSmall),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              activeColor: AppColors.primary,
-            ),
-        ],
-      ),
-    );
   }
 }

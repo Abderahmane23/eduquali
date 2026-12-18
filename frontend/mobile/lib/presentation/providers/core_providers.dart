@@ -15,6 +15,7 @@ import '../../data/local/database/app_database.dart';
 import '../../data/remote/account_api.dart';
 import '../../data/remote/chat_api.dart';
 import '../../data/remote/classe_api.dart';
+import '../../data/remote/emploi_api.dart';
 import '../../data/remote/bandes_annonces_api.dart';
 import '../../data/remote/abonnement_api.dart';
 import '../../data/remote/achats_api.dart';
@@ -51,7 +52,6 @@ import '../../data/repositories/student_repository.dart';
 import '../../data/repositories/course_content_repository.dart';
 import '../../data/repositories/job_repository.dart';
 import '../../data/repositories/notification_repository.dart';
-import '../../data/repositories/recruitment_repository.dart';
 import '../../data/repositories/teacher_repository.dart';
 import '../../data/repositories/test_repository.dart';
 import '../../data/repositories/tutoring_repository.dart';
@@ -155,6 +155,15 @@ final chatApiProvider = Provider<ChatApi>(
 /// est exactement ce qu'on ne veut pas.
 final classeApiProvider = Provider<ClasseApi>(
   (ref) => ClasseApi(ref.watch(dioProvider)),
+);
+
+/// L'espace emploi : offres, candidatures, candidats, salon de recrutement.
+///
+/// Serveur uniquement depuis le 18/12 : la base du téléphone ne recevait que
+/// ce que le téléphone écrivait, et le recrutement d'une école sur le site et
+/// d'un professeur sur le téléphone ne se rencontraient jamais.
+final emploiApiProvider = Provider<EmploiApi>(
+  (ref) => EmploiApi(ref.watch(dioProvider)),
 );
 
 /// Les compteurs d'une video : vues, j'aime, partages, questions.
@@ -378,9 +387,8 @@ final teacherRepositoryProvider = Provider<TeacherRepository>(
 
 final jobRepositoryProvider = Provider<JobRepository>(
   (ref) => JobRepository(
-    ref.watch(databaseProvider),
-    ref.watch(syncEngineProvider),
     ref.watch(teacherRepositoryProvider),
+    ref.watch(emploiApiProvider),
   ),
 );
 
@@ -411,15 +419,6 @@ final verificationRepositoryProvider = Provider<VerificationRepository>(
     ref.watch(syncEngineProvider),
     ref.watch(documentPipelineProvider),
     ref.watch(identityCheckProvider),
-  ),
-);
-
-final recruitmentRepositoryProvider = Provider<RecruitmentRepository>(
-  (ref) => RecruitmentRepository(
-    ref.watch(databaseProvider),
-    ref.watch(syncEngineProvider),
-    ref.watch(jobRepositoryProvider),
-    ref.watch(teacherRepositoryProvider),
   ),
 );
 

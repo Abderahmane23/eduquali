@@ -282,21 +282,23 @@ class _InstitutionJobCard extends ConsumerWidget {
                     tone: StatusTone.warning,
                   ),
                 const Spacer(),
-                TextButton(
-                  onPressed: () => ref
-                      .read(jobRepositoryProvider)
-                      .setJobStatus(
-                        job.id,
-                        job.status == JobStatus.published
-                            ? JobStatus.paused
-                            : JobStatus.published,
-                      ),
-                  child: Text(
-                    job.status == JobStatus.published
-                        ? 'Suspendre'
-                        : 'Republier',
+                // « Clôturer », comme sur le site (18/12) : suspendre et
+                // republier n'existaient que dans la base du téléphone.
+                if (job.status == JobStatus.published)
+                  TextButton(
+                    onPressed: () async {
+                      try {
+                        await ref.read(jobRepositoryProvider).closeJob(job.id);
+                        ref.invalidate(institutionJobsProvider);
+                      } on Object catch (erreur) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text('$erreur')));
+                      }
+                    },
+                    child: const Text('Clôturer'),
                   ),
-                ),
                 TextButton(
                   onPressed: () =>
                       context.push('/institution/jobs/${job.id}/applicants'),

@@ -180,7 +180,15 @@ class _ApplicationCard extends ConsumerWidget {
     );
 
     if (confirmed != true) return;
-    await ref.read(jobRepositoryProvider).withdraw(application.id);
+    try {
+      await ref.read(jobRepositoryProvider).withdraw(application.id);
+      ref.invalidate(myApplicationsProvider);
+    } on Object catch (erreur) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$erreur')));
+    }
   }
 }
 

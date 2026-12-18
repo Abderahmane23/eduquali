@@ -18,6 +18,8 @@ import '../../data/repositories/payment_methods_repository.dart';
 import '../../data/repositories/conversations_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../data/remote/catalogue_api.dart';
+import '../../data/remote/emploi_api.dart';
+import '../../domain/entities/teacher_profile.dart';
 import '../../data/remote/professeurs_api.dart';
 import '../../data/remote/devoirs_api.dart';
 import '../../data/remote/revenus_api.dart';
@@ -34,7 +36,6 @@ import '../../domain/usecases/cycle_match.dart';
 import '../../domain/usecases/tutoring_rules.dart';
 import '../../data/repositories/verification_repository.dart';
 import '../../domain/entities/job_models.dart';
-import '../../domain/entities/recruitment_models.dart';
 import '../../domain/entities/test_models.dart';
 import '../../domain/usecases/test_scoring.dart';
 import 'core_providers.dart';
@@ -988,9 +989,24 @@ final institutionProfilesProvider = FutureProvider.family(
       ref.watch(etablissementsApiProvider).liste(ville: city),
 );
 
-final teacherProfileByIdProvider = FutureProvider.family(
-  (ref, String teacherId) async =>
-      ref.watch(teacherRepositoryProvider).profile(teacherId),
+/// La fiche d'un professeur, lue sur le serveur d'abord (18/12).
+///
+/// Elle lisait la base du téléphone, qui ne connaît que le compte qui s'y
+/// connecte : la fiche d'un candidat ou d'un professeur trouvé dans la
+/// recherche s'ouvrait vide. Hors réseau, on retombe sur la base locale.
+final teacherProfileByIdProvider = FutureProvider.family<TeacherProfile?, String>(
+  (ref, teacherId) async {
+    final api = ref.watch(emploiApiProvider);
+    if (api.isConfigured) {
+      try {
+        final fiche = await api.professeur(teacherId);
+        if (fiche != null) return fiche;
+      } on EmploiApiException catch (e) {
+        if (!e.horsLigne) rethrow;
+      }
+    }
+    return ref.watch(teacherRepositoryProvider).profile(teacherId);
+  },
 );
 
 // --- Vérification (§6, §7).
@@ -1183,36 +1199,14 @@ final testSessionProvider =
       String
     >((ref, sessionId) => TestSessionController(ref, sessionId));
 
-// --- Espaces de recrutement (§24).
+// --- Le salon de recrutement, sur le serveur (18/12).
 
-final recruitmentRoomProvider =
-    StreamProvider.family<RecruitmentRoomView?, String>(
-      (ref, roomId) =>
-          ref.watch(recruitmentRepositoryProvider).watchRoom(roomId),
-    );
+/// Un salon : étape, messages, entretien, proposition, contrat.
+final salonProvider = FutureProvider.autoDispose.family<Salon, String>(
+  (ref, salonId) => ref.watch(emploiApiProvider).salon(salonId),
+);
 
-final teacherRoomsProvider = FutureProvider<List<RecruitmentRoomView>>((
-  ref,
-) async {
-  final teacherId = ref.watch(currentTeacherIdProvider);
-  if (teacherId == null) return const [];
-  return ref.watch(recruitmentRepositoryProvider).rooms(teacherId: teacherId);
-});
-
-final institutionRoomsProvider = FutureProvider<List<RecruitmentRoomView>>((
-  ref,
-) async {
-  final institutionId = ref.watch(currentInstitutionIdProvider);
-  if (institutionId == null) return const [];
-  return ref
-      .watch(recruitmentRepositoryProvider)
-      .rooms(institutionId: institutionId);
-});
-
-final teacherRecruitmentsProvider = FutureProvider((ref) async {
-  final teacherId = ref.watch(currentTeacherIdProvider);
-  if (teacherId == null) return const [];
-  return ref
-      .watch(recruitmentRepositoryProvider)
-      .teacherRecruitments(teacherId);
-});
+/// Les salons de l'appelant, école ou professeur.
+final salonsProvider = FutureProvider.autoDispose<List<SalonResume>>(
+  (ref) => ref.watch(emploiApiProvider).salons(),
+);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_enums.dart';
 import '../../core/security/secure_store.dart';
 import '../../data/remote/abonnement_api.dart';
 import '../../data/remote/achats_api.dart';
@@ -290,13 +291,20 @@ final currentTeacherProfileProvider = StreamProvider<TeacherProfile?>((ref) {
   return ref.watch(teacherRepositoryProvider).watchProfile(teacherId);
 });
 
-/// Statistiques du tableau de bord établissement (§20).
-final institutionStatsProvider = StreamProvider<Map<String, int>>((ref) {
+/// Statistiques du tableau de bord établissement (§20), lues sur le serveur
+/// (18/12) : ses offres et ses salons de recrutement.
+final institutionStatsProvider = FutureProvider<Map<String, int>>((ref) async {
   final institutionId = ref.watch(currentInstitutionIdProvider);
-  if (institutionId == null) return Stream.value(const {});
-  return ref
-      .watch(recruitmentRepositoryProvider)
-      .watchInstitutionStats(institutionId);
+  if (institutionId == null) return const {};
+  final api = ref.watch(emploiApiProvider);
+  final offres = await api.offresDeLEcole();
+  final salons = await api.salons();
+  return {
+    'activeJobs': offres.where((o) => o.status == JobStatus.published).length,
+    'applications': offres.fold(0, (n, o) => n + o.applicationCount),
+    'ongoing': salons.where((s) => s.etape != RecruitmentStage.hired).length,
+    'completed': salons.where((s) => s.etape == RecruitmentStage.hired).length,
+  };
 });
 
 /// Offres publiées par l'établissement connecté.

@@ -663,19 +663,24 @@ class _Body extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Ce candidat n’a pas postule a cette offre. Invitez-le via une '
-            'offre privée.',
-          ),
+          content: Text('Ce professeur n’a pas postulé à cette offre.'),
         ),
       );
       return;
     }
 
-    final roomId = await ref
-        .read(recruitmentRepositoryProvider)
-        .openRoom(candidate!.applicationId!);
-    if (!context.mounted) return;
-    context.push('/rooms/$roomId');
+    // Le salon s'ouvre sur le serveur (18/12) : le professeur le voit aussi.
+    try {
+      final roomId = await ref
+          .read(emploiApiProvider)
+          .contacter(candidate!.applicationId!);
+      if (!context.mounted) return;
+      context.push('/rooms/$roomId');
+    } on Object catch (erreur) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$erreur')));
+    }
   }
 }

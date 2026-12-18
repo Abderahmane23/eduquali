@@ -91,8 +91,14 @@ describe('les offres et les candidatures d’une école', () => {
     assert.match(corps, /if \(!candidature\)[\s\S]*?404/)
   })
 
-  it('deux réponses possibles, pas davantage', () => {
-    assert.match(routes, /statut: z\.enum\(\['SHORTLISTED', 'REJECTED'\]\)/)
+  it('trois réponses possibles, pas davantage', () => {
+    /*
+     * « Vue » s'ajoute le 18/12 : le téléphone marque une candidature lue,
+     * et sort un candidat de la présélection. L'école n'écrit toujours ni
+     * « embauché » (c'est le salon qui le fait, contrat signé) ni « retirée »
+     * (c'est le geste du professeur).
+     */
+    assert.match(routes, /statut: z\.enum\(\['VIEWED', 'SHORTLISTED', 'REJECTED'\]\)/)
   })
 
   it('LE LIEN VERS LE PROFIL DU PROFESSEUR EST NOMMÉ', () => {

@@ -7105,6 +7105,40 @@ app.post('/applications', async (c) => {
   return c.json(data, 201)
 })
 
+/**
+ * Un professeur retire sa candidature (18/12).
+ *
+ * Le bouton existait sur le téléphone et n'écrivait que dans sa base locale :
+ * l'école voyait toujours la candidature. Seul son auteur la retire, et pas
+ * une fois embauché.
+ */
+app.post('/applications/:id/retirer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé à un professeur.' }, 403)
+
+  const service = asService()
+  const { data: candidature } = await service
+    .from('applications')
+    .select('id, status')
+    .eq('id', c.req.param('id'))
+    .eq('teacher_id', teacherId)
+    .maybeSingle()
+  // La même réponse qu'elle n'existe pas ou qu'elle est à un autre.
+  if (!candidature) return c.json({ error: 'Candidature introuvable.' }, 404)
+  if (candidature.status === 'HIRED') {
+    return c.json({ error: 'Vous êtes déjà embauché sur ce poste.' }, 409)
+  }
+
+  const { error } = await service
+    .from('applications')
+    .update({ status: 'WITHDRAWN', status_changed_at: new Date().toISOString() })
+    .eq('id', candidature.id as string)
+  if (error) return c.json({ error: 'Le retrait n’a pas pu être enregistré.' }, 503)
+  return c.json({ id: candidature.id, status: 'WITHDRAWN' })
+})
+
 // --- Etablissements (surface eleve) ----------------------------------------
 
 app.get('/institutions', async (c) => {
@@ -10469,7 +10503,7 @@ app.get('/recrutement/salons', async (c) => {
   let requete = asService()
     .from('recruitment_rooms')
     .select(
-      'id, stage, updated_at, jobs ( title ), institutions ( name ), '
+      'id, application_id, stage, updated_at, jobs ( title ), institutions ( name ), '
         + 'teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) )',
     )
     .order('updated_at', { ascending: false })
@@ -10485,6 +10519,8 @@ app.get('/recrutement/salons', async (c) => {
       const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
       return {
         id: l.id,
+        // Pour qu'une candidature mène à son salon, sur le téléphone (18/12).
+        candidatureId: l.application_id,
         etape: l.stage,
         misAJour: l.updated_at,
         poste: (one(l.jobs as never) as { title?: string } | undefined)?.title ?? 'Recrutement',
@@ -12405,6 +12441,9 @@ const offreSchema = z
     salaryMax: z.number().int().min(0).max(100_000_000).optional(),
     salaryPublished: z.boolean().default(false),
     minExperience: z.number().int().min(0).max(40).default(0),
+    // Ce que le téléphone demandait déjà, et que la base garde (18/12).
+    requiresCertification: z.boolean().default(false),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   })
   .refine(
     (o) =>
@@ -12494,6 +12533,8 @@ app.post('/jobs', async (c) => {
       salary_max: offre.salaryMax ?? null,
       salary_published: offre.salaryPublished,
       min_experience: offre.minExperience,
+      requires_certification: offre.requiresCertification,
+      start_date: offre.startDate ?? null,
       status: 'PUBLISHED',
       visibility: 'PUBLIC',
       published_at: new Date().toISOString(),
@@ -12596,7 +12637,8 @@ app.get('/institution/candidatures', async (c) => {
 
 /** Ce qu'une école répond à une candidature. */
 const reponseSchema = z.object({
-  statut: z.enum(['SHORTLISTED', 'REJECTED']),
+  // `VIEWED` : la candidature a été lue, ou sort de la présélection (18/12).
+  statut: z.enum(['VIEWED', 'SHORTLISTED', 'REJECTED']),
 })
 
 app.post('/institution/candidatures/:id', async (c) => {

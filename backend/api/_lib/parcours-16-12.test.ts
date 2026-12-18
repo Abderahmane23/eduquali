@@ -102,6 +102,31 @@ describe('la classe', () => {
   })
 })
 
+describe('l’emploi sur le téléphone (18/12)', () => {
+  it('un professeur retire sa candidature sur le serveur, et lui seul', () => {
+    const retrait = corpsDe("app.post('/applications/:id/retirer'")
+    assert.match(retrait, /\.eq\('teacher_id', teacherId\)/)
+    assert.match(retrait, /status === 'HIRED'/)
+    assert.match(retrait, /status: 'WITHDRAWN'/)
+  })
+
+  it('une offre publiée du téléphone garde sa certification et sa date de début', () => {
+    const publier = corpsDe("app.post('/jobs'")
+    assert.match(publier, /requires_certification: offre\.requiresCertification/)
+    assert.match(publier, /start_date: offre\.startDate \?\? null/)
+  })
+
+  it('une école peut sortir un candidat de sa présélection', () => {
+    assert.match(route, /statut: z\.enum\(\['VIEWED', 'SHORTLISTED', 'REJECTED'\]\)/)
+  })
+
+  it('un salon dit de quelle candidature il vient', () => {
+    const salons = corpsDe("app.get('/recrutement/salons'")
+    assert.match(salons, /application_id/)
+    assert.match(salons, /candidatureId: l\.application_id/)
+  })
+})
+
 describe('les droits d’une école, dans la base', () => {
   const sql = readFileSync(
     'supabase/migrations/0085_une_ecole_ne_voit_que_les_siens.sql',

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/app_enums.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/job_models.dart';
 import '../../providers/core_providers.dart';
@@ -131,10 +130,16 @@ class _ApplicantCard extends ConsumerWidget {
     return AppCard(
       onTap: () {
         // Consulter une candidature la fait passer au statut « Vue » (§18).
-        if (candidate.applicationId != null) {
+        if (candidate.applicationId != null &&
+            candidate.applicationStatus != null) {
+          // Sans attendre : un refus ne doit pas empêcher d'ouvrir la fiche.
           ref
               .read(jobRepositoryProvider)
-              .markApplicationViewed(candidate.applicationId!);
+              .markApplicationViewed(
+                candidate.applicationId!,
+                current: candidate.applicationStatus!,
+              )
+              .catchError((Object _) {});
         }
         context.push('/teachers/${profile.teacherId}?jobId=$jobId');
       },
@@ -231,7 +236,16 @@ class _ApplicantCard extends ConsumerWidget {
                         candidate.applicationId!,
                         !candidate.shortlisted,
                       )
-                      .then((_) => ref.invalidate(applicantsProvider(jobId))),
+                      .then(
+                        (_) => ref.invalidate(applicantsProvider(jobId)),
+                        // Le serveur a refusé ou ne répond pas : on le dit.
+                        onError: (Object erreur) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text('$erreur')));
+                        },
+                      ),
                   icon: Icon(
                     candidate.shortlisted ? Icons.star : Icons.star_outline,
                     size: 18,
@@ -266,23 +280,23 @@ class _ApplicantCard extends ConsumerWidget {
     );
   }
 
-  /// Ouvre l'espace de recrutement du candidat (§24).
+  /// Ouvre le salon de recrutement du candidat (§24), sur le serveur.
+  ///
+  /// Le serveur retient le candidat en ouvrant le salon (§28) et le prévient.
   Future<void> _openRoom(BuildContext context, WidgetRef ref) async {
     if (candidate.applicationId == null) return;
-
-    final repository = ref.read(recruitmentRepositoryProvider);
-    final roomId = await repository.openRoom(candidate.applicationId!);
-
-    // Contacter un candidat vaut preselection (§28).
-    if (!candidate.shortlisted) {
-      await ref
-          .read(jobRepositoryProvider)
-          .setShortlisted(candidate.applicationId!, true);
-      await repository.advanceStage(roomId, RecruitmentStage.shortlisted);
+    try {
+      final roomId = await ref
+          .read(emploiApiProvider)
+          .contacter(candidate.applicationId!);
+      ref.invalidate(applicantsProvider(jobId));
+      if (!context.mounted) return;
+      context.push('/rooms/$roomId');
+    } on Object catch (erreur) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$erreur')));
     }
-
-    ref.invalidate(applicantsProvider(jobId));
-    if (!context.mounted) return;
-    context.push('/rooms/$roomId');
   }
 }

@@ -42,9 +42,7 @@ import '../screens/eleve/eleve_shell.dart';
 import '../screens/institution/job_applicants_screen.dart';
 import '../screens/institution/publish_job_screen.dart';
 import '../screens/institution/teacher_search_screen.dart';
-import '../screens/recruitment/contract_screen.dart';
-import '../screens/recruitment/recruitment_room_screen.dart';
-import '../screens/recruitment/signature_screen.dart';
+import '../screens/recruitment/salon_page.dart';
 import '../screens/shared/notifications_screen.dart';
 import '../screens/eleve/espace_page.dart';
 import '../screens/shared/sync_screen.dart';
@@ -1060,21 +1058,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
 
-      // --- Espace de recrutement, partage par les deux roles (§24).
+      // --- Le salon de recrutement, partagé par les deux rôles (§24), lu
+      // sur le serveur depuis le 18/12. Le contrat et la signature y vivent :
+      // leurs deux écrans à part lisaient la base du téléphone.
       GoRoute(
         path: '/rooms/:roomId',
         builder: (_, state) =>
-            RecruitmentRoomScreen(roomId: state.pathParameters['roomId']!),
-      ),
-      GoRoute(
-        path: '/rooms/:roomId/contract',
-        builder: (_, state) =>
-            ContractScreen(roomId: state.pathParameters['roomId']!),
-      ),
-      GoRoute(
-        path: '/rooms/:roomId/signature',
-        builder: (_, state) =>
-            SignatureScreen(roomId: state.pathParameters['roomId']!),
+            SalonPage(salonId: state.pathParameters['roomId']!),
       ),
 
       // --- Transverse.

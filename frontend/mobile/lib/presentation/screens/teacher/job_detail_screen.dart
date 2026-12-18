@@ -294,29 +294,41 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       return;
     }
 
-    setState(() => _applying = true);
     final teacherId = ref.read(currentTeacherIdProvider);
-    if (teacherId == null) return;
+    if (teacherId == null) {
+      noteController.dispose();
+      return;
+    }
+    setState(() => _applying = true);
 
-    await ref
-        .read(jobRepositoryProvider)
-        .apply(
-          jobId: offer.id,
-          teacherId: teacherId,
-          coverNote: noteController.text.trim().isEmpty
-              ? null
-              : noteController.text.trim(),
-        );
-    noteController.dispose();
+    // Sur le serveur (18/12) : il refuse une offre clôturée et un second
+    // dépôt, et le dit en une phrase qu'on affiche telle quelle.
+    String message = 'Candidature envoyée.';
+    try {
+      await ref
+          .read(jobRepositoryProvider)
+          .apply(
+            jobId: offer.id,
+            teacherId: teacherId,
+            coverNote: noteController.text.trim().isEmpty
+                ? null
+                : noteController.text.trim(),
+          );
+    } on Object catch (erreur) {
+      message = '$erreur';
+    } finally {
+      noteController.dispose();
+    }
 
     ref.invalidate(jobDetailProvider(widget.jobId));
     ref.invalidate(opportunitiesProvider);
+    ref.invalidate(myApplicationsProvider);
 
     if (!mounted) return;
     setState(() => _applying = false);
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Candidature envoyée.')));
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
