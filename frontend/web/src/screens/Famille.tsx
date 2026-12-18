@@ -25,6 +25,7 @@ import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
 import { EnrolForm } from './Live'
+import { Demarrage } from '../components/Demarrage'
 
 /*
  * L'espace d'une famille.
@@ -292,6 +293,36 @@ export function AccueilFamille() {
       s.durationMinutes - s.minutesAttended >= 5,
   )
 
+  // Du compte créé à la première présence lue (18/12). Coché par les
+  // séances elles-mêmes, jamais par un clic.
+  const demarrage = etat.data ? (
+    <Demarrage
+      etapes={[
+        { titre: 'Créer votre compte', fait: true },
+        {
+          titre: 'Réserver votre première séance en direct',
+          fait: etat.data.some((s) => s.enrolmentStatus === 'CONFIRMED'),
+          vers: '/direct',
+          action: 'Voir les cours en direct',
+          precision: etat.data.some((s) => s.enrolmentStatus === 'PENDING')
+            ? 'Une réservation attend son paiement.'
+            : undefined,
+        },
+        {
+          titre: 'Suivre la séance, puis lire votre présence',
+          fait: etat.data.some((s) => (s.minutesAttended ?? 0) > 0),
+          vers: '/seances',
+          action: 'Mes séances',
+        },
+      ]}
+      bravo={(i) =>
+        i === 2
+          ? 'Votre place est réservée. Entrez dans la salle à l’heure de la séance : votre présence s’affichera ensuite.'
+          : undefined
+      }
+    />
+  ) : null
+
   // La session porte un nom d'affichage, pas un prenom : on prend le
   // premier mot. « Bonjour Mariama Diallo. » sonne comme un guichet.
   const prenom = (session?.displayName ?? '').trim().split(/\s+/)[0] ?? ''
@@ -305,6 +336,7 @@ export function AccueilFamille() {
         />
         <InvitationsEcole role="STUDENT" />
         <CarteSecours eleve />
+        {demarrage}
         {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
             disait à un élève qui en avait peut-être trois. */}
         {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
@@ -345,6 +377,7 @@ export function AccueilFamille() {
         <div className="pagegrid__main">
           <InvitationsEcole role="STUDENT" />
           <CarteSecours eleve />
+          {demarrage}
 
           {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 

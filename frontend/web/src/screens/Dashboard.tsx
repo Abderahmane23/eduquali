@@ -15,6 +15,7 @@ import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Card, Chip, EmptyState, Icon, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { longDayLabel, loadSlots, timeLabel } from '../lib/slots'
+import { Demarrage } from '../components/Demarrage'
 
 /**
  * Le tableau de bord du professeur.
@@ -143,6 +144,37 @@ export function Dashboard() {
         <div className="pagegrid__main">
           <InvitationsEcole role="TEACHER" />
           <CarteSecours />
+          {fiche.data && seances.data ? (
+            <Demarrage
+              etapes={[
+                { titre: 'Créer votre compte', fait: true },
+                {
+                  titre: 'Faire vérifier votre identité et votre diplôme',
+                  fait:
+                    fiche.data.identityStatus === 'VERIFIED'
+                    && fiche.data.diplomaStatus === 'VERIFIED',
+                  vers: '/profil/dossier',
+                  action: 'Ouvrir mon dossier',
+                  precision: [fiche.data.identityStatus, fiche.data.diplomaStatus].every(
+                    (s) => s === 'PENDING' || s === 'IN_REVIEW' || s === 'VERIFIED',
+                  )
+                    ? 'Vos pièces sont déposées : l’équipe les vérifie.'
+                    : undefined,
+                },
+                {
+                  titre: 'Publier votre premier cours en direct',
+                  fait: liste.length > 0 || (argent.data?.earned.total ?? 0) > 0,
+                  vers: '/direct/nouveau',
+                  action: 'Publier un cours',
+                },
+              ]}
+              bravo={(i) =>
+                i === 2
+                  ? 'Votre dossier est vérifié. Publiez maintenant votre premier cours en direct.'
+                  : undefined
+              }
+            />
+          ) : null}
 
           {/*
             Le gros bouton, en premier.

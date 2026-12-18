@@ -33,6 +33,7 @@ import {
   surCombien,
 } from '../lib/ecole'
 import { useAsync } from '../lib/useAsync'
+import { Demarrage } from '../components/Demarrage'
 
 /*
  * L'espace d'une école : son tableau de bord, et la présence de ses élèves.
@@ -108,8 +109,31 @@ export function TableauEcole() {
 
       {!tableau && lecture.loading ? <Skeleton count={4} /> : null}
 
-      {tableau && !ouverte ? (
-        <PremiersPas onCommencer={() => navigate('/configuration')} />
+      {tableau ? (
+        <Demarrage
+          etapes={[
+            { titre: 'Créer votre compte', fait: true },
+            {
+              titre: 'Créer votre première classe',
+              fait: tableau.ecole.classes > 0,
+              vers: '/configuration',
+              action: 'Créer une classe',
+              precision:
+                tableau.ecole.professeurs === 0
+                  ? 'Ajoutez d’abord vos professeurs : chaque matière d’une classe a le sien.'
+                  : undefined,
+            },
+            {
+              titre: 'Ajouter vos élèves',
+              fait: tableau.ecole.elevesSaisis > 0,
+              vers: '/configuration',
+              action: 'Ajouter mes élèves',
+            },
+          ]}
+          bravo={(i) =>
+            i === 2 ? 'Votre première classe est prête. Ajoutez maintenant vos élèves.' : undefined
+          }
+        />
       ) : null}
 
       {ouverte ? (
@@ -238,22 +262,6 @@ function Arrivee({
  * serveur l'accepte — une classe ne peut pas désigner un professeur qui n'est
  * pas encore dans l'établissement.
  */
-function PremiersPas({ onCommencer }: { onCommencer: () => void }) {
-  return (
-    <Card accent>
-      <div className="stack">
-        <h2 className="carte-titre">Trois étapes pour créer vos classes virtuelles</h2>
-        <ol className="etapes">
-          <li>Ajoutez vos professeurs.</li>
-          <li>Créez vos classes.</li>
-          <li>Inscrivez vos élèves, en collant votre liste.</li>
-        </ol>
-        <Button onClick={onCommencer}>Configurer mon établissement</Button>
-      </div>
-    </Card>
-  )
-}
-
 function Indicateur({
   valeur,
   libelle,
