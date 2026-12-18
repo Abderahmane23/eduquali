@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useSession } from '../app/session'
+import { useFenetreModale } from '../components/ui'
 import { OnboardingFlow } from './OnboardingFlow'
 import { AUDIENCE_BY_ROLE, type Role } from './spec'
 import { enregistrerLeProfil, pourquoiCompleter } from './profil'
@@ -146,10 +148,14 @@ export function PopUpCompte({
   onCompleter: () => void
   onPlusTard: () => void
 }) {
+  const corps = useRef<HTMLDivElement>(null)
+  // Au clavier : le focus reste dans la fenêtre, Échap vaut « Plus tard » (18/12).
+  useFenetreModale(corps, onPlusTard)
+
   return (
-    <div className="dialogue" role="dialog" aria-modal="true">
-      <div className="dialogue__corps stack stack--tight">
-        <strong>Votre compte est prêt.</strong>
+    <div className="dialogue" role="dialog" aria-modal="true" aria-labelledby="compte-pret-titre">
+      <div className="dialogue__corps stack stack--tight" ref={corps} tabIndex={-1}>
+        <strong id="compte-pret-titre">Votre compte est prêt.</strong>
 
         {/*
           Le nombre, puis la raison. Au singulier quand il n'en reste qu'une :

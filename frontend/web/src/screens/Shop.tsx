@@ -135,6 +135,7 @@ export function Shop() {
             </strong>
             <Progress
               value={balance / Math.max(1, suivant.points_price)}
+              label={`Points vers « ${suivant.name} »`}
             />
             <span className="small">
               Soit environ {Math.ceil(missing / 18)} séance

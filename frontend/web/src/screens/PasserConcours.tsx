@@ -119,7 +119,7 @@ export function PasserConcours() {
     <>
       <AppBar title={`Question ${rang + 1} sur ${liste.length}`} onBack />
       <div className="screen screen--narrow stack stack--loose">
-        <Progress value={(rang + 1) / liste.length} />
+        <Progress value={(rang + 1) / liste.length} label={`Question ${rang + 1} sur ${liste.length}`} />
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         <h2>{question.statement}</h2>
 

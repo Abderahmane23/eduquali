@@ -169,7 +169,7 @@ export function Dossier() {
               <div className="row row--between">
                 <strong>Profil complété à {fiche.data.completionRate} %</strong>
               </div>
-              <Progress value={fiche.data.completionRate / 100} />
+              <Progress value={fiche.data.completionRate / 100} label="Profil complété" />
               <span className="small">
                 {fiche.data.completionRate < 100
                   ? 'Un profil complet passe devant les autres dans les résultats, parce que les établissements filtrent sur ce qui est vérifié.'
@@ -558,6 +558,7 @@ function Depot({
           ref={champ}
           type="file"
           accept={demande.accept}
+          aria-label={demande.titre}
           className="sr-only"
           onChange={(event) => {
             const fichier = event.target.files?.[0]

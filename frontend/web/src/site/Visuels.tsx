@@ -58,7 +58,7 @@ const ECRANS: Record<Visuel, Ecran> = {
                 {classe.suivies} sur {classe.places}
               </span>
             </div>
-            <Progress value={classe.suivies / classe.places} />
+            <Progress value={classe.suivies / classe.places} label={classe.nom} />
           </div>
         ))}
       </>

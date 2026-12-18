@@ -5416,9 +5416,17 @@ html {
 
    Liste et detail cote a cote appartiennent donc a ce palier, celui ou la
    charte (07-formats) les place, et ou la place existe vraiment.
+
+   --- Descendu a 840 px le 18/12 ------------------------------------------
+
+   La raison de 1 200 ne tient plus : depuis le 16/12, la navigation est une
+   rangee en haut, et a 840 px le contenu a toute la largeur. Et le portable
+   du proprietaire, un 1 366 zoome a 125 %, fait 1 093 px : il recevait la
+   mise en page d'une tablette, une colonne etiree, 1 431 px de haut pour le
+   tableau d'un professeur contre 853 a 1 280.
    ===================================================================== */
 
-@media (min-width: 1200px) {
+@media (min-width: 840px) {
   /* Une fiche se lit a gauche, on agit a droite. L'action reste visible
      pendant qu'on parcourt le parcours d'un professeur ou le programme d'un
      cours — c'est la raison d'etre d'une colonne laterale. */
@@ -7251,6 +7259,14 @@ html:has(.shell--public) {
   border-top: var(--trait-fin) solid var(--filet);
 }
 
+/* Une matière et son professeur, côte à côte dans la fenêtre d'une classe
+   (18/12). Un menu ne rétrécit pas sous son plus long choix (« Éducation
+   physique et sportive ») : le second sortait de la fenêtre. */
+.ligne-matiere > .field__input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* 3. Une pastille garde sa largeur, meme seule dans une pile. */
 .stack > .chip {
   align-self: flex-start;
@@ -7450,7 +7466,7 @@ html:has(.shell--public) {
  * 60 cm n'a pas besoin des tailles d'un écran tenu à 30 cm, et chaque
  * cran gagné est une rangée de plus sans défiler.
  */
-@media (min-width: 1200px) {
+@media (min-width: 840px) {
   :root {
     --t-titre-bureau: 1.75rem;
     --t-titre-ecran: 1.5rem;
@@ -7472,7 +7488,7 @@ html:has(.shell--public) {
 /* Les cibles ne rapetissent qu'à la souris, jamais selon la largeur : une
    tablette de 1 280 px reste un écran qu'on touche du doigt. 44 px reste
    le plancher de la charte. */
-@media (pointer: fine) and (min-width: 1200px) {
+@media (pointer: fine) and (min-width: 840px) {
   :root {
     --cible: 44px;
     --cible-principale: 48px;
@@ -7481,6 +7497,11 @@ html:has(.shell--public) {
 
 /* --- L'en-tête, une rangée -------------------------------------------- */
 /*
+ * Depuis le 18/12, dès 840 px (et non plus 1 200 : le portable du
+ * propriétaire, zoomé à 125 %, n'en fait que 1 093). Entre 840 et 1 200, la
+ * rangée des destinations défile si elle déborde (les dix d'un élève), et
+ * le nom de l'enseigne attend 1 200 px pour leur laisser la place.
+ *
  * À partir de 1 200 px, la navigation quitte la colonne de gauche pour la
  * rangée du haut : l'enseigne à gauche, les destinations au milieu, la
  * cloche et le compte à droite. C'est la forme qu'on reconnaît sans la
@@ -7491,7 +7512,7 @@ html:has(.shell--public) {
  * partent, les mots restent. En dessous, rail et barre latérale
  * reprennent exactement comme avant.
  */
-@media (min-width: 1200px) {
+@media (min-width: 840px) {
   :root {
     --hauteur-barre: 64px;
   }
@@ -7539,18 +7560,15 @@ html:has(.shell--public) {
     color: var(--encre);
   }
 
-  .topbar__nom {
-    display: inline;
-  }
-
   .topbar .navlinks {
     display: flex;
     flex: 1;
     flex-direction: row;
     align-items: stretch;
     gap: var(--espace-1);
-    overflow: visible;
-    mask-image: none;
+    /* Ce qui ne tient pas défile, et le bord droit s'estompe pour le dire. */
+    overflow-x: auto;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
 
   .topbar .navlinks__item {
@@ -7579,7 +7597,8 @@ html:has(.shell--public) {
     content: '';
     position: absolute;
     inset-inline: var(--espace-3);
-    bottom: -1px;
+    /* Dans une rangée qui défile, un trait à -1 px perdrait sa moitié. */
+    bottom: 0;
     height: 2px;
     border-radius: 2px;
     background: var(--violette);
@@ -7606,12 +7625,23 @@ html:has(.shell--public) {
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+@media (hover: hover) and (pointer: fine) and (min-width: 840px) {
   .topbar .navlinks__item:hover,
   .topbar .cloche:hover,
   .topbar .topbar__account--quiet:hover {
     background: transparent;
     color: var(--encre);
+  }
+}
+
+@media (min-width: 1200px) {
+  .topbar__nom {
+    display: inline;
+  }
+
+  .topbar .navlinks {
+    overflow: visible;
+    mask-image: none;
   }
 }
 
@@ -7739,7 +7769,7 @@ main:has(> .auth) {
  * dans l'ordre du document, carte après carte. Sans rien à traiter, les
  * chiffres reprennent toute la rangée.
  */
-@media (min-width: 1200px) {
+@media (min-width: 840px) {
   .ecole-grille > .card:first-child {
     grid-column: auto;
   }

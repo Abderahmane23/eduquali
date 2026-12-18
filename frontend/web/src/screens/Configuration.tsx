@@ -831,7 +831,7 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
         dans une classe lui donnerait accès au groupe sans son accord.
       */}
       {lignes.map((ligne, index) => (
-        <div className="row" key={index} style={{ gap: 'var(--espace-2)' }}>
+        <div className="row ligne-matiere" key={index} style={{ gap: 'var(--espace-2)' }}>
           <Select
             value={ligne.subjectId}
             onChange={(e) =>

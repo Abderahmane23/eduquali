@@ -436,7 +436,7 @@ export function OnboardingFlow({
           <span style={{ width: 44 }} />
         )}
         <div style={{ flex: 1 }}>
-          <Progress value={(position + 1) / steps.length} />
+          <Progress value={(position + 1) / steps.length} label={`Question ${position + 1} sur ${steps.length}`} />
         </div>
         <span className="flow__counter">
           {position + 1}/{steps.length}

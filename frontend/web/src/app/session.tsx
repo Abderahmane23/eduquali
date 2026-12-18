@@ -8,13 +8,39 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { api, isSupabaseBackend } from '../api'
 import type { RegisterInput } from '../api/client'
 import type { Session } from '../api/types'
 
 /** Session utilisateur, conservee entre deux visites. */
 
 const STORAGE_KEY = 'veriprof.session'
+
+/*
+ * L'API se charge à la demande (18/12). Avec elle vient le client Supabase,
+ * 218 Ko sur 543, et un visiteur de la page d'accueil n'en a aucun usage :
+ * il la téléchargeait avant de voir la première ligne.
+ */
+const chargerApi = () => import('../api')
+
+/**
+ * Y a-t-il une session à retrouver dans ce navigateur ?
+ *
+ * La copie locale, le jeton gardé par Supabase (`sb-<projet>-auth-token`), ou
+ * un jeton qui arrive dans l'adresse après un lien de connexion. Sans aucun
+ * des trois, personne n'est connecté, et rien n'est à charger.
+ */
+function sessionARetrouver(): boolean {
+  try {
+    if (localStorage.getItem(STORAGE_KEY)) return true
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const cle = localStorage.key(i) ?? ''
+      if (cle.startsWith('sb-') && cle.endsWith('-auth-token')) return true
+    }
+  } catch {
+    // Stockage indisponible : on regarde seulement l'adresse.
+  }
+  return /access_token=|[?&]code=/.test(window.location.hash + window.location.search)
+}
 
 interface SessionContextValue {
   session: Session | null
@@ -44,12 +70,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // l'application de demarrer : on repart d'une session vide.
     }
 
+    // Personne a retrouver : le visiteur est servi tout de suite, sans
+    // charger l'API.
+    if (!sessionARetrouver()) {
+      setReady(true)
+      return () => {
+        vivant = false
+      }
+    }
+
     // Puis on demande a qui de droit. Quand l'authentification vit ailleurs
     // — Supabase detient le jeton et le rafraichit — la copie locale n'est
     // qu'un souvenir : elle survit a une expiration, a une revocation et a
     // une deconnexion faite dans un autre onglet.
     void (async () => {
       try {
+        const { api, isSupabaseBackend } = await chargerApi()
         const confirmed = await api.currentSession()
         if (!vivant) return
         // `null` rendu par le backend simule ne veut pas dire « deconnecte » :
@@ -88,9 +124,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       ready,
       login: async (phone, password) => {
+        const { api } = await chargerApi()
         persist(await api.login(phone, password))
       },
       register: async (input) => {
+        const { api } = await chargerApi()
         persist(await api.register(input))
       },
       logout: () => {
@@ -98,7 +136,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // compte doit quand meme etre quitte sur cet appareil. Un telephone
         // se prete.
         persist(null)
-        void api.logout()
+        void chargerApi().then(({ api }) => api.logout())
       },
     }),
     [session, ready, persist],

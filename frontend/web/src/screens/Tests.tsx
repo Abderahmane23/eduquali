@@ -228,7 +228,7 @@ export function TestRunner() {
       </div>
 
       <div className="screen stack stack--loose">
-        <Progress value={(index + 1) / list.length} />
+        <Progress value={(index + 1) / list.length} label={`Question ${index + 1} sur ${list.length}`} />
         {erreur ? (
           <div className="stack stack--tight">
             <Banner tone="ko">{erreur}</Banner>
@@ -305,7 +305,7 @@ function Result({ test, result }: { test: string; result: TestResult }) {
                 <span>{domain.domain}</span>
                 <span className="strong">{domain.percentage} %</span>
               </div>
-              <Progress value={domain.percentage / 100} />
+              <Progress value={domain.percentage / 100} label={domain.domain} />
             </div>
           ))}
         </section>

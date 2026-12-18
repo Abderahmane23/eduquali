@@ -38,7 +38,19 @@ import { ApiError } from './client'
 
 type Lecteur = () => Promise<string | null>
 
-let lireJeton: Lecteur = async () => null
+/*
+ * Tant que personne n'a branché de lecteur, on charge `api/index.ts`, qui le
+ * branche (18/12). Le client Supabase n'est plus dans le premier paquet : un
+ * écran qui appelait le serveur avant que la session l'ait chargé partait
+ * sans jeton, et le serveur répondait « connectez-vous » à quelqu'un de
+ * connecté.
+ */
+const enAttente: Lecteur = async () => {
+  await import('./index')
+  return lireJeton === enAttente ? null : lireJeton()
+}
+
+let lireJeton: Lecteur = enAttente
 
 /**
  * Branche la source du jeton. Appelé une fois, par `api/index.ts`.

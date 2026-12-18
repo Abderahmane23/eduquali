@@ -36,6 +36,8 @@ export const api: VeriprofApi =
 
 /** Vrai lorsque les données affichees sont celles de démonstration. */
 export const isMockBackend = api instanceof MockApi
+// `api/mode.ts` dit la même chose sans charger de client : les deux doivent
+// rester d'accord, et `mode.test.ts` le vérifie.
 
 /** Vrai lorsque le navigateur parle directement a Supabase. */
 export const isSupabaseBackend = supabase !== null

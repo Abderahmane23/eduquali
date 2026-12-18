@@ -784,7 +784,7 @@ export function ContenuCours() {
 
               {envoi === chapitre.id ? (
                 <div className="stack stack--tight">
-                  <Progress value={avancement / 100} />
+                  <Progress value={avancement / 100} label="Envoi de la vidéo" />
                   <span className="faint micro">
                     Envoi : {avancement} %. Ne fermez pas cette page.
                   </span>

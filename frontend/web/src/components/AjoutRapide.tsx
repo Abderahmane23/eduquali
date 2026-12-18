@@ -100,6 +100,7 @@ export function AjoutRapide({ role }: { role: Session['role'] | undefined }) {
   const [ouvert, setOuvert] = useState(false)
   const menuId = useId()
   const cadre = useRef<HTMLDivElement>(null)
+  const bouton = useRef<HTMLButtonElement>(null)
 
   const actions = role ? ACTIONS_PAR_ROLE[role] : undefined
 
@@ -113,8 +114,31 @@ export function AjoutRapide({ role }: { role: Session['role'] | undefined }) {
   useEffect(() => {
     if (!ouvert) return
 
+    /*
+     * Un menu se parcourt aux flèches (18/12) : il se déclarait `menu` et
+     * les flèches n'y faisaient rien. Le premier choix prend le focus à
+     * l'ouverture, et Échap rend le focus au bouton.
+     */
+    const choix = () => [
+      ...(cadre.current?.querySelectorAll<HTMLButtonElement>('.ajout__item') ?? []),
+    ]
+    choix()[0]?.focus()
     const touche = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOuvert(false)
+      if (e.key === 'Escape') {
+        setOuvert(false)
+        bouton.current?.focus()
+        return
+      }
+      const liste = choix()
+      const ici = liste.indexOf(document.activeElement as HTMLButtonElement)
+      const aller = (i: number) => {
+        e.preventDefault()
+        liste[(i + liste.length) % liste.length]?.focus()
+      }
+      if (e.key === 'ArrowDown') aller(ici + 1)
+      else if (e.key === 'ArrowUp') aller(ici < 0 ? liste.length - 1 : ici - 1)
+      else if (e.key === 'Home') aller(0)
+      else if (e.key === 'End') aller(liste.length - 1)
     }
     const dehors = (e: MouseEvent) => {
       if (!cadre.current?.contains(e.target as Node)) setOuvert(false)
@@ -163,6 +187,7 @@ export function AjoutRapide({ role }: { role: Session['role'] | undefined }) {
       ) : null}
 
       <button
+        ref={bouton}
         type="button"
         className="ajout__bouton"
         aria-expanded={ouvert}

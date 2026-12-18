@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from '../api'
+import { ApiError } from '../api/client'
 
 /** Etat d'un chargement asynchrone. */
 export interface AsyncState<T> {

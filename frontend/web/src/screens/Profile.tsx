@@ -551,7 +551,7 @@ function TeacherProfileView() {
               <div className="row row--between">
                 <strong>Profil complété à {me.completionRate} %</strong>
               </div>
-              <Progress value={me.completionRate / 100} />
+              <Progress value={me.completionRate / 100} label="Profil complété" />
               <span className="small">
                 Continuez pour être visible par les établissements.
               </span>

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { droits, serveurDisponible } from '../api/server'
 import { useSession } from '../app/session'
+import { useFenetreModale } from './ui'
 
 /**
  * Le rappel de fin d'essai : une fois par jour, les dix derniers jours.
@@ -66,13 +67,44 @@ export function RelanceEssai() {
   }
 
   return (
+    <FenetreRelance
+      jours={jours}
+      onFermer={fermer}
+      onVoir={() => {
+        fermer()
+        // Une école a son abonnement par élève, dans « Classes » ; les
+        // formules sont celles d'un compte individuel (16/12).
+        if (session?.role === 'INSTITUTION') {
+          navigate('/configuration', { state: { ouvrir: 'abonnement' } })
+        } else {
+          navigate('/formules')
+        }
+      }}
+    />
+  )
+}
+
+/** La fenêtre elle-même : un composant à part, pour tenir le focus (18/12). */
+function FenetreRelance({
+  jours,
+  onFermer,
+  onVoir,
+}: {
+  jours: number
+  onFermer: () => void
+  onVoir: () => void
+}) {
+  const corps = useRef<HTMLDivElement>(null)
+  useFenetreModale(corps, onFermer)
+
+  return (
     <div
       className="dialogue"
       role="dialog"
       aria-modal="true"
       aria-labelledby="relance-titre"
     >
-      <div className="dialogue__corps stack stack--tight">
+      <div className="dialogue__corps stack stack--tight" ref={corps} tabIndex={-1}>
         <strong id="relance-titre">
           {jours <= 1
             ? 'Dernier jour de votre essai'
@@ -86,23 +118,10 @@ export function RelanceEssai() {
         <div className="row row--end">
           {/* « Plus tard », et jamais « Non » : les deux réponses sont
               aimables, et celle-ci ne reproche rien. */}
-          <button type="button" className="btn btn--ghost" onClick={fermer}>
+          <button type="button" className="btn btn--ghost" onClick={onFermer}>
             Plus tard
           </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => {
-              fermer()
-              // Une école a son abonnement par élève, dans « Classes » ; les
-              // formules sont celles d'un compte individuel (16/12).
-              if (session?.role === 'INSTITUTION') {
-                navigate('/configuration', { state: { ouvrir: 'abonnement' } })
-              } else {
-                navigate('/formules')
-              }
-            }}
-          >
+          <button type="button" className="btn btn--primary" onClick={onVoir}>
             Voir les abonnements
           </button>
         </div>

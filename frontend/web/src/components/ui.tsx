@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 /** Primitives d'interface, alignees sur les composants du mobile. */
@@ -122,6 +122,63 @@ export function Button({
  * défile plus pendant qu'il est ouvert, et le dialogue prend le focus pour
  * qu'un lecteur d'écran annonce son titre.
  */
+/** Ce qui reçoit le focus au clavier, dans une fenêtre. */
+const FOCUSABLES =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), '
+  + 'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Une fenêtre modale, au clavier (18/12).
+ *
+ * L'audit WCAG l'a trouvé sur « Nouvelle classe » : après quatre
+ * tabulations, le focus sortait de la fenêtre et passait derrière elle, sur
+ * une page qu'on ne voit plus ; et Échap le laissait là, au lieu de le rendre
+ * au bouton qui l'avait ouverte. Ici, la tabulation tourne dans la fenêtre,
+ * Échap la ferme, et le focus revient d'où il venait.
+ */
+export function useFenetreModale(
+  corps: RefObject<HTMLElement | null>,
+  onEchap?: () => void,
+) {
+  const echap = useRef(onEchap)
+  echap.current = onEchap
+
+  useEffect(() => {
+    const avant = document.activeElement as HTMLElement | null
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        echap.current?.()
+        return
+      }
+      const fenetre = corps.current
+      if (e.key !== 'Tab' || !fenetre) return
+      const liste = [...fenetre.querySelectorAll<HTMLElement>(FOCUSABLES)]
+      if (liste.length === 0) {
+        e.preventDefault()
+        return
+      }
+      const premier = liste[0]
+      const dernier = liste[liste.length - 1]
+      const ici = document.activeElement
+      const dehors = !fenetre.contains(ici)
+      if (e.shiftKey && (ici === premier || ici === fenetre || dehors)) {
+        e.preventDefault()
+        dernier.focus()
+      } else if (!e.shiftKey && (ici === dernier || dehors)) {
+        e.preventDefault()
+        premier.focus()
+      }
+    }
+    document.addEventListener('keydown', surTouche)
+    corps.current?.focus()
+    return () => {
+      document.removeEventListener('keydown', surTouche)
+      // Un bouton disparu entre-temps (la page a changé) ne reçoit rien.
+      if (avant?.isConnected) avant.focus()
+    }
+  }, [corps])
+}
+
 export function Dialogue({
   titre,
   onFermer,
@@ -133,20 +190,15 @@ export function Dialogue({
 }) {
   const id = useId()
   const corps = useRef<HTMLDivElement>(null)
+  useFenetreModale(corps, onFermer)
 
   useEffect(() => {
-    const surTouche = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onFermer()
-    }
-    document.addEventListener('keydown', surTouche)
     const avant = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    corps.current?.focus()
     return () => {
-      document.removeEventListener('keydown', surTouche)
       document.body.style.overflow = avant
     }
-  }, [onFermer])
+  }, [])
 
   return (
     <div
@@ -233,12 +285,20 @@ export function Select(
   return <select {...props} className="field__input" />
 }
 
-export function Progress({ value }: { value: number }) {
+/**
+ * Une barre de progression.
+ *
+ * `label` est obligatoire (18/12) : sans nom, un lecteur d'écran annonçait
+ * « barre de progression, 90 % » sans dire de quoi. Le scan WCAG l'a relevé
+ * sur l'inscription, le tableau de l'école et la présence.
+ */
+export function Progress({ value, label }: { value: number; label: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
   return (
     <div
       className="progress"
       role="progressbar"
+      aria-label={label}
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}

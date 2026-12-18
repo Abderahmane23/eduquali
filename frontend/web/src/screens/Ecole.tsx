@@ -291,7 +291,7 @@ function ParClasse({ tableau }: { tableau: Tableau }) {
                     : 'Aucune séance'}
                 </span>
               </div>
-              <Progress value={part(classe.presences, classe.places)} />
+              <Progress value={part(classe.presences, classe.places)} label={`Présence, ${classe.nom}`} />
               <span className="small">
                 {pluriel(classe.inscrits, 'élève inscrit', 'élèves inscrits')}
                 {classe.eleves > classe.inscrits
@@ -595,7 +595,7 @@ function LigneEleve({
           .join(' · ')}
       </span>
       {compte ? (
-        <Progress value={part(eleve.presences, eleve.places)} />
+        <Progress value={part(eleve.presences, eleve.places)} label={`Présence de ${eleve.nom}`} />
       ) : null}
     </li>
   )

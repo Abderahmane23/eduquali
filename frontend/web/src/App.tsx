@@ -8,27 +8,11 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom'
-import { isMockBackend } from './api'
+import { isMockBackend } from './api/mode'
 import { useSession } from './app/session'
 import { useAsync } from './lib/useAsync'
-import {
-  Completer,
-  Essentiel,
-  PopUpCompte,
-} from './onboarding/Completer'
-import { infosDInscription } from './onboarding/profil'
-import {
-  AUDIENCE_BY_ROLE,
-  etapesEssentielles,
-  etapesProfil,
-  loadFlow,
-} from './onboarding/spec'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { Cloche } from './components/Cloche'
-import { PresenceBanner } from './components/PresenceBanner'
-import { RelanceEssai } from './components/RelanceEssai'
 import { Icon } from './components/ui'
-import { Login } from './screens/Auth'
 import {
   Accueil,
   PageEleves,
@@ -47,6 +31,32 @@ import type { Role } from './onboarding/spec'
  */
 const Discover = lazy(() =>
   import('./screens/Discover').then((m) => ({ default: m.Discover })),
+)
+/*
+ * Ce qui ne sert qu'à un compte, ou qu'à qui se connecte, arrive aussi à la
+ * demande (18/12). Importés d'emblée, ces modules tiraient l'API et le client
+ * Supabase dans le premier paquet : 543 Ko pour lire la page d'accueil.
+ */
+const Login = lazy(() =>
+  import('./screens/Auth').then((m) => ({ default: m.Login })),
+)
+const Completer = lazy(() =>
+  import('./onboarding/Completer').then((m) => ({ default: m.Completer })),
+)
+const Essentiel = lazy(() =>
+  import('./onboarding/Completer').then((m) => ({ default: m.Essentiel })),
+)
+const PopUpCompte = lazy(() =>
+  import('./onboarding/Completer').then((m) => ({ default: m.PopUpCompte })),
+)
+const Cloche = lazy(() =>
+  import('./components/Cloche').then((m) => ({ default: m.Cloche })),
+)
+const PresenceBanner = lazy(() =>
+  import('./components/PresenceBanner').then((m) => ({ default: m.PresenceBanner })),
+)
+const RelanceEssai = lazy(() =>
+  import('./components/RelanceEssai').then((m) => ({ default: m.RelanceEssai })),
 )
 const Signup = lazy(() =>
   import('./onboarding/Signup').then((m) => ({ default: m.Signup })),
@@ -455,7 +465,13 @@ export default function App() {
         déjà. Le composant ne rend rien quand personne ne suit de cours, donc il
         ne coûte rien aux autres comptes.
       */}
-      <PresenceBanner />
+      {/* Un visiteur ne suit aucun cours : la bannière interrogeait pourtant
+          le serveur toutes les trente secondes pour lui (18/12). */}
+      {visiteur ? null : (
+        <Suspense fallback={null}>
+          <PresenceBanner />
+        </Suspense>
+      )}
 
       {/*
         Le rappel de fin d'essai : une fois par jour, les dix derniers jours.
@@ -467,7 +483,9 @@ export default function App() {
       && !isFlow
       && !isFocus
       && !location.pathname.startsWith('/formules') ? (
-        <RelanceEssai />
+        <Suspense fallback={null}>
+          <RelanceEssai />
+        </Suspense>
       ) : null}
 
       <main id="contenu">
@@ -997,6 +1015,9 @@ function SecoursRoute() {
   const suite = useCallback(async () => {
     let essentiels = 0
     try {
+      const { AUDIENCE_BY_ROLE, etapesEssentielles, loadFlow } = await import(
+        './onboarding/spec'
+      )
       if (role in AUDIENCE_BY_ROLE) {
         const audience =
           AUDIENCE_BY_ROLE[role as keyof typeof AUDIENCE_BY_ROLE]
@@ -1036,13 +1057,14 @@ function ComptePretRoute() {
   const navigate = useNavigate()
   const role = session?.role
 
-  const parcours = useAsync(
-    async () =>
-      role && role in AUDIENCE_BY_ROLE
-        ? loadFlow(AUDIENCE_BY_ROLE[role as keyof typeof AUDIENCE_BY_ROLE])
-        : null,
-    [role],
-  )
+  const parcours = useAsync(async () => {
+    const spec = await import('./onboarding/spec')
+    if (!role || !(role in spec.AUDIENCE_BY_ROLE)) return null
+    const flow = await spec.loadFlow(
+      spec.AUDIENCE_BY_ROLE[role as keyof typeof spec.AUDIENCE_BY_ROLE],
+    )
+    return { restantes: spec.etapesProfil(flow).length }
+  }, [role])
 
   if (!role) return null
   // Le pop-up ne vaut pas un ecran de chargement : il apparait avec son
@@ -1056,7 +1078,7 @@ function ComptePretRoute() {
   const restantes =
     role === 'INSTITUTION' || !parcours.data
       ? 0
-      : etapesProfil(parcours.data).length
+      : parcours.data.restantes
   const accueil = accueilDe(role)
 
   return (
@@ -1101,6 +1123,7 @@ function SignupRoute({ presetRole }: { presetRole?: Role }) {
     <Signup
       presetRole={presetRole}
       onDone={async (role, answers) => {
+        const { infosDInscription } = await import('./onboarding/profil')
         await register({
           ...infosDInscription(role, answers),
           /*
@@ -1639,7 +1662,9 @@ function TopBar({
 
         {session ? (
           <div className="topbar__compte">
-            <Cloche />
+            <Suspense fallback={null}>
+              <Cloche />
+            </Suspense>
             <Link to="/profil" className="topbar__account topbar__account--quiet">
               <Icon name="user" size={18} />
               <span className="sr-only">Mon profil</span>

@@ -31,8 +31,14 @@ function blocs(requete: string): string {
   return morceaux.join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ')
 }
 
-const bureau = blocs('(min-width: 1200px)')
-const moyen = blocs('(min-width: 840px)')
+/*
+ * Le mode ordinateur commence à 840 px depuis le 18/12 : le portable du
+ * propriétaire, un 1 366 zoomé à 125 %, fait 1 093 px, et recevait la mise en
+ * page d'une tablette. Le nom de l'enseigne, lui, attend 1 200 px.
+ */
+const bureau = blocs('(min-width: 840px)')
+const large = blocs('(min-width: 1200px)')
+const moyen = bureau
 
 describe('l’en-tête, sur ordinateur', () => {
   it('est une rangée : enseigne, destinations, cloche et compte', () => {
@@ -47,7 +53,8 @@ describe('l’en-tête, sur ordinateur', () => {
   it('porte le nom à côté du signe, sur ordinateur seulement', () => {
     expect(app).toContain('className="topbar__nom"')
     expect(css).toMatch(/^\.topbar__nom \{\s*display: none;/m)
-    expect(bureau).toMatch(/\.topbar__nom \{\s*display: inline;/)
+    expect(large).toMatch(/\.topbar__nom \{\s*display: inline;/)
+    expect(bureau).not.toMatch(/\.topbar__nom \{/)
   })
 
   it('pose la cloche et le profil sans pastille colorée', () => {
@@ -63,6 +70,24 @@ describe('l’en-tête, sur ordinateur', () => {
   })
 })
 
+describe('le portable zoomé à 125 % (1 093 px)', () => {
+  it('reçoit l’en-tête en rangée et les deux colonnes, pas la tablette', () => {
+    expect(bureau).toMatch(/\.topbar \.topbar__plier \{[^}]*display: none/)
+    expect(bureau).toMatch(/\.detail,\s*\.pagegrid \{[^}]*grid-template-columns/)
+    expect(bureau).toMatch(/\.chat \{[^}]*grid-template-columns/)
+  })
+
+  it('les dix destinations d’un élève défilent sous 1 200 px, et le bord le dit', () => {
+    expect(bureau).toMatch(/\.topbar \.navlinks \{[^}]*overflow-x: auto;[^}]*mask-image/)
+    expect(large).toMatch(/\.topbar \.navlinks \{[^}]*overflow: visible;[^}]*mask-image: none/)
+  })
+
+  it('une matière et son professeur tiennent dans la fenêtre d’une classe', () => {
+    expect(css).toMatch(/\.ligne-matiere > \.field__input \{[^}]*min-width: 0/)
+    expect(readFileSync('src/screens/Configuration.tsx', 'utf-8')).toContain('row ligne-matiere')
+  })
+})
+
 describe('les tailles, sur ordinateur', () => {
   it('le corps passe à 15 px, les titres d’un cran', () => {
     expect(bureau).toContain('--t-corps: 0.9375rem')
@@ -70,7 +95,7 @@ describe('les tailles, sur ordinateur', () => {
   })
 
   it('les cibles ne rapetissent qu’à la souris, et jamais sous 44 px', () => {
-    const souris = blocs('(pointer: fine) and (min-width: 1200px)')
+    const souris = blocs('(pointer: fine) and (min-width: 840px)')
     const cible = souris.match(/--cible:\s*(\d+)px/)
     expect(cible).not.toBeNull()
     expect(Number(cible![1])).toBeGreaterThanOrEqual(44)
@@ -97,7 +122,7 @@ describe('la connexion et l’inscription tiennent dans l’écran', () => {
 })
 
 describe('le téléphone ne change pas', () => {
-  it('la cloche garde sa pastille sous 1 200 px', () => {
+  it('la cloche garde sa pastille sous 840 px', () => {
     expect(css).toMatch(/^\.cloche \{[^}]*background: var\(--papier\)/m)
   })
 

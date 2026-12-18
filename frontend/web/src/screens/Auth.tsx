@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Banner, Button, Field, TextInput } from '../components/ui'
 import { numeroEnForme, numeroNational } from '../api/numero'
@@ -26,6 +26,11 @@ import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
 export function Login() {
   const { login } = useSession()
   const navigate = useNavigate()
+  // L'API n'est plus dans le premier paquet (18/12) : on la charge pendant
+  // que le numéro se tape, pour que « Me connecter » ne l'attende pas.
+  useEffect(() => {
+    void import('../api')
+  }, [])
   // Aucun identifiant pre-rempli : les valeurs de demonstration partaient
   // jusqu'ici dans le bundle de production.
   const [phone, setPhone] = useState('')
