@@ -83,6 +83,22 @@ describe('la grille', () => {
   })
 })
 
+describe('la démo par profil (18/12)', () => {
+  const demo = readFileSync('src/site/DemoParProfil.tsx', 'utf-8')
+
+  it('trois onglets qui se parcourent aux flèches, sur l’accueil seulement', () => {
+    expect(demo).toContain('role="tablist"')
+    expect(demo).toContain('role="tab"')
+    expect(demo).toContain('role="tabpanel"')
+    expect(demo).toContain("e.key === 'ArrowRight'")
+    expect(gabarit).toContain("page.cle === 'ecoles' ? <DemoParProfil /> : null")
+  })
+
+  it('rien ne s’ouvre seul : ni fenêtre, ni minuterie', () => {
+    expect(demo).not.toMatch(/role="dialog"|setTimeout|setInterval/)
+  })
+})
+
 describe('le chemin', () => {
   it('les quatre lecteurs sont dans l’en-tête, et le pied sur toutes les pages publiques', () => {
     expect(app).toContain('className="entete__lecteurs"')

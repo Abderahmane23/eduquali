@@ -20,6 +20,9 @@ import {
   PageProfesseurs,
 } from './screens/Accueil'
 import { PiedDuSite } from './site/PiedDuSite'
+import { EleveOuParent } from './site/EleveOuParent'
+import { Tarifs } from './site/Tarifs'
+import { LiensDuSite } from './site/LiensDuSite'
 import { PAGES } from './site/contenu'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
@@ -516,6 +519,8 @@ export default function App() {
                 session ouverte peut les lire aussi — un professeur montre
                 la page des parents a une famille.
               */}
+              <Route path="/eleves-et-parents" element={<EleveOuParent />} />
+              <Route path="/tarifs" element={<Tarifs />} />
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/enseigner" element={<PageProfesseurs />} />
@@ -1507,33 +1512,28 @@ function EnTetePublic() {
         <span>EduQuali</span>
       </Link>
 
-      {/* Les quatre lecteurs, dès que la largeur le permet. En dessous,
-          c'est la page qui les porte, sous l'en-tête. */}
+      {/* Les trois portes (18/12), dès que la largeur le permet. En
+          dessous, c'est la page qui les porte, sous l'en-tête. */}
       {surLaConnexion ? null : (
-        <nav className="entete__lecteurs" aria-label="Vous êtes">
-          {PAGES.map((p) => (
-            <NavLink key={p.cle} to={p.chemin} end className="entete__lien">
-              {p.onglet}
-            </NavLink>
-          ))}
-        </nav>
+        <LiensDuSite className="entete__lecteurs" lienClassName="entete__lien" />
       )}
 
       {surLaConnexion ? null : (
         <nav className="entete__actions" aria-label="Compte">
           <Link className="btn btn--ghost" to="/connexion">
-            Me connecter
+            Se connecter
           </Link>
           {/*
-            L'appel du site, en trois mots : la barre n'a pas la place de
-            « Obtenez vos 60 jours d'essai gratuit » sur un telephone, et
-            c'est le meme geste — ouvrir un compte, soixante jours ouverts.
+            « Créer un compte » et non plus « Essai gratuit » (18/12) : seul,
+            « gratuit » laissait croire que les séances le sont aussi. Sur
+            une page de lecteur, il mène à son inscription ; ailleurs, au
+            choix du profil.
           */}
           <Link
             className="btn btn--primary"
             to={page?.inscription ?? '/inscription'}
           >
-            Essai gratuit
+            Créer un compte
           </Link>
         </nav>
       )}

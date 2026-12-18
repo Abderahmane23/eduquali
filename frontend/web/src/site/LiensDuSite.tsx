@@ -1,0 +1,52 @@
+import { Link, useLocation } from 'react-router-dom'
+
+/**
+ * Les trois portes du site public (18/12).
+ *
+ * Il y en avait quatre, une par lecteur : « Établissements », « Élèves »,
+ * « Parents », « Professeurs ». Une revue l'a dit : un élève et son parent
+ * cherchent la même chose — un cours, et la preuve qu'il a été suivi —, et
+ * « Enseigner » dit l'action là où « Professeurs » disait seulement qui.
+ * « Élèves et parents » mène à un choix ; les deux pages restent à leur
+ * adresse, et elles allument la même porte.
+ */
+export const LIENS_DU_SITE: readonly {
+  libelle: string
+  chemin: string
+  /** Les pages qui allument aussi ce lien. */
+  aussi: readonly string[]
+}[] = [
+  { libelle: 'Établissements', chemin: '/', aussi: [] },
+  { libelle: 'Élèves et parents', chemin: '/eleves-et-parents', aussi: ['/eleves', '/parents'] },
+  { libelle: 'Enseigner', chemin: '/enseigner', aussi: [] },
+  // Les tarifs, visibles (18/12) : les règles et les montants diffèrent
+  // selon le lecteur, et c'est la question qu'on se pose avant de s'inscrire.
+  { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },
+]
+
+export function LiensDuSite({
+  className,
+  lienClassName,
+}: {
+  className: string
+  lienClassName: string
+}) {
+  const { pathname } = useLocation()
+  return (
+    <nav className={className} aria-label="Vous êtes">
+      {LIENS_DU_SITE.map((lien) => {
+        const ici = pathname === lien.chemin || lien.aussi.includes(pathname)
+        return (
+          <Link
+            key={lien.chemin}
+            to={lien.chemin}
+            className={lienClassName}
+            aria-current={ici ? 'page' : undefined}
+          >
+            {lien.libelle}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}

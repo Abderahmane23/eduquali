@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import { Affiche, Surlignage } from '../components/kit'
 import { Icon } from '../components/ui'
@@ -10,7 +10,9 @@ import {
   lienTelephone,
   numeroAffiche,
 } from '../lib/contact'
-import { APPEL, PAGES, type Atout, type PageDuSite, type Visuel } from './contenu'
+import { type Atout, type PageDuSite, type Visuel } from './contenu'
+import { DemoParProfil } from './DemoParProfil'
+import { LiensDuSite } from './LiensDuSite'
 import { VisuelDuSite } from './Visuels'
 
 /**
@@ -46,7 +48,7 @@ import { VisuelDuSite } from './Visuels'
  *
  * --- Un seul appel à l'action -------------------------------------------
  *
- * `APPEL`, trois fois, vers la même inscription. Les autres liens de la page
+ * `page.appel`, trois fois, vers la même inscription. Les autres liens de la page
  * sont du texte, jamais un second bouton.
  */
 
@@ -125,13 +127,13 @@ function Ecran({ nom, className }: { nom: Visuel; className: string }) {
 /** Le rang dans une suite : il décale l'arrivée, il ne change pas l'ordre. */
 const rang = (n: number) => ({ '--rang': n }) as CSSProperties
 
-function Appel({ vers, inverse }: { vers: string; inverse?: boolean }) {
+function Appel({ page, inverse }: { page: PageDuSite; inverse?: boolean }) {
   return (
     <Link
       className={`btn ${inverse ? 'btn--inverse' : 'btn--primary'} btn--grand site-appel`}
-      to={vers}
+      to={page.inscription}
     >
-      {APPEL}
+      {page.appel}
     </Link>
   )
 }
@@ -185,18 +187,7 @@ export function PagePublique({ page }: { page: PageDuSite }) {
         À qui parle cette page, et les trois autres. Dès 840 px l'en-tête les
         porte lui-même, et cette rangée s'efface.
       */}
-      <nav className="site-lecteurs" aria-label="Vous êtes">
-        {PAGES.map((p) => (
-          <NavLink
-            key={p.cle}
-            to={p.chemin}
-            end
-            className="site-lecteurs__lien"
-          >
-            {p.onglet}
-          </NavLink>
-        ))}
-      </nav>
+      <LiensDuSite className="site-lecteurs" lienClassName="site-lecteurs__lien" />
 
       {/* --- 1. La promesse ------------------------------------------- */}
       <header className="site-hero">
@@ -210,12 +201,12 @@ export function PagePublique({ page }: { page: PageDuSite }) {
             />
             <p className="site-hero__promesse">{page.hero.texte}</p>
             <div className="site-gestes">
-              <Appel vers={page.inscription} />
+              <Appel page={page} />
               <p className="site-rassure">{page.hero.rassure}</p>
               {/* Un numéro, en lien et non en second bouton (panel du 18/12) :
                   « qui est derrière ? » se demandait avant de cliquer. */}
               <p className="site-rassure">
-                Une question avant de commencer&nbsp;? Appelez le{' '}
+                Vous avez une question&nbsp;? Appelez-nous au{' '}
                 <a href={lienTelephone(NUMEROS[0])}>{numeroAffiche(NUMEROS[0])}</a>.
               </p>
             </div>
@@ -225,6 +216,10 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           </div>
         </div>
       </header>
+
+      {/* --- 1 bis. La démo par profil (18/12), sur l'accueil seulement :
+          les pages de lecteur savent déjà à qui elles parlent. ---------- */}
+      {page.cle === 'ecoles' ? <DemoParProfil /> : null}
 
       {/* --- 2. Est-ce pour moi ? -------------------------------------- */}
       {page.lecteurs ? (
@@ -323,7 +318,7 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           ))}
         </ol>
         <div className="site-gestes">
-          <Appel vers={page.inscription} />
+          <Appel page={page} />
         </div>
       </Section>
 
@@ -374,7 +369,7 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           </h2>
           <p>{page.final.texte}</p>
           <div className="site-gestes">
-            <Appel vers={page.inscription} inverse />
+            <Appel page={page} inverse />
           </div>
           <p className="site-final__contact">
             <span>Vous préférez en parler&nbsp;?</span>

@@ -6599,6 +6599,229 @@ html:has(.shell--public) {
   color: var(--sur-surligneur);
 }
 
+/* « Élève ou parent » (18/12) : deux cartes, chacune une porte. Le lien du
+   titre couvre la carte entière, pour un doigt comme pour une souris. */
+.site-choix {
+  position: relative;
+}
+
+.site-choix h2 {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.site-choix h2 a {
+  color: var(--encre);
+  text-decoration: none;
+}
+
+.site-choix h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-choix:hover h2 a {
+    color: var(--violette);
+  }
+}
+
+@media (min-width: 840px) {
+  .site-roles .site-choix {
+    grid-column: span 6;
+  }
+}
+
+/* Les tarifs (18/12) : des montants qu'on compare, alignés comme des
+   chiffres, et une carte par formule. */
+.site-tete > p {
+  margin-top: var(--espace-3);
+}
+
+.site-tarifs {
+  width: 100%;
+  margin-bottom: var(--espace-5);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-tarifs caption {
+  padding-bottom: var(--espace-2);
+  font-weight: 600;
+  text-align: start;
+}
+
+.site-tarifs th,
+.site-tarifs td {
+  padding: var(--espace-3) var(--espace-2);
+  border-bottom: var(--trait-fin) solid var(--ligne);
+  text-align: start;
+}
+
+.site-tarifs td,
+.site-tarifs thead th:not(:first-child) {
+  text-align: end;
+}
+
+/* Pas d'icône : le texte prend toute la carte. */
+.site-roles .site-abonnement {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.site-abonnement__lignes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin: var(--espace-2) 0 0;
+  padding-left: 1.1em;
+  color: var(--crayon);
+}
+
+@media (min-width: 840px) {
+  .site-roles .site-abonnement {
+    grid-column: span 4;
+  }
+}
+
+/* La démo par profil (18/12) : trois onglets, trois étapes, un vrai écran.
+
+   Un fond de soie, demandé le 18/12 : trois voiles de la marque, violet et
+   jaune pâle, qui ondulent lentement derrière la section. En CSS seul — une
+   bibliothèque 3D aurait doublé le poids de l'accueil — et sans flou, qui
+   coûte cher à un téléphone d'entrée de gamme. Les voiles sont presque de la
+   clarté du fond : le texte garde son contraste. */
+.site-demo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Deux voiles de couleur pleine, la violette et le surligneur, aux bords
+   adoucis par un masque : c'est la façon qu'admet la charte, qui refuse un
+   dégradé de fond. Ils glissent lentement, chacun à son rythme. */
+.site-demo::before,
+.site-demo::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.site-demo::before {
+  inset: -35% 35% 5% -25%;
+  background: var(--violette);
+  opacity: 0.07;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+
+.site-demo::after {
+  inset: 15% -25% -35% 40%;
+  background: var(--surligneur);
+  opacity: 0.16;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+.site-demo__onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin-bottom: var(--espace-6);
+}
+
+.site-demo__onglet {
+  min-height: var(--cible);
+  padding: 0 var(--espace-5);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-pastille);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* L'onglet choisi : rempli, et dit par l'attribut, pas par la couleur seule. */
+.site-demo__onglet[aria-selected='true'] {
+  border-color: var(--violette);
+  background: var(--violette);
+  color: var(--sur-violette);
+}
+
+.site-demo__onglet:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.site-demo__panneau {
+  display: grid;
+  gap: var(--espace-6);
+}
+
+.site-demo__etapes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-demo__etapes li {
+  display: grid;
+  grid-template-columns: var(--cible) minmax(0, 1fr);
+  gap: var(--espace-3);
+  align-items: center;
+}
+
+/* Le mouvement de soie : le fond ondule, le panneau glisse à chaque onglet.
+   Rien pour qui demande moins de mouvement, et jamais un texte masqué. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-demo::before {
+    animation: site-soie 24s ease-in-out infinite alternate;
+  }
+
+  .site-demo::after {
+    animation: site-soie 31s ease-in-out infinite alternate-reverse;
+  }
+
+  .site-demo__panneau {
+    animation: site-glisser var(--duree-celebration) var(--courbe-sortie) backwards;
+  }
+}
+
+@keyframes site-soie {
+  from {
+    transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) rotate(5deg) scale(1.06);
+  }
+}
+
+@keyframes site-glisser {
+  from {
+    transform: translateX(14px);
+  }
+}
+
+@media (min-width: 840px) {
+  .site-demo__panneau {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+  }
+
+  .site-demo__ecran {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
 /* --- 7. Les questions ----------------------------------------------------- */
 
 .site-question {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import formules from '../../../../shared/formules/formules.json'
+import { TARIFS, lignesDe, type FormuleDuFichier } from '../lib/formules'
 import {
   abonnement,
   droits,
@@ -46,62 +46,10 @@ import { useAsync } from '../lib/useAsync'
 
 type CodeVendu = 'PRO' | 'MASTER'
 
-interface FormuleDuFichier {
-  code: string
-  nom: string
-  prixGnf: number
-  quotas: Record<string, { max: number | null; periode: string }>
-  questionsEnDirect: boolean
-  exercicesCorriges: boolean
-}
-
-const VENDUES = (formules as { formules: FormuleDuFichier[] }).formules.filter(
+const VENDUES = TARIFS.formules.filter(
   (f): f is FormuleDuFichier & { code: CodeVendu } =>
     f.code === 'PRO' || f.code === 'MASTER',
 )
-
-const PERIODE: Record<string, string> = {
-  jour: 'par jour',
-  quinzaine: 'par quinzaine',
-  mois: 'par mois',
-}
-
-/** Ce qu'une formule ouvre, lu dans le fichier et mis en mots. */
-function lignesDe(formule: FormuleDuFichier): string[] {
-  const dire = (
-    quota: { max: number | null; periode: string },
-    un: string,
-    plusieurs: string,
-    sansLimite: string,
-  ) =>
-    quota.max === null
-      ? sansLimite
-      : `${quota.max} ${quota.max > 1 ? plusieurs : un} ${PERIODE[quota.periode] ?? ''}`.trim()
-
-  const lignes = [
-    dire(
-      formule.quotas.cours!,
-      'cours enregistré',
-      'cours enregistrés',
-      'Cours enregistrés sans limite',
-    ),
-    dire(
-      formule.quotas.direct!,
-      'cours en direct',
-      'cours en direct',
-      'Cours en direct sans limite',
-    ),
-    dire(
-      formule.quotas.assistant!,
-      'question à l’assistant',
-      'questions à l’assistant',
-      'Assistant sans limite',
-    ),
-  ]
-  if (formule.questionsEnDirect) lignes.push('Questions pendant les directs')
-  if (formule.exercicesCorriges) lignes.push('Exercices corrigés par le professeur')
-  return lignes
-}
 
 export function Formules() {
   const navigate = useNavigate()

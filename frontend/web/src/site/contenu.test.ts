@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { APPEL, PAGES, pageDe, typographie } from './contenu'
+import { PAGES, pageDe, typographie } from './contenu'
+import { LIENS_DU_SITE } from './LiensDuSite'
 
 /*
  * Ce que le propriétaire a décidé pour le site, le 14/12, tenu phrase par
@@ -53,6 +54,26 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     expect(pageDe('professeurs').inscription).toBe('/inscription/enseignant')
   })
 
+  it('trois portes et les tarifs, chacune à une adresse qui existe (18/12)', () => {
+    const app = readFileSync('src/App.tsx', 'utf-8')
+    expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
+      'Établissements',
+      'Élèves et parents',
+      'Enseigner',
+      'Tarifs',
+    ])
+    for (const lien of LIENS_DU_SITE) {
+      expect(app, lien.chemin).toContain(`path="${lien.chemin}"`)
+    }
+  })
+
+  it('LES TARIFS NE TAPENT AUCUN MONTANT : ils lisent le fichier que le serveur facture', () => {
+    const tarifs = readFileSync('src/site/Tarifs.tsx', 'utf-8')
+    expect(tarifs).toContain("from '../lib/formules'")
+    expect(tarifs).not.toMatch(/\d[\d\s\u00a0\u202f]*000/)
+    expect(tarifs).not.toMatch(/\d+\s*%/)
+  })
+
   it('les routes existent', () => {
     const app = readFileSync('src/App.tsx', 'utf-8')
     for (const page of PAGES) {
@@ -63,8 +84,18 @@ describe('les lecteurs, dans l’ordre décidé', () => {
 })
 
 describe('un seul appel à l’action', () => {
-  it('LE MÊME, MOT POUR MOT', () => {
-    expect(APPEL).toBe('Obtenez vos 60 jours d’essai gratuit')
+  it('UN APPEL PAR PAGE, qui nomme le compte créé', () => {
+    /*
+     * Un appel par page depuis le 18/12 : il nomme le compte qu'on crée
+     * (revue de navigation). Un verbe d'abord, et le même trois fois sur
+     * la page — c'est le gabarit qui le pose.
+     */
+    expect(PAGES.map((p) => p.appel)).toEqual([
+      'Créer mon espace — 60 jours gratuits',
+      'Créer mon compte élève',
+      'Créer le compte de mon enfant',
+      'Créer mon compte professeur',
+    ])
   })
 
   it('le gabarit ne porte aucun autre bouton', () => {
@@ -263,7 +294,23 @@ describe('ce que la passe critique a relevé', () => {
   it('QUI PAIE UNE SÉANCE se dit dans « Les cours », pas seulement dans la FAQ', () => {
     const cours = pageDe('ecoles').atouts.find((a) => a.rubrique === 'Les cours')
     expect(cours?.texte).toMatch(/se règle à la réservation/)
-    expect(pageDe('ecoles').hero.texte).toMatch(/^Grève ou coupure/)
+    // Les revues du 18/12 : dire ce que le lecteur peut faire. Un cours
+    // interrompu se rattrape ; il ne « continue » pas pendant une coupure.
+    expect(pageDe('ecoles').hero.texte).toMatch(/rattraper un cours interrompu/)
+    expect(pageDe('ecoles').hero.texte).not.toMatch(/coupure/)
+  })
+
+  it('CE QUI EST GRATUIT ET CE QUI SE PAIE se lit à côté du premier bouton', () => {
+    // « 60 jours d’essai gratuit » se lisait comme des cours gratuits.
+    for (const cle of ['ecoles', 'eleves', 'parents'] as const) {
+      expect(pageDe(cle).hero.rassure, cle).toMatch(/à la réservation/)
+    }
+  })
+
+  it('la promesse la plus forte est expliquée : comment la présence est comptée', () => {
+    const q = pageDe('ecoles').questions.find((x) => /présence est-elle comptée/.test(x.question))
+    expect(q?.reponse).toMatch(/entre/)
+    expect(q?.reponse).toMatch(/enregistrement regardé plus tard ne s’ajoute pas/)
   })
 
   it('un numéro sous l’appel du haut, en lien et non en second bouton', () => {
@@ -272,12 +319,14 @@ describe('ce que la passe critique a relevé', () => {
     expect(haut).toMatch(/<a href=\{lienTelephone\(NUMEROS\[0\]\)\}>/)
   })
 
-  it('LE HAUT DE PAGE TIENT EN 25 MOTS, et un bloc en deux phrases', () => {
+  it('LE HAUT DE PAGE TIENT EN 30 MOTS, et un bloc en deux phrases', () => {
     const mots = (t: string) => t.split(/\s+/).filter((m) => /\p{L}|\d/u.test(m)).length
     const phrases = (t: string) => (t.match(/[.?!](\s|$)/g) ?? []).length
     for (const page of PAGES) {
       const { avant, surligne, apres } = page.hero.titre
-      expect(mots(`${avant}${surligne}${apres} ${page.hero.texte}`), page.cle).toBeLessThanOrEqual(25)
+      // 30 et non plus 25 : les phrases des revues du 18/12 disent ce que l'on
+      // peut faire, et un verbe de plus vaut mieux qu'un slogan de moins.
+      expect(mots(`${avant}${surligne}${apres} ${page.hero.texte}`), page.cle).toBeLessThanOrEqual(30)
       for (const atout of page.atouts) {
         expect(phrases(atout.texte), `${page.cle} : ${atout.titre}`).toBeLessThanOrEqual(2)
       }
