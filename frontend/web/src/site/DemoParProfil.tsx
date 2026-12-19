@@ -8,7 +8,7 @@ import { VisuelDuSite } from './Visuels'
  * La démo par profil, sous le haut de l'accueil (18/12).
  *
  * Trois onglets ; chacun montre un vrai écran du produit, marqué « Exemple »,
- * les trois étapes de ce profil et un lien vers la suite. Les onglets se
+ * ce que ce profil y fait en une phrase, et la suite pour lui. Les onglets se
  * parcourent aux flèches, comme le veut le motif ARIA d'une liste d'onglets.
  * Rien ne s'ouvre seul à l'arrivée.
  */
@@ -69,19 +69,12 @@ export function DemoParProfil() {
           id={`${id}-panneau`}
           aria-labelledby={`${id}-${profil.cle}`}
         >
-          <ol className="site-demo__etapes">
-            {profil.etapes.map((etape, i) => (
-              <li key={etape}>
-                <span className="site-etape__rang" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <span>{etape}</span>
-              </li>
-            ))}
-          </ol>
-          <p>
-            <Link to={profil.lien.vers}>{profil.lien.texte}</Link>
-          </p>
+          <div className="site-demo__texte">
+            <p className="site-demo__resume">{profil.resume}</p>
+            <p>
+              <Link to={profil.lien.vers}>{profil.lien.texte}</Link>
+            </p>
+          </div>
           <div className="site-ecran site-demo__ecran">
             <VisuelDuSite nom={profil.visuel} />
           </div>

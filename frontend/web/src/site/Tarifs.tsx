@@ -2,20 +2,71 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 import { gnf } from '../components/kit'
-import { TARIFS, lignesDe, prixAnnuelParEleve } from '../lib/formules'
-import { pageDe } from './contenu'
+import {
+  POURCENT_COMMISSION,
+  POURCENT_PROFESSEUR,
+  TARIFS,
+  lignesDe,
+  prixAnnuelParEleve,
+} from '../lib/formules'
+import { pageDe, typographie, type PageDuSite } from './contenu'
 import { LiensDuSite } from './LiensDuSite'
 
 /**
- * Les tarifs, pour chacun (18/12).
+ * Les tarifs, pour chacun (18/12, revus le 19/12).
  *
  * Demande des revues : « 60 jours d'essai gratuit » se lisait comme des cours
  * gratuits, et rien ne disait combien coûte la suite. Chaque montant vient de
  * `shared/formules/formules.json`, que le serveur facture : aucun chiffre
  * n'est tapé ici. Les frais des opérateurs ne sont pas annoncés, faute de les
- * connaître.
+ * connaître — d'où l'absence de « avant tout autre frais ».
+ *
+ * Revue du 19/12 : une carte par abonnement, toutes au même format ; ce que
+ * l'abonnement ouvre séparé du prix d'une séance ; et ce qui se passe à la
+ * fin — rien n'est prélevé tout seul, et rien n'est effacé.
  */
 const EXEMPLES = [50, 150, 400]
+
+/** La durée d'un abonnement d'élève, celle que le serveur compte. */
+const JOURS_D_ABONNEMENT = 30
+
+const jours = TARIFS.joursEssai
+const gratuit = TARIFS.formules.find((f) => f.code === 'FREE')?.nom
+
+/** Les trois abonnements en une ligne : le nom, puis le prix s'il y en a un. */
+function abonnementsEnUneLigne(): string {
+  const noms = TARIFS.formules.map((f) =>
+    f.prixGnf === 0 ? f.nom : `${f.nom} à ${gnf(f.prixGnf)}`,
+  )
+  return `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+}
+
+/**
+ * Les tarifs en deux phrases, au bas d'une page de lecteur (19/12).
+ *
+ * Écrites ici et non dans `contenu.ts` : ce sont des montants, et seule cette
+ * page a le droit d'en afficher — calculés, jamais tapés. Rien pour les
+ * professeurs : leur page dit déjà la commission, dans « Vos revenus ».
+ */
+export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
+  if (cle === 'ecoles') {
+    return typographie(
+      `Après ${jours} jours gratuits : ${gnf(TARIFS.ecole.prixParEleveGnf)} par `
+        + `élève et par mois, ou ${gnf(prixAnnuelParEleve())} par élève à `
+        + 'l’année. Rien n’est prélevé automatiquement, et les séances en '
+        + 'direct se paient à la réservation, par l’élève ou sa famille.',
+    )
+  }
+  if (cle === 'eleves' || cle === 'parents') {
+    return typographie(
+      `${jours} jours d’essai, sans carte bancaire. Ensuite, trois abonnements `
+        + `de ${JOURS_D_ABONNEMENT} jours : ${abonnementsEnUneLigne()}. Chaque `
+        + 'séance en direct se paie en plus, au prix fixé par le professeur et '
+        + 'affiché avant la réservation.',
+    )
+  }
+  return null
+}
 
 export function Tarifs() {
   useEffect(() => {
@@ -29,8 +80,6 @@ export function Tarifs() {
   const parMois = TARIFS.ecole.prixParEleveGnf
   const parAn = prixAnnuelParEleve()
   const remise = Math.round(TARIFS.ecole.periodes.annee.remise * 100)
-  const part = Math.round(TARIFS.commissionVente * 100)
-  const jours = TARIFS.joursEssai
 
   return (
     <div className="site">
@@ -42,8 +91,9 @@ export function Tarifs() {
             <p className="etiquette">Tarifs</p>
             <h1 className="affiche">Ce que coûte EduQuali, pour chacun.</h1>
             <p className="site-hero__promesse">
-              {jours} jours d’essai, sans carte bancaire. Les séances en direct
-              se paient toujours à la réservation, par Orange Money ou MTN MoMo.
+              Les établissements et les familles bénéficient de {jours} jours
+              d’essai sans carte bancaire. Les séances en direct sont payées
+              séparément à la réservation.
             </p>
           </div>
         </div>
@@ -85,7 +135,12 @@ export function Tarifs() {
               chaque place se paie à la réservation, par l’élève ou sa famille.
             </p>
             <p>
-              <Link to="/inscription/etablissement">{pageDe('ecoles').appel}</Link>
+              Rien n’est prélevé automatiquement&nbsp;: vous renouvelez depuis
+              votre espace. Sans abonnement, vos classes et vos élèves sont
+              conservés, et vous les retrouvez dès que vous renouvelez.
+            </p>
+            <p>
+              <Link to={pageDe('ecoles').inscription}>{pageDe('ecoles').appel}</Link>
             </p>
           </div>
         </div>
@@ -96,17 +151,20 @@ export function Tarifs() {
           <div className="site-tete">
             <h2 className="site-titre">Élèves et familles</h2>
             <p>
-              Pendant l’essai, tout est ouvert. Ensuite, trois abonnements pour 30
-              jours. Une séance en direct se paie en plus, au prix fixé par le
-              professeur et affiché avant de payer.
+              Chaque abonnement donne accès à un nombre défini de contenus et de
+              réservations pendant {JOURS_D_ABONNEMENT} jours. Le prix de chaque
+              séance en direct est fixé par le professeur, affiché avant la
+              réservation et payé séparément.
             </p>
           </div>
           <ul className="site-roles">
             {TARIFS.formules.map((formule) => (
               <li className="site-role site-abonnement" key={formule.code}>
                 <div>
+                  {/* Un format pour les trois (19/12) : « Gratuit · gratuit »
+                      disait deux fois la même chose. */}
                   <h3>
-                    {formule.nom} · {formule.prixGnf === 0 ? 'gratuit' : gnf(formule.prixGnf)}
+                    {formule.nom} — {gnf(formule.prixGnf)} / {JOURS_D_ABONNEMENT} jours
                   </h3>
                   <ul className="site-abonnement__lignes">
                     {lignesDe(formule).map((ligne) => (
@@ -117,8 +175,18 @@ export function Tarifs() {
               </li>
             ))}
           </ul>
+          <div className="site-tete">
+            <p>
+              Rien n’est prélevé automatiquement&nbsp;: à la fin des{' '}
+              {JOURS_D_ABONNEMENT} jours, vous renouvelez si vous le souhaitez,
+              et pour arrêter, il suffit de ne pas renouveler. Votre compte
+              repasse alors à l’abonnement {gratuit}&nbsp;; vos
+              cours achetés sont gardés et se relisent dès que vous reprenez un
+              abonnement payant.
+            </p>
+          </div>
           <p className="site-lien">
-            <Link to="/inscription/eleve">{pageDe('eleves').appel}</Link>
+            <Link to={pageDe('eleves').inscription}>{pageDe('eleves').appel}</Link>
           </p>
         </div>
       </section>
@@ -131,16 +199,18 @@ export function Tarifs() {
           </div>
           <div className="site-suite">
             <p>
-              EduQuali garde {part}&nbsp;% du prix de chaque place et de chaque
-              cours vendu. Votre part s’affiche pendant que vous saisissez le
-              prix, avant la mise en vente.
+              EduQuali prélève {POURCENT_COMMISSION} du prix de chaque vente.
+              Votre part — {POURCENT_PROFESSEUR} du prix — est affichée avant la
+              mise en vente.
             </p>
             <p>
               Vous demandez le versement de vos revenus par Orange Money ou MTN
               MoMo, depuis votre tableau de bord.
             </p>
             <p>
-              <Link to="/inscription/enseignant">{pageDe('professeurs').appel}</Link>
+              <Link to={pageDe('professeurs').inscription}>
+                {pageDe('professeurs').appel}
+              </Link>
             </p>
           </div>
         </div>

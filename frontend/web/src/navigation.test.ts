@@ -502,6 +502,9 @@ describe('les routes atteignables', () => {
         )
       }
     }
+    // Le texte du site porte ses propres liens : l'inscription de chaque
+    // lecteur et les liens du sélecteur vivent dans `contenu.ts` (19/12).
+    texte += sansCommentaires(readFileSync('src/site/contenu.ts', 'utf-8'))
     return texte
   })()
 

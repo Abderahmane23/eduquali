@@ -48,13 +48,28 @@ export function lignesDe(formule: FormuleDuFichier): string[] {
 
   const lignes = [
     dire(formule.quotas.cours!, 'cours enregistré', 'cours enregistrés', 'Cours enregistrés sans limite'),
-    dire(formule.quotas.direct!, 'cours en direct', 'cours en direct', 'Cours en direct sans limite'),
+    // « Réservation » et non « cours » (revue du 19/12) : l'abonnement ouvre
+    // le droit de réserver ; la séance, elle, se paie à part.
+    dire(
+      formule.quotas.direct!,
+      'réservation de cours en direct',
+      'réservations de cours en direct',
+      'Réservations de cours en direct sans limite',
+    ),
     dire(formule.quotas.assistant!, 'question à l’assistant', 'questions à l’assistant', 'Assistant sans limite'),
   ]
   if (formule.questionsEnDirect) lignes.push('Questions pendant les directs')
   if (formule.exercicesCorriges) lignes.push('Exercices corrigés par le professeur')
   return lignes
 }
+
+/**
+ * La commission et la part du professeur, prêtes à écrire : « 20 % » et
+ * « 80 % », espace insécable comprise. Le site les cite sur la page des
+ * professeurs et sur la page Tarifs ; aucune des deux ne tape le chiffre.
+ */
+export const POURCENT_COMMISSION = `${Math.round(TARIFS.commissionVente * 100)} %`
+export const POURCENT_PROFESSEUR = `${Math.round((1 - TARIFS.commissionVente) * 100)} %`
 
 /** Le prix d'une année pour un élève : douze mois, moins la remise. */
 export const prixAnnuelParEleve = (): number =>

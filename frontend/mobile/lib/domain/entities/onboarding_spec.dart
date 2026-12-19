@@ -743,6 +743,7 @@ class OnboardingFlowSpec {
     required this.sections,
     this.inscription = const [],
     this.essentiel = const [],
+    this.externalFields = const [],
   });
 
   final String id;
@@ -781,6 +782,14 @@ class OnboardingFlowSpec {
   /// trie mais utilisable ; une ecole sans type prend `SCHOOL`.
   final List<String> essentiel;
 
+  /// Les reponses qui viennent d'un ecran precedent, pas de ce parcours.
+  ///
+  /// Le role choisi dans `intro.json` arrive avec les reponses initiales :
+  /// l'ecran du parent (19/12) en depend. Le declarer ici dit qu'une
+  /// condition sur lui n'est pas une condition sur un champ oublie — la
+  /// meme regle que `sync.mjs` applique avant de recopier.
+  final List<String> externalFields;
+
   factory OnboardingFlowSpec.fromJson(Map<String, dynamic> json) =>
       OnboardingFlowSpec(
         id: json['id'] as String,
@@ -796,6 +805,10 @@ class OnboardingFlowSpec {
         ],
         essentiel: [
           for (final e in (json['essentiel'] as List<dynamic>? ?? []))
+            e as String,
+        ],
+        externalFields: [
+          for (final e in (json['externalFields'] as List<dynamic>? ?? []))
             e as String,
         ],
       );

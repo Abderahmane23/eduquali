@@ -356,7 +356,7 @@ export function Login() {
             disabled={busy}
             onClick={() => reparer('TEACHER')}
           >
-            Professeur
+            Enseignant
           </Button>
           <Button
             type="button"
@@ -365,7 +365,7 @@ export function Login() {
             disabled={busy}
             onClick={() => reparer('INSTITUTION')}
           >
-            École ou centre de formation
+            Établissement
           </Button>
         </div>
       ) : null}

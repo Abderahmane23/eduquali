@@ -19,7 +19,7 @@ void main() {
   );
 
   group('Le profil existe', () {
-    test('trois cartes se proposent, pour quatre profils', () {
+    test('quatre cartes se proposent, pour trois rôles', () {
       /*
        * « Parent d'eleve » et « Universitaire » ont fusionne le 18/10 en
        * une seule carte, « Eleve ou etudiant » : deux portes pour une meme
@@ -34,7 +34,9 @@ void main() {
           .firstWhere((s) => s.id == 'role_select')
           .options
           .map((o) => o.value);
-      expect(roles, ['TEACHER', 'INSTITUTION', 'FAMILY']);
+      // « Parent » est revenue le 19/12 : même compte élève, au nom de
+      // l'enfant, et un écran du parcours élève qui le dit.
+      expect(roles, ['INSTITUTION', 'TEACHER', 'FAMILY', 'FAMILY_PARENT']);
     });
 
     test('le rôle porte son code et son âge minimum', () {

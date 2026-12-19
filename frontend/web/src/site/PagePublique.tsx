@@ -13,6 +13,7 @@ import {
 import { type Atout, type PageDuSite, type Visuel } from './contenu'
 import { DemoParProfil } from './DemoParProfil'
 import { LiensDuSite } from './LiensDuSite'
+import { resumeDesTarifs } from './Tarifs'
 import { VisuelDuSite } from './Visuels'
 
 /**
@@ -27,15 +28,18 @@ import { VisuelDuSite } from './Visuels'
  *
  * --- L'ordre des sections, et pourquoi c'est celui-là --------------------
  *
- *   1. la promesse, l'appel, et le produit montré tout de suite ;
- *   2. « est-ce pour moi ? » : école, centre, université (accueil) ;
- *   3. ce que le lecteur vit aujourd'hui, en trois questions qu'il se pose ;
- *   4. ce que le produit fait, une chose par rangée, le texte et l'écran
+ *   1. la promesse, l'appel, et le produit montré tout de suite ; puis, sur
+ *      l'accueil, le sélecteur de profil ;
+ *   2. trois bénéfices, ou les trois questions que le lecteur se pose ;
+ *   3. ce que le produit fait, une chose par rangée, le texte et l'écran
  *      alternés. L'argument le plus fort est sur l'ardoise, au milieu ;
- *   5. ce qui vient en plus, puis ce que voit chacun (accueil) ;
- *   6. les trois étapes : la première doit avoir l'air facile ;
- *   7. les données, puis les objections, auxquelles on répond sans détour ;
- *   8. l'appel, le même qu'en haut, et un numéro pour qui préfère parler.
+ *   4. ce qui vient en plus, puis ce que voit chacun (accueil) ;
+ *   5. les trois étapes : la première doit avoir l'air facile ;
+ *   6. les données, les tarifs en bref, puis les objections, auxquelles on
+ *      répond sans détour ;
+ *   7. l'appel, le même qu'en haut, et un numéro pour qui préfère parler.
+ *
+ * C'est l'ordre de la revue du 19/12, page par page.
  *
  * Pas de témoignages : il n'en existe pas encore, et on n'en invente pas.
  *
@@ -173,6 +177,8 @@ function Rangee({ atout, numero }: { atout: Atout; numero: number }) {
 }
 
 export function PagePublique({ page }: { page: PageDuSite }) {
+  const tarifs = resumeDesTarifs(page.cle)
+
   useEffect(() => {
     const avant = document.title
     document.title = page.titreDeLaPage
@@ -202,6 +208,13 @@ export function PagePublique({ page }: { page: PageDuSite }) {
             <p className="site-hero__promesse">{page.hero.texte}</p>
             <div className="site-gestes">
               <Appel page={page} />
+              {/* Un lien et non un second bouton : on peut regarder les cours
+                  avant de créer un compte (revue du 19/12). */}
+              {page.hero.lien ? (
+                <p className="site-lien">
+                  <Link to={page.hero.lien.vers}>{page.hero.lien.texte}</Link>
+                </p>
+              ) : null}
               <p className="site-rassure">{page.hero.rassure}</p>
               {/* Un numéro, en lien et non en second bouton (panel du 18/12) :
                   « qui est derrière ? » se demandait avant de cliquer. */}
@@ -221,43 +234,27 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           les pages de lecteur savent déjà à qui elles parlent. ---------- */}
       {page.cle === 'ecoles' ? <DemoParProfil /> : null}
 
-      {/* --- 2. Est-ce pour moi ? -------------------------------------- */}
-      {page.lecteurs ? (
-        <Section className="site-bande site-bande--feuille">
-          <div className="site-tete-gauche site-monte">
-            <h2 className="site-titre">{page.lecteurs.titre}</h2>
-            <p>{page.lecteurs.texte}</p>
-          </div>
-          <div className="site-suite">
-            {page.lecteurs.cas.map((cas, index) => (
-              <div className="site-cas site-monte" style={rang(index)} key={cas.nom}>
-                <h3>{cas.nom}</h3>
-                <p>{cas.texte}</p>
-              </div>
+      {/* --- 2. Trois bénéfices, ou trois questions ------------------- */}
+      {page.constat ? (
+        <Section className="site-bande site-bande--pale">
+          <h2 className="site-titre site-tete site-monte">{page.constat.titre}</h2>
+          <ol className="site-trois">
+            {page.constat.scenes.map((scene, index) => (
+              <li className="site-scene site-monte" style={rang(index)} key={scene.question}>
+                <span className="site-scene__rang" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <div>
+                  <h3>{scene.question}</h3>
+                  <p>{scene.texte}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </Section>
       ) : null}
 
-      {/* --- 3. Ce que le lecteur vit aujourd'hui ---------------------- */}
-      <Section className="site-bande site-bande--pale">
-        <h2 className="site-titre site-tete site-monte">{page.constat.titre}</h2>
-        <ol className="site-trois">
-          {page.constat.scenes.map((scene, index) => (
-            <li className="site-scene site-monte" style={rang(index)} key={scene.question}>
-              <span className="site-scene__rang" aria-hidden="true">
-                {index + 1}
-              </span>
-              <div>
-                <h3>{scene.question}</h3>
-                <p>{scene.texte}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      {/* --- 4. Ce que le produit fait, une chose par rangée ------------ */}
+      {/* --- 3. Ce que le produit fait, une chose par rangée ------------ */}
       {page.atouts.map((atout, index) => (
         <Rangee key={atout.titre} atout={atout} numero={index} />
       ))}
@@ -337,6 +334,22 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           <p className="site-lien">
             <Link to="/mentions-legales">Lire nos mentions légales</Link>
           </p>
+        </Section>
+      ) : null}
+
+      {/* --- Les tarifs en bref (19/12), avant les objections : « combien
+          après l'essai ? » est la première d'entre elles. -------------- */}
+      {tarifs ? (
+        <Section className="site-bande site-bande--pale">
+          <div className="site-tete-gauche site-monte">
+            <h2 className="site-titre">Ce que coûte EduQuali</h2>
+          </div>
+          <div className="site-suite site-monte" style={rang(1)}>
+            <p>{tarifs}</p>
+            <p className="site-lien">
+              <Link to="/tarifs">Voir tous les tarifs</Link>
+            </p>
+          </div>
         </Section>
       ) : null}
 

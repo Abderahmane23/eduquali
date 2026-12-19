@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
+import { POURCENT_COMMISSION, POURCENT_PROFESSEUR } from '../lib/formules'
 import { PAGES, pageDe, typographie } from './contenu'
 import { LIENS_DU_SITE } from './LiensDuSite'
+import { resumeDesTarifs } from './Tarifs'
 
 /*
  * Ce que le propriétaire a décidé pour le site, le 14/12, tenu phrase par
@@ -42,15 +44,16 @@ describe('les lecteurs, dans l’ordre décidé', () => {
       'parents',
       'professeurs',
     ])
-    // L'accueil est la page des écoles, centres et cabinets de formation.
+    // L'accueil est la page des écoles, centres et universités (revue du 19/12).
     expect(pageDe('ecoles').chemin).toBe('/')
-    expect(pageDe('ecoles').hero.surTitre).toMatch(/cabinets de formation/)
+    expect(pageDe('ecoles').hero.surTitre).toMatch(/écoles, centres et universités/)
   })
 
   it('chaque page mène à l’inscription de son lecteur', () => {
     expect(pageDe('ecoles').inscription).toBe('/inscription/etablissement')
     expect(pageDe('eleves').inscription).toBe('/inscription/eleve')
-    expect(pageDe('parents').inscription).toBe('/inscription/eleve')
+    // Le parcours parent : le même compte élève, expliqué au parent (19/12).
+    expect(pageDe('parents').inscription).toBe('/inscription/parent')
     expect(pageDe('professeurs').inscription).toBe('/inscription/enseignant')
   })
 
@@ -91,7 +94,7 @@ describe('un seul appel à l’action', () => {
      * la page — c'est le gabarit qui le pose.
      */
     expect(PAGES.map((p) => p.appel)).toEqual([
-      'Créer mon espace — 60 jours gratuits',
+      'Créer l’espace de mon établissement',
       'Créer mon compte élève',
       'Créer le compte de mon enfant',
       'Créer mon compte professeur',
@@ -122,7 +125,11 @@ describe('ce que le site ne dit pas', () => {
        * sont ceux du produit : quinze places, soixante jours, trois étapes.
        */
       for (const phrase of texte) {
-        expect(phrase, phrase).not.toMatch(/\d+\s*%/)
+        // Un seul pourcentage a le droit d'être écrit : la commission et la
+        // part du professeur, lues dans le fichier que le serveur facture.
+        for (const pourcent of phrase.match(/\d+\s*%/g) ?? []) {
+          expect([POURCENT_COMMISSION, POURCENT_PROFESSEUR], phrase).toContain(pourcent)
+        }
         expect(phrase, phrase).not.toMatch(
           /\b\d{3,}\b|milliers|leader|n°\s*1|numéro un|meilleur|révolutionn/i,
         )
@@ -148,15 +155,25 @@ describe('ce que chaque page contient', () => {
   for (const page of PAGES) {
     it(`${page.cle} : un seul segment surligné, trois questions, trois étapes`, () => {
       expect(page.hero.titre.surligne.length).toBeGreaterThan(0)
-      expect(page.constat.scenes).toHaveLength(3)
+      if (page.constat) expect(page.constat.scenes).toHaveLength(3)
       expect(page.etapes.liste).toHaveLength(3)
-      expect(page.atouts.length).toBeGreaterThanOrEqual(3)
+      // Deux pour les parents depuis le 19/12 : la présence et le professeur,
+      // dans l'ordre de la revue ; le reste est dans les étapes et la FAQ.
+      expect(page.atouts.length).toBeGreaterThanOrEqual(page.cle === 'parents' ? 2 : 3)
       expect(page.questions.length).toBeGreaterThanOrEqual(4)
     })
 
-    it(`${page.cle} : l’essai est dit en toutes lettres, et sans carte`, () => {
+    it(`${page.cle} : ce qui est gratuit est dit en toutes lettres`, () => {
+      if (page.cle === 'professeurs') {
+        // Pas d'essai à promettre à qui ne paie rien : l'inscription et la
+        // publication sont gratuites, et la commission est dite (19/12).
+        expect(page.hero.rassure).toMatch(/publication de cours sont gratuites/)
+        expect(page.hero.rassure).toMatch(/prélève/)
+        expect(page.final.texte).toMatch(/gratuitement/)
+        return
+      }
       expect(page.final.texte).toMatch(/Soixante jours/)
-      expect(page.hero.rassure).toMatch(/Sans carte bancaire/)
+      expect(page.hero.rassure).toMatch(/sans carte bancaire/i)
     })
   }
 
@@ -296,7 +313,7 @@ describe('ce que la passe critique a relevé', () => {
     expect(cours?.texte).toMatch(/se règle à la réservation/)
     // Les revues du 18/12 : dire ce que le lecteur peut faire. Un cours
     // interrompu se rattrape ; il ne « continue » pas pendant une coupure.
-    expect(pageDe('ecoles').hero.texte).toMatch(/rattraper un cours interrompu/)
+    expect(pageDe('ecoles').hero.texte).toMatch(/reprendre un cours interrompu/)
     expect(pageDe('ecoles').hero.texte).not.toMatch(/coupure/)
   })
 
@@ -382,9 +399,14 @@ describe('la revue du 15/12', () => {
     }
   })
 
-  it('l’accueil répond à « est-ce pour moi ? », et n’oublie pas le cabinet', () => {
+  it('l’accueil porte les sections de la revue du 19/12', () => {
     const accueil = pageDe('ecoles')
-    expect(accueil.lecteurs?.cas.map((c) => c.nom).join(' ')).toMatch(/cabinet/)
+    // Trois bénéfices : organiser, suivre, garder les cours accessibles.
+    expect(accueil.constat?.scenes.map((s) => s.question)).toEqual([
+      'Organiser vos classes',
+      'Suivre les présences',
+      'Garder les cours accessibles',
+    ])
     expect(accueil.roles?.vues).toHaveLength(4)
     expect(accueil.donnees?.points).toHaveLength(3)
     // Trois piliers, et le reste en plus discret.
@@ -394,7 +416,7 @@ describe('la revue du 15/12', () => {
 
   it('CHAQUE SECTION ÉCRITE EST AFFICHÉE', () => {
     // Elles sont facultatives : le gabarit peut en oublier une sans rien dire.
-    for (const section of ['lecteurs', 'aussi', 'roles', 'donnees']) {
+    for (const section of ['constat', 'aussi', 'roles', 'donnees']) {
       expect(gabarit, section).toContain(`page.${section} ?`)
     }
   })
@@ -407,9 +429,11 @@ describe('la revue du 15/12', () => {
     }
   })
 
-  it('« Essai gratuit », dans l’en-tête, mène à l’inscription du lecteur', () => {
+  it('« Créer un compte », dans l’en-tête, mène toujours au choix du profil', () => {
+    // Revue du 19/12 : le bouton générique mène au choix ; ceux de la page,
+    // au parcours de son lecteur.
     const app = readFileSync('src/App.tsx', 'utf-8')
-    expect(app).toContain("to={page?.inscription ?? '/inscription'}")
+    expect(app).toContain('<Link className="btn btn--primary" to="/inscription">')
   })
 
   it('LE LIEN PARTAGÉ DIT CE QUE DIT LA PAGE', () => {
@@ -420,5 +444,97 @@ describe('la revue du 15/12', () => {
     // Une adresse relative ne s'affiche ni dans WhatsApp ni dans Facebook.
     expect(tete).toContain('content="https://eduquali.com/og.png"')
     expect(existsSync('public/og.png')).toBe(true)
+  })
+})
+
+describe('la revue par page du 19/12', () => {
+  it('LES PARENTS NE LISENT PLUS « RIEN À RÉGLER »', () => {
+    const faq = pageDe('ecoles').questions
+    for (const page of PAGES) {
+      for (const phrase of phrases(page)) expect(phrase, phrase).not.toMatch(/rien à régler/i)
+    }
+    const q = faq.find((x) => /créer leur propre compte/.test(x.question))
+    expect(q?.reponse).toMatch(/au nom de l’élève/)
+    expect(q?.reponse).toMatch(/se paient à la réservation/)
+  })
+
+  it('« VÉRIFIÉ » NE SE PROMET QUE LÀ OÙ LE CONTRÔLE A EU LIEU', () => {
+    for (const page of PAGES) {
+      for (const phrase of phrases(page)) {
+        expect(phrase, phrase).not.toMatch(/«\s?Vérifié\s?»/)
+      }
+    }
+    const recrutement = pageDe('ecoles').aussi?.atouts[0]
+    expect(recrutement?.texte).toMatch(/lorsque ces\s+contrôles ont été effectués/)
+  })
+
+  it('l’élève peut voir les cours avant de créer son compte', () => {
+    expect(pageDe('eleves').hero.lien).toEqual({
+      texte: 'Voir les cours disponibles',
+      vers: '/direct',
+    })
+    // Une coupure se dit avec ce que l'élève peut faire.
+    const enregistrements = pageDe('eleves').atouts.find((a) => a.rubrique === 'Les enregistrements')
+    expect(enregistrements?.titre).toMatch(/vous pouvez reprendre le cours/)
+    for (const phrase of phrases(pageDe('eleves'))) {
+      expect(phrase, phrase).not.toMatch(/ne revient pas|recopier/)
+    }
+  })
+
+  it('les parents savent tôt à qui est le compte, et qui voit quoi', () => {
+    const parents = pageDe('parents')
+    expect(parents.hero.rassure).toMatch(/pas besoin de créer un compte parent distinct/)
+    expect(parents.constat?.titre).toBe('Les questions que les familles se posent')
+    expect(parents.donnees?.points).toHaveLength(3)
+  })
+
+  it('les professeurs lisent la commission à côté du premier bouton', () => {
+    const profs = pageDe('professeurs')
+    expect(profs.hero.rassure).toContain(`prélève ${POURCENT_COMMISSION}`)
+    expect(profs.constat?.titre).toBe('Développez votre activité sans multiplier les déplacements')
+    expect(profs.atouts.map((a) => a.rubrique)).toEqual([
+      'Le direct',
+      'Vos cours vidéo',
+      'Les offres d’emploi',
+      'La vérification',
+      'Vos revenus',
+    ])
+  })
+
+  it('LES TARIFS EN BREF, avant les questions, et un lien vers la page', () => {
+    const ordre = [
+      'page.constat ?',
+      'page.atouts.map',
+      'page.aussi ?',
+      'page.roles ?',
+      'page.etapes.titre',
+      'page.donnees ?',
+      'tarifs ?',
+      'Vos questions',
+      'page.final.titre',
+    ].map((repere) => gabarit.indexOf(repere))
+    expect(ordre.every((i) => i > -1), String(ordre)).toBe(true)
+    expect([...ordre].sort((a, b) => a - b)).toEqual(ordre)
+    expect(gabarit).toContain('Voir tous les tarifs')
+
+    expect(resumeDesTarifs('ecoles')).toMatch(/GNF/)
+    expect(resumeDesTarifs('ecoles')).toMatch(/Rien n’est prélevé automatiquement/)
+    expect(resumeDesTarifs('eleves')).toMatch(/au prix fixé par le professeur/)
+    expect(resumeDesTarifs('professeurs')).toBeNull()
+  })
+
+  it('LA PAGE TARIFS : un format par carte, et la fin de l’abonnement dite', () => {
+    const tarifs = readFileSync('src/site/Tarifs.tsx', 'utf-8')
+    expect(tarifs).toContain('{formule.nom} — {gnf(formule.prixGnf)} / {JOURS_D_ABONNEMENT} jours')
+    expect(tarifs).not.toContain("'gratuit'")
+    expect(tarifs).toMatch(/Rien n’est prélevé automatiquement/)
+    expect(tarifs).toMatch(/vos classes et vos élèves sont\s+conservés/)
+    expect(tarifs).toMatch(/EduQuali prélève \{POURCENT_COMMISSION\}/)
+  })
+
+  it('le sélecteur de l’accueil : une phrase et un lien par profil', () => {
+    const demo = readFileSync('src/site/DemoParProfil.tsx', 'utf-8')
+    expect(demo).toContain('profil.resume')
+    expect(demo).not.toContain('profil.etapes')
   })
 })

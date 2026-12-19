@@ -8,8 +8,10 @@
  * surtout il s'ÉPROUVE — `contenu.test.ts` vérifie sur chaque phrase ce que
  * le propriétaire a décidé le 14/12 :
  *
- *   * un seul appel à l'action, le même partout ;
- *   * aucun prix ;
+ *   * un seul appel à l'action par page ;
+ *   * aucun prix tapé : les montants vivent sur la page Tarifs, et le seul
+ *     pourcentage, la commission, est lu dans `shared/formules/formules.json`
+ *     (revue du 19/12) ;
  *   * aucune preuve inventée — ni témoignage, ni nombre d'élèves ;
  *   * le vouvoiement.
  *
@@ -27,6 +29,19 @@
  */
 
 import type { IconName } from '../components/ui'
+import {
+  POURCENT_COMMISSION as COMMISSION,
+  POURCENT_PROFESSEUR as PART_DU_PROFESSEUR,
+  TARIFS,
+} from '../lib/formules'
+
+/*
+ * La commission et les limites de l'assistant, lues dans le fichier que le
+ * serveur facture : une page qui dirait un taux pendant que le serveur en
+ * prend un autre serait pire qu'une page muette.
+ */
+const ASSISTANT_PAR_JOUR = TARIFS.formules.find((f) => f.code === 'FREE')?.quotas.assistant?.max
+const ILLIMITE = TARIFS.formules.find((f) => f.code === 'MASTER')?.nom
 
 /*
  * L'appel à l'action est propre à chaque page depuis le 18/12 : il nomme le
@@ -92,18 +107,21 @@ export interface PageDuSite {
     titre: Titre
     texte: string
     rassure: string
+    /** Un lien sous l'appel, pour qui veut regarder avant de créer un compte. */
+    lien?: { texte: string; vers: string }
     visuel: Visuel
   }
-  /** Ce que le lecteur vit aujourd'hui, dans ses mots. */
-  constat: { titre: string; scenes: { question: string; texte: string }[] }
+  /**
+   * Trois questions ou trois avantages, juste après le haut de page. Absent
+   * de la page des élèves : leur ordre passe du haut de page au direct.
+   */
+  constat?: { titre: string; scenes: { question: string; texte: string }[] }
   atouts: Atout[]
   etapes: { titre: string; liste: { titre: string; texte: string }[] }
   questions: { question: string; reponse: string }[]
   final: { titre: Titre; texte: string }
 
-  // --- Les sections que l'accueil seul porte (15/12) ----------------------
-  /** « Est-ce pour mon type d'établissement ? », juste après la promesse. */
-  lecteurs?: { titre: string; texte: string; cas: { nom: string; texte: string }[] }
+  // --- Les sections que certaines pages seulement portent ------------------
   /** Ce qui vient en plus des trois piliers, en plus discret. */
   aussi?: { titre: string; atouts: Atout[] }
   /** « Mon équipe, mes élèves et les parents suivront-ils ? » */
@@ -121,51 +139,49 @@ const ECOLES: PageDuSite = {
   onglet: 'Établissements',
   titreDeLaPage: 'EduQuali — Suivez les cours et la présence de vos élèves',
   inscription: '/inscription/etablissement',
-  appel: 'Créer mon espace — 60 jours gratuits',
+  appel: 'Créer l’espace de mon établissement',
   hero: {
-    surTitre: 'Écoles, centres et cabinets de formation',
-    // La tonalité des deux revues du 18/12 : dire ce que le lecteur peut
-    // faire, plutôt qu'un slogan à retenir.
+    surTitre: 'Pour les écoles, centres et universités',
+    // La tonalité des revues du 18/12 : dire ce que le lecteur peut faire,
+    // plutôt qu'un slogan à retenir.
     titre: {
       avant: 'Suivez les cours et ',
       surligne: 'la présence de vos élèves.',
       apres: '',
     },
-    // Le moment où une école en dur s'en sert (panel du 18/12). « Coupure »
-    // est parti le même jour : un cours en ligne ne tient pas une coupure de
-    // courant, il se rattrape — la phrase promettait trop.
+    // « Reprendre » et non « continuer » : un cours en ligne ne tient pas une
+    // coupure de courant, il se reprend sur son enregistrement.
     texte:
-      'Organisez vos classes, retrouvez les présences après chaque séance et '
-      + 'aidez les élèves à rattraper un cours interrompu.',
-    // Ce qui est gratuit et ce qui se paie, à côté du bouton (revue du
-    // 18/12) : « 60 jours gratuits » se lisait comme des cours gratuits.
+      'Organisez vos classes, consultez la présence après chaque séance et '
+      + 'aidez les élèves à reprendre un cours interrompu.',
+    // Ce qui est gratuit et ce qui se paie, à côté du bouton : « 60 jours
+    // gratuits » se lisait comme des cours gratuits.
     rassure:
-      'Sans carte bancaire. L’espace établissement est gratuit pendant '
-      + 'l’essai. Les séances en direct sont payées séparément, à la '
-      + 'réservation.',
+      '60 jours gratuits, sans carte bancaire. Les séances en direct sont '
+      + 'payées séparément à la réservation.',
     visuel: 'tableau',
   },
+  // Revue du 19/12 : trois bénéfices après le sélecteur, à la place des
+  // trois questions d'un directeur.
   constat: {
-    titre: 'Ce qu’un directeur ne voit pas depuis son bureau',
+    titre: 'Vos classes, la présence et les cours, au même endroit',
     scenes: [
       {
-        question: 'Le cours a-t-il eu lieu ?',
+        question: 'Organiser vos classes',
         texte:
-          'Une grève, un professeur absent, une coupure de courant : les '
-          + 'élèves rentrent à la maison. Les familles veulent savoir si le '
-          + 'cours a eu lieu et si leur enfant y a participé.',
+          'Vos professeurs, vos classes et vos élèves sont saisis une seule '
+          + 'fois.',
       },
       {
-        question: 'Qui a vraiment suivi ?',
+        question: 'Suivre les présences',
         texte:
-          'Une feuille de présence se signe pour un camarade. Elle ne dit '
-          + 'ni l’heure d’arrivée, ni le temps passé en cours.',
+          'Après chaque séance, vous savez qui a suivi, et combien de minutes.',
       },
       {
-        question: 'Qui recruter ?',
+        question: 'Garder les cours accessibles',
         texte:
-          'Publiez vos offres et recevez les candidatures des enseignants, '
-          + 'avec leur diplôme vérifié.',
+          'Une séance interrompue par une coupure se reprend sur son '
+          + 'enregistrement.',
       },
     ],
   },
@@ -208,11 +224,13 @@ const ECOLES: PageDuSite = {
     atouts: [
       {
         rubrique: 'Le recrutement',
-        titre: 'Recrutez vos professeurs, et voyez qui a un dossier vérifié',
+        titre: 'Recrutez vos professeurs',
+        // Revue du 19/12 : « vérifié » ne se promet que là où le contrôle a
+        // eu lieu.
         texte:
-          'Publiez un poste, recevez les candidatures, retenez ou écartez en '
-          + 'un geste. L’identité et le diplôme vérifiés se lisent sur la '
-          + 'fiche du professeur.',
+          'Publiez vos offres et recevez des candidatures. La fiche d’un '
+          + 'enseignant indique « Identité et diplôme vérifiés » lorsque ces '
+          + 'contrôles ont été effectués.',
         visuel: 'candidature',
       },
       {
@@ -223,33 +241,6 @@ const ECOLES: PageDuSite = {
           + 'publiez une annonce, et le compteur vous dit combien de fois elle '
           + 'a été vue.',
         visuel: 'annonce',
-      },
-    ],
-  },
-  lecteurs: {
-    titre: 'Pour une école comme pour un cabinet de formation',
-    texte:
-      'Les classes, les séances et la présence fonctionnent partout de la '
-      + 'même façon.',
-    cas: [
-      {
-        nom: 'Une école ou un lycée',
-        texte:
-          'Une classe par année et par section, du collège à la Terminale. Les '
-          + 'parents lisent la présence dans le compte de leur enfant.',
-      },
-      {
-        nom: 'Un centre ou un cabinet de formation',
-        texte:
-          'Une classe par promotion ou par module : comptabilité, gestion, '
-          + 'marketing, informatique, droit. Vos formateurs enseignent en '
-          + 'direct, et vous savez qui a suivi.',
-      },
-      {
-        nom: 'Une université ou un institut',
-        texte:
-          'Des classes de la licence au master, et des enseignants que vous '
-          + 'recrutez en voyant qui a un dossier vérifié.',
       },
     ],
   },
@@ -349,11 +340,13 @@ const ECOLES: PageDuSite = {
         + 'leur téléphone ou un ordinateur.',
     },
     {
-      question: 'Les parents sauront-ils s’en servir ?',
+      // Revue du 19/12 : « Ils n'ont rien à régler » se lisait « rien à
+      // payer », alors que chaque séance se paie.
+      question: 'Les parents doivent-ils créer leur propre compte ?',
       reponse:
-        'Ils n’ont rien à régler. Après chaque séance, le compte de leur '
-        + 'enfant affiche une phrase — il était là, ou non — et le nombre de '
-        + 'minutes suivies.',
+        'Le compte est créé au nom de l’élève. La famille peut y consulter sa '
+        + 'présence après chaque séance. Les séances en direct se paient à la '
+        + 'réservation.',
     },
     {
       question: 'Comment la présence est-elle comptée ?',
@@ -365,9 +358,9 @@ const ECOLES: PageDuSite = {
     {
       question: 'Que veut dire « vérifié » sur la fiche d’un professeur ?',
       reponse:
-        'Le professeur dépose sa pièce d’identité et son diplôme. L’équipe '
-        + 'd’EduQuali les contrôle avant que la mention s’affiche sur sa '
-        + 'fiche.',
+        'Le professeur dépose sa pièce d’identité et son diplôme. Une fois '
+        + 'que l’équipe d’EduQuali les a contrôlés, sa fiche indique '
+        + '« Identité et diplôme vérifiés ».',
     },
     {
       question: 'Comment nos élèves rejoignent-ils leur classe ?',
@@ -428,65 +421,45 @@ const ELEVES: PageDuSite = {
     texte:
       'Suivez les séances sur votre téléphone et reprenez l’enregistrement '
       + 'si votre connexion coupe.',
+    // Aligné sur la page Tarifs (revue du 19/12).
     rassure:
-      'Sans carte bancaire. L’essai ouvre l’assistant et les quiz ; chaque '
-      + 'séance en direct se paie à la réservation.',
+      'Créez votre compte sans carte bancaire. Pendant l’essai, découvrez '
+      + 'les fonctionnalités incluses ; les séances en direct se paient à la '
+      + 'réservation.',
+    lien: { texte: 'Voir les cours disponibles', vers: '/direct' },
     visuel: 'seances',
   },
-  constat: {
-    titre: 'Ce qui manque quand on révise seul',
-    scenes: [
-      {
-        question: 'À qui poser la question ?',
-        texte:
-          'Une vidéo ne répond pas. Quand on bloque sur un exercice, on '
-          + 'reste bloqué.',
-      },
-      {
-        question: 'Est-ce le bon programme ?',
-        texte:
-          'Les cours trouvés en ligne suivent souvent le programme d’un '
-          + 'autre pays.',
-      },
-      {
-        question: 'Et si le courant coupe ?',
-        texte: 'Un cours manqué ne revient pas, et il faut le recopier.',
-      },
-    ],
-  },
+  // Revue du 19/12 : le haut de page, puis le direct, les enregistrements,
+  // l'assistant et les quiz. La coupure se dit dans les enregistrements, en
+  // disant ce que l'élève peut faire.
   atouts: [
     {
       rubrique: 'Le direct',
       titre: 'Un vrai cours, avec un professeur présent',
       texte:
-        'Vous levez la main pour parler, et le professeur vérifie que chacun '
-        + 'a compris. Les cours sont rangés par matière et par classe, du '
-        + 'collège au master.',
+        'Vous levez la main pour poser votre question, et le professeur '
+        + 'vérifie que chacun a compris. Les cours sont rangés par matière et '
+        + 'par classe, du collège au master.',
     },
     {
-      rubrique: 'Le rattrapage',
-      titre: 'Une séance manquée se rattrape',
+      rubrique: 'Les enregistrements',
+      titre: 'Si la connexion coupe, vous pouvez reprendre le cours',
       texte:
-        'La séance est enregistrée. Si le réseau ou le courant vous a '
-        + 'lâché, vous la reprenez sur l’enregistrement.',
-      visuel: 'preuve',
+        'L’enregistrement vous permet de revoir la séance une fois votre '
+        + 'connexion rétablie. Les professeurs publient aussi leurs cours en '
+        + 'vidéo, chapitre par chapitre.',
+      visuel: 'cours',
       ardoise: true,
     },
     {
-      rubrique: 'Les révisions',
-      titre: 'Des cours enregistrés et des quiz pour réviser',
-      texte:
-        'Les professeurs publient leurs cours en vidéo, chapitre par '
-        + 'chapitre, et des quiz pour vous tester avant un devoir.',
-      visuel: 'cours',
-    },
-    {
-      rubrique: 'Entre deux cours',
+      rubrique: 'L’assistant et les quiz',
       titre: 'Vous bloquez sur un exercice ? L’assistant vous montre la méthode',
       texte:
-        'Il ne donne pas la réponse : il vous guide une étape à la fois, et '
-        + 'vérifie que vous suivez.',
-      fait: 'Sans limite pendant l’essai.',
+        'Il vous guide une étape à la fois, sans donner la réponse. Les quiz '
+        + 'des professeurs vous testent avant un devoir.',
+      fait:
+        `L’assistant est sans limite pendant l’essai, puis ${ASSISTANT_PAR_JOUR} `
+        + `questions par jour, ou sans limite avec l’abonnement ${ILLIMITE}.`,
       visuel: 'assistant',
     },
   ],
@@ -545,7 +518,9 @@ const PARENTS: PageDuSite = {
   chemin: '/parents',
   onglet: 'Parents',
   titreDeLaPage: 'EduQuali pour les parents — Voyez combien de temps votre enfant a suivi',
-  inscription: '/inscription/eleve',
+  // Le parcours parent : le même compte élève, et un écran qui dit au
+  // parent que le compte est au nom de son enfant (19/12).
+  inscription: '/inscription/parent',
   appel: 'Créer le compte de mon enfant',
   hero: {
     surTitre: 'Parents d’élèves',
@@ -554,26 +529,33 @@ const PARENTS: PageDuSite = {
       surligne: 'a suivi.',
       apres: '',
     },
-    texte: 'Consultez sa présence et le contenu travaillé depuis son compte.',
+    // Ce que le parent voit vraiment : la présence, et le titre que le
+    // professeur a donné au cours (écran de présence, 19/12).
+    texte: 'Consultez sa présence et le titre de chaque cours depuis son compte.',
+    // Le compte et le paiement, dits dès le haut (revue du 19/12).
     rassure:
-      'Sans carte bancaire. Le compte est celui de votre enfant ; chaque '
-      + 'séance se paie à la réservation, depuis le numéro de votre choix.',
+      'Sans carte bancaire. Vous n’avez pas besoin de créer un compte parent '
+      + 'distinct : votre enfant a son compte, et vous pouvez régler chaque '
+      + 'séance à la réservation, depuis le numéro Orange Money ou MTN MoMo de '
+      + 'votre choix.',
     visuel: 'preuve',
   },
   constat: {
-    titre: 'Ce qu’on ne sait pas quand on paie un répétiteur',
+    titre: 'Les questions que les familles se posent',
     scenes: [
       {
-        question: 'Est-il venu mardi ?',
-        texte: 'Vous payez le mois, et vous n’étiez pas à la maison.',
+        question: 'Le cours a-t-il eu lieu ?',
+        texte: 'Consultez la présence après la séance.',
       },
       {
-        question: 'Qu’ont-ils fait pendant l’heure ?',
-        texte: 'Rien ne dit quel chapitre a été travaillé.',
+        question: 'Qu’ont-ils travaillé ?',
+        texte: 'Retrouvez le contenu abordé, si cette information est disponible.',
       },
       {
-        question: 'Qui est-il vraiment ?',
-        texte: 'Son niveau et son diplôme, vous les tenez de sa parole.',
+        question: 'Qui enseigne ?',
+        texte:
+          'Consultez les matières et le parcours du professeur, ainsi que le '
+          + 'statut de vérification de son identité et de son diplôme.',
       },
     ],
   },
@@ -591,20 +573,32 @@ const PARENTS: PageDuSite = {
       titre: 'Vous savez qui enseigne',
       texte:
         'Chaque professeur a sa fiche : ses matières, son parcours, et la '
-        + 'mention « Vérifié » quand son identité et son diplôme ont été '
-        + 'contrôlés.',
+        + 'mention « Identité et diplôme vérifiés » lorsque ces contrôles ont '
+        + 'été effectués.',
       visuel: 'fiche',
       ardoise: true,
     },
-    {
-      rubrique: 'Le groupe',
-      titre: 'Quinze élèves au plus, et un cours qui se rattrape',
-      texte:
-        'Votre enfant peut poser sa question. Et si le courant a coupé, la '
-        + 'séance se reprend sur son enregistrement.',
-      visuel: 'seances',
-    },
   ],
+  donnees: {
+    titre: 'Qui voit les informations de votre enfant',
+    points: [
+      {
+        titre: 'Le professeur',
+        texte: 'Il voit le prénom des élèves inscrits à sa séance.',
+      },
+      {
+        titre: 'Son école',
+        texte:
+          'Si elle l’a inscrit dans une classe et qu’il l’a rejointe, elle voit '
+          + 'sa présence aux cours de ses professeurs.',
+      },
+      {
+        titre: 'Ni publicité, ni revente',
+        texte:
+          'Les données servent à donner les cours et à compter la présence.',
+      },
+    ],
+  },
   etapes: {
     titre: 'Comment commencer',
     liste: [
@@ -614,7 +608,9 @@ const PARENTS: PageDuSite = {
       },
       {
         titre: 'Réservez une séance',
-        texte: 'Par matière et par classe, avec le professeur de votre choix.',
+        texte:
+          'Choisissez la matière et le professeur, puis payez par Orange Money '
+          + 'ou MTN MoMo.',
       },
       {
         titre: 'Lisez sa présence',
@@ -636,12 +632,10 @@ const PARENTS: PageDuSite = {
         + 'MTN MoMo qui règle, et c’est ce téléphone qui valide.',
     },
     {
-      question: 'Qui voit les informations de mon enfant ?',
+      question: 'Combien coûte une séance ?',
       reponse:
-        'Le professeur voit le prénom des élèves inscrits à sa séance. Si son '
-        + 'école l’a inscrit dans une classe et qu’il l’a rejointe, elle voit '
-        + 'sa présence aux cours de ses professeurs. Le détail est dans nos '
-        + 'mentions légales.',
+        'Chaque professeur fixe le prix de sa séance. Il s’affiche avant la '
+        + 'réservation.',
     },
     {
       question: 'Et s’il manque une séance ?',
@@ -674,25 +668,36 @@ const PROFESSEURS: PageDuSite = {
       apres: '',
     },
     texte: 'Accueillez jusqu’à 15 élèves par séance et fixez le prix de votre cours.',
-    rassure: 'Sans carte bancaire. Un téléphone ou un ordinateur suffit.',
+    // Ce qui est gratuit et ce qui se prélève, à côté du premier bouton
+    // (revue du 19/12).
+    rassure:
+      'L’inscription et la publication de cours sont gratuites. EduQuali '
+      + `prélève ${COMMISSION} sur chaque vente ; votre part est affichée avant `
+      + 'la mise en vente.',
     visuel: 'direct',
   },
+  // Revue du 19/12 : ce que le professeur gagne, et non ce que lui coûte le
+  // cours à domicile.
   constat: {
-    titre: 'Ce que coûte un cours à domicile',
+    titre: 'Développez votre activité sans multiplier les déplacements',
     scenes: [
       {
-        question: 'Combien d’heures sur la route ?',
+        question: 'Plusieurs élèves à la fois',
         texte:
-          'Traverser la ville pour un seul élève, puis la retraverser pour '
-          + 'un autre.',
+          'Une séance en ligne accueille jusqu’à quinze élèves, sans trajet '
+          + 'entre deux maisons.',
       },
       {
-        question: 'Combien d’élèves par jour ?',
-        texte: 'Ce n’est pas votre savoir qui limite votre revenu, c’est le trajet.',
+        question: 'Vendre vos cours enregistrés',
+        texte:
+          'Vos cours en vidéo se vendent au prix que vous fixez, même quand '
+          + 'vous n’êtes pas en ligne.',
       },
       {
-        question: 'Qui vous trouve ?',
-        texte: 'Une école qui recrute ne sait pas que vous existez.',
+        question: 'Être visible auprès des écoles',
+        texte:
+          'Les écoles publient leurs offres, et votre fiche montre vos '
+          + 'matières et votre parcours.',
       },
     ],
   },
@@ -709,19 +714,36 @@ const PROFESSEURS: PageDuSite = {
       rubrique: 'Vos cours vidéo',
       titre: 'Vos cours enregistrés, vendus au prix que vous fixez',
       texte:
-        'Vous déposez vos vidéos, chapitre par chapitre. La part retenue '
-        + 'vous est indiquée avant la mise en vente, et chaque achat '
-        + 's’affiche sur votre tableau de bord.',
+        'Vous déposez vos vidéos, chapitre par chapitre. Votre part vous est '
+        + 'indiquée avant la mise en vente, et chaque achat s’affiche sur votre '
+        + 'tableau de bord.',
       visuel: 'depot',
       ardoise: true,
     },
     {
-      rubrique: 'Les écoles',
+      rubrique: 'Les offres d’emploi',
       titre: 'Les écoles publient leurs postes, vous postulez',
       texte:
-        'Vous voyez les offres dans vos matières. Un dossier vérifié — '
-        + 'identité et diplôme — s’affiche sur votre fiche et vous distingue.',
+        'Vous voyez les offres dans vos matières, et vous suivez vos '
+        + 'candidatures depuis votre espace.',
       visuel: 'offres',
+    },
+    {
+      rubrique: 'La vérification',
+      titre: 'Un profil vérifié vous distingue',
+      texte:
+        'Déposez votre pièce d’identité et votre diplôme. Une fois contrôlés, '
+        + 'votre fiche indique « Identité et diplôme vérifiés ».',
+      visuel: 'fiche',
+    },
+    {
+      rubrique: 'Vos revenus',
+      titre: 'Votre part, avant chaque vente',
+      texte:
+        `EduQuali prélève ${COMMISSION} du prix de chaque vente, et votre part `
+        + `de ${PART_DU_PROFESSEUR} s’affiche pendant que vous saisissez le prix. `
+        + 'Vous demandez le versement de vos revenus par Orange Money ou MTN '
+        + 'MoMo.',
     },
   ],
   etapes: {
@@ -751,7 +773,8 @@ const PROFESSEURS: PageDuSite = {
     {
       question: 'Quelle part EduQuali retient-il ?',
       reponse:
-        'Votre part s’affiche à côté du prix, pendant que vous le '
+        `EduQuali prélève ${COMMISSION} du prix de chaque vente. Votre part, `
+        + `${PART_DU_PROFESSEUR}, s’affiche à côté du prix pendant que vous le `
         + 'saisissez.',
     },
     {
@@ -777,9 +800,10 @@ const PROFESSEURS: PageDuSite = {
       surligne: 'depuis chez vous.',
       apres: '',
     },
+    // Revue du 19/12 : pas d'essai à promettre à qui ne paie rien.
     texte:
-      'Soixante jours d’essai pour publier vos cours et recevoir vos premières '
-      + 'réservations, sans rien payer.',
+      'Inscrivez-vous et publiez vos cours gratuitement. Avant chaque vente, '
+      + `vérifiez le montant de votre part après la commission de ${COMMISSION}.`,
   },
 }
 
@@ -799,7 +823,7 @@ export function typographie(texte: string): string {
     .replace(/ »/g, '\u00a0»')
 }
 
-const NON_LUS = new Set(['cle', 'chemin', 'inscription', 'visuel', 'icone'])
+const NON_LUS = new Set(['cle', 'chemin', 'inscription', 'visuel', 'icone', 'vers'])
 
 function habiller<T>(valeur: T): T {
   if (typeof valeur === 'string') return typographie(valeur) as T
@@ -826,17 +850,21 @@ export interface ProfilDeDemo {
   onglet: string
   /** Un vrai écran du produit, marqué « Exemple ». */
   visuel: Visuel
-  etapes: string[]
+  /** Ce que ce profil y fait, en une phrase. */
+  resume: string
+  /** La suite pour ce profil, et pour lui seul. */
   lien: { texte: string; vers: string }
 }
 
 /**
- * La démo par profil de l'accueil (18/12).
+ * Le sélecteur de profil de l'accueil (18/12, resserré le 19/12).
  *
  * « En quelques secondes, la personne comprend que le service est pour elle,
  * voit ce qu'il lui apporte et sait quoi faire ensuite. » Trois profils, un
- * écran réel marqué « Exemple », trois étapes, un lien. Pas de fenêtre qui
- * s'ouvre à l'arrivée : c'est le visiteur qui choisit.
+ * écran réel marqué « Exemple », une phrase, un lien. Les trois étapes de
+ * l'école répétaient « Comment créer vos classes virtuelles », plus bas :
+ * elles sont restées là-bas (revue du 19/12). Pas de fenêtre qui s'ouvre à
+ * l'arrivée : c'est le visiteur qui choisit.
  */
 export const DEMO: { titre: string; profils: ProfilDeDemo[] } = habiller({
   titre: 'Que voulez-vous faire avec EduQuali ?',
@@ -845,33 +873,27 @@ export const DEMO: { titre: string; profils: ProfilDeDemo[] } = habiller({
       cle: 'ecole',
       onglet: 'Gérer mon établissement',
       visuel: 'classe',
-      etapes: [
-        'Créez vos classes et ajoutez vos professeurs.',
-        'Collez la liste de vos élèves : un nom et un numéro par ligne.',
-        'Après chaque séance, retrouvez la présence de chaque élève.',
-      ],
-      lien: { texte: 'Créer mon espace — 60 jours gratuits', vers: '/inscription/etablissement' },
+      resume:
+        'Créez vos classes, ajoutez vos professeurs et retrouvez la présence de '
+        + 'chaque élève après chaque séance.',
+      lien: { texte: ECOLES.appel, vers: ECOLES.inscription },
     },
     {
       cle: 'cours',
       onglet: 'Trouver un cours',
       visuel: 'preuve',
-      etapes: [
-        'Choisissez un cours en direct par matière et par classe.',
-        'Réservez votre place, payée par Orange Money ou MTN MoMo.',
-        'Après la séance, la présence s’affiche dans le compte de l’élève.',
-      ],
+      resume:
+        'Choisissez un cours en direct, réservez votre place par Orange Money '
+        + 'ou MTN MoMo, et retrouvez la présence dans le compte de l’élève.',
       lien: { texte: 'Voir la page élèves et parents', vers: '/eleves-et-parents' },
     },
     {
       cle: 'enseigner',
       onglet: 'Enseigner',
       visuel: 'direct',
-      etapes: [
-        'Indiquez vos matières et les classes où vous enseignez.',
-        'Programmez une séance et fixez votre prix.',
-        'Les élèves réservent ; vous voyez qui est attendu avant d’entrer.',
-      ],
+      resume:
+        'Programmez vos séances au prix que vous fixez : les élèves réservent, '
+        + 'et vous voyez qui est attendu.',
       lien: { texte: 'Voir la page enseignants', vers: '/enseigner' },
     },
   ],

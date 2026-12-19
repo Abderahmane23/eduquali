@@ -23,6 +23,7 @@ import {
 } from '../components/ui'
 import { availabilityLabel, experienceLabel, hourlyRange } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { mentionDeVerification } from '../lib/verification'
 
 /**
  * Les professeurs.
@@ -153,8 +154,11 @@ export function Teachers() {
                       {profile.city}
                     </div>
                   </div>
+                  {/* Ce qui a été contrôlé, et seulement cela (19/12) :
+                      « Vérifié » s'affichait sur la seule pièce d'identité,
+                      et le site promet « Identité et diplôme vérifiés ». */}
                   {profile.badges.identity ? (
-                    <Chip tone="ok">Vérifié</Chip>
+                    <Chip tone="ok">{mentionDeVerification(profile.badges)}</Chip>
                   ) : null}
                 </div>
                 </Card>
@@ -219,8 +223,9 @@ export function TeacherDetail() {
   }
 
   const verifies = [
-    profile.badges.identity ? 'Identité vérifiée' : null,
-    profile.badges.diploma ? 'Diplôme vérifié' : null,
+    profile.badges.identity || profile.badges.diploma
+      ? mentionDeVerification(profile.badges)
+      : null,
     profile.badges.competency ? 'Certifié par un test' : null,
   ].filter((v): v is string => v != null)
 

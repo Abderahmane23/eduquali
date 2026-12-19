@@ -162,7 +162,14 @@ void main() {
        * deux rôles restent distincts dans la base — ils le sont aussi dans
        * les politiques RLS, où un parent voit les séances de ses enfants.
        */
-      expect(options.map((o) => o.value), ['TEACHER', 'INSTITUTION', 'FAMILY']);
+      // Quatre cartes depuis le 19/12 : « Parent » est revenue, sans rôle à
+      // elle. Elle ouvre le même compte élève, au nom de l'enfant.
+      expect(options.map((o) => o.value), [
+        'INSTITUTION',
+        'TEACHER',
+        'FAMILY',
+        'FAMILY_PARENT',
+      ]);
       for (final option in options) {
         expect(
           OnboardingAudience.forRole(
@@ -433,6 +440,8 @@ void main() {
       ]) {
         final spec = load(name);
         final produced = <String>{
+          // Ce qui arrive d'un écran précédent, déclaré dans le parcours.
+          ...spec.externalFields,
           for (final step in spec.steps) ...[
             if (step.fieldId != null) step.fieldId!,
             for (final field in step.fields) field.id,

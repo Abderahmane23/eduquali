@@ -23,7 +23,6 @@ import { PiedDuSite } from './site/PiedDuSite'
 import { EleveOuParent } from './site/EleveOuParent'
 import { Tarifs } from './site/Tarifs'
 import { LiensDuSite } from './site/LiensDuSite'
-import { PAGES } from './site/contenu'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
 
@@ -541,6 +540,12 @@ export default function App() {
               <Route
                 path="/inscription/eleve"
                 element={<SignupRoute presetRole="STUDENT" />}
+              />
+              {/* Le parent ouvre le compte de son enfant : meme compte
+                  eleve, et un ecran qui le lui dit (19/12). */}
+              <Route
+                path="/inscription/parent"
+                element={<SignupRoute presetRole="STUDENT" presetCarte="FAMILY_PARENT" />}
               />
 
               {/*
@@ -1096,7 +1101,13 @@ function ComptePretRoute() {
   )
 }
 
-function SignupRoute({ presetRole }: { presetRole?: Role }) {
+function SignupRoute({
+  presetRole,
+  presetCarte,
+}: {
+  presetRole?: Role
+  presetCarte?: string
+}) {
   const { register } = useSession()
   const navigate = useNavigate()
 
@@ -1127,6 +1138,7 @@ function SignupRoute({ presetRole }: { presetRole?: Role }) {
   return (
     <Signup
       presetRole={presetRole}
+      presetCarte={presetCarte}
       onDone={async (role, answers) => {
         const { infosDInscription } = await import('./onboarding/profil')
         await register({
@@ -1498,12 +1510,6 @@ function EnTetePublic() {
    * autour de lui.
    */
   const surLaConnexion = location.pathname.startsWith('/connexion')
-  /*
-   * « Essai gratuit » mène à l'inscription du lecteur de la page. Une
-   * directrice d'école sur l'accueil arrivait sur le choix du profil, que
-   * l'appel de la page lui épargne deux centimètres plus bas.
-   */
-  const page = PAGES.find((p) => p.chemin === location.pathname)
 
   return (
     <header className="entete">
@@ -1525,14 +1531,14 @@ function EnTetePublic() {
           </Link>
           {/*
             « Créer un compte » et non plus « Essai gratuit » (18/12) : seul,
-            « gratuit » laissait croire que les séances le sont aussi. Sur
-            une page de lecteur, il mène à son inscription ; ailleurs, au
-            choix du profil.
+            « gratuit » laissait croire que les séances le sont aussi.
+
+            Toujours vers le choix du profil (revue du 19/12) : sur l'accueil,
+            il menait à l'inscription d'un établissement, même pour qui venait
+            de choisir « Trouver un cours » dans le sélecteur. Le bouton de
+            l'en-tête est générique ; ceux de la page mènent à son parcours.
           */}
-          <Link
-            className="btn btn--primary"
-            to={page?.inscription ?? '/inscription'}
-          >
+          <Link className="btn btn--primary" to="/inscription">
             Créer un compte
           </Link>
         </nav>

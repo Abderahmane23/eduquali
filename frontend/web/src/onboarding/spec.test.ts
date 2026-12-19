@@ -136,6 +136,8 @@ describe('les trois profils', () => {
     // le parcours eleve, et c'est tout ce qu'il reste a verifier.
     expect(roleReel({ role: 'FAMILY' })).toBe('STUDENT')
     expect(AUDIENCE_BY_ROLE[roleReel({ role: 'FAMILY' })]).toBeDefined()
+    // La carte « Parent » (19/12) ouvre le meme compte eleve.
+    expect(roleReel({ role: 'FAMILY_PARENT' })).toBe('STUDENT')
   })
 })
 

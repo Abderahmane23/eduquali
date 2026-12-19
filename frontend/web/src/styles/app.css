@@ -6410,23 +6410,16 @@ html:has(.shell--public) {
   color: var(--craie-douce);
 }
 
-/* --- 2. Est-ce pour moi ? -------------------------------------------------- */
+/* --- Une colonne de blocs à droite du titre (questions, tarifs) ----------- */
 
 .site-suite {
   display: flex;
   flex-direction: column;
 }
 
-.site-cas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  padding-block: var(--espace-6);
-  border-top: var(--trait-fort) solid var(--violette);
-}
-
-.site-cas + .site-cas {
-  border-top: var(--trait-fin) solid var(--ligne);
+/* Deux paragraphes de suite (tarifs) ne se collent pas. */
+.site-suite > p + p {
+  margin-top: var(--espace-3);
 }
 
 /* --- 3 et 6. Trois questions, trois etapes --------------------------------- */
@@ -6599,10 +6592,21 @@ html:has(.shell--public) {
   color: var(--sur-surligneur);
 }
 
-/* « Élève ou parent » (18/12) : deux cartes, chacune une porte. Le lien du
-   titre couvre la carte entière, pour un doigt comme pour une souris. */
+/* « Élève ou parent » (18/12, resserré le 19/12) : une question centrée et
+   deux cartes, chacune une porte. Le bouton couvre la carte entière, pour un
+   doigt comme pour une souris, et la carte se soulève sous le pointeur. */
+.site-porte__titre {
+  grid-column: 1 / -1;
+  margin-inline: auto;
+  margin-bottom: var(--espace-7);
+  text-align: center;
+}
+
 .site-choix {
   position: relative;
+  transition:
+    box-shadow var(--duree-courte) var(--courbe-sortie),
+    transform var(--duree-courte) var(--courbe-sortie);
 }
 
 .site-choix h2 {
@@ -6612,21 +6616,31 @@ html:has(.shell--public) {
   line-height: var(--lh-titre);
 }
 
-.site-choix h2 a {
-  color: var(--encre);
-  text-decoration: none;
+.site-choix__bouton {
+  align-self: flex-start;
+  margin-top: var(--espace-3);
 }
 
-.site-choix h2 a::after {
+.site-choix__bouton::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--rayon-carte);
+}
+
+.site-choix:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.site-choix:focus-within .site-choix__bouton:focus-visible {
+  outline: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .site-choix:hover h2 a {
-    color: var(--violette);
+  .site-choix:hover {
+    box-shadow: var(--ombre-survol);
+    transform: translateY(-2px);
   }
 }
 
@@ -6763,20 +6777,18 @@ html:has(.shell--public) {
   gap: var(--espace-6);
 }
 
-.site-demo__etapes {
+/* Une phrase par profil (19/12) : les étapes de l'école vivent plus bas. La
+   phrase et son lien forment un seul bloc, centré à côté de l'écran. */
+.site-demo__texte {
   display: flex;
   flex-direction: column;
   gap: var(--espace-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.site-demo__etapes li {
-  display: grid;
-  grid-template-columns: var(--cible) minmax(0, 1fr);
-  gap: var(--espace-3);
-  align-items: center;
+.site-demo__resume {
+  font-size: var(--t-titre-carte);
+  line-height: var(--lh-titre);
+  max-width: 34ch;
 }
 
 /* Le mouvement de soie : le fond ondule, le panneau glisse à chaque onglet.
@@ -6818,7 +6830,7 @@ html:has(.shell--public) {
 
   .site-demo__ecran {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
   }
 }
 

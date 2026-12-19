@@ -1,11 +1,12 @@
 {
   "id": "student_onboarding",
-  "version": 3,
+  "version": 4,
   "audience": "STUDENT",
   "locale": "fr",
   "currency": "GNF",
   "_inscription": "Les etapes qui creent le compte, et rien d'autre. « Simplifier les inscriptions : max 3 infos -- nom, prenom, numero », demande du 07/12.  Ce qui vient apres n'est pas supprime : les matieres d'un professeur, le niveau d'un eleve et les horaires d'une ecole font marcher le rapprochement, et les jeter rendrait le produit muet. Elles changent de MOMENT -- un pop-up dit ce qui reste et a quoi cela sert, et chaque reponse se donne plus tard.  Le mot de passe n'est pas une des trois informations : ce n'est pas une information sur la personne, c'est de quoi revenir.  La frontiere vit ICI et non dans les clients : le site et le telephone s'arreteraient sinon a des endroits differents, ce qui est exactement ce qui est arrive avant la v2, quand chacun portait sa copie du parcours.",
   "inscription": [
+    "parent_intro",
     "phone",
     "password",
     "identity"
@@ -15,11 +16,24 @@
     "level_stage",
     "level_class"
   ],
+  "externalFields": [
+    "role"
+  ],
   "sections": [
     {
       "id": "about_you",
       "label": "Vous",
       "steps": [
+        {
+          "id": "parent_intro",
+          "type": "statement",
+          "title": "Le compte est créé au nom de votre enfant",
+          "body": "Répondez pour lui : son nom, sa classe, ses matières. Le numéro peut être le vôtre : vous vous connecterez avec lui et le mot de passe. Votre enfant a déjà un compte ? Connectez-vous avec son numéro.",
+          "showIf": {
+            "field": "role",
+            "equals": "FAMILY_PARENT"
+          }
+        },
         {
           "id": "phone",
           "type": "form",

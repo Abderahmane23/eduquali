@@ -1,6 +1,6 @@
 {
   "id": "intro",
-  "version": 5,
+  "version": 6,
   "audience": "ANY",
   "locale": "fr",
   "currency": "GNF",
@@ -12,25 +12,29 @@
         {
           "id": "role_select",
           "type": "role_select",
-          "title": "Vous êtes…",
-          "body": "Une question, puis on ouvre votre compte.",
+          "title": "Choisissez votre profil pour créer votre compte.",
           "fieldId": "role",
           "required": true,
           "options": [
             {
-              "value": "TEACHER",
-              "label": "Professeur",
-              "description": "Créez votre profil et postulez aux offres"
+              "value": "INSTITUTION",
+              "label": "Établissement",
+              "description": "École, centre de formation ou université"
             },
             {
-              "value": "INSTITUTION",
-              "label": "École ou université",
-              "description": "Publiez une offre et recevez des candidatures"
+              "value": "TEACHER",
+              "label": "Enseignant",
+              "description": "Créez votre profil et proposez vos cours"
             },
             {
               "value": "FAMILY",
               "label": "Élève ou étudiant",
-              "description": "Suivez vos cours et trouvez un professeur"
+              "description": "Trouvez un cours et posez vos questions"
+            },
+            {
+              "value": "FAMILY_PARENT",
+              "label": "Parent",
+              "description": "Créez ou gérez le compte de votre enfant"
             }
           ],
           "cta": "Continuer"

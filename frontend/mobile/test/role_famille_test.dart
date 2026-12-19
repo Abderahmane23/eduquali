@@ -81,6 +81,12 @@ void main() {
     );
   });
 
+  test('la carte « Parent » ouvre le même compte élève (19/12)', () {
+    // Un parent ne se reconnaissait pas dans « Élève ou étudiant ». La carte
+    // est revenue, sans rôle à elle : le compte est au nom de l'enfant.
+    expect(OnboardingAudience.roleReel({'role': 'FAMILY_PARENT'}), 'STUDENT');
+  });
+
   test('la question « Êtes-vous parent ? » ne revient pas', () {
     // Une resynchronisation depuis une sauvegarde la ferait reapparaitre,
     // et elle poserait une question dont les deux reponses mènent au meme

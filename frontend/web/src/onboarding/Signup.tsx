@@ -31,13 +31,20 @@ export function Signup({
   onDone,
   /** Profil impose par l'entree utilisee (lien « Publier une offre »). */
   presetRole,
+  /**
+   * La carte qu'on aurait choisie, quand elle n'est pas le role : le bouton
+   * de la page des parents ouvre un compte eleve, mais le parcours doit
+   * savoir que c'est un parent qui le remplit (19/12).
+   */
+  presetCarte,
 }: {
   onDone: (role: Role, answers: Answers) => void | Promise<void>
   presetRole?: Role
+  presetCarte?: string
 }) {
   const [role, setRole] = useState<Role | undefined>(presetRole)
   const [introAnswers, setIntroAnswers] = useState<Answers>(
-    presetRole ? { role: presetRole } : {},
+    presetRole ? { role: presetCarte ?? presetRole } : {},
   )
 
   if (!role) {
@@ -68,6 +75,9 @@ export function Signup({
   )
 }
 
+/** Les cartes du choix qui ouvrent un compte eleve. */
+const CARTES_FAMILLE = ['FAMILY', 'FAMILY_PARENT']
+
 /**
  * Le profil reel, derriere la carte choisie.
  *
@@ -97,5 +107,10 @@ export function roleReel(reponses: Answers): Role {
   // « Etes-vous parent ? » departageait `PARENT` et `STUDENT`. Le role
   // parent a disparu, donc la question aussi — elle n'avait plus qu'une
   // reponse.
-  return choisi === 'FAMILY' ? 'STUDENT' : (choisi as Role)
+  //
+  // La carte « Parent » est revenue le 19/12 (revue du site) : un parent ne
+  // se reconnaissait pas dans « Eleve ou etudiant ». Elle ouvre le meme
+  // compte, au nom de l'enfant ; seul un ecran du parcours eleve, conditionne
+  // sur `FAMILY_PARENT`, le lui explique.
+  return CARTES_FAMILLE.includes(String(choisi)) ? 'STUDENT' : (choisi as Role)
 }

@@ -47,9 +47,15 @@ enum OnboardingAudience {
   /// **Jumelle de `roleReel` du client web** (`src/onboarding/Signup.tsx`).
   /// Sans elle, `forRole('FAMILY')` rendait `null`, l'ecran retournait en
   /// silence, et le bouton « Continuer » ne faisait rien.
+  ///
+  /// La carte « Parent » est revenue le 19/12 (`FAMILY_PARENT`) : elle ouvre
+  /// le meme compte, au nom de l'enfant, et un ecran du parcours eleve le
+  /// lui explique.
   static String roleReel(Map<String, dynamic> reponses) {
     final choisi = reponses['role'];
-    return choisi == 'FAMILY' ? 'STUDENT' : choisi as String;
+    return choisi == 'FAMILY' || choisi == 'FAMILY_PARENT'
+        ? 'STUDENT'
+        : choisi as String;
   }
 }
 

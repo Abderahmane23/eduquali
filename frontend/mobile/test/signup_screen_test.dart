@@ -68,16 +68,17 @@ void main() {
     await tester.pumpWidget(app());
     await _poser(tester);
 
-    expect(find.text('Professeur'), findsOneWidget);
+    // « Enseignant » depuis le 19/12 (revue du site).
+    expect(find.text('Enseignant'), findsOneWidget);
     // Le sélecteur enchaîne de lui-même : pas de « Continuer » à presser.
-    await tester.tap(find.text('Professeur'));
+    await tester.tap(find.text('Enseignant'));
     await _poser(tester);
 
     // Le choix mène à la suite : depuis le 24/09, trois écrans de valeur
     // précèdent les questions. C'est exactement ce que le bug du 20/09
     // empêchait — l'écran se refermait et l'on revenait au menu.
     expect(
-      find.text('Professeur'),
+      find.text('Enseignant'),
       findsNothing,
       reason: 'le choix du profil est toujours à l’écran',
     );
