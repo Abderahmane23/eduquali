@@ -160,7 +160,26 @@ describe('ce que chaque page contient', () => {
       // Deux pour les parents depuis le 19/12 : la présence et le professeur,
       // dans l'ordre de la revue ; le reste est dans les étapes et la FAQ.
       expect(page.atouts.length).toBeGreaterThanOrEqual(page.cle === 'parents' ? 2 : 3)
-      expect(page.questions.length).toBeGreaterThanOrEqual(4)
+      // De trois à cinq (19/12) : « les pages ont trop de texte ».
+      expect(page.questions.length).toBeGreaterThanOrEqual(3)
+      expect(page.questions.length).toBeLessThanOrEqual(5)
+    })
+
+    it(`${page.cle} : AUCUN PARAGRAPHE DE PLUS DE DEUX PHRASES (19/12)`, () => {
+      // Demande du propriétaire : « un paragraphe ne doit pas dépasser deux
+      // phrases ». Une phrase se termine par . ? ! ou …, suivie d'une espace
+      // ou de la fin du texte.
+      const textes: string[] = []
+      const visiter = (v: unknown) => {
+        if (typeof v === 'string') textes.push(v)
+        else if (Array.isArray(v)) v.forEach(visiter)
+        else if (v && typeof v === 'object') Object.values(v).forEach(visiter)
+      }
+      visiter(page)
+      for (const texte of textes) {
+        const n = (texte.match(/[^.!?…]+[.!?…]+(?=\s|$)/g) ?? []).length
+        expect(n, texte).toBeLessThanOrEqual(2)
+      }
     })
 
     it(`${page.cle} : ce qui est gratuit est dit en toutes lettres`, () => {
@@ -469,9 +488,11 @@ describe('la revue par page du 19/12', () => {
     for (const page of PAGES) {
       for (const phrase of phrases(page)) expect(phrase, phrase).not.toMatch(/rien à régler/i)
     }
-    const q = faq.find((x) => /créer leur propre compte/.test(x.question))
-    expect(q?.reponse).toMatch(/au nom de l’élève/)
-    expect(q?.reponse).toMatch(/comprises dans l’abonnement/)
+    // La question du compte des parents est partie avec l'allègement du
+    // 19/12 : le rôle du parent le dit, et « Les cours » dit les séances
+    // comprises.
+    expect(faq.length).toBeLessThanOrEqual(5)
+    expect(pageDe('ecoles').roles?.vues[3].texte).toMatch(/dans son compte/)
   })
 
   it('« VÉRIFIÉ » NE SE PROMET QUE LÀ OÙ LE CONTRÔLE A EU LIEU', () => {
@@ -481,7 +502,7 @@ describe('la revue par page du 19/12', () => {
       }
     }
     const recrutement = pageDe('ecoles').aussi?.atouts[0]
-    expect(recrutement?.texte).toMatch(/lorsque ces\s+contrôles ont été effectués/)
+    expect(recrutement?.texte).toMatch(/quand ces contrôles ont eu lieu/)
   })
 
   it('l’élève trouve un cours d’abord, et crée son compte par le lien', () => {
@@ -492,7 +513,7 @@ describe('la revue par page du 19/12', () => {
       texte: 'Créer un compte',
       vers: '/inscription/eleve',
     })
-    expect(pageDe('eleves').hero.rassure).toMatch(/sans\s+être inscrit dans une école/)
+    expect(pageDe('eleves').hero.rassure).toMatch(/même sans école/)
     // Une coupure se dit avec ce que l'élève peut faire.
     const enregistrements = pageDe('eleves').atouts.find((a) => a.rubrique === 'Les enregistrements')
     expect(enregistrements?.titre).toMatch(/vous pouvez reprendre le cours/)
@@ -503,7 +524,7 @@ describe('la revue par page du 19/12', () => {
 
   it('les parents savent tôt à qui est le compte, et qui voit quoi', () => {
     const parents = pageDe('parents')
-    expect(parents.hero.rassure).toMatch(/pas besoin de créer un compte parent distinct/)
+    expect(parents.hero.rassure).toMatch(/sans compte parent/)
     expect(parents.constat?.titre).toBe('Les questions que les familles se posent')
     expect(parents.donnees?.points).toHaveLength(3)
   })
@@ -517,7 +538,6 @@ describe('la revue par page du 19/12', () => {
       'Vos cours vidéo',
       'Les offres d’emploi',
       'La vérification',
-      'Vos revenus',
     ])
   })
 
@@ -543,12 +563,21 @@ describe('la revue par page du 19/12', () => {
     expect(resumeDesTarifs('professeurs')).toBeNull()
   })
 
-  it('LA PAGE TARIFS : un format par carte, et la fin de l’abonnement dite', () => {
+  it('LA PAGE TARIFS : le tableau seul, l’élève d’abord, l’établissement à droite (19/12)', () => {
     const tarifs = readFileSync('src/site/Tarifs.tsx', 'utf-8')
-    expect(tarifs).toContain('{formule.nom} — {gnf(formule.prixGnf)} / {JOURS_D_ABONNEMENT} jours')
-    expect(tarifs).not.toContain("'gratuit'")
+    const cartes = tarifs.slice(tarifs.indexOf('function cartesDePrix'), tarifs.indexOf('export function Tarifs'))
+    const ordre = ["cle: 'eleves'", "cle: 'professeurs'", "cle: 'ecoles'"].map((c) => cartes.indexOf(c))
+    expect(ordre.every((i) => i > -1), String(ordre)).toBe(true)
+    expect([...ordre].sort((a, b) => a - b)).toEqual(ordre)
+    // « Gratuit » en grand pour l'élève et le professeur, et plus de parents.
+    expect(cartes.match(/montant: gratuit/g)?.length).toBe(2)
+    expect(cartes).not.toMatch(/parents/i)
+    // La bascule Mois / Année, et plus de « et par mois ».
+    expect(tarifs).toContain('<SegmentedToggle')
+    expect(cartes).not.toContain('et par mois')
+    // Une seule section : le détail des abonnements et les exemples sont partis.
+    expect(tarifs.match(/<section/g)?.length).toBe(1)
     expect(tarifs).toMatch(/Rien n’est prélevé automatiquement/)
-    expect(tarifs).toMatch(/vos classes et vos élèves\s+sont conservés/)
     expect(tarifs).toMatch(/EduQuali prélève \$?\{POURCENT_COMMISSION\}/)
   })
 

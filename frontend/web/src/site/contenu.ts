@@ -29,19 +29,15 @@
  */
 
 import type { IconName } from '../components/ui'
+/*
+ * La commission, lue dans le fichier que le serveur facture : une page qui
+ * dirait un taux pendant que le serveur en prend un autre serait pire qu'une
+ * page muette.
+ */
 import {
   POURCENT_COMMISSION as COMMISSION,
   POURCENT_PROFESSEUR as PART_DU_PROFESSEUR,
-  TARIFS,
 } from '../lib/formules'
-
-/*
- * La commission et les limites de l'assistant, lues dans le fichier que le
- * serveur facture : une page qui dirait un taux pendant que le serveur en
- * prend un autre serait pire qu'une page muette.
- */
-const ASSISTANT_PAR_JOUR = TARIFS.formules.find((f) => f.code === 'FREE')?.quotas.assistant?.max
-const ILLIMITE = TARIFS.formules.find((f) => f.code === 'MASTER')?.nom
 
 /*
  * L'appel à l'action est propre à chaque page depuis le 18/12 : il nomme le
@@ -160,10 +156,8 @@ const ECOLES: PageDuSite = {
       apres: '',
     },
     texte:
-      'Offrez à vos élèves et enseignants des comptes dédiés pour suivre des '
-      + 'cours, participer à des séances en direct et partager ressources et '
-      + 'exercices. Un assistant IA les accompagne pour préparer les cours et '
-      + 'mieux apprendre.',
+      'Offrez à vos élèves et enseignants des comptes dédiés : cours en '
+      + 'direct, exercices partagés et un assistant IA.',
     // La seconde phrase, sur les séances payées à la réservation, est
     // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
     // cours », dans la FAQ et sur la page Tarifs.
@@ -205,9 +199,8 @@ const ECOLES: PageDuSite = {
       // Décision du 19/12 : l'abonnement de l'école comprend les séances de
       // ses professeurs (`ecoleQuiCouvre`, côté serveur).
       texte:
-        'Vos enseignants donnent leurs cours en direct, à quinze élèves au '
-        + 'plus, et chaque séance est enregistrée pour être revue. Pour vos '
-        + 'élèves, les séances de vos professeurs sont comprises dans '
+        'Vos enseignants donnent leurs cours à quinze élèves au plus, et '
+        + 'chaque séance est enregistrée. Ces séances sont comprises dans '
         + 'l’abonnement.',
       visuel: 'direct',
     },
@@ -222,25 +215,23 @@ const ECOLES: PageDuSite = {
       rubrique: 'Les groupes',
       titre: 'Un groupe de discussion pour chaque classe',
       texte:
-        'Professeurs et élèves y partagent les exercices, envoient leurs '
-        + 'fichiers à corriger et préparent les prochains travaux.',
+        'Professeurs et élèves y partagent les exercices et les fichiers à '
+        + 'corriger.',
     },
     {
       rubrique: 'L’assistant IA',
       titre: 'Un assistant pour bâtir les cours et résoudre les exercices',
       texte:
-        'Il aide l’enseignant à préparer ses cours et ses quiz, et guide '
-        + 'l’élève pas à pas sur ses exercices, sans donner la réponse.',
+        'Il aide l’enseignant à préparer ses cours, et guide l’élève sur ses '
+        + 'exercices sans donner la réponse.',
       visuel: 'assistant',
     },
     {
       rubrique: 'La présence',
       titre: 'Vous savez qui a suivi, à la minute près',
       texte:
-        'Chaque séance compte les minutes de chaque élève. Votre tableau de '
-        + 'bord les réunit par classe et par semaine, et la liste par élève '
-        + 'vous dit qui appeler.',
-      fait: 'Le temps de présence est enregistré automatiquement par EduQuali.',
+        'Chaque séance compte les minutes de chaque élève, réunies par classe '
+        + 'et par semaine.',
       visuel: 'preuve',
       ardoise: true,
     },
@@ -248,9 +239,8 @@ const ECOLES: PageDuSite = {
       rubrique: 'Le classement',
       titre: 'Des points pour chaque effort',
       texte:
-        'Un quiz terminé, une séance suivie, un cours acheté : chaque geste '
-        + 'rapporte des points. Les élèves se classent et les échangent contre '
-        + 'des forfaits internet.',
+        'Chaque quiz, séance ou cours acheté rapporte des points, que les '
+        + 'élèves échangent contre des forfaits internet.',
     },
   ],
   aussi: {
@@ -262,9 +252,8 @@ const ECOLES: PageDuSite = {
         // Revue du 19/12 : « vérifié » ne se promet que là où le contrôle a
         // eu lieu.
         texte:
-          'Publiez vos offres et recevez des candidatures. La fiche d’un '
-          + 'enseignant indique « Identité et diplôme vérifiés » lorsque ces '
-          + 'contrôles ont été effectués.',
+          'Publiez vos offres et recevez des candidatures, avec la mention '
+          + '« Identité et diplôme vérifiés » quand ces contrôles ont eu lieu.',
         visuel: 'candidature',
       },
       {
@@ -274,10 +263,8 @@ const ECOLES: PageDuSite = {
         // un message à ses propres familles (19/12).
         titre: 'Faites connaître votre établissement aux élèves d’EduQuali',
         texte:
-          'Inscriptions ouvertes, nouvelle filière, journée portes ouvertes : '
-          + 'votre annonce paraît chez tous les élèves de l’application, du '
-          + 'collège au lycée. Le compteur vous dit combien de fois elle a été '
-          + 'vue.',
+          'Votre annonce paraît chez tous les élèves de l’application, et un '
+          + 'compteur dit combien de fois elle a été vue.',
         visuel: 'annonce',
       },
     ],
@@ -298,8 +285,8 @@ const ECOLES: PageDuSite = {
         qui: 'L’enseignant',
         icone: 'diploma',
         texte:
-          'L’assistant IA pour bâtir ses cours, ses quiz, et un espace pour '
-          + 'échanger messages et fichiers avec ses élèves.',
+          'L’assistant IA pour ses cours et ses quiz, et un espace d’échange '
+          + 'avec ses élèves.',
       },
       {
         qui: 'L’élève',
@@ -312,8 +299,7 @@ const ECOLES: PageDuSite = {
         qui: 'Le parent',
         icone: 'home',
         texte:
-          'Dans le compte de son enfant, après chaque séance : il était là ou '
-          + 'non, les minutes suivies, l’heure d’arrivée.',
+          'La présence de son enfant après chaque séance, dans son compte.',
       },
     ],
   },
@@ -323,15 +309,13 @@ const ECOLES: PageDuSite = {
       {
         titre: 'Vous ne voyez que vos élèves',
         texte:
-          'Et dans les séances de vos professeurs seulement. Un cours qu’un '
-          + 'élève prend ailleurs ne remonte pas chez vous.',
+          'Et seulement dans les séances de vos professeurs.',
       },
       {
         titre: 'L’élève rejoint sa classe lui-même',
         texte:
-          'En acceptant votre invitation. Un groupe de classe ne s’ouvre qu’à '
-          + 'ses membres, même si la fiche de votre établissement est visible '
-          + 'de tous.',
+          'En acceptant votre invitation ; un groupe de classe ne s’ouvre qu’à '
+          + 'ses membres.',
       },
       {
         titre: 'Ni publicité, ni revente',
@@ -346,8 +330,7 @@ const ECOLES: PageDuSite = {
       {
         titre: 'Créez votre compte',
         texte:
-          'Votre numéro, un mot de passe et le nom de votre établissement. '
-          + 'Puis une adresse de courriel, pour retrouver votre compte.',
+          'Votre numéro, un mot de passe et le nom de votre établissement.',
       },
       {
         titre: 'Ajoutez vos professeurs et vos classes',
@@ -358,82 +341,48 @@ const ECOLES: PageDuSite = {
       {
         titre: 'Collez la liste de vos élèves',
         texte:
-          'Un nom et un numéro par ligne. Chaque élève crée ensuite son compte '
-          + 'avec ce numéro, et rejoint sa classe.',
+          'Un nom et un numéro par ligne ; chaque élève rejoint sa classe en '
+          + 'créant son compte.',
       },
     ],
   },
+  // Cinq questions (19/12) : « les pages ont trop de texte ». Le compte des
+  // parents, la vérification, l'invitation et la carte bancaire se lisent
+  // déjà plus haut.
   questions: [
     {
       question: 'Un élève peut-il suivre le cours si sa connexion est instable ?',
       reponse:
-        'Le cours se suit sur un téléphone. Si la connexion ou le courant '
-        + 'coupe, la séance n’est pas perdue : elle est enregistrée et se '
-        + 'rattrape.',
-    },
-    {
-      question: 'Nos professeurs ne sont pas à l’aise avec l’informatique.',
-      reponse:
-        'Vous créez leur compte pour eux et vous leur remettez leurs '
-        + 'identifiants. Pour donner un cours, ils ouvrent la séance depuis '
-        + 'leur téléphone ou un ordinateur.',
-    },
-    {
-      // Revue du 19/12 : « Ils n'ont rien à régler » se lisait « rien à
-      // payer », alors que chaque séance se paie.
-      question: 'Les parents doivent-ils créer leur propre compte ?',
-      reponse:
-        'Le compte est créé au nom de l’élève. La famille peut y consulter sa '
-        + 'présence après chaque séance. Les séances de vos professeurs sont '
-        + 'comprises dans l’abonnement.',
-    },
-    {
-      question: 'Comment la présence est-elle comptée ?',
-      reponse:
-        'La salle de cours note l’heure où l’élève entre et celle où il sort. '
-        + 'Après une coupure, il revient et le compte reprend ; un '
-        + 'enregistrement regardé plus tard ne s’ajoute pas à sa présence.',
-    },
-    {
-      question: 'Que veut dire « vérifié » sur la fiche d’un professeur ?',
-      reponse:
-        'Le professeur dépose sa pièce d’identité et son diplôme. Une fois '
-        + 'que l’équipe d’EduQuali les a contrôlés, sa fiche indique '
-        + '« Identité et diplôme vérifiés ».',
-    },
-    {
-      question: 'Comment nos élèves rejoignent-ils leur classe ?',
-      reponse:
-        'Prévenez-les : chacun crée son compte avec le numéro que vous avez '
-        + 'saisi, puis accepte l’invitation de votre établissement. Tant qu’il '
-        + 'ne l’a pas fait, il apparaît « Invité » dans votre tableau de bord.',
-    },
-    {
-      question: 'Nos classes comptent plus de quinze élèves.',
-      reponse:
-        'Une séance en direct compte quinze places, pour que le professeur '
-        + 'puisse répondre à chacun. Pour une classe plus nombreuse, il '
-        + 'programme plusieurs séances.',
+        'Oui, sur un téléphone. Si la connexion ou le courant coupe, la '
+        + 'séance se rattrape sur son enregistrement.',
     },
     {
       // Décision du 19/12 : les séances de l'école sont comprises.
       question: 'Les séances en direct sont-elles comprises ?',
       reponse:
-        'Oui, celles de vos professeurs : vos élèves n’y paient pas leur '
-        + 'place, pendant l’essai comme avec l’abonnement. Les séances '
-        + 'd’autres professeurs se paient à la réservation.',
-    },
-    {
-      question: 'Faut-il une carte bancaire pour commencer ?',
-      reponse: 'Non. L’essai s’ouvre sans aucun paiement.',
+        'Oui, celles de vos professeurs, pendant l’essai comme avec '
+        + 'l’abonnement. Les séances d’autres professeurs se paient à la '
+        + 'réservation.',
     },
     {
       question: 'Que se passe-t-il après les soixante jours ?',
       reponse:
-        'Vous réglez un tarif par élève inscrit, au mois ou à l’année, depuis '
-        + 'votre espace. Rien n’est '
-        + 'prélevé automatiquement. Sans abonnement, vos classes et vos élèves '
-        + 'restent lisibles, et les ajouts attendent le paiement.',
+        'Vous réglez un tarif par élève, au mois ou à l’année, depuis votre '
+        + 'espace : rien n’est prélevé automatiquement. Sans abonnement, vos '
+        + 'classes restent lisibles.',
+    },
+    {
+      question: 'Nos classes comptent plus de quinze élèves.',
+      reponse:
+        'Une séance compte quinze places, pour que le professeur réponde à '
+        + 'chacun. Pour une classe plus nombreuse, il programme plusieurs '
+        + 'séances.',
+    },
+    {
+      question: 'Comment la présence est-elle comptée ?',
+      reponse:
+        'La salle de cours note l’heure où l’élève entre et celle où il sort. '
+        + 'Un enregistrement regardé plus tard ne s’ajoute pas à sa présence.',
     },
   ],
   final: {
@@ -461,15 +410,13 @@ const ELEVES: PageDuSite = {
       apres: '',
     },
     texte:
-      'Découvrez des cours en ligne, participez à des séances en direct ou '
-      + 'choisissez un enseignant pour des cours à domicile. Retrouvez vos '
-      + 'ressources et avancez avec l’aide d’un assistant IA.',
+      'Des cours en ligne, des séances en direct ou un professeur à domicile, '
+      + 'avec un assistant IA pour vos exercices.',
     // Le compte gratuit, sans école (19/12) : on regarde des cours et on
     // réserve soi-même un cours en direct.
     rassure:
-      'Le compte est gratuit, sans carte bancaire : regardez des cours sans '
-      + 'être inscrit dans une école, et réservez vous-même un cours en '
-      + 'direct, payé à la réservation.',
+      'Compte gratuit, même sans école, et sans carte bancaire. Une séance en '
+      + 'direct se paie à la réservation.',
     lien: { texte: 'Créer un compte', vers: '/inscription/eleve' },
     visuel: 'seances',
   },
@@ -482,16 +429,14 @@ const ELEVES: PageDuSite = {
       titre: 'Un vrai cours, avec un professeur présent',
       texte:
         'Vous levez la main pour poser votre question, et le professeur '
-        + 'vérifie que chacun a compris. Les cours sont rangés par matière et '
-        + 'par classe, du collège au master.',
+        + 'vérifie que chacun a compris.',
     },
     {
       rubrique: 'Les enregistrements',
       titre: 'Si la connexion coupe, vous pouvez reprendre le cours',
       texte:
         'L’enregistrement vous permet de revoir la séance une fois votre '
-        + 'connexion rétablie. Les professeurs publient aussi leurs cours en '
-        + 'vidéo, chapitre par chapitre.',
+        + 'connexion rétablie.',
       visuel: 'cours',
       ardoise: true,
     },
@@ -501,18 +446,14 @@ const ELEVES: PageDuSite = {
       texte:
         'Il vous guide une étape à la fois, sans donner la réponse. Les quiz '
         + 'des professeurs vous testent avant un devoir.',
-      fait:
-        `L’assistant est sans limite pendant l’essai, puis ${ASSISTANT_PAR_JOUR} `
-        + `questions par jour, ou sans limite avec l’abonnement ${ILLIMITE}.`,
       visuel: 'assistant',
     },
     {
       rubrique: 'Le classement',
       titre: 'Des points pour chaque effort, et des forfaits à gagner',
       texte:
-        'Un quiz terminé, une séance suivie, un cours acheté : chaque geste '
-        + 'rapporte des points. Montez au classement et échangez-les contre '
-        + 'des forfaits internet.',
+        'Chaque quiz, séance ou cours acheté rapporte des points, à échanger '
+        + 'contre des forfaits internet.',
     },
   ],
   etapes: {
@@ -536,8 +477,8 @@ const ELEVES: PageDuSite = {
     {
       question: 'Et si ma connexion coupe pendant le cours ?',
       reponse:
-        'Vous revenez dans la salle dès qu’elle revient. Et ce que vous avez '
-        + 'manqué se rattrape sur l’enregistrement de la séance.',
+        'Revenez dans la salle dès qu’elle revient ; ce que vous avez manqué '
+        + 'se rattrape sur l’enregistrement.',
     },
     {
       question: 'Sur quel appareil puis-je suivre un cours ?',
@@ -547,21 +488,15 @@ const ELEVES: PageDuSite = {
     {
       question: 'Comment se paie un cours ?',
       reponse:
-        'À la réservation, par Orange Money ou MTN MoMo, pendant l’essai comme '
-        + 'après. Votre téléphone reçoit une demande à valider ; vous pouvez '
-        + 'aussi indiquer le numéro d’un parent.',
-    },
-    {
-      question: 'Faut-il une carte bancaire ?',
-      reponse: 'Non. Le compte s’ouvre sans paiement.',
+        'À la réservation, par Orange Money ou MTN MoMo. Vous pouvez aussi '
+        + 'payer depuis le numéro d’un parent.',
     },
   ],
   final: {
     titre: { avant: 'Votre place est ', surligne: 'dans la classe.', apres: '' },
     texte:
       'Soixante jours d’essai : l’assistant et les quiz sans limite. Une '
-      + 'séance en direct se règle à la réservation, par Orange Money ou MTN '
-      + 'MoMo.',
+      + 'séance en direct se paie à la réservation.',
   },
 }
 
@@ -586,10 +521,8 @@ const PARENTS: PageDuSite = {
     texte: 'Consultez sa présence et le titre de chaque cours depuis son compte.',
     // Le compte et le paiement, dits dès le haut (revue du 19/12).
     rassure:
-      'Sans carte bancaire. Vous n’avez pas besoin de créer un compte parent '
-      + 'distinct : votre enfant a son compte, et vous pouvez régler chaque '
-      + 'séance à la réservation, depuis le numéro Orange Money ou MTN MoMo de '
-      + 'votre choix.',
+      'Sans carte bancaire et sans compte parent. Chaque séance se paie à la '
+      + 'réservation, depuis le numéro de votre choix.',
     visuel: 'preuve',
   },
   constat: {
@@ -601,13 +534,12 @@ const PARENTS: PageDuSite = {
       },
       {
         question: 'Qu’ont-ils travaillé ?',
-        texte: 'Retrouvez le contenu abordé, si cette information est disponible.',
+        texte: 'Le titre de chaque cours s’affiche avec sa présence.',
       },
       {
         question: 'Qui enseigne ?',
         texte:
-          'Consultez les matières et le parcours du professeur, ainsi que le '
-          + 'statut de vérification de son identité et de son diplôme.',
+          'Ses matières, son parcours, et ce qui a été vérifié.',
       },
     ],
   },
@@ -618,15 +550,13 @@ const PARENTS: PageDuSite = {
       texte:
         'Combien de minutes il a suivies, à quelle heure il est arrivé, à '
         + 'combien de questions du professeur il a répondu.',
-      fait: 'Le temps de présence est enregistré automatiquement par EduQuali.',
     },
     {
       rubrique: 'Le professeur',
       titre: 'Vous savez qui enseigne',
       texte:
-        'Chaque professeur a sa fiche : ses matières, son parcours, et la '
-        + 'mention « Identité et diplôme vérifiés » lorsque ces contrôles ont '
-        + 'été effectués.',
+        'Chaque professeur a sa fiche, avec la mention « Identité et diplôme '
+        + 'vérifiés » quand ces contrôles ont eu lieu.',
       visuel: 'fiche',
       ardoise: true,
     },
@@ -641,8 +571,8 @@ const PARENTS: PageDuSite = {
       {
         titre: 'Son école',
         texte:
-          'Si elle l’a inscrit dans une classe et qu’il l’a rejointe, elle voit '
-          + 'sa présence aux cours de ses professeurs.',
+          'Si elle l’a inscrit dans une classe, elle voit sa présence aux cours '
+          + 'de ses professeurs.',
       },
       {
         titre: 'Ni publicité, ni revente',
@@ -674,20 +604,13 @@ const PARENTS: PageDuSite = {
     {
       question: 'Dois-je créer un compte pour moi ?',
       reponse:
-        'Non. Le compte est celui de votre enfant. Vous y lisez sa présence '
-        + 'après chaque séance.',
-    },
-    {
-      question: 'Puis-je payer depuis mon propre numéro ?',
-      reponse:
-        'Oui. Au moment de payer, vous indiquez le numéro Orange Money ou '
-        + 'MTN MoMo qui règle, et c’est ce téléphone qui valide.',
+        'Non : le compte est celui de votre enfant, et vous y lisez sa '
+        + 'présence.',
     },
     {
       question: 'Combien coûte une séance ?',
       reponse:
-        'Chaque professeur fixe le prix de sa séance. Il s’affiche avant la '
-        + 'réservation.',
+        'Chaque professeur fixe son prix, affiché avant la réservation.',
     },
     {
       question: 'Et s’il manque une séance ?',
@@ -700,8 +623,8 @@ const PARENTS: PageDuSite = {
     // « Vous payez, vous savez » ne disait pas quoi (revue du 18/12).
     titre: { avant: 'Après chaque séance, ', surligne: 'sa présence s’affiche.', apres: '' },
     texte:
-      'Soixante jours d’essai, sans carte bancaire. Chaque séance se règle à '
-      + 'la réservation, depuis le numéro de votre choix.',
+      'Soixante jours d’essai, sans carte bancaire. Chaque séance se paie à '
+      + 'la réservation.',
   },
 }
 
@@ -722,16 +645,13 @@ const PROFESSEURS: PageDuSite = {
       apres: '',
     },
     texte:
-      'Créez et publiez vos cours en ligne pour les vendre, sans être '
-      + 'rattaché à un établissement. Vous pouvez aussi proposer des séances '
-      + 'en direct ou des cours à domicile. Préparez vos cours et vos '
-      + 'exercices avec l’aide de l’assistant IA.',
+      'Vendez vos cours en ligne, donnez des séances en direct ou à domicile, '
+      + 'sans être rattaché à un établissement.',
     // Ce qui est gratuit et ce qui se prélève, à côté du premier bouton
     // (revue du 19/12).
     rassure:
       'L’inscription et la publication de cours sont gratuites. EduQuali '
-      + `prélève ${COMMISSION} sur chaque vente ; votre part est affichée avant `
-      + 'la mise en vente.',
+      + `prélève ${COMMISSION} sur chaque vente.`,
     lien: { texte: 'Découvrir l’espace enseignant', vers: '#espace' },
     visuel: 'direct',
   },
@@ -765,17 +685,15 @@ const PROFESSEURS: PageDuSite = {
       rubrique: 'Le direct',
       titre: 'Une séance, quinze élèves',
       texte:
-        'Vous choisissez le créneau, la matière, la classe et votre prix par '
-        + 'élève. Les élèves réservent leur place, et vous voyez qui est '
-        + 'attendu avant d’entrer dans la salle.',
+        'Vous choisissez le créneau, la matière et votre prix, et vous voyez '
+        + 'qui a réservé.',
     },
     {
       rubrique: 'Vos cours vidéo',
       titre: 'Vos cours enregistrés, vendus au prix que vous fixez',
       texte:
-        'Vous déposez vos vidéos, chapitre par chapitre. Votre part vous est '
-        + 'indiquée avant la mise en vente, et chaque achat s’affiche sur votre '
-        + 'tableau de bord.',
+        'Vous déposez vos vidéos chapitre par chapitre, et chaque achat '
+        + 's’affiche sur votre tableau de bord.',
       visuel: 'depot',
       ardoise: true,
     },
@@ -794,15 +712,6 @@ const PROFESSEURS: PageDuSite = {
         'Déposez votre pièce d’identité et votre diplôme. Une fois contrôlés, '
         + 'votre fiche indique « Identité et diplôme vérifiés ».',
       visuel: 'fiche',
-    },
-    {
-      rubrique: 'Vos revenus',
-      titre: 'Votre part, avant chaque vente',
-      texte:
-        `EduQuali prélève ${COMMISSION} du prix de chaque vente, et votre part `
-        + `de ${PART_DU_PROFESSEUR} s’affiche pendant que vous saisissez le prix. `
-        + 'Vous demandez le versement de vos revenus par Orange Money ou MTN '
-        + 'MoMo.',
     },
   ],
   etapes: {
@@ -826,15 +735,8 @@ const PROFESSEURS: PageDuSite = {
     {
       question: 'Comment suis-je payé ?',
       reponse:
-        'Vos revenus s’affichent sur votre tableau de bord. Vous demandez '
-        + 'leur versement, par Orange Money ou MTN MoMo.',
-    },
-    {
-      question: 'Quelle part EduQuali retient-il ?',
-      reponse:
-        `EduQuali prélève ${COMMISSION} du prix de chaque vente. Votre part, `
-        + `${PART_DU_PROFESSEUR}, s’affiche à côté du prix pendant que vous le `
-        + 'saisissez.',
+        `Vous gardez ${PART_DU_PROFESSEUR} de chaque vente, versés par Orange `
+        + 'Money ou MTN MoMo à votre demande.',
     },
     {
       question: 'De quel matériel ai-je besoin ?',
@@ -843,14 +745,8 @@ const PROFESSEURS: PageDuSite = {
     {
       question: 'Une école peut-elle m’ajouter à ses professeurs ?',
       reponse:
-        'Oui. Elle vous invite par votre numéro. Vous voyez l’invitation dans '
-        + 'votre espace, et vous décidez de la rejoindre.',
-    },
-    {
-      question: 'Puis-je enseigner plusieurs matières ?',
-      reponse:
-        'Oui. Vous indiquez toutes vos matières, et les classes où vous les '
-        + 'enseignez.',
+        'Oui : elle vous invite par votre numéro, et vous décidez de la '
+        + 'rejoindre.',
     },
   ],
   final: {
@@ -861,8 +757,7 @@ const PROFESSEURS: PageDuSite = {
     },
     // Revue du 19/12 : pas d'essai à promettre à qui ne paie rien.
     texte:
-      'Inscrivez-vous et publiez vos cours gratuitement. Avant chaque vente, '
-      + `vérifiez le montant de votre part après la commission de ${COMMISSION}.`,
+      'Inscrivez-vous et publiez vos cours gratuitement.',
   },
 }
 
