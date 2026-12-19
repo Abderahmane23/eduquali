@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 import { gnf } from '../components/kit'
+import { Icon } from '../components/ui'
 import {
   POURCENT_COMMISSION,
   POURCENT_PROFESSEUR,
@@ -71,6 +72,87 @@ export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
   return null
 }
 
+/** Une carte du tableau des prix : un lecteur, son prix, ce qu'il a. */
+interface CarteDePrix {
+  cle: string
+  nom: string
+  pour: string
+  montant: string
+  unite: string
+  /** Une précision sous le prix. */
+  sous?: string
+  lignes: string[]
+  appel: string
+  vers: string
+}
+
+/**
+ * Le tableau des prix (19/12) : trois cartes, une par lecteur, côte à côte.
+ *
+ * Demande du propriétaire : un tableau comme ceux des sites connus, centré,
+ * qui tient dans l'écran sans défiler. Une carte par lecteur — l'école, la
+ * famille, le professeur — parce que ce sont trois façons de payer, et non
+ * trois niveaux d'un même produit. Le détail des abonnements des familles et
+ * les exemples des écoles viennent dessous, pour qui veut aller plus loin.
+ *
+ * Aucune carte n'est dite « la plus choisie » : ce serait un chiffre inventé.
+ */
+function cartesDePrix(): CarteDePrix[] {
+  const parMois = TARIFS.ecole.prixParEleveGnf
+  const remise = Math.round(TARIFS.ecole.periodes.annee.remise * 100)
+  const prixDesFamilles = TARIFS.formules.map((f) => f.prixGnf)
+  return [
+    {
+      cle: 'ecoles',
+      nom: 'Établissements',
+      pour: 'Écoles, centres et universités',
+      montant: gnf(parMois),
+      unite: 'par élève et par mois',
+      sous: typographie(
+        `ou ${gnf(prixAnnuelParEleve())} par élève à l’année, ${remise} % de moins`,
+      ),
+      lignes: [
+        `${jours} jours gratuits, sans carte bancaire`,
+        'Classes, présence, recrutement et annonces',
+        'Rien n’est prélevé automatiquement',
+      ],
+      appel: pageDe('ecoles').appel,
+      vers: pageDe('ecoles').inscription,
+    },
+    {
+      cle: 'familles',
+      nom: 'Élèves et familles',
+      pour: 'Élèves, étudiants et parents',
+      montant: `Dès ${gnf(Math.min(...prixDesFamilles))}`,
+      unite: `par ${JOURS_D_ABONNEMENT} jours`,
+      sous: `${jours} jours d’essai, sans carte bancaire`,
+      lignes: [
+        // La durée est dite sous le prix : chaque ligne garde le nom et le
+        // montant, et tient sur une ligne.
+        ...TARIFS.formules.map((formule) => `${formule.nom} — ${gnf(formule.prixGnf)}`),
+        'Les séances en direct se paient à la réservation, au prix du professeur',
+      ],
+      appel: pageDe('eleves').appel,
+      vers: pageDe('eleves').inscription,
+    },
+    {
+      cle: 'professeurs',
+      nom: 'Professeurs',
+      pour: 'Professeurs et répétiteurs',
+      montant: gnf(0),
+      unite: 'pour vous inscrire et publier vos cours',
+      sous: `EduQuali prélève ${POURCENT_COMMISSION} du prix de chaque vente`,
+      lignes: [
+        `Votre part, ${POURCENT_PROFESSEUR}, affichée avant la mise en vente`,
+        'Vous fixez le prix de vos séances et de vos cours',
+        'Versement par Orange Money ou MTN MoMo',
+      ],
+      appel: pageDe('professeurs').appel,
+      vers: pageDe('professeurs').inscription,
+    },
+  ]
+}
+
 export function Tarifs() {
   useEffect(() => {
     const avant = document.title
@@ -82,77 +164,55 @@ export function Tarifs() {
 
   const parMois = TARIFS.ecole.prixParEleveGnf
   const parAn = prixAnnuelParEleve()
-  const remise = Math.round(TARIFS.ecole.periodes.annee.remise * 100)
 
   return (
     <div className="site">
       <LiensDuSite className="site-lecteurs" lienClassName="site-lecteurs__lien" />
 
-      <header className="site-hero">
-        <div className="site-grille">
-          <div className="site-hero__texte">
+      {/* --- Le tableau : tout ce qu'il faut savoir, dans un écran -------- */}
+      <section className="site-prix">
+        <div className="site-grille site-grille--large">
+          <header className="site-prix__tete">
             <p className="etiquette">Tarifs</p>
-            <h1 className="affiche">Ce que coûte EduQuali, pour chacun.</h1>
-            <p className="site-hero__promesse">
-              Les établissements et les familles bénéficient de {jours} jours
-              d’essai sans carte bancaire. Les séances en direct sont payées
-              séparément à la réservation.
-            </p>
-          </div>
-        </div>
-      </header>
-
-      <section className="site-bande site-bande--feuille">
-        <div className="site-grille">
-          <div className="site-tete-gauche">
-            <h2 className="site-titre">Établissements</h2>
-            <p>
-              {gnf(parMois)} par élève de vos classes et par mois, après {jours}{' '}
-              jours gratuits. À l’année, {gnf(parAn)} par élève&nbsp;: {remise}&nbsp;%
-              de moins.
-            </p>
-          </div>
-          <div className="site-suite">
-            <table className="site-tarifs">
-              <caption>Exemples</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Élèves</th>
-                  <th scope="col">Par mois</th>
-                  <th scope="col">Par an</th>
-                </tr>
-              </thead>
-              <tbody>
-                {EXEMPLES.map((n) => (
-                  <tr key={n}>
-                    <th scope="row">{n}</th>
-                    <td>{gnf(n * parMois)}</td>
-                    <td>{gnf(n * parAn)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              Un élève ajouté en cours de mois ne paie que les jours qui
-              restent. Les séances en direct ne sont pas dans l’abonnement&nbsp;:
-              chaque place se paie à la réservation, par l’élève ou sa famille.
-            </p>
-            <p>
-              Rien n’est prélevé automatiquement&nbsp;: vous renouvelez depuis
-              votre espace. Sans abonnement, vos classes et vos élèves sont
-              conservés, et vous les retrouvez dès que vous renouvelez.
-            </p>
-            <p>
-              <Link to={pageDe('ecoles').inscription}>{pageDe('ecoles').appel}</Link>
-            </p>
-          </div>
+            <h1 className="site-prix__titre">Ce que coûte EduQuali, pour chacun.</h1>
+            {/* Pas d'introduction (19/12) : chaque carte dit l'essai, la
+                carte bancaire et les séances payées à la réservation, et le
+                tableau doit tenir dans l'écran. */}
+          </header>
+          <ul className="site-prix__cartes">
+            {cartesDePrix().map((carte) => (
+              <li className="site-prix__carte" key={carte.cle}>
+                <div className="site-prix__entete">
+                  <h2 className="site-prix__nom">{carte.nom}</h2>
+                  <p className="site-prix__pour">{carte.pour}</p>
+                </div>
+                <p className="site-prix__montant">
+                  <strong>{carte.montant}</strong>
+                  <span>{carte.unite}</span>
+                </p>
+                {carte.sous ? <p className="site-prix__sous">{carte.sous}</p> : null}
+                <ul className="site-prix__lignes">
+                  {carte.lignes.map((ligne) => (
+                    <li key={ligne}>
+                      <Icon name="check" size={16} />
+                      <span>{ligne}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link className="btn btn--primary site-prix__bouton" to={carte.vers}>
+                  {carte.appel}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
+      {/* --- Le détail, pour qui veut aller plus loin --------------------- */}
       <section className="site-bande site-bande--pale">
         <div className="site-grille">
           <div className="site-tete">
-            <h2 className="site-titre">Élèves et familles</h2>
+            <h2 className="site-titre">Ce que chaque abonnement ouvre</h2>
             <p>
               Chaque abonnement donne accès à un nombre défini de contenus et de
               réservations pendant {JOURS_D_ABONNEMENT} jours. Le prix de chaque
@@ -188,34 +248,39 @@ export function Tarifs() {
               autres se rouvrent avec un abonnement.
             </p>
           </div>
-          <p className="site-lien">
-            <Link to={pageDe('eleves').inscription}>{pageDe('eleves').appel}</Link>
-          </p>
         </div>
       </section>
 
       <section className="site-bande site-bande--feuille">
         <div className="site-grille">
-          <div className="site-tete-gauche">
-            <h2 className="site-titre">Professeurs</h2>
-            <p>S’inscrire et publier ses cours ne coûte rien.</p>
-          </div>
-          <div className="site-suite">
+          <div className="site-tete">
+            <h2 className="site-titre">Établissements&nbsp;: quelques exemples</h2>
             <p>
-              EduQuali prélève {POURCENT_COMMISSION} du prix de chaque vente.
-              Votre part — {POURCENT_PROFESSEUR} du prix — est affichée avant la
-              mise en vente.
-            </p>
-            <p>
-              Vous demandez le versement de vos revenus par Orange Money ou MTN
-              MoMo, depuis votre tableau de bord.
-            </p>
-            <p>
-              <Link to={pageDe('professeurs').inscription}>
-                {pageDe('professeurs').appel}
-              </Link>
+              Un élève ajouté en cours de mois ne paie que les jours qui
+              restent. Rien n’est prélevé automatiquement&nbsp;: vous renouvelez
+              depuis votre espace. Sans abonnement, vos classes et vos élèves
+              sont conservés, et vous les retrouvez dès que vous renouvelez.
             </p>
           </div>
+          <table className="site-tarifs">
+            <caption>Exemples</caption>
+            <thead>
+              <tr>
+                <th scope="col">Élèves</th>
+                <th scope="col">Par mois</th>
+                <th scope="col">Par an</th>
+              </tr>
+            </thead>
+            <tbody>
+              {EXEMPLES.map((n) => (
+                <tr key={n}>
+                  <th scope="row">{n}</th>
+                  <td>{gnf(n * parMois)}</td>
+                  <td>{gnf(n * parAn)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

@@ -606,8 +606,9 @@ describe('chaque profil voit ce qui le concerne', () => {
   }
 
   it('LES CINQ PREMIERS ONGLETS, CEUX DU TÉLÉPHONE', () => {
+    // Le recrutement ouvre sur les professeurs depuis le 19/12.
     expect(barre('INSTITUTION')).toEqual([
-      '/tableau', '/configuration', '/presence', '/offres', '/messages',
+      '/tableau', '/configuration', '/presence', '/professeurs', '/messages',
     ])
     expect(barre('TEACHER')).toEqual([
       '/tableau', '/direct', '/domicile', '/messages', '/assistant',
@@ -639,13 +640,13 @@ describe('chaque profil voit ce qui le concerne', () => {
     const menu = [...texte.slice(0, texte.indexOf('\n  ],')).matchAll(/to: '([^']+)'/g)]
       .map((m) => m[1])
     expect(menu).toEqual([
-      '/tableau', '/configuration', '/presence', '/offres', '/messages',
+      '/tableau', '/configuration', '/presence', '/professeurs', '/messages',
       '/mises-en-avant',
     ])
   })
 
   it('une rubrique reste allumée sur ses pages sœurs, au menu comme en bas', () => {
-    expect(app).toContain("aussi: ['/candidatures', '/professeurs']")
+    expect(app).toContain("aussi: ['/offres', '/candidatures']")
     for (const barreDe of ['function BarreBasse(', 'function TopBar(']) {
       const corps = app.slice(app.indexOf(barreDe))
       expect(corps.slice(0, corps.indexOf('\n}\n')), barreDe).toContain(

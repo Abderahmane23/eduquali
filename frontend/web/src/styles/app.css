@@ -6002,6 +6002,17 @@ html {
   --site-gouttiere: var(--espace-4);
   --site-marge: var(--espace-5);
   --site-largeur: var(--largeur-contenu);
+  /*
+   * La colonne du contenu (19/12) : la page est une grille de 12 colonnes,
+   * et le contenu laisse `--site-colonnes-vides` colonnes de chaque cote.
+   * Zero sur un telephone et une tablette : seules les marges comptent.
+   * L'en-tete et le pied gardent `--site-largeur`, pour que leurs liens
+   * tiennent.
+   */
+  --site-colonnes-vides: 0;
+  --site-contenu: var(--site-largeur);
+  /* Une colonne vide de moins de chaque cote : le tableau des prix. */
+  --site-contenu-large: var(--site-largeur);
   /* L'air au-dessus et au-dessous d'une section. */
   --site-section: var(--espace-9);
   /* L'ecart entre le titre d'une section et ce qu'il annonce. */
@@ -6032,8 +6043,19 @@ html {
   display: grid;
   grid-template-columns: repeat(var(--site-colonnes), minmax(0, 1fr));
   column-gap: var(--site-gouttiere);
-  width: min(100% - 2 * var(--site-marge), var(--site-largeur));
+  width: min(100% - 2 * var(--site-marge), var(--site-largeur), var(--site-contenu));
   margin-inline: auto;
+}
+
+/* Ce qui a besoin de plus de place — trois cartes de prix cote a cote — prend
+   une colonne de plus de chaque cote, et reste centre. */
+.site-grille--large {
+  width: min(100% - 2 * var(--site-marge), var(--site-largeur), var(--site-contenu-large));
+}
+
+/* Le pied suit les bords de l'en-tete, pas la colonne du contenu. */
+.site-pied .site-grille {
+  width: min(100% - 2 * var(--site-marge), var(--site-largeur));
 }
 
 /* Un bloc prend toute la rangee tant que rien ne le place. */
@@ -6650,6 +6672,136 @@ html:has(.shell--public) {
   }
 }
 
+/* --- Le tableau des prix (19/12) ---------------------------------------------
+   Trois cartes cote a cote, qui tiennent dans l'ecran avec leur titre : l'air
+   suit la hauteur de l'ecran, et sur un ecran bas la precision sous le prix
+   et l'introduction s'effacent avant que l'on doive defiler. */
+.site-prix {
+  padding-block: clamp(var(--espace-6), 5vh, var(--espace-9));
+  background: var(--papier);
+}
+
+.site-prix__tete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3);
+  margin-bottom: clamp(var(--espace-5), 4vh, var(--espace-8));
+  text-align: center;
+}
+
+.site-prix__titre {
+  font-family: var(--font-titre);
+  font-size: clamp(1.75rem, 4.2vh + 0.5rem, 2.5rem);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.site-prix__cartes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--site-gouttiere);
+  padding: 0;
+  list-style: none;
+}
+
+.site-prix__carte {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(var(--espace-2), 1.6vh, var(--espace-4));
+  padding: clamp(var(--espace-4), 2.6vh, var(--espace-6));
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+/* La carte du milieu ressort d'un filet de la couleur de la marque : c'est
+   la seule mise en avant, et elle ne dit rien qu'on ne sache. */
+.site-prix__carte:nth-child(2) {
+  border: var(--trait-fort) solid var(--violette);
+}
+
+.site-prix__entete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.site-prix__nom {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+}
+
+.site-prix__pour,
+.site-prix__sous {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.site-prix__montant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.site-prix__montant strong {
+  font-family: var(--font-titre);
+  font-size: clamp(1.75rem, 3.5vh + 0.5rem, 2.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-prix__montant span {
+  color: var(--crayon);
+}
+
+.site-prix__lignes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: 0;
+  list-style: none;
+}
+
+.site-prix__lignes li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--espace-2);
+  align-items: start;
+  font-size: var(--t-secondaire);
+}
+
+.site-prix__lignes svg {
+  margin-top: 3px;
+  color: var(--vert);
+}
+
+/* Le bouton en bas de chaque carte, a la meme hauteur dans les trois. */
+.site-prix__bouton {
+  margin-top: auto;
+}
+
+@media (min-width: 840px) {
+  .site-prix__cartes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Un ecran bas — un portable zoome — : on garde les cartes entieres, et
+   l'on retire d'abord ce qui se lit aussi ailleurs dans la carte. */
+@media (min-width: 840px) and (max-height: 700px) {
+  .site-prix__sous,
+  .site-prix__pour,
+  .site-prix__tete .etiquette {
+    display: none;
+  }
+}
+
 /* Les tarifs (18/12) : des montants qu'on compare, alignés comme des
    chiffres, et une carte par formule. */
 .site-tete > p {
@@ -6741,11 +6893,22 @@ html:has(.shell--public) {
   -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
   mask-image: radial-gradient(closest-side, #000, transparent);
 }
+/* Deux colonnes sur un ordinateur, l'une sous l'autre sur un telephone :
+   le titre, les onglets et la phrase ; puis l'ecran. */
+.site-demo .site-grille {
+  row-gap: var(--espace-7);
+}
+
+.site-demo__gauche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+}
+
 .site-demo__onglets {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espace-2);
-  margin-bottom: var(--espace-6);
 }
 
 .site-demo__onglet {
@@ -6773,17 +6936,12 @@ html:has(.shell--public) {
 }
 
 .site-demo__panneau {
-  display: grid;
-  gap: var(--espace-6);
-}
-
-/* Une phrase par profil (19/12) : les étapes de l'école vivent plus bas. La
-   phrase et son lien forment un seul bloc, centré à côté de l'écran. */
-.site-demo__texte {
   display: flex;
   flex-direction: column;
   gap: var(--espace-4);
 }
+
+/* Une phrase par profil (19/12) : les étapes de l'école vivent plus bas. */
 
 .site-demo__resume {
   font-size: var(--t-titre-carte);
@@ -6823,14 +6981,15 @@ html:has(.shell--public) {
 }
 
 @media (min-width: 840px) {
-  .site-demo__panneau {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: center;
+  .site-demo__gauche {
+    grid-column: 1 / span 7;
   }
 
+  /* Calé sur le haut du titre : centré sur la hauteur du texte, il
+     paraissait tombé en bas de la section (19/12). */
   .site-demo__ecran {
-    grid-column: 2;
-    grid-row: 1;
+    grid-column: 8 / -1;
+    align-self: start;
   }
 }
 
@@ -7241,6 +7400,26 @@ html:has(.shell--public) {
 @media (min-width: 840px) {
   :root {
     --site-colonnes: 12;
+    /*
+     * Douze colonnes sur la largeur de l'ecran, et le contenu dans celles
+     * du milieu (19/12). Deux vides de chaque cote ici : a 1 093 px — un
+     * portable de 1 366 zoome a 125 % — trois n'auraient laisse que 500 px
+     * au texte. Trois a partir de 1 200 px.
+     *
+     * La largeur de N colonnes et de leurs N - 1 gouttieres, sur une grille
+     * de douze tracee entre les deux marges.
+     */
+    --site-colonnes-vides: 2;
+    --site-contenu: calc(
+      (12 - 2 * var(--site-colonnes-vides))
+        * (100vw - 2 * var(--site-marge) - 11 * var(--site-gouttiere)) / 12
+      + (11 - 2 * var(--site-colonnes-vides)) * var(--site-gouttiere)
+    );
+    --site-contenu-large: calc(
+      (14 - 2 * var(--site-colonnes-vides))
+        * (100vw - 2 * var(--site-marge) - 11 * var(--site-gouttiere)) / 12
+      + (13 - 2 * var(--site-colonnes-vides)) * var(--site-gouttiere)
+    );
     /* L'air suit aussi la hauteur de l'écran (17/12) : un portable de
        1 366 × 768 zoomé à 125 % n'a que 520 px, et chaque bande y prenait
        un écran entier. 64 px au moins, jamais plus qu'avant. */
@@ -7421,8 +7600,12 @@ html:has(.shell--public) {
 
 @media (min-width: 1200px) {
   :root {
-    --site-gouttiere: var(--espace-7);
+    /* 24 px et non plus 32 (19/12) : la colonne du contenu ne fait plus que
+       six colonnes de l'ecran, et douze gouttieres de 32 px y laissaient
+       des pistes de vingt pixels. */
+    --site-gouttiere: var(--espace-6);
     --site-marge: var(--espace-8);
+    --site-colonnes-vides: 3;
     /* 96 et 48 px, et non 128 et 64 (16/12) : la page faisait dix écrans
        de haut à 1 440 px, et le propriétaire y défilait plus qu'il ne
        lisait. L'air reste au-dessus de celui du téléphone. */

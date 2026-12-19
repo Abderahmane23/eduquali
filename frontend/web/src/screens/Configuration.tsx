@@ -58,15 +58,15 @@ export function Configuration() {
    * Un seul dialogue à la fois : c'est ce que garantit une valeur unique, là
    * où quatre booléens finiraient par en ouvrir deux.
    */
-  // Le rappel de fin d'essai mène droit au dialogue d'abonnement.
+  // Le rappel de fin d'essai, et la page « Mon établissement » (19/12),
+  // mènent droit au dialogue d'abonnement ou de visibilité.
   const { state } = useLocation()
   const [ouvert, setOuvert] = useState<
     'classe' | 'professeur' | 'abonnement' | 'visibilite' | null
-  >(() =>
-    (state as { ouvrir?: string } | null)?.ouvrir === 'abonnement'
-      ? 'abonnement'
-      : null,
-  )
+  >(() => {
+    const demande = (state as { ouvrir?: string } | null)?.ouvrir
+    return demande === 'abonnement' || demande === 'visibilite' ? demande : null
+  })
   const [dejaInscrit, setDejaInscrit] = useState(false)
   const classes = useAsync(
     () => (serveurDisponible ? ecole.classes() : Promise.resolve(undefined)),
@@ -159,37 +159,11 @@ export function Configuration() {
       )}
 
       {/*
-        Les réglages de l'établissement, en deux lignes.
-
-        Le coût reste dit AVANT la saisie — un prix découvert à la facture
-        est la meilleure façon de perdre quelqu'un — mais en une ligne, sur
-        la porte de l'abonnement, et non dans une carte au-dessus de tout.
+        La carte « Établissement » est partie le 19/12, à la demande du
+        propriétaire : cette page est celle des classes. L'abonnement et la
+        visibilité s'ouvrent depuis « Mon établissement », qui mène ici avec
+        `state.ouvrir` — les dialogues restent les mêmes.
       */}
-      <Card>
-        <div className="stack stack--tight">
-          <h2 className="etiquette">Établissement</h2>
-          <div className="lignes">
-          <RowItem
-            icon="wallet"
-            title="Abonnement"
-            sub={
-              etat
-                ? `${gnf(etat.prixParEleveGnf)} par élève et par mois`
-                    + (factures && factures.moisEnCoursGnf > 0
-                      ? ` · ${gnf(factures.moisEnCoursGnf)} facturés ce mois-ci`
-                      : '')
-                : undefined
-            }
-            onClick={() => setOuvert('abonnement')}
-          />
-          <RowItem
-            icon="shield"
-            title="Visibilité de l’établissement"
-            onClick={() => setOuvert('visibilite')}
-          />
-          </div>
-        </div>
-      </Card>
 
       <VosProfesseurs />
 

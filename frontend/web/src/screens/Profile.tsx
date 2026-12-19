@@ -316,6 +316,7 @@ function ModifierEtablissement({
 
 function InstitutionProfile() {
   const { session } = useSession()
+  const navigate = useNavigate()
   const schools = useAsync(() => api.institutions(), [])
   const mine = (schools.data ?? []).find((s) => s.id === session?.institutionId)
 
@@ -370,6 +371,31 @@ function InstitutionProfile() {
             ) : null}
           </>
         )}
+
+        {/*
+          L'abonnement et la visibilité (19/12) : ils vivaient dans une carte
+          « Établissement » de la page des classes, retirée à la demande du
+          propriétaire. Ils restent à deux gestes : chacun ouvre son
+          dialogue, sur la page des classes, où il est écrit.
+        */}
+        <Card>
+          <div className="lignes">
+            <RowItem
+              icon="wallet"
+              title="Abonnement"
+              onClick={() =>
+                navigate('/configuration', { state: { ouvrir: 'abonnement' } })
+              }
+            />
+            <RowItem
+              icon="shield"
+              title="Visibilité de l’établissement"
+              onClick={() =>
+                navigate('/configuration', { state: { ouvrir: 'visibilite' } })
+              }
+            />
+          </div>
+        </Card>
 
         <ChangerMotDePasse />
         <SecoursDuCompte />

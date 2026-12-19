@@ -156,9 +156,10 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
    */
   return (
     <>
-      <Button block onClick={() => setOuvert(true)}>
-        Publier une annonce
-      </Button>
+      {/* À sa largeur, comme les autres boutons de page (19/12). */}
+      <div className="gestes">
+        <Button onClick={() => setOuvert(true)}>Publier une annonce</Button>
+      </div>
 
       {ouvert ? (
         <Dialogue

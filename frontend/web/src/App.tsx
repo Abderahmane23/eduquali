@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useCallback } from 'react'
+import { Suspense, lazy, useState, useCallback, useEffect } from 'react'
 import {
   Link,
   NavLink,
@@ -7,6 +7,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useNavigationType,
 } from 'react-router-dom'
 import { isMockBackend } from './api/mode'
 import { useSession } from './app/session'
@@ -491,6 +492,7 @@ export default function App() {
       ) : null}
 
       <main id="contenu">
+        <EnHautAChaquePage />
         <ErrorBoundary>
           <Suspense fallback={<ScreenFallback />}>
             <Routes>
@@ -1274,10 +1276,11 @@ const TABS_BY_ROLE = {
     { to: '/configuration', label: 'Classes', icon: 'users' as const },
     { to: '/presence', label: 'Présence', icon: 'check' as const },
     {
-      to: '/offres',
+      // Ouvre sur les professeurs (19/12) : c'est le premier onglet.
+      to: '/professeurs',
       label: 'Recrutement',
       icon: 'briefcase' as const,
-      aussi: ['/candidatures', '/professeurs'],
+      aussi: ['/offres', '/candidatures'],
     },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
     /*
@@ -1471,6 +1474,26 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
       ))}
     </nav>
   )
+}
+
+/**
+ * Chaque page s'ouvre en haut (19/12).
+ *
+ * Une page publique quittée en bas laissait la suivante s'ouvrir au même
+ * endroit : on arrivait au milieu de « Tarifs » ou de « Professeurs », et il
+ * fallait remonter. Le retour arrière garde sa position (`POP`), et une
+ * adresse avec ancre (`#…`) va à son ancre.
+ */
+function EnHautAChaquePage() {
+  const { pathname, hash } = useLocation()
+  const sens = useNavigationType()
+
+  useEffect(() => {
+    if (sens === 'POP' || hash) return
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, hash, sens])
+
+  return null
 }
 
 /**

@@ -18,10 +18,12 @@ export function EnteteRecrutement({ aTraiter }: { aTraiter?: number }) {
       <PageHead title="Recrutement" />
       <SousOnglets
         label="Recrutement"
+        // Les professeurs d'abord (19/12, demande du propriétaire) : une
+        // école vient chercher qui recruter avant de rédiger une offre.
         liens={[
+          { to: '/professeurs', mot: 'Professeurs' },
           { to: '/offres', mot: 'Offres' },
           { to: '/candidatures', mot: 'Candidatures', compte: aTraiter },
-          { to: '/professeurs', mot: 'Professeurs' },
         ]}
       />
     </>

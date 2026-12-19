@@ -154,11 +154,10 @@ const ECOLES: PageDuSite = {
     texte:
       'Organisez vos classes, consultez la présence après chaque séance et '
       + 'aidez les élèves à reprendre un cours interrompu.',
-    // Ce qui est gratuit et ce qui se paie, à côté du bouton : « 60 jours
-    // gratuits » se lisait comme des cours gratuits.
-    rassure:
-      '60 jours gratuits, sans carte bancaire. Les séances en direct sont '
-      + 'payées séparément à la réservation.',
+    // La seconde phrase, sur les séances payées à la réservation, est
+    // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
+    // cours », dans la FAQ et sur la page Tarifs.
+    rassure: '60 jours gratuits, sans carte bancaire.',
     visuel: 'tableau',
   },
   // Revue du 19/12 : trois bénéfices après le sélecteur, à la place des
@@ -220,7 +219,7 @@ const ECOLES: PageDuSite = {
     },
   ],
   aussi: {
-    titre: 'Recruter vos professeurs, faire connaître vos inscriptions',
+    titre: 'Recruter vos professeurs, faire connaître votre établissement',
     atouts: [
       {
         rubrique: 'Le recrutement',
@@ -235,11 +234,14 @@ const ECOLES: PageDuSite = {
       },
       {
         rubrique: 'Les annonces',
-        titre: 'Faites connaître vos inscriptions aux familles',
+        // Une annonce publique paraît dans l'application, chez les élèves
+        // qui l'utilisent : c'est l'école qui se fait connaître d'eux, pas
+        // un message à ses propres familles (19/12).
+        titre: 'Faites connaître votre établissement aux élèves d’EduQuali',
         texte:
           'Inscriptions ouvertes, nouvelle filière, journée portes ouvertes : '
-          + 'publiez une annonce, et le compteur vous dit combien de fois elle '
-          + 'a été vue.',
+          + 'votre annonce paraît dans l’application, chez les élèves qui '
+          + 'l’utilisent. Le compteur vous dit combien de fois elle a été vue.',
         visuel: 'annonce',
       },
     ],

@@ -62,7 +62,7 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
       'Établissements',
       'Élèves et parents',
-      'Enseigner',
+      'Professeurs',
       'Tarifs',
     ])
     for (const lien of LIENS_DU_SITE) {
@@ -319,7 +319,9 @@ describe('ce que la passe critique a relevé', () => {
 
   it('CE QUI EST GRATUIT ET CE QUI SE PAIE se lit à côté du premier bouton', () => {
     // « 60 jours d’essai gratuit » se lisait comme des cours gratuits.
-    for (const cle of ['ecoles', 'eleves', 'parents'] as const) {
+    // L'accueil n'y est plus depuis le 19/12, à la demande du propriétaire :
+    // qui paie une séance s'y lit dans « Les cours », juste en dessous.
+    for (const cle of ['eleves', 'parents'] as const) {
       expect(pageDe(cle).hero.rassure, cle).toMatch(/à la réservation/)
     }
   })
@@ -528,8 +530,8 @@ describe('la revue par page du 19/12', () => {
     expect(tarifs).toContain('{formule.nom} — {gnf(formule.prixGnf)} / {JOURS_D_ABONNEMENT} jours')
     expect(tarifs).not.toContain("'gratuit'")
     expect(tarifs).toMatch(/Rien n’est prélevé automatiquement/)
-    expect(tarifs).toMatch(/vos classes et vos élèves sont\s+conservés/)
-    expect(tarifs).toMatch(/EduQuali prélève \{POURCENT_COMMISSION\}/)
+    expect(tarifs).toMatch(/vos classes et vos élèves\s+sont conservés/)
+    expect(tarifs).toMatch(/EduQuali prélève \$?\{POURCENT_COMMISSION\}/)
   })
 
   it('le sélecteur de l’accueil : une phrase et un lien par profil', () => {

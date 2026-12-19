@@ -9,6 +9,10 @@ import { Link, useLocation } from 'react-router-dom'
  * « Enseigner » dit l'action là où « Professeurs » disait seulement qui.
  * « Élèves et parents » mène à un choix ; les deux pages restent à leur
  * adresse, et elles allument la même porte.
+ *
+ * « Professeurs » est revenu le 19/12, à la demande du propriétaire : trois
+ * noms de lecteurs côte à côte se lisent mieux qu'un verbe parmi eux.
+ * L'adresse reste `/enseigner` — `/professeurs` est la liste publique.
  */
 export const LIENS_DU_SITE: readonly {
   libelle: string
@@ -18,7 +22,7 @@ export const LIENS_DU_SITE: readonly {
 }[] = [
   { libelle: 'Établissements', chemin: '/', aussi: [] },
   { libelle: 'Élèves et parents', chemin: '/eleves-et-parents', aussi: ['/eleves', '/parents'] },
-  { libelle: 'Enseigner', chemin: '/enseigner', aussi: [] },
+  { libelle: 'Professeurs', chemin: '/enseigner', aussi: [] },
   // Les tarifs, visibles (18/12) : les règles et les montants diffèrent
   // selon le lecteur, et c'est la question qu'on se pose avant de s'inscrire.
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },

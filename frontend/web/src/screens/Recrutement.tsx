@@ -82,9 +82,10 @@ export function RecrutementEcole() {
     <div className="screen stack stack--loose">
       <EnteteRecrutement aTraiter={aTraiter} />
 
-      <Button block onClick={() => setPublie(true)}>
-        Publier une offre
-      </Button>
+      {/* À sa largeur, comme les autres boutons de page (19/12). */}
+      <div className="gestes">
+        <Button onClick={() => setPublie(true)}>Publier une offre</Button>
+      </div>
 
       {offres.error ? <Banner tone="ko">{offres.error}</Banner> : null}
 
