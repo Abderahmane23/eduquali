@@ -16,6 +16,7 @@ import { useAsync } from '../lib/useAsync'
 import { clock } from '../lib/format'
 import { ouvrirDansUnOnglet } from '../lib/onglet'
 import {
+  coursVerrouille,
   finDAbonnement,
   joursAvantEffacement,
   type FinDAbonnement,
@@ -166,6 +167,11 @@ function Lecteur({ item }: { item: CourseItemPreview }) {
   const fin = finDAbonnement(adresse.details)
   if (fin) return <MurDeFinDAbonnement fin={fin} />
 
+  // Le cours du mois est déjà pris (19/12) : le message du serveur dit
+  // combien l'abonnement en ouvre et quand le compteur repart.
+  const verrou = coursVerrouille(adresse.details, adresse.error)
+  if (verrou) return <CoursVerrouille message={verrou} />
+
   if (adresse.error || !adresse.data) {
     return (
       <Banner tone="attente">
@@ -301,6 +307,26 @@ function Chapitre({
             </button>
           )
         })}
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * Ce qui s'affiche à la place de la vidéo quand le cours du mois est pris.
+ *
+ * Le statut, puis le chemin : le message du serveur dit ce que l'abonnement
+ * ouvre et quand un autre cours s'ouvre ; le bouton mène aux abonnements.
+ */
+function CoursVerrouille({ message }: { message: string }) {
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <strong>Ce cours est verrouillé</strong>
+        <span className="muted small">{message}</span>
+        <a className="btn btn--primary" href="/formules">
+          Voir les abonnements
+        </a>
       </div>
     </Card>
   )

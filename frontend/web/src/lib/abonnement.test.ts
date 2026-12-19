@@ -5,6 +5,7 @@ import {
   JOURS_AVANT_PURGE,
   finDAbonnement,
   joursAvantEffacement,
+  coursVerrouille,
 } from './abonnement'
 
 /**
@@ -149,5 +150,18 @@ describe('les sept jours vivent à un seul endroit', () => {
       /JOURS_AVANT_PURGE\s*=\s*7\b/.test(source),
       'le sursis est tapé en clair : lisez-le dans formules.json',
     ).toBe(false)
+  })
+})
+
+describe('le cours du mois déjà pris (19/12)', () => {
+  it('se reconnaît à son motif, et garde le message du serveur', () => {
+    const message = 'Votre abonnement Gratuit ouvre 1 cours enregistré par mois.'
+    expect(coursVerrouille({ reason: 'QUOTA_COURS' }, message)).toBe(message)
+  })
+
+  it('ne se confond pas avec une fin d’abonnement', () => {
+    expect(coursVerrouille({ reason: 'SUBSCRIPTION_ENDED' }, 'x')).toBeNull()
+    expect(coursVerrouille(undefined, 'x')).toBeNull()
+    expect(finDAbonnement({ reason: 'QUOTA_COURS' })).toBeNull()
   })
 })

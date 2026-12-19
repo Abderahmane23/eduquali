@@ -535,6 +535,80 @@ export function verdict(
   }
 }
 
+/** « par mois », pour dire un quota de cours. */
+const PAR: Readonly<Record<Periode, string>> = {
+  jour: 'par jour',
+  quinzaine: 'par quinzaine',
+  mois: 'par mois',
+  jamais: '',
+}
+
+/** Le jour ou le compteur repart, dit en mots. */
+const REPART: Readonly<Record<Periode, string>> = {
+  jour: 'demain',
+  quinzaine: 'dans quelques jours',
+  mois: 'le 1er du mois prochain',
+  jamais: '',
+}
+
+export interface LectureDuCours {
+  /** La video se lit-elle ? */
+  readonly permis: boolean
+  /** Faut-il compter ce cours dans la periode, maintenant ? */
+  readonly compter: boolean
+  /** Ce qu'on dit a la personne, quand c'est refuse. */
+  readonly message?: string
+}
+
+/**
+ * Un cours enregistre se lit-il ? (19/12)
+ *
+ * --- Ce qui a change ---------------------------------------------------
+ *
+ * La route de lecture refusait TOUT au gratuit, alors que l'abonnement
+ * Gratuit annonce « 1 cours enregistre par mois » — sur le site, dans
+ * l'application et dans `formules.json`. Decision du proprietaire, 19/12 :
+ * le gratuit lit son cours du mois ; au-dela, la video reste fermee
+ * jusqu'a ce que le compte prenne un abonnement, ou que le mois change.
+ *
+ * --- Comment on compte ---------------------------------------------------
+ *
+ * Un cours, et non une video : ouvrir trois videos du meme cours ne
+ * consomme qu'une place (`usage_events_une_fois`). Un cours deja compte
+ * dans la periode se relit sans rien consommer. Un cours compte le mois
+ * dernier se compte a nouveau ce mois-ci — c'est ce que veut dire « par
+ * mois ».
+ *
+ * L'essai et Illimite n'ont pas de plafond : rien n'est compte.
+ */
+export function lectureDuCours(input: {
+  formule: Formule
+  /** Ce cours a-t-il deja ete compte dans la periode courante ? */
+  dejaCompte: boolean
+  /** Combien de cours ont ete comptes dans la periode courante. */
+  consomme: number
+}): LectureDuCours {
+  const quota = input.formule.quotas.cours
+  if (quota.max === null) return { permis: true, compter: false }
+  if (input.dejaCompte) return { permis: true, compter: false }
+  if (Math.max(0, input.consomme) < quota.max) return { permis: true, compter: true }
+
+  const cours = quota.max === 1 ? 'cours enregistré' : 'cours enregistrés'
+  const utilise = quota.max === 1 ? 'déjà utilisé' : 'déjà utilisés'
+  const suite = estPayante(input.formule)
+    ? 'Changez d’abonnement pour lire celui-ci dès maintenant.'
+    : 'Prenez un abonnement pour lire celui-ci dès maintenant.'
+  return {
+    permis: false,
+    compter: false,
+    message:
+      `Votre abonnement ${input.formule.nom} ouvre ${quota.max} ${cours} `
+      + `${PAR[quota.periode]}, ${utilise} ${QUAND[quota.periode]}. ${suite} `
+      + `Sinon, un autre cours s’ouvre ${REPART[quota.periode]}. Vos cours `
+      + 'achetés restent à vous.',
+  }
+}
+
 /** La formule la moins chere qui ouvre ce geste. */
 export function formuleMinimale(ressource: Ressource): Formule | null {
   const ordre: CodeFormule[] = ['FREE', 'PRO', 'MASTER']

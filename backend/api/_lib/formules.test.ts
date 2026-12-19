@@ -291,10 +291,10 @@ describe('L’essai n’est pas le gratuit', () => {
 
   it('ouvre la lecture d’un cours video, que le gratuit ferme', () => {
     /*
-     * La porte de `GET /videos/:itemId/url` est `formule.code === 'FREE'`.
-     * Ce test tient la porte telle qu'elle est ecrite la-bas : si elle
-     * redevenait vraie pendant l'essai, un compte de deux jours ne pourrait
-     * plus lire le cours qu'il vient d'acheter.
+     * `GET /videos/:itemId/url` juge sur le quota de cours de la formule
+     * effective (19/12) : l'essai n'en a pas, le gratuit en a un par mois.
+     * Si l'essai retombait au gratuit, un compte de deux jours ne lirait
+     * qu'un seul des cours qu'il vient d'acheter.
      */
     const pendant = formuleEffective({
       plan: 'FREE',

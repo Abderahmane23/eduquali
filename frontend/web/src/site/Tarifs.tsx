@@ -31,7 +31,10 @@ const EXEMPLES = [50, 150, 400]
 const JOURS_D_ABONNEMENT = 30
 
 const jours = TARIFS.joursEssai
-const gratuit = TARIFS.formules.find((f) => f.code === 'FREE')?.nom
+const formuleGratuite = TARIFS.formules.find((f) => f.code === 'FREE')
+const gratuit = formuleGratuite?.nom
+/** « 1 cours enregistré par mois » : ce que le gratuit lit (19/12). */
+const coursDuGratuit = formuleGratuite ? lignesDe(formuleGratuite)[0] : null
 
 /** Les trois abonnements en une ligne : le nom, puis le prix s'il y en a un. */
 function abonnementsEnUneLigne(): string {
@@ -180,9 +183,9 @@ export function Tarifs() {
               Rien n’est prélevé automatiquement&nbsp;: à la fin des{' '}
               {JOURS_D_ABONNEMENT} jours, vous renouvelez si vous le souhaitez,
               et pour arrêter, il suffit de ne pas renouveler. Votre compte
-              repasse alors à l’abonnement {gratuit}&nbsp;; vos
-              cours achetés sont gardés et se relisent dès que vous reprenez un
-              abonnement payant.
+              repasse alors à l’abonnement {gratuit}, qui ouvre{' '}
+              {coursDuGratuit}&nbsp;; vos cours achetés restent à vous, et les
+              autres se rouvrent avec un abonnement.
             </p>
           </div>
           <p className="site-lien">

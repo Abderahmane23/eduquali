@@ -94,3 +94,19 @@ export function joursAvantEffacement(
   if (reste <= 0) return 0
   return Math.ceil(reste / 86_400_000)
 }
+
+/**
+ * Reconnaît un cours fermé parce que le cours du mois est déjà pris (19/12).
+ *
+ * Le compte a un abonnement — le Gratuit, ou Découverte — et son quota de
+ * cours enregistrés est atteint. Ce n'est pas une fin d'abonnement : pas de
+ * sursis à compter, seulement le message du serveur et le chemin vers les
+ * abonnements. Rend ce message, ou `null` pour tout autre refus.
+ */
+export function coursVerrouille(
+  details: Record<string, unknown> | undefined,
+  message: string | undefined,
+): string | null {
+  if (!details || details.reason !== 'QUOTA_COURS') return null
+  return message ?? 'Ce cours est fermé jusqu’à votre prochain abonnement.'
+}

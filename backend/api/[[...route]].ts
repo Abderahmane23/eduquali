@@ -44,14 +44,13 @@ import { R2 } from './_lib/r2'
 import {
   debutDePeriode,
   estLEssai,
-  finDeLAcces,
   formuleEffective,
   FORMULES,
   jourDe,
+  lectureDuCours,
   joursDEssaiRestants,
   JOURS_ESSAI,
   relanceDue,
-  JOURS_AVANT_PURGE,
   ECOLE_PERIODES,
   PRIX_COURS_VIDEO,
   PRIX_SEANCE_DIRECT,
@@ -3527,42 +3526,6 @@ app.get('/videos/:itemId/url', async (c) => {
    */
   const estProfesseur = (await teacherIdOf(userId)) != null
 
-  if (!estProfesseur && formule.code === 'FREE') {
-    /*
-     * La fin de l'acces, et sa nature (14/12).
-     *
-     * `endedAt` etait `plan_renews_at`, nul pour qui n'a jamais paye : le
-     * mur n'affichait aucun decompte et parlait d'« abonnement » a des
-     * comptes qui sortent de leur essai — c'est-a-dire a tous, puisque
-     * personne n'avait encore pu acheter de formule.
-     */
-    const fin = finDeLAcces({
-      renouvelleLe: profil?.plan_renews_at
-        ? new Date(profil.plan_renews_at as string)
-        : null,
-      creeLe: new Date(String(profil?.created_at ?? Date.now())),
-    })
-    return c.json(
-      {
-        error: fin.essai
-          ? `Votre essai de ${JOURS_ESSAI} jours est terminé. La lecture `
-            + 'reprend dès que vous prenez un abonnement — vos cours achetés '
-            + 'sont gardés.'
-          : 'Votre abonnement est arrivé à son terme. La lecture reprend dès '
-            + 'que vous renouvelez — vos cours achetés sont gardés.',
-        // Le meme motif dans les deux cas : c'est lui que les deux clients
-        // reconnaissent pour afficher le mur. `essai` dit lequel des deux.
-        reason: 'SUBSCRIPTION_ENDED',
-        essai: fin.essai,
-        // La fin, pour que le client compte les sept jours lui-meme plutot
-        // que de les deviner. Jamais nulle desormais.
-        endedAt: fin.quand.toISOString(),
-        graceDays: JOURS_AVANT_PURGE,
-      },
-      403,
-    )
-  }
-
   const itemId = c.req.param('itemId')
 
   // La lecture passe par le jeton de l'appelant : c'est RLS qui decide s'il a
@@ -3571,7 +3534,7 @@ app.get('/videos/:itemId/url', async (c) => {
   // service — ce serait la defaire.
   const { data: element, error } = await asUser(tokenOf(c))
     .from('course_items')
-    .select('id, title, provider_video_id, provider_status, subtitles_lang')
+    .select('id, title, chapter_id, provider_video_id, provider_status, subtitles_lang')
     .eq('id', itemId)
     .maybeSingle()
 
@@ -3579,6 +3542,99 @@ app.get('/videos/:itemId/url', async (c) => {
     // Indistinguable d'un element inexistant, volontairement : dire « vous
     // n'avez pas achete » confirmerait l'existence du contenu.
     return c.json({ error: 'Vidéo indisponible.' }, 404)
+  }
+
+  /*
+   * --- Le cours du mois (19/12) ------------------------------------------
+   *
+   * Le gratuit lisait zero cours, alors que son abonnement en annonce un par
+   * mois. Decision du proprietaire : le gratuit lit son cours du mois, et la
+   * video reste fermee au-dela, jusqu'a l'achat d'un abonnement. La regle vit
+   * dans `lectureDuCours`, eprouvee hors ligne.
+   *
+   * Apres RLS et non avant : on ne compte un cours qu'a qui y a droit. Avant
+   * la signature : une URL signee puis regrettee vaut un cours offert.
+   *
+   * Le professeur n'est pas concerne : il relit ses propres cours pour les
+   * corriger. Une ressource posee sur une seance, sans chapitre, non plus :
+   * elle vient avec la place, deja payee.
+   */
+  const quota = formule.quotas.cours
+  if (!estProfesseur && quota.max !== null && element.chapter_id) {
+    const service = asService()
+    const { data: chapitre } = await service
+      .from('course_chapters')
+      .select('course_id')
+      .eq('id', element.chapter_id as string)
+      .maybeSingle()
+    const coursId = (chapitre?.course_id as string | undefined) ?? null
+
+    if (coursId) {
+      const maintenant = new Date()
+      const depuis = debutDePeriode(quota.periode, maintenant)
+      const { data: trace } = await service
+        .from('usage_events')
+        .select('consomme_le')
+        .eq('owner_id', userId)
+        .eq('ressource', 'cours')
+        .eq('cible_id', coursId)
+        .maybeSingle()
+      const dejaCompte = Boolean(
+        trace?.consomme_le
+          && depuis
+          && new Date(trace.consomme_le as string).getTime() >= depuis.getTime(),
+      )
+      const { data: compte } = depuis
+        ? await service.rpc('usage_compte', {
+            qui: userId,
+            quoi: 'cours',
+            depuis: depuis.toISOString(),
+          })
+        : { data: 0 }
+
+      const decision = lectureDuCours({
+        formule,
+        dejaCompte,
+        consomme: Number(compte ?? 0),
+      })
+
+      if (!decision.permis) {
+        return c.json(
+          {
+            error: decision.message,
+            // Un autre motif que la fin d'abonnement : le compte en a un,
+            // c'est son cours du mois qui est pris. Les clients montrent
+            // le message et le chemin vers les abonnements.
+            reason: 'QUOTA_COURS',
+            formule: formule.nom,
+            max: quota.max,
+          },
+          403,
+        )
+      }
+
+      if (decision.compter) {
+        /*
+         * Une ligne par cours (`usage_events_une_fois`) : un cours compte le
+         * mois dernier est recompte ce mois-ci en avancant sa date, et non
+         * en ajoutant une ligne que l'index refuserait.
+         *
+         * Un echec d'ecriture laisse lire : entre offrir une lecture et
+         * fermer un cours a qui y a droit, le choix n'est pas difficile. Il
+         * se voit dans les journaux.
+         */
+        const { error: ecriture } = await service.from('usage_events').upsert(
+          {
+            owner_id: userId,
+            ressource: 'cours',
+            cible_id: coursId,
+            consomme_le: maintenant.toISOString(),
+          },
+          { onConflict: 'owner_id,ressource,cible_id' },
+        )
+        if (ecriture) console.error('[cours] quota non compte', ecriture.message)
+      }
+    }
   }
 
   const videoId = element.provider_video_id as string | undefined

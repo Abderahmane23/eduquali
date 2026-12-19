@@ -9,9 +9,10 @@ import { JOURS_AVANT_PURGE, JOURS_ESSAI } from './formules.ts'
  * Ce que le serveur refuse quand l'abonnement est fini.
  *
  * Decision du proprietaire, 07/12 : « blocage immediat, 7 jours pour
- * renouveler ». Un cours achete cesse de se lire des le lendemain de
- * l'echeance, et les copies gardees sur le telephone sont effacees au
- * septieme jour.
+ * renouveler ». Revue le 19/12 : le gratuit lit son cours du mois, comme
+ * l'annonce son abonnement, et la video reste fermee au-dela jusqu'a
+ * l'achat d'un abonnement. Le sursis des copies du telephone reste celui
+ * du 07/12.
  *
  * --- Pourquoi le serveur, et pas seulement l'ecran --------------------
  *
@@ -34,15 +35,20 @@ const gestionnaire = (depart: string) => {
 
 const lecture = gestionnaire("app.get('/videos/:itemId/url'")
 
-describe('la lecture se ferme avec l’abonnement', () => {
-  it('LA ROUTE DE LECTURE DEMANDE UN ABONNEMENT', () => {
+describe('la lecture suit le cours du mois (19/12)', () => {
+  it('LA ROUTE DE LECTURE JUGE SUR LA FORMULE EFFECTIVE, ET SUR SON QUOTA', () => {
     /*
-     * Sans cette verification, le blocage se contourne en remettant la date
-     * du telephone : le mur de l'application se tait, et l'URL signee part
-     * comme avant.
+     * Decision du proprietaire, 19/12 : le gratuit lit son cours du mois,
+     * comme l'annonce son abonnement ; au-dela, la video reste fermee
+     * jusqu'a l'achat d'un abonnement. L'ancienne porte, qui fermait tout
+     * au gratuit, ne doit pas revenir.
      */
     assert.match(lecture, /formuleEffective\(/)
-    assert.match(lecture, /formule\.code === 'FREE'/)
+    assert.match(lecture, /lectureDuCours\(/)
+    assert.ok(
+      !/formule\.code === 'FREE'/.test(lecture),
+      'la route ferme de nouveau tout au gratuit',
+    )
   })
 
   it('et elle refuse AVANT de signer', () => {
@@ -51,52 +57,54 @@ describe('la lecture se ferme avec l’abonnement', () => {
      * regrettee vaut un cours offert, et elle circule : le refus doit tomber
      * avant `playbackUrls`.
      */
-    const refus = lecture.indexOf("formule.code === 'FREE'")
+    const refus = lecture.indexOf("reason: 'QUOTA_COURS'")
     const signature = lecture.indexOf('playbackUrls')
     assert.ok(refus > 0, 'le refus a disparu')
     assert.ok(signature > 0, 'la signature a disparu')
-    assert.ok(
-      refus < signature,
-      'la video est signee avant que l’abonnement soit verifie',
-    )
+    assert.ok(refus < signature, 'la video est signee avant que le quota soit verifie')
+  })
+
+  it('on ne compte un cours qu’a qui y a droit', () => {
+    /*
+     * RLS d'abord : un compte qui n'a pas achete le cours recoit 404, et
+     * son cours du mois n'est pas consomme pour rien.
+     */
+    const rls = lecture.indexOf("from('course_items')")
+    const compte = lecture.indexOf("from('usage_events').upsert(")
+    assert.ok(rls > 0 && compte > 0)
+    assert.ok(rls < compte, 'le quota est consomme avant de savoir si le cours est a lui')
+    // Une ligne par cours : on avance sa date, on n'en ajoute pas.
+    assert.match(lecture, /onConflict: 'owner_id,ressource,cible_id'/)
+    assert.match(lecture, /decision\.compter/)
   })
 
   it('l’essai lit tout', () => {
     /*
-     * `formuleEffective` compte l'essai comme un abonnement. Juger sur
-     * `plan` seul fermerait la lecture a qui essaie le produit — c'est-a-dire
-     * exactement a qui on veut le montrer.
+     * `formuleEffective` compte l'essai comme un abonnement sans plafond :
+     * `lectureDuCours` ne compte rien quand le quota est nul. Un essai de
+     * zero jour fermerait la lecture des la premiere ouverture.
      */
     assert.match(lecture, /creeLe:/)
-    /*
-     * Soixante depuis le 12/12, sept avant. Ce qui est tenu ici n'est pas le
-     * nombre — `formules.test.ts` le compare au fichier partage — mais qu'il
-     * y en ait un : un essai de zero jour fermerait la lecture des la
-     * premiere ouverture, et c'est exactement a qui essaie le produit.
-     */
     assert.ok(JOURS_ESSAI > 0)
   })
 
   it('LE PROFESSEUR GARDE SES PROPRES COURS', () => {
     /*
-     * Un professeur dont l'abonnement expire perdrait l'acces a son propre
-     * travail : il relit ses cours pour les corriger. La vente demande deja
-     * la formule Illimite ; la relecture, non.
+     * Un professeur relit ses cours pour les corriger : son abonnement ne
+     * decide pas de l'acces a son propre travail.
      */
     assert.match(lecture, /teacherIdOf\(userId\)/)
     assert.match(lecture, /!estProfesseur/)
   })
 
-  it('le refus dit combien de jours il reste, et que l’achat est garde', () => {
+  it('le refus dit quoi faire', () => {
     /*
-     * Un 403 muet fait croire a une panne ou a un achat perdu. Trois faits
-     * dans la reponse : la raison, l'echeance, et le sursis — le client
-     * compte les jours au lieu de les deviner.
+     * Un 403 muet fait croire a une panne ou a un achat perdu. Le motif est
+     * distinct de la fin d'abonnement : le compte a un abonnement, c'est son
+     * cours du mois qui est pris.
      */
-    assert.match(lecture, /reason: 'SUBSCRIPTION_ENDED'/)
-    assert.match(lecture, /endedAt:/)
-    assert.match(lecture, /graceDays: JOURS_AVANT_PURGE/)
-    assert.match(lecture, /cours achetés sont gardés/)
+    assert.match(lecture, /error: decision\.message/)
+    assert.match(lecture, /reason: 'QUOTA_COURS'/)
   })
 
   it('L’ACHAT N’EST PAS SUPPRIME', () => {
@@ -104,17 +112,12 @@ describe('la lecture se ferme avec l’abonnement', () => {
      * Le test qui protege l'argent. Fermer la lecture est une decision
      * commerciale ; effacer la trace du paiement serait un vol, et la ligne
      * de `course_purchases` est la seule preuve qu'une famille a paye.
-     *
-     * On balaie donc le gestionnaire a la recherche d'une suppression.
      */
     assert.ok(
       !/from\('course_purchases'\)[\s\S]*?\.delete\(/.test(lecture),
       'la route de lecture touche a course_purchases',
     )
-    assert.ok(
-      !/\.delete\(/.test(lecture),
-      'la route de lecture supprime quelque chose',
-    )
+    assert.ok(!/\.delete\(/.test(lecture), 'la route de lecture supprime quelque chose')
   })
 })
 
