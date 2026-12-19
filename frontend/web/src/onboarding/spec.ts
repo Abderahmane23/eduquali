@@ -564,6 +564,23 @@ export function dependentFields(fieldId: string, fields: Field[]): string[] {
 }
 
 /**
+ * Un créneau de disponibilité est-il lisible ? (19/12)
+ *
+ * Deux formes : une plage « 08:00-12:00 », saisie librement depuis le 19/12,
+ * dont la fin vient après le début ; ou un moment de la journée — `MORNING`,
+ * `AFTERNOON`, `EVENING` —, la forme d'avant, que le téléphone écrit encore.
+ */
+export function creneauValide(creneau: unknown): boolean {
+  if (typeof creneau !== 'string') return false
+  if (['MORNING', 'AFTERNOON', 'EVENING'].includes(creneau)) return true
+  const plage = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/.exec(creneau)
+  if (!plage) return false
+  const debut = Number(plage[1]) * 60 + Number(plage[2])
+  const fin = Number(plage[3]) * 60 + Number(plage[4])
+  return debut < fin && fin <= 24 * 60
+}
+
+/**
  * Vrai si l'etape doit apparaitre compte tenu des reponses deja donnees.
  *
  * Une reponse multiple correspond des qu'un de ses elements correspond. La
@@ -708,13 +725,23 @@ export function canContinue(step: Step, answers: Answers): boolean {
       return true
 
     case 'day_hours': {
-      // Un jour sans creneau ne compte pas : il ne dit pas quand on est
-      // libre, et une famille n'y trouverait rien.
+      /*
+       * Des jours cochés, chacun avec ses heures (19/12).
+       *
+       * Un jour coché sans heures, ou avec une fin avant le début, retient le
+       * parcours : il ne dit pas quand on est libre, et une famille n'y
+       * trouverait rien. Plus de minimum de trois jours : un seul suffit
+       * quand l'étape est obligatoire.
+       */
       const saved = (answers[step.fieldId!] ?? {}) as Record<string, unknown>
-      const jours = Object.values(saved).filter(
-        (slots) => Array.isArray(slots) && slots.length > 0,
-      ).length
-      return jours >= (step.minSelected ?? (step.required ? 1 : 0))
+      const jours = Object.values(saved)
+      const tousValides = jours.every(
+        (slots) =>
+          Array.isArray(slots) && slots.length > 0 && slots.every(creneauValide),
+      )
+      return (
+        tousValides && jours.length >= (step.minSelected ?? (step.required ? 1 : 0))
+      )
     }
 
     case 'upload':

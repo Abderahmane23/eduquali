@@ -13,6 +13,7 @@ import {
   type FlowSpec,
   type Role,
   type Step,
+  creneauValide,
 } from './spec'
 
 /**
@@ -188,24 +189,31 @@ describe('les disponibilites', () => {
     (s) => s.id === 'home_availability',
   )!
 
-  it('exigent trois jours pour les cours a domicile', () => {
-    // En dessous de trois jours, presque aucune famille ne trouve un creneau
-    // qui tombe avec celui du professeur.
-    expect(domicile.minSelected).toBe(3)
+  it('UN JOUR SUFFIT, avec ses heures (19/12)', () => {
+    // Le minimum de trois jours est parti à la demande du propriétaire.
+    expect(domicile.minSelected).toBeUndefined()
     expect(canContinue(domicile, {})).toBe(false)
     expect(
+      canContinue(domicile, { home_availability: { SAT: ['09:00-12:30'] } }),
+    ).toBe(true)
+  })
+
+  it('un jour coché sans heures, ou à l’envers, retient le parcours', () => {
+    expect(
       canContinue(domicile, {
-        home_availability: { MON: ['MORNING'], TUE: ['EVENING'] },
+        home_availability: { MON: ['08:00-12:00'], TUE: ['-'] },
       }),
     ).toBe(false)
     expect(
-      canContinue(domicile, {
-        home_availability: {
-          MON: ['MORNING'],
-          TUE: ['EVENING'],
-          WED: ['AFTERNOON'],
-        },
-      }),
+      canContinue(domicile, { home_availability: { MON: ['14:00-10:00'] } }),
+    ).toBe(false)
+    expect(creneauValide('08:00-12:00')).toBe(true)
+    expect(creneauValide('12:00-12:00')).toBe(false)
+  })
+
+  it('la forme d’avant, écrite par le téléphone, reste lisible', () => {
+    expect(
+      canContinue(domicile, { home_availability: { MON: ['MORNING'] } }),
     ).toBe(true)
   })
 

@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { messageConnexion, messageInscription } from './auth-erreurs'
 import { ApiError, type RegisterInput, type VeriprofApi } from './client'
 import { netVente } from '../lib/format'
+import { stockageDeSession } from '../lib/souvenir'
 import { scoreMatch } from './matching'
 import { adresseDuCompte, numeroNational } from './numero'
 import {
@@ -2271,6 +2272,9 @@ export function createSupabaseApi(
       auth: {
         persistSession: true,
         autoRefreshToken: true,
+        // Là où « Se souvenir de moi » le dit : l'appareil, ou l'onglet
+        // seulement (19/12).
+        storage: stockageDeSession,
         // Le jeton revient dans l'URL apres un lien de connexion ; le
         // retirer de la barre d'adresse evite qu'il finisse dans un
         // historique ou un lien partage.

@@ -10,6 +10,13 @@ import {
 } from 'react'
 import type { RegisterInput } from '../api/client'
 import type { Session } from '../api/types'
+import {
+  daterSiBesoin,
+  oublier,
+  retenir,
+  sessionExpiree,
+  stockage,
+} from '../lib/souvenir'
 
 /** Session utilisateur, conservee entre deux visites. */
 
@@ -31,10 +38,14 @@ const chargerApi = () => import('../api')
  */
 function sessionARetrouver(): boolean {
   try {
-    if (localStorage.getItem(STORAGE_KEY)) return true
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const cle = localStorage.key(i) ?? ''
-      if (cle.startsWith('sb-') && cle.endsWith('-auth-token')) return true
+    // Les deux stockages : « Se souvenir de moi » décoché garde la session
+    // dans celui de l'onglet (19/12).
+    for (const lieu of [localStorage, sessionStorage]) {
+      if (lieu.getItem(STORAGE_KEY)) return true
+      for (let i = 0; i < lieu.length; i += 1) {
+        const cle = lieu.key(i) ?? ''
+        if (cle.startsWith('sb-') && cle.endsWith('-auth-token')) return true
+      }
     }
   } catch {
     // Stockage indisponible : on regarde seulement l'adresse.
@@ -42,10 +53,30 @@ function sessionARetrouver(): boolean {
   return /access_token=|[?&]code=/.test(window.location.hash + window.location.search)
 }
 
+/**
+ * Efface la session de cet appareil : la copie locale et le jeton Supabase,
+ * des deux stockages. Sert à l'expiration des trois jours (19/12).
+ */
+function effacerLaSession(): void {
+  try {
+    for (const lieu of [localStorage, sessionStorage]) {
+      lieu.removeItem(STORAGE_KEY)
+      for (let i = lieu.length - 1; i >= 0; i -= 1) {
+        const cle = lieu.key(i) ?? ''
+        if (cle.startsWith('sb-') && cle.endsWith('-auth-token')) lieu.removeItem(cle)
+      }
+    }
+  } catch {
+    // rien à effacer
+  }
+  oublier()
+}
+
 interface SessionContextValue {
   session: Session | null
   ready: boolean
-  login(phone: string, password: string): Promise<void>
+  /** `souvenir` : la case « Se souvenir de moi », cochée par défaut. */
+  login(phone: string, password: string, souvenir?: boolean): Promise<void>
   register(input: RegisterInput): Promise<void>
   logout(): void
 }
@@ -59,11 +90,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let vivant = true
 
+    // Trois jours depuis la connexion, puis on se reconnecte (19/12). Une
+    // session ouverte avant cette regle prend sa date maintenant.
+    if (sessionExpiree()) effacerLaSession()
+    else if (sessionARetrouver()) daterSiBesoin()
+
     // La copie locale sert d'affichage immediat : sans elle, un rechargement
     // montre l'ecran d'accueil une fraction de seconde avant de retrouver la
     // session, et cela ressemble a une deconnexion.
     try {
-      const stored = localStorage.getItem(STORAGE_KEY)
+      const stored = stockage().getItem(STORAGE_KEY)
       if (stored) setSession(JSON.parse(stored) as Session)
     } catch {
       // Un stockage indisponible (navigation privee) ne doit pas empecher
@@ -109,8 +145,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const persist = useCallback((next: Session | null) => {
     setSession(next)
     try {
-      if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-      else localStorage.removeItem(STORAGE_KEY)
+      if (next) stockage().setItem(STORAGE_KEY, JSON.stringify(next))
+      else {
+        localStorage.removeItem(STORAGE_KEY)
+        sessionStorage.removeItem(STORAGE_KEY)
+      }
     } catch {
       /* sans persistance, la session reste valable le temps de l'onglet */
     }
@@ -123,15 +162,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       ready,
-      login: async (phone, password) => {
+      login: async (phone, password, souvenir = true) => {
+        // Le choix d'abord : il dit où le jeton sera écrit.
+        retenir(souvenir)
         const { api } = await chargerApi()
         persist(await api.login(phone, password))
       },
       register: async (input) => {
+        // Un compte qui vient d'être créé reste ouvert, trois jours.
+        retenir(true)
         const { api } = await chargerApi()
         persist(await api.register(input))
       },
       logout: () => {
+        oublier()
         // On oublie d'abord, on previent ensuite : si le reseau tombe, le
         // compte doit quand meme etre quitte sur cet appareil. Un telephone
         // se prete.

@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { compte, motDePasse } from '../api/server'
 import { useSession } from '../app/session'
 import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
+import { JOURS_DE_SESSION } from '../lib/souvenir'
 
 /*
  * --- L'ancienne page d'accueil est partie le 12/12 ----------------------
@@ -23,6 +24,30 @@ import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
  * La copie d'avant est dans le scratchpad de la session, pas dans git.
  */
 
+/**
+ * Donne le couple au gestionnaire de mots de passe, après une connexion
+ * réussie (19/12).
+ *
+ * Une application d'une seule page ne recharge rien : le navigateur ne voit
+ * pas toujours qu'un formulaire a abouti, et ne propose ni d'enregistrer ni,
+ * la fois suivante, de remplir. `PasswordCredential` le lui dit. Chrome et
+ * Edge le comprennent ; ailleurs, la fonction ne fait rien, et les attributs
+ * `autocomplete` du formulaire suffisent.
+ */
+function proposerAuGestionnaire(numero: string, secret: string): void {
+  const Construire = (window as unknown as {
+    PasswordCredential?: new (donnees: { id: string; password: string }) => Credential
+  }).PasswordCredential
+  if (!Construire || !navigator.credentials?.store) return
+  try {
+    void navigator.credentials
+      .store(new Construire({ id: numero.trim(), password: secret }))
+      .catch(() => undefined)
+  } catch {
+    // Un navigateur qui refuse : rien à faire, la connexion a réussi.
+  }
+}
+
 export function Login() {
   const { login } = useSession()
   const navigate = useNavigate()
@@ -35,6 +60,9 @@ export function Login() {
   // jusqu'ici dans le bundle de production.
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  // « Se souvenir de moi », coché par défaut (19/12) : trois jours sans se
+  // reconnecter. Décoché, la session part avec l'onglet.
+  const [souvenir, setSouvenir] = useState(true)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
@@ -190,7 +218,7 @@ export function Login() {
         )
       })
       try {
-        await Promise.race([login(phone, password), delai])
+        await Promise.race([login(phone, password, souvenir), delai])
       } finally {
         window.clearTimeout(minuterie)
       }
@@ -211,6 +239,7 @@ export function Login() {
        * `login` a pose la session avant de rendre la main, donc la racine la
        * lit et redirige sans passer par la page d'accueil publique.
        */
+      proposerAuGestionnaire(phone, password)
       navigate('/', { replace: true })
     } catch (cause) {
       /*
@@ -277,7 +306,15 @@ export function Login() {
           type="tel"
           aria-label="Numéro de téléphone (indicatif +224)"
           inputMode="tel"
-          autoComplete="tel-national"
+          /*
+           * `username` et non plus `tel-national` (19/12) : c'est ce champ
+           * que le gestionnaire de mots de passe remplit avec l'identifiant
+           * enregistré. Avec `tel-national`, il proposait un numéro de
+           * l'annuaire du navigateur, jamais le couple enregistré.
+           */
+          name="username"
+          id="connexion-numero"
+          autoComplete="username"
           /*
            * Douze, et non onze.
            *
@@ -310,12 +347,24 @@ export function Login() {
       <Field label="Mot de passe" error={error}>
         <TextInput
           type="password"
+          name="password"
+          id="connexion-mot-de-passe"
           autoComplete="current-password"
           maxLength={128}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
       </Field>
+
+      <label className="row souvenir">
+        <input
+          type="checkbox"
+          name="souvenir"
+          checked={souvenir}
+          onChange={(e) => setSouvenir(e.target.checked)}
+        />
+        <span>Se souvenir de moi pendant {JOURS_DE_SESSION} jours</span>
+      </label>
 
       <Button type="submit" block occupe={busy}
         libelleOccupe="Connexion…">

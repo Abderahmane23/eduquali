@@ -906,7 +906,7 @@ function Uploads({
   )
 }
 
-/** Les sept jours et les trois moments de la journee, comme sur le mobile. */
+/** Les sept jours de la semaine, dans leur ordre. */
 const JOURS = [
   { code: 'MON', label: 'Lundi' },
   { code: 'TUE', label: 'Mardi' },
@@ -917,20 +917,17 @@ const JOURS = [
   { code: 'SUN', label: 'Dimanche' },
 ] as const
 
-const MOMENTS = [
-  { code: 'MORNING', label: 'Matin', hours: '8 h – 12 h' },
-  { code: 'AFTERNOON', label: 'Après-midi', hours: '12 h – 18 h' },
-  { code: 'EVENING', label: 'Soirée', hours: '18 h – 21 h' },
-] as const
-
 /**
- * Disponibilites : jours x moments.
+ * Disponibilites : des jours coches, chacun avec ses heures (19/12).
  *
- * Cocher un jour le prend en entier, puis on retire les moments qui ne
- * conviennent pas. L'inverse — cocher un jour puis devoir choisir une heure —
- * laissait des jours coches sans creneau, que le parcours refusait sans dire
- * pourquoi. C'est la regle retenue cote mobile, et la forme stockee est la
- * meme : `{ MON: ['MORNING', ...], ... }`.
+ * Demande du proprietaire : une saisie libre. On coche un jour, et deux
+ * champs paraissent dessous — de quelle heure a quelle heure. Plus de
+ * moments imposes (matin, apres-midi, soiree), et plus de minimum de trois
+ * jours.
+ *
+ * La forme gardee : `{ MON: ['08:00-12:00'], ... }`. Un jour coche dont les
+ * heures manquent garde une plage vide, `['-']` : il reste coche a l'ecran,
+ * et `canContinue` le refuse tant qu'il n'est pas rempli.
  */
 function DayHours({
   step,
@@ -943,89 +940,71 @@ function DayHours({
 }) {
   const field = step.fieldId!
   const saved = (answers[field] ?? {}) as Record<string, string[]>
-  const [ouvert, setOuvert] = useState<string | null>(null)
 
-  const momentsDe = (jour: string): string[] => saved[jour] ?? []
-
-  const ecrire = (suivant: Record<string, string[]>) => setAnswer(field, suivant)
-
-  const basculerJour = (jour: string) => {
-    const suivant = { ...saved }
-    if (momentsDe(jour).length === 0) {
-      suivant[jour] = MOMENTS.map((m) => m.code)
-      setOuvert(jour)
-    } else {
-      delete suivant[jour]
-    }
-    ecrire(suivant)
+  /** La plage d'un jour, en deux heures ; vide si c'etait un moment. */
+  const plageDe = (jour: string): { debut: string; fin: string } => {
+    const [debut = '', fin = ''] = (saved[jour]?.[0] ?? '').split('-')
+    return /^\d{2}:\d{2}$/.test(debut) || /^\d{2}:\d{2}$/.test(fin)
+      ? { debut, fin }
+      : { debut: '', fin: '' }
   }
 
-  const basculerMoment = (jour: string, moment: string) => {
-    const courant = momentsDe(jour)
+  const basculer = (jour: string) => {
     const suivant = { ...saved }
-    const restant = courant.includes(moment)
-      ? courant.filter((m) => m !== moment)
-      : [...courant, moment]
-    // Un jour sans moment ne veut rien dire : on le retire plutot que de
-    // garder une liste vide qui compterait comme une disponibilite.
-    if (restant.length === 0) delete suivant[jour]
-    else suivant[jour] = restant
-    ecrire(suivant)
+    if (jour in suivant) delete suivant[jour]
+    else suivant[jour] = ['-']
+    setAnswer(field, suivant)
   }
 
-  const choisis = Object.values(saved).filter((m) => m.length > 0).length
-  const manquants = (step.minSelected ?? 0) - choisis
+  const ecrireHeure = (jour: string, quoi: 'debut' | 'fin', heure: string) => {
+    const plage = { ...plageDe(jour), [quoi]: heure }
+    setAnswer(field, { ...saved, [jour]: [`${plage.debut}-${plage.fin}`] })
+  }
 
   return (
     <div className="stack stack--tight">
-      {/* Ce qu'il reste a faire, ecrit avant la liste : « Continuer »
-          desactive sans explication laissait chercher. */}
-      {manquants > 0 ? (
-        <p className="muted small">
-          {manquants === 1
-            ? 'Encore un jour à cocher.'
-            : `Encore ${manquants} jours à cocher.`}
-        </p>
-      ) : null}
-
       {JOURS.map((jour) => {
-        const moments = momentsDe(jour.code)
-        const actif = moments.length > 0
+        const coche = jour.code in saved
+        const { debut, fin } = plageDe(jour.code)
+        const inversee = debut !== '' && fin !== '' && fin <= debut
         return (
-          <div key={jour.code}>
-            <button
-              className="choice"
-              aria-pressed={actif}
-              aria-expanded={ouvert === jour.code}
-              onClick={() =>
-                actif && ouvert !== jour.code
-                  ? setOuvert(jour.code)
-                  : basculerJour(jour.code)
-              }
-            >
+          <div className="disponibilite" key={jour.code}>
+            <label className="disponibilite__jour">
+              <input
+                type="checkbox"
+                checked={coche}
+                onChange={() => basculer(jour.code)}
+              />
               <span>{jour.label}</span>
-              <span className="muted small">
-                {actif
-                  ? MOMENTS.filter((m) => moments.includes(m.code))
-                      .map((m) => m.label)
-                      .join(', ')
-                  : 'Non disponible'}
-              </span>
-            </button>
+            </label>
 
-            {actif && ouvert === jour.code ? (
-              <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-                {MOMENTS.map((moment) => (
-                  <button
-                    key={moment.code}
-                    className="choice choice--compact"
-                    aria-pressed={moments.includes(moment.code)}
-                    onClick={() => basculerMoment(jour.code, moment.code)}
-                  >
-                    <span>{moment.label}</span>
-                    <span className="muted small">{moment.hours}</span>
-                  </button>
-                ))}
+            {coche ? (
+              <div className="disponibilite__heures">
+                <label className="disponibilite__heure">
+                  <span className="muted small">De</span>
+                  <input
+                    className="field__input"
+                    type="time"
+                    aria-label={`${jour.label} : heure de début`}
+                    value={debut}
+                    onChange={(e) => ecrireHeure(jour.code, 'debut', e.target.value)}
+                  />
+                </label>
+                <label className="disponibilite__heure">
+                  <span className="muted small">à</span>
+                  <input
+                    className="field__input"
+                    type="time"
+                    aria-label={`${jour.label} : heure de fin`}
+                    value={fin}
+                    onChange={(e) => ecrireHeure(jour.code, 'fin', e.target.value)}
+                  />
+                </label>
+                {inversee ? (
+                  <p className="field__error small" role="alert">
+                    L’heure de fin vient après celle du début.
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>

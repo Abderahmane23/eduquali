@@ -1111,6 +1111,69 @@
   object-fit: cover;
 }
 
+/* Les disponibilites du professeur (19/12) : un jour coche, puis ses deux
+   heures dessous. Sur un ordinateur, les heures se rangent a cote du jour. */
+.disponibilite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-4);
+  padding-block: var(--espace-2);
+  border-bottom: 1px solid var(--filet);
+}
+
+.disponibilite__jour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-width: 8.5rem;
+  min-height: var(--cible);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.disponibilite__jour input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--violette);
+}
+
+.disponibilite__heures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+}
+
+.disponibilite__heure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.disponibilite__heure .field__input {
+  width: 8rem;
+}
+
+.disponibilite__heures .field__error {
+  flex-basis: 100%;
+}
+
+/* « Se souvenir de moi » (19/12) : une case et sa phrase, la cible entière
+   cliquable. */
+.souvenir {
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  font-size: var(--t-secondaire);
+  cursor: pointer;
+}
+
+.souvenir input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--violette);
+}
+
 .muted {
   color: var(--crayon);
 }

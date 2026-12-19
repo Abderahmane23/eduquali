@@ -68,14 +68,8 @@ function repondre(step: Step, answers: Answers): void {
       break
 
     case 'day_hours':
-      // Trois jours : `home_availability` demande `minSelected: 3`, et une
-      // seule journée ferait échouer cette épreuve sur une règle du produit
-      // plutôt que sur un défaut.
-      poser(step.fieldId, {
-        MON: ['MORNING'],
-        TUE: ['MORNING'],
-        WED: ['AFTERNOON'],
-      })
+      // Une plage libre, la forme saisie depuis le 19/12.
+      poser(step.fieldId, { MON: ['08:00-12:00'] })
       break
 
     case 'range':

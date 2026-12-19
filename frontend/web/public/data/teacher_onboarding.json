@@ -1,6 +1,6 @@
 {
   "id": "teacher_onboarding",
-  "version": 1,
+  "version": 2,
   "audience": "TEACHER",
   "locale": "fr",
   "currency": "GNF",
@@ -207,7 +207,7 @@
           "id": "availability",
           "type": "day_hours",
           "title": "Vos disponibilités pour une école",
-          "body": "Cochez les jours où vous pouvez enseigner, puis retirez les moments qui ne vous conviennent pas.",
+          "body": "Cochez les jours où vous pouvez enseigner, puis indiquez vos heures.",
           "fieldId": "availability",
           "required": true,
           "showIf": {
@@ -221,7 +221,7 @@
           "id": "home_availability",
           "type": "day_hours",
           "title": "Vos disponibilités pour les cours à domicile",
-          "body": "Trois jours au minimum : en dessous, presque aucune famille ne trouve un créneau qui tombe avec le vôtre.",
+          "body": "Cochez les jours où vous pouvez vous déplacer, puis indiquez vos heures.",
           "showIf": {
             "field": "service_types",
             "equals": [
@@ -229,8 +229,7 @@
             ]
           },
           "fieldId": "home_availability",
-          "required": true,
-          "minSelected": 3
+          "required": true
         }
       ]
     },
