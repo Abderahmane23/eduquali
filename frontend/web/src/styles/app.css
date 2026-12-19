@@ -3457,6 +3457,22 @@ h3,
   gap: var(--espace-2);
 }
 
+/* Des actions nombreuses passent sous le titre (19/12) : dans une carte de la
+   grille des cours, elles prenaient toute la largeur et le titre s'écrivait
+   une lettre par ligne. */
+.rowitem--empile {
+  flex-wrap: wrap;
+}
+
+.rowitem--empile .rowitem__body {
+  flex: 1 1 12rem;
+}
+
+.rowitem--empile .rowitem__end {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+}
+
 /* --- Un montant --------------------------------------------------------
  *
  * Les grands nombres en Poppins 800 et en chiffres de même chasse : un

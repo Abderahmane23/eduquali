@@ -123,7 +123,7 @@ export function MesCours() {
           {liste.map((cours) => {
             const etat = ETATS[cours.status]
             return (
-              <div className="rowitem" key={cours.id}>
+              <div className="rowitem rowitem--empile" key={cours.id}>
                 {/* La miniature du cours (19/12) : celle que voit l'élève. */}
                 <VignetteDeCours coursId={cours.id} sujet={cours.subject} petite />
                 <span className="rowitem__body">
