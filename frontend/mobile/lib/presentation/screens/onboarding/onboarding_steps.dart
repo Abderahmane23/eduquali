@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_enums.dart';
+import '../../../core/scheduling/plages.dart';
 import '../../../core/storage/document_pipeline.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/entities/onboarding_spec.dart';
@@ -1223,12 +1224,15 @@ class _UploadTile extends StatelessWidget {
   }
 }
 
-/// Les sept jours empilés ; toucher un jour ouvre ses heures.
+/// Les sept jours ; cocher un jour fait apparaître ses deux heures (19/12).
 ///
-/// Remplace les deux étapes « jours » puis « moments » : elles posaient la
-/// même question en deux fois, et rien ne reliait un jour à l'heure qui lui
-/// correspondait — un professeur libre le mardi soir et le samedi matin ne
-/// pouvait pas le dire.
+/// Comme sur le site : on coche le jour, puis on saisit l'heure de début et
+/// l'heure de fin. Plus de matin, après-midi, soir à deviner, et plus de
+/// minimum de trois jours — un professeur libre le seul samedi le dit.
+///
+/// La réponse : `{MON: ['08:00-12:00']}`. Un jour coché sans ses deux heures
+/// garde une plage incomplète (`'08:00-'`), que le parcours refuse en disant
+/// pourquoi.
 class DayHoursStepView extends ConsumerStatefulWidget {
   const DayHoursStepView({super.key, required this.demande, required this.step});
 
@@ -1240,10 +1244,6 @@ class DayHoursStepView extends ConsumerStatefulWidget {
 }
 
 class _DayHoursState extends ConsumerState<DayHoursStepView> {
-  /// Le jour deplie. Un seul a la fois : sept listes ouvertes ne se lisent
-  /// plus.
-  Weekday? _open;
-
   @override
   Widget build(BuildContext context) {
     final controller = ref.read(onboardingFlowProvider(widget.demande).notifier);
@@ -1252,56 +1252,62 @@ class _DayHoursState extends ConsumerState<DayHoursStepView> {
     final saved = Map<String, dynamic>.from(
       (answers[field] as Map?) ?? const {},
     );
+    final text = Theme.of(context).textTheme;
 
-    List<String> hoursOf(Weekday day) => [
-      ...((saved[day.code] as List?) ?? const []).map((h) => '$h'),
-    ];
+    String? plageDe(Weekday day) {
+      final valeur = saved[day.code];
+      return valeur is List && valeur.isNotEmpty ? '${valeur.first}' : null;
+    }
 
     void write(Map<String, dynamic> next) => controller.setAnswer(field, next);
 
-    void toggleSlot(Weekday day, DaySlot slot) {
-      final current = hoursOf(day);
-      current.contains(slot.code)
-          ? current.remove(slot.code)
-          : current.add(slot.code);
-      final next = {...saved};
-      // Un jour sans heure ne veut rien dire : on le retire plutot que de
-      // garder une liste vide qui compterait comme une disponibilite.
-      current.isEmpty ? next.remove(day.code) : next[day.code] = current;
-      write(next);
-    }
-
-    /// Cocher un jour le prend en entier ; on retire ensuite les moments ou
-    /// l'on n'est pas libre.
-    ///
-    /// L'inverse — cocher puis devoir choisir une heure — laissait des jours
-    /// coches sans creneau, que le parcours refusait sans dire pourquoi.
     void toggleDay(Weekday day) {
       final next = {...saved};
-      if (hoursOf(day).isEmpty) {
-        next[day.code] = [for (final slot in DaySlot.values) slot.code];
-        setState(() => _open = day);
-      } else {
-        next.remove(day.code);
-      }
+      plageDe(day) == null ? next[day.code] = ['-'] : next.remove(day.code);
       write(next);
     }
 
-    final choisis = saved.values.where((h) => h is List && h.isNotEmpty).length;
-    final manquants = widget.step.minSelected - choisis;
+    Future<void> choisir(Weekday day, {required bool debut}) async {
+      final (d, f) = bornesDe(plageDe(day));
+      final actuelle = debut ? d : f;
+      final morceaux = actuelle.split(':');
+      final initiale = morceaux.length == 2
+          ? TimeOfDay(
+              hour: int.tryParse(morceaux[0]) ?? 8,
+              minute: int.tryParse(morceaux[1]) ?? 0,
+            )
+          : TimeOfDay(hour: debut ? 8 : 12, minute: 0);
+      final choisie = await showTimePicker(
+        context: context,
+        initialTime: initiale,
+        helpText: debut ? 'Heure de début' : 'Heure de fin',
+      );
+      if (choisie == null) return;
+      final heure =
+          '${choisie.hour.toString().padLeft(2, '0')}:'
+          '${choisie.minute.toString().padLeft(2, '0')}';
+      write({
+        ...saved,
+        day.code: [debut ? '$heure-$f' : '$d-$heure'],
+      });
+    }
+
+    final incomplets = Weekday.values
+        .where((day) => plageDe(day) != null && !creneauValide(plageDe(day)))
+        .length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Ce qu'il reste a faire, ecrit avant la liste : le bouton
-        // « Continuer » desactive sans explication laissait chercher.
-        if (manquants > 0)
+        // Ce qui retient le parcours, dit avant la liste : un « Continuer »
+        // désactivé sans explication laisse chercher.
+        if (incomplets > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: InfoBanner(
-              message: manquants == 1
-                  ? 'Choisissez encore un jour.'
-                  : 'Choisissez encore $manquants jours.',
+              message: incomplets == 1
+                  ? 'Indiquez l’heure de début et l’heure de fin du jour coché.'
+                  : 'Indiquez l’heure de début et l’heure de fin des $incomplets jours cochés.',
               tone: StatusTone.info,
               icon: Icons.info_outline,
             ),
@@ -1309,81 +1315,48 @@ class _DayHoursState extends ConsumerState<DayHoursStepView> {
 
         for (final day in Weekday.values) ...[
           AppCard(
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 4,
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InkWell(
-                  onTap: () =>
-                      setState(() => _open = _open == day ? null : day),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 4,
+                Row(
+                  children: [
+                    Checkbox(
+                      value: plageDe(day) != null,
+                      onChanged: (_) => toggleDay(day),
+                    ),
+                    Expanded(child: Text(day.label, style: text.titleSmall)),
+                  ],
+                ),
+                if (plageDe(day) != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sm,
+                      0,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
                     ),
                     child: Row(
                       children: [
-                        // La case a cocher : sans elle, rien ne disait que le
-                        // jour lui-meme se choisit — il fallait deviner qu'il
-                        // se deplie.
-                        Checkbox(
-                          value: hoursOf(day).isNotEmpty,
-                          onChanged: (_) => toggleDay(day),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                day.label,
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              Text(
-                                hoursOf(day).isEmpty
-                                    ? 'Non disponible'
-                                    : hoursOf(day)
-                                          .map(
-                                            (c) =>
-                                                DaySlot.fromCode(c)?.label ?? c,
-                                          )
-                                          .join(', '),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: hoursOf(day).isEmpty
-                                          ? AppColors.textTertiary
-                                          : AppColors.primary,
-                                    ),
-                              ),
-                            ],
+                        for (final debut in [true, false]) ...[
+                          if (!debut) const Gap(AppSpacing.sm),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => choisir(day, debut: debut),
+                              child: Text(() {
+                                final (d, f) = bornesDe(plageDe(day));
+                                final valeur = debut ? d : f;
+                                final libelle = debut ? 'De' : 'À';
+                                return valeur.isEmpty
+                                    ? '$libelle …'
+                                    : '$libelle ${valeur.replaceAll(':', ' h ')}';
+                              }()),
+                            ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: Icon(
-                            _open == day
-                                ? Icons.expand_less
-                                : Icons.expand_more,
-                            size: 22,
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (_open == day) ...[
-                  const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        for (final slot in DaySlot.values)
-                          FilterChip(
-                            label: Text('${slot.label} · ${slot.hours}'),
-                            selected: hoursOf(day).contains(slot.code),
-                            onSelected: (_) => toggleSlot(day, slot),
-                          ),
+                        ],
                       ],
                     ),
                   ),

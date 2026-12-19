@@ -252,6 +252,21 @@ class _AchatPageState extends ConsumerState<AchatPage> {
             message: demande.erreurDePaiement!,
           ),
         ],
+        // Réessayer aussi quand le paiement n'a pas démarré, ou quand
+        // l'attente s'est terminée sans réponse (19/12) : l'écran n'offrait
+        // alors aucune suite.
+        if (demande.erreurDePaiement != null ||
+            !(_relecture?.isActive ?? false)) ...[
+          const Gap(AppSpacing.md),
+          OutlinedButton(
+            onPressed: () => setState(() {
+              _demande = null;
+              _etat = null;
+              _relecture?.cancel();
+            }),
+            child: const Text('Réessayer'),
+          ),
+        ],
         const Gap(AppSpacing.lg),
         MetaText(
           _relecture?.isActive ?? false

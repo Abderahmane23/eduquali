@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -368,7 +369,9 @@ class _SeanceCard extends StatelessWidget {
                 Quinze(
                   prises: seance.seats - seance.seatsLeft,
                   libelle: complet
-                      ? 'Complet : 15 places prises sur 15'
+                      // Le vrai nombre (19/12) : une séance n'a pas toujours
+                      // quinze places, et « 15 sur 15 » mentait aux autres.
+                      ? 'Complet : ${seance.seats} places prises sur ${seance.seats}'
                       : '${seance.seatsLeft} place'
                             '${seance.seatsLeft > 1 ? 's' : ''} libre'
                             '${seance.seatsLeft > 1 ? 's' : ''} sur ${seance.seats}',
@@ -423,11 +426,33 @@ class _SeanceCard extends StatelessWidget {
              */
             if (!complet) ...[
               const Gap(AppSpacing.espace2),
-              Text(
-                'Réservation sur le site',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+              /*
+               * Un lien, et non une mention (19/12). Sans `url_launcher`, la
+               * convention du dépôt : l'adresse va dans le presse-papiers, et
+               * le message dit quoi en faire.
+               */
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      const ClipboardData(text: 'https://eduquali.com/direct'),
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..clearSnackBars()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Lien copié. Collez-le dans votre navigateur pour '
+                            'réserver votre place.',
+                          ),
+                        ),
+                      );
+                  },
+                  icon: const Icon(Icons.link, size: 18),
+                  label: const Text('Réserver sur le site'),
+                ),
               ),
             ],
 

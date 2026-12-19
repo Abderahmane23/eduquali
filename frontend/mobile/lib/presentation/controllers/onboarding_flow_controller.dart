@@ -1,4 +1,5 @@
 import '../../core/curriculum/stages.dart';
+import '../../core/scheduling/plages.dart';
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -396,20 +397,21 @@ class OnboardingFlowState {
       case StepType.upload:
         return true;
 
-      // Un jour coche sans heure ne dit rien a une famille : elle saurait
-      // que le professeur vient le mardi, sans savoir quand.
-      //
-      // `minSelected` compte les *jours* renseignes, pas les creneaux : un
-      // cours a domicile qui n'aurait qu'un seul jour possible ne trouve
-      // presque personne, d'ou le plancher de trois jours sur ce pas-la.
+      // Un jour coche sans ses deux heures ne dit rien a une famille : elle
+      // saurait que le professeur vient le mardi, sans savoir quand. Chaque
+      // jour coche doit donc avoir une plage complete (19/12, comme le site).
+      // Plus de plancher de trois jours : un seul suffit si l'etape est
+      // obligatoire.
       case StepType.dayHours:
         final slots = answers[current.fieldId] as Map<String, dynamic>?;
-        final jours = slots == null
-            ? 0
-            : slots.values.where((h) => h is List && h.isNotEmpty).length;
-        if (current.minSelected > 0) return jours >= current.minSelected;
+        final valeurs = slots?.values.toList() ?? const [];
+        final tousValides = valeurs.every(
+          (h) => h is List && h.isNotEmpty && h.every(creneauValide),
+        );
+        if (!tousValides) return false;
+        if (current.minSelected > 0) return valeurs.length >= current.minSelected;
         if (!current.required) return true;
-        return jours >= 1;
+        return valeurs.isNotEmpty;
 
       default:
         return true;

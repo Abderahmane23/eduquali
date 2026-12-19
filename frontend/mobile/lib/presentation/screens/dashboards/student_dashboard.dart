@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../quiz/quiz_catalogue_page.dart';
 import '../../providers/feature_providers.dart';
 import '../../providers/core_providers.dart';
+import '../../../data/remote/points_api.dart' show ClassementDesEleves;
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../catalog/fil_extraits_section.dart';
@@ -123,6 +124,7 @@ class StudentDashboard extends ConsumerWidget {
               children: const [
                 _MesCours(),
                 _QuizGratuits(),
+                _Classement(),
                 _DemandesEnvoyees(),
               ],
             ),
@@ -171,6 +173,78 @@ class StudentDashboard extends ConsumerWidget {
 /// répondu **rien ne s'affiche**. Montrer « 0 » en attendant ferait croire à un
 /// solde vide à chaque ouverture, ce qui est précisément le contraire de ce
 /// qu'une monnaie de fidélité doit inspirer.
+/// Le classement des élèves (19/12), comme sur le site.
+///
+/// Les points viennent du barème : 100 à l'inscription, 80 par quiz terminé,
+/// 100 par séance suivie, 200 par cours acheté. Rien ne s'affiche hors ligne
+/// ou en cas d'échec : un classement vide se lirait comme « personne ».
+final classementDesElevesProvider = FutureProvider.autoDispose<ClassementDesEleves>(
+  (ref) => ref.read(pointsApiProvider).classement(),
+);
+
+class _Classement extends ConsumerWidget {
+  const _Classement();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final classement = ref.watch(classementDesElevesProvider).valueOrNull;
+    if (classement == null || classement.tete.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const KitSectionTitle(title: 'Classement'),
+        KitCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Votre place d'abord : c'est la ligne que l'élève cherche.
+              Text(
+                classement.monRang == null
+                    ? '${classement.mesPoints} points'
+                    : 'Vous êtes ${classement.monRang}'
+                          '${classement.monRang == 1 ? 'er' : 'e'}'
+                          ' · ${classement.mesPoints} points',
+                style: text.titleSmall?.copyWith(color: AppColors.primary),
+              ),
+              const Gap(AppSpacing.sm),
+              for (final ligne in classement.tete.take(5))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Text(
+                          '${ligne.rang}',
+                          style: text.titleSmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          ligne.moi ? '${ligne.nom} (vous)' : ligne.nom,
+                          style: text.bodyMedium?.copyWith(
+                            fontWeight: ligne.moi ? FontWeight.w700 : null,
+                          ),
+                        ),
+                      ),
+                      Text('${ligne.points} pts', style: text.titleSmall),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Gap(AppSpacing.section),
+      ],
+    );
+  }
+}
+
 class _SoldePastille extends ConsumerWidget {
   const _SoldePastille();
 

@@ -83,14 +83,14 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 
 ## Lot 8 — Application mobile, version 1.4
 
-- [ ] Reporter les lots 3, 4 et 5 dans l'application.
-- [ ] La carte « Parent » à l'inscription (déjà dans le fichier partagé).
-- [ ] Disponibilités du professeur : jours et heures libres, comme sur le site.
-- [ ] Retirer les faux chiffres de l'écran de présentation (« 200+ professeurs inscrits », « 3 établissements partenaires »).
-- [ ] La mention « Vérifié » : « Identité et diplôme vérifiés » seulement si les deux contrôles ont eu lieu.
-- [ ] « Réservation sur le site » doit être un lien ; un bouton « Réessayer » après un paiement échoué.
-- [ ] « Complet » ne dit pas toujours 15 places.
-- [ ] Construire et nommer l'APK 1.4.
+- [~] Reporter les lots 3, 4 et 5 dans l'application : fait — miniatures des cours vidéo (lot 5), classement des élèves sur l'accueil (lot 4) ; reste — tableau de chiffres du professeur et « Mes cours » (lot 3), accueil en jeu et onglets fusionnés de l'élève (lot 4).
+- [x] La carte « Parent » à l'inscription (déjà gérée par l'application).
+- [x] Disponibilités du professeur : jours et heures libres, comme sur le site (plus de minimum de trois jours).
+- [x] Retirer les faux chiffres de l'écran de présentation (« 200+ professeurs inscrits », « 3 établissements partenaires », et « 3 contrôles avant toute mise en relation », faux lui aussi).
+- [x] La mention « Vérifié » : l'application affichait déjà « Identité vérifiée » et « Diplôme vérifié » séparément.
+- [x] « Réserver sur le site » copie le lien de la page des directs ; « Réessayer » aussi quand le paiement n'a pas démarré ou que l'attente s'est terminée.
+- [x] « Complet » donne le vrai nombre de places.
+- [x] Construire et nommer l'APK 1.4 (19/12 : eduquali-1.4.apk sur le Bureau, 75 Mo, clé de publication).
 
 ## Lot 9 — Sécurité et restes de l'audit
 

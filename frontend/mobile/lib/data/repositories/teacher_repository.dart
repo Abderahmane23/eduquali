@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_enums.dart';
+import '../../core/scheduling/plages.dart';
 import '../../domain/entities/teacher_profile.dart';
 import '../../domain/usecases/profile_completion.dart';
 import '../../domain/usecases/trust_score.dart';
@@ -512,11 +513,17 @@ class TeacherRepository {
     // de disponibilité et les offres les lisent déjà, et elles répondent à
     // « quels jours » sans ouvrir le JSON.
     final jours = tutoringHours.keys.toList();
-    final creneaux = <String>{
+    // Les plages « 08:00-12:00 » (19/12) deviennent les moments qu'elles
+    // couvrent : la colonne a plat ne connait que matin, apres-midi, soir.
+    final couverts = <String>{
       for (final valeur in tutoringHours.values)
         if (valeur is List)
-          for (final creneau in valeur) creneau.toString(),
-    }.toList();
+          for (final creneau in valeur) ...momentsDe(creneau.toString()),
+    };
+    final creneaux = [
+      for (final m in const ['MORNING', 'AFTERNOON', 'EVENING'])
+        if (couverts.contains(m)) m,
+    ];
 
     final aQuelqueChose =
         serviceTypes.isNotEmpty ||

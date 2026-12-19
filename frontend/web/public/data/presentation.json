@@ -16,25 +16,11 @@
           "id": "social_proof",
           "type": "statement",
           "title": "Votre compte est créé",
-          "body": "Vous rejoignez des professeurs et des établissements qui travaillent déjà ensemble ici.",
+          "body": "Voici ce qu’EduQuali change pour vous.",
           "image": {
             "name": "welcome",
             "alt": "Une enseignante, un directeur et un parent avec son enfant, devant une école"
           },
-          "highlights": [
-            {
-              "value": "200+",
-              "label": "professeurs inscrits"
-            },
-            {
-              "value": "3",
-              "label": "établissements partenaires"
-            },
-            {
-              "value": "3",
-              "label": "contrôles avant toute mise en relation"
-            }
-          ],
           "cta": "Continuer"
         }
       ]

@@ -45,6 +45,10 @@ class PointsApi {
   /// trois occasions de l'afficher a moitie.
   Future<Shop> shop() async => Shop.fromJson(await _objet('/shop/items'));
 
+  /// Le classement des élèves : les vingt premiers, et votre rang (19/12).
+  Future<ClassementDesEleves> classement() async =>
+      ClassementDesEleves.fromJson(await _objet('/classement'));
+
   /// Echange des points contre un lot.
   ///
   /// Rend l'identifiant de la demande. Leve une [PointsApiException] portant le
@@ -128,6 +132,40 @@ class PointsApi {
       );
     }
   }
+}
+
+/// Le classement des élèves, tel que `GET /classement` le rend.
+///
+/// Les noms arrivent déjà raccourcis (« Aïssatou B. ») : le serveur ne rend
+/// jamais l'identifiant d'un autre compte, seulement « c'est vous ».
+class ClassementDesEleves {
+  const ClassementDesEleves({
+    required this.tete,
+    required this.monRang,
+    required this.mesPoints,
+  });
+
+  factory ClassementDesEleves.fromJson(Map<String, dynamic> json) {
+    final moi = json['moi'] as Map<String, dynamic>? ?? const {};
+    return ClassementDesEleves(
+      tete: [
+        for (final l in (json['top'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>())
+          (
+            rang: (l['rang'] as num?)?.toInt() ?? 0,
+            nom: l['nom'] as String? ?? '',
+            points: (l['points'] as num?)?.toInt() ?? 0,
+            moi: l['moi'] == true,
+          ),
+      ],
+      monRang: (moi['rang'] as num?)?.toInt(),
+      mesPoints: (moi['points'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final List<({int rang, String nom, int points, bool moi})> tete;
+  final int? monRang;
+  final int mesPoints;
 }
 
 class PointsApiException implements Exception {

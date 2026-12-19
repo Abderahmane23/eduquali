@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_enums.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/repositories/video_courses_repository.dart';
@@ -488,10 +489,14 @@ class _CourseCard extends StatelessWidget {
        * Le cadenas dit la meme chose, et se lit au soleil. Le flou reste
        * pertinent le jour ou cette liste portera des couvertures.
        */
-      leading: IconTile(
-        icon: course.verrouille ? Icons.lock_outline : Icons.play_arrow_rounded,
-        tone: course.verrouille ? StatusTone.neutral : StatusTone.primary,
-        size: 52,
+      leading: _VignetteDuCours(
+        coursId: course.id,
+        verrouille: course.verrouille,
+        repli: IconTile(
+          icon: course.verrouille ? Icons.lock_outline : Icons.play_arrow_rounded,
+          tone: course.verrouille ? StatusTone.neutral : StatusTone.primary,
+          size: 52,
+        ),
       ),
       title: course.title,
       subtitle: teacherSide ? null : course.teacherName,
@@ -536,6 +541,48 @@ class _CourseCard extends StatelessWidget {
         else
           MoneyText(Fmt.money(course.price)),
       ],
+    );
+  }
+}
+
+/// La miniature d'un cours vidéo (19/12, comme sur le site).
+///
+/// Une image tirée de sa première vidéo prête, servie par
+/// `/courses/:id/cover`. Rien ne se charge pour un cours réservé : le cadenas
+/// dit déjà tout, et une image qu'on ne peut pas ouvrir coûterait des données
+/// pour rien. Sans serveur, ou si l'image manque, l'icône d'avant reste.
+class _VignetteDuCours extends StatelessWidget {
+  const _VignetteDuCours({
+    required this.coursId,
+    required this.verrouille,
+    required this.repli,
+  });
+
+  final String coursId;
+  final bool verrouille;
+  final Widget repli;
+
+  @override
+  Widget build(BuildContext context) {
+    if (verrouille || !AppConstants.hasBackend) return repli;
+    final base = AppConstants.apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        width: 92,
+        height: 52,
+        child: ColoredBox(
+          color: AppColors.marqueViolette,
+          child: Image.network(
+            '$base/courses/$coursId/cover',
+            fit: BoxFit.cover,
+            // Décodée à la taille affichée : une vignette pleine résolution
+            // par carte remplirait la mémoire d'un petit téléphone.
+            cacheWidth: 184,
+            errorBuilder: (_, _, _) => Center(child: repli),
+          ),
+        ),
+      ),
     );
   }
 }

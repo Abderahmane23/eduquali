@@ -150,12 +150,11 @@ void main() {
             answers[upload.id] = '${upload.id}.pdf';
           }
         case StepType.dayHours:
-          // Trois jours, un creneau chacun : le minimum qu'exige la regle
-          // des cours a domicile.
+          // Des heures libres (19/12), comme sur le site : plus de minimum
+          // de trois jours.
           answers[step.fieldId!] = {
-            'MON': ['EVENING'],
-            'WED': ['EVENING'],
-            'FRI': ['EVENING'],
+            'MON': ['17:00-19:00'],
+            'SAT': ['08:00-12:00'],
           };
         default:
           break;
@@ -364,6 +363,13 @@ void main() {
       isNotEmpty,
       reason: 'les colonnes à plat restent dérivées : les offres les lisent',
     );
+    if (teacher.tutoringSlots.isNotEmpty) {
+      expect(
+        teacher.tutoringSlots.split(','),
+        everyElement(isIn(['MORNING', 'AFTERNOON', 'EVENING'])),
+        reason: 'une plage « 08:00-12:00 » devient le moment qu’elle couvre',
+      );
+    }
   });
 
   /// L'établissement garde-t-il ses critères de recrutement ?
