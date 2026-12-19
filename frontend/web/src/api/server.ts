@@ -70,6 +70,18 @@ const base = () => {
   return import.meta.env.PROD ? '/api/v1' : null
 }
 
+/**
+ * L'adresse de la miniature d'un cours vidéo (19/12).
+ *
+ * Le serveur la tire de la première vidéo prête du cours, et renvoie vers
+ * l'image de Cloudflare Stream. Sans vidéo prête, il répond 404 : c'est à
+ * l'image de retomber sur la vignette par défaut.
+ */
+export function adresseDeLaVignette(coursId: string): string | null {
+  const racine = base()
+  return racine ? `${racine}/courses/${encodeURIComponent(coursId)}/cover` : null
+}
+
 /** Vrai quand il y a un serveur à qui parler. */
 export const serveurDisponible = base() !== null
 

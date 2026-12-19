@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../api'
 import { useSession } from '../app/session'
@@ -20,6 +20,7 @@ import {
 } from '../components/ui'
 import { dureeSecondes, money } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { CarteVideo, VignetteDeCours } from '../components/Vignette'
 import { derniereVisite, nouveaux, noterLaVisite } from '../lib/nouveautes'
 import type {
   CourseChapterPreview,
@@ -107,50 +108,26 @@ export function Courses() {
             description="Aucun cours vidéo ne correspond à ce filtre. Essayez une autre matière ou un autre niveau."
           />
         ) : (
-          <div className="stack grid-cards">
+          /* Des cartes vidéo, à la manière de YouTube (19/12) : la
+             miniature d'abord, puis le titre, l'auteur et le prix. */
+          <div className="grille-videos">
             {affiches.map((course) => (
-            <Link
-              key={course.id}
-              to={`/cours/${course.id}`}
-              className="card-link"
-            >
-              <Card>
-                <div className="stack stack--tight">
-                  <div className="row row--between">
-                    <strong>{course.title}</strong>
-                    <Chip tone="violette">{money(course.price)}</Chip>
-                  </div>
-                  <div className="muted small">{course.teacherName}</div>
-                  <div
-                    className="row"
-                    style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}
-                  >
-                    {course.subject ? <Chip>{course.subject.name}</Chip> : null}
-                    {/*
-                      Une pastille par classe, et non les trois dans une.
-                      Une pastille ne se coupe pas (c'est ce qui garde
-                      « 75 000 GNF » sur une ligne), si bien que
-                      « 11eme annee · 12eme annee · Terminale » depassait le
-                      bord de la carte de deux points et se faisait rogner.
-                      La rangee, elle, sait deja passer a la ligne.
-                    */}
-                    {course.levels.map((l) => (
-                      <Chip key={l.id}>{l.name}</Chip>
-                    ))}
-                  </div>
-                  {/* Le volume dit ce qu'on achete mieux que le prix seul :
-                      « 75 000 GNF » ne se compare a rien, « 3 chapitres,
-                      6 videos » si. */}
-                  <div className="row faint micro" style={{ gap: 'var(--espace-2)' }}>
-                    <Icon name="play" size={12} />
-                    {volume(course.chapterCount, course.videoCount)}
-                    {course.totalSeconds > 0
-                      ? ` · ${dureeSecondes(course.totalSeconds)}`
-                      : ''}
-                  </div>
-                </div>
-                </Card>
-              </Link>
+              <CarteVideo
+                key={course.id}
+                coursId={course.id}
+                titre={course.title}
+                auteur={course.teacherName}
+                sujet={course.subject?.name}
+                secondes={course.totalSeconds}
+                details={[
+                  money(course.price),
+                  course.subject?.name,
+                  volume(course.chapterCount, course.videoCount),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                vers={`/cours/${course.id}`}
+              />
             ))}
           </div>
         )}
@@ -223,6 +200,11 @@ export function CourseDetail() {
           programme de dix chapitres, le prix doit rester sous les yeux. */}
       <div className="screen detail stack stack--loose">
         <aside className="detail__aside stack">
+          <VignetteDeCours
+            coursId={c.id}
+            sujet={c.subject?.name}
+            secondes={c.totalSeconds}
+          />
           <div className="stack stack--tight">
             <h1 className="page-title">{c.title}</h1>
             <p className="muted small">Par {c.teacherName}</p>

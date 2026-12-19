@@ -1111,6 +1111,129 @@
   object-fit: cover;
 }
 
+/* --- Les miniatures des videos (19/12) -----------------------------------
+   Toujours en 16:9, la place reservee avant le chargement. Sans video prete,
+   la vignette par defaut : la matiere sur la couleur de la marque. */
+.vignette {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--rayon-carte);
+  background: var(--violette);
+  overflow: hidden;
+}
+
+.vignette--petite {
+  flex: 0 0 auto;
+  width: 96px;
+  border-radius: var(--rayon-champ);
+}
+
+.vignette__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vignette__defaut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  width: 100%;
+  height: 100%;
+  color: var(--sur-violette);
+}
+
+.vignette__sujet {
+  padding-inline: var(--espace-3);
+  font-weight: 700;
+  text-align: center;
+}
+
+.vignette__duree {
+  position: absolute;
+  right: var(--espace-2);
+  bottom: var(--espace-2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La carte video : la miniature, puis l'auteur en pastille et le texte. */
+.carte-video {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte-video:hover .carte-video__titre {
+  color: var(--violette);
+}
+
+.carte-video:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--rayon-carte);
+}
+
+.carte-video__corps {
+  display: flex;
+  gap: var(--espace-3);
+  min-width: 0;
+}
+
+.carte-video__avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--violette-pale);
+  color: var(--violette);
+  font-size: var(--t-secondaire);
+  font-weight: 800;
+}
+
+.carte-video__texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Le titre sur deux lignes au plus, comme sous une video. */
+.carte-video__titre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+
+.grille-videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--espace-6) var(--espace-4);
+}
+
+/* Dans un carrousel, une carte garde sa largeur. */
+.scroller .carte-video {
+  flex: 0 0 260px;
+}
+
 /* --- L'accueil de l'eleve, en jeu (19/12) --------------------------------
    Chaque geste dit ce qu'il rapporte ; le classement montre les vingt
    premiers, et l'eleve s'y voit toujours. */

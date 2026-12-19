@@ -44,10 +44,10 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 - [x] Catalogue : un badge en haut à droite avec le nombre de cours ajoutés depuis la dernière visite.
 - [x] Boutique : remplacer tous les objets par des forfaits internet (600 Mo, 1 Go, 2 Go) et des AirPods ; aucun téléphone.
 
-## Lot 5 — Vidéos
+## Lot 5 — Vidéos *(livré le 19/12)*
 
-- [ ] Une miniature pour chaque vidéo : extraite de la vidéo, ou une carte vidéo par défaut.
-- [ ] Des cartes vidéo inspirées de YouTube, partout où une vidéo s'affiche (catalogue, biblio, accueil, fiche professeur).
+- [x] Une miniature pour chaque vidéo : extraite de la vidéo, ou une carte vidéo par défaut.
+- [x] Des cartes vidéo inspirées de YouTube, partout où une vidéo s'affiche (catalogue, biblio, accueil, fiche professeur).
 
 ## Lot 6 — Site public : l'offre complète
 

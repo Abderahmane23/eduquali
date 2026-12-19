@@ -21,6 +21,7 @@ import {
   Statut,
   gnf,
 } from '../components/kit'
+import { CarteVideo, VignetteDeCours } from '../components/Vignette'
 import { EnteteDirectEleve } from '../components/EnteteEleve'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
@@ -557,13 +558,21 @@ function MesCoursAchetes() {
     <section className="stack stack--tight">
       <h2 className="section-title">Mes cours</h2>
       {liste.slice(0, 6).map((cours) => (
-        <RowItem
+        // La miniature du cours à la place de l'icône (19/12).
+        <button
           key={cours.id}
-          title={cours.title}
-          sub={[cours.subject?.name, cours.teacherName].filter(Boolean).join(' · ')}
-          icon="play"
+          type="button"
+          className="rowitem"
           onClick={() => navigate(`/cours/${cours.id}/lecture`)}
-        />
+        >
+          <VignetteDeCours coursId={cours.id} petite />
+          <span className="rowitem__body">
+            <span className="rowitem__title">{cours.title}</span>
+            <span className="rowitem__sub">
+              {[cours.subject?.name, cours.teacherName].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        </button>
       ))}
     </section>
   )
@@ -635,19 +644,20 @@ function CarteDirect({
   )
 }
 
-/** Un cours enregistre, dans le carrousel de l'accueil. */
+/** Un cours enregistre, dans le carrousel de l'accueil : une carte vidéo. */
 function CarteCours({ cours }: { cours: VideoCourse }) {
   return (
-    <Link className="card card-link" to={`/cours/${cours.id}`}>
-      <div className="stack stack--tight">
-        <strong>{cours.title}</strong>
-        <span className="muted small">{cours.teacherName}</span>
-        <span className="faint micro">
-          {cours.chapterCount} chapitres · {cours.videoCount} vidéos
-          {cours.sales > 0 ? ` · ${cours.sales} achats` : null}
-        </span>
-      </div>
-    </Link>
+    <CarteVideo
+      coursId={cours.id}
+      titre={cours.title}
+      auteur={cours.teacherName}
+      sujet={cours.subject?.name}
+      secondes={cours.totalSeconds}
+      details={`${cours.chapterCount} chapitres · ${cours.videoCount} vidéos${
+        cours.sales > 0 ? ` · ${cours.sales} achats` : ''
+      }`}
+      vers={`/cours/${cours.id}`}
+    />
   )
 }
 

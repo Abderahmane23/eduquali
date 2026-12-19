@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { direct, prof, serveurDisponible, studio, type MonCoursVideo } from '../api/server'
-import { Steps, Tile, gnf } from '../components/kit'
+import { Steps, gnf } from '../components/kit'
+import { VignetteDeCours } from '../components/Vignette'
 import { EnteteMesCours } from '../components/EnteteMesCours'
 import {
   AppBar,
@@ -122,10 +123,8 @@ export function MesCours() {
             const etat = ETATS[cours.status]
             return (
               <div className="rowitem" key={cours.id}>
-                <Tile
-                  icon="play"
-                  tone={cours.status === 'PUBLISHED' ? 'ok' : 'neutre'}
-                />
+                {/* La miniature du cours (19/12) : celle que voit l'élève. */}
+                <VignetteDeCours coursId={cours.id} sujet={cours.subject} petite />
                 <span className="rowitem__body">
                   <span className="rowitem__title">{cours.title}</span>
                   <span className="rowitem__sub">
