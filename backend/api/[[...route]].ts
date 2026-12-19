@@ -8958,6 +8958,194 @@ app.get('/classement', async (c) => {
   })
 })
 
+// --- Le parrainage, la provenance, les témoignages (19/12) ---------------
+//
+// Tirés de la revue marketing : chaque compte a un code à partager, chaque
+// école un code d'inscription ; un compte neuf garde d'où il vient. La règle
+// vit dans `lier_parrainage` (migration 0091) : le lien se pose une fois,
+// côté serveur, et celui qui invite gagne 100 points.
+
+/** Le site public, d'où partent les liens à partager. */
+const SITE_PUBLIC = 'https://eduquali.com'
+
+const lienSchema = z.object({
+  code: z.string().trim().max(20).optional(),
+  provenance: z.string().trim().max(40).optional(),
+})
+
+app.post('/parrainage/lier', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const recu = lienSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!recu.success) return c.json({ error: 'Code illisible.' }, 422)
+
+  const { data, error } = await asService().rpc('lier_parrainage', {
+    p_compte: userId,
+    p_code: recu.data.code ?? null,
+    p_provenance: recu.data.provenance ?? null,
+  })
+  if (error) {
+    console.error('[parrainage] lien', error.message)
+    return c.json({ error: 'Le code n’a pas pu être enregistré.' }, 500)
+  }
+  return c.json({ resultat: data })
+})
+
+app.get('/parrainage', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const [{ data: moi }, { count: invites }] = await Promise.all([
+    service.from('profiles').select('code_parrainage').eq('id', userId).maybeSingle(),
+    service
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('parraine_par', userId),
+  ])
+  const code = (moi?.code_parrainage as string | null) ?? null
+  return c.json({
+    code,
+    lien: code ? `${SITE_PUBLIC}/?ref=${encodeURIComponent(code)}` : null,
+    invites: invites ?? 0,
+    pointsParAmi: 100,
+  })
+})
+
+/**
+ * Le rapport d'une école (19/12) : son lien d'inscription, puis invités,
+ * comptes activés et activité des trente derniers jours — ce qu'on montre à
+ * l'école après une visite, pour décider de la suite.
+ */
+app.get('/institution/rapport', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const service = asService()
+  const depuis = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()
+  const [{ data: ecole }, { data: eleves }, { count: parLien }, { data: seances }] =
+    await Promise.all([
+      service.from('institutions').select('code_inscription').eq('id', institutionId).maybeSingle(),
+      service
+        .from('institution_class_students')
+        .select('status, institution_classes!inner ( institution_id )')
+        .eq('institution_classes.institution_id', institutionId),
+      service
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('ecole_d_origine', institutionId),
+      service
+        .from('institution_teachers')
+        .select('teacher_id')
+        .eq('institution_id', institutionId)
+        .eq('status', 'ACTIVE'),
+    ])
+
+  const lignes = (eleves ?? []) as { status: string }[]
+  const professeurs = (seances ?? []).map((l) => String(l.teacher_id))
+
+  let seancesTenues = 0
+  if (professeurs.length > 0) {
+    const { count } = await service
+      .from('live_sessions')
+      .select('id, live_courses!inner ( teacher_id )', { count: 'exact', head: true })
+      .in('live_courses.teacher_id', professeurs)
+      .gte('starts_at', depuis)
+      .lte('starts_at', new Date().toISOString())
+    seancesTenues = count ?? 0
+  }
+
+  const code = (ecole?.code_inscription as string | null) ?? null
+  return c.json({
+    code,
+    lien: code ? `${SITE_PUBLIC}/inscription/eleve?ref=${encodeURIComponent(code)}` : null,
+    invites: lignes.filter((l) => l.status === 'INVITED').length,
+    actives: lignes.filter((l) => l.status === 'ACTIVE').length,
+    inscritsParLien: parLien ?? 0,
+    seancesTenues30j: seancesTenues,
+  })
+})
+
+const temoignageSchema = z.object({
+  texte: z.string().trim().min(20).max(1200),
+  nomAffiche: z.string().trim().max(80).optional(),
+  accord: z.boolean(),
+})
+
+/** Un témoignage écrit par une vraie personne ; publié seulement avec accord. */
+app.post('/temoignages', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const recu = temoignageSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!recu.success) {
+    return c.json({ error: 'Écrivez au moins vingt caractères.' }, 422)
+  }
+  const institutionId = await institutionIdOf(userId)
+  const { error } = await asService().from('temoignages').insert({
+    auteur_id: userId,
+    institution_id: institutionId,
+    texte: recu.data.texte,
+    nom_affiche: recu.data.nomAffiche || null,
+    accord_publication: recu.data.accord,
+  })
+  if (error) {
+    console.error('[temoignages] ecriture', error.message)
+    return c.json({ error: 'Votre message n’a pas pu être enregistré.' }, 500)
+  }
+  return c.json({ recu: true }, 201)
+})
+
+/**
+ * D'où viennent les inscrits, et lesquels deviennent actifs (19/12).
+ *
+ * « Comparer les canaux sur des élèves actifs, pas sur des clics » : un
+ * inscrit est actif s'il a gagné des points au-delà de sa bienvenue — un
+ * quiz, une séance, un cours.
+ */
+app.get('/operations/provenances', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const service = asService()
+  const { data: comptes } = await service
+    .from('profiles')
+    .select('id, provenance, parraine_par, ecole_d_origine')
+    .gte('created_at', new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString())
+    .limit(5000)
+  const liste = (comptes ?? []) as {
+    id: string
+    provenance: string | null
+    parraine_par: string | null
+    ecole_d_origine: string | null
+  }[]
+
+  const { data: actifs } = liste.length
+    ? await service
+        .from('point_ledger')
+        .select('owner_id')
+        .in('owner_id', liste.map((l) => l.id))
+        .neq('reason', 'Bienvenue sur Eduquali')
+    : { data: [] }
+  const actif = new Set((actifs ?? []).map((l) => String(l.owner_id)))
+
+  const parCanal = new Map<string, { inscrits: number; actifs: number }>()
+  for (const compte of liste) {
+    const canal = compte.provenance
+      ?? (compte.parraine_par ? 'parrainage' : compte.ecole_d_origine ? 'école' : 'direct')
+    const ligne = parCanal.get(canal) ?? { inscrits: 0, actifs: 0 }
+    ligne.inscrits += 1
+    if (actif.has(compte.id)) ligne.actifs += 1
+    parCanal.set(canal, ligne)
+  }
+  return c.json({
+    jours: 90,
+    canaux: [...parCanal.entries()]
+      .map(([canal, l]) => ({ canal, ...l }))
+      .sort((a, b) => b.inscrits - a.inscrits),
+  })
+})
+
 /** Les concours ouverts et ceux qui arrivent. Visible sans compte. */
 app.get('/contests', async (c) => {
   const { data, error } = await asService()

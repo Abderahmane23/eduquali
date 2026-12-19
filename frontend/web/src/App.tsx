@@ -88,6 +88,9 @@ const Schools = lazy(() =>
 const Teachers = lazy(() =>
   import('./screens/Teachers').then((m) => ({ default: m.Teachers })),
 )
+const Guide = lazy(() =>
+  import('./screens/Guide').then((m) => ({ default: m.Guide })),
+)
 const LiveGrid = lazy(() =>
   import('./screens/Live').then((m) => ({ default: m.LiveGrid })),
 )
@@ -722,6 +725,8 @@ export default function App() {
                 element={<Guard><Competences /></Guard>}
               />
               <Route path="/revenus" element={<Guard><Revenue /></Guard>} />
+              {/* Le guide du professeur (19/12), depuis son tableau. */}
+              <Route path="/guide" element={<Guard><Guide /></Guard>} />
               <Route
                 path="/configuration"
                 element={<Guard><Configuration /></Guard>}

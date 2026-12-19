@@ -9,7 +9,7 @@
 --
 -- --- Ce qu'il fait ----------------------------------------------------------
 --
--- Les 90 migrations, dans l'ordre. Certaines defont ce que les
+-- Les 92 migrations, dans l'ordre. Certaines defont ce que les
 -- precedentes ont fait — la 0008 retire le systeme de credits que la 0006
 -- avait pose. C'est voulu : rejouer l'histoire donne exactement l'etat que les
 -- deux controles valident, alors qu'un schema « nettoye » serait une version
@@ -15829,6 +15829,288 @@ on conflict (id) do update set
   kind = excluded.kind,
   active = true,
   updated_at = now();
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0091_parrainage_et_provenance.sql
+-- ---------------------------------------------------------------------
+
+-- Le parrainage, la provenance des inscrits et les témoignages (19/12).
+--
+-- Tirés de la revue marketing du 19/12, transformés en fonctions du produit :
+--
+--   * chaque compte a un code de parrainage, et chaque école un code
+--     d'inscription, à partager par WhatsApp, Facebook ou TikTok ;
+--   * un compte neuf garde d'où il vient (`provenance`) et qui l'a invité ;
+--     celui qui invite gagne des points quand l'ami s'inscrit ;
+--   * une école reçoit des témoignages écrits par de vraies personnes, et
+--     ne les publie qu'avec leur accord. Rien n'est jamais inventé.
+--
+-- Le lien se pose côté serveur, par `lier_parrainage`, et une seule fois :
+-- un client qui écrirait lui-même son parrain choisirait qui gagne.
+
+begin;
+
+-- --- 1. Les codes -------------------------------------------------------------
+alter table profiles add column if not exists code_parrainage text unique;
+alter table profiles add column if not exists parraine_par uuid
+  references profiles (id) on delete set null;
+alter table profiles add column if not exists provenance text
+  check (provenance is null or char_length(provenance) <= 40);
+alter table profiles add column if not exists ecole_d_origine text
+  references institutions (id) on delete set null;
+
+-- Onze anciens numeros ne respectent pas « neuf chiffres » (voir 0064) : la
+-- contrainte est `not valid`, mais toute ligne modifiee est reverifiee. On la
+-- retire le temps de poser les codes, puis on la remet a l'identique.
+alter table profiles drop constraint if exists profiles_phone_national;
+
+update profiles
+   set code_parrainage = upper(substr(replace(id::text, '-', ''), 1, 8))
+ where code_parrainage is null;
+
+alter table profiles
+  add constraint profiles_phone_national
+  check (phone ~ '^[0-9]{9}$')
+  not valid;
+
+comment on constraint profiles_phone_national on profiles is
+  'Neuf chiffres, sans indicatif ni separateur. L''affichage ajoute « +224 » '
+  'et les espaces ; la colonne ne porte que les chiffres.';
+
+create or replace function poser_code_parrainage() returns trigger
+  language plpgsql
+  set search_path = public, pg_temp
+as $$
+begin
+  if new.code_parrainage is null then
+    new.code_parrainage := upper(substr(replace(new.id::text, '-', ''), 1, 8));
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_code_parrainage on profiles;
+create trigger profiles_code_parrainage
+  before insert on profiles
+  for each row execute function poser_code_parrainage();
+
+alter table institutions add column if not exists code_inscription text unique;
+
+update institutions
+   set code_inscription = upper(substr(md5(id), 1, 8))
+ where code_inscription is null;
+
+create or replace function poser_code_inscription() returns trigger
+  language plpgsql
+  set search_path = public, pg_temp
+as $$
+begin
+  if new.code_inscription is null then
+    new.code_inscription := upper(substr(md5(new.id), 1, 8));
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists institutions_code_inscription on institutions;
+create trigger institutions_code_inscription
+  before insert on institutions
+  for each row execute function poser_code_inscription();
+
+-- --- 2. Lier un compte neuf, une fois ----------------------------------------
+--
+-- Rend ce qui s'est passé, pour que le Worker le dise : PARRAIN, ECOLE,
+-- SANS_CODE, INCONNU, SOI_MEME, TROP_TARD. Le parrain gagne 100 points,
+-- une fois par compte invité (`crediter_points` refuse une référence vue).
+create or replace function lier_parrainage(
+  p_compte uuid,
+  p_code text,
+  p_provenance text
+) returns text
+  language plpgsql
+  security definer
+  set search_path = public, pg_temp
+as $$
+declare
+  deja uuid;
+  cree timestamptz;
+  parrain uuid;
+  ecole text;
+  code text := upper(btrim(coalesce(p_code, '')));
+begin
+  select parraine_par, created_at into deja, cree from profiles where id = p_compte;
+  -- Deux jours : le lien se pose à l'inscription, pas un mois plus tard.
+  if cree is null or cree < now() - interval '2 days' then
+    return 'TROP_TARD';
+  end if;
+
+  update profiles
+     set provenance = coalesce(provenance, nullif(left(btrim(coalesce(p_provenance, '')), 40), ''))
+   where id = p_compte;
+
+  if code = '' or deja is not null then
+    return 'SANS_CODE';
+  end if;
+
+  select id into parrain from profiles where code_parrainage = code;
+  if parrain is null then
+    select id into ecole from institutions where code_inscription = code;
+    if ecole is not null then
+      update profiles set ecole_d_origine = ecole
+       where id = p_compte and ecole_d_origine is null;
+      return 'ECOLE';
+    end if;
+    return 'INCONNU';
+  end if;
+
+  if parrain = p_compte then
+    return 'SOI_MEME';
+  end if;
+
+  update profiles set parraine_par = parrain where id = p_compte;
+  perform crediter_points(parrain, 100, 'Ami invité', 'parrainage:' || p_compte);
+  return 'PARRAIN';
+end;
+$$;
+
+revoke all on function lier_parrainage(uuid, text, text) from public;
+revoke all on function lier_parrainage(uuid, text, text) from anon;
+revoke all on function lier_parrainage(uuid, text, text) from authenticated;
+
+-- --- 3. Les témoignages ----------------------------------------------------------
+create table if not exists temoignages (
+  id                 text primary key default gen_random_uuid()::text,
+  auteur_id          uuid not null references profiles (id) on delete cascade,
+  institution_id     text references institutions (id) on delete cascade,
+  texte              text not null check (char_length(btrim(texte)) between 20 and 1200),
+  nom_affiche        text check (nom_affiche is null or char_length(nom_affiche) <= 80),
+  -- Sans accord, un témoignage reste dans la base : il ne paraît nulle part.
+  accord_publication boolean not null default false,
+  statut             text not null default 'RECU'
+                       check (statut in ('RECU', 'PUBLIE', 'REFUSE')),
+  cree_le            timestamptz not null default now()
+);
+
+alter table temoignages enable row level security;
+
+drop policy if exists "temoignages : chacun lit les siens" on temoignages;
+create policy "temoignages : chacun lit les siens" on temoignages
+  for select using (auteur_id = auth.uid());
+
+commit;
+
+
+-- ---------------------------------------------------------------------
+-- 0092_deux_failles_fermees.sql
+-- ---------------------------------------------------------------------
+
+-- Deux failles, fermées (19/12).
+--
+-- --- 1. N'importe quel compte pouvait créer un établissement -----------------
+--
+-- La politique de 0002 (« gestion par son responsable ») couvrait `for all` :
+-- lecture, création, modification, suppression, dès que `owner_id` vaut le
+-- compte appelant. Un élève connecté pouvait donc créer une école à son nom,
+-- avec la seule clé publique, et passer pour un établissement.
+--
+-- Or aucun client ne crée d'établissement : l'inscription d'une école le fait
+-- côté serveur, avec la clé de service (`/auth/register`). La création et la
+-- suppression sont donc retirées aux comptes ; le responsable garde la
+-- modification de sa fiche.
+--
+-- --- 2. Une classe pouvait rattacher un compte qui n'est pas élève ----------
+--
+-- `ajouter_eleves` (0058) cherchait le compte par numéro, quel que soit son
+-- rôle : le numéro d'un professeur ou d'un directeur, collé dans une liste
+-- d'élèves, faisait entrer ce compte dans les groupes de la classe. Seul un
+-- compte élève est désormais rattaché ; les autres restent « invités ».
+
+begin;
+
+drop policy if exists "etablissement : gestion par son responsable" on institutions;
+
+drop policy if exists "etablissement : son responsable la modifie" on institutions;
+create policy "etablissement : son responsable la modifie" on institutions
+  for update using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+create or replace function ajouter_eleves(
+  p_institution text,
+  p_classe      text,
+  p_eleves      jsonb,
+  p_par         uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_eleve   jsonb;
+  v_nom     text;
+  v_numero  text;
+  v_compte  uuid;
+  v_ajoutes integer := 0;
+  v_refuses jsonb := '[]'::jsonb;
+begin
+  if not exists (
+    select 1 from institution_classes
+     where id = p_classe and institution_id = p_institution
+  ) then
+    raise exception 'classe introuvable dans cette ecole' using errcode = '42501';
+  end if;
+
+  for v_eleve in select * from jsonb_array_elements(coalesce(p_eleves, '[]'::jsonb))
+  loop
+    v_nom := btrim(coalesce(v_eleve->>'nom', ''));
+    v_numero := regexp_replace(coalesce(v_eleve->>'numero', ''), '\D', '', 'g');
+    if length(v_numero) > 9 and left(v_numero, 3) = '224' then
+      v_numero := right(v_numero, 9);
+    end if;
+
+    if v_nom = '' or v_numero !~ '^[0-9]{9}$' then
+      v_refuses := v_refuses || jsonb_build_object(
+        'nom', v_nom,
+        'numero', coalesce(v_eleve->>'numero', ''),
+        'motif', case when v_nom = '' then 'nom manquant'
+                      else 'numero invalide' end
+      );
+      continue;
+    end if;
+
+    -- Un compte ÉLÈVE seulement (19/12) : le numéro d'un professeur ou d'un
+    -- directeur ne fait plus entrer ce compte dans la classe.
+    v_compte := null;
+    select id into v_compte from profiles
+     where phone = v_numero and role = 'STUDENT';
+
+    insert into institution_class_students
+      (class_id, student_name, student_phone, student_user_id, added_by, status)
+    values (
+      p_classe,
+      v_nom,
+      v_numero,
+      v_compte,
+      p_par,
+      case when v_compte is null then 'INVITED' else 'ACTIVE' end
+    )
+    on conflict do nothing;
+
+    v_ajoutes := v_ajoutes + 1;
+  end loop;
+
+  return jsonb_build_object(
+    'ajoutes', v_ajoutes,
+    'refuses', v_refuses
+  );
+end;
+$$;
+
+revoke all on function ajouter_eleves(text, text, jsonb, uuid) from public;
+revoke all on function ajouter_eleves(text, text, jsonb, uuid) from anon;
+revoke all on function ajouter_eleves(text, text, jsonb, uuid) from authenticated;
 
 commit;
 

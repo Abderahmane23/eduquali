@@ -5,6 +5,11 @@ import App from './App'
 import { SessionProvider } from './app/session'
 import './styles/tokens.css'
 import './styles/app.css'
+import { noterLaProvenance } from './lib/provenance'
+
+// D'où vient ce visiteur (19/12) : un lien `?ref=` ou `?source=`, retenu
+// dès la première page, rattaché au compte à l'inscription.
+noterLaProvenance()
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Element racine introuvable')

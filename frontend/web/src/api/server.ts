@@ -1960,6 +1960,47 @@ export interface Classement {
   missing: number
 }
 
+/* ===========================================================================
+ * Le parrainage, la provenance, le rapport d'une école, les témoignages
+ * (19/12) — tirés de la revue marketing.
+ * ===========================================================================*/
+
+export const parrainage = {
+  /** Mon code, mon lien à partager, et combien d'amis se sont inscrits. */
+  lire: () =>
+    appel<{ code: string | null; lien: string | null; invites: number; pointsParAmi: number }>(
+      '/parrainage',
+    ),
+  /** Pose, une fois, le code et la provenance d'un compte neuf. */
+  lier: (corps: { code?: string; provenance?: string }) =>
+    appel<{ resultat: string }>('/parrainage/lier', { method: 'POST', body: corps }),
+}
+
+export interface RapportDEcole {
+  code: string | null
+  lien: string | null
+  invites: number
+  actives: number
+  inscritsParLien: number
+  seancesTenues30j: number
+}
+
+export const rapportDEcole = {
+  lire: () => appel<RapportDEcole>('/institution/rapport'),
+}
+
+export const temoignages = {
+  envoyer: (corps: { texte: string; nomAffiche?: string; accord: boolean }) =>
+    appel<{ recu: boolean }>('/temoignages', { method: 'POST', body: corps }),
+}
+
+export const provenances = {
+  lire: () =>
+    appel<{ jours: number; canaux: { canal: string; inscrits: number; actifs: number }[] }>(
+      '/operations/provenances',
+    ),
+}
+
 /** Le classement des élèves, tel que le rend `/classement`. */
 export interface ClassementDesEleves {
   top: { rang: number; nom: string; points: number; moi: boolean }[]

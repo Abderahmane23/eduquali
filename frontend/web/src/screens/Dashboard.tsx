@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { prof, quiz as quizApi, revenus, serveurDisponible } from '../api/server'
+import { parrainage, prof, quiz as quizApi, revenus, serveurDisponible } from '../api/server'
+import { Partager } from '../components/Partager'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
 import { BigButton, PageHead, gnfCourt } from '../components/kit'
@@ -54,6 +55,8 @@ export function Dashboard() {
     () => (session?.teacherId ? api.teacher(session.teacherId) : Promise.resolve(null)),
     [session?.teacherId],
   )
+  // Le lien de parrainage, pour partager son profil (19/12).
+  const lien = useAsync(() => parrainage.lire().catch(() => null), [])
   const candidatures = useAsync(
     () =>
       session?.teacherId ? api.applications(session.teacherId) : Promise.resolve([]),
@@ -260,6 +263,28 @@ export function Dashboard() {
             />
           ) : null}
       </div>
+
+      {/*
+        Faire connaître ses cours (19/12, revue marketing) : le profil
+        public, avec le code du professeur, à partager où sont déjà ses
+        élèves — WhatsApp, Facebook, TikTok.
+      */}
+      <section className="card stack stack--tight">
+        <h2 className="carte-titre">Faites connaître vos cours</h2>
+        <p className="muted small">
+          Partagez votre profil là où sont déjà vos élèves. Un ami qui s’inscrit
+          par votre lien vous rapporte des points.
+        </p>
+        {session?.teacherId && lien.data?.code ? (
+          <Partager
+            lien={`https://eduquali.com/professeurs/${session.teacherId}?ref=${lien.data.code}`}
+            texte="Mes cours en direct et en vidéo, sur EduQuali :"
+          />
+        ) : null}
+        <Link className="small" to="/guide">
+          Le guide : publier votre premier cours, attirer vos premiers élèves
+        </Link>
+      </section>
 
       {listeOuverte ? (
         <Dialogue titre="Vos élèves" onFermer={() => setListeOuverte(false)}>

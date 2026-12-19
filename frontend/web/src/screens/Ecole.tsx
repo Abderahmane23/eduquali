@@ -34,6 +34,7 @@ import {
 } from '../lib/ecole'
 import { useAsync } from '../lib/useAsync'
 import { Demarrage } from '../components/Demarrage'
+import { AvisDeLEcole, LienDInscription } from '../components/CroissanceEcole'
 
 /*
  * L'espace d'une école : son tableau de bord, et la présence de ses élèves.
@@ -165,6 +166,9 @@ export function TableauEcole() {
           <ParSemaine tableau={tableau} />
           <Prochaines tableau={tableau} />
           <Visibilite tableau={tableau} />
+          {/* Le lien d'inscription, le rapport et l'avis (19/12). */}
+          <LienDInscription />
+          <AvisDeLEcole />
         </div>
       ) : null}
     </div>

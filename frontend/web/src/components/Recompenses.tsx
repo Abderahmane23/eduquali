@@ -144,15 +144,21 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
  */
 const MESSAGE_D_INVITATION =
   'Je révise avec EduQuali : des cours en direct, des quiz et un assistant '
-  + 'pour les exercices. L’inscription est gratuite : https://eduquali.com'
+  + 'pour les exercices. L’inscription est gratuite :'
 
-export const LIEN_D_INVITATION = `https://wa.me/?text=${encodeURIComponent(MESSAGE_D_INVITATION)}`
+/** Le lien WhatsApp, avec le lien de parrainage de l'élève quand il l'a. */
+export const lienDInvitation = (lien = 'https://eduquali.com') =>
+  `https://wa.me/?text=${encodeURIComponent(`${MESSAGE_D_INVITATION} ${lien}`)}`
 
-export function InviterUnAmi() {
+/**
+ * `lien` : le lien de parrainage de l'élève (19/12). L'ami qui s'inscrit par
+ * lui rapporte des points à celui qui l'a invité.
+ */
+export function InviterUnAmi({ lien }: { lien?: string | null }) {
   return (
     <a
       className="btn btn--ghost"
-      href={LIEN_D_INVITATION}
+      href={lienDInvitation(lien ?? undefined)}
       target="_blank"
       rel="noopener noreferrer"
     >

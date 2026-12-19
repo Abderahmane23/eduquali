@@ -17,6 +17,7 @@ import {
   sessionExpiree,
   stockage,
 } from '../lib/souvenir'
+import { lireLaProvenance, oublierLaProvenance } from '../lib/provenance'
 
 /** Session utilisateur, conservee entre deux visites. */
 
@@ -173,6 +174,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         retenir(true)
         const { api } = await chargerApi()
         persist(await api.register(input))
+        // D'où il vient, et qui l'a invité (19/12) : rattaché une fois, par
+        // le serveur. Un échec ici ne touche pas à l'inscription.
+        const provenance = lireLaProvenance()
+        if (provenance.code || provenance.source) {
+          void import('../api/server')
+            .then(({ parrainage }) =>
+              parrainage.lier({ code: provenance.code, provenance: provenance.source }),
+            )
+            .then(oublierLaProvenance)
+            .catch(() => undefined)
+        }
       },
       logout: () => {
         oublier()

@@ -68,18 +68,18 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 
 ## Lot 7 — Croissance (tirée de la revue marketing)
 
-- [ ] Professeurs : un lien et un code de parrainage par professeur, pour partager son profil et ses cours.
-- [ ] Partage en un geste vers WhatsApp, Facebook et TikTok : profil d'un professeur, page d'un cours.
-- [ ] Une section « Professeurs à la une », alimentée seulement avec leur accord.
-- [ ] Un guide dans l'application : « Publier votre premier cours », « Attirer vos premiers élèves ».
-- [ ] Élèves : un code de parrainage qui rapporte des points quand l'ami s'inscrit, ou quand un cours est terminé.
+- [x] Professeurs : un lien et un code de parrainage par professeur, pour partager son profil et ses cours (carte « Faites connaître vos cours » du tableau).
+- [x] Partage en un geste vers WhatsApp et Facebook, plus « Copier le lien » (TikTok n'a pas de lien de partage) : profil d'un professeur, page d'un cours.
+- [ ] Une section « Professeurs à la une », alimentée seulement avec leur accord. **Attend des professeurs vérifiés qui acceptent.**
+- [x] Un guide dans l'application : « Publier votre premier cours », « Attirer vos premiers élèves » (page /guide).
+- [x] Élèves : un code de parrainage qui rapporte 100 points quand l'ami s'inscrit. (Le cours terminé n'est pas branché.)
 - [ ] Des collections de cours par moment (préparation d'examen, matières difficiles, rentrée), avec un lien à partager.
-- [ ] Mesurer d'où viennent les inscrits (WhatsApp, Facebook, TikTok) et lesquels deviennent actifs, pas seulement les clics.
-- [ ] Écoles : un essai pilote limité dans le temps, pour une classe ou une matière.
-- [ ] Écoles : un lien ou un code d'inscription propre à chaque école, qui se suit.
-- [ ] Écoles : un rapport simple — invités, comptes activés, activité des cours.
-- [ ] Écoles : une demande de témoignage une fois un résultat obtenu (le texte reste celui de l'école, rien d'inventé).
-- [ ] Écoles : un parrainage d'école à école ou de centre de formation.
+- [x] Mesurer d'où viennent les inscrits (WhatsApp, Facebook, TikTok) et lesquels deviennent actifs : onglet « Provenances » de l'exploitation.
+- [x] Écoles : un essai pilote limité dans le temps — couvert par les 60 jours d'essai.
+- [x] Écoles : un lien ou un code d'inscription propre à chaque école, qui se suit.
+- [x] Écoles : un rapport simple — invités, comptes activés, activité des cours.
+- [x] Écoles : une demande de témoignage (le texte reste celui de l'école, publié seulement avec son accord).
+- [ ] Écoles : un parrainage d'école à école ou de centre de formation. **À décider : la récompense (un mois offert ?).**
 
 ## Lot 8 — Application mobile, version 1.4
 
@@ -95,7 +95,7 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 ## Lot 9 — Sécurité et restes de l'audit
 
 - [x] L'abonnement de l'école couvre les places de ses élèves aux séances de ses professeurs (serveur et écrans de paiement) — fait avec le lot 6.
-- [ ] Migration 0089 : un compte ne peut plus créer un établissement directement ; `ajouter_eleves` ne rattache que des comptes élèves.
+- [x] Migration 0092 : un compte ne peut plus créer un établissement directement ; `ajouter_eleves` ne rattache que des comptes élèves.
 - [ ] Paiement sur le site : un numéro d'aide pendant l'attente, l'état « échoué » et le suivi de l'inscription à un direct, « Choisir autrement » caché pendant un paiement en cours, les consignes Orange Money / MTN MoMo pour l'abonnement de l'école.
 - [ ] Des boutons dans les états vides (cours, direct, professeurs).
 - [ ] Le prix sur la carte d'un professeur ; le filtre « à domicile » qui ne filtre pas.

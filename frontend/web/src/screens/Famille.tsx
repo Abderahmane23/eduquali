@@ -6,6 +6,7 @@ import {
   mesCours,
   quiz as quizApi,
   boutique,
+  parrainage,
   serveurDisponible,
   type QuizDuCatalogue,
 } from '../api/server'
@@ -184,6 +185,15 @@ export function AccueilFamille() {
     [session?.userId],
   )
 
+  // Le lien de parrainage de l'élève (19/12), pour « Inviter un ami ».
+  const invitation = useAsync(
+    () =>
+      session && serveurDisponible
+        ? parrainage.lire().catch(() => null)
+        : Promise.resolve(null),
+    [session?.userId],
+  )
+
   // Le classement et les points (19/12) : un accueil où chaque geste dit ce
   // qu'il rapporte. Son absence n'empêche rien d'autre de s'afficher.
   const classement = useAsync(
@@ -335,8 +345,8 @@ export function AccueilFamille() {
           ? 'Votre place est réservée. Entrez dans la salle à l’heure de la séance : votre présence s’affichera ensuite.'
           : undefined
       }
-      // Inviter un ami, par WhatsApp (19/12).
-      pied={<InviterUnAmi />}
+      // Inviter un ami, par WhatsApp, avec son lien de parrainage (19/12).
+      pied={<InviterUnAmi lien={invitation.data?.lien} />}
     />
   ) : null
 

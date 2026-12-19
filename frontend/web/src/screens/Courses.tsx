@@ -20,6 +20,8 @@ import {
 } from '../components/ui'
 import { dureeSecondes, money } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { parrainage } from '../api/server'
+import { Partager } from '../components/Partager'
 import { CarteVideo, VignetteDeCours } from '../components/Vignette'
 import { derniereVisite, nouveaux, noterLaVisite } from '../lib/nouveautes'
 import type {
@@ -155,6 +157,12 @@ export function CourseDetail() {
     [id, session?.userId],
   )
   const aLui = (lecture.data ?? []).length > 0
+  // Le code de qui partage (19/12) : un ami inscrit par ce lien lui
+  // rapporte des points.
+  const parrain = useAsync(
+    () => (session ? parrainage.lire().catch(() => null) : Promise.resolve(null)),
+    [session?.userId],
+  )
 
   if (course.loading) {
     return (
@@ -220,6 +228,14 @@ export function CourseDetail() {
           {c.description ? (
             <p className="muted measure">{c.description}</p>
           ) : null}
+
+          {/* Partager ce cours (19/12, revue marketing). */}
+          <Partager
+            lien={`https://eduquali.com/cours/${c.id}${
+              parrain.data?.code ? `?ref=${parrain.data.code}` : ''
+            }`}
+            texte={`${c.title}, sur EduQuali :`}
+          />
 
           {/*
             Deja achete ? On ouvre, on ne revend pas.
