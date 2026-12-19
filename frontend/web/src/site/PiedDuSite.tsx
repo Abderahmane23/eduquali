@@ -30,10 +30,10 @@ export function PiedDuSite() {
             navigation cherche une porte vers chaque route déclarée, et elle
             lit des adresses, pas des variables.
           */}
-          <Link to="/">Les établissements</Link>
+          <Link to="/">Les professeurs</Link>
+          <Link to="/ecoles">Les établissements</Link>
           <Link to="/eleves">Les élèves</Link>
           <Link to="/parents">Les parents</Link>
-          <Link to="/enseigner">Les professeurs</Link>
         </nav>
         <nav className="site-pied__menu" aria-label="Parcourir">
           <strong>Parcourir</strong>

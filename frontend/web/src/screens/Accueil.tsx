@@ -19,7 +19,13 @@ import { pageDe } from '../site/contenu'
  * Dans `site/contenu.ts`, et la mise en page dans `site/PagePublique.tsx`.
  * Ce fichier ne fait que nommer les quatre pages pour le routeur.
  */
+/** La première page du site : celle des professeurs (19/12). */
 export function Accueil() {
+  return <PagePublique page={pageDe('professeurs')} />
+}
+
+/** La page des établissements, à `/ecoles` depuis le 19/12. */
+export function PageEcoles() {
   return <PagePublique page={pageDe('ecoles')} />
 }
 
@@ -31,6 +37,3 @@ export function PageParents() {
   return <PagePublique page={pageDe('parents')} />
 }
 
-export function PageProfesseurs() {
-  return <PagePublique page={pageDe('professeurs')} />
-}

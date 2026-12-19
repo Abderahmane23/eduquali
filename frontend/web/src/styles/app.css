@@ -316,8 +316,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Au survol, le bouton s'enfonce à moitié (19/12) ; au clic, en entier. */
   .btn--primary:hover:not(:disabled) {
     background: var(--violette-fonce);
+    box-shadow: var(--ombre-bouton-survol);
+    transform: translateY(2px);
   }
 }
 
@@ -6939,8 +6942,6 @@ html:has(.shell--public) {
   margin-left: -18%;
 }
 
-.eventail__ecran--1 .visuel__exemple,
-.eventail__ecran--2 .visuel__exemple,
 .eventail .visuel__devant {
   display: none;
 }
@@ -6974,19 +6975,6 @@ html:has(.shell--public) {
   gap: var(--espace-3);
   min-width: 0;
   padding: var(--espace-4) var(--espace-4) 0;
-}
-
-/* « Exemple » : les noms et les nombres de l'ecran ne sont pas mesures. */
-.visuel__exemple {
-  align-self: flex-start;
-  padding: 2px var(--espace-2);
-  border-radius: var(--rayon-pastille);
-  background: var(--feuille);
-  color: var(--encre);
-  font-size: var(--t-etiquette);
-  font-weight: 600;
-  letter-spacing: var(--ls-etiquette);
-  text-transform: uppercase;
 }
 
 /* L'écran entier, jamais recadré : on le lit (17/12). Il rapetisse

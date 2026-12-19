@@ -233,6 +233,8 @@
   --ombre-feuille: 0 -4px 24px rgba(30, 26, 58, 0.12);
   --ombre-dialogue: 0 16px 48px rgba(30, 26, 58, 0.18);
   --ombre-bouton: 0 4px 0 0 #2a2196;
+  /* À moitié enfoncé, au survol (19/12). */
+  --ombre-bouton-survol: 0 2px 0 0 #2a2196;
 
   /* === Mouvement ======================================================
    *
@@ -350,6 +352,7 @@
   --ombre-feuille: 0 0 0 1px #4a4275;
   --ombre-dialogue: 0 0 0 1px #4a4275, 0 16px 48px rgba(0, 0, 0, 0.5);
   --ombre-bouton: 0 4px 0 0 #8680e0;
+  --ombre-bouton-survol: 0 2px 0 0 #8680e0;
 }
 
 /*

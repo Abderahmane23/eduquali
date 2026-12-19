@@ -71,7 +71,7 @@ const ECRANS: Record<Visuel, Ecran> = {
     alt: 'Un cours en direct vu par le professeur : dix élèves en salle, douze attendus, quinze places',
     devant: (
       <>
-        <Quinze prises={12} label="Exemple : 12 places prises sur 15" />
+        <Quinze prises={12} label="12 places prises sur 15" />
         <span className="small">
           <strong>12 places prises</strong> sur 15
         </span>
@@ -118,7 +118,6 @@ export function VisuelDuSite({
   const ecran = ECRANS[nom]
   return (
     <div className={ecran.devant ? 'visuel visuel--devant' : 'visuel'}>
-      <span className="visuel__exemple">Exemple</span>
       <div className="telephone">
         {/* Deux tailles : le téléphone affiche l'écran sur 272 px, et un
             écran ordinaire n'a pas à télécharger la version dense. */}

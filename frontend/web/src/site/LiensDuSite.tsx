@@ -12,7 +12,7 @@ import { Link, useLocation } from 'react-router-dom'
  *
  * « Professeurs » est revenu le 19/12, à la demande du propriétaire : trois
  * noms de lecteurs côte à côte se lisent mieux qu'un verbe parmi eux.
- * L'adresse reste `/enseigner` — `/professeurs` est la liste publique.
+ * La page des professeurs est la première (`/`, 19/12) — `/professeurs` est la liste publique.
  */
 export const LIENS_DU_SITE: readonly {
   libelle: string
@@ -20,9 +20,10 @@ export const LIENS_DU_SITE: readonly {
   /** Les pages qui allument aussi ce lien. */
   aussi: readonly string[]
 }[] = [
-  { libelle: 'Établissements', chemin: '/', aussi: [] },
+  // Les professeurs d'abord, et sur la première page (19/12).
+  { libelle: 'Professeurs', chemin: '/', aussi: [] },
+  { libelle: 'Établissements', chemin: '/ecoles', aussi: [] },
   { libelle: 'Élèves et parents', chemin: '/eleves-et-parents', aussi: ['/eleves', '/parents'] },
-  { libelle: 'Professeurs', chemin: '/enseigner', aussi: [] },
   // Les tarifs, visibles (18/12) : les règles et les montants diffèrent
   // selon le lecteur, et c'est la question qu'on se pose avant de s'inscrire.
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },

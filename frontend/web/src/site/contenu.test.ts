@@ -37,15 +37,17 @@ const visuels = readFileSync('src/site/Visuels.tsx', 'utf-8')
   .replace(/\/\/[^\n]*/g, '')
 
 describe('les lecteurs, dans l’ordre décidé', () => {
-  it('LES ÉTABLISSEMENTS D’ABORD, puis les élèves, puis les parents', () => {
+  it('LES PROFESSEURS SUR LA PREMIÈRE PAGE, les établissements à /ecoles (19/12)', () => {
     expect(PAGES.map((p) => p.cle)).toEqual([
       'ecoles',
       'eleves',
       'parents',
       'professeurs',
     ])
-    // L'accueil est la page des écoles, centres et universités (revue du 19/12).
-    expect(pageDe('ecoles').chemin).toBe('/')
+    // La première page est celle des professeurs (demande du 19/12) ; les
+    // écoles, centres et universités ont la leur.
+    expect(pageDe('professeurs').chemin).toBe('/')
+    expect(pageDe('ecoles').chemin).toBe('/ecoles')
     expect(pageDe('ecoles').hero.surTitre).toMatch(/écoles, centres et universités/)
   })
 
@@ -59,12 +61,14 @@ describe('les lecteurs, dans l’ordre décidé', () => {
 
   it('trois portes et les tarifs, chacune à une adresse qui existe (18/12)', () => {
     const app = readFileSync('src/App.tsx', 'utf-8')
+    // Les professeurs d'abord, sur la première page (19/12).
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
+      'Professeurs',
       'Établissements',
       'Élèves et parents',
-      'Professeurs',
       'Tarifs',
     ])
+    expect(LIENS_DU_SITE[0].chemin).toBe('/')
     for (const lien of LIENS_DU_SITE) {
       expect(app, lien.chemin).toContain(`path="${lien.chemin}"`)
     }
@@ -208,14 +212,13 @@ describe('les visuels', () => {
     (m) => ({ nom: m[1], alt: m[2] }),
   )
 
-  it('UN EXEMPLE SE DIT', () => {
+  it('PLUS DE MENTION « EXEMPLE » SUR LES ÉCRANS (19/12)', () => {
     /*
-     * Les noms et les nombres des écrans sont inventés pour l'illustration.
-     * Sans le mot « Exemple », « 121 présences sur 148 » se lirait comme un
-     * résultat mesuré chez un client. Un seul composant les dessine : il le
-     * dit une fois pour tous.
+     * Retirée à la demande du propriétaire. Les écrans restent ceux d'un
+     * établissement fictif, nommé « Groupe scolaire Exemple » dans la
+     * capture : aucun nom de client n'y figure.
      */
-    expect(visuels).toContain('<span className="visuel__exemple">Exemple</span>')
+    expect(visuels).not.toMatch(/visuel__exemple|Exemple :/)
     expect((visuels.match(/<img/g) ?? []).length).toBe(1)
   })
 
@@ -475,7 +478,8 @@ describe('la revue du 15/12', () => {
     const tete = readFileSync('index.html', 'utf-8').replace(/<!--[\s\S]*?-->/g, '')
     // Faux : un professeur s'inscrit sans dossier vérifié.
     expect(tete).not.toMatch(/trois contrôles/)
-    expect(tete).toMatch(/classes virtuelles/)
+    // La première page est celle des professeurs depuis le 19/12.
+    expect(tete).toMatch(/Enseignez à votre façon/)
     // Une adresse relative ne s'affiche ni dans WhatsApp ni dans Facebook.
     expect(tete).toContain('content="https://eduquali.com/og.png"')
     expect(existsSync('public/og.png')).toBe(true)

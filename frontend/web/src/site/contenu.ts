@@ -141,9 +141,11 @@ export interface PageDuSite {
 
 const ECOLES: PageDuSite = {
   cle: 'ecoles',
-  chemin: '/',
+  // La première page est celle des professeurs depuis le 19/12 ; celle-ci
+  // passe à `/ecoles`.
+  chemin: '/ecoles',
   onglet: 'Établissements',
-  titreDeLaPage: 'EduQuali — Vos cours et vos classes, dans un espace pour votre établissement',
+  titreDeLaPage: 'EduQuali pour les établissements — Créez vos classes virtuelles',
   inscription: '/inscription/etablissement',
   appel: 'Créer l’espace de mon établissement',
   hero: {
@@ -151,8 +153,8 @@ const ECOLES: PageDuSite = {
     // Revue du 19/12 : l'offre complète de l'école d'abord ; la présence
     // devient un bénéfice parmi d'autres.
     titre: {
-      avant: 'Tous vos cours et vos classes dans un espace ',
-      surligne: 'pensé pour votre établissement.',
+      avant: 'Créez vos classes virtuelles. ',
+      surligne: 'Suivez chaque élève.',
       apres: '',
     },
     texte:
@@ -405,8 +407,8 @@ const ELEVES: PageDuSite = {
   hero: {
     surTitre: 'Pour les élèves et leurs parents',
     titre: {
-      avant: 'Apprenez à votre rythme, ',
-      surligne: 'en ligne ou à domicile.',
+      avant: 'Apprenez à votre rythme. ',
+      surligne: 'Progressez à chaque cours.',
       apres: '',
     },
     texte:
@@ -504,7 +506,7 @@ const PARENTS: PageDuSite = {
   cle: 'parents',
   chemin: '/parents',
   onglet: 'Parents',
-  titreDeLaPage: 'EduQuali pour les parents — Voyez combien de temps votre enfant a suivi',
+  titreDeLaPage: 'EduQuali pour les parents — Voyez sa présence',
   // Le parcours parent : le même compte élève, et un écran qui dit au
   // parent que le compte est au nom de son enfant (19/12).
   inscription: '/inscription/parent',
@@ -512,8 +514,8 @@ const PARENTS: PageDuSite = {
   hero: {
     surTitre: 'Parents d’élèves',
     titre: {
-      avant: 'Après chaque cours, voyez combien de temps votre enfant ',
-      surligne: 'a suivi.',
+      avant: 'Accompagnez votre enfant. ',
+      surligne: 'Voyez sa présence.',
       apres: '',
     },
     // Ce que le parent voit vraiment : la présence, et le titre que le
@@ -630,7 +632,8 @@ const PARENTS: PageDuSite = {
 
 const PROFESSEURS: PageDuSite = {
   cle: 'professeurs',
-  chemin: '/enseigner',
+  // La première page du site (19/12, demande du propriétaire).
+  chemin: '/',
   onglet: 'Professeurs',
   titreDeLaPage: 'EduQuali pour les enseignants — Enseignez à votre façon',
   inscription: '/inscription/enseignant',
@@ -848,7 +851,7 @@ export const DEMO: { titre: string; profils: ProfilDeDemo[] } = habiller({
       resume:
         'Programmez vos séances au prix que vous fixez : les élèves réservent, '
         + 'et vous voyez qui est attendu.',
-      lien: { texte: 'Voir la page enseignants', vers: '/enseigner' },
+      lien: { texte: 'Voir la page enseignants', vers: '/' },
     },
   ],
 })

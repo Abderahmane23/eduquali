@@ -507,7 +507,17 @@ describe('les routes atteignables', () => {
     return texte
   })()
 
-  const statiques = [...routes].filter((r) => !r.includes(':') && r !== '*')
+  /*
+   * Une route qui ne fait que rediriger n'est pas une page : personne n'a à
+   * y mener. `/enseigner` en est une depuis le 19/12 — l'ancienne adresse de
+   * la page des professeurs, gardée pour les liens déjà partagés.
+   */
+  const redirections = new Set(
+    [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<Navigate /g)].map((m) => m[1]),
+  )
+  const statiques = [...routes].filter(
+    (r) => !r.includes(':') && r !== '*' && !redirections.has(r),
+  )
 
   it('il y en a, et le motif les trouve', () => {
     // Un garde qui ne lit rien passe toujours.

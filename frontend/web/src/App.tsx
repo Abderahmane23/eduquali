@@ -16,9 +16,9 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon } from './components/ui'
 import {
   Accueil,
+  PageEcoles,
   PageEleves,
   PageParents,
-  PageProfesseurs,
 } from './screens/Accueil'
 import { PiedDuSite } from './site/PiedDuSite'
 import { EleveOuParent } from './site/EleveOuParent'
@@ -527,7 +527,10 @@ export default function App() {
               <Route path="/tarifs" element={<Tarifs />} />
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
-              <Route path="/enseigner" element={<PageProfesseurs />} />
+              <Route path="/ecoles" element={<PageEcoles />} />
+              {/* La page des professeurs est la première depuis le 19/12 :
+                  l'ancienne adresse y mène encore. */}
+              <Route path="/enseigner" element={<Navigate to="/" replace />} />
               {/* Publiques : on les lit avant d'ouvrir un compte. */}
               <Route path="/contact" element={<Contact />} />
               <Route path="/mentions-legales" element={<MentionsLegales />} />
