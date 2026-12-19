@@ -58,7 +58,9 @@ describe('la demande d’achat', () => {
      * La demande fait sonner le téléphone, rien de plus. Si elle écrivait
      * `profiles.plan`, demander suffirait pour obtenir.
      */
-    assert.doesNotMatch(demande, /from\('profiles'\)[\s\S]*?\.update/)
+    // `.update(` et non `.update` : la date `updated_at` d'une demande se
+    // lit (18/12), elle ne s'écrit pas dans `profiles`.
+    assert.doesNotMatch(demande, /from\('profiles'\)[\s\S]*?\.update\(/)
     assert.doesNotMatch(demande, /activer_formule/)
   })
 

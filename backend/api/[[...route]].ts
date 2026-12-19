@@ -4820,6 +4820,16 @@ app.post('/live/rappels', async (c) => {
     return c.json({ error: 'Non autorisé.' }, 401)
   }
 
+  /*
+   * Les places retenues et non payées, rendues à chaque quart d'heure
+   * (18/12) : elles ne l'étaient qu'une fois par nuit, alors que l'écran
+   * promet vingt minutes. Une séance « complète » le soir même ne l'était
+   * que par des places que personne ne paierait.
+   */
+  await releaseExpiredSeats().catch((e: unknown) =>
+    console.error('[places] liberation', e),
+  )
+
   const maintenant = new Date()
   const service = asService()
   const { data, error } = await service
@@ -5561,7 +5571,7 @@ app.post('/live/enrol', async (c) => {
   const { data: achatLie } = deja
     ? await service
         .from('course_purchases')
-        .select('id, status, amount, provider_ref')
+        .select('id, status, amount, provider_ref, updated_at')
         .eq('enrolment_id', deja.id as string)
         .maybeSingle()
     : { data: null }
@@ -5571,7 +5581,8 @@ app.post('/live/enrol', async (c) => {
       deja.status === 'PENDING'
       && achatLie != null
       && achatLie.status === 'PENDING'
-      && achatLie.provider_ref == null
+      && (achatLie.provider_ref == null
+        || (await relancerLaDemande(String(achatLie.provider_ref), achatLie.updated_at)))
     if (!aRelancer || !achatLie) {
       return c.json({
         id: deja.id,
@@ -6200,7 +6211,7 @@ app.post('/purchases', async (c) => {
   // alors que l'acces est deja acquis — ou la demande deja enregistree.
   const { data: existing } = await service
     .from('course_purchases')
-    .select('id, status, amount, provider_ref')
+    .select('id, status, amount, provider_ref, updated_at')
     .eq('course_id', course.id)
     .eq('student_id', studentId)
     .maybeSingle()
@@ -6215,7 +6226,10 @@ app.post('/purchases', async (c) => {
     // restait FAILED, et « Réessayer » renvoyait le même échec.
     const echoue = existing.status === 'FAILED' || existing.status === 'CANCELLED'
     const aRelancer =
-      (existing.status === 'PENDING' && existing.provider_ref == null) || echoue
+      (existing.status === 'PENDING' && existing.provider_ref == null)
+      || echoue
+      || (existing.status === 'PENDING'
+        && (await relancerLaDemande(String(existing.provider_ref), existing.updated_at)))
 
     if (!aRelancer) {
       return c.json({
@@ -6325,6 +6339,35 @@ app.post('/purchases', async (c) => {
  * demande reste enregistree, le message explique, et un nouvel appel reprendra
  * la meme ligne.
  */
+/**
+ * Une demande déjà partie vers l'encaisseur : la relancer, ou attendre ? (18/12)
+ *
+ * Une demande `PENDING` avec sa référence bloquait toute nouvelle tentative,
+ * pour toujours : rien ne revenait demander à l'encaisseur, et un payeur dont
+ * le téléphone n'avait pas sonné ne pouvait plus payer. On le demande donc à
+ * Djomy — seulement après dix minutes, pour ne pas doubler une demande que
+ * le payeur est en train de valider. Échouée ou annulée : on relance. Réussie :
+ * le webhook s'est perdu, on ne relance surtout pas, et on le signale.
+ */
+async function relancerLaDemande(
+  ref: string,
+  depuis: unknown,
+): Promise<boolean> {
+  if (!djomy) return false
+  const age = typeof depuis === 'string' ? Date.now() - Date.parse(depuis) : Infinity
+  if (age < 10 * 60_000) return false
+  try {
+    const statut = await djomy.paymentStatus(ref)
+    if (statut === 'SUCCESS') {
+      console.error('[paiement] payé chez l’encaisseur, webhook manquant', { ref })
+      return false
+    }
+    return statut === 'FAILED' || statut === 'CANCELLED'
+  } catch {
+    return false
+  }
+}
+
 async function startPayment(
   c: Context,
   input: {
@@ -6398,6 +6441,9 @@ async function startPayment(
         provider_ref: paiement.transactionId,
         provider_method: input.method,
         payer_identifier: toDjomyPhone(payerPhone),
+        // L'âge de la demande en cours : c'est lui qui dit, plus tard, s'il
+        // faut demander à l'encaisseur où elle en est (18/12).
+        updated_at: new Date().toISOString(),
       })
       .eq('id', input.purchaseId)
 
@@ -6405,11 +6451,15 @@ async function startPayment(
       ? { payment: 'redirect', redirectUrl: paiement.redirectUrl, sandbox }
       : { payment: 'awaiting_confirmation', sandbox }
   } catch (cause) {
+    // Le détail reste au journal ; l'écran reçoit une phrase (18/12). Les
+    // messages de l'encaisseur, et les nôtres sur ses champs, arrivaient tels
+    // quels chez un parent.
+    console.error(
+      '[djomy] initiation',
+      cause instanceof DjomyError ? cause.message : String(cause),
+    )
     const message =
-      cause instanceof DjomyError
-        ? cause.message
-        : 'Le paiement n’a pas pu être lancé.'
-    console.error('[djomy] initiation', message)
+      'Le paiement n’a pas pu être lancé. Vérifiez le numéro, puis réessayez.'
     // La demande reste `PENDING` sans reference : le prochain appel la
     // reprendra au lieu de buter sur la contrainte d'unicite.
     return { payment: 'none', paymentError: message, sandbox }
@@ -6569,9 +6619,38 @@ app.post('/abonnement', async (c) => {
    * formule. On relance donc la même demande tant qu'elle n'a pas atteint
    * l'encaisseur, et on la rend telle quelle sinon.
    */
+  /*
+   * Une demande d'une AUTRE formule attend sur le téléphone (18/12) :
+   * « Découverte » puis « Illimité » envoyaient deux demandes, et les deux
+   * pouvaient être validées. On attend la première.
+   */
+  const { data: autre } = await service
+    .from('plan_purchases')
+    .select('id, plan, provider_ref, updated_at')
+    .eq('user_id', userId)
+    .neq('plan', corps.data.plan)
+    .eq('status', 'PENDING')
+    .not('provider_ref', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (
+    autre
+    && !(await relancerLaDemande(String(autre.provider_ref), autre.updated_at))
+  ) {
+    return c.json(
+      {
+        error:
+          'Un paiement d’abonnement attend déjà votre validation sur votre '
+          + 'téléphone. Validez-le, ou réessayez dans quelques minutes.',
+      },
+      409,
+    )
+  }
+
   const { data: enAttente } = await service
     .from('plan_purchases')
-    .select('id, status, amount, provider_ref')
+    .select('id, status, amount, provider_ref, updated_at')
     .eq('user_id', userId)
     .eq('plan', corps.data.plan)
     .eq('status', 'PENDING')
@@ -6580,7 +6659,11 @@ app.post('/abonnement', async (c) => {
     .maybeSingle()
 
   let achatId: string
-  if (enAttente && enAttente.provider_ref != null) {
+  if (
+    enAttente
+    && enAttente.provider_ref != null
+    && !(await relancerLaDemande(String(enAttente.provider_ref), enAttente.updated_at))
+  ) {
     return c.json({
       id: enAttente.id,
       status: 'PENDING',
@@ -6683,6 +6766,45 @@ app.get('/abonnement/:id', async (c) => {
   })
 })
 
+/**
+ * Un événement d'une tentative précédente du même achat (18/12).
+ *
+ * Chaque tentative garde notre référence et reçoit sa propre transaction.
+ * Le webhook retrouvait l'achat par notre référence seule : un échec tardif
+ * de la tentative 1 marquait la tentative 2 échouée, le payeur réessayait, et
+ * pouvait payer deux fois — le second succès étant ignoré sans un mot.
+ *
+ * Donc : un échec ou une annulation d'une autre transaction ne touche plus à
+ * la tentative en cours. Un SUCCÈS d'une autre transaction est de l'argent
+ * reçu : il passe — sauf si l'achat est déjà payé, et alors c'est un double
+ * encaissement, signalé pour être remboursé.
+ *
+ * `null` : l'événement est celui de la tentative en cours, à traiter.
+ */
+function tentativeAnterieure(
+  achat: Record<string, unknown>,
+  nouveau: string,
+  transactionId: string | undefined,
+): Record<string, unknown> | null {
+  const courante = achat.provider_ref == null ? null : String(achat.provider_ref)
+  if (!transactionId || !courante || courante === transactionId) return null
+  if (nouveau !== 'PAID') return { tentativeAnterieure: true }
+  if (String(achat.status) === 'PAID') {
+    console.error('[paiement] DOUBLE ENCAISSEMENT — à rembourser', {
+      achat: achat.id,
+      transaction: transactionId,
+      dejaPayeePar: courante,
+    })
+    return { doubleEncaissement: true }
+  }
+  console.error('[paiement] payé par une tentative précédente — vérifier la tentative en cours', {
+    achat: achat.id,
+    transaction: transactionId,
+    enCours: courante,
+  })
+  return null
+}
+
 app.post('/payments/djomy/webhook', async (c) => {
   if (!djomy) return c.json({ error: 'Encaissement non configuré.' }, 503)
 
@@ -6745,7 +6867,7 @@ app.post('/payments/djomy/webhook', async (c) => {
   // depend pas d'une ecriture qui a pu echouer a l'initiation.
   let requete = service
     .from('course_purchases')
-    .select('id, status, amount')
+    .select('id, status, amount, provider_ref')
     .limit(1)
   requete = reference
     ? requete.eq('id', reference)
@@ -6763,7 +6885,7 @@ app.post('/payments/djomy/webhook', async (c) => {
      */
     let requeteFormule = service
       .from('plan_purchases')
-      .select('id, status, amount')
+      .select('id, status, amount, provider_ref')
       .limit(1)
     requeteFormule = reference
       ? requeteFormule.eq('id', reference)
@@ -6777,6 +6899,9 @@ app.post('/payments/djomy/webhook', async (c) => {
       // ailleurs, et le perdre rendrait un rapprochement impossible.
       return c.json({ received: true, unmatched: true })
     }
+
+    const ancienne = tentativeAnterieure(achatDeFormule, nouveau, transactionId)
+    if (ancienne) return c.json({ received: true, ...ancienne })
 
     if (!canTransition(String(achatDeFormule.status), nouveau)) {
       /*
@@ -6839,8 +6964,11 @@ app.post('/payments/djomy/webhook', async (c) => {
       .update(maj)
       .eq('id', achatDeFormule.id as string)
     if (echecFormule) {
-      // 500 : l'encaisseur réessaiera, et l'achat n'est pas perdu.
+      // 500 : l'encaisseur réessaiera, et l'achat n'est pas perdu — à
+      // condition de retirer l'événement du journal, sans quoi la reprise
+      // serait jetée comme un doublon (18/12, comme pour un cours).
       console.error('[abonnement] statut non ecrit', echecFormule.message)
+      await service.from('payment_events').delete().eq('event_id', eventId)
       return c.json({ error: 'La modification n’a pas été enregistrée. Réessayez dans un instant.' }, 500)
     }
 
@@ -6857,12 +6985,16 @@ app.post('/payments/djomy/webhook', async (c) => {
         // Payé et non activé est le pire état : on rend 500 pour que
         // l'encaisseur rejoue, et `activer_formule` reprendra où elle en est.
         console.error('[abonnement] formule non posee', echecActivation.message)
+        await service.from('payment_events').delete().eq('event_id', eventId)
         return c.json({ error: 'L’abonnement n’a pas pu être activé. Réessayez dans un instant.' }, 500)
       }
     }
 
     return c.json({ received: true, plan: true })
   }
+
+  const ancienne = tentativeAnterieure(achat, nouveau, transactionId)
+  if (ancienne) return c.json({ received: true, ...ancienne })
 
   if (!canTransition(String(achat.status), nouveau)) {
     return c.json({ received: true, unchanged: String(achat.status) })
