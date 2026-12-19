@@ -1325,8 +1325,9 @@ const TABS_BY_ROLE = {
   // couteraient un second jeu d'ecrans a tenir sans rien ajouter.
   STUDENT: [
     { to: '/accueil', label: 'Accueil', icon: 'home' as const },
-    { to: '/seances', label: 'Mes séances', icon: 'clock' as const },
-    { to: '/direct', label: 'Direct', icon: 'play' as const },
+    // « Mes séances » et « Direct » en un onglet (19/12) : la page porte
+    // deux sous-onglets (`EnteteDirectEleve`).
+    { to: '/direct', label: 'Direct', icon: 'play' as const, aussi: ['/seances'] },
     /*
      * « Messages » manquait a l'eleve : le groupe de sa classe existe, il en
      * est membre, et aucun onglet n'y menait sur le site. L'annuaire des
@@ -1334,18 +1335,17 @@ const TABS_BY_ROLE = {
      * l'accueil.
      */
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
-    { to: '/assistant', label: 'Assistant', icon: 'sparkle' as const },
-    { to: '/cours', label: 'Cours', icon: 'file' as const },
-    { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
+    // « Biblio » et non plus « Cours » (19/12) : ce qu'on y relit.
+    { to: '/cours', label: 'Biblio', icon: 'file' as const },
     // Les quiz, visibles depuis le 08/11.
     //
     // Six ecrans et huit routes existaient depuis le 30/10, et **aucun
     // onglet n'y menait** : on n'y arrivait qu'en tapant l'adresse. Un
     // ecran qu'aucun chemin ne touche est un ecran qui n'existe pas.
-    { to: '/quiz', label: 'Quiz', icon: 'clipboard' as const },
+    // « Quiz » et « Concours » en un onglet (19/12).
+    { to: '/quiz', label: 'Quiz', icon: 'clipboard' as const, aussi: ['/concours'] },
     // Les concours precedent la boutique : on gagne avant de depenser, et
     // c'est l'ordre dans lequel un eleve les decouvre.
-    { to: '/concours', label: 'Concours', icon: 'check' as const },
     { to: '/boutique', label: 'Boutique', icon: 'gift' as const },
   ],
   /*

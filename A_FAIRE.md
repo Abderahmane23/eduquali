@@ -28,21 +28,21 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 - [x] Assistant IA : un bouton flottant avec l'icône IA dans Messages, comme le bouton « + », qui ouvre une carte de discussion en bas ; retirer l'onglet « Assistant » du menu.
 - [x] Formulaire de création de quiz : retirer ce qui ne sert pas (logo de repli, exemples dans les champs).
 
-## Lot 4 — Espace élève
+## Lot 4 — Espace élève *(livré le 19/12)*
 
-- [ ] Menu : fusionner « Mes séances » et « Direct » en un seul onglet.
-- [ ] Menu : fusionner « Quiz » et « Concours » en un seul onglet.
-- [ ] Menu : retirer « Professeurs », « Assistant » et « Concours ».
-- [ ] Menu : renommer « Cours » en « Biblio ».
-- [ ] Assistant IA dans Messages, en bouton flottant comme le « + ».
-- [ ] Accueil : les actions de la carte « Réviser et découvrir » passent dans un bouton « + » comme chez le professeur ; la carte disparaît.
-- [ ] « Pour bien commencer » : un bouton « Inviter un ami » qui ouvre WhatsApp avec le lien du site.
-- [ ] « Par quoi commencer » : commencer un quiz, rejoindre un cours, chaque bouton avec les points à gagner.
-- [ ] Le classement : les 20 premiers parmi les vrais comptes élèves, affichés à la manière des applications connues (nouvelle route serveur : classement général par points).
-- [ ] Les points : 100 à la création du compte, 80 par quiz terminé, 100 par participation à un cours en direct, 200 par cours acheté.
-- [ ] Un accueil ludique : des appels clairs, une récompense visible à chaque action.
-- [ ] Catalogue : un badge en haut à droite avec le nombre de cours ajoutés depuis la dernière visite.
-- [ ] Boutique : remplacer tous les objets par des forfaits internet (600 Mo, 1 Go, 2 Go) et des AirPods ; aucun téléphone.
+- [x] Menu : fusionner « Mes séances » et « Direct » en un seul onglet.
+- [x] Menu : fusionner « Quiz » et « Concours » en un seul onglet.
+- [x] Menu : retirer « Professeurs », « Assistant » et « Concours ».
+- [x] Menu : renommer « Cours » en « Biblio ».
+- [x] Assistant IA dans Messages, en bouton flottant comme le « + ».
+- [x] Accueil : les actions de la carte « Réviser et découvrir » passent dans un bouton « + » comme chez le professeur ; la carte disparaît.
+- [x] « Pour bien commencer » : un bouton « Inviter un ami » qui ouvre WhatsApp avec le lien du site.
+- [x] « Par quoi commencer » : commencer un quiz, rejoindre un cours, chaque bouton avec les points à gagner.
+- [x] Le classement : les 20 premiers parmi les vrais comptes élèves, affichés à la manière des applications connues (nouvelle route serveur : classement général par points).
+- [x] Les points : 100 à la création du compte, 80 par quiz terminé, 100 par participation à un cours en direct, 200 par cours acheté.
+- [x] Un accueil ludique : des appels clairs, une récompense visible à chaque action.
+- [x] Catalogue : un badge en haut à droite avec le nombre de cours ajoutés depuis la dernière visite.
+- [x] Boutique : remplacer tous les objets par des forfaits internet (600 Mo, 1 Go, 2 Go) et des AirPods ; aucun téléphone.
 
 ## Lot 5 — Vidéos
 

@@ -85,8 +85,25 @@ export const ACTIONS_PAR_ROLE: Readonly<
       hint: 'Son compte, créé pour lui',
     },
   ],
-  // STUDENT et ADMIN n'y figurent pas, et c'est un choix : un élève ne crée
-  // rien, un compte d'exploitation traite des files qu'il n'alimente pas.
+  /*
+   * L'élève (19/12) : il ne crée rien, mais la carte « Réviser et découvrir »
+   * de son accueil passe dans ce bouton, à la demande du propriétaire. Le
+   * menu ouvre ce qu'il vient réviser et découvrir.
+   */
+  STUDENT: [
+    { to: '/cours', label: 'Biblio', icon: 'play', hint: 'Les cours enregistrés' },
+    { to: '/quiz', label: 'Quiz', icon: 'clipboard', hint: 'Une minute, des points' },
+    { to: '/concours', label: 'Concours', icon: 'check', hint: 'Le classement de la semaine' },
+    { to: '/professeurs', label: 'Trouver un professeur', icon: 'diploma', hint: 'Par matière et par ville' },
+    { to: '/boutique', label: 'Boutique', icon: 'gift', hint: 'Vos points en forfaits internet' },
+  ],
+  // ADMIN n'y figure pas : un compte d'exploitation traite des files qu'il
+  // n'alimente pas.
+}
+
+/** Ce que dit le bouton, quand ce n'est pas « Ajouter ». */
+const LIBELLE_PAR_ROLE: Partial<Record<Session['role'], string>> = {
+  STUDENT: 'Réviser et découvrir',
 }
 
 /**
@@ -198,7 +215,11 @@ export function AjoutRapide({ role }: { role: Session['role'] | undefined }) {
           un lecteur d'écran annonce « plus », qui ne dit ni quoi ni où. La
           charte l'exige — jamais d'information portée par la seule icône.
         */
-        aria-label={ouvert ? 'Fermer le menu d’ajout' : 'Ajouter'}
+        aria-label={
+          ouvert
+            ? 'Fermer le menu'
+            : (role ? LIBELLE_PAR_ROLE[role] : undefined) ?? 'Ajouter'
+        }
         onClick={() => setOuvert((o) => !o)}
       >
         {/*

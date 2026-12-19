@@ -20,6 +20,7 @@ import {
 } from '../components/ui'
 import { dureeSecondes, money } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { derniereVisite, nouveaux, noterLaVisite } from '../lib/nouveautes'
 import type {
   CourseChapterPreview,
   PurchaseRequest,
@@ -41,18 +42,46 @@ import type {
  */
 export function Courses() {
   const [subjectId, setSubjectId] = useState('')
+  const { session } = useSession()
+  const eleve = session?.role === 'STUDENT'
+
+  /*
+   * Les nouveautés (19/12) : la date de la visite d'avant est lue une fois,
+   * puis cette visite est retenue. Le badge garde son nombre le temps de la
+   * page ; il repart de zéro à la prochaine.
+   */
+  const [depuis] = useState(() => derniereVisite())
+  const [seulementNouveaux, setSeulementNouveaux] = useState(false)
+  useEffect(() => {
+    if (eleve) noterLaVisite()
+  }, [eleve])
 
   const subjects = useAsync(() => api.subjects(), [])
   const courses = useAsync(
     () => api.videoCourses({ subjectId: subjectId || undefined }),
     [subjectId],
   )
+  const recents = nouveaux(courses.data ?? [], depuis)
+  const affiches = seulementNouveaux ? recents : (courses.data ?? [])
 
   return (
     <>
       <div className="screen stack stack--loose">
         <PageHead
-          title="Cours vidéo"
+          title={eleve ? 'Biblio' : 'Cours vidéo'}
+          action={
+            eleve && recents.length > 0 ? (
+              <button
+                type="button"
+                className="badge-nouveaux"
+                aria-pressed={seulementNouveaux}
+                onClick={() => setSeulementNouveaux((v) => !v)}
+              >
+                <Icon name="bell" size={18} />
+                {recents.length} {recents.length > 1 ? 'nouveaux' : 'nouveau'}
+              </button>
+            ) : undefined
+          }
         />
 
         <Select
@@ -72,14 +101,14 @@ export function Courses() {
           <Skeleton height={120} count={3} />
         ) : courses.error ? (
           <Banner tone="ko">{courses.error}</Banner>
-        ) : (courses.data ?? []).length === 0 ? (
+        ) : affiches.length === 0 ? (
           <EmptyState
             title="Aucun cours ici"
             description="Aucun cours vidéo ne correspond à ce filtre. Essayez une autre matière ou un autre niveau."
           />
         ) : (
           <div className="stack grid-cards">
-            {(courses.data ?? []).map((course) => (
+            {affiches.map((course) => (
             <Link
               key={course.id}
               to={`/cours/${course.id}`}

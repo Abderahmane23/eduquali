@@ -226,13 +226,12 @@ void main() {
         );
       }
 
-      // Sans ce plancher, le jour où tous les lots perdraient leur `image` le
-      // contrôle passerait en n'ayant rien vérifié du tout.
-      expect(
-        avecPhoto,
-        greaterThanOrEqualTo(4),
-        reason: 'aucune photo contrôlée : le référentiel en déclare-t-il ?',
-      );
+      // Depuis le 19/12, la boutique n'a plus de téléphone : des forfaits
+      // internet, sans photo, et des AirPods. Le contrôle porte donc sur le
+      // nombre de lots, et chaque photo déclarée doit exister (boucle
+      // ci-dessus).
+      expect(lots.length, greaterThanOrEqualTo(4), reason: 'la boutique est vide');
+      expect(avecPhoto, greaterThanOrEqualTo(0));
     });
 
     test('le dossier des illustrations est déclaré dans pubspec', () {

@@ -7,6 +7,7 @@ import { useSession } from '../app/session'
 import { PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { AppGate } from '../components/AppGate'
 import { PageHead } from '../components/kit'
+import { EnteteDirectEleve } from '../components/EnteteEleve'
 import {
   AppBar,
   Banner,
@@ -131,9 +132,11 @@ export function LiveGrid() {
           haut. Elle ne faisait donc que repeter le nom de la page, en
           remplacant le bandeau que la charte donne a chaque ecran.
         */}
-        <PageHead
-          title="Cours en direct"
-        />
+        {session?.role === 'STUDENT' ? (
+          <EnteteDirectEleve />
+        ) : (
+          <PageHead title="Cours en direct" />
+        )}
 
         {/* Ses propres séances d'abord : quelqu'un qui a déjà payé vient
             pour retrouver son cours, pas pour en chercher un autre. */}

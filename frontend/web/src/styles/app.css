@@ -1111,6 +1111,188 @@
   object-fit: cover;
 }
 
+/* --- L'accueil de l'eleve, en jeu (19/12) --------------------------------
+   Chaque geste dit ce qu'il rapporte ; le classement montre les vingt
+   premiers, et l'eleve s'y voit toujours. */
+.missions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.mission__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--violette);
+}
+
+/* Les points a gagner : le seul surlignage de la carte. */
+.mission__points {
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-size: var(--t-secondaire);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mission__bouton {
+  margin-top: auto;
+}
+
+@media (min-width: 840px) {
+  .missions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.classement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.podium__place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-1);
+  padding: var(--espace-3) var(--espace-2);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+  text-align: center;
+}
+
+/* Le premier au milieu et plus haut, comme sur une vraie marche. */
+.podium__place--1 {
+  order: 2;
+  padding-block: var(--espace-5);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+}
+
+.podium__place--2 {
+  order: 1;
+}
+
+.podium__place--3 {
+  order: 3;
+}
+
+.podium__place--moi {
+  outline: var(--trait-fort) solid var(--violette);
+}
+
+.podium__rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--feuille);
+  color: var(--encre);
+  font-family: var(--font-titre);
+  font-weight: 800;
+}
+
+.podium__nom {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.classement__liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classement__ligne {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: var(--espace-2) var(--espace-2);
+  border-bottom: 1px solid var(--filet);
+}
+
+.classement__ligne--moi {
+  border-radius: var(--rayon-champ);
+  background: var(--violette-pale);
+  font-weight: 700;
+}
+
+.classement__rang {
+  color: var(--crayon);
+  font-variant-numeric: tabular-nums;
+}
+
+.classement__nom {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.classement__points {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inviter un ami, sous les etapes de « Pour bien commencer ». */
+.demarrage__pied {
+  display: flex;
+  padding-top: var(--espace-3);
+  border-top: 1px solid var(--filet);
+}
+
+/* Les cours nouveaux, en haut a droite de la Biblio. */
+.badge-nouveaux {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  padding: 0 var(--espace-4);
+  border: 0;
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.badge-nouveaux[aria-pressed='true'] {
+  background: var(--violette);
+  color: var(--sur-violette);
+}
+
 /* --- L'assistant IA flottant, dans Messages (19/12) -------------------------
    Le meme bouton que le (+), a la meme place ; la carte s'ouvre au-dessus,
    en bas de l'ecran, et garde la conversation de la page /assistant. */

@@ -1873,6 +1873,12 @@ export const boutique = {
   solde: () => appel<{ balance: number }>('/points/balance'),
 
   /**
+   * Le classement des élèves (19/12) : les vingt premiers, le rang de
+   * l'appelant, et le barème qui fait gagner les points.
+   */
+  classement: () => appel<ClassementDesEleves>('/classement'),
+
+  /**
    * D'où viennent les points, et où ils sont partis.
    *
    * --- Pourquoi l'écran en avait besoin ---------------------------------
@@ -1940,6 +1946,13 @@ export interface Classement {
   podium: Rang[]
   me: Rang | null
   missing: number
+}
+
+/** Le classement des élèves, tel que le rend `/classement`. */
+export interface ClassementDesEleves {
+  top: { rang: number; nom: string; points: number; moi: boolean }[]
+  moi: { rang: number | null; points: number }
+  bareme: { inscription: number; quiz: number; seance: number; achat: number }
 }
 
 export const concours = {

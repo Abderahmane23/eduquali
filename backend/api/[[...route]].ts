@@ -8821,6 +8821,52 @@ app.get('/points/ledger', async (c) => {
   return c.json({ entries: data ?? [] })
 })
 
+/**
+ * Le classement des élèves, par points (19/12).
+ *
+ * Les vingt premiers parmi les vrais comptes élèves, avec le prénom et
+ * l'initiale du nom — beaucoup sont mineurs —, et le rang de l'appelant même
+ * hors des vingt. Le barème vit dans la migration 0089 : 100 à l'inscription,
+ * 80 par quiz terminé, 100 par séance suivie, 200 par cours acheté.
+ */
+app.get('/classement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const service = asService()
+  const [{ data: tete, error }, { data: moi }] = await Promise.all([
+    service.rpc('classement_eleves', { limite: 20 }),
+    service.rpc('rang_de_l_eleve', { qui: userId }),
+  ])
+  if (error) {
+    console.error('[classement] lecture', error.message)
+    return c.json({ error: 'Le classement n’a pas pu être lu. Réessayez dans un instant.' }, 500)
+  }
+
+  const ligneMoi = (Array.isArray(moi) ? moi[0] : moi) as
+    | { rang: number; points: number }
+    | null
+    | undefined
+
+  return c.json({
+    top: ((tete ?? []) as {
+      rang: number
+      user_id: string
+      prenom: string
+      initiale: string
+      points: number
+    }[]).map((l) => ({
+      rang: l.rang,
+      nom: l.initiale ? `${l.prenom} ${l.initiale}.` : l.prenom,
+      points: l.points,
+      // Jamais l'identifiant d'un autre compte : seulement « c'est vous ».
+      moi: l.user_id === userId,
+    })),
+    moi: { rang: ligneMoi?.rang ?? null, points: ligneMoi?.points ?? 0 },
+    bareme: { inscription: 100, quiz: 80, seance: 100, achat: 200 },
+  })
+})
+
 /** Les concours ouverts et ceux qui arrivent. Visible sans compte. */
 app.get('/contests', async (c) => {
   const { data, error } = await asService()

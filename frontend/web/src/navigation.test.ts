@@ -160,7 +160,6 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
     ['/tableau', 'le tableau de bord du professeur'],
     ['/messages', 'la messagerie, sans quoi un professeur est injoignable'],
     ['/domicile', 'les cours à domicile'],
-    ['/assistant', 'l’assistant'],
     ['/boutique', 'la boutique des points'],
     ['/offres', 'les offres d’emploi'],
   ]
@@ -617,16 +616,24 @@ describe('chaque profil voit ce qui le concerne', () => {
     ])
     // Le groupe de la classe existe, l'élève en est membre, et aucun onglet
     // n'y menait sur le site avant le 15/12.
+    // 19/12 : « Direct » réunit ses séances et la grille, « Quiz » les
+    // concours ; « Biblio » remplace « Cours » ; l'assistant est dans Messages.
     expect(barre('STUDENT')).toEqual([
-      '/accueil', '/seances', '/direct', '/messages', '/assistant',
+      '/accueil', '/direct', '/messages', '/cours', '/quiz',
     ])
   })
 
   it('CE QUI DÉPASSE LA BARRE A UNE PORTE SUR L’ACCUEIL', () => {
-    const eleve = lireSrc('screens/Famille.tsx')
+    // Les gestes de « Réviser et découvrir » sont dans le bouton (+) de
+    // l'élève depuis le 19/12, posé sur son accueil.
+    expect(lireSrc('screens/Famille.tsx')).toContain('<AjoutRapide role={session?.role} />')
+    const plus = lireSrc('components/AjoutRapide.tsx')
     for (const page of ['/cours', '/quiz', '/professeurs', '/concours', '/boutique']) {
-      expect(eleve, page).toContain(`navigate('${page}')`)
+      expect(plus, page).toContain(`to: '${page}'`)
     }
+    // L'assistant n'a plus d'onglet : son bouton flottant, dans Messages,
+    // mène aussi à sa page entière.
+    expect(lireSrc('components/AssistantFlottant.tsx')).toContain('to="/assistant"')
     const prof = lireSrc('screens/Dashboard.tsx')
     for (const page of ['/cours/mes-cours', '/quiz/mes-quiz', '/profil/dossier']) {
       expect(prof, page).toContain(`navigate('${page}')`)

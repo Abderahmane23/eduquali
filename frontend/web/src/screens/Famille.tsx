@@ -5,9 +5,12 @@ import {
   eleveFiche,
   mesCours,
   quiz as quizApi,
+  boutique,
   serveurDisponible,
   type QuizDuCatalogue,
 } from '../api/server'
+import { AjoutRapide } from '../components/AjoutRapide'
+import { Classement, InviterUnAmi, ParQuoiCommencer } from '../components/Recompenses'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
 import {
@@ -18,6 +21,7 @@ import {
   Statut,
   gnf,
 } from '../components/kit'
+import { EnteteDirectEleve } from '../components/EnteteEleve'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
@@ -179,6 +183,16 @@ export function AccueilFamille() {
     [session?.userId],
   )
 
+  // Le classement et les points (19/12) : un accueil où chaque geste dit ce
+  // qu'il rapporte. Son absence n'empêche rien d'autre de s'afficher.
+  const classement = useAsync(
+    () =>
+      session && serveurDisponible
+        ? boutique.classement().catch(() => null)
+        : Promise.resolve(null),
+    [session?.userId],
+  )
+
   const maintenant = Date.now()
   const seances = useMemo(
     () =>
@@ -320,8 +334,22 @@ export function AccueilFamille() {
           ? 'Votre place est réservée. Entrez dans la salle à l’heure de la séance : votre présence s’affichera ensuite.'
           : undefined
       }
+      // Inviter un ami, par WhatsApp (19/12).
+      pied={<InviterUnAmi />}
     />
   ) : null
+
+  // Les points et le rang, en tête de l'accueil (19/12).
+  const chiffres = classement.data
+    ? [
+        { value: classement.data.moi.points, label: 'points' },
+        ...(classement.data.moi.rang
+          ? [{ value: `${classement.data.moi.rang}e`, label: 'au classement' }]
+          : []),
+      ]
+    : undefined
+  const jeu = <ParQuoiCommencer bareme={classement.data?.bareme} />
+  const podium = classement.data ? <Classement donnees={classement.data} /> : null
 
   // La session porte un nom d'affichage, pas un prenom : on prend le
   // premier mot. « Bonjour Mariama Diallo. » sonne comme un guichet.
@@ -333,10 +361,12 @@ export function AccueilFamille() {
       <div className="screen stack stack--loose">
         <PageHead
           title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
+          stats={chiffres}
         />
         <InvitationsEcole role="STUDENT" />
         <CarteSecours eleve />
         {demarrage}
+        {jeu}
         {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
             disait à un élève qui en avait peut-être trois. */}
         {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
@@ -349,7 +379,9 @@ export function AccueilFamille() {
           Voir les cours en direct
         </BigButton>
         <MesCoursAchetes />
-        <Explorer />
+        {podium}
+        {/* La carte « Réviser et découvrir » est devenue ce bouton (19/12). */}
+        <AjoutRapide role={session?.role} />
       </div>
     )
   }
@@ -358,6 +390,7 @@ export function AccueilFamille() {
     <div className="screen stack stack--loose">
       <PageHead
         title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
+        stats={chiffres}
       />
 
       {/*
@@ -378,6 +411,7 @@ export function AccueilFamille() {
           <InvitationsEcole role="STUDENT" />
           <CarteSecours eleve />
           {demarrage}
+          {jeu}
 
           {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
@@ -480,10 +514,12 @@ export function AccueilFamille() {
             </section>
           ) : null}
 
+          {podium}
           <MesCoursAchetes />
-          <Explorer />
         </aside>
       </div>
+      {/* La carte « Réviser et découvrir » est devenue ce bouton (19/12). */}
+      <AjoutRapide role={session?.role} />
     </div>
   )
 }
@@ -533,51 +569,6 @@ function MesCoursAchetes() {
   )
 }
 
-/**
- * Les autres pages d'un élève.
- *
- * La barre d'un téléphone porte cinq destinations, un élève en a dix : les
- * cours enregistrés, les quiz, l'annuaire, les concours et la boutique
- * n'avaient aucune porte à cette largeur. Elle remplace « Mes séances », qui
- * répétait un onglet visible à l'écran.
- */
-function Explorer() {
-  const navigate = useNavigate()
-  return (
-    <Card>
-      <div className="stack stack--tight">
-        <h2 className="etiquette">Réviser et découvrir</h2>
-        <div className="lignes">
-          <RowItem
-            icon="play"
-            title="Cours enregistrés"
-            onClick={() => navigate('/cours')}
-          />
-          <RowItem
-            icon="clipboard"
-            title="Quiz"
-            onClick={() => navigate('/quiz')}
-          />
-          <RowItem
-            icon="diploma"
-            title="Trouver un professeur"
-            onClick={() => navigate('/professeurs')}
-          />
-          <RowItem
-            icon="check"
-            title="Concours"
-            onClick={() => navigate('/concours')}
-          />
-          <RowItem
-            icon="gift"
-            title="Boutique"
-            onClick={() => navigate('/boutique')}
-          />
-        </div>
-      </div>
-    </Card>
-  )
-}
 
 /**
  * Un professeur qui donne cours en ce moment.
@@ -813,9 +804,8 @@ export function MesSeances() {
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        title="Mes séances"
-      />
+      {/* Une rubrique « Direct » depuis le 19/12 : ses séances et la grille. */}
+      <EnteteDirectEleve />
 
       {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 

@@ -52,20 +52,19 @@ describe('chaque action mène quelque part', () => {
 })
 
 describe('qui a un bouton, et qui n’en a pas', () => {
-  it('UN ÉLÈVE N’EN A PAS, ET C’EST UN CHOIX', () => {
+  it('L’ÉLÈVE Y TROUVE CE QU’IL VIENT RÉVISER (19/12)', () => {
     /*
-     * Il ne crée rien : il achète des cours, réserve des places, passe des
-     * quiz. Un (+) sur son tableau serait un bouton décoratif, et la charte
-     * les refuse — « jamais d'élément décoratif ».
-     *
-     * Écrit comme une épreuve et non comme une absence : sans elle,
-     * quelqu'un ajouterait un jour trois entrées au hasard pour « remplir »
-     * son tableau.
+     * Décision du propriétaire : la carte « Réviser et découvrir » quitte
+     * l'accueil, et ses gestes passent dans le bouton. L'élève ne crée rien ;
+     * il ouvre la biblio, un quiz, un concours, un professeur, la boutique.
      */
-    expect(
-      ACTIONS_PAR_ROLE.STUDENT,
-      'un élève s’est vu donner un bouton d’ajout : que crée-t-il ?',
-    ).toBeUndefined()
+    expect(ACTIONS_PAR_ROLE.STUDENT?.map((a) => a.to)).toEqual([
+      '/cours',
+      '/quiz',
+      '/concours',
+      '/professeurs',
+      '/boutique',
+    ])
   })
 
   it('un compte d’exploitation non plus', () => {

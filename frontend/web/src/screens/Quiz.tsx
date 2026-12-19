@@ -9,6 +9,7 @@ import {
   type ReponseSaisie,
 } from '../api/server'
 import { PageHead, RowItem, Statut, Steps } from '../components/kit'
+import { EnteteQuizEleve } from '../components/EnteteEleve'
 import {
   Banner,
   Button,
@@ -19,6 +20,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
+import { useSession } from '../app/session'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -1773,6 +1775,7 @@ export function ResultatsQuiz() {
  */
 export function QuizGratuits() {
   const navigate = useNavigate()
+  const { session } = useSession()
   const liste = useAsync(() => quizApi.catalogue())
 
   if (liste.loading) return <Skeleton />
@@ -1790,9 +1793,13 @@ export function QuizGratuits() {
 
   return (
     <div className="screen">
-      <PageHead
-        title="Quiz gratuits"
-      />
+      {/* L'élève : « Quiz » et « Concours » dans une rubrique (19/12). Un
+          visiteur garde le titre seul. */}
+      {session?.role === 'STUDENT' ? (
+        <EnteteQuizEleve />
+      ) : (
+        <PageHead title="Quiz gratuits" />
+      )}
 
       {quizzes.length === 0 ? (
         <EmptyState

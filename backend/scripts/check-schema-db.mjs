@@ -740,7 +740,7 @@ await invariant('un echange verifie le solde, le stock et le journal ensemble', 
   )
 
   const stockDepart = await un(
-    `select stock from shop_items where id = 'lot_forfait_500mo'`,
+    `select stock from shop_items where id = 'lot_forfait_600mo'`,
   )
   attendu(
     Number(stockDepart.stock) === 100,
@@ -750,7 +750,7 @@ await invariant('un echange verifie le solde, le stock et le journal ensemble', 
   // Sans points, l'echange est refuse — et c'est une REPONSE, pas une erreur :
   // l'ecran doit pouvoir dire « il vous manque X points ».
   const sansPoints = await un(
-    `select redemption_id, reason from redeem_shop_item('lot_forfait_500mo')`,
+    `select redemption_id, reason from redeem_shop_item('lot_forfait_600mo')`,
   )
   attendu(
     sansPoints.redemption_id === null &&
@@ -759,7 +759,7 @@ await invariant('un echange verifie le solde, le stock et le journal ensemble', 
   )
 
   const stockApresRefus = await un(
-    `select stock from shop_items where id = 'lot_forfait_500mo'`,
+    `select stock from shop_items where id = 'lot_forfait_600mo'`,
   )
   attendu(
     Number(stockApresRefus.stock) === 100,
@@ -783,7 +783,7 @@ await invariant('un echange verifie le solde, le stock et le journal ensemble', 
       values ('${PARENT}', 5000, 'Credit de controle');
   `)
   const echange = await un(
-    `select redemption_id, reason from redeem_shop_item('lot_forfait_500mo')`,
+    `select redemption_id, reason from redeem_shop_item('lot_forfait_600mo')`,
   )
   attendu(
     echange.redemption_id !== null && echange.reason === null,
@@ -791,7 +791,7 @@ await invariant('un echange verifie le solde, le stock et le journal ensemble', 
   )
 
   const apres = await un(`
-    select (select stock from shop_items where id = 'lot_forfait_500mo') as stock,
+    select (select stock from shop_items where id = 'lot_forfait_600mo') as stock,
            (select balance from point_balances where owner_id = '${PARENT}') as solde,
            (select count(*) from redemptions where user_id = '${PARENT}') as demandes
   `)
@@ -821,10 +821,10 @@ await invariant('un echange verifie le solde, le stock et le journal ensemble', 
   // Depenser jusqu'a ne plus pouvoir : le refus doit venir du solde, pas d'une
   // exception.
   for (let i = 0; i < 40; i += 1) {
-    await db.query(`select redeem_shop_item('lot_forfait_500mo')`)
+    await db.query(`select redeem_shop_item('lot_forfait_600mo')`)
   }
   const encore = await un(
-    `select reason from redeem_shop_item('lot_forfait_500mo')`,
+    `select reason from redeem_shop_item('lot_forfait_600mo')`,
   )
   attendu(
     encore.reason === 'NOT_ENOUGH_POINTS',

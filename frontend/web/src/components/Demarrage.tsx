@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Icon } from './ui'
@@ -30,9 +30,12 @@ export interface EtapeDeDemarrage {
 export function Demarrage({
   etapes,
   bravo,
+  pied,
 }: {
   etapes: EtapeDeDemarrage[]
   bravo?: (courante: number) => string | undefined
+  /** Un geste de plus, sous les étapes : « Inviter un ami » (19/12). */
+  pied?: ReactNode
 }) {
   const id = useId()
   const courante = etapes.findIndex((e) => !e.fait)
@@ -77,6 +80,7 @@ export function Demarrage({
           </li>
         ))}
       </ol>
+      {pied ? <div className="demarrage__pied">{pied}</div> : null}
     </section>
   )
 }

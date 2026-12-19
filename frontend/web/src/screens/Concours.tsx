@@ -7,7 +7,8 @@ import {
   type Classement,
   type Concours as Epreuve,
 } from '../api/server'
-import { PageHead, RowItem, Statut } from '../components/kit'
+import { RowItem, Statut } from '../components/kit'
+import { EnteteQuizEleve } from '../components/EnteteEleve'
 import {
   Banner,
   Button,
@@ -72,8 +73,8 @@ export function Concours() {
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        title="Concours"
+      {/* Dans la rubrique « Quiz » depuis le 19/12. */}
+      <EnteteQuizEleve
         stats={
           solde.data
             ? [{ value: solde.data.balance, label: 'points' }]

@@ -134,8 +134,20 @@ describe('ni note, ni classement, ni comparaison', () => {
   ]
 
   for (const motif of interdits) {
-    it(`${motif} n’apparaît sur aucun des deux écrans`, () => {
+    it(`${motif} n’apparaît pas sur l’écran de présence`, () => {
       expect(codePresence).not.toMatch(motif)
+    })
+  }
+
+  /*
+   * L'accueil a son classement depuis le 19/12, à la demande du
+   * propriétaire : des points pour chaque geste — quiz, séance, cours — et
+   * les vingt premiers élèves. Ce n'est ni une note ni une moyenne : un
+   * classement d'effort, pas de résultat scolaire. La présence, elle, ne se
+   * compare toujours à rien.
+   */
+  for (const motif of [/\bnote\b/i, /\bmoyenne\b/i, /meilleur[es]? élève/i]) {
+    it(`${motif} n’apparaît pas sur l’accueil`, () => {
       expect(codeFamille).not.toMatch(motif)
     })
   }
