@@ -160,6 +160,11 @@ export interface MatchScore {
 export interface RankedCandidate {
   profile: TeacherProfile
   match: MatchScore
+  /**
+   * Le tarif horaire de ses offres actives, du plus bas au plus haut (19/12) ;
+   * celles du mode demandé quand la recherche en précise un.
+   */
+  tarif?: { min: number; max: number | null } | null
 }
 
 export interface Application {

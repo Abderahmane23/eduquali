@@ -1,4 +1,10 @@
-import { competences, eleveFiche, serveurDisponible } from '../api/server'
+import {
+  competences,
+  dossier,
+  dossierComplet,
+  eleveFiche,
+  serveurDisponible,
+} from '../api/server'
 import type { Answers, Role } from './spec'
 
 /**
@@ -77,8 +83,9 @@ export function pourquoiCompleter(role: Role): string {
 export async function enregistrerLeProfil(
   role: Role,
   answers: Answers,
-): Promise<{ competences: boolean }> {
+): Promise<{ competences: boolean; depotsEchoues: number }> {
   let ecrites = false
+  let depotsEchoues = 0
 
   /*
    * --- Pourquoi chaque matière reçoit toutes les classes -----------------
@@ -106,6 +113,41 @@ export async function enregistrerLeProfil(
   }
 
   /*
+   * Le reste du parcours du professeur (19/12) : ce qu'il cherche, s'il peut
+   * déménager, ses heures — et son CV, son diplôme. Tout était perdu : seules
+   * les matières partaient, et l'étape des documents disait « joint » à un
+   * fichier qui ne quittait jamais le navigateur.
+   */
+  if (role === 'TEACHER' && serveurDisponible) {
+    const preferences: Record<string, unknown> = {}
+    if (Array.isArray(answers.service_types)) preferences.serviceTypes = answers.service_types
+    if (typeof answers.mobility === 'string') preferences.mobility = answers.mobility
+    if (estUnObjet(answers.home_availability)) preferences.tutoringHours = answers.home_availability
+    if (estUnObjet(answers.availability)) preferences.workHours = answers.availability
+    if (Object.keys(preferences).length > 0) {
+      try {
+        await dossierComplet.preferences(preferences)
+      } catch {
+        // Les heures se redonnent depuis le dossier ; l'accueil reste utilisable.
+      }
+    }
+
+    const pieces: [string, 'CV' | 'DIPLOMA'][] = [
+      ['cv_path', 'CV'],
+      ['diploma_path', 'DIPLOMA'],
+    ]
+    for (const [cle, type] of pieces) {
+      const fichier = answers[cle]
+      if (!(fichier instanceof File)) continue
+      try {
+        await dossier.deposer(type, fichier)
+      } catch {
+        depotsEchoues += 1
+      }
+    }
+  }
+
+  /*
    * L'élève : sa classe (16/12). La question était posée, la réponse perdue —
    * `students.level_id` restait vide, et rien ne s'ordonnait selon elle.
    */
@@ -121,7 +163,11 @@ export async function enregistrerLeProfil(
     }
   }
 
-  return { competences: ecrites }
+  return { competences: ecrites, depotsEchoues }
+}
+
+function estUnObjet(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v) && !(v instanceof File)
 }
 
 /**

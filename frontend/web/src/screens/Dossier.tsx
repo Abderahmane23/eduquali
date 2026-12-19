@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api'
 import {
   dossier,
@@ -100,6 +100,10 @@ const ETATS: Record<string, { texte: string; ton?: 'ok' | 'attente' }> = {
 export function Dossier() {
   const { session } = useSession()
   const pieces = useAsync(() => dossier.pieces(), [])
+  // Arrivé ici parce qu'un document de l'inscription n'est pas parti (19/12).
+  const depotEchoue = Boolean(
+    (useLocation().state as { depotEchoue?: boolean } | null)?.depotEchoue,
+  )
   const fiche = useAsync(
     () =>
       session?.teacherId
@@ -161,6 +165,12 @@ export function Dossier() {
           on depose en regardant ce qui manque encore. Empilees, il fallait
           remonter apres chaque depot pour savoir ou l'on en etait. */}
       <div className="screen stack stack--loose">
+        {depotEchoue ? (
+          <Banner tone="attente">
+            Votre CV ou votre diplôme n’a pas pu être envoyé. Déposez-le
+            ci-dessous : le reste de vos réponses est enregistré.
+          </Banner>
+        ) : null}
         <div className="pagegrid">
         <aside className="pagegrid__aside">
         {fiche.data ? (

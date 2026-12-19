@@ -35,6 +35,8 @@ import {
   type SlotGrid,
 } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
+import { useAttente } from '../lib/attente'
+import { AideAuPaiement } from '../components/AideAuPaiement'
 import type {
   EnrolmentResult,
   LiveSession,
@@ -176,6 +178,17 @@ export function LiveGrid() {
           <EmptyState
             title="Aucune séance programmée"
             description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
+            action={
+              niveauFiltre ? (
+                <Button variant="ghost" onClick={() => setToutesLesClasses(true)}>
+                  Voir toutes les classes
+                </Button>
+              ) : (
+                <Link className="btn btn--ghost" to="/cours">
+                  Voir les cours vidéo
+                </Link>
+              )
+            }
           />
         ) : (
           jours.map(({ day, items }) => (
@@ -452,6 +465,21 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
   const [methode, setMethode] = useState<WalletMethod>()
 
   /*
+   * Le suivi du paiement (19/12). Avant, l'écran restait sur « Validez sur
+   * votre téléphone » quoi qu'il arrive : un paiement échoué ne se voyait
+   * pas, et il n'y avait pas de quoi réessayer.
+   */
+  const { etat: suivi, epuise } = useAttente(
+    resultat?.payment === 'awaiting_confirmation' ? resultat.purchaseId : undefined,
+    (id) => api.purchaseState(id),
+    (frais) => frais.status !== 'PENDING',
+  )
+  const recommencer = () => {
+    setResultat(undefined)
+    setErreur(undefined)
+  }
+
+  /*
    * « Pour qui ? » est parti le 30/10.
    *
    * Un compte famille pouvait reserver deux places sur la meme seance, une
@@ -492,13 +520,41 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
   }
 
   if (resultat) {
+    const bandeauTest = resultat.sandbox ? (
+      <Banner tone="attente">
+        Paiement de test : aucun argent n’est prélevé ni reçu.
+      </Banner>
+    ) : null
+
+    if (suivi?.status === 'PAID') {
+      return (
+        <div className="stack stack--tight">
+          {bandeauTest}
+          <Banner tone="violette">
+            Paiement confirmé. Votre place est réservée.
+          </Banner>
+        </div>
+      )
+    }
+
+    if (suivi && suivi.status !== 'PENDING') {
+      return (
+        <div className="stack stack--tight">
+          {bandeauTest}
+          <Banner tone="attente">
+            Le paiement n’a pas abouti. Rien n’a été débité.
+          </Banner>
+          <Button variant="ghost" block onClick={recommencer}>
+            Réessayer
+          </Button>
+          <AideAuPaiement />
+        </div>
+      )
+    }
+
     return (
       <div className="stack stack--tight">
-        {resultat.sandbox ? (
-          <Banner tone="attente">
-            Paiement de test : aucun argent n’est prélevé ni reçu.
-          </Banner>
-        ) : null}
+        {bandeauTest}
 
         {resultat.payment === 'awaiting_confirmation' ? (
           <>
@@ -512,18 +568,37 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
             {resultat.holdsMinutes ? (
               <p className="faint micro">
                 Votre place est gardée {resultat.holdsMinutes} minutes, le temps
-                du paiement.
+                du paiement. Cette page se met à jour dès la confirmation.
               </p>
+            ) : null}
+            {epuise ? (
+              <>
+                <p className="faint micro">
+                  Toujours pas de confirmation. Si vous avez validé, la place
+                  vous reste acquise dès qu’elle arrive ; sinon, recommencez.
+                </p>
+                <Button variant="ghost" block onClick={recommencer}>
+                  Réessayer
+                </Button>
+              </>
             ) : null}
           </>
         ) : (
-          <Banner tone="violette">
-            {resultat.alreadyEnrolled
-              ? 'Vous êtes déjà inscrit à cette séance.'
-              : 'Place réservée.'}{' '}
-            {resultat.paymentError ?? 'Il reste à régler ' + money(resultat.amount) + '.'}
-          </Banner>
+          <>
+            <Banner tone="violette">
+              {resultat.alreadyEnrolled
+                ? 'Vous êtes déjà inscrit à cette séance.'
+                : 'Place réservée.'}{' '}
+              {resultat.paymentError ?? 'Il reste à régler ' + money(resultat.amount) + '.'}
+            </Banner>
+            {resultat.paymentError ? (
+              <Button variant="ghost" block onClick={recommencer}>
+                Réessayer
+              </Button>
+            ) : null}
+          </>
         )}
+        <AideAuPaiement />
       </div>
     )
   }

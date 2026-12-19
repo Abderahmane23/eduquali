@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../api'
 import { useSession } from '../app/session'
@@ -20,6 +20,8 @@ import {
 } from '../components/ui'
 import { dureeSecondes, money } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { useAttente } from '../lib/attente'
+import { AideAuPaiement } from '../components/AideAuPaiement'
 import { parrainage } from '../api/server'
 import { Partager } from '../components/Partager'
 import { CarteVideo, VignetteDeCours } from '../components/Vignette'
@@ -107,7 +109,28 @@ export function Courses() {
         ) : affiches.length === 0 ? (
           <EmptyState
             title="Aucun cours ici"
-            description="Aucun cours vidéo ne correspond à ce filtre. Essayez une autre matière ou un autre niveau."
+            description={
+              subjectId || seulementNouveaux
+                ? 'Aucun cours vidéo ne correspond à ce filtre.'
+                : 'Les cours vidéo s’affichent ici dès qu’un professeur en publie.'
+            }
+            action={
+              subjectId || seulementNouveaux ? (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSubjectId('')
+                    setSeulementNouveaux(false)
+                  }}
+                >
+                  Voir tous les cours
+                </Button>
+              ) : (
+                <Link className="btn btn--ghost" to="/direct">
+                  Voir les séances en direct
+                </Link>
+              )
+            }
           />
         ) : (
           /* Des cartes vidéo, à la manière de YouTube (19/12) : la
@@ -193,6 +216,11 @@ export function CourseDetail() {
         <EmptyState
           title="Cours introuvable"
           description="Le lien est peut-être périmé, ou le cours a été retiré de la vente."
+          action={
+            <Link className="btn btn--ghost" to="/cours">
+              Voir les cours
+            </Link>
+          }
         />
       </>
     )
@@ -350,46 +378,17 @@ function BuyCourse({ course }: { course: VideoCourse }) {
   const [method, setMethod] = useState<WalletMethod>()
   const [payerPhone, setPayerPhone] = useState('')
   const [demande, setDemande] = useState<PurchaseRequest>()
-  const [etat, setEtat] = useState<PurchaseState>()
   const [erreur, setErreur] = useState<string>()
   const [envoi, setEnvoi] = useState(false)
 
   const peutAcheter = session?.studentId != null
 
-  /**
-   * Relit l'etat tant que la demande est en attente.
-   *
-   * Toutes les cinq secondes, trente fois au plus : au-dela de deux minutes et
-   * demie, le payeur n'a pas confirme, et continuer a interroger ne sert plus
-   * qu'a consommer ses donnees.
-   */
-  useEffect(() => {
-    if (!demande || demande.payment !== 'awaiting_confirmation') return
-    let tours = 0
-    let vivant = true
-
-    const minuterie = setInterval(async () => {
-      tours += 1
-      if (!vivant || tours > 30) {
-        clearInterval(minuterie)
-        return
-      }
-      try {
-        const frais = await api.purchaseState(demande.id)
-        if (!vivant) return
-        setEtat(frais)
-        if (frais.status !== 'PENDING') clearInterval(minuterie)
-      } catch {
-        // Une interrogation perdue n'est pas une erreur a montrer : la
-        // suivante arrive dans cinq secondes.
-      }
-    }, 5000)
-
-    return () => {
-      vivant = false
-      clearInterval(minuterie)
-    }
-  }, [demande])
+  /** Relit l'etat tant que la demande est en attente (lib/attente). */
+  const { etat, epuise } = useAttente<PurchaseState>(
+    demande?.payment === 'awaiting_confirmation' ? demande.id : undefined,
+    (id) => api.purchaseState(id),
+    (frais) => frais.status !== 'PENDING',
+  )
 
   const payer = async (choisi: WalletMethod) => {
     setEnvoi(true)
@@ -462,13 +461,11 @@ function BuyCourse({ course }: { course: VideoCourse }) {
           <Button
             variant="ghost"
             block
-            onClick={() => {
-              setDemande(undefined)
-              setEtat(undefined)
-            }}
+            onClick={() => setDemande(undefined)}
           >
             Réessayer
           </Button>
+          <AideAuPaiement />
         </div>
       )
     }
@@ -487,6 +484,11 @@ function BuyCourse({ course }: { course: VideoCourse }) {
               parvient. Vous pouvez aussi revenir plus tard : le cours
               s’ouvrira.
             </p>
+            {epuise ? (
+              <Button variant="ghost" block onClick={() => setDemande(undefined)}>
+                Réessayer
+              </Button>
+            ) : null}
           </>
         ) : (
           <>
@@ -500,12 +502,12 @@ function BuyCourse({ course }: { course: VideoCourse }) {
               <p className="faint micro">{demande.paymentError}</p>
             ) : (
               <p className="faint micro">
-                Le paiement n’a pas pu démarrer. Réessayez dans un instant, ou
-                appelez-nous.
+                Le paiement n’a pas pu démarrer. Réessayez dans un instant.
               </p>
             )}
           </>
         )}
+        <AideAuPaiement />
       </div>
     )
   }

@@ -121,11 +121,32 @@ export function Teachers() {
         ) : available.length === 0 ? (
           <EmptyState
             title="Aucun professeur disponible"
-            description="Essayez une autre matière, un autre niveau, ou retirez un filtre."
+            description={
+              city || domicileSeulement
+                ? 'Aucun professeur ne correspond à ces filtres pour l’instant.'
+                : 'Les professeurs s’affichent ici dès que leur fiche est publiée.'
+            }
+            action={
+              city || domicileSeulement ? (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setChosenCity('')
+                    setDomicileSeulement(false)
+                  }}
+                >
+                  Voir tous les professeurs
+                </Button>
+              ) : (
+                <Link className="btn btn--ghost" to="/cours">
+                  Voir les cours vidéo
+                </Link>
+              )
+            }
           />
         ) : (
           <div className="stack grid-cards">
-            {available.map(({ profile }) => (
+            {available.map(({ profile, tarif }) => (
             // La carte entiere mene a la fiche : sur un telephone, viser un
             // lien de la taille d'un mot fait manquer la cible.
             <Link
@@ -153,6 +174,13 @@ export function Teachers() {
                       <Icon name="place" size={12} />
                       {profile.city}
                     </div>
+                    {/* Le prix sur la carte (19/12) : sans lui, chaque
+                        famille ouvrait chaque fiche pour savoir. */}
+                    {tarif && hourlyRange(tarif.min, tarif.max) ? (
+                      <div className="small">
+                        <strong>{hourlyRange(tarif.min, tarif.max)}</strong>
+                      </div>
+                    ) : null}
                   </div>
                   {/* Ce qui a été contrôlé, et seulement cela (19/12) :
                       « Vérifié » s'affichait sur la seule pièce d'identité,
@@ -217,6 +245,11 @@ export function TeacherDetail() {
         <EmptyState
           title="Profil introuvable"
           description="Ce professeur n’est plus inscrit, ou le lien est périmé."
+          action={
+            <Link className="btn btn--ghost" to="/professeurs">
+              Voir les professeurs
+            </Link>
+          }
         />
       </>
     )

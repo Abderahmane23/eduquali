@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { TARIFS, lignesDe, type FormuleDuFichier } from '../lib/formules'
@@ -21,6 +21,8 @@ import {
 } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { useAttente } from '../lib/attente'
+import { AideAuPaiement } from '../components/AideAuPaiement'
 
 /**
  * Les formules, et de quoi en prendre une.
@@ -58,47 +60,21 @@ export function Formules() {
   const [choisie, setChoisie] = useState<CodeVendu>()
   const [payerPhone, setPayerPhone] = useState('')
   const [demande, setDemande] = useState<AchatDeFormule>()
-  const [suivi, setSuivi] = useState<SuiviDeFormule>()
   const [envoi, setEnvoi] = useState<'OM' | 'MOMO'>()
   const [erreur, setErreur] = useState<string>()
 
   /*
-   * L'attente : une question toutes les cinq secondes, trente fois.
-   *
-   * Le même rythme que l'achat d'un cours. On s'arrête dès que la formule
-   * est POSÉE sur le compte, et non dès que l'achat est « payé » : entre les
-   * deux il y a l'activation, et annoncer une formule qui n'est pas encore
-   * là enverrait vers un cours qui se refuse.
+   * L'attente (lib/attente). On s'arrête dès que la formule est POSÉE sur le
+   * compte, et non dès que l'achat est « payé » : entre les deux il y a
+   * l'activation, et annoncer une formule qui n'est pas encore là enverrait
+   * vers un cours qui se refuse.
    */
-  useEffect(() => {
-    if (!demande || demande.payment !== 'awaiting_confirmation') return
-    let tours = 0
-    let vivant = true
-
-    const minuterie = window.setInterval(async () => {
-      tours += 1
-      if (!vivant || tours > 30) {
-        window.clearInterval(minuterie)
-        return
-      }
-      try {
-        const frais = await abonnement.suivre(demande.id)
-        if (!vivant) return
-        setSuivi(frais)
-        if (frais.active || frais.status === 'FAILED' || frais.status === 'CANCELLED') {
-          window.clearInterval(minuterie)
-        }
-      } catch {
-        // Une question qui se perd n'arrête pas l'attente : la suivante part
-        // dans cinq secondes.
-      }
-    }, 5000)
-
-    return () => {
-      vivant = false
-      window.clearInterval(minuterie)
-    }
-  }, [demande])
+  const { etat: suivi, epuise } = useAttente<SuiviDeFormule>(
+    demande?.payment === 'awaiting_confirmation' ? demande.id : undefined,
+    (id) => abonnement.suivre(id),
+    (frais) =>
+      frais.active || frais.status === 'FAILED' || frais.status === 'CANCELLED',
+  )
 
   const payer = async (method: 'OM' | 'MOMO') => {
     if (!choisie) return
@@ -187,16 +163,26 @@ export function Formules() {
             dès que le paiement est confirmé.
           </Banner>
         )}
-        <Button
-          variant="ghost"
-          block
-          onClick={() => {
-            setDemande(undefined)
-            setSuivi(undefined)
-          }}
-        >
-          {echec || demande.paymentError ? 'Réessayer' : 'Choisir autrement'}
-        </Button>
+        {/*
+          Pendant l'attente, pas de « Choisir autrement » (19/12) : il
+          laissait lancer un second paiement pendant que le premier sonnait
+          encore. Le bouton revient quand le paiement a échoué, ou quand
+          l'attente est finie sans réponse.
+        */}
+        {echec || demande.paymentError || epuise ? (
+          <>
+            {epuise && !echec ? (
+              <p className="faint micro">
+                Toujours pas de confirmation. Si vous avez validé, l’abonnement
+                s’ouvrira dès qu’elle arrive ; sinon, recommencez.
+              </p>
+            ) : null}
+            <Button variant="ghost" block onClick={() => setDemande(undefined)}>
+              Réessayer
+            </Button>
+          </>
+        ) : null}
+        <AideAuPaiement />
       </div>
     )
   }
@@ -289,7 +275,7 @@ export function Formules() {
           </div>
           <p className="muted small">
             Sans carte bancaire. Votre téléphone vous demandera votre code pour
-            confirmer.
+            confirmer : rien n’est débité avant.
           </p>
         </section>
       ) : null}

@@ -26,6 +26,7 @@ import {
 } from '../components/ui'
 import { gnf, RowItem } from '../components/kit'
 import { SecoursDuProfil } from '../components/AdresseDeSecours'
+import { MonCompte } from '../components/MonCompte'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { SalonsEnCours } from './SalonRecrutement'
@@ -399,6 +400,7 @@ function InstitutionProfile() {
 
         <ChangerMotDePasse />
         <SecoursDuCompte />
+        <MonCompte />
         <SignOut />
       </div>
     </>
@@ -440,6 +442,7 @@ function EleveProfile() {
 
         <ChangerMotDePasse />
         <SecoursDuCompte />
+        <MonCompte />
         <SignOut />
       </div>
     </>
@@ -541,6 +544,7 @@ function TeacherProfileView() {
           />
           <ChangerMotDePasse />
           <SecoursDuCompte />
+        <MonCompte />
         <SignOut />
         </div>
       </>
@@ -638,6 +642,7 @@ function TeacherProfileView() {
 
         <ChangerMotDePasse />
         <SecoursDuCompte />
+        <MonCompte />
         <SignOut />
       </div>
     </>

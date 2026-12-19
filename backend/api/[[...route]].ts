@@ -33,6 +33,8 @@ import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_li
 import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
 import { essaiDuDepot } from './_lib/controle-stockage'
 import { ecoleQuiCouvre } from './_lib/seance-comprise'
+import { tarifsParProfesseur } from './_lib/tarif-carte'
+import { colonnesDesPreferences } from './_lib/preferences-professeur'
 import {
   coordonneesVisibles,
   etapeApres,
@@ -1069,6 +1071,61 @@ const secoursSchema = z.object({
   motDePasse: z.string().min(1).max(128).optional(),
 })
 
+/*
+ * Corriger son nom (19/12). Le prénom et le nom se tapaient une fois, à
+ * l'inscription, et une faute restait sur chaque reçu et chaque liste.
+ */
+app.patch('/account/nom', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = z
+    .object({
+      firstName: z.string().trim().min(1).max(60),
+      lastName: z.string().trim().max(60).default(''),
+    })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Écrivez au moins votre prénom.' }, 400)
+
+  const { error } = await asService()
+    .from('profiles')
+    .update({ first_name: corps.data.firstName, last_name: corps.data.lastName || null })
+    .eq('id', userId)
+  if (error) {
+    console.error('[compte] nom', error)
+    return c.json({ error: 'Le nom n’a pas pu être enregistré. Réessayez.' }, 500)
+  }
+  return c.json({ firstName: corps.data.firstName, lastName: corps.data.lastName })
+})
+
+/*
+ * Supprimer son compte (19/12, migration 0093) : suspendu tout de suite,
+ * données personnelles effacées dans les trente jours. Le mot à écrire
+ * évite qu'un geste distrait ferme un compte.
+ */
+app.post('/account/suppression', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = (await c.req.json().catch(() => ({}))) as { confirmation?: unknown }
+  if (String(corps.confirmation ?? '').trim().toUpperCase() !== 'SUPPRIMER') {
+    return c.json({ error: 'Écrivez SUPPRIMER pour confirmer.' }, 400)
+  }
+
+  const service = asService()
+  const { error: souci } = await service
+    .from('demandes_suppression')
+    .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+  if (souci) {
+    console.error('[compte] suppression', souci)
+    return c.json({ error: 'La demande n’a pas pu être enregistrée. Réessayez.' }, 500)
+  }
+  const { error } = await service.from('profiles').update({ suspended: true }).eq('id', userId)
+  if (error) {
+    console.error('[compte] suspension', error)
+    return c.json({ error: 'La demande n’a pas pu être enregistrée. Réessayez.' }, 500)
+  }
+  return c.json({ demandee: true })
+})
+
 app.post('/account/secours', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -1607,7 +1664,32 @@ app.get('/teachers', async (c) => {
     return Number(b.profile.boosted) - Number(a.profile.boosted)
   })
 
-  return c.json(results)
+  // Le tarif sur la carte (19/12) : celui des offres actives, et du mode
+  // demande quand il y en a un — le prix à domicile, pour qui cherche à
+  // domicile. Une lecture pour toute la liste.
+  const ids = results.map((r) => String(r.profile.id))
+  let offresTarifees = ids.length
+    ? db
+        .from('tutoring_services')
+        .select('teacher_id, hourly_rate, hourly_rate_max')
+        .in('teacher_id', ids)
+        .eq('active', true)
+    : null
+  if (offresTarifees && mode) offresTarifees = offresTarifees.eq('mode', mode)
+  const { data: offres } = offresTarifees
+    ? await offresTarifees
+    : { data: [] as { teacher_id: string; hourly_rate: number | null; hourly_rate_max: number | null }[] }
+  const tarifs = tarifsParProfesseur(
+    (offres ?? []).map((o) => ({
+      teacher_id: String(o.teacher_id),
+      hourly_rate: (o.hourly_rate as number | null) ?? null,
+      hourly_rate_max: (o.hourly_rate_max as number | null) ?? null,
+    })),
+  )
+
+  return c.json(
+    results.map((r) => ({ ...r, tarif: tarifs.get(String(r.profile.id)) ?? null })),
+  )
 })
 
 // --- Candidatures (§18) ----------------------------------------------------
@@ -8244,6 +8326,31 @@ app.put('/teacher/disponibilite', async (c) => {
     return c.json({ error: 'La disponibilité n’a pas pu être enregistrée. Réessayez.' }, 500)
   }
   return c.json({ availability: etat, availableFrom: aPartirDu })
+})
+
+/*
+ * « Compléter mon profil » sur le site (19/12) : ce qu'il cherche, s'il peut
+ * déménager, ses heures. Les réponses étaient perdues ; seules les colonnes
+ * que `colonnesDesPreferences` a validées sont écrites.
+ */
+app.put('/teacher/preferences', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const colonnes = colonnesDesPreferences(await c.req.json().catch(() => ({})))
+  if (Object.keys(colonnes).length === 0) return c.json({ enregistre: false })
+
+  const { error } = await asService()
+    .from('teachers')
+    .update({ ...colonnes, updated_at: new Date().toISOString() })
+    .eq('id', teacherId)
+  if (error) {
+    console.error('[profil] preferences', error)
+    return c.json({ error: 'Vos réponses n’ont pas pu être enregistrées. Réessayez.' }, 500)
+  }
+  return c.json({ enregistre: true })
 })
 
 app.post('/teacher/diplome', async (c) => {
@@ -18499,6 +18606,30 @@ app.patch('/courses/:id', async (c) => {
   if (!cours) return c.json({ error: 'Cours introuvable.' }, 404)
 
   if (corps.data.status === 'PUBLISHED') {
+    /*
+     * Mettre en vente, seulement une fois l'identité vérifiée (19/12).
+     *
+     * Le site promet aux familles des professeurs dont l'identité est
+     * contrôlée ; un cours vendu par un compte non vérifié démentirait cette
+     * promesse au moment même où quelqu'un paie. Le reste — préparer le cours,
+     * déposer ses vidéos — reste ouvert pendant la vérification.
+     */
+    const { data: prof } = await service
+      .from('teachers')
+      .select('identity_status')
+      .eq('id', teacherId)
+      .maybeSingle()
+    if (prof?.identity_status !== 'VERIFIED') {
+      return c.json(
+        {
+          error:
+            'Votre cours pourra être mis en vente une fois votre identité '
+            + 'vérifiée. Déposez votre pièce d’identité dans votre dossier.',
+        },
+        403,
+      )
+    }
+
     const { data: chapitres } = await service
       .from('course_chapters')
       .select('id')

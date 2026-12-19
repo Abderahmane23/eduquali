@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { OnboardingFlow } from './OnboardingFlow'
 import {
   AUDIENCE_BY_ROLE,
@@ -43,6 +44,7 @@ export function Signup({
   presetCarte?: string
 }) {
   const [role, setRole] = useState<Role | undefined>(presetRole)
+  const navigate = useNavigate()
   const [introAnswers, setIntroAnswers] = useState<Answers>(
     presetRole ? { role: presetCarte ?? presetRole } : {},
   )
@@ -68,8 +70,12 @@ export function Signup({
       flow={audience}
       initialAnswers={introAnswers}
       // Revenir depuis le premier ecran du profil ramene au choix du profil,
-      // au lieu de sortir de l'inscription sans prevenir.
-      onBackOut={presetRole ? undefined : () => setRole(undefined)}
+      // au lieu de sortir de l'inscription sans prevenir. Une entree directe
+      // (« Créer un compte » d'une page du site) y ramene aussi (19/12) :
+      // sans cela, son premier ecran n'avait aucun retour.
+      onBackOut={
+        presetRole ? () => navigate('/inscription') : () => setRole(undefined)
+      }
       onDone={(answers) => onDone(role, answers)}
     />
   )

@@ -28,6 +28,7 @@ import {
 } from '../components/ui'
 import { lireListeCollee } from '../lib/liste-collee'
 import { useAsync } from '../lib/useAsync'
+import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
 
 /**
  * La page de configuration d'un établissement.
@@ -396,8 +397,13 @@ function Abonnement() {
               de malentendu qui se découvre à la relance.
             */}
             <p className="faint micro measure">
-              Ce bouton ouvre votre accès et émet la facture correspondante. Le
-              règlement se fait séparément — rien n’est prélevé ici.
+              Ce bouton ouvre votre accès et émet la facture correspondante ;
+              rien n’est prélevé ici. Pour la régler par Orange Money ou MTN
+              MoMo, appelez le{' '}
+              <a className="contact-lien" href={lienTelephone(NUMEROS[0])}>
+                {numeroAffiche(NUMEROS[0])}
+              </a>
+              .
             </p>
           </>
         ) : null}

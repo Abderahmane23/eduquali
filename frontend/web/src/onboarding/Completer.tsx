@@ -61,7 +61,13 @@ export function Completer({ retour }: { retour: string }) {
       flow={AUDIENCE_BY_ROLE[role]}
       portion="profil"
       onDone={async (answers) => {
-        await enregistrerLeProfil(role, answers)
+        const { depotsEchoues } = await enregistrerLeProfil(role, answers)
+        // Un document qui n'est pas parti se reprend depuis le dossier, où
+        // l'écran le dit, plutôt que de laisser croire qu'il est arrivé.
+        if (depotsEchoues > 0) {
+          navigate('/profil/dossier', { replace: true, state: { depotEchoue: true } })
+          return
+        }
         navigate(retour, { replace: true })
       }}
       // Revenir en arrière depuis le premier écran ramène à l'accueil, et non

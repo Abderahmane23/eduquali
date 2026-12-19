@@ -207,6 +207,12 @@ export const eleveFiche = {
 
 /** Le dossier au-delà des pièces : expérience, disponibilité, diplôme (17/12). */
 export const dossierComplet = {
+  /** Ce qu'il cherche, sa mobilité, ses heures (19/12). */
+  preferences: (input: Record<string, unknown>) =>
+    appel<{ enregistre: boolean }>('/teacher/preferences', {
+      method: 'PUT',
+      body: input,
+    }),
   ajouterExperience: (input: {
     institutionName: string
     position: string
@@ -375,6 +381,18 @@ export const motDePasse = {
  * pas de se déclarer administrateur.
  */
 export const compte = {
+  /** Corriger son prénom et son nom (19/12). */
+  renommer: (firstName: string, lastName: string) =>
+    appel<{ firstName: string; lastName: string }>('/account/nom', {
+      method: 'PATCH',
+      body: { firstName, lastName },
+    }),
+  /** Supprimer son compte : suspendu tout de suite, effacé sous trente jours. */
+  supprimer: (confirmation: string) =>
+    appel<{ demandee: boolean }>('/account/suppression', {
+      method: 'POST',
+      body: { confirmation },
+    }),
   declarer: (entree: {
     role: 'TEACHER' | 'INSTITUTION' | 'STUDENT'
     phone: string

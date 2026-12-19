@@ -96,11 +96,11 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 
 - [x] L'abonnement de l'école couvre les places de ses élèves aux séances de ses professeurs (serveur et écrans de paiement) — fait avec le lot 6.
 - [x] Migration 0092 : un compte ne peut plus créer un établissement directement ; `ajouter_eleves` ne rattache que des comptes élèves.
-- [ ] Paiement sur le site : un numéro d'aide pendant l'attente, l'état « échoué » et le suivi de l'inscription à un direct, « Choisir autrement » caché pendant un paiement en cours, les consignes Orange Money / MTN MoMo pour l'abonnement de l'école.
-- [ ] Des boutons dans les états vides (cours, direct, professeurs).
-- [ ] Le prix sur la carte d'un professeur ; le filtre « à domicile » qui ne filtre pas.
-- [ ] Parcours : le dépôt des documents du professeur, l'enregistrement de « Compléter mon profil », le retour au choix du profil.
-- [ ] Le bouton « Publier » du professeur seulement après vérification.
-- [ ] Supprimer ou corriger son compte depuis l'application.
-- [ ] Une phrase rassurante dans le formulaire de paiement.
-- [ ] Mesurer les pages sur un réseau lent.
+- [x] Paiement sur le site : un numéro d'aide pendant l'attente, l'état « échoué » et le suivi de l'inscription à un direct, « Choisir autrement » caché pendant un paiement en cours, les consignes Orange Money / MTN MoMo pour l'abonnement de l'école.
+- [x] Des boutons dans les états vides (cours, direct, professeurs).
+- [x] Le prix sur la carte d'un professeur (tarif des offres actives). Le filtre « à domicile » filtre bien côté serveur (15 → 7 en production, mesuré le 19/12).
+- [x] Parcours : le CV et le diplôme de l'inscription sont déposés ; « Compléter mon profil » enregistre aussi types de cours, mobilité et heures (`PUT /teacher/preferences`) ; une entrée directe de l'inscription revient au choix du profil.
+- [x] « Mettre en vente » un cours vidéo seulement après vérification de l'identité (serveur et écran).
+- [x] Corriger son nom, supprimer son compte depuis le site (migration 0093 : compte suspendu, demande gardée, effacement sous 30 jours). Le téléphone : lot 8.
+- [x] Une phrase rassurante dans le formulaire de paiement.
+- [x] Mesurer les pages sur un réseau lent (19/12, 390 px, processeur ×4) : titre visible en 2 s environ en 3G rapide, 4 à 5 s en 3G lente ; 170 à 250 Ko par page, dont 78 Ko de JavaScript et 89 Ko de polices.

@@ -837,10 +837,9 @@ function StepBody({
 /**
  * Depot du CV et des diplomes.
  *
- * Le fichier est garde tel quel dans les reponses : c'est l'objet `File` que
- * l'envoi vers Supabase Storage reprendra. Rien ne part pour l'instant — le
- * stockage n'existe pas encore (roadmap_web 1.2) — et l'ecran ne pretend donc
- * pas le contraire : il dit « joint », jamais « verifie ».
+ * Le fichier est garde tel quel dans les reponses, puis depose dans le
+ * dossier du professeur a la fin du parcours (`enregistrerLeProfil`, 19/12).
+ * L'ecran dit « joint », jamais « verifie » : la verification est humaine.
  */
 function Uploads({
   step,
@@ -861,7 +860,15 @@ function Uploads({
         const fichier = answers[slot.id] as File | undefined
         const accept = (slot.accept ?? 'pdf,image')
           .split(',')
-          .map((part) => (part.trim() === 'image' ? 'image/*' : '.' + part.trim()))
+          // Les types que le serveur accepte, et eux seuls : une photo HEIC
+          // choisie ici serait refusee a l'envoi.
+          .map((part) =>
+            part.trim() === 'image'
+              ? 'image/jpeg,image/png,image/webp'
+              : part.trim() === 'pdf'
+                ? 'application/pdf'
+                : '.' + part.trim(),
+          )
           .join(',')
 
         return (

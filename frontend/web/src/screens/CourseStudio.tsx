@@ -22,6 +22,7 @@ import {
 import { COMMISSION_VENTE, netVente } from '../lib/format'
 import { PRIX_COURS_VIDEO, PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { useAsync } from '../lib/useAsync'
+import { useSession } from '../app/session'
 
 /**
  * La création d'un cours vidéo.
@@ -650,6 +651,17 @@ const ETATS_VIDEO: Record<string, { texte: string; ton?: 'ok' | 'attente' }> = {
 export function ContenuCours() {
   const { id = '' } = useParams<{ id: string }>()
   const contenu = useAsync(() => studio.contenu(id), [id])
+  // La mise en vente attend l'identité vérifiée (19/12) ; le serveur le
+  // refuse aussi, l'écran le dit avant qu'on essaie.
+  const { session } = useSession()
+  const fiche = useAsync(
+    () =>
+      session?.teacherId
+        ? api.teacher(session.teacherId).catch(() => null)
+        : Promise.resolve(null),
+    [session?.teacherId],
+  )
+  const verifie = fiche.data?.identityStatus === 'VERIFIED'
   const [envoi, setEnvoi] = useState<string>()
   const [avancement, setAvancement] = useState(0)
   const [erreur, setErreur] = useState<string>()
@@ -805,8 +817,13 @@ export function ContenuCours() {
           de toute façon, et un bouton qui échoue vaut moins qu'un bouton
           absent accompagné de la raison.
         */}
-        {pretes > 0 ? (
-          <Button block onClick={publier} disabled={publication}>
+        {pretes > 0 && !verifie && cours.status !== 'PUBLISHED' && !fiche.loading ? (
+          <Banner>
+            Votre cours sera mis en vente une fois votre identité vérifiée.{' '}
+            <Link to="/profil/dossier">Déposer ma pièce d’identité</Link>
+          </Banner>
+        ) : pretes > 0 ? (
+          <Button block onClick={publier} disabled={publication || fiche.loading}>
             {publication
               ? 'Enregistrement…'
               : cours.status === 'PUBLISHED'
