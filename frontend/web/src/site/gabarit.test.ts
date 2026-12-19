@@ -56,7 +56,8 @@ describe('la grille', () => {
   })
 
   it('chaque section du gabarit passe par la grille', () => {
-    expect(gabarit).toMatch(/<section className=\{className\}>\s*<div className="site-grille"/)
+    // Une ancre est permise depuis le 19/12 (« Découvrir l'espace enseignant »).
+    expect(gabarit).toMatch(/<section className=\{className\}(?: id=\{id\})?>\s*<div className="site-grille"/)
     // Aucune largeur écrite dans le gabarit.
     expect(gabarit).not.toMatch(/(width|maxWidth|padding|margin):/)
   })

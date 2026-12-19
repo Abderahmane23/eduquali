@@ -481,6 +481,16 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
     }
   }
 
+  // La place comprise dans l'abonnement de l'école (19/12) : rien à payer.
+  if (resultat?.comprise) {
+    return (
+      <Banner tone="violette">
+        Place réservée. Elle est comprise dans l’abonnement de votre école :
+        rien à payer.
+      </Banner>
+    )
+  }
+
   if (resultat) {
     return (
       <div className="stack stack--tight">

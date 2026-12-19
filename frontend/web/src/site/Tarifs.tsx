@@ -57,8 +57,8 @@ export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
     return typographie(
       `Après ${jours} jours gratuits : ${gnf(TARIFS.ecole.prixParEleveGnf)} par `
         + `élève et par mois, ou ${gnf(prixAnnuelParEleve())} par élève à `
-        + 'l’année. Rien n’est prélevé automatiquement, et les séances en '
-        + 'direct se paient à la réservation, par l’élève ou sa famille.',
+        + 'l’année, séances en direct de vos professeurs comprises. Rien '
+        + 'n’est prélevé automatiquement.',
     )
   }
   if (cle === 'eleves' || cle === 'parents') {
@@ -113,7 +113,9 @@ function cartesDePrix(): CarteDePrix[] {
       ),
       lignes: [
         `${jours} jours gratuits, sans carte bancaire`,
-        'Classes, présence, recrutement et annonces',
+        // Décision du 19/12 : l'abonnement comprend les séances de l'école.
+        'Les séances en direct de vos professeurs comprises',
+        'Classes, présence, recrutement, annonces et assistant IA',
         'Rien n’est prélevé automatiquement',
       ],
       appel: pageDe('ecoles').appel,
@@ -130,7 +132,7 @@ function cartesDePrix(): CarteDePrix[] {
         // La durée est dite sous le prix : chaque ligne garde le nom et le
         // montant, et tient sur une ligne.
         ...TARIFS.formules.map((formule) => `${formule.nom} — ${gnf(formule.prixGnf)}`),
-        'Les séances en direct se paient à la réservation, au prix du professeur',
+        'Hors école, chaque séance en direct se paie à la réservation',
       ],
       appel: pageDe('eleves').appel,
       vers: pageDe('eleves').inscription,

@@ -32,6 +32,7 @@ import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
 import { essaiDuDepot } from './_lib/controle-stockage'
+import { ecoleQuiCouvre } from './_lib/seance-comprise'
 import {
   coordonneesVisibles,
   etapeApres,
@@ -5676,6 +5677,51 @@ app.post('/live/enrol', async (c) => {
   const rendreLaPlace = () =>
     service.rpc('release_session_seat', { session: seance.id as string })
 
+  /*
+   * --- La place comprise dans l'abonnement de l'école (19/12) -----------
+   *
+   * Décision du propriétaire : l'abonnement d'une école comprend les séances
+   * de ses propres professeurs. Son élève est inscrit tout de suite, sans
+   * paiement ; la règle vit dans `ecoleQuiCouvre`, éprouvée hors ligne.
+   */
+  const couverte = await ecoleQuiCouvreLaPlace(
+    String(cours.teacher_id ?? ''),
+    String(c.get('userId') ?? ''),
+  )
+  if (couverte) {
+    const ecrite = deja
+      ? await service
+          .from('session_enrolments')
+          .update({ status: 'CONFIRMED', updated_at: new Date().toISOString() })
+          .eq('id', deja.id as string)
+          .select('id')
+          .single()
+      : await service
+          .from('session_enrolments')
+          .insert({
+            id: crypto.randomUUID(),
+            session_id: seance.id as string,
+            student_id: studentId,
+            status: 'CONFIRMED',
+          })
+          .select('id')
+          .single()
+    if (ecrite.error || !ecrite.data) {
+      await rendreLaPlace()
+      return c.json({ error: 'L’inscription n’a pas abouti.' }, 500)
+    }
+    return c.json(
+      {
+        id: ecrite.data.id,
+        status: 'CONFIRMED',
+        amount: 0,
+        comprise: true,
+        alreadyEnrolled: Boolean(deja),
+      },
+      deja ? 200 : 201,
+    )
+  }
+
   // La place annulée se reprend : même ligne, même achat, siège repris.
   if (deja) {
     const commissionReprise = Math.round(prix * COURSE_COMMISSION)
@@ -5816,6 +5862,51 @@ app.post('/live/enrol', async (c) => {
  * Appelee par le cron. Sans elle, une inscription abandonnee garderait sa place
  * pour toujours et la seance afficherait complet en etant vide.
  */
+/**
+ * L'école qui couvre la place d'un élève à la séance d'un professeur, ou
+ * `null` (19/12). Lit les écoles du professeur, les classes de l'élève et les
+ * abonnements ; c'est `ecoleQuiCouvre` qui décide.
+ */
+async function ecoleQuiCouvreLaPlace(
+  teacherId: string,
+  userId: string,
+): Promise<string | null> {
+  if (!teacherId || !userId) return null
+  const service = asService()
+  const [{ data: duProfesseur }, { data: deLEleve }] = await Promise.all([
+    service
+      .from('institution_teachers')
+      .select('institution_id')
+      .eq('teacher_id', teacherId)
+      .eq('status', 'ACTIVE'),
+    service
+      .from('institution_class_students')
+      .select('id, institution_classes!inner ( institution_id )')
+      .eq('student_user_id', userId)
+      .neq('status', 'ENDED'),
+  ])
+  const ecolesDuProfesseur = (duProfesseur ?? []).map((l) => String(l.institution_id))
+  const ecolesDeLEleve = (deLEleve ?? [])
+    .map((l) => {
+      const lie = (l as { institution_classes?: unknown }).institution_classes
+      const classe = (Array.isArray(lie) ? lie[0] : lie) as { institution_id?: string } | null
+      return classe?.institution_id ?? null
+    })
+    .filter((id): id is string => Boolean(id))
+  const communes = ecolesDuProfesseur.filter((id) => ecolesDeLEleve.includes(id))
+  if (communes.length === 0) return null
+
+  // L'accès de l'école, essai de soixante jours compris (`ecole_a_acces`,
+  // 0077) : une école qui vient de s'inscrire couvre déjà ses élèves.
+  const ecolesOuvertes: string[] = []
+  for (const ecole of communes) {
+    const { data: acces } = await service.rpc('ecole_a_acces', { p_institution: ecole })
+    if (acces === true) ecolesOuvertes.push(ecole)
+  }
+
+  return ecoleQuiCouvre({ ecolesDuProfesseur, ecolesDeLEleve, ecolesOuvertes })
+}
+
 async function releaseExpiredSeats(): Promise<number> {
   const service = asService()
   const { data: expirees } = await service

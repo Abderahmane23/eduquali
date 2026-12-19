@@ -95,9 +95,9 @@ describe('un seul appel à l’action', () => {
      */
     expect(PAGES.map((p) => p.appel)).toEqual([
       'Créer l’espace de mon établissement',
-      'Créer mon compte élève',
+      'Trouver un cours',
       'Créer le compte de mon enfant',
-      'Créer mon compte professeur',
+      'Publier mon cours',
     ])
   })
 
@@ -310,10 +310,13 @@ describe('ce que la passe critique a relevé', () => {
    */
   it('QUI PAIE UNE SÉANCE se dit dans « Les cours », pas seulement dans la FAQ', () => {
     const cours = pageDe('ecoles').atouts.find((a) => a.rubrique === 'Les cours')
-    expect(cours?.texte).toMatch(/se règle à la réservation/)
+    // Décision du 19/12 : les séances des professeurs de l'école sont
+    // comprises dans son abonnement.
+    expect(cours?.texte).toMatch(/comprises dans\s+l’abonnement/)
     // Les revues du 18/12 : dire ce que le lecteur peut faire. Un cours
     // interrompu se rattrape ; il ne « continue » pas pendant une coupure.
-    expect(pageDe('ecoles').hero.texte).toMatch(/reprendre un cours interrompu/)
+    // Revue du 19/12 : l'offre complète de l'école en tête.
+    expect(pageDe('ecoles').hero.texte).toMatch(/comptes dédiés/)
     expect(pageDe('ecoles').hero.texte).not.toMatch(/coupure/)
   })
 
@@ -345,7 +348,9 @@ describe('ce que la passe critique a relevé', () => {
       const { avant, surligne, apres } = page.hero.titre
       // 30 et non plus 25 : les phrases des revues du 18/12 disent ce que l'on
       // peut faire, et un verbe de plus vaut mieux qu'un slogan de moins.
-      expect(mots(`${avant}${surligne}${apres} ${page.hero.texte}`), page.cle).toBeLessThanOrEqual(30)
+      // 50 depuis le 19/12 : le texte des revues dit l'offre complète en
+      // deux phrases, et le propriétaire l'a demandé tel quel.
+      expect(mots(`${avant}${surligne}${apres} ${page.hero.texte}`), page.cle).toBeLessThanOrEqual(50)
       for (const atout of page.atouts) {
         expect(phrases(atout.texte), `${page.cle} : ${atout.titre}`).toBeLessThanOrEqual(2)
       }
@@ -412,7 +417,16 @@ describe('la revue du 15/12', () => {
     expect(accueil.roles?.vues).toHaveLength(4)
     expect(accueil.donnees?.points).toHaveLength(3)
     // Trois piliers, et le reste en plus discret.
-    expect(accueil.atouts).toHaveLength(3)
+    // La suite complète (19/12) : les cours, les quiz, les groupes,
+    // l'assistant, la présence, le classement.
+    expect(accueil.atouts.map((a) => a.rubrique)).toEqual([
+      'Les cours',
+      'Les quiz',
+      'Les groupes',
+      'L’assistant IA',
+      'La présence',
+      'Le classement',
+    ])
     expect(accueil.aussi?.atouts).toHaveLength(2)
   })
 
@@ -457,7 +471,7 @@ describe('la revue par page du 19/12', () => {
     }
     const q = faq.find((x) => /créer leur propre compte/.test(x.question))
     expect(q?.reponse).toMatch(/au nom de l’élève/)
-    expect(q?.reponse).toMatch(/se paient à la réservation/)
+    expect(q?.reponse).toMatch(/comprises dans l’abonnement/)
   })
 
   it('« VÉRIFIÉ » NE SE PROMET QUE LÀ OÙ LE CONTRÔLE A EU LIEU', () => {
@@ -470,11 +484,15 @@ describe('la revue par page du 19/12', () => {
     expect(recrutement?.texte).toMatch(/lorsque ces\s+contrôles ont été effectués/)
   })
 
-  it('l’élève peut voir les cours avant de créer son compte', () => {
+  it('l’élève trouve un cours d’abord, et crée son compte par le lien', () => {
+    // Revue du 19/12 : « Trouver un cours » est l'appel ; le compte, gratuit
+    // et sans école, passe dans le lien.
+    expect(pageDe('eleves').appelVers).toBe('/direct')
     expect(pageDe('eleves').hero.lien).toEqual({
-      texte: 'Voir les cours disponibles',
-      vers: '/direct',
+      texte: 'Créer un compte',
+      vers: '/inscription/eleve',
     })
+    expect(pageDe('eleves').hero.rassure).toMatch(/sans\s+être inscrit dans une école/)
     // Une coupure se dit avec ce que l'élève peut faire.
     const enregistrements = pageDe('eleves').atouts.find((a) => a.rubrique === 'Les enregistrements')
     expect(enregistrements?.titre).toMatch(/vous pouvez reprendre le cours/)
@@ -493,7 +511,7 @@ describe('la revue par page du 19/12', () => {
   it('les professeurs lisent la commission à côté du premier bouton', () => {
     const profs = pageDe('professeurs')
     expect(profs.hero.rassure).toContain(`prélève ${POURCENT_COMMISSION}`)
-    expect(profs.constat?.titre).toBe('Développez votre activité sans multiplier les déplacements')
+    expect(profs.constat?.titre).toBe('Ce que l’espace enseignant vous permet')
     expect(profs.atouts.map((a) => a.rubrique)).toEqual([
       'Le direct',
       'Vos cours vidéo',

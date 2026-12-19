@@ -99,13 +99,16 @@ function useApparition<T extends HTMLElement>(part: number) {
 function Section({
   className,
   children,
+  id,
 }: {
   className: string
   children: ReactNode
+  /** Une ancre, pour un lien du haut de page (19/12). */
+  id?: string
 }) {
   const cible = useApparition<HTMLDivElement>(0)
   return (
-    <section className={className}>
+    <section className={className} id={id}>
       <div className="site-grille" ref={cible}>
         {children}
       </div>
@@ -135,7 +138,7 @@ function Appel({ page, inverse }: { page: PageDuSite; inverse?: boolean }) {
   return (
     <Link
       className={`btn ${inverse ? 'btn--inverse' : 'btn--primary'} btn--grand site-appel`}
-      to={page.inscription}
+      to={page.appelVers ?? page.inscription}
     >
       {page.appel}
     </Link>
@@ -212,7 +215,12 @@ export function PagePublique({ page }: { page: PageDuSite }) {
                   avant de créer un compte (revue du 19/12). */}
               {page.hero.lien ? (
                 <p className="site-lien">
-                  <Link to={page.hero.lien.vers}>{page.hero.lien.texte}</Link>
+                  {/* Une ancre reste dans la page ; une adresse change de page. */}
+                  {page.hero.lien.vers.startsWith('#') ? (
+                    <a href={page.hero.lien.vers}>{page.hero.lien.texte}</a>
+                  ) : (
+                    <Link to={page.hero.lien.vers}>{page.hero.lien.texte}</Link>
+                  )}
                 </p>
               ) : null}
               <p className="site-rassure">{page.hero.rassure}</p>
@@ -224,8 +232,24 @@ export function PagePublique({ page }: { page: PageDuSite }) {
               </p>
             </div>
           </div>
-          <div className="site-hero__ecran site-ecran site-ecran--violette">
-            <VisuelDuSite nom={page.hero.visuel} prioritaire />
+          <div
+            className={`site-hero__ecran site-ecran site-ecran--violette${
+              page.hero.eventail ? ' site-hero__ecran--eventail' : ''
+            }`}
+          >
+            {page.hero.eventail ? (
+              // L'étendue du produit (19/12) : le tableau de l'école devant,
+              // l'espace de classe et l'assistant derrière lui.
+              <div className="eventail">
+                {page.hero.eventail.map((nom, i) => (
+                  <div className={`eventail__ecran eventail__ecran--${i}`} key={nom}>
+                    <VisuelDuSite nom={nom} prioritaire={i === 0} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <VisuelDuSite nom={page.hero.visuel} prioritaire />
+            )}
           </div>
         </div>
       </header>
@@ -236,7 +260,7 @@ export function PagePublique({ page }: { page: PageDuSite }) {
 
       {/* --- 2. Trois bénéfices, ou trois questions ------------------- */}
       {page.constat ? (
-        <Section className="site-bande site-bande--pale">
+        <Section className="site-bande site-bande--pale" id="espace">
           <h2 className="site-titre site-tete site-monte">{page.constat.titre}</h2>
           <ol className="site-trois">
             {page.constat.scenes.map((scene, index) => (

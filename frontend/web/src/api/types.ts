@@ -292,6 +292,11 @@ export interface EnrolmentResult {
   redirectUrl?: string
   paymentError?: string
   sandbox?: boolean
+  /**
+   * La place est comprise dans l'abonnement de l'école de l'élève (19/12) :
+   * confirmée tout de suite, sans paiement.
+   */
+  comprise?: boolean
 }
 
 export type PurchaseStatus =

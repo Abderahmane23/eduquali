@@ -102,6 +102,11 @@ export interface PageDuSite {
   inscription: string
   /** L'appel de la page : le compte qu'on y crée, en un geste. */
   appel: string
+  /**
+   * Où mène l'appel, quand ce n'est pas l'inscription (19/12) : « Trouver un
+   * cours » chez les élèves. L'inscription passe alors dans le lien du haut.
+   */
+  appelVers?: string
   hero: {
     surTitre: string
     titre: Titre
@@ -110,6 +115,11 @@ export interface PageDuSite {
     /** Un lien sous l'appel, pour qui veut regarder avant de créer un compte. */
     lien?: { texte: string; vers: string }
     visuel: Visuel
+    /**
+     * Plusieurs écrans en éventail, à la place d'un seul (19/12) : l'étendue
+     * du produit, et non la seule présence. Le premier est devant.
+     */
+    eventail?: Visuel[]
   }
   /**
    * Trois questions ou trois avantages, juste après le haut de page. Absent
@@ -137,28 +147,29 @@ const ECOLES: PageDuSite = {
   cle: 'ecoles',
   chemin: '/',
   onglet: 'Établissements',
-  titreDeLaPage: 'EduQuali — Suivez les cours et la présence de vos élèves',
+  titreDeLaPage: 'EduQuali — Vos cours et vos classes, dans un espace pour votre établissement',
   inscription: '/inscription/etablissement',
   appel: 'Créer l’espace de mon établissement',
   hero: {
     surTitre: 'Pour les écoles, centres et universités',
-    // La tonalité des revues du 18/12 : dire ce que le lecteur peut faire,
-    // plutôt qu'un slogan à retenir.
+    // Revue du 19/12 : l'offre complète de l'école d'abord ; la présence
+    // devient un bénéfice parmi d'autres.
     titre: {
-      avant: 'Suivez les cours et ',
-      surligne: 'la présence de vos élèves.',
+      avant: 'Tous vos cours et vos classes dans un espace ',
+      surligne: 'pensé pour votre établissement.',
       apres: '',
     },
-    // « Reprendre » et non « continuer » : un cours en ligne ne tient pas une
-    // coupure de courant, il se reprend sur son enregistrement.
     texte:
-      'Organisez vos classes, consultez la présence après chaque séance et '
-      + 'aidez les élèves à reprendre un cours interrompu.',
+      'Offrez à vos élèves et enseignants des comptes dédiés pour suivre des '
+      + 'cours, participer à des séances en direct et partager ressources et '
+      + 'exercices. Un assistant IA les accompagne pour préparer les cours et '
+      + 'mieux apprendre.',
     // La seconde phrase, sur les séances payées à la réservation, est
     // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
     // cours », dans la FAQ et sur la page Tarifs.
     rassure: '60 jours gratuits, sans carte bancaire.',
     visuel: 'tableau',
+    eventail: ['tableau', 'classe', 'assistant'],
   },
   // Revue du 19/12 : trois bénéfices après le sélecteur, à la place des
   // trois questions d'un directeur.
@@ -184,27 +195,43 @@ const ECOLES: PageDuSite = {
       },
     ],
   },
+  // Revue du 19/12 : la suite complète — le direct et sa rediffusion, les
+  // quiz, les groupes de discussion, l'assistant IA, la présence, le
+  // classement. Une chose par rangée, deux phrases au plus.
   atouts: [
     {
-      rubrique: 'Vos classes',
-      titre: 'Vos professeurs, vos classes et vos élèves, saisis une seule fois',
+      rubrique: 'Les cours',
+      titre: 'Le direct et son enregistrement, au même endroit',
+      // Décision du 19/12 : l'abonnement de l'école comprend les séances de
+      // ses professeurs (`ecoleQuiCouvre`, côté serveur).
       texte:
-        'Ajoutez vos professeurs, créez vos classes, puis collez la liste de '
-        + 'vos élèves telle qu’elle est dans votre tableur ou dans WhatsApp : '
-        + 'un nom et un numéro par ligne.',
-      visuel: 'classe',
+        'Vos enseignants donnent leurs cours en direct, à quinze élèves au '
+        + 'plus, et chaque séance est enregistrée pour être revue. Pour vos '
+        + 'élèves, les séances de vos professeurs sont comprises dans '
+        + 'l’abonnement.',
+      visuel: 'direct',
     },
     {
-      rubrique: 'Les cours',
-      titre: 'Vos enseignants donnent leurs cours en direct à des groupes de 15 élèves maximum',
-      // Qui paie la place, dit ici et non à la septième question (panel du
-      // 18/12) : un fondateur qui le découvre en bas de page le lit comme
-      // une chose cachée.
+      rubrique: 'Les quiz',
+      titre: 'Des quiz pour vérifier ce qui est compris',
       texte:
-        'L’élève lève la main pour parler, et le professeur voit qui a '
-        + 'compris. Chaque place se règle à la réservation, par l’élève ou sa '
-        + 'famille, par Orange Money ou MTN MoMo.',
-      visuel: 'direct',
+        'Vos enseignants les créent en quelques minutes, et chaque quiz '
+        + 'terminé rapporte des points à l’élève.',
+    },
+    {
+      rubrique: 'Les groupes',
+      titre: 'Un groupe de discussion pour chaque classe',
+      texte:
+        'Professeurs et élèves y partagent les exercices, envoient leurs '
+        + 'fichiers à corriger et préparent les prochains travaux.',
+    },
+    {
+      rubrique: 'L’assistant IA',
+      titre: 'Un assistant pour bâtir les cours et résoudre les exercices',
+      texte:
+        'Il aide l’enseignant à préparer ses cours et ses quiz, et guide '
+        + 'l’élève pas à pas sur ses exercices, sans donner la réponse.',
+      visuel: 'assistant',
     },
     {
       rubrique: 'La présence',
@@ -216,6 +243,14 @@ const ECOLES: PageDuSite = {
       fait: 'Le temps de présence est enregistré automatiquement par EduQuali.',
       visuel: 'preuve',
       ardoise: true,
+    },
+    {
+      rubrique: 'Le classement',
+      titre: 'Des points pour chaque effort',
+      texte:
+        'Un quiz terminé, une séance suivie, un cours acheté : chaque geste '
+        + 'rapporte des points. Les élèves se classent et les échangent contre '
+        + 'des forfaits internet.',
     },
   ],
   aussi: {
@@ -240,36 +275,38 @@ const ECOLES: PageDuSite = {
         titre: 'Faites connaître votre établissement aux élèves d’EduQuali',
         texte:
           'Inscriptions ouvertes, nouvelle filière, journée portes ouvertes : '
-          + 'votre annonce paraît dans l’application, chez les élèves qui '
-          + 'l’utilisent. Le compteur vous dit combien de fois elle a été vue.',
+          + 'votre annonce paraît chez tous les élèves de l’application, du '
+          + 'collège au lycée. Le compteur vous dit combien de fois elle a été '
+          + 'vue.',
         visuel: 'annonce',
       },
     ],
   },
+  // L'offre en clair (revue du 19/12) : un paiement mensuel par élève, et ce
+  // que chacun y trouve.
   roles: {
-    titre: 'Ce que voit chacun dans votre établissement',
+    titre: 'Un abonnement par élève, et tout est compris',
     vues: [
       {
-        qui: 'Le directeur',
+        qui: 'L’établissement',
         icone: 'gauge',
         texte:
-          'La présence par classe et par semaine, les séances tenues et à '
-          + 'venir, et en tête de liste les élèves qui ont le moins suivi.',
+          'Les classes, la présence par classe et par semaine, le recrutement '
+          + 'et les annonces.',
       },
       {
-        qui: 'Le professeur',
+        qui: 'L’enseignant',
         icone: 'diploma',
         texte:
-          'Ses séances et les élèves attendus. En cours, les mains levées, et '
-          + 'les réponses à ses questions, que la classe ne voit pas.',
+          'L’assistant IA pour bâtir ses cours, ses quiz, et un espace pour '
+          + 'échanger messages et fichiers avec ses élèves.',
       },
       {
         qui: 'L’élève',
         icone: 'user',
         texte:
-          'L’invitation de son établissement, le groupe de sa classe, la salle '
-          + 'de cours sur son téléphone, et l’enregistrement d’une séance '
-          + 'manquée.',
+          'Les cours en direct de ses professeurs, leurs cours enregistrés, et '
+          + 'l’assistant IA pour ses exercices.',
       },
       {
         qui: 'Le parent',
@@ -347,8 +384,8 @@ const ECOLES: PageDuSite = {
       question: 'Les parents doivent-ils créer leur propre compte ?',
       reponse:
         'Le compte est créé au nom de l’élève. La famille peut y consulter sa '
-        + 'présence après chaque séance. Les séances en direct se paient à la '
-        + 'réservation.',
+        + 'présence après chaque séance. Les séances de vos professeurs sont '
+        + 'comprises dans l’abonnement.',
     },
     {
       question: 'Comment la présence est-elle comptée ?',
@@ -379,11 +416,12 @@ const ECOLES: PageDuSite = {
         + 'programme plusieurs séances.',
     },
     {
-      question: 'Les séances en direct sont-elles comprises dans l’essai ?',
+      // Décision du 19/12 : les séances de l'école sont comprises.
+      question: 'Les séances en direct sont-elles comprises ?',
       reponse:
-        'L’essai couvre votre espace : classes, présence, recrutement, '
-        + 'annonces. Une séance en direct se règle à la réservation, par '
-        + 'l’élève ou sa famille, au tarif fixé par le professeur.',
+        'Oui, celles de vos professeurs : vos élèves n’y paient pas leur '
+        + 'place, pendant l’essai comme avec l’abonnement. Les séances '
+        + 'd’autres professeurs se paient à la réservation.',
     },
     {
       question: 'Faut-il une carte bancaire pour commencer ?',
@@ -410,25 +448,29 @@ const ELEVES: PageDuSite = {
   cle: 'eleves',
   chemin: '/eleves',
   onglet: 'Élèves',
-  titreDeLaPage: 'EduQuali pour les élèves — Posez vos questions en direct',
+  titreDeLaPage: 'EduQuali pour les élèves — Apprenez à votre rythme',
   inscription: '/inscription/eleve',
-  appel: 'Créer mon compte élève',
+  // Revue du 19/12 : trouver un cours d'abord ; le compte, dans le lien.
+  appel: 'Trouver un cours',
+  appelVers: '/direct',
   hero: {
-    surTitre: 'Élèves du collège, du lycée et de l’université',
+    surTitre: 'Pour les élèves et leurs parents',
     titre: {
-      avant: 'Posez vos questions ',
-      surligne: 'en direct.',
-      apres: ' Retrouvez le cours si vous l’avez manqué.',
+      avant: 'Apprenez à votre rythme, ',
+      surligne: 'en ligne ou à domicile.',
+      apres: '',
     },
     texte:
-      'Suivez les séances sur votre téléphone et reprenez l’enregistrement '
-      + 'si votre connexion coupe.',
-    // Aligné sur la page Tarifs (revue du 19/12).
+      'Découvrez des cours en ligne, participez à des séances en direct ou '
+      + 'choisissez un enseignant pour des cours à domicile. Retrouvez vos '
+      + 'ressources et avancez avec l’aide d’un assistant IA.',
+    // Le compte gratuit, sans école (19/12) : on regarde des cours et on
+    // réserve soi-même un cours en direct.
     rassure:
-      'Créez votre compte sans carte bancaire. Pendant l’essai, découvrez '
-      + 'les fonctionnalités incluses ; les séances en direct se paient à la '
-      + 'réservation.',
-    lien: { texte: 'Voir les cours disponibles', vers: '/direct' },
+      'Le compte est gratuit, sans carte bancaire : regardez des cours sans '
+      + 'être inscrit dans une école, et réservez vous-même un cours en '
+      + 'direct, payé à la réservation.',
+    lien: { texte: 'Créer un compte', vers: '/inscription/eleve' },
     visuel: 'seances',
   },
   // Revue du 19/12 : le haut de page, puis le direct, les enregistrements,
@@ -463,6 +505,14 @@ const ELEVES: PageDuSite = {
         `L’assistant est sans limite pendant l’essai, puis ${ASSISTANT_PAR_JOUR} `
         + `questions par jour, ou sans limite avec l’abonnement ${ILLIMITE}.`,
       visuel: 'assistant',
+    },
+    {
+      rubrique: 'Le classement',
+      titre: 'Des points pour chaque effort, et des forfaits à gagner',
+      texte:
+        'Un quiz terminé, une séance suivie, un cours acheté : chaque geste '
+        + 'rapporte des points. Montez au classement et échangez-les contre '
+        + 'des forfaits internet.',
     },
   ],
   etapes: {
@@ -659,29 +709,36 @@ const PROFESSEURS: PageDuSite = {
   cle: 'professeurs',
   chemin: '/enseigner',
   onglet: 'Professeurs',
-  titreDeLaPage: 'EduQuali pour les professeurs — Donnez vos cours en ligne, sans vous déplacer',
+  titreDeLaPage: 'EduQuali pour les enseignants — Enseignez à votre façon',
   inscription: '/inscription/enseignant',
-  appel: 'Créer mon compte professeur',
+  appel: 'Publier mon cours',
   hero: {
-    surTitre: 'Professeurs et répétiteurs',
+    surTitre: 'Pour les enseignants',
+    // Revue du 19/12 : vendre ses cours seul, et enseigner aussi en direct
+    // ou à domicile.
     titre: {
-      avant: 'Donnez vos cours en ligne, ',
-      surligne: 'sans vous déplacer.',
+      avant: 'Enseignez à votre façon. ',
+      surligne: 'Développez votre activité.',
       apres: '',
     },
-    texte: 'Accueillez jusqu’à 15 élèves par séance et fixez le prix de votre cours.',
+    texte:
+      'Créez et publiez vos cours en ligne pour les vendre, sans être '
+      + 'rattaché à un établissement. Vous pouvez aussi proposer des séances '
+      + 'en direct ou des cours à domicile. Préparez vos cours et vos '
+      + 'exercices avec l’aide de l’assistant IA.',
     // Ce qui est gratuit et ce qui se prélève, à côté du premier bouton
     // (revue du 19/12).
     rassure:
       'L’inscription et la publication de cours sont gratuites. EduQuali '
       + `prélève ${COMMISSION} sur chaque vente ; votre part est affichée avant `
       + 'la mise en vente.',
+    lien: { texte: 'Découvrir l’espace enseignant', vers: '#espace' },
     visuel: 'direct',
   },
   // Revue du 19/12 : ce que le professeur gagne, et non ce que lui coûte le
   // cours à domicile.
   constat: {
-    titre: 'Développez votre activité sans multiplier les déplacements',
+    titre: 'Ce que l’espace enseignant vous permet',
     scenes: [
       {
         question: 'Plusieurs élèves à la fois',

@@ -6866,6 +6866,56 @@ html:has(.shell--public) {
   margin-top: var(--espace-8);
 }
 
+/* --- Trois ecrans en eventail, en haut de l'accueil (19/12) ----------------
+   Le tableau de l'ecole devant, l'espace de classe et l'assistant de part et
+   d'autre, plus petits et un peu plus bas. Une seule mention « Exemple ». */
+.eventail {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  align-items: start;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--espace-6) var(--espace-3) 0;
+}
+
+.eventail__ecran {
+  min-width: 0;
+}
+
+.eventail .eventail__ecran :where(.telephone) {
+  width: 100%;
+}
+
+.eventail__ecran--0 {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.eventail__ecran--1,
+.eventail__ecran--2 {
+  grid-row: 1;
+  margin-top: var(--espace-7);
+  opacity: 0.92;
+}
+
+.eventail__ecran--1 {
+  grid-column: 1;
+  margin-right: -18%;
+}
+
+.eventail__ecran--2 {
+  grid-column: 3;
+  margin-left: -18%;
+}
+
+.eventail__ecran--1 .visuel__exemple,
+.eventail__ecran--2 .visuel__exemple,
+.eventail .visuel__devant {
+  display: none;
+}
+
 /* --- Les ecrans, poses sur un panneau de couleur ---------------------------
  *
  * Un telephone qui depasse du bas du panneau : l'ecran continue, on n'en
@@ -8053,6 +8103,13 @@ html:has(.shell--public) {
   .site-hero__ecran {
     grid-column: 8 / -1;
     margin-top: 0;
+  }
+
+  /* L'eventail prend toute la largeur, sous le texte (19/12) : trois
+     telephones ne tiennent pas dans la colonne etroite du haut de page. */
+  .site-hero__ecran.site-hero__ecran--eventail {
+    grid-column: 1 / -1;
+    margin-top: var(--espace-8);
   }
 
   .site-hero__promesse {

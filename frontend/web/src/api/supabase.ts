@@ -1396,6 +1396,7 @@ export class SupabaseApi implements VeriprofApi {
       redirectUrl: (corps.redirectUrl as string) ?? undefined,
       paymentError: (corps.paymentError as string) ?? undefined,
       sandbox: corps.sandbox === true,
+      comprise: corps.comprise === true,
     }
   }
 

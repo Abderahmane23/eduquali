@@ -49,22 +49,22 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 - [x] Une miniature pour chaque vidéo : extraite de la vidéo, ou une carte vidéo par défaut.
 - [x] Des cartes vidéo inspirées de YouTube, partout où une vidéo s'affiche (catalogue, biblio, accueil, fiche professeur).
 
-## Lot 6 — Site public : l'offre complète
+## Lot 6 — Site public : l'offre complète *(livré le 19/12)*
 
-- [ ] Accueil : mener par l'offre complète de l'école ; la présence devient un bénéfice parmi d'autres.
-- [ ] Accueil : nouveau haut de page — « Pour les écoles, centres et universités » ; « Tous vos cours et vos classes dans un espace pensé pour votre établissement. » ; le texte sur les comptes des élèves et des enseignants, le direct, les ressources, les exercices et l'assistant IA ; bouton « Créer l'espace de mon établissement » ; note : « 60 jours gratuits, sans carte bancaire. »
-- [ ] Accueil : dire clairement que l'école fournit des comptes à ses élèves et à ses enseignants.
-- [ ] Accueil : un visuel qui montre l'étendue du produit (tableau de l'école, espace de classe, fichiers et exercices partagés, assistant IA).
-- [ ] L'offre en clair : un paiement mensuel par élève donne accès à tout, séances en direct de ses professeurs comprises ; l'IA aide l'élève sur ses exercices ; le professeur a l'IA pour bâtir ses cours, crée des quiz, et a un espace pour échanger messages et fichiers avec ses élèves.
-- [ ] Une section « Cours » : le direct et la rediffusion ensemble.
-- [ ] Une section qui met en avant les quiz.
-- [ ] Une section sur les groupes de discussion professeurs-élèves : partager des exercices, envoyer des fichiers à corriger, préparer la suite.
-- [ ] Le positionnement : d'un outil de cours en ligne à une suite complète, avec l'IA pour bâtir les cours et résoudre les exercices.
-- [ ] Dire qu'un élève crée son compte gratuitement, regarde des cours sans être dans une école, et s'inscrit lui-même à un cours en direct depuis son catalogue.
-- [ ] Mettre en avant le classement : des points pour chaque action, un rang, des prix.
-- [ ] Dire aux écoles qu'elles peuvent promouvoir leur programme auprès de tous les élèves de l'application, du collège au lycée.
-- [ ] Page Élèves et parents : « Pour les élèves et leurs parents » ; « Apprenez à votre rythme, en ligne ou à domicile. » ; le texte proposé ; bouton « Trouver un cours », lien « Créer un compte ».
-- [ ] Page Enseignants : « Pour les enseignants » ; « Enseignez à votre façon. Développez votre activité. » ; le texte proposé ; bouton « Publier mon cours », lien « Découvrir l'espace enseignant ».
+- [x] Accueil : mener par l'offre complète de l'école ; la présence devient un bénéfice parmi d'autres.
+- [x] Accueil : nouveau haut de page — « Pour les écoles, centres et universités » ; « Tous vos cours et vos classes dans un espace pensé pour votre établissement. » ; le texte sur les comptes des élèves et des enseignants, le direct, les ressources, les exercices et l'assistant IA ; bouton « Créer l'espace de mon établissement » ; note : « 60 jours gratuits, sans carte bancaire. »
+- [x] Accueil : dire clairement que l'école fournit des comptes à ses élèves et à ses enseignants.
+- [x] Accueil : un visuel qui montre l'étendue du produit (tableau de l'école, espace de classe, fichiers et exercices partagés, assistant IA).
+- [x] L'offre en clair : un paiement mensuel par élève donne accès à tout, séances en direct de ses professeurs comprises ; l'IA aide l'élève sur ses exercices ; le professeur a l'IA pour bâtir ses cours, crée des quiz, et a un espace pour échanger messages et fichiers avec ses élèves.
+- [x] Une section « Cours » : le direct et la rediffusion ensemble.
+- [x] Une section qui met en avant les quiz.
+- [x] Une section sur les groupes de discussion professeurs-élèves : partager des exercices, envoyer des fichiers à corriger, préparer la suite.
+- [x] Le positionnement : d'un outil de cours en ligne à une suite complète, avec l'IA pour bâtir les cours et résoudre les exercices.
+- [x] Dire qu'un élève crée son compte gratuitement, regarde des cours sans être dans une école, et s'inscrit lui-même à un cours en direct depuis son catalogue.
+- [x] Mettre en avant le classement : des points pour chaque action, un rang, des prix.
+- [x] Dire aux écoles qu'elles peuvent promouvoir leur programme auprès de tous les élèves de l'application, du collège au lycée.
+- [x] Page Élèves et parents : « Pour les élèves et leurs parents » ; « Apprenez à votre rythme, en ligne ou à domicile. » ; le texte proposé ; bouton « Trouver un cours », lien « Créer un compte ».
+- [x] Page Enseignants : « Pour les enseignants » ; « Enseignez à votre façon. Développez votre activité. » ; le texte proposé ; bouton « Publier mon cours », lien « Découvrir l'espace enseignant ».
 
 ## Lot 7 — Croissance (tirée de la revue marketing)
 
@@ -94,7 +94,7 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 
 ## Lot 9 — Sécurité et restes de l'audit
 
-- [ ] L'abonnement de l'école couvre les places de ses élèves aux séances de ses professeurs (serveur et écrans de paiement).
+- [x] L'abonnement de l'école couvre les places de ses élèves aux séances de ses professeurs (serveur et écrans de paiement) — fait avec le lot 6.
 - [ ] Migration 0089 : un compte ne peut plus créer un établissement directement ; `ajouter_eleves` ne rattache que des comptes élèves.
 - [ ] Paiement sur le site : un numéro d'aide pendant l'attente, l'état « échoué » et le suivi de l'inscription à un direct, « Choisir autrement » caché pendant un paiement en cours, les consignes Orange Money / MTN MoMo pour l'abonnement de l'école.
 - [ ] Des boutons dans les états vides (cours, direct, professeurs).
