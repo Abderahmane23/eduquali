@@ -1,18 +1,23 @@
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { prof, revenus, serveurDisponible } from '../api/server'
+import { prof, quiz as quizApi, revenus, serveurDisponible } from '../api/server'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
-import {
-  BigButton,
-  Money,
-  PageHead,
-  RowItem,
-  gnfCourt,
-} from '../components/kit'
+import { BigButton, PageHead, gnfCourt } from '../components/kit'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
-import { Banner, Card, Chip, EmptyState, Icon, Skeleton } from '../components/ui'
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  Dialogue,
+  EmptyState,
+  Icon,
+  Skeleton,
+  type IconName,
+} from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { longDayLabel, loadSlots, timeLabel } from '../lib/slots'
 import { Demarrage } from '../components/Demarrage'
@@ -23,34 +28,35 @@ import { Demarrage } from '../components/Demarrage'
  * --- Le vide que cette page remplit -------------------------------------
  *
  * Un professeur connecté était redirigé vers `/offres` — un tableau d'offres
- * d'emploi. Il n'avait aucun écran qui lui montre ses propres cours : la
- * méthode `myLiveCourses` existait dans le contrat et dans les deux backends,
- * et **aucun écran ne l'appelait**. Il publiait un cours et ne le revoyait
- * jamais.
+ * d'emploi. Il n'avait aucun écran qui lui montre ses propres cours, ni de
+ * lien vers sa propre salle : il devait taper `/direct/<id>/salle` de mémoire.
  *
- * Pire : il n'existait aucun lien vers sa propre salle. « Mes séances » lit
- * `mySessions()`, que le serveur remplit depuis `session_enrolments` — les
- * places achetées par les familles. Son commentaire le dit : « Un compte
- * enseignant n'a pas de fiche famille : liste vide, pas une erreur. » La
- * section était donc vide pour un professeur, qui devait taper
- * `/direct/<id>/salle` de mémoire pour entrer dans son propre cours.
+ * --- La forme du 19/12 ----------------------------------------------------
  *
- * --- L'ordre de la page -------------------------------------------------
- *
- * Ce qui est urgent d'abord : la séance du jour, avec le bouton pour entrer.
- * Puis ce qui se décide : publier, déposer un cours, répondre. Puis ce qui
- * s'observe : les chiffres. Un tableau de bord qui commence par des chiffres
- * se lit comme un rapport, et personne n'ouvre un rapport pour faire cours.
+ * Demande du propriétaire : plus de « Bonjour », plus de carte « Mon espace ».
+ * En haut, ce qui le concerne, chaque chiffre avec son geste : ses cours en
+ * ligne et le bouton pour en ajouter un, ses élèves et leur liste en fenêtre,
+ * ses séances, ses quiz, ses revenus, son dossier. Puis « Pour bien
+ * commencer » et la prochaine séance.
  */
 export function Dashboard() {
   const { session } = useSession()
   const navigate = useNavigate()
+  const [listeOuverte, setListeOuverte] = useState(false)
 
   const seances = useAsync(() => prof.seances(), [])
   const argent = useAsync(() => revenus.lire(), [])
   const grille = useAsync(() => loadSlots(), [])
+  const cours = useAsync(() => prof.mesCoursVideo(), [])
+  const eleves = useAsync(() => prof.contacts(), [])
+  const quiz = useAsync(() => quizApi.miens(), [])
   const fiche = useAsync(
     () => (session?.teacherId ? api.teacher(session.teacherId) : Promise.resolve(null)),
+    [session?.teacherId],
+  )
+  const candidatures = useAsync(
+    () =>
+      session?.teacherId ? api.applications(session.teacherId) : Promise.resolve([]),
     [session?.teacherId],
   )
 
@@ -81,13 +87,6 @@ export function Dashboard() {
     return maintenant >= debut - 15 * 60_000 && maintenant <= fin + 30 * 60_000
   })
 
-  /*
-   * La prochaine séance, et elle seule (15/12).
-   *
-   * La liste mêlait les séances à venir et celles d'avant-hier, chacune avec
-   * son bouton. Un professeur ouvre cette page pour la suivante ; les autres
-   * sont sur « Direct ».
-   */
   const aVenir = liste
     .filter(
       (s) =>
@@ -98,53 +97,125 @@ export function Dashboard() {
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
   const prochaine = aVenir[0]
 
-  const places = liste.reduce((total, s) => total + s.seatsTaken, 0)
-
-  // Le prenom seul : « Bonjour Mariama Camara » se lit comme un courrier
-  // administratif. `displayName` porte les deux.
-  const prenom = session?.displayName?.trim().split(' ')[0]
+  const mesCours = cours.data?.courses ?? []
+  const enLigne = mesCours.filter((c) => c.status === 'PUBLISHED').length
+  const brouillons = mesCours.filter((c) => c.status === 'DRAFT').length
+  const mesQuiz = quiz.data?.quizzes ?? []
+  const quizPublies = mesQuiz.filter((q) => q.status === 'PUBLISHED').length
+  const contacts = eleves.data?.contacts ?? []
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        marque
-        title={prenom ? `Bonjour ${prenom}` : 'Votre tableau de bord'}
-        stats={
-          argent.data
-            ? [
-                { value: places, label: 'places vendues' },
-                {
-                  // Abrege : la cellule fait un tiers du bandeau, soit
-                  // environ 74 px sur un telephone.
-                  value: gnfCourt(argent.data.earned.total),
-                  label: 'gagnés (GNF)',
-                },
-                {
-                  value: fiche.data ? `${fiche.data.completionRate} %` : '—',
-                  label: 'profil complété',
-                },
-              ]
-            : undefined
-        }
-      />
+      <PageHead marque title="Tableau de bord" />
 
       {/*
-        --- Pourquoi deux colonnes a partir de 1 024 px -------------------
+        --- Les chiffres, chacun avec son geste (19/12) --------------------
 
-        Les seances se parcourent ; les quatre actions et les revenus se
-        decident. Sur une seule colonne de 1 120 px, une rangee « Deposer un
-        cours video » portait son chevron a mille pixels de son libelle, et il
-        fallait defiler sous six cartes de seance pour atteindre la premiere
-        action.
-
-        L'ordre du DOM reste celui du telephone : les seances d'abord. Un
-        professeur ouvre cette page pour faire cours.
+        Un chiffre qui ne mène nulle part se lit et s'oublie. Chaque carte
+        dit une chose qui concerne le professeur, et ce qu'il peut en faire.
       */}
-      <div className="pagegrid">
-        <div className="pagegrid__main">
-          <InvitationsEcole role="TEACHER" />
-          <CarteSecours />
-          {fiche.data && seances.data ? (
+      <section className="chiffres" aria-label="Vos chiffres">
+        <CarteChiffre
+          icone="play"
+          libelle="Cours en ligne"
+          valeur={cours.data ? String(enLigne) : '—'}
+          precision={brouillons > 0 ? pluriel(brouillons, 'brouillon', 'brouillons') : undefined}
+          voir={() => navigate('/cours/mes-cours')}
+          action={
+            <Button variant="ghost" onClick={() => navigate('/cours/nouveau')}>
+              <Icon name="plus" size={18} />
+              Ajouter un cours
+            </Button>
+          }
+        />
+        <CarteChiffre
+          icone="user"
+          libelle="Élèves"
+          valeur={eleves.data ? String(contacts.length) : '—'}
+          precision="Voir la liste"
+          voir={() => setListeOuverte(true)}
+        />
+        <CarteChiffre
+          icone="clock"
+          libelle="Séances à venir"
+          valeur={seances.data ? String(aVenir.length) : '—'}
+          voir={() => navigate('/direct/mes-seances')}
+          action={
+            <Button variant="ghost" onClick={() => navigate('/direct/nouveau')}>
+              <Icon name="plus" size={18} />
+              Programmer
+            </Button>
+          }
+        />
+        <CarteChiffre
+          icone="clipboard"
+          libelle="Quiz publiés"
+          valeur={quiz.data ? String(quizPublies) : '—'}
+          voir={() => navigate('/quiz/mes-quiz')}
+          action={
+            <Button variant="ghost" onClick={() => navigate('/quiz/nouveau')}>
+              <Icon name="plus" size={18} />
+              Créer un quiz
+            </Button>
+          }
+        />
+        <CarteChiffre
+          icone="wallet"
+          libelle="Revenus disponibles"
+          valeur={argent.data ? gnfCourt(argent.data.available) : '—'}
+          precision="GNF · détail et retraits"
+          voir={() => navigate('/revenus')}
+        />
+        <CarteChiffre
+          icone="diploma"
+          libelle="Mon dossier"
+          valeur={fiche.data ? `${fiche.data.completionRate} %` : '—'}
+          precision={
+            fiche.data ? `Complété à ${fiche.data.completionRate} %` : undefined
+          }
+          voir={() => navigate('/profil/dossier')}
+        />
+      </section>
+
+      {/* La séance ouverte maintenant : le seul gros bouton de la page. */}
+      {ouvrable ? (
+        <BigButton icon="play" onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}>
+          Entrer dans la salle
+        </BigButton>
+      ) : null}
+
+      <InvitationsEcole role="TEACHER" />
+      <CarteSecours />
+
+      {/*
+        La prochaine séance et « Pour bien commencer », côte à côte quand la
+        largeur le permet. Une grille souple et non deux colonnes fixes : une
+        fois les étapes faites, la carte disparaît, et la séance reprend
+        toute la place au lieu de laisser une colonne vide.
+      */}
+      <div className="tableau-bas">
+        <div className="stack">
+
+          {seances.loading ? (
+            <Skeleton height={88} count={1} />
+          ) : seances.error ? (
+            <Banner tone="ko">{seances.error}</Banner>
+          ) : !prochaine ? (
+            <EmptyState
+              title="Aucune séance programmée"
+              description="Vos séances en direct s’affichent ici dès qu’elles sont ouvertes."
+            />
+          ) : (
+            <ProchaineSeance
+              seance={prochaine}
+              autres={aVenir.length - 1}
+              jours={grille.data?.weekdayLabels}
+              maintenant={maintenant}
+            />
+          )}
+        </div>
+
+        {fiche.data && seances.data ? (
             <Demarrage
               etapes={[
                 { titre: 'Créer votre compte', fait: true },
@@ -167,6 +238,19 @@ export function Dashboard() {
                   vers: '/direct/nouveau',
                   action: 'Publier un cours',
                 },
+                // Deux étapes de plus (19/12) : un quiz, et une offre d'emploi.
+                {
+                  titre: 'Créer votre premier quiz',
+                  fait: mesQuiz.length > 0,
+                  vers: '/quiz/nouveau',
+                  action: 'Créer un quiz',
+                },
+                {
+                  titre: 'Postuler à une offre d’emploi',
+                  fait: (candidatures.data ?? []).length > 0,
+                  vers: '/offres',
+                  action: 'Voir les offres',
+                },
               ]}
               bravo={(i) =>
                 i === 2
@@ -175,210 +259,145 @@ export function Dashboard() {
               }
             />
           ) : null}
-
-          {/*
-            Le gros bouton, en premier.
-
-            C'est la forme du tableau de bord du téléphone : une action majeure et
-            une seule, en haut, avant toute liste. Un professeur ouvre cette page
-            pour faire cours ou pour en publier un — pas pour lire des chiffres.
-          */}
-          {ouvrable ? (
-            <BigButton
-              icon="play"
-              onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}
-            >
-              Entrer dans la salle
-            </BigButton>
-          ) : (
-            <BigButton icon="plus" onClick={() => navigate('/direct/nouveau')}>
-              Publier un cours en direct
-            </BigButton>
-          )}
-
-      {seances.loading ? (
-        <Skeleton height={88} count={2} />
-      ) : seances.error ? (
-        <Banner tone="ko">{seances.error}</Banner>
-      ) : !prochaine ? (
-        <EmptyState
-          title="Aucune séance programmée"
-          description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
-        />
-      ) : (
-        <section className="stack">
-          <div className="row row--between">
-            <h2 className="section-title">Prochaine séance</h2>
-            {aVenir.length > 1 ? (
-              <Link className="small" to="/direct/mes-seances">
-                Les {aVenir.length} séances
-              </Link>
-            ) : null}
-          </div>
-          <div className="stack">
-            {[prochaine].map((seance) => {
-              const debut = new Date(seance.startsAt)
-              const fin = debut.getTime() + seance.durationMinutes * 60_000
-              const entrable =
-                maintenant >= debut.getTime() - 15 * 60_000
-                && maintenant <= fin + 30 * 60_000
-              const complet = seance.seats > 0 && seance.seatsTaken >= seance.seats
-
-              return (
-                <Card key={seance.id}>
-                  <div className="stack stack--tight">
-                    <div className="row row--between">
-                      <strong>{seance.subject ?? seance.title ?? 'Cours'}</strong>
-                      {/*
-                        * « Complet » s'ecrit.
-                        *
-                        * La pastille portait le ton favorable pour une salle
-                        * pleine — le vert disait « tout va bien » la ou il
-                        * faut lire « plus de place » — et le mot n'etait
-                        * nulle part : qui ne distingue pas les deux teintes
-                        * ne lisait que « 15 / 15 ».
-                        */}
-                      <Chip tone={complet ? 'ko' : undefined}>
-                        {complet ? 'Complet · ' : ''}
-                        {seance.seatsTaken} / {seance.seats}
-                      </Chip>
-                    </div>
-
-                    <span className="muted small">
-                      {grille.data
-                        ? longDayLabel(debut, grille.data.weekdayLabels)
-                        : debut.toLocaleDateString('fr-FR')}
-                      {' · '}
-                      {timeLabel(debut)}
-                    </span>
-
-                    {/*
-                      Zéro inscrit n'est pas une erreur, et le dire évite
-                      d'attendre dans une salle vide sans savoir pourquoi.
-                    */}
-                    {seance.seatsTaken === 0 ? (
-                      <span className="faint micro">
-                        Personne d’inscrit pour l’instant.
-                      </span>
-                    ) : null}
-
-                    <div className="row" style={{ flexWrap: 'wrap' }}>
-                      {entrable ? (
-                        <Link
-                          className="btn btn--primary"
-                          to={`/direct/${seance.id}/salle`}
-                        >
-                          Entrer dans la salle
-                        </Link>
-                      ) : null}
-                      <Link
-                        className="btn btn--ghost"
-                        to={`/direct/${seance.id}/inscrits`}
-                      >
-                        <Icon name="user" size={18} />
-                        Voir les inscrits
-                      </Link>
-                    </div>
-                  </div>
-                </Card>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-        </div>
-
-        <aside className="pagegrid__aside">
-      {/*
-        Ce qu'on retrouve, et non ce qu'on crée (15/12).
-
-        Sept rangées, dont quatre répétaient une autre porte de la même page :
-        déposer une vidéo et créer un quiz sont dans le bouton (+), les cours
-        à domicile et l'assistant dans la barre. Restent les quatre pages qui
-        n'ont pas d'autre porte sur un téléphone.
-
-        « Mes cours » y est depuis le 15/11 : sans cette porte, un professeur
-        qui déposait une vidéo n'avait aucun chemin de retour vers elle.
-      */}
-      <Card>
-        <div className="stack stack--tight">
-          <h2 className="etiquette">Mon espace</h2>
-          <div className="lignes">
-            <RowItem
-              icon="play"
-              title="Mes cours vidéo"
-              onClick={() => navigate('/cours/mes-cours')}
-            />
-            <RowItem
-              icon="clipboard"
-              title="Mes quiz"
-              onClick={() => navigate('/quiz/mes-quiz')}
-            />
-            <RowItem
-              icon="briefcase"
-              title="Offres des établissements"
-              onClick={() => navigate('/offres')}
-            />
-            <RowItem
-              icon="diploma"
-              title="Mon dossier"
-              sub={
-                fiche.data
-                  ? `Complété à ${fiche.data.completionRate} %`
-                  : undefined
-              }
-              onClick={() => navigate('/profil/dossier')}
-            />
-          </div>
-        </div>
-      </Card>
-
-      {/*
-        Les revenus, en une carte : ce qui est disponible, puis d'où il vient.
-
-        Le montant disponible est seul et en grand, parce que c'est le seul
-        sur lequel on peut agir. Les trois sources s'additionnent ; elles
-        tiennent sur une ligne. Le geste qui sort l'argent vit au profil, à
-        côté du compte qui le reçoit.
-      */}
-      {argent.data ? (
-        <Card>
-          <div className="stack stack--tight">
-            <h2 className="etiquette">Mes revenus disponibles</h2>
-            <Money amount={argent.data.available} />
-            <p className="muted small">
-              {[
-                ['direct', argent.data.earned.live],
-                ['vidéo', argent.data.earned.videos],
-                ['contrats', argent.data.earned.contracts],
-              ]
-                .filter(([, montant]) => Number(montant) > 0)
-                .map(([mot, montant]) => `${mot} ${gnfCourt(Number(montant))}`)
-                .join(' · ') || 'Aucune vente pour l’instant'}
-            </p>
-            <div className="lignes">
-              <RowItem
-                icon="wallet"
-                title="Détail et retraits"
-                onClick={() => navigate('/revenus')}
-              />
-            </div>
-          </div>
-        </Card>
-      ) : null}
-        </aside>
       </div>
 
-      {/*
-        Le bouton (+), demande du 07/12.
+      {listeOuverte ? (
+        <Dialogue titre="Vos élèves" onFermer={() => setListeOuverte(false)}>
+          {eleves.loading ? (
+            <Skeleton height={48} count={3} />
+          ) : contacts.length === 0 ? (
+            <p className="muted">
+              Personne pour l’instant. Vos élèves s’affichent ici dès qu’ils
+              réservent une séance ou un cours à domicile.
+            </p>
+          ) : (
+            <ul className="liste-eleves">
+              {contacts.map((contact) => (
+                <li key={contact.studentId}>
+                  <strong>{contact.name}</strong>
+                  <span className="muted small">
+                    {contact.sources.map(origine).join(' · ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialogue>
+      ) : null}
 
-        Il ne remplace pas le gros bouton du haut : celui-la est l'action
-        du moment — « entrer dans la salle », quand une seance est
-        ouvrable — et il change selon l’heure. Le (+) est toujours le
-        meme, et il cree.
+      {/*
+        Le bouton (+), demande du 07/12 : il crée — un cours en direct, un
+        cours vidéo, un quiz.
       */}
       <AjoutRapide role={session?.role} />
     </div>
+  )
+}
+
+/** « 2 brouillons ». */
+const pluriel = (n: number, un: string, plusieurs: string) =>
+  `${n} ${n > 1 ? plusieurs : un}`
+
+/** D'où vient un élève, en mots. */
+const origine = (source: string): string =>
+  source === 'SESSION' ? 'Cours en direct' : source === 'CONTRACT' ? 'À domicile' : source
+
+/**
+ * Un chiffre, et ce qu'on en fait.
+ *
+ * Le chiffre et son libellé forment un seul bouton, qui mène au détail ;
+ * l'action, quand il y en a une, est un second bouton dessous. Deux gestes
+ * côte à côte, jamais l'un dans l'autre.
+ */
+function CarteChiffre({
+  icone,
+  libelle,
+  valeur,
+  precision,
+  voir,
+  action,
+}: {
+  icone: IconName
+  libelle: string
+  valeur: string
+  precision?: string
+  voir: () => void
+  action?: ReactNode
+}) {
+  return (
+    <div className="chiffre-carte">
+      <button type="button" className="chiffre-carte__corps" onClick={voir}>
+        <span className="chiffre-carte__libelle">
+          <Icon name={icone} size={18} />
+          {libelle}
+        </span>
+        <span className="chiffre-carte__valeur">{valeur}</span>
+        {precision ? <span className="muted small">{precision}</span> : null}
+      </button>
+      {action ? <div className="chiffre-carte__action">{action}</div> : null}
+    </div>
+  )
+}
+
+/** La prochaine séance, avec son bouton et la liste des inscrits. */
+function ProchaineSeance({
+  seance,
+  autres,
+  jours,
+  maintenant,
+}: {
+  seance: Awaited<ReturnType<typeof prof.seances>>['sessions'][number]
+  autres: number
+  jours?: Record<string, string>
+  maintenant: number
+}) {
+  const debut = new Date(seance.startsAt)
+  const fin = debut.getTime() + seance.durationMinutes * 60_000
+  const entrable =
+    maintenant >= debut.getTime() - 15 * 60_000 && maintenant <= fin + 30 * 60_000
+  // « Complet » s'écrit : une couleur seule ne se lit pas.
+  const complet = seance.seats > 0 && seance.seatsTaken >= seance.seats
+
+  return (
+    <section className="stack">
+      <div className="row row--between">
+        <h2 className="section-title">Prochaine séance</h2>
+        {autres > 0 ? (
+          <Link className="small" to="/direct/mes-seances">
+            Les {autres + 1} séances
+          </Link>
+        ) : null}
+      </div>
+      <Card>
+        <div className="stack stack--tight">
+          <div className="row row--between">
+            <strong>{seance.subject ?? seance.title ?? 'Cours'}</strong>
+            <Chip tone={complet ? 'ko' : undefined}>
+              {complet ? 'Complet · ' : ''}
+              {seance.seatsTaken} / {seance.seats}
+            </Chip>
+          </div>
+          <span className="muted small">
+            {jours ? longDayLabel(debut, jours) : debut.toLocaleDateString('fr-FR')}
+            {' · '}
+            {timeLabel(debut)}
+          </span>
+          {seance.seatsTaken === 0 ? (
+            <span className="faint micro">Personne d’inscrit pour l’instant.</span>
+          ) : null}
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            {entrable ? (
+              <Link className="btn btn--primary" to={`/direct/${seance.id}/salle`}>
+                Entrer dans la salle
+              </Link>
+            ) : null}
+            <Link className="btn btn--ghost" to={`/direct/${seance.id}/inscrits`}>
+              <Icon name="user" size={18} />
+              Voir les inscrits
+            </Link>
+          </div>
+        </div>
+      </Card>
+    </section>
   )
 }

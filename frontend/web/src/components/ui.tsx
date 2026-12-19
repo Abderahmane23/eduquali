@@ -497,6 +497,8 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
       </>
     ),
     plus: <path d="M12 5v14M5 12h14" />,
+    // Fermer une carte ouverte par-dessus la page (19/12).
+    close: <path d="M18 6 6 18M6 6l12 12" />,
     send: <path d="M4 12l16-7-7 16-2.5-6.5z" />,
     upload: (
       <>
@@ -602,3 +604,4 @@ export type IconName =
   | 'diploma'
   | 'play'
   | 'file'
+  | 'close'

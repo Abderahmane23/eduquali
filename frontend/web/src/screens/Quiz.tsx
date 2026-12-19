@@ -396,7 +396,6 @@ export function NouveauQuiz() {
             <TextInput
               value={titre}
               maxLength={120}
-              placeholder="Les drapeaux d’Afrique de l’Ouest"
               onChange={(e) => setTitre(e.target.value)}
             />
           </Field>
@@ -411,30 +410,21 @@ export function NouveauQuiz() {
         </Field>
 
         {/*
-          L'image est facultative, et son absence se montre.
+          L'image est facultative, et son absence ne se montre plus (19/12).
 
-          C'est le troisième croquis : « If no Img showing splash ». Un cadre
-          vide se lirait comme un chargement qui n'aboutit pas ; le « ? » dit
-          qu'il n'y en a pas, et que c'est normal — et l'élève verra
-          exactement la même vignette.
+          Le « ? » de repli et sa phrase prenaient la moitié de la carte pour
+          dire qu'il n'y avait rien : le propriétaire les a retirés, des deux
+          côtés. Sans image, l'élève voit la question seule ; ici, seulement
+          le bouton pour en ajouter une, et l'aperçu une fois choisie.
         */}
         <Field label="Image (facultative)">
           <div className="quizimg">
-            <div className="quizimg__cadre">
-              {apercu ? (
+            {apercu ? (
+              <div className="quizimg__cadre">
                 <img src={apercu} alt="" className="quizimg__apercu" />
-              ) : (
-                <span className="quizimg__splash" aria-hidden="true">
-                  ?
-                </span>
-              )}
-            </div>
+              </div>
+            ) : null}
             <div className="stack">
-              <p className="muted">
-                {image
-                  ? 'Image choisie.'
-                  : 'Sans image, les élèves verront ce « ? ».'}
-              </p>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -454,7 +444,6 @@ export function NouveauQuiz() {
             rows={3}
             maxLength={500}
             value={question}
-            placeholder="À quel pays appartient ce drapeau ?"
             onChange={(e) => setQuestion(e.target.value)}
           />
         </Field>
@@ -1145,15 +1134,12 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         <progress value={corrige ? 0 : restant} max={etape.secondes} />
       </div>
 
-      <div className="quizimg__cadre quizimg__cadre--grand">
-        {etape.imageUrl ? (
+      {/* Sans image, pas de cadre : la question seule (19/12). */}
+      {etape.imageUrl ? (
+        <div className="quizimg__cadre quizimg__cadre--grand">
           <img src={etape.imageUrl} alt="" className="quizimg__apercu" />
-        ) : (
-          <span className="quizimg__splash" aria-hidden="true">
-            ?
-          </span>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       <h2 className="quizq">{etape.question}</h2>
 

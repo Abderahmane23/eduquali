@@ -1212,10 +1212,27 @@ type Onglet = {
 const TABS_BY_ROLE = {
   TEACHER: [
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
-    { to: '/direct', label: 'Direct', icon: 'clock' as const },
-    { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
+    // En deuxieme place depuis le 19/12, a la demande du proprietaire. Le
+    // commentaire qui dit pourquoi il s'appelle « Catalogue » est plus bas,
+    // avec l'ancienne place.
+    { to: '/cours', label: 'Catalogue', icon: 'file' as const },
+    /*
+     * « Mes cours » (19/12) : « Direct » et « À domicile » etaient deux
+     * onglets ; ils n'en font plus qu'un, avec les cours video. La page
+     * porte trois sous-onglets (`EnteteMesCours`), et l'onglet reste
+     * allume sur chacune.
+     */
+    {
+      to: '/direct/mes-seances',
+      label: 'Mes cours',
+      icon: 'clock' as const,
+      aussi: ['/direct', '/domicile', '/cours/mes-cours'],
+    },
+    /*
+     * « Assistant » a quitte la barre le 19/12 : il s'ouvre depuis Messages,
+     * par un bouton flottant, comme le (+). La route reste.
+     */
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
-    { to: '/assistant', label: 'Assistant', icon: 'sparkle' as const },
     // Ses propres quiz : creer, suivre, lancer. Meme oubli que cote eleve,
     // meme correction.
     { to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const },
@@ -1234,7 +1251,6 @@ const TABS_BY_ROLE = {
      * sous « Mes cours ». Deux noms differents pour deux pages
      * differentes.
      */
-    { to: '/cours', label: 'Catalogue', icon: 'file' as const },
     { to: '/offres', label: 'Offres', icon: 'briefcase' as const },
     /*
      * « Revenus » est parti de la barre le 28/10.

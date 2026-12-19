@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { direct, prof, serveurDisponible, studio, type MonCoursVideo } from '../api/server'
-import { PageHead, Steps, Tile, gnf } from '../components/kit'
+import { Steps, Tile, gnf } from '../components/kit'
+import { EnteteMesCours } from '../components/EnteteMesCours'
 import {
   AppBar,
   Banner,
@@ -80,8 +81,7 @@ export function MesCours() {
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead
-        title="Mes cours vidéo"
+      <EnteteMesCours
         stats={[
           { value: liste.length, label: 'cours' },
           { value: liste.filter((c) => c.status === 'PUBLISHED').length, label: 'en vente' },

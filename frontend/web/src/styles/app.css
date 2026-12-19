@@ -1111,6 +1111,211 @@
   object-fit: cover;
 }
 
+/* --- L'assistant IA flottant, dans Messages (19/12) -------------------------
+   Le meme bouton que le (+), a la meme place ; la carte s'ouvre au-dessus,
+   en bas de l'ecran, et garde la conversation de la page /assistant. */
+.ia {
+  position: fixed;
+  right: var(--gouttiere);
+  bottom: calc(var(--gouttiere) + 57px + env(safe-area-inset-bottom, 0px));
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--espace-3);
+}
+
+/* Une conversation ouverte : on passe au-dessus de son champ d'envoi. */
+.ia--haut {
+  bottom: calc(var(--gouttiere) + 57px + 88px + env(safe-area-inset-bottom, 0px));
+}
+
+.ia__bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible-principale);
+  height: var(--cible-principale);
+  border: 0;
+  border-radius: 50%;
+  background: var(--violette);
+  color: var(--sur-violette);
+  box-shadow: var(--ombre-dialogue);
+  cursor: pointer;
+  transition: transform var(--duree-courte) var(--courbe-sortie);
+}
+
+.ia__bouton:active {
+  transform: scale(0.96);
+}
+
+.ia__bouton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.ia__carte {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100vw - 2 * var(--gouttiere));
+  height: min(620px, 72dvh);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-dialogue);
+  overflow: hidden;
+}
+
+.ia__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-2) var(--espace-2) var(--espace-2) var(--espace-4);
+  border-bottom: 1px solid var(--filet);
+}
+
+.ia__titre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-weight: 700;
+}
+
+.ia__plein {
+  margin-inline-start: auto;
+  margin-inline-end: var(--espace-2);
+}
+
+.ia__fermer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.ia__fermer:hover {
+  background: var(--violette-pale);
+}
+
+/* La conversation, a la hauteur de la carte et non de l'ecran. */
+.assistant.assistant--panneau {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.assistant--panneau .chat__thread,
+.assistant--panneau .compose,
+.assistant--panneau > .banner {
+  padding-inline: var(--espace-4);
+}
+
+/* --- Le tableau de bord du professeur : des chiffres et leurs gestes (19/12)
+   Deux par rangee sur un telephone, trois sur un ordinateur. Le chiffre et
+   son libelle forment un bouton qui mene au detail ; l'action, dessous. */
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.chiffre-carte {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+  overflow: hidden;
+}
+
+.chiffre-carte__corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-1);
+  padding: var(--espace-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--duree-courte) var(--courbe-sortie);
+}
+
+.chiffre-carte__corps:hover {
+  background: var(--violette-pale);
+}
+
+.chiffre-carte__corps:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.chiffre-carte__libelle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.chiffre-carte__valeur {
+  font-family: var(--font-titre);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.chiffre-carte__action {
+  padding: 0 var(--espace-3) var(--espace-3);
+}
+
+.chiffre-carte__action .btn {
+  width: 100%;
+}
+
+@media (min-width: 840px) {
+  .chiffres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Le bas du tableau : la prochaine seance et les premieres etapes. */
+.tableau-bas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--espace-5);
+  align-items: start;
+}
+
+/* La liste des eleves, dans sa fenetre. */
+.liste-eleves {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liste-eleves li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding-block: var(--espace-3);
+  border-bottom: 1px solid var(--filet);
+}
+
 /* Les disponibilites du professeur (19/12) : un jour coche, puis ses deux
    heures dessous. Sur un ordinateur, les heures se rangent a cote du jour. */
 .disponibilite {
@@ -5462,6 +5667,15 @@ html {
   /* La barre basse a disparu : le bouton (+) n'a plus a la surplomber. */
   .ajout {
     bottom: calc(var(--gouttiere) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Le bouton de l'assistant suit le (+) (19/12). */
+  .ia {
+    bottom: calc(var(--gouttiere) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ia--haut {
+    bottom: calc(var(--gouttiere) + 88px + env(safe-area-inset-bottom, 0px));
   }
 }
 

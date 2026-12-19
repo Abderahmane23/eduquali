@@ -242,21 +242,15 @@ describe('ce que les croquis demandent', () => {
     expect(ecran).toContain("setSecondes('10')")
   })
 
-  it('sans image, un « ? » — et le même des deux côtés', () => {
+  it('sans image, rien — et pareil des deux côtés (19/12)', () => {
     /*
-     * Le troisième croquis : « If no Img showing splash ».
-     *
-     * Les deux écrans doivent le montrer : la saisie pour que le professeur
-     * voie ce qu'il publie, le passage parce que c'est là que ça compte. Si
-     * seul l'un des deux l'avait, le professeur croirait avoir déposé une
-     * image.
+     * Le « ? » de repli est parti à la demande du propriétaire : il prenait
+     * la place d'une image pour dire qu'il n'y en avait pas. Il part des deux
+     * écrans à la fois, pour que le professeur voie ce que verra l'élève.
      */
-    const splashs = [...ecran.matchAll(/quizimg__splash/g)]
-    expect(
-      splashs.length,
-      'le « ? » n’est plus des deux côtés : un professeur croirait avoir '
-        + 'déposé une image',
-    ).toBe(2)
+    expect(ecran).not.toContain('quizimg__splash')
+    expect(ecran).not.toContain('Les drapeaux d’Afrique de l’Ouest')
+    expect(ecran).not.toContain('placeholder="À quel pays')
   })
 
   it('l’image devient une adresse signée, pas une clé', () => {

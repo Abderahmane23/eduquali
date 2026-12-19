@@ -2,12 +2,12 @@
 
 Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un commit, un push et le déploiement (le `dist` du site est à téléverser à la main sur Pages). Les cases cochées sont livrées.
 
-## À trancher avant les lots concernés
+## Décisions du 19/12
 
-1. **Les séances en direct : comprises ou payées à part ?** La revue dit qu'un paiement mensuel par élève donne accès à tout, y compris les cours en direct des professeurs de l'école. Aujourd'hui, le serveur fait payer chaque place à la réservation. Faut-il inclure dans l'abonnement de l'école les séances de ses propres professeurs (changement du serveur) ? *(lots 6 et 9)*
-2. **650 professeurs, 610 écoles, 680 élèves.** Sont-ce des chiffres réels à afficher sur le site ? La base de production compte aujourd'hui 12 professeurs de démonstration. Où les montrer ? *(lot 6)*
-3. **La phrase « Les séances en direct sont réservées et payées séparément »** sous le premier bouton de l'accueil : vous l'avez retirée le 19/12, et la nouvelle revue la remet. On la remet ? *(lot 6)*
-4. **Le classement et ses prix** : quels prix, et combien de points par action (cours suivi, quiz réussi, ami invité) ? Les points existent déjà sur le serveur ; un classement général n'existe pas encore. *(lot 4)*
+1. **L'abonnement de l'école comprend les séances en direct de ses propres professeurs.** Ses élèves ne paient pas leur place à ces séances (changement du serveur, lot 9).
+2. Les chiffres 650 / 610 / 680 étaient une note : on n'en fait rien.
+3. On ne remet pas la phrase sur les séances payées sous le premier bouton : le site reste court, on le parcourt vite.
+4. **Le classement montre les vrais comptes élèves.** Points : création du compte 100, quiz terminé 80, participation à un cours en direct 100, achat d'un cours 200. Les prix restent à définir.
 
 ## Lot 2 — Connexion et disponibilités *(livré le 19/12)*
 
@@ -16,17 +16,17 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 - [x] Disponibilités du professeur : une case par jour, puis deux heures (de… à…) ; plus de minimum de trois jours.
 - [x] Tests, build, commit, push.
 
-## Lot 3 — Espace professeur
+## Lot 3 — Espace professeur *(livré le 19/12)*
 
-- [ ] Tableau : retirer la carte « Mon espace » et la salutation « Bonjour… ».
-- [ ] En haut : le nombre de cours en ligne, avec un bouton pour en ajouter un.
-- [ ] Le nombre d'élèves ; au clic, la liste en fenêtre.
-- [ ] « Pour bien commencer » : ajouter « Créer un quiz » et « Voir les offres d'emploi ».
-- [ ] Un tableau de bord clair : les données qui le concernent, chacune avec son action.
-- [ ] Menu : fusionner « Direct » et « À domicile » en un onglet « Mes cours ».
-- [ ] Menu : « Catalogue » en deuxième place.
-- [ ] Assistant IA : un bouton flottant avec l'icône IA dans Messages, comme le bouton « + », qui ouvre une carte de discussion en bas ; retirer l'onglet « Assistant » du menu.
-- [ ] Formulaire de création de quiz : retirer ce qui ne sert pas (logo de repli, exemples dans les champs).
+- [x] Tableau : retirer la carte « Mon espace » et la salutation « Bonjour… ».
+- [x] En haut : le nombre de cours en ligne, avec un bouton pour en ajouter un.
+- [x] Le nombre d'élèves ; au clic, la liste en fenêtre.
+- [x] « Pour bien commencer » : ajouter « Créer un quiz » et « Voir les offres d'emploi ».
+- [x] Un tableau de bord clair : les données qui le concernent, chacune avec son action.
+- [x] Menu : fusionner « Direct » et « À domicile » en un onglet « Mes cours ».
+- [x] Menu : « Catalogue » en deuxième place.
+- [x] Assistant IA : un bouton flottant avec l'icône IA dans Messages, comme le bouton « + », qui ouvre une carte de discussion en bas ; retirer l'onglet « Assistant » du menu.
+- [x] Formulaire de création de quiz : retirer ce qui ne sert pas (logo de repli, exemples dans les champs).
 
 ## Lot 4 — Espace élève
 
@@ -38,7 +38,8 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 - [ ] Accueil : les actions de la carte « Réviser et découvrir » passent dans un bouton « + » comme chez le professeur ; la carte disparaît.
 - [ ] « Pour bien commencer » : un bouton « Inviter un ami » qui ouvre WhatsApp avec le lien du site.
 - [ ] « Par quoi commencer » : commencer un quiz, rejoindre un cours, chaque bouton avec les points à gagner.
-- [ ] Le classement : les 20 premiers, affichés à la manière des applications connues (nouvelle route serveur : classement général par points).
+- [ ] Le classement : les 20 premiers parmi les vrais comptes élèves, affichés à la manière des applications connues (nouvelle route serveur : classement général par points).
+- [ ] Les points : 100 à la création du compte, 80 par quiz terminé, 100 par participation à un cours en direct, 200 par cours acheté.
 - [ ] Un accueil ludique : des appels clairs, une récompense visible à chaque action.
 - [ ] Catalogue : un badge en haut à droite avec le nombre de cours ajoutés depuis la dernière visite.
 - [ ] Boutique : remplacer tous les objets par des forfaits internet (600 Mo, 1 Go, 2 Go) et des AirPods ; aucun téléphone.
@@ -51,10 +52,10 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 ## Lot 6 — Site public : l'offre complète
 
 - [ ] Accueil : mener par l'offre complète de l'école ; la présence devient un bénéfice parmi d'autres.
-- [ ] Accueil : nouveau haut de page — « Pour les écoles, centres et universités » ; « Tous vos cours et vos classes dans un espace pensé pour votre établissement. » ; le texte sur les comptes des élèves et des enseignants, le direct, les ressources, les exercices et l'assistant IA ; bouton « Créer l'espace de mon établissement » ; note sur l'essai (voir question 3).
+- [ ] Accueil : nouveau haut de page — « Pour les écoles, centres et universités » ; « Tous vos cours et vos classes dans un espace pensé pour votre établissement. » ; le texte sur les comptes des élèves et des enseignants, le direct, les ressources, les exercices et l'assistant IA ; bouton « Créer l'espace de mon établissement » ; note : « 60 jours gratuits, sans carte bancaire. »
 - [ ] Accueil : dire clairement que l'école fournit des comptes à ses élèves et à ses enseignants.
 - [ ] Accueil : un visuel qui montre l'étendue du produit (tableau de l'école, espace de classe, fichiers et exercices partagés, assistant IA).
-- [ ] L'offre en clair : un paiement mensuel par élève donne accès à tout (voir question 1) ; l'IA aide l'élève sur ses exercices ; le professeur a l'IA pour bâtir ses cours, crée des quiz, et a un espace pour échanger messages et fichiers avec ses élèves.
+- [ ] L'offre en clair : un paiement mensuel par élève donne accès à tout, séances en direct de ses professeurs comprises ; l'IA aide l'élève sur ses exercices ; le professeur a l'IA pour bâtir ses cours, crée des quiz, et a un espace pour échanger messages et fichiers avec ses élèves.
 - [ ] Une section « Cours » : le direct et la rediffusion ensemble.
 - [ ] Une section qui met en avant les quiz.
 - [ ] Une section sur les groupes de discussion professeurs-élèves : partager des exercices, envoyer des fichiers à corriger, préparer la suite.
@@ -64,7 +65,6 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 - [ ] Dire aux écoles qu'elles peuvent promouvoir leur programme auprès de tous les élèves de l'application, du collège au lycée.
 - [ ] Page Élèves et parents : « Pour les élèves et leurs parents » ; « Apprenez à votre rythme, en ligne ou à domicile. » ; le texte proposé ; bouton « Trouver un cours », lien « Créer un compte ».
 - [ ] Page Enseignants : « Pour les enseignants » ; « Enseignez à votre façon. Développez votre activité. » ; le texte proposé ; bouton « Publier mon cours », lien « Découvrir l'espace enseignant ».
-- [ ] Les chiffres 650 / 610 / 680 (voir question 2).
 
 ## Lot 7 — Croissance (tirée de la revue marketing)
 
@@ -94,6 +94,7 @@ Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un 
 
 ## Lot 9 — Sécurité et restes de l'audit
 
+- [ ] L'abonnement de l'école couvre les places de ses élèves aux séances de ses professeurs (serveur et écrans de paiement).
 - [ ] Migration 0089 : un compte ne peut plus créer un établissement directement ; `ajouter_eleves` ne rattache que des comptes élèves.
 - [ ] Paiement sur le site : un numéro d'aide pendant l'attente, l'état « échoué » et le suivi de l'inscription à un direct, « Choisir autrement » caché pendant un paiement en cours, les consignes Orange Money / MTN MoMo pour l'abonnement de l'école.
 - [ ] Des boutons dans les états vides (cours, direct, professeurs).

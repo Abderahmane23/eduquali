@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { prof, type SeanceProf } from '../api/server'
-import { PageHead } from '../components/kit'
+import { EnteteMesCours } from '../components/EnteteMesCours'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 
@@ -27,7 +27,7 @@ export function MesSeancesProf() {
 
   return (
     <div className="screen screen--narrow stack stack--loose">
-      <PageHead title="Mes séances" />
+      <EnteteMesCours />
       {lecture.loading ? <Skeleton height={96} count={3} /> : null}
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
       {lecture.data && liste.length === 0 ? (

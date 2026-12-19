@@ -102,7 +102,11 @@ const SUGGESTIONS: Record<UsageAssistant, string[]> = {
   ],
 }
 
-export function Assistant() {
+/**
+ * `panneau` (19/12) : l'assistant s'ouvre aussi dans une carte, depuis le
+ * bouton flottant de Messages. La même conversation, sans la page autour.
+ */
+export function Assistant({ panneau = false }: { panneau?: boolean } = {}) {
   /*
    * Un seul usage, et il n'est plus choisi a la main.
    *
@@ -319,7 +323,7 @@ export function Assistant() {
       vide, ou elle a la place et ou elle se lit au bon moment — juste avant
       la premiere question.
     */
-    <div className="screen screen--narrow assistant">
+    <div className={panneau ? 'assistant assistant--panneau' : 'screen screen--narrow assistant'}>
       {indispo ? (
         <Banner tone="attente">
           L’assistant est en pause jusqu’au mois prochain : le budget mensuel

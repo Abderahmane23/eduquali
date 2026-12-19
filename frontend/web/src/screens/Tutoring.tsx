@@ -17,6 +17,7 @@ import {
   Tile,
   gnf,
 } from '../components/kit'
+import { EnteteMesCours } from '../components/EnteteMesCours'
 import {
   Banner,
   Button,
@@ -330,8 +331,7 @@ function CoteProfesseur() {
 
         Les trois chiffres du bandeau restent : eux parlent de son activité.
       */}
-      <PageHead
-        title="Mes cours à domicile"
+      <EnteteMesCours
         stats={[
           { value: offres.filter((o) => o.active).length, label: 'offres en ligne' },
           { value: aTraiter, label: 'demandes à traiter' },

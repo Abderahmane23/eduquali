@@ -148,8 +148,17 @@ describe('les deux colonnes ne s’inversent pas', () => {
   })
 })
 
-describe('les quatre pages à deux colonnes sont équilibrées', () => {
-  const PAGES = ['Dashboard', 'Revenue', 'Dossier', 'Tutoring']
+describe('les pages à deux colonnes sont équilibrées', () => {
+  // Le tableau du professeur n'en fait plus partie depuis le 19/12 : ses
+  // blocs du bas se partagent une grille souple (`.tableau-bas`), pour ne
+  // pas laisser une colonne vide quand « Pour bien commencer » disparaît.
+  const PAGES = ['Revenue', 'Dossier', 'Tutoring']
+
+  it('le tableau du professeur range son bas en grille souple', () => {
+    const source = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
+    expect(source).toContain('className="tableau-bas"')
+    expect(source).not.toContain('className="pagegrid__aside"')
+  })
 
   for (const page of PAGES) {
     it(`${page} a une grille, une colonne principale et une latérale`, () => {
@@ -272,7 +281,11 @@ describe('un chiffre de bandeau ne déborde pas de sa cellule', () => {
      * toute la largeur, et dans les lignes d'historique, où il doit être
      * vérifiable.
      */
-    for (const page of ['Dashboard', 'Revenue']) {
+    // Le tableau du professeur n'a plus de bandeau depuis le 19/12 : ses
+    // chiffres sont des cartes, et le montant y est court lui aussi.
+    const tableau = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
+    expect(tableau).toContain('gnfCourt(argent.data.available)')
+    for (const page of ['Revenue']) {
       const source = readFileSync(`src/screens/${page}.tsx`, 'utf-8')
       const strips = bandeaux(source)
       expect(strips.length, `${page} : aucun bandeau trouvé`).toBeGreaterThan(0)

@@ -610,8 +610,10 @@ describe('chaque profil voit ce qui le concerne', () => {
     expect(barre('INSTITUTION')).toEqual([
       '/tableau', '/configuration', '/presence', '/professeurs', '/messages',
     ])
+    // 19/12 : « Mes cours » réunit le direct, le domicile et les vidéos ;
+    // le catalogue passe deuxième ; l'assistant s'ouvre depuis Messages.
     expect(barre('TEACHER')).toEqual([
-      '/tableau', '/direct', '/domicile', '/messages', '/assistant',
+      '/tableau', '/cours', '/direct/mes-seances', '/messages', '/quiz/mes-quiz',
     ])
     // Le groupe de la classe existe, l'élève en est membre, et aucun onglet
     // n'y menait sur le site avant le 15/12.
@@ -626,9 +628,11 @@ describe('chaque profil voit ce qui le concerne', () => {
       expect(eleve, page).toContain(`navigate('${page}')`)
     }
     const prof = lireSrc('screens/Dashboard.tsx')
-    for (const page of ['/cours/mes-cours', '/quiz/mes-quiz', '/offres', '/profil/dossier']) {
+    for (const page of ['/cours/mes-cours', '/quiz/mes-quiz', '/profil/dossier']) {
       expect(prof, page).toContain(`navigate('${page}')`)
     }
+    // Les offres, par « Pour bien commencer » depuis le 19/12.
+    expect(prof).toContain("vers: '/offres'")
     const ecole = lireSrc('screens/Ecole.tsx')
     for (const page of ['/mises-en-avant', '/offres', '/presence']) {
       expect(ecole, page).toContain(`navigate('${page}')`)

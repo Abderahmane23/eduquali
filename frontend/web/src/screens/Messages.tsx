@@ -8,6 +8,7 @@ import {
 } from '../api/server'
 import { useSession } from '../app/session'
 import { Tile } from '../components/kit'
+import { AssistantFlottant } from '../components/AssistantFlottant'
 import {
   Banner,
   Chip,
@@ -51,7 +52,18 @@ import {
 export function Messages() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { session } = useSession()
   const groupes = useAsync(() => discussion.groupes(), [])
+
+  /*
+   * L'assistant IA vit ici depuis le 19/12, en bouton flottant : l'onglet
+   * « Assistant » a quitté le menu du professeur et de l'élève. Une école
+   * n'en a pas l'usage.
+   */
+  const assistant =
+    session?.role === 'TEACHER' || session?.role === 'STUDENT'
+      ? (haut: boolean) => <AssistantFlottant haut={haut} />
+      : () => null
 
   if (!serveurDisponible) {
     return (
@@ -92,6 +104,7 @@ export function Messages() {
           title="Aucune discussion"
           description="Un groupe s’ouvre autour d’une séance, d’une classe ou d’un contrat : il apparaît ici dès que vous en faites partie."
         />
+        {assistant(false)}
       </div>
     )
   }
@@ -132,6 +145,8 @@ export function Messages() {
           onLu={groupes.reload}
         />
       ) : null}
+      {/* Au-dessus du champ d'envoi quand un fil est ouvert. */}
+      {assistant(Boolean(choisi))}
     </div>
   )
 }
