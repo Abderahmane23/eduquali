@@ -223,11 +223,13 @@ class _LiveGridPageState extends ConsumerState<LiveGridPage> {
                   if (!_chargement && _erreur == null) ...[
                     const SectionHeader(title: 'Prochaines séances'),
                     if (_seances.isEmpty)
-                      const KitEmpty(
+                      KitEmpty(
                         icon: Icons.event_busy_outlined,
                         message:
-                            'Aucune séance programmée. Les professeurs n’ont pas '
-                            'encore ouvert de créneau — revenez bientôt.',
+                            'Aucune séance programmée pour l’instant. En '
+                            'attendant, un quiz compte pour votre semaine.',
+                        actionLabel: 'Faire un quiz',
+                        onAction: () => context.push(Routes.quizList),
                       )
                     else
                       for (final jour in _parJour.entries) ...[

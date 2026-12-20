@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../progres/reussite.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/remote/quiz_api.dart';
@@ -927,16 +928,28 @@ class _Resultat extends StatelessWidget {
       padding: AppSpacing.page,
       children: [
         const Gap(AppSpacing.xl),
-        Center(
-          child: Text(
-            '$justes / $total',
-            style: const TextStyle(
-              fontSize: 48,
-              fontWeight: FontWeight.w800,
-              color: AppColors.primary,
+        // Le moment de réussite (20/12) : la fête quand la moitié au moins
+        // est juste, jamais pour un essai de l'auteur.
+        if (essai)
+          Center(
+            child: Text(
+              '$justes / $total',
+              style: const TextStyle(
+                fontSize: 48,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
             ),
+          )
+        else
+          MomentDeReussite(
+            titre: 'Quiz terminé',
+            chiffre: '$justes sur $total',
+            detail: justes * 2 >= total
+                ? 'Bien joué. La correction est dans le détail ci-dessous.'
+                : 'Relisez les questions manquées, puis tentez un autre quiz.',
+            fete: total > 0 && justes * 2 >= total,
           ),
-        ),
         const Gap(AppSpacing.lg),
 
         KitCard(

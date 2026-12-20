@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'relances_locales.dart';
+
 /// Le rappel d'une séance, une heure avant.
 ///
 /// --- Pourquoi une notification locale, et non un envoi depuis le serveur -
@@ -209,6 +211,41 @@ class RappelSeance {
   }
 
   /// Retire le rappel d'une séance — annulation, désinscription.
+  /// Les relances de l'élève (20/12), posées sur le téléphone : celles de
+  /// la liste sont (re)programmées, la relance de série est annulée quand
+  /// elle n'y est plus. Voir `relances_locales.dart`.
+  Future<void> accorderRelances(List<RelanceLocale> relances) async {
+    if (!_pret) await preparer();
+    if (!_pret) return;
+    try {
+      if (!relances.any((r) => r.id == idRelanceSerie)) {
+        await _plugin.cancel(idRelanceSerie);
+      }
+      for (final r in relances) {
+        await _plugin.zonedSchedule(
+          r.id,
+          r.titre,
+          r.corps,
+          tz.TZDateTime.from(r.quand, tz.local),
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'seances',
+              'Cours en direct',
+              channelDescription:
+                  'Le rappel d’un cours, une heure avant qu’il commence.',
+            ),
+            iOS: DarwinNotificationDetails(),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    } catch (erreur) {
+      debugPrint('Relances non programmees : $erreur');
+    }
+  }
+
   Future<void> annuler(String sessionId) async {
     if (!_pret) return;
     try {

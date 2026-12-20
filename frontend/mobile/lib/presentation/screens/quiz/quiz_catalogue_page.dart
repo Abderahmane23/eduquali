@@ -58,8 +58,10 @@ class QuizCataloguePage extends ConsumerWidget {
             data: (quizzes) => quizzes.isEmpty
                 ? ListView(
                     padding: AppSpacing.page,
-                    children: const [
-                      Gap(AppSpacing.xxl),
+                    children: [
+                      const Gap(AppSpacing.lg),
+                      const PortesDeLEntrainement(),
+                      const Gap(AppSpacing.xl),
                       EmptyState(
                         icon: Icons.quiz_outlined,
                         title: 'Aucun quiz pour l’instant',
@@ -67,16 +69,21 @@ class QuizCataloguePage extends ConsumerWidget {
                         // une panne, « vos professeurs en publieront » dit que
                         // l'endroit est bon et qu'il faut revenir.
                         message:
-                            'Vos professeurs en publieront. Ils apparaîtront '
-                            'ici, et dans votre compte.',
+                            'Vos professeurs en publieront. En attendant, '
+                            'l’assistant vous pose des questions.',
+                        actionLabel: 'S’entraîner avec l’assistant',
+                        onAction: () => context.push(Routes.eleveAssistant),
                       ),
                     ],
                   )
                 : ListView.separated(
                     padding: AppSpacing.page,
-                    itemCount: quizzes.length,
+                    itemCount: quizzes.length + 1,
                     separatorBuilder: (_, _) => const Gap(AppSpacing.md),
-                    itemBuilder: (_, i) => QuizCarte(quiz: quizzes[i]),
+                    // Les examens blancs et les Olympiades en tête (20/12).
+                    itemBuilder: (_, i) => i == 0
+                        ? const PortesDeLEntrainement()
+                        : QuizCarte(quiz: quizzes[i - 1]),
                   ),
           ),
         ),
@@ -148,4 +155,29 @@ class QuizCarte extends StatelessWidget {
     final minutes = (secondes / 60).ceil();
     return '$minutes min';
   }
+}
+
+/// Les deux portes de l'entraînement (20/12) : les examens blancs du BEPC et
+/// du BAC, et les Olympiades EduQuali.
+class PortesDeLEntrainement extends StatelessWidget {
+  const PortesDeLEntrainement({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.md),
+    child: Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      children: [
+        OutlinedButton(
+          onPressed: () => context.push(Routes.examens),
+          child: const Text('Examens blancs'),
+        ),
+        OutlinedButton(
+          onPressed: () => context.push(Routes.olympiades),
+          child: const Text('Olympiades'),
+        ),
+      ],
+    ),
+  );
 }

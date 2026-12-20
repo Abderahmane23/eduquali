@@ -83,11 +83,13 @@ class _RattrapagePageState extends ConsumerState<RattrapagePage> {
                         onAction: _charger,
                       )
                     else if (seances!.isEmpty)
-                      const KitEmpty(
+                      KitEmpty(
                         icon: Icons.history,
                         message:
                             'Rien à rattraper. Les séances auxquelles vous avez '
                             'une place apparaîtront ici après le cours.',
+                        actionLabel: 'Voir les cours en direct',
+                        onAction: () => context.push(Routes.live),
                       )
                     else
                       for (final seance in seances) _Ligne(seance: seance),

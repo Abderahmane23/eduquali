@@ -13,6 +13,9 @@ import '../../../data/remote/points_api.dart' show ClassementDesEleves;
 import '../../providers/session_providers.dart';
 import '../../router/app_router.dart';
 import '../catalog/fil_extraits_section.dart';
+import '../../../core/notifications/relances_locales.dart';
+import '../progres/ma_semaine.dart';
+import '../progres/progres_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/hero.dart';
 import '../../widgets/coeur_cours.dart';
@@ -58,6 +61,20 @@ class StudentDashboard extends ConsumerWidget {
     final session = ref.watch(currentSessionProvider);
     final nom = session?.displayName;
 
+    // Les relances posées sur le téléphone (20/12) : à chaque progression
+    // lue, la relance d'absence est repoussée et celle de la série posée.
+    ref.listen(progressionProvider, (_, suivant) {
+      final p = suivant.valueOrNull;
+      if (p == null) return;
+      ref.read(rappelSeanceProvider).accorderRelances(
+        relancesLocales(
+          maintenant: DateTime.now(),
+          semainesDeSerie: p.semaines,
+          serieEnDanger: p.enDanger,
+        ),
+      );
+    });
+
     return RefreshIndicator(
       onRefresh: () async {
         ref
@@ -65,6 +82,7 @@ class StudentDashboard extends ConsumerWidget {
           ..invalidate(parentContractsProvider)
           ..invalidate(favoritesProvider)
           ..invalidate(pointsBalanceProvider)
+          ..invalidate(progressionProvider)
           ..invalidate(invitationsEleveProvider);
       },
       child: ListView(
@@ -122,6 +140,8 @@ class StudentDashboard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
+                // La série, l'objectif de la semaine, les badges (20/12).
+                MaSemaineCard(),
                 _MesCours(),
                 _QuizGratuits(),
                 _Classement(),

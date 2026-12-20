@@ -73,6 +73,31 @@ class InstitutionDashboard extends ConsumerWidget {
           // vient chercher le matin.
           const _CeQuOnVoitDeVous(),
 
+          // Les Olympiades EduQuali (20/12) : vos classes contre les autres.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              0,
+            ),
+            child: KitCard(
+              onTap: () => context.push(Routes.olympiades),
+              child: const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Olympiades EduQuali',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                  ),
+                  Text('Inscrire mes classes'),
+                  Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+          ),
+
           /*
            * --- « Professeurs disponibles » est parti le 25/10 ------------
            *

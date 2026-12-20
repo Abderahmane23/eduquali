@@ -7,6 +7,9 @@ import '../providers/core_providers.dart';
 import '../providers/session_providers.dart';
 import '../screens/catalog/cours_gerer_page.dart';
 import '../screens/catalog/cours_miens_page.dart';
+import '../screens/progres/examens_page.dart';
+import '../screens/progres/olympiades_page.dart';
+import '../screens/progres/rapport_page.dart';
 import '../screens/quiz/quiz_catalogue_page.dart';
 import '../screens/quiz/quiz_form_page.dart';
 import '../screens/quiz/quiz_gerer_page.dart';
@@ -199,6 +202,12 @@ abstract final class Routes {
   /// autres sont ecrits ici et non en clair a chaque appel : le chemin d'un
   /// quiz se compose d'un identifiant, et une faute de frappe dans l'un des
   /// quatre appels ne se verrait qu'a l'execution.
+  // La série du 20/12 : examens blancs, Olympiades, rapport aux parents.
+  static const examens = '/examens';
+  static String examenPasser(String id) => '/examens/$id';
+  static const olympiades = '/olympiades';
+  static const rapport = '/rapport';
+
   static const quizList = '/quiz';
   static const quizTypes = '/quiz/types';
   static const quizNew = '/quiz/nouveau';
@@ -700,6 +709,17 @@ final routerProvider = Provider<GoRouter>((ref) {
        * C'est la meme note qu'au-dessus pour `/cours/nouveau`, et elle a deja
        * servi une fois.
        */
+      GoRoute(path: Routes.examens, builder: (_, _) => const ExamensPage()),
+      GoRoute(
+        path: '/examens/:id',
+        builder: (_, state) =>
+            ExamenPassagePage(examenId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.olympiades,
+        builder: (_, _) => const OlympiadesPage(),
+      ),
+      GoRoute(path: Routes.rapport, builder: (_, _) => const RapportPage()),
       GoRoute(
         path: Routes.quizList,
         builder: (_, _) => const QuizCataloguePage(),

@@ -1,3 +1,5 @@
+import '../../router/app_router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,10 +68,12 @@ class ShopPage extends ConsumerWidget {
                 _Solde(shop: shop),
                 const Gap(AppSpacing.lg),
                 if (shop.items.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.card_giftcard_outlined,
                     title: 'Aucun lot pour le moment',
                     message: 'De nouveaux lots arrivent régulièrement.',
+                    actionLabel: 'Gagner des points avec un quiz',
+                    onAction: () => context.push(Routes.quizList),
                   )
                 else
                   for (final lot in shop.items) ...[

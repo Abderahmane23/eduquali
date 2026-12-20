@@ -69,11 +69,13 @@ class CoursMiensPage extends ConsumerWidget {
             data: (cours) => cours.isEmpty
                 ? ListView(
                     padding: AppSpacing.page,
-                    children: const [
-                      Gap(AppSpacing.xxl),
+                    children: [
+                      const Gap(AppSpacing.xxl),
                       EmptyState(
                         icon: Icons.video_library_outlined,
                         title: 'Aucun cours vidéo',
+                        actionLabel: 'Créer un cours vidéo',
+                        onAction: () => context.push(Routes.courseNew),
                       ),
                     ],
                   )

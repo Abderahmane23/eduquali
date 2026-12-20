@@ -76,14 +76,16 @@ class QuizMiensPage extends ConsumerWidget {
             data: (quizzes) => quizzes.isEmpty
                 ? ListView(
                     padding: AppSpacing.page,
-                    children: const [
-                      Gap(AppSpacing.xxl),
+                    children: [
+                      const Gap(AppSpacing.xxl),
                       EmptyState(
                         icon: Icons.quiz_outlined,
                         title: 'Aucun quiz',
                         message:
                             'Un quiz se crée en quelques étapes : une '
                             'question, des réponses, et celle qui est vraie.',
+                        actionLabel: 'Créer un quiz',
+                        onAction: () => context.push(Routes.quizTypes),
                       ),
                     ],
                   )

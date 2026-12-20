@@ -79,12 +79,14 @@ class _LadderTab extends ConsumerWidget {
       error: (error, _) => _Indisponible(message: '$error'),
       data: (liste) {
         if (liste.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.emoji_events_outlined,
             title: 'Aucun concours pour le moment',
             message:
                 'Les concours s’ouvrent chaque semaine. Celui de cette semaine '
                 'apparaîtra ici.',
+            actionLabel: 'Passer un examen blanc',
+            onAction: () => context.push(Routes.examens),
           );
         }
 

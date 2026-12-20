@@ -21155,6 +21155,12 @@ app.post('/relances', async (c) => {
     }
   }
 
+  // `?essai=1` : tout est calculé, rien n'est écrit. C'est ainsi qu'on
+  // éprouve le passage sans prévenir de vrais élèves.
+  if (c.req.query('essai') === '1') {
+    return c.json({ essai: true, relances: ecrire.length - rapports, rapports })
+  }
+
   if (ecrire.length > 0) {
     for (let i = 0; i < ecrire.length; i += 500) {
       const { error } = await service
