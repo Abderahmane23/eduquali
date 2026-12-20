@@ -32,8 +32,8 @@ describe('les trois portes', () => {
   it('sur l’accueil des trois profils', () => {
     expect(lire('screens/Ecole.tsx')).toContain('<CarteSecours />')
     expect(lire('screens/Dashboard.tsx')).toContain('<CarteSecours />')
-    // Avec et sans séance.
-    expect(lire('screens/Famille.tsx').match(/<CarteSecours eleve \/>/g)).toHaveLength(2)
+    // Un seul accueil, avec ou sans séance (20/12).
+    expect(lire('screens/Famille.tsx').match(/<CarteSecours eleve \/>/g)).toHaveLength(1)
   })
 
   it('dans chaque profil, à côté du mot de passe', () => {

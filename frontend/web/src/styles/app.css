@@ -1607,6 +1607,21 @@
   align-items: start;
 }
 
+/* Les revenus du professeur sur son tableau (20/12) : la répartition à
+   gauche, le disponible à droite ; l'un sous l'autre sur un téléphone. */
+.tableau-revenus__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--espace-5);
+  align-items: center;
+}
+
+.tableau-revenus__dispo {
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+}
+
 /* La liste des eleves, dans sa fenetre. */
 .liste-eleves {
   display: flex;

@@ -273,8 +273,9 @@ void main() {
 
       expect(ids, isNot(contains('level_class')));
       expect(ids, isNot(contains('filiere')));
-      // Les étapes inconditionnelles restent, elles.
-      expect(ids, contains('identity'));
+      // Les étapes inconditionnelles restent, elles. Le nom est dans la
+      // première question depuis le 20/12 : l'étape `identity` n'existe plus.
+      expect(ids, contains('phone'));
       expect(ids, contains('level_stage'));
       expect(ids, contains('school'));
     });

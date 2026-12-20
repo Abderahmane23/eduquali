@@ -203,10 +203,12 @@ describe('la ligne du temps n’apparaît qu’avec des minutes', () => {
     expect(codeFamille).toContain('!aVenir && suivies != null')
   })
 
-  it('et l’écran sans séance ne la rend pas du tout', () => {
-    const vide = bloc(codeFamille, 'if (seances.length === 0)')
-    expect(vide.length).toBeGreaterThan(100)
-    expect(vide).not.toContain('<LigneDuTemps')
+  it('sans séance, la ligne du temps est dessinée vide, et le dit (20/12)', () => {
+    // Demande du propriétaire : les graphiques restent visibles sans donnée.
+    // La ligne vide ne compte aucune minute, et dit quand elle se remplira.
+    const vide = bloc(codeFamille, 'function DerniereSeanceVide')
+    expect(vide).toContain('<LigneDuTemps minutesSuivies={0}')
+    expect(vide).toContain('Après votre première séance')
   })
 })
 

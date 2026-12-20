@@ -50,3 +50,27 @@ describe('créer une classe avec ses professeurs et ses élèves (20/12)', () =>
     expect(formulaire).toContain('lireListeCollee(colle)')
   })
 })
+
+describe('le professeur et l’élève, même sans donnée (20/12)', () => {
+  it('LE TABLEAU DU PROFESSEUR PORTE LES VISUELS DU GUIDE : REVENUS ET QUINZE PLACES', () => {
+    const tableau = lire('../screens/Dashboard.tsx')
+    expect(tableau).toContain('D’où vient votre argent')
+    expect(tableau).toContain('Disponible maintenant')
+    // Les quinze places, sur la prochaine séance comme sur sa carte vide.
+    expect(tableau.match(/<Quinze/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(tableau).toContain('Programmer une séance')
+    expect(tableau).not.toContain('<EmptyState')
+    // Le nom du professeur au-dessus du titre, sans « Bonjour ».
+    expect(tableau).toContain('<PageHead marque sur={session?.displayName} title="Tableau de bord" />')
+  })
+
+  it('L’ACCUEIL DE L’ÉLÈVE N’A PLUS DE RENDU À PART QUAND IL N’A AUCUNE SÉANCE', () => {
+    const accueil = lire('../screens/Famille.tsx')
+    expect(accueil).not.toContain('if (seances.length === 0)')
+    expect(accueil).toContain('<DerniereSeanceVide />')
+    expect(accueil).toContain('Rien à rattraper.')
+    expect(accueil).toContain('Aucun quiz en ligne pour l’instant.')
+    // Le podium dessiné à vide.
+    expect(lire('../components/Recompenses.tsx')).toContain('Podium, encore vide')
+  })
+})

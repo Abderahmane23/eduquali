@@ -49,7 +49,7 @@ describe('sur les trois accueils', () => {
     const eleve = lire('screens/Famille.tsx')
     expect(eleve).toContain("s.enrolmentStatus === 'CONFIRMED'")
     expect(eleve).toContain('(s.minutesAttended ?? 0) > 0')
-    // Les deux formes de l'accueil la portent : sans séance, et avec.
-    expect(eleve.match(/\{demarrage\}/g)).toHaveLength(2)
+    // Un seul accueil, avec ou sans séance (20/12).
+    expect(eleve.match(/\{demarrage\}/g)).toHaveLength(1)
   })
 })

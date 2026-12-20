@@ -101,7 +101,11 @@ describe('l’élève', () => {
   })
 
   it('une erreur de lecture ne se dit pas « aucune séance »', () => {
-    expect(lire('src/screens/Famille.tsx')).toContain('{etat.error ? null : <EmptyState')
+    // Un seul accueil depuis le 20/12 : la carte « Aucune séance réservée »
+    // et le graphique vide se taisent quand la lecture a échoué.
+    const accueil = lire('src/screens/Famille.tsx')
+    expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<section className="stack stack--tight">\s*<h2 className="section-title">Prochaine séance/)
+    expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<DerniereSeanceVide \/>/)
   })
 
   it('« Mettre de côté » envoie un PUT, comme la route', () => {

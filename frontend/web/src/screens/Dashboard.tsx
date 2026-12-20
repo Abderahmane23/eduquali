@@ -5,7 +5,7 @@ import { parrainage, prof, quiz as quizApi, revenus, serveurDisponible } from '.
 import { Partager } from '../components/Partager'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
-import { BigButton, PageHead, gnfCourt } from '../components/kit'
+import { BigButton, Money, PageHead, Quinze, StatStrip, gnfCourt } from '../components/kit'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
 import {
@@ -14,7 +14,6 @@ import {
   Card,
   Chip,
   Dialogue,
-  EmptyState,
   Icon,
   Skeleton,
   type IconName,
@@ -109,7 +108,9 @@ export function Dashboard() {
 
   return (
     <div className="screen stack stack--loose">
-      <PageHead marque title="Tableau de bord" />
+      {/* Le nom du professeur au-dessus du titre (20/12), comme celui de
+          l'école sur son tableau ; pas de « Bonjour ». */}
+      <PageHead marque sur={session?.displayName} title="Tableau de bord" />
 
       {/*
         --- Les chiffres, chacun avec son geste (19/12) --------------------
@@ -204,10 +205,24 @@ export function Dashboard() {
           ) : seances.error ? (
             <Banner tone="ko">{seances.error}</Banner>
           ) : !prochaine ? (
-            <EmptyState
-              title="Aucune séance programmée"
-              description="Vos séances en direct s’affichent ici dès qu’elles sont ouvertes."
-            />
+            // La carte, même vide (20/12) : on voit où la séance s'affichera.
+            <section className="stack">
+              <h2 className="section-title">Prochaine séance</h2>
+              <Card>
+                <div className="stack stack--tight">
+                  <strong>Aucune séance programmée</strong>
+                  <Quinze prises={0} label="0 place prise sur 15" mini />
+                  <span className="muted small">
+                    Vos séances en direct s’affichent ici, avec leurs places prises.
+                  </span>
+                  <div>
+                    <Button onClick={() => navigate('/direct/nouveau')}>
+                      Programmer une séance
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </section>
           ) : (
             <ProchaineSeance
               seance={prochaine}
@@ -263,6 +278,38 @@ export function Dashboard() {
             />
           ) : null}
       </div>
+
+      {/*
+        Vos revenus (20/12) : la répartition de la page « Mes revenus », sur
+        le tableau. Visible à zéro : on voit d'où viendra l'argent.
+      */}
+      <section className="card stack">
+        <div className="row row--between">
+          <h2 className="carte-titre">D’où vient votre argent</h2>
+          <Link className="small" to="/revenus">Détail et retraits</Link>
+        </div>
+        <div className="tableau-revenus__grille">
+          <div className="stack stack--tight">
+            <StatStrip
+              plain
+              stats={[
+                { value: argent.data ? gnfCourt(argent.data.earned.live) : '—', label: 'cours en direct' },
+                { value: argent.data ? gnfCourt(argent.data.earned.videos) : '—', label: 'cours vidéo' },
+                { value: argent.data ? gnfCourt(argent.data.earned.contracts) : '—', label: 'à domicile' },
+              ]}
+            />
+            <span className="muted small">
+              {argent.data
+                ? `${pluriel(argent.data.seats, 'place vendue', 'places vendues')} · ${pluriel(argent.data.purchases, 'cours acheté', 'cours achetés')} · ${gnfCourt(argent.data.paidOut)} GNF déjà versés`
+                : 'Vos ventes s’afficheront ici.'}
+            </span>
+          </div>
+          <div className="stack stack--tight tableau-revenus__dispo">
+            <span className="etiquette">Disponible maintenant</span>
+            <Money amount={argent.data?.available ?? 0} />
+          </div>
+        </div>
+      </section>
 
       {/*
         Faire connaître ses cours (19/12, revue marketing) : le profil
@@ -407,6 +454,11 @@ function ProchaineSeance({
             {' · '}
             {timeLabel(debut)}
           </span>
+          <Quinze
+            prises={seance.seatsTaken}
+            label={`${seance.seatsTaken} place${seance.seatsTaken > 1 ? 's' : ''} prise${seance.seatsTaken > 1 ? 's' : ''} sur ${seance.seats}`}
+            mini
+          />
           {seance.seatsTaken === 0 ? (
             <span className="faint micro">Personne d’inscrit pour l’instant.</span>
           ) : null}

@@ -87,10 +87,24 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
       </div>
 
       {donnees.top.length === 0 ? (
-        <p className="muted small">
-          Le classement s’ouvre avec les premiers points : un quiz terminé en
-          rapporte {BAREME_PAR_DEFAUT.quiz}.
-        </p>
+        <>
+          {/* Le podium à vide (20/12) : on voit ce qu'il y a à gagner. */}
+          <ol className="podium" aria-label="Podium, encore vide">
+            {[2, 1, 3].map((rang) => (
+              <li key={rang} className={`podium__place podium__place--${rang}`}>
+                <span className="podium__rang" aria-label={`${rang}e`}>
+                  {rang}
+                </span>
+                <strong className="podium__nom">—</strong>
+                <span className="muted small">0 pts</span>
+              </li>
+            ))}
+          </ol>
+          <p className="muted small">
+            Le classement s’ouvre avec les premiers points : un quiz terminé en
+            rapporte {BAREME_PAR_DEFAUT.quiz}.
+          </p>
+        </>
       ) : (
         <>
           <ol className="podium">

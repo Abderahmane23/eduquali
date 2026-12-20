@@ -354,9 +354,11 @@ export function AccueilFamille() {
   const chiffres = classement.data
     ? [
         { value: classement.data.moi.points, label: 'points' },
-        ...(classement.data.moi.rang
-          ? [{ value: `${classement.data.moi.rang}e`, label: 'au classement' }]
-          : []),
+        // Le rang toujours (20/12) : « — » tant que l'élève n'est pas classé.
+        {
+          value: classement.data.moi.rang ? `${classement.data.moi.rang}e` : '—',
+          label: 'au classement',
+        },
       ]
     : undefined
   const jeu = <ParQuoiCommencer bareme={classement.data?.bareme} />
@@ -366,37 +368,12 @@ export function AccueilFamille() {
   // premier mot. « Bonjour Mariama Diallo. » sonne comme un guichet.
   const prenom = (session?.displayName ?? '').trim().split(/\s+/)[0] ?? ''
 
-  // Aucune séance : l'écran ne montre ni ligne du temps ni bandeau vide.
-  if (seances.length === 0) {
-    return (
-      <div className="screen stack stack--loose">
-        <PageHead
-          title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
-          stats={chiffres}
-        />
-        <InvitationsEcole role="STUDENT" />
-        <CarteSecours eleve />
-        {demarrage}
-        {jeu}
-        {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
-            disait à un élève qui en avait peut-être trois. */}
-        {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
-        {etat.error ? null : <EmptyState
-          icon="clock"
-          title="Aucune séance réservée"
-          description="Cherchez un cours en direct et réservez une place : elle est gardée jusqu’à l’heure."
-        />}
-        <BigButton icon="search" onClick={() => navigate('/direct')}>
-          Voir les cours en direct
-        </BigButton>
-        <MesCoursAchetes />
-        {podium}
-        {/* La carte « Réviser et découvrir » est devenue ce bouton (19/12). */}
-        <AjoutRapide role={session?.role} />
-      </div>
-    )
-  }
-
+  /*
+   * Un seul accueil, même sans séance (20/12) : chaque carte et le graphique
+   * de la dernière séance restent visibles, vides, avec ce qui les remplira.
+   * Un compte neuf voyait un écran à part, sans quiz, sans cours, sans
+   * présence — il ne savait pas ce que l'accueil lui montrerait.
+   */
   return (
     <div className="screen stack stack--loose">
       <PageHead
@@ -440,16 +417,23 @@ export function AccueilFamille() {
             professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
             vide ne dirait rien à l’élève.
           */}
-          {(quizzes.data?.quizzes ?? []).length > 0 ? (
-            <section className="stack stack--tight">
-              <h2 className="section-title">Quiz</h2>
+          <section className="stack stack--tight">
+            <h2 className="section-title">Quiz</h2>
+            {(quizzes.data?.quizzes ?? []).length > 0 ? (
               <div className="scroller">
                 {(quizzes.data?.quizzes ?? []).map((q) => (
                   <CarteQuiz key={q.id} quiz={q} />
                 ))}
               </div>
-            </section>
-          ) : null}
+            ) : (
+              <Card>
+                <p className="muted small">
+                  Aucun quiz en ligne pour l’instant. Chaque quiz terminé
+                  rapporte des points. <Link to="/quiz">Voir les quiz</Link>
+                </p>
+              </Card>
+            )}
+          </section>
 
           {/*
             Ce qui se passe maintenant, en premier : c'est perissable. Un direct
@@ -470,22 +454,49 @@ export function AccueilFamille() {
             </section>
           ) : null}
 
-          {populaires.length > 0 ? (
-            <section className="stack stack--tight">
-              <h2 className="section-title">
-                {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
-              </h2>
+          <section className="stack stack--tight">
+            <h2 className="section-title">
+              {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
+            </h2>
+            {populaires.length > 0 ? (
               <div className="scroller">
                 {populaires.map((cours) => (
                   <CarteCours key={cours.id} cours={cours} />
                 ))}
               </div>
-            </section>
-          ) : null}
+            ) : (
+              <Card>
+                <p className="muted small">
+                  Les cours vidéo s’afficheront ici dès qu’un professeur en
+                  publie. <Link to="/cours">Ouvrir la biblio</Link>
+                </p>
+              </Card>
+            )}
+          </section>
 
+          {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
+              disait à un élève qui en avait peut-être trois. */}
           {prochaine ? (
             <ProchaineSeance seance={prochaine} maintenant={maintenant} />
-          ) : null}
+          ) : etat.error ? null : (
+            <section className="stack stack--tight">
+              <h2 className="section-title">Prochaine séance</h2>
+              <Card>
+                <div className="stack stack--tight">
+                  <strong>Aucune séance réservée</strong>
+                  <p className="muted small">
+                    Cherchez un cours en direct et réservez une place : elle est
+                    gardée jusqu’à l’heure.
+                  </p>
+                  <div>
+                    <Button onClick={() => navigate('/direct')}>
+                      Voir les cours en direct
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </section>
+          )}
 
           {/*
             La ligne du temps de la dernière séance.
@@ -497,13 +508,19 @@ export function AccueilFamille() {
           */}
           {derniere && derniere.minutesAttended != null ? (
             <DerniereSeance seance={derniere} />
-          ) : null}
+          ) : etat.error ? null : (
+            <DerniereSeanceVide />
+          )}
         </div>
 
         <aside className="pagegrid__aside">
-          {aRattraper.length > 0 ? (
-            <section className="stack stack--tight">
-              <h2 className="section-title">À rattraper</h2>
+          <section className="stack stack--tight">
+            <h2 className="section-title">À rattraper</h2>
+            {aRattraper.length === 0 ? (
+              <Card>
+                <p className="muted small">Rien à rattraper.</p>
+              </Card>
+            ) : null}
               {/* Une absence se dit avec le moyen de la rattraper. */}
               {aRattraper.slice(0, 3).map((seance) => (
                 <RowItem
@@ -522,8 +539,7 @@ export function AccueilFamille() {
                   }
                 />
               ))}
-            </section>
-          ) : null}
+          </section>
 
           {podium}
           <MesCoursAchetes />
@@ -563,10 +579,16 @@ function MesCoursAchetes() {
     [],
   )
   const liste = achetes.data ?? []
-  if (liste.length === 0) return null
   return (
     <section className="stack stack--tight">
       <h2 className="section-title">Mes cours</h2>
+      {liste.length === 0 ? (
+        <Card>
+          <p className="muted small">
+            Les cours vidéo que vous achetez s’affichent ici.
+          </p>
+        </Card>
+      ) : null}
       {liste.slice(0, 6).map((cours) => (
         // La miniature du cours à la place de l'icône (19/12).
         <button
@@ -743,6 +765,29 @@ function ProchaineSeance({
 }
 
 /** La dernière séance suivie, et sa ligne du temps. */
+/**
+ * La dernière séance, avant la première (20/12) : le graphique à vide, pour
+ * qu'on sache ce qu'il montrera.
+ */
+function DerniereSeanceVide() {
+  return (
+    <Card>
+      <div className="stack">
+        <p className="etiquette">La dernière séance</p>
+        <p className="row row--baseline">
+          <span className="chiffre">0</span>
+          <strong>minute suivie</strong>
+        </p>
+        <LigneDuTemps minutesSuivies={0} minutesTotales={90} />
+        <p className="muted small">
+          Après votre première séance, votre présence s’affiche ici, minute par
+          minute.
+        </p>
+      </div>
+    </Card>
+  )
+}
+
 function DerniereSeance({ seance }: { seance: MySession }) {
   const suivies = seance.minutesAttended ?? 0
   const qui = seance.childName ?? 'Vous'

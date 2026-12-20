@@ -8,8 +8,7 @@
   "inscription": [
     "parent_intro",
     "phone",
-    "password",
-    "identity"
+    "password"
   ],
   "_essentiel": "Les ecrans poses JUSTE APRES la creation du compte, avant le premier ecran du produit. Choix du proprietaire du 08/12.  Ce ne sont pas des informations de plus a l'inscription : la difference est entiere. Un champ ajoute a l'inscription se perd avec tout le reste si la personne abandonne, parce qu'il n'y a pas encore de compte. Pose apres, le compte existe deja -- quelqu'un qui ferme l'application le garde, et retrouvera ces questions par le pop-up.  Le critere de cette liste n'est pas « c'est important » -- tout l'est -- mais « son absence rend-elle le premier ecran vide ? ». Un professeur sans matieres declarees obtient une liste d'offres vide et n'est trouve par personne. Un eleve sans classe voit le catalogue non filtre : mal trie, mais utilisable. Une ecole sans type prend `SCHOOL` par defaut.  Plusieurs ecrans et non un seul, parce que les options sont filtrees par la reponse precedente : les matieres viennent des classes, les classes du niveau. C'est une contrainte du modele de donnees.",
   "essentiel": [
@@ -38,14 +37,26 @@
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Votre numéro, et c'est tout pour l'instant.",
+          "body": "Votre nom et votre numéro, et c'est tout pour l'instant.",
           "fields": [
+            {
+              "id": "first_name",
+              "type": "text",
+              "label": "Prénom",
+              "required": true,
+              "autofocus": true
+            },
+            {
+              "id": "last_name",
+              "type": "text",
+              "label": "Nom",
+              "required": true
+            },
             {
               "id": "phone",
               "type": "phone",
               "label": "Téléphone",
-              "required": true,
-              "autofocus": true
+              "required": true
             }
           ]
         },
@@ -63,26 +74,6 @@
               "minLength": 8,
               "required": true,
               "autofocus": true
-            }
-          ]
-        },
-        {
-          "id": "identity",
-          "type": "form",
-          "title": "Comment vous appelez-vous ?",
-          "fields": [
-            {
-              "id": "first_name",
-              "type": "text",
-              "label": "Prénom",
-              "required": true,
-              "autofocus": true
-            },
-            {
-              "id": "last_name",
-              "type": "text",
-              "label": "Nom",
-              "required": true
             }
           ]
         },
