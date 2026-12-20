@@ -3,7 +3,9 @@ import { describe, it } from 'node:test'
 
 import {
   ajouterSemaines,
+  BADGES,
   badgesDe,
+  niveauAtteint,
   calculerSerie,
   compterActivites,
   estUneActivite,
@@ -81,16 +83,40 @@ describe('la progression de l’élève (20/12)', () => {
     assert.deepEqual(c.semainesActives, ['2026-12-07', '2026-12-14'])
   })
 
-  it('HUIT BADGES, CHACUN DIT COMMENT L’OBTENIR', () => {
+  it('SIX BADGES À QUATRE NIVEAUX, CHACUN DIT LA MARCHE SUIVANTE', () => {
     const badges = badgesDe({
-      seances: 1, quizTermines: 0, examens: 1, meilleureNote: 9.5, lotsBoutique: 3, serie: 4,
-      questionsDuJour: 7,
+      seances: 1, quizTermines: 0, examens: 4, meilleureNote: 12.5, lotsBoutique: 3, serie: 4,
+      questionsDuJour: 21,
     })
-    assert.equal(badges.length, 8)
-    const obtenus = badges.filter((b) => b.obtenu).map((b) => b.id)
+    assert.equal(badges.length, 6)
+    const parId = Object.fromEntries(badges.map((b) => [b.id, b]))
     // La boutique est masquée (20/12) : ses lots ne donnent plus de badge.
-    assert.deepEqual(obtenus, ['premiere-seance', 'quatre-semaines', 'premier-examen', 'sept-questions'])
+    assert.equal(parId.boutique, undefined)
+    assert.equal(parId.seances!.niveau, 'bronze')
+    assert.equal(parId.seances!.seuil, 3)
+    assert.equal(parId.seances!.pourLObtenir, 'Suivez 3 séances en direct pour l’argent.')
+    assert.equal(parId.quiz!.niveau, null)
+    assert.equal(parId.quiz!.obtenu, false)
+    assert.equal(parId.quiz!.pourLObtenir, 'Terminez un quiz pour le bronze.')
+    assert.equal(parId.serie!.niveau, 'argent')
+    assert.equal(parId.note!.niveau, 'argent')
+    assert.equal(parId.questions!.niveau, 'argent')
+    assert.equal(parId.questions!.titre, 'Questions du jour · argent')
+    // Le platine : plus de marche, et la phrase le dit.
+    assert.equal(parId.examens!.niveau, 'platine')
+    assert.equal(parId.examens!.seuil, null)
     for (const b of badges) assert.match(b.pourLObtenir, /\.$/)
+  })
+
+  it('LES SEUILS MONTENT, ET LE NIVEAU SUIT LA VALEUR', () => {
+    for (const b of BADGES) {
+      for (let i = 1; i < 4; i++) assert.ok(b.seuils[i]! > b.seuils[i - 1]!, b.id)
+    }
+    assert.equal(niveauAtteint([3, 21, 60, 180], 2), null)
+    assert.equal(niveauAtteint([3, 21, 60, 180], 3), 'bronze')
+    assert.equal(niveauAtteint([3, 21, 60, 180], 59), 'argent')
+    assert.equal(niveauAtteint([3, 21, 60, 180], 60), 'or')
+    assert.equal(niveauAtteint([3, 21, 60, 180], 500), 'platine')
   })
 
   it('LA QUESTION DU JOUR COMPTE DANS LA SÉRIE, ET DANS ELLE SEULE', () => {

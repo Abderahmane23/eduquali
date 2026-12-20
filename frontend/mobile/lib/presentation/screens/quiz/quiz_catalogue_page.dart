@@ -112,6 +112,16 @@ class QuizCarte extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Déjà passé (20/12) : une pastille verte et le score, en
+                  // tête de la carte. On voit ce qui reste à faire.
+                  if (quiz.justes != null) ...[
+                    StatusPill(
+                      label: 'Fait · ${quiz.justes} sur ${quiz.etapes}',
+                      tone: StatusTone.success,
+                      icon: Icons.check,
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   Text(
                     quiz.titre,
                     style: const TextStyle(

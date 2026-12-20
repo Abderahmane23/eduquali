@@ -1,3 +1,4 @@
+import { useQuizAFaire } from '../lib/quizAFaire'
 import { PageHead, SousOnglets } from './kit'
 
 type Chiffres = Parameters<typeof PageHead>[0]['stats']
@@ -25,6 +26,8 @@ export function EnteteDirectEleve({ stats }: { stats?: Chiffres }) {
 }
 
 export function EnteteQuizEleve({ stats }: { stats?: Chiffres }) {
+  // Les quiz pas encore passés, sur le sous-onglet « Quiz » (20/12).
+  const aFaire = useQuizAFaire()
   return (
     <>
       <PageHead title="Examens blancs" stats={stats} />
@@ -37,7 +40,7 @@ export function EnteteQuizEleve({ stats }: { stats?: Chiffres }) {
         label="Examens blancs"
         liens={[
           { to: '/examens', mot: 'Examens blancs' },
-          { to: '/quiz', mot: 'Quiz' },
+          { to: '/quiz', mot: 'Quiz', compte: aFaire },
         ]}
       />
     </>

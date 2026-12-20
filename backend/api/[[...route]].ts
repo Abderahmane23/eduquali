@@ -14008,6 +14008,310 @@ app.get('/chat/groups', async (c) => {
   return c.json({ groups: data ?? [] })
 })
 
+/*
+ * --- Rejoindre un groupe (20/12, migration 0103) ---------------------------
+ *
+ * L'élève sans groupe demande à rejoindre la classe d'un professeur ou celle
+ * d'une école, comme on demande à entrer dans un clan. Celui qui a la classe
+ * reçoit une notification, voit le profil et accepte. Accepter ajoute
+ * l'élève à la classe ; le groupe s'ouvre alors à lui par la règle de
+ * toujours (`est_membre_groupe`) — aucune appartenance n'est écrite à part.
+ *
+ * Le consentement de l'élève (0073) est tenu : la ligne n'entre dans la
+ * classe que parce qu'il l'a demandé lui-même, et seule une demande à son
+ * nom s'accepte.
+ */
+type CibleDeGroupe = 'CLASSE' | 'CLASSE_ECOLE'
+
+interface GroupeARejoindre {
+  kind: CibleDeGroupe
+  source_id: string
+  nom: string
+  ecole: string | null
+  ville: string | null
+  professeurs: string[] | null
+  matieres: string[] | null
+  membres: number | null
+  demande: string | null
+}
+
+interface DemandeDeGroupe {
+  id: string
+  user_id: string
+  kind: CibleDeGroupe
+  source_id: string
+  statut: 'EN_ATTENTE' | 'ACCEPTEE'
+  cree_le: string
+}
+
+/** Au-delà, l'élève attend une réponse : une demande n'est pas une annonce. */
+const DEMANDES_EN_ATTENTE_MAX = 10
+
+/** « Mariama B. » : le prénom et l'initiale, comme au classement. */
+const nomCourt = (p: { first_name?: unknown; last_name?: unknown } | null | undefined) => {
+  const prenom = String(p?.first_name ?? '').trim() || 'Un élève'
+  const initiale = String(p?.last_name ?? '').trim().slice(0, 1)
+  return initiale ? `${prenom} ${initiale}.` : prenom
+}
+
+/** Ceux qui décident : le professeur, ou l'école et les professeurs de la classe. */
+async function decideursDe(kind: CibleDeGroupe, sourceId: string): Promise<string[]> {
+  const service = asService()
+  if (kind === 'CLASSE') {
+    const { data } = await service.from('teachers').select('user_id').eq('id', sourceId).maybeSingle()
+    return data?.user_id ? [data.user_id as string] : []
+  }
+  const [{ data: classe }, { data: matieres }] = await Promise.all([
+    service.from('institution_classes').select('institution_id').eq('id', sourceId).maybeSingle(),
+    service.from('institution_class_subjects').select('teacher_id').eq('class_id', sourceId),
+  ])
+  const idsProfs = ((matieres ?? []) as { teacher_id: string | null }[])
+    .map((m) => m.teacher_id)
+    .filter((id): id is string => Boolean(id))
+  const [{ data: ecole }, { data: profs }] = await Promise.all([
+    classe?.institution_id
+      ? service.from('institutions').select('owner_id').eq('id', classe.institution_id as string).maybeSingle()
+      : Promise.resolve({ data: null }),
+    idsProfs.length > 0
+      ? service.from('teachers').select('user_id').in('id', idsProfs)
+      : Promise.resolve({ data: [] }),
+  ])
+  const ids = [
+    (ecole as { owner_id?: string } | null)?.owner_id,
+    ...((profs ?? []) as { user_id: string | null }[]).map((t) => t.user_id),
+  ].filter((id): id is string => Boolean(id))
+  return [...new Set(ids)]
+}
+
+/** Le nom du groupe, tel que la liste le montre. */
+async function nomDeLaCible(kind: CibleDeGroupe, sourceId: string): Promise<string> {
+  const service = asService()
+  if (kind === 'CLASSE') {
+    const { data: prof } = await service.from('teachers').select('user_id').eq('id', sourceId).maybeSingle()
+    const { data: p } = prof?.user_id
+      ? await service.from('profiles').select('first_name, last_name').eq('id', prof.user_id as string).maybeSingle()
+      : { data: null }
+    const nom = `${p?.first_name ?? ''} ${p?.last_name ?? ''}`.trim()
+    return nom ? `Classe de ${nom}` : 'Classe'
+  }
+  const { data } = await service.from('institution_classes').select('name').eq('id', sourceId).maybeSingle()
+  return (data?.name as string | undefined) ?? 'Classe'
+}
+
+async function demandeDe(id: string): Promise<DemandeDeGroupe | null> {
+  const { data } = await asService()
+    .from('demandes_de_groupe')
+    .select('id, user_id, kind, source_id, statut, cree_le')
+    .eq('id', id)
+    .maybeSingle()
+  return (data as DemandeDeGroupe | null) ?? null
+}
+
+/** Les classes que l'élève peut demander à rejoindre : sa ville d'abord. */
+app.get('/chat/groupes-a-rejoindre', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const [{ data, error }, fiche] = await Promise.all([
+    asService().rpc('groupes_a_rejoindre', { p_user: userId }),
+    ficheEleve(userId),
+  ])
+  if (error) {
+    console.error('[rejoindre] liste', error.message)
+    return c.json({ error: 'La liste des groupes n’a pas pu être lue. Réessayez dans un instant.' }, 503)
+  }
+  const sienne = (fiche?.city ?? '').trim().toLowerCase()
+  const groupes = ((data ?? []) as GroupeARejoindre[]).map((g) => ({
+    kind: g.kind,
+    sourceId: g.source_id,
+    nom: g.nom,
+    ecole: g.ecole,
+    ville: g.ville,
+    professeurs: (g.professeurs ?? []).filter(Boolean),
+    matieres: (g.matieres ?? []).filter(Boolean),
+    membres: g.membres ?? 0,
+    demande: g.demande === 'EN_ATTENTE' ? ('EN_ATTENTE' as const) : null,
+  }))
+  const chezLui = (ville: string | null) => Number(Boolean(sienne) && (ville ?? '').trim().toLowerCase() === sienne)
+  groupes.sort(
+    (a, b) => chezLui(b.ville) - chezLui(a.ville) || b.membres - a.membres || a.nom.localeCompare(b.nom, 'fr'),
+  )
+  return c.json({ groupes })
+})
+
+const demandeDeGroupeSchema = z.object({
+  kind: z.enum(['CLASSE', 'CLASSE_ECOLE']),
+  sourceId: z.string().min(1).max(100),
+})
+
+/** L'élève demande ; ceux qui décident sont prévenus, une fois. */
+app.post('/chat/demandes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = demandeDeGroupeSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const { kind, sourceId } = corps.data
+
+  const service = asService()
+  const { data: profil } = await service
+    .from('profiles')
+    .select('role, first_name, last_name')
+    .eq('id', userId)
+    .maybeSingle()
+  if (profil?.role !== 'STUDENT') return c.json({ error: 'Réservé aux comptes élèves.' }, 403)
+
+  // La cible doit être dans SA liste : vérifiée ou publique, et pas déjà à lui.
+  const { data: liste, error } = await service.rpc('groupes_a_rejoindre', { p_user: userId })
+  if (error) {
+    console.error('[rejoindre] liste', error.message)
+    return c.json({ error: 'La demande n’a pas pu être envoyée. Réessayez dans un instant.' }, 503)
+  }
+  const cible = ((liste ?? []) as GroupeARejoindre[]).find((g) => g.kind === kind && g.source_id === sourceId)
+  if (!cible) return c.json({ error: 'Ce groupe ne reçoit pas de demande.' }, 404)
+  if (cible.demande === 'EN_ATTENTE') return c.json({ demande: 'EN_ATTENTE', deja: true })
+
+  const { count } = await service
+    .from('demandes_de_groupe')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('statut', 'EN_ATTENTE')
+  if ((count ?? 0) >= DEMANDES_EN_ATTENTE_MAX) {
+    return c.json({
+      error: `Vous avez déjà ${DEMANDES_EN_ATTENTE_MAX} demandes en attente. Une réponse arrive avant d’en envoyer d’autres.`,
+    }, 429)
+  }
+
+  const { data: demande, error: erreurEcriture } = await service
+    .from('demandes_de_groupe')
+    .upsert(
+      {
+        user_id: userId,
+        kind,
+        source_id: sourceId,
+        statut: 'EN_ATTENTE',
+        cree_le: new Date().toISOString(),
+        decide_le: null,
+        decide_par: null,
+      },
+      { onConflict: 'user_id,kind,source_id' },
+    )
+    .select('id')
+    .single()
+  if (erreurEcriture || !demande) {
+    console.error('[rejoindre] ecriture', erreurEcriture)
+    return c.json({ error: 'La demande n’a pas pu être envoyée. Réessayez.' }, 500)
+  }
+
+  const decideurs = await decideursDe(kind, sourceId)
+  if (decideurs.length > 0) {
+    const { error: erreurNotif } = await service.from('notifications').insert(
+      decideurs.map((u) => ({
+        id: crypto.randomUUID(),
+        user_id: u,
+        kind: 'DEMANDE_GROUPE',
+        title: 'Demande pour rejoindre votre classe',
+        body: `${nomCourt(profil)} demande à rejoindre ${cible.nom}.`,
+        route: `/demandes-groupe/${demande.id as string}`,
+      })),
+    )
+    if (erreurNotif) console.error('[rejoindre] notification', erreurNotif.message)
+  }
+  return c.json({ demande: 'EN_ATTENTE', deja: false })
+})
+
+/** Le profil de l'élève qui demande, pour celui qui décide. */
+app.get('/chat/demandes/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const demande = await demandeDe(c.req.param('id'))
+  if (!demande) return c.json({ error: 'Demande introuvable.' }, 404)
+  if (!(await decideursDe(demande.kind, demande.source_id)).includes(userId)) {
+    return c.json({ error: 'Cette demande ne vous est pas adressée.' }, 403)
+  }
+
+  const service = asService()
+  const [{ data: profil }, fiche, nom] = await Promise.all([
+    service.from('profiles').select('first_name, last_name, created_at').eq('id', demande.user_id).maybeSingle(),
+    ficheEleve(demande.user_id),
+    nomDeLaCible(demande.kind, demande.source_id),
+  ])
+  const { data: niveau } = fiche?.level_id
+    ? await service.from('levels').select('name').eq('id', fiche.level_id).maybeSingle()
+    : { data: null }
+  return c.json({
+    id: demande.id,
+    statut: demande.statut,
+    envoyeeLe: demande.cree_le,
+    groupe: { kind: demande.kind, nom },
+    eleve: {
+      nom: nomCourt(profil),
+      niveau: (niveau?.name as string | undefined) ?? null,
+      ville: fiche?.city ?? null,
+      inscritLe: (profil?.created_at as string | undefined) ?? null,
+    },
+  })
+})
+
+/** Accepter : l'élève entre dans la classe, et le groupe s'ouvre à lui. */
+app.post('/chat/demandes/:id/accepter', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const demande = await demandeDe(c.req.param('id'))
+  if (!demande) return c.json({ error: 'Demande introuvable.' }, 404)
+  if (!(await decideursDe(demande.kind, demande.source_id)).includes(userId)) {
+    return c.json({ error: 'Cette demande ne vous est pas adressée.' }, 403)
+  }
+  if (demande.statut === 'ACCEPTEE') return c.json({ statut: 'ACCEPTEE', deja: true })
+
+  const service = asService()
+  const { data: profil } = await service
+    .from('profiles')
+    .select('first_name, last_name')
+    .eq('id', demande.user_id)
+    .maybeSingle()
+  const nomEleve = `${profil?.first_name ?? ''} ${profil?.last_name ?? ''}`.trim() || 'Élève'
+  const table = demande.kind === 'CLASSE' ? 'teacher_students' : 'institution_class_students'
+  const colonne = demande.kind === 'CLASSE' ? 'teacher_id' : 'class_id'
+
+  // Déjà invité dans cette classe : on active la ligne plutôt que d'en doubler.
+  const { data: lignes } = await service
+    .from(table)
+    .select('id, status')
+    .eq(colonne, demande.source_id)
+    .eq('student_user_id', demande.user_id)
+  const vivante = ((lignes ?? []) as { id: string; status: string }[]).find((l) => l.status !== 'ENDED')
+  const { error } = vivante
+    ? await service.from(table).update({ status: 'ACTIVE' }).eq('id', vivante.id)
+    : await service.from(table).insert({
+        [colonne]: demande.source_id,
+        student_name: nomEleve,
+        student_user_id: demande.user_id,
+        added_by: userId,
+        status: 'ACTIVE',
+      })
+  if (error && error.code !== '23505') {
+    console.error('[rejoindre] ajout a la classe', error)
+    return c.json({ error: 'L’élève n’a pas pu être ajouté. Réessayez.' }, 500)
+  }
+
+  const nom = await nomDeLaCible(demande.kind, demande.source_id)
+  if (demande.kind === 'CLASSE') await assurerGroupe('CLASSE', demande.source_id, nom)
+
+  await service
+    .from('demandes_de_groupe')
+    .update({ statut: 'ACCEPTEE', decide_le: new Date().toISOString(), decide_par: userId })
+    .eq('id', demande.id)
+  await service.from('notifications').insert({
+    id: crypto.randomUUID(),
+    user_id: demande.user_id,
+    kind: 'DEMANDE_GROUPE_ACCEPTEE',
+    title: `Vous avez rejoint ${nom}`,
+    body: 'Le groupe de la classe est ouvert dans vos messages.',
+    route: '/discussions',
+  })
+  return c.json({ statut: 'ACCEPTEE', deja: false })
+})
+
 /**
  * Marquer un groupe comme lu.
  *
@@ -20549,8 +20853,27 @@ app.get('/quiz', async (c) => {
     ...((examens ?? []) as { id: string }[]).map((e) => e.id),
     ...((epreuves ?? []) as { quiz_id: string }[]).map((e) => e.quiz_id),
   ])
+  const quizzes = ((data ?? []) as { id: string }[]).filter((q) => !aPart.has(q.id))
+
+  // Ce que l'élève a déjà passé (20/12) : la carte porte une pastille verte
+  // et son score. Ses propres tentatives seulement.
+  const { data: tentatives } = quizzes.length
+    ? await asService()
+        .from('quiz_attempts')
+        .select('quiz_id, juste')
+        .eq('user_id', userId)
+        .in('quiz_id', quizzes.map((q) => q.id))
+        .limit(5000)
+    : { data: [] }
+  const passes = new Map<string, { repondues: number; justes: number }>()
+  for (const t of (tentatives ?? []) as { quiz_id: string; juste: boolean }[]) {
+    const p = passes.get(t.quiz_id) ?? { repondues: 0, justes: 0 }
+    p.repondues += 1
+    if (t.juste) p.justes += 1
+    passes.set(t.quiz_id, p)
+  }
   return c.json({
-    quizzes: ((data ?? []) as { id: string }[]).filter((q) => !aPart.has(q.id)),
+    quizzes: quizzes.map((q) => (passes.has(q.id) ? { ...q, passe: passes.get(q.id) } : q)),
   })
 })
 

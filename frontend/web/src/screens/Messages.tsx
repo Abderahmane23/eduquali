@@ -28,6 +28,8 @@ import {
   type LigneDeGroupe,
 } from '../lib/groupes'
 import { RemplirSelonLeRole } from '../components/ActionVide'
+import { RejoindreUnGroupe } from '../components/RejoindreUnGroupe'
+import { Assistant } from './Assistant'
 
 /**
  * La messagerie.
@@ -55,6 +57,10 @@ export function Messages() {
   const navigate = useNavigate()
   const { session } = useSession()
   const groupes = useAsync(() => discussion.groupes(), [])
+  // La liste des classes à rejoindre, ouverte à la demande (20/12).
+  const [rejoindreOuvert, setRejoindreOuvert] = useState(false)
+  const eleve = session?.role === 'STUDENT'
+  const aUnAssistant = session?.role === 'TEACHER' || eleve
 
   /*
    * L'assistant IA vit ici depuis le 19/12, en bouton flottant : l'onglet
@@ -96,16 +102,45 @@ export function Messages() {
 
   const liste = groupes.data?.groups ?? []
 
+  /*
+   * Sans groupe (20/12, demande du propriétaire) : la page garde sa forme
+   * de messagerie. À gauche, « Aucun groupe » et, pour un élève, la liste
+   * des classes qu'il peut demander à rejoindre ; à droite, sur un
+   * ordinateur, l'assistant prêt à écrire. Sur un téléphone, l'assistant
+   * reste le bouton flottant.
+   */
   if (liste.length === 0) {
     return (
-      <div className="screen stack stack--loose">
-        <h1 className="page-title">Messages</h1>
-        <EmptyState
-          icon="chat"
-          title="Aucune discussion"
-          description="Un groupe s’ouvre autour d’une séance, d’une classe ou d’un contrat : il apparaît ici dès que vous en faites partie."
-          action={<RemplirSelonLeRole />}
-        />
+      <div className="screen chat chat--vide">
+        <div className="chat__list">
+          <h1 className="page-title">Messages</h1>
+          {eleve ? (
+            rejoindreOuvert ? (
+              <RejoindreUnGroupe onFermer={() => setRejoindreOuvert(false)} />
+            ) : (
+              <div className="sans-groupe">
+                <Icon name="users" size={28} />
+                <p className="carte-titre">Aucun groupe pour l’instant</p>
+                <p className="muted small">
+                  Demandez à rejoindre la classe d’un professeur ou d’une école.
+                </p>
+                <Button onClick={() => setRejoindreOuvert(true)}>Rejoindre un groupe</Button>
+              </div>
+            )
+          ) : (
+            <EmptyState
+              icon="chat"
+              title="Aucun groupe pour l’instant"
+              description="Un groupe s’ouvre autour d’une séance, d’une classe ou d’un contrat : il apparaît ici dès que vous en faites partie."
+              action={<RemplirSelonLeRole />}
+            />
+          )}
+        </div>
+        {aUnAssistant ? (
+          <section className="chat__room chat__room--assistant" aria-label="Assistant">
+            <Assistant panneau />
+          </section>
+        ) : null}
         {assistant(false)}
       </div>
     )
@@ -126,16 +161,27 @@ export function Messages() {
     */
     <div className="screen chat" data-ouvert={id ? 'true' : undefined}>
       <div className="chat__list">
-        {/* En arbre, comme sur le téléphone : la classe, puis ses matières
-            (17/12). Dix « Mathématiques » à plat ne se distinguaient pas. */}
-        {rangerGroupes(liste).map((ligne) => (
-          <GroupeLigne
-            key={ligne.groupe.id}
-            ligne={ligne}
-            actif={ligne.groupe.id === choisi}
-            onOpen={() => navigate(`/messages/${ligne.groupe.id}`)}
-          />
-        ))}
+        {rejoindreOuvert ? (
+          <RejoindreUnGroupe onFermer={() => setRejoindreOuvert(false)} />
+        ) : (
+          <>
+            {/* En arbre, comme sur le téléphone : la classe, puis ses matières
+                (17/12). Dix « Mathématiques » à plat ne se distinguaient pas. */}
+            {rangerGroupes(liste).map((ligne) => (
+              <GroupeLigne
+                key={ligne.groupe.id}
+                ligne={ligne}
+                actif={ligne.groupe.id === choisi}
+                onOpen={() => navigate(`/messages/${ligne.groupe.id}`)}
+              />
+            ))}
+            {eleve ? (
+              <Button variant="ghost" onClick={() => setRejoindreOuvert(true)}>
+                Rejoindre un autre groupe
+              </Button>
+            ) : null}
+          </>
+        )}
       </div>
 
       {choisi ? (

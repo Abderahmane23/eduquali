@@ -10,6 +10,7 @@ import {
   useNavigationType,
 } from 'react-router-dom'
 import { isMockBackend } from './api/mode'
+import { useQuizAFaire } from './lib/quizAFaire'
 import { useSession } from './app/session'
 import { useAsync } from './lib/useAsync'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -96,6 +97,10 @@ const LiveGrid = lazy(() =>
 )
 const Notifications = lazy(() =>
   import('./screens/Notifications').then((m) => ({ default: m.Notifications })),
+)
+// Le profil d'un élève qui demande à rejoindre une classe (20/12).
+const DemandeDeGroupe = lazy(() =>
+  import('./screens/DemandeDeGroupe').then((m) => ({ default: m.DemandeDeGroupe })),
 )
 const LiveRoom = lazy(() =>
   import('./screens/Room').then((m) => ({ default: m.LiveRoom })),
@@ -770,6 +775,10 @@ export default function App() {
                 path="/notifications"
                 element={<Guard><Notifications /></Guard>}
               />
+              <Route
+                path="/demandes-groupe/:id"
+                element={<Guard><DemandeDeGroupe /></Guard>}
+              />
               <Route path="/assistant" element={<Guard><Assistant /></Guard>} />
               <Route path="/boutique" element={<Guard><Shop /></Guard>} />
               {/* Gardee : on ne participe pas a un concours sans compte, et
@@ -1239,6 +1248,8 @@ type Onglet = {
    * savait plus dans quelle rubrique on se trouvait.
    */
   readonly aussi?: readonly string[]
+  /** Une pastille chiffrée sur l'onglet : les quiz pas encore passés (20/12). */
+  readonly pastille?: 'quiz-a-faire'
 }
 
 const TABS_BY_ROLE = {
@@ -1357,6 +1368,15 @@ const TABS_BY_ROLE = {
   // couteraient un second jeu d'ecrans a tenir sans rien ajouter.
   STUDENT: [
     { to: '/accueil', label: 'Accueil', icon: 'home' as const },
+    // « Examens blancs » en deuxième (20/12, demande du propriétaire), avec
+    // une pastille : le nombre de quiz que l'élève n'a pas encore passés.
+    {
+      to: '/examens',
+      label: 'Examens blancs',
+      icon: 'clipboard' as const,
+      aussi: ['/quiz', '/olympiades/equipe'],
+      pastille: 'quiz-a-faire' as const,
+    },
     // « Mes séances » et « Direct » en un onglet (19/12) : la page porte
     // deux sous-onglets (`EnteteDirectEleve`).
     { to: '/direct', label: 'Direct', icon: 'play' as const, aussi: ['/seances'] },
@@ -1374,15 +1394,8 @@ const TABS_BY_ROLE = {
     // Six ecrans et huit routes existaient depuis le 30/10, et **aucun
     // onglet n'y menait** : on n'y arrivait qu'en tapant l'adresse. Un
     // ecran qu'aucun chemin ne touche est un ecran qui n'existe pas.
-    // « Quiz » et « Concours » en un onglet (19/12).
-    // « Examens blancs » d'abord (20/12) : l'entraînement au BEPC et au BAC
-    // est ce qu'on vient chercher ; les quiz en sont le second onglet.
-    {
-      to: '/examens',
-      label: 'Examens blancs',
-      icon: 'clipboard' as const,
-      aussi: ['/quiz', '/olympiades/equipe'],
-    },
+    // « Quiz » et « Concours » en un onglet (19/12), devenu « Examens
+    // blancs » (20/12) et monté en deuxième place, plus haut.
     // La boutique est masquée de l'interface (20/12, demande du
     // propriétaire) : sa route `/boutique` et son code restent, pour revenir
     // d'un geste — remettre ici { to: '/boutique', label: 'Boutique', icon: 'gift' }.
@@ -1512,6 +1525,7 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
             <>
               <span className="barre-basse__trait" aria-hidden="true" />
               <Icon name={tab.icon} size={22} />
+              {tab.pastille ? <PastilleQuiz /> : null}
               <span
                 className="barre-basse__mot"
                 // « page » quand c'est elle, « true » quand c'est une sœur :
@@ -1528,6 +1542,20 @@ function BarreBasse({ tabs }: { tabs: readonly Onglet[] }) {
         </NavLink>
       ))}
     </nav>
+  )
+}
+
+/**
+ * La pastille des quiz à faire, sur l'onglet « Examens blancs » (20/12).
+ * Le nombre est réel ; à zéro, rien.
+ */
+function PastilleQuiz() {
+  const nombre = useQuizAFaire()
+  if (nombre <= 0) return null
+  return (
+    <span className="pastille-onglet" aria-label={`${nombre} quiz à faire`}>
+      {nombre > 9 ? '9+' : nombre}
+    </span>
   )
 }
 
@@ -1727,6 +1755,7 @@ function TopBar({
                       par la seule icone ni par la seule couleur (§7). Elle
                       n'apparait qu'a partir de 600 px, ou il y a la place. */}
                   <Icon name={tab.icon} size={18} />
+                  {tab.pastille ? <PastilleQuiz /> : null}
                   <span
                     aria-current={
                       isActive

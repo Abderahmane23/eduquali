@@ -345,7 +345,7 @@ export function AccueilFamille() {
             : undefined,
         },
         {
-          titre: 'Suivre la séance, puis lire votre présence',
+          titre: 'Suivre une séance en ligne',
           fait: etat.data.some((s) => (s.minutesAttended ?? 0) > 0),
           vers: '/seances',
           action: 'Mes séances',

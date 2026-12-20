@@ -1,4 +1,6 @@
 
+import type { CSSProperties } from 'react'
+
 import type { ClassementDesEleves } from '../api/server'
 import { Icon } from './ui'
 
@@ -36,6 +38,7 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
   const podium = donnees.top.slice(0, 3)
   const suite = donnees.top.slice(3, 20)
   const dedans = donnees.top.some((l) => l.moi)
+  const meilleur = Math.max(1, ...podium.map((p) => p.points))
 
   return (
     <section className="card classement" aria-labelledby="classement-titre">
@@ -67,11 +70,18 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
         </>
       ) : (
         <>
+          {/*
+            La marche suit la PLACE dans la liste, pas le numéro du rang
+            (20/12) : avec des ex æquo, deux élèves portent le rang 2, et le
+            premier se retrouvait dans la colonne de droite, celle du 3e. Sa
+            hauteur suit les points : 210 contre 100 se voit.
+          */}
           <ol className="podium">
-            {podium.map((place) => (
+            {podium.map((place, i) => (
               <li
-                key={place.rang + place.nom}
-                className={`podium__place podium__place--${place.rang}${place.moi ? ' podium__place--moi' : ''}`}
+                key={i}
+                className={`podium__place podium__place--${i + 1}${place.moi ? ' podium__place--moi' : ''}`}
+                style={{ '--part': place.points / meilleur } as CSSProperties}
               >
                 <span className="podium__rang" aria-label={`${place.rang}e`}>
                   {place.rang}

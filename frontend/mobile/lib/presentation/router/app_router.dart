@@ -9,6 +9,7 @@ import '../screens/catalog/cours_gerer_page.dart';
 import '../screens/catalog/cours_miens_page.dart';
 import '../screens/progres/examens_page.dart';
 import '../screens/progres/olympiades_page.dart';
+import '../screens/progres/demande_de_groupe_page.dart';
 import '../screens/progres/rapport_page.dart';
 import '../screens/quiz/quiz_catalogue_page.dart';
 import '../screens/quiz/quiz_form_page.dart';
@@ -207,6 +208,10 @@ abstract final class Routes {
   static String examenPasser(String id) => '/examens/$id';
   static const olympiades = '/olympiades';
   static const rapport = '/rapport';
+
+  /// Une demande pour rejoindre une classe (20/12) : le chemin des
+  /// notifications `DEMANDE_GROUPE`.
+  static String demandeDeGroupe(String id) => '/demandes-groupe/$id';
 
   static const quizList = '/quiz';
   static const quizTypes = '/quiz/types';
@@ -720,6 +725,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const OlympiadesPage(),
       ),
       GoRoute(path: Routes.rapport, builder: (_, _) => const RapportPage()),
+      GoRoute(
+        path: '/demandes-groupe/:id',
+        builder: (_, state) =>
+            DemandeDeGroupePage(demandeId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: Routes.quizList,
         builder: (_, _) => const QuizCataloguePage(),

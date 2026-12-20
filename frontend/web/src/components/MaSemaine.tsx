@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Fire } from '@phosphor-icons/react/dist/csr/Fire'
 
-import { progression, type Progression } from '../api/server'
+import { progression, type Badge, type NiveauDeBadge, type Progression } from '../api/server'
 import { useAsync } from '../lib/useAsync'
 import { Anneau } from './Anneau'
 import { BadgeDessine } from './BadgeDessine'
@@ -17,7 +17,8 @@ import { ChiffreQuiMonte, celebrer } from './Reussite'
  *     qui paie ses données ne doit pas la perdre pour un jour sans réseau ;
  *   * l'objectif de la semaine, séparé de la série (Duolingo y a gagné
  *     3,3 % de rétention à 14 jours) ;
- *   * les badges, sur des étapes réelles, chacun avec son chemin.
+ *   * les badges, à quatre niveaux (bronze, argent, or, platine), chacun
+ *     avec sa marche suivante.
  *
  * Jamais vide : à zéro, la carte dit ce qui fait démarrer la série.
  */
@@ -30,7 +31,7 @@ export function MaSemaine() {
   const fait = p?.objectif.fait ?? 0
   const cible = p?.objectif.cible ?? 2
   const obtenus = p?.badges.filter((b) => b.obtenu).length ?? 0
-  const prochain = p?.badges.find((b) => !b.obtenu)
+  const prochain = p ? marcheLaPlusProche(p.badges) : undefined
   const { message: nouveau, badges: badgesNeufs, allumage } = useNouveaute(p)
 
   return (
@@ -74,25 +75,28 @@ export function MaSemaine() {
       </div>
 
       {/*
-        Huit icônes et une phrase : le prochain badge, avec son chemin. La
-        liste des huit phrases faisait défiler tout l'écran d'un téléphone.
+        Six badges et une phrase : la marche la plus proche, avec où en est
+        l'élève. La couleur dit le niveau, la pastille le nombre atteint.
       */}
-      <ul className="badges" aria-label={`Badges : ${obtenus} sur ${p?.badges.length ?? 8}`}>
+      <ul className="badges" aria-label={`Badges : ${obtenus} sur ${p?.badges.length ?? 6}`}>
         {(p?.badges ?? []).map((b) => (
           <li
             key={b.id}
             className={`badge${badgesNeufs.includes(b.id) ? ' badge--nouveau' : ''}`}
-            title={b.obtenu ? b.titre : b.pourLObtenir}
-            aria-label={b.obtenu ? `Obtenu : ${b.titre}` : `À obtenir : ${b.pourLObtenir}`}
+            title={`${b.titre}. ${b.pourLObtenir}`}
+            aria-label={b.obtenu ? `${b.titre}. ${b.pourLObtenir}` : `À obtenir : ${b.pourLObtenir}`}
           >
-            <BadgeDessine id={b.id} obtenu={b.obtenu} taille={44} />
+            <BadgeDessine id={b.id} niveau={niveauDe(b)} nombre={nombreDe(b)} taille={44} />
           </li>
         ))}
       </ul>
       {p && (
         <p className="badges__prochain">
-          {obtenus} badge{obtenus > 1 ? 's' : ''} sur {p.badges.length}.
-          {prochain ? ` Prochain : ${prochain.pourLObtenir}` : ' Vous les avez tous.'}
+          {prochain
+            ? `Prochain : ${prochain.pourLObtenir.replace(/\.$/, '')}${
+                prochain.seuil ? ` (${prochain.valeur ?? 0} sur ${prochain.seuil})` : ''
+              }.`
+            : 'Tous vos badges sont au platine.'}
         </p>
       )}
 
@@ -109,6 +113,34 @@ export function MaSemaine() {
  * une phrase et des confettis légers, une fois. Ce qui a déjà été vu est
  * gardé dans ce navigateur ; sans stockage, il n'y a simplement pas de fête.
  */
+/** Le niveau d'un badge ; un serveur d'avant le 20/12 n'en a qu'un. */
+function niveauDe(b: Badge): NiveauDeBadge | null {
+  if (b.niveau !== undefined) return b.niveau
+  return b.obtenu ? 'bronze' : null
+}
+
+/** Le nombre de la pastille : le seuil atteint, ou le premier à atteindre. */
+function nombreDe(b: Badge): number | undefined {
+  const seuils = b.seuils
+  if (!seuils || seuils.length === 0) return undefined
+  const rang = ['bronze', 'argent', 'or', 'platine'].indexOf(niveauDe(b) ?? '')
+  return rang >= 0 ? seuils[rang] : seuils[0]
+}
+
+/**
+ * La marche la plus proche : le badge dont l'élève a fait la plus grande part
+ * du chemin vers le niveau suivant. Un élève à 2 quiz sur 3 voit « 3 quiz »,
+ * pas « 180 questions du jour ».
+ */
+export function marcheLaPlusProche(badges: Badge[]): Badge | undefined {
+  const restants = badges.filter((b) => (b.seuil === undefined ? !b.obtenu : b.seuil !== null))
+  return restants.reduce<Badge | undefined>((meilleur, b) => {
+    const part = b.seuil ? (b.valeur ?? 0) / b.seuil : 0
+    const sienne = meilleur?.seuil ? (meilleur.valeur ?? 0) / meilleur.seuil : -1
+    return part > sienne ? b : meilleur
+  }, undefined)
+}
+
 function useNouveaute(p: Progression | undefined): {
   message: string | null
   badges: string[]
@@ -120,17 +152,19 @@ function useNouveaute(p: Progression | undefined): {
   useEffect(() => {
     if (!p) return
     const semaine = new Date().toISOString().slice(0, 10)
-    const obtenus = p.badges.filter((b) => b.obtenu).map((b) => b.id)
+    // Un niveau gagné est une nouveauté : la clé porte le niveau (20/12).
+    const cle = (b: Badge) => `${b.id}:${niveauDe(b)}`
+    const obtenus = p.badges.filter((b) => b.obtenu).map(cle)
     let vus: string[] | null = null
     let objectifVu = ''
     try {
-      const brut = window.localStorage.getItem('badges-vus')
+      const brut = window.localStorage.getItem('badges-vus-2')
       vus = brut ? (JSON.parse(brut) as string[]) : null
       objectifVu = window.localStorage.getItem('objectif-vu') ?? ''
     } catch {
       return
     }
-    const nouveaux = vus === null ? [] : p.badges.filter((b) => b.obtenu && !vus!.includes(b.id))
+    const nouveaux = vus === null ? [] : p.badges.filter((b) => b.obtenu && !vus!.includes(cle(b)))
     const lundi = lundiDe(semaine)
     const objectifNeuf = p.objectif.atteint && objectifVu !== lundi
     // La flamme s'allume la première fois qu'on la voit active cette semaine.
@@ -142,7 +176,7 @@ function useNouveaute(p: Progression | undefined): {
     }
     if (p.serie.actifCetteSemaine && flammeVue !== lundi) setAllumage(true)
     try {
-      window.localStorage.setItem('badges-vus', JSON.stringify(obtenus))
+      window.localStorage.setItem('badges-vus-2', JSON.stringify(obtenus))
       if (p.objectif.atteint) window.localStorage.setItem('objectif-vu', lundi)
       if (p.serie.actifCetteSemaine) window.localStorage.setItem('flamme-vue', lundi)
     } catch {

@@ -714,6 +714,45 @@ export const discussion = {
     ),
 }
 
+/**
+ * Rejoindre un groupe (20/12, migration 0103) : l'élève demande à entrer dans
+ * la classe d'un professeur ou d'une école ; celui qui a la classe accepte.
+ */
+export interface GroupeARejoindre {
+  kind: 'CLASSE' | 'CLASSE_ECOLE'
+  sourceId: string
+  nom: string
+  ecole: string | null
+  ville: string | null
+  professeurs: string[]
+  matieres: string[]
+  membres: number
+  demande: 'EN_ATTENTE' | null
+}
+
+export interface DemandeDeGroupe {
+  id: string
+  statut: 'EN_ATTENTE' | 'ACCEPTEE'
+  envoyeeLe: string
+  groupe: { kind: 'CLASSE' | 'CLASSE_ECOLE'; nom: string }
+  eleve: { nom: string; niveau: string | null; ville: string | null; inscritLe: string | null }
+}
+
+export const rejoindre = {
+  groupes: () => appel<{ groupes: GroupeARejoindre[] }>('/chat/groupes-a-rejoindre'),
+  demander: (kind: GroupeARejoindre['kind'], sourceId: string) =>
+    appel<{ demande: 'EN_ATTENTE'; deja: boolean }>('/chat/demandes', {
+      method: 'POST',
+      body: { kind, sourceId },
+    }),
+  lire: (id: string) => appel<DemandeDeGroupe>(`/chat/demandes/${encodeURIComponent(id)}`),
+  accepter: (id: string) =>
+    appel<{ statut: 'ACCEPTEE'; deja: boolean }>(
+      `/chat/demandes/${encodeURIComponent(id)}/accepter`,
+      { method: 'POST' },
+    ),
+}
+
 /* ===========================================================================
  * Le tableau de bord du professeur
  * ===========================================================================*/
@@ -2338,6 +2377,8 @@ export interface QuizDuCatalogue {
   etapes: number
   secondes: number
   subjectId: string | null
+  /** Déjà passé par l'élève connecté (20/12) : ses réponses et ses justes. */
+  passe?: { repondues: number; justes: number }
 }
 
 export const quiz = {
@@ -2534,11 +2575,21 @@ export const quiz = {
 
 export type ExamenNational = 'BEPC' | 'BAC'
 
+/** Les quatre niveaux d'un badge (20/12), du plus bas au plus haut. */
+export type NiveauDeBadge = 'bronze' | 'argent' | 'or' | 'platine'
+
 export interface Badge {
   id: string
   titre: string
+  /** La marche suivante, ou la phrase du platine. */
   pourLObtenir: string
   obtenu: boolean
+  /** Absents d'un serveur d'avant le 20/12 : le badge reste à un niveau. */
+  niveau?: NiveauDeBadge | null
+  valeur?: number
+  /** Le seuil de la marche suivante ; nul au platine. */
+  seuil?: number | null
+  seuils?: number[]
 }
 
 export interface Progression {

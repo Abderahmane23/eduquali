@@ -5,6 +5,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../data/remote/progres_api.dart' as api;
 import '../../router/app_router.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
@@ -27,7 +28,7 @@ class MaSemaineCard extends ConsumerWidget {
     if (p == null) return const SizedBox.shrink();
     final texte = Theme.of(context).textTheme;
     final obtenus = p.badges.where((b) => b.obtenu).length;
-    final prochain = p.badges.where((b) => !b.obtenu).firstOrNull;
+    final prochain = api.marcheLaPlusProche(p.badges);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,39 +95,18 @@ class MaSemaineCard extends ConsumerWidget {
                   children: [
                     for (final b in p.badges)
                       Tooltip(
-                        message: b.obtenu ? b.titre : b.pourLObtenir,
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: b.obtenu
-                                ? AppColors.violettePale
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: b.obtenu
-                                  ? AppColors.violettePale
-                                  : AppColors.filet,
-                            ),
-                          ),
-                          child: PhosphorIcon(
-                            b.obtenu
-                                ? PhosphorIconsDuotone.medal
-                                : PhosphorIconsDuotone.lock,
-                            size: 20,
-                            color: b.obtenu
-                                ? AppColors.violette
-                                : AppColors.crayon,
-                          ),
-                        ),
+                        message: '${b.titre}. ${b.pourLObtenir}',
+                        child: BadgeANiveau(badge: b),
                       ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '$obtenus badge${obtenus > 1 ? 's' : ''} sur ${p.badges.length}.'
-                '${prochain == null ? ' Vous les avez tous.' : ' Prochain : ${prochain.pourLObtenir}'}',
+                prochain == null
+                    ? 'Tous vos badges sont au platine.'
+                    : 'Prochain : ${prochain.pourLObtenir.replaceAll(RegExp(r'\.$'), '')}'
+                          ' (${prochain.valeur} sur ${prochain.seuil}).',
                 style: texte.bodySmall,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -149,6 +129,100 @@ class MaSemaineCard extends ConsumerWidget {
         ),
         const Gap(AppSpacing.section),
       ],
+    );
+  }
+}
+
+/// Un badge à niveaux (20/12) : la couleur dit le niveau (bronze, argent,
+/// or, platine), le pictogramme l'activité, la pastille le nombre atteint.
+/// Les couleurs sont celles du site (`tokens.css`), des métaux.
+class BadgeANiveau extends StatelessWidget {
+  const BadgeANiveau({super.key, required this.badge});
+
+  final api.Badge badge;
+
+  static const _fonds = {
+    'bronze': Color(0xFFB8723C),
+    'argent': Color(0xFFC3CAD3),
+    'or': Color(0xFFF2BD1D),
+    'platine': Color(0xFF8FDCEC),
+  };
+  static const _anneaux = {
+    'bronze': Color(0xFF7A4520),
+    'argent': Color(0xFF6B7682),
+    'or': Color(0xFF9A7200),
+    'platine': Color(0xFF227F97),
+  };
+  static const _pictogrammes = {
+    'seances': PhosphorIconsDuotone.broadcast,
+    'quiz': PhosphorIconsDuotone.listChecks,
+    'serie': PhosphorIconsDuotone.fire,
+    'examens': PhosphorIconsDuotone.exam,
+    'note': PhosphorIconsDuotone.sealCheck,
+    'questions': PhosphorIconsDuotone.lightbulb,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final niveau = badge.niveau ?? (badge.obtenu ? 'bronze' : null);
+    final fond = _fonds[niveau] ?? Colors.transparent;
+    final anneau = _anneaux[niveau] ?? AppColors.filet;
+    final trait = niveau == 'bronze'
+        ? Colors.white
+        : niveau == null
+        ? AppColors.crayon
+        : AppColors.textPrimary;
+    final nombre = badge.nombre;
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: fond,
+              border: Border.all(color: anneau, width: 2),
+            ),
+            child: PhosphorIcon(
+              _pictogrammes[badge.id] ?? PhosphorIconsDuotone.medal,
+              size: 20,
+              color: trait,
+            ),
+          ),
+          if (nombre != null)
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: niveau == null ? AppColors.crayon : anneau,
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$nombre',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: niveau == null
+                        ? AppColors.crayon
+                        : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

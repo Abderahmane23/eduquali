@@ -16,12 +16,14 @@ import {
   Button,
   Card,
   Chip,
+  Icon,
   EmptyState,
   Field,
   Skeleton,
   TextInput,
 } from '../components/ui'
 import { useSession } from '../app/session'
+import { oublierQuizAFaire } from '../lib/quizAFaire'
 import { useAsync } from '../lib/useAsync'
 import { Actions, AllerA, PreparerAvecLAssistant, SEntrainerAvecLAssistant } from '../components/ActionVide'
 
@@ -857,6 +859,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         })
         setCorrection(resultat)
         if (resultat.pointsGagnes) setPointsGagnes(resultat.pointsGagnes)
+        // Le compteur des quiz à faire se relit au prochain passage.
+        oublierQuizAFaire()
         // Le retour au doigt (20/12) : une vibration brève sur une bonne réponse.
         if (resultat.juste && !parLeTemps) vibrer(30)
 
@@ -1819,7 +1823,6 @@ export function ResultatsQuiz() {
  * n'a pas à sortir sa carte.*
  */
 export function QuizGratuits() {
-  const navigate = useNavigate()
   const { session } = useSession()
   const liste = useAsync(() => quizApi.catalogue())
 
@@ -1853,22 +1856,27 @@ export function QuizGratuits() {
           action={<Actions><SEntrainerAvecLAssistant /><AllerA vers="/professeurs" second>Demander un quiz à un professeur</AllerA></Actions>}
         />
       ) : (
-        <div className="rows">
+        /*
+         * Des cartes (20/12) : un quiz déjà passé porte en tête une pastille
+         * verte et son score, à la demande du propriétaire. On voit d'un coup
+         * d'œil ce qui reste à faire.
+         */
+        <div className="quiz-cartes">
           {quizzes.map((q) => (
-            <RowItem
-              key={q.id}
-              icon="clipboard"
-              tone="violette"
-              title={q.title}
-              /* Le nombre de questions ET la durée : « 10 questions » ne dit
-                 pas si on a le temps, et c'est la durée qui décide si on
-                 commence maintenant. */
-              sub={`${q.etapes} ${q.etapes === 1 ? 'question' : 'questions'}${
-                q.secondes > 0 ? ` · ${duree(q.secondes)}` : ''
-              }`}
-              end={<Chip>Gratuit</Chip>}
-              onClick={() => navigate(`/quiz/${q.id}`)}
-            />
+            <Link key={q.id} className="card card-link quiz-carte" to={`/quiz/${q.id}`}>
+              {q.passe ? (
+                <span className="quiz-carte__fait">
+                  <Icon name="check" size={16} /> Fait · {q.passe.justes} sur {q.etapes}
+                </span>
+              ) : null}
+              <strong className="quiz-carte__titre">{q.title}</strong>
+              {/* Le nombre de questions ET la durée : c'est la durée qui
+                  décide si l'on commence maintenant. */}
+              <span className="faint micro">
+                {q.etapes} {q.etapes === 1 ? 'question' : 'questions'}
+                {q.secondes > 0 ? ` · ${duree(q.secondes)}` : ''}
+              </span>
+            </Link>
           ))}
         </div>
       )}

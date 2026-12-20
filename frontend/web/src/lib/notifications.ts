@@ -13,6 +13,8 @@ const MEMES = [
   /^\/direct\/[^/]+\/rediffusion$/,
   /^\/seances\/[^/]+$/,
   /^\/cours\/[^/]+$/,
+  // Une demande pour rejoindre une classe (20/12) : le profil de l'élève.
+  /^\/demandes-groupe\/[^/]+$/,
 ]
 
 const TRADUITS: Record<string, string> = {

@@ -527,11 +527,15 @@ class QuizDuCatalogue {
     required this.etapes,
     required this.secondes,
     this.matiereId,
+    this.justes,
   });
 
   final String id;
   final String titre;
   final int etapes;
+
+  /// Les justes de l'élève s'il a déjà passé ce quiz (20/12) ; nul sinon.
+  final int? justes;
 
   /// La somme des temps : c'est ce qui dit si on a trois minutes ou vingt.
   final int secondes;
@@ -544,6 +548,10 @@ class QuizDuCatalogue {
         etapes: json['etapes'] as int? ?? 0,
         secondes: json['secondes'] as int? ?? 0,
         matiereId: json['subjectId'] as String?,
+        justes: json['passe'] is Map<String, dynamic>
+            ? ((json['passe'] as Map<String, dynamic>)['justes'] as num?)
+                  ?.toInt()
+            : null,
       );
 }
 

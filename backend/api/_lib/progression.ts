@@ -112,8 +112,8 @@ export function estUneActivite(reference: string | null | undefined): boolean {
 
 /**
  * La question du jour (20/12, migration 0099) compte dans la SÉRIE de la
- * semaine, et dans elle seule : ni dans l'objectif, ni dans les compteurs des
- * badges. Dix secondes ne valent pas un quiz terminé.
+ * semaine et dans son propre badge, pas dans l'objectif ni dans le badge des
+ * quiz. Dix secondes ne valent pas un quiz terminé.
  */
 export const QUESTION_DU_JOUR = 'question-du-jour:'
 
@@ -129,63 +129,95 @@ export interface Compteurs {
   questionsDuJour?: number
 }
 
+/**
+ * Les badges à niveaux (20/12, demande du propriétaire).
+ *
+ * Six badges, un par activité, et chacun monte : bronze, argent, or, platine.
+ * La couleur change avec le niveau, et le nombre demandé grandit. Un badge
+ * gagné une fois ne s'arrête plus là : il y a toujours la marche suivante.
+ *
+ * Les seuils suivent le contenu réel du 20/12, pour que chaque marche soit
+ * atteignable :
+ *
+ *   * quatre quiz publics publiés : 1 et 3 se font tout de suite, 10 et 25
+ *     attendent le catalogue qui grandit ;
+ *   * quatre examens blancs par examen national (BEPC, BAC) : 1, 2, 3, 4 ;
+ *   * trois questions du jour par jour : 3 (un jour), 21 (une semaine), 60
+ *     (toute la réserve), 180 (les deux mois) ;
+ *   * la note : 10, 12, 14, 16 sur 20, les seuils des mentions.
+ */
+export const NIVEAUX = ['bronze', 'argent', 'or', 'platine'] as const
+export type Niveau = (typeof NIVEAUX)[number]
+
+const NOM_DU_NIVEAU: Record<Niveau, string> = {
+  bronze: 'bronze',
+  argent: 'argent',
+  or: 'or',
+  platine: 'platine',
+}
+
+/** « le bronze », « l'argent », « l'or », « le platine ». */
+const AVEC_ARTICLE: Record<Niveau, string> = {
+  bronze: 'le bronze',
+  argent: 'l’argent',
+  or: 'l’or',
+  platine: 'le platine',
+}
+
 interface Badge {
   id: string
   titre: string
-  /** Ce qu'il faut faire pour l'obtenir : un badge manquant dit le chemin. */
-  pourLObtenir: string
-  obtenu: (c: Compteurs) => boolean
+  /** Les quatre seuils, du bronze au platine. */
+  seuils: readonly [number, number, number, number]
+  valeur: (c: Compteurs) => number
+  /** Ce qu'il faut faire pour atteindre un seuil : le chemin du badge. */
+  chemin: (seuil: number) => string
 }
 
-/** Huit badges, sur des étapes réelles. Pas un de plus. */
+const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un)
+
 export const BADGES: readonly Badge[] = [
   {
-    id: 'premiere-seance',
-    titre: 'Première séance suivie',
-    pourLObtenir: 'Suivez une séance en direct.',
-    obtenu: (c) => c.seances >= 1,
+    id: 'seances',
+    titre: 'Séances en direct',
+    seuils: [1, 3, 10, 25],
+    valeur: (c) => c.seances,
+    chemin: (n) => `Suivez ${n === 1 ? 'une séance' : `${n} séances`} en direct`,
   },
   {
-    id: 'cinq-seances',
-    titre: '5 séances suivies',
-    pourLObtenir: 'Suivez 5 séances en direct.',
-    obtenu: (c) => c.seances >= 5,
+    id: 'quiz',
+    titre: 'Quiz terminés',
+    seuils: [1, 3, 10, 25],
+    valeur: (c) => c.quizTermines,
+    chemin: (n) => `Terminez ${n === 1 ? 'un quiz' : `${n} quiz`}`,
   },
   {
-    id: 'premier-quiz',
-    titre: 'Premier quiz terminé',
-    pourLObtenir: 'Terminez un quiz.',
-    obtenu: (c) => c.quizTermines >= 1,
+    id: 'serie',
+    titre: 'Semaines de suite',
+    seuils: [2, 4, 8, 16],
+    valeur: (c) => c.serie,
+    chemin: (n) => `Travaillez ${n} semaines de suite`,
   },
   {
-    id: 'dix-quiz',
-    titre: '10 quiz terminés',
-    pourLObtenir: 'Terminez 10 quiz.',
-    obtenu: (c) => c.quizTermines >= 10,
+    id: 'examens',
+    titre: 'Examens blancs',
+    seuils: [1, 2, 3, 4],
+    valeur: (c) => c.examens,
+    chemin: (n) => `Passez ${n === 1 ? 'un examen blanc' : `${n} examens blancs`}`,
   },
   {
-    id: 'quatre-semaines',
-    titre: '4 semaines de suite',
-    pourLObtenir: 'Travaillez 4 semaines de suite.',
-    obtenu: (c) => c.serie >= 4,
+    id: 'note',
+    titre: 'Note à un examen blanc',
+    seuils: [10, 12, 14, 16],
+    valeur: (c) => Math.floor(c.meilleureNote ?? 0),
+    chemin: (n) => `Obtenez ${n} sur 20 à un examen blanc`,
   },
   {
-    id: 'premier-examen',
-    titre: 'Premier examen blanc',
-    pourLObtenir: 'Passez un examen blanc.',
-    obtenu: (c) => c.examens >= 1,
-  },
-  {
-    id: 'moyenne-examen',
-    titre: 'La moyenne à un examen blanc',
-    pourLObtenir: 'Obtenez 10 sur 20 à un examen blanc.',
-    obtenu: (c) => (c.meilleureNote ?? 0) >= 10,
-  },
-  {
-    id: 'sept-questions',
-    titre: '7 questions du jour',
-    pourLObtenir: 'Répondez à 7 questions du jour.',
-    obtenu: (c) => (c.questionsDuJour ?? 0) >= 7,
+    id: 'questions',
+    titre: 'Questions du jour',
+    seuils: [3, 21, 60, 180],
+    valeur: (c) => c.questionsDuJour ?? 0,
+    chemin: (n) => `Répondez à ${n} ${pluriel(n, 'question', 'questions')} du jour`,
   },
 ]
 
@@ -195,24 +227,60 @@ export const BADGES: readonly Badge[] = [
  * quand la boutique revient.
  */
 export const BADGE_BOUTIQUE: Badge = {
-  id: 'premier-lot',
-  titre: 'Premier lot de la boutique',
-  pourLObtenir: 'Échangez vos points contre un lot.',
-  obtenu: (c) => c.lotsBoutique >= 1,
+  id: 'boutique',
+  titre: 'Lots de la boutique',
+  seuils: [1, 3, 5, 10],
+  valeur: (c) => c.lotsBoutique,
+  chemin: (n) => `Échangez vos points contre ${n === 1 ? 'un lot' : `${n} lots`}`,
 }
 
-export function badgesDe(c: Compteurs): {
+export interface EtatDuBadge {
   id: string
+  /** « Quiz terminés », suivi du niveau quand il y en a un. */
   titre: string
+  /** La marche suivante, ou la phrase du platine. */
   pourLObtenir: string
+  /** Au moins le bronze : gardé pour les applications d'avant les niveaux. */
   obtenu: boolean
-}[] {
-  return BADGES.map((badge) => ({
-    id: badge.id,
-    titre: badge.titre,
-    pourLObtenir: badge.pourLObtenir,
-    obtenu: badge.obtenu(c),
-  }))
+  niveau: Niveau | null
+  valeur: number
+  /** Le seuil de la marche suivante ; nul au platine. */
+  seuil: number | null
+  seuils: number[]
+}
+
+/** Le niveau atteint pour une valeur, ou nul sous le bronze. */
+export function niveauAtteint(
+  seuils: readonly number[],
+  valeur: number,
+): Niveau | null {
+  let atteint: Niveau | null = null
+  NIVEAUX.forEach((niveau, i) => {
+    if (valeur >= seuils[i]!) atteint = niveau
+  })
+  return atteint
+}
+
+export function badgesDe(c: Compteurs): EtatDuBadge[] {
+  return BADGES.map((badge) => {
+    const valeur = badge.valeur(c)
+    const niveau = niveauAtteint(badge.seuils, valeur)
+    const rangSuivant = niveau === null ? 0 : NIVEAUX.indexOf(niveau) + 1
+    const suivant = NIVEAUX[rangSuivant]
+    const seuil = suivant ? badge.seuils[rangSuivant]! : null
+    return {
+      id: badge.id,
+      titre: niveau ? `${badge.titre} · ${NOM_DU_NIVEAU[niveau]}` : badge.titre,
+      pourLObtenir: suivant
+        ? `${badge.chemin(seuil!)} pour ${AVEC_ARTICLE[suivant]}.`
+        : 'Platine atteint : le plus haut niveau.',
+      obtenu: niveau !== null,
+      niveau,
+      valeur,
+      seuil,
+      seuils: [...badge.seuils],
+    }
+  })
 }
 
 /**

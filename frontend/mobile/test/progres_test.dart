@@ -123,4 +123,36 @@ void main() {
       expect(find.bySemanticsLabel('Votre équipe est à Kindia'), findsOneWidget);
     });
   });
+
+  group('la série du 20/12 au soir', () {
+    test('LES BADGES À NIVEAUX : COULEUR, NOMBRE, MARCHE LA PLUS PROCHE', () {
+      final p = Progression.fromJson({
+        'serie': {'semaines': 0, 'actifCetteSemaine': false, 'enDanger': false, 'gels': []},
+        'objectif': {'fait': 0, 'cible': 2, 'atteint': false},
+        'badges': [
+          {'id': 'quiz', 'titre': 'Quiz terminés · bronze', 'pourLObtenir': 'Terminez 3 quiz pour l’argent.', 'obtenu': true, 'niveau': 'bronze', 'valeur': 2, 'seuil': 3, 'seuils': [1, 3, 10, 25]},
+          {'id': 'questions', 'titre': 'Questions du jour', 'pourLObtenir': 'Répondez à 3 questions du jour pour le bronze.', 'obtenu': false, 'niveau': null, 'valeur': 0, 'seuil': 3, 'seuils': [3, 21, 60, 180]},
+          {'id': 'examens', 'titre': 'Examens blancs · platine', 'pourLObtenir': 'Platine atteint : le plus haut niveau.', 'obtenu': true, 'niveau': 'platine', 'valeur': 4, 'seuil': null, 'seuils': [1, 2, 3, 4]},
+        ],
+        'rang': null,
+        'points': 0,
+      });
+      expect(p.badges[0].nombre, 1);
+      expect(p.badges[1].nombre, 3);
+      expect(p.badges[2].nombre, 4);
+      expect(marcheLaPlusProche(p.badges)?.id, 'quiz');
+    });
+
+    test('UNE DEMANDE POUR REJOINDRE SE LIT, ACCEPTÉE OU NON', () {
+      final d = DemandeDeGroupe.fromJson({
+        'id': 'd1',
+        'statut': 'EN_ATTENTE',
+        'groupe': {'kind': 'CLASSE', 'nom': 'Classe de M. Diallo'},
+        'eleve': {'nom': 'Aïssatou B.', 'niveau': '10e année', 'ville': 'Conakry'},
+      });
+      expect(d.acceptee, isFalse);
+      expect(d.groupe, 'Classe de M. Diallo');
+      expect(d.eleve, 'Aïssatou B.');
+    });
+  });
 }

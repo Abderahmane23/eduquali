@@ -1310,16 +1310,20 @@
   flex-direction: column;
   align-items: center;
   gap: var(--espace-1);
+  /* La hauteur suit les points (20/12) : `--part` vaut 1 pour le meilleur
+     score du podium, 0,5 pour la moitié. Le socle garde le texte lisible.
+     Le composant la pose en ligne ; 0 par défaut. */
+  --part: 0;
+  min-height: calc(7.5rem + var(--part) * 5rem);
   padding: var(--espace-3) var(--espace-2);
   border-radius: var(--rayon-carte);
   background: var(--violette-pale);
   text-align: center;
 }
 
-/* Le premier au milieu et plus haut, comme sur une vraie marche. */
+/* Le premier au milieu, comme sur une vraie marche. */
 .podium__place--1 {
   order: 2;
-  padding-block: var(--espace-5);
   background: var(--surligneur);
   color: var(--sur-surligneur);
 }
@@ -9940,4 +9944,217 @@ main:has(> .auth) {
   background: var(--violette);
   transform-origin: left;
   animation: minuterie 4s linear both;
+}
+
+/* --- Les quiz en cartes, et ceux déjà passés (20/12) ------------------------- */
+.quiz-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--espace-3);
+}
+
+.quiz-carte {
+  display: grid;
+  gap: var(--espace-2);
+  align-content: start;
+}
+
+.quiz-carte__titre {
+  line-height: var(--lh-titre);
+}
+
+/* La pastille verte, en tête : le quiz est fait, et voici le score. */
+.quiz-carte__fait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  justify-self: start;
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--vert-pale);
+  color: var(--vert);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+/* --- La pastille des quiz à faire, sur un onglet (20/12) -------------------- */
+.barre-basse__item,
+.navlinks__item {
+  position: relative;
+}
+
+.pastille-onglet {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--rayon-pastille);
+  outline: 2px solid var(--feuille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dans le rail, l'icône est à gauche du libellé : la pastille la coiffe. */
+.navlinks__item .pastille-onglet {
+  top: 2px;
+  inset-inline-start: 22px;
+}
+
+/* --- Messages sans groupe, et rejoindre un groupe (20/12) ------------------ */
+
+/* L'assistant flottant vit dans `.chat` : la règle qui cache le fil fermé
+   cachait aussi sa conversation, sur un téléphone. Même spécificité, plus
+   loin dans la feuille : celle-ci l'emporte. */
+.chat .ia .chat__room {
+  display: flex;
+}
+
+/* À droite, l'assistant prêt à écrire : sur un ordinateur seulement. Sur un
+   téléphone, il reste le bouton flottant. */
+.chat__room--assistant {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .chat--vide .chat__room--assistant {
+    display: flex;
+  }
+
+  .chat--vide .chat__room--assistant ~ .ia {
+    display: none;
+  }
+}
+
+.sans-groupe {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border: var(--trait-fin) dashed var(--ligne);
+  border-radius: var(--rayon-carte);
+  color: var(--crayon);
+}
+
+.sans-groupe .carte-titre {
+  color: var(--encre);
+}
+
+.rejoindre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.rejoindre__fermer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--crayon);
+  cursor: pointer;
+}
+
+.rejoindre__fermer:hover {
+  background: var(--violette-pale);
+}
+
+.clans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Une classe, comme un clan dans une liste de recherche : le blason, le
+   nom, d'où elle vient, ses membres, et un seul geste. */
+.clan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.clan__tete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.clan__blason {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+.clan__blason--ecole {
+  background: var(--surligneur-pale);
+  color: var(--encre);
+}
+
+.clan__qui {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.clan__nom {
+  overflow-wrap: anywhere;
+}
+
+.clan__membres {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  color: var(--crayon);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.clan__matieres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-1);
+  margin: 0;
+}
+
+/* Le profil de l'élève qui demande : trois lignes, libellé et valeur. */
+.fiche-demande {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--espace-1) var(--espace-4);
+  margin: 0;
+}
+
+.fiche-demande dt {
+  color: var(--crayon);
+}
+
+.fiche-demande dd {
+  margin: 0;
+  font-weight: 600;
 }

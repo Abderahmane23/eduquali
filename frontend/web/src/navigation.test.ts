@@ -636,8 +636,8 @@ describe('chaque profil voit ce qui le concerne', () => {
     // 19/12 : « Direct » réunit ses séances et la grille, « Quiz » les
     // concours ; « Biblio » remplace « Cours » ; l'assistant est dans Messages.
     expect(barre('STUDENT')).toEqual([
-      // « Examens blancs » remplace « Quiz » dans la barre (20/12).
-      '/accueil', '/direct', '/messages', '/cours', '/examens',
+      // « Examens blancs » remplace « Quiz » dans la barre, en deuxième (20/12).
+      '/accueil', '/examens', '/direct', '/messages', '/cours',
     ])
   })
 

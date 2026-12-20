@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 
 import {
   notifications,
+  rejoindre,
   serveurDisponible,
   type NotificationRecue,
 } from '../api/server'
@@ -93,10 +94,21 @@ export function Notifications() {
               <span className="muted small">{relative(ligne.recueLe)}</span>
             </div>
           )
+          // Une demande pour rejoindre une classe (20/12) : deux gestes dans la
+          // carte, voir le profil et accepter, sans quitter la page.
+          const demande = ligne.type === 'DEMANDE_GROUPE' ? chemin?.match(/^\/demandes-groupe\/([^/]+)$/)?.[1] : undefined
           return (
             <Card key={ligne.id} accent={!ligne.lue}>
               {corps}
-              {chemin ? (
+              {demande && chemin ? (
+                <GestesDeDemande
+                  demande={demande}
+                  onProfil={() => ouvrir(ligne, chemin)}
+                  onAcceptee={() => {
+                    if (!ligne.lue) notifications.marquerLues(ligne.id).catch(() => undefined)
+                  }}
+                />
+              ) : chemin ? (
                 <div className="notification__geste">
                   <Button
                     variant={ligne.lue ? 'ghost' : 'primary'}
@@ -115,5 +127,49 @@ export function Notifications() {
         })}
       </div>
     </>
+  )
+}
+
+/**
+ * « Voir le profil » et « Accepter », dans la carte d'une demande (20/12).
+ * Accepter ajoute l'élève à la classe : le groupe s'ouvre à lui.
+ */
+function GestesDeDemande({
+  demande,
+  onProfil,
+  onAcceptee,
+}: {
+  demande: string
+  onProfil: () => void
+  onAcceptee: () => void
+}) {
+  const [etat, setEtat] = useState<'attente' | 'envoi' | 'acceptee'>('attente')
+  const [erreur, setErreur] = useState<string>()
+  const accepter = async () => {
+    setEtat('envoi')
+    setErreur(undefined)
+    try {
+      await rejoindre.accepter(demande)
+      setEtat('acceptee')
+      onAcceptee()
+    } catch (cause) {
+      setEtat('attente')
+      setErreur(cause instanceof Error ? cause.message : 'L’acceptation n’a pas abouti. Réessayez.')
+    }
+  }
+  return (
+    <div className="stack stack--tight">
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <div className="notification__geste row">
+        <Button variant="ghost" onClick={onProfil}>Voir le profil</Button>
+        {etat === 'acceptee' ? (
+          <Chip tone="ok">Acceptée</Chip>
+        ) : (
+          <Button occupe={etat === 'envoi'} libelleOccupe="Un instant…" onClick={() => void accepter()}>
+            Accepter
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }

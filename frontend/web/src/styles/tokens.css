@@ -126,6 +126,25 @@
   --rouge-pale: #fbe1e3;
   --rouge-fonce: #93192a;
 
+  /*
+   * Les quatre niveaux des badges (20/12) : bronze, argent, or, platine.
+   * Des métaux, donc les mêmes en thème sombre. Le fond de la médaille, son
+   * anneau (au moins 4,4:1 sur la feuille) et le pictogramme posé dessus
+   * (au moins 3,8:1 sur le fond).
+   */
+  --bronze: #b8723c;
+  --bronze-anneau: #7a4520;
+  --sur-bronze: #ffffff;
+  --argent: #c3cad3;
+  --argent-anneau: #6b7682;
+  --sur-argent: #1e1a3a;
+  --or: #f2bd1d;
+  --or-anneau: #9a7200;
+  --sur-or: #1e1a3a;
+  --platine: #8fdcec;
+  --platine-anneau: #227f97;
+  --sur-platine: #1e1a3a;
+
   /* Le voile derrière une feuille ou un dialogue. */
   --voile: rgba(30,26,58,0.45);
 

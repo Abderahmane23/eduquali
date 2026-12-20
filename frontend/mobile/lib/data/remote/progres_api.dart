@@ -36,6 +36,15 @@ class ProgresApi {
 
   Future<void> inscrireMonEcole() => _post('/olympiades/inscription');
 
+  /// Une demande pour rejoindre une classe (20/12, migration 0103) : le
+  /// profil de l'élève, pour le professeur ou l'école qui décide.
+  Future<DemandeDeGroupe> demandeDeGroupe(String id) async =>
+      DemandeDeGroupe.fromJson(await _get('/chat/demandes/$id'));
+
+  /// Accepter : l'élève entre dans la classe, et le groupe s'ouvre à lui.
+  Future<void> accepterDemande(String id) =>
+      _post('/chat/demandes/$id/accepter');
+
   Future<Map<String, dynamic>> _get(String chemin) =>
       _appel(() => _dio.get<Map<String, dynamic>>(chemin));
 
@@ -95,12 +104,18 @@ List<Map<String, dynamic>> _liste(Object? v) => v is List
     ? v.whereType<Map<String, dynamic>>().toList()
     : const <Map<String, dynamic>>[];
 
+/// Un badge à quatre niveaux (20/12) : bronze, argent, or, platine. La
+/// couleur dit le niveau ; le nombre demandé grandit d'un niveau à l'autre.
 class Badge {
   const Badge({
     required this.id,
     required this.titre,
     required this.pourLObtenir,
     required this.obtenu,
+    this.niveau,
+    this.valeur = 0,
+    this.seuil,
+    this.seuils = const [],
   });
 
   final String id;
@@ -108,12 +123,86 @@ class Badge {
   final String pourLObtenir;
   final bool obtenu;
 
+  /// `bronze`, `argent`, `or`, `platine`, ou nul sous le bronze.
+  final String? niveau;
+  final int valeur;
+
+  /// Le seuil de la marche suivante ; nul au platine.
+  final int? seuil;
+  final List<int> seuils;
+
+  /// Le nombre de la pastille : le seuil atteint, ou le premier à atteindre.
+  int? get nombre {
+    if (seuils.isEmpty) return null;
+    final rang = const ['bronze', 'argent', 'or', 'platine'].indexOf(niveau ?? '');
+    return rang >= 0 && rang < seuils.length ? seuils[rang] : seuils.first;
+  }
+
   factory Badge.fromJson(Map<String, dynamic> j) => Badge(
     id: _texte(j['id']),
     titre: _texte(j['titre']),
     pourLObtenir: _texte(j['pourLObtenir']),
     obtenu: j['obtenu'] == true,
+    niveau: j['niveau'] is String ? j['niveau'] as String : null,
+    valeur: _entier(j['valeur']),
+    seuil: j['seuil'] is num ? (j['seuil'] as num).toInt() : null,
+    seuils: j['seuils'] is List
+        ? (j['seuils'] as List).whereType<num>().map((n) => n.toInt()).toList()
+        : const [],
   );
+}
+
+/// La marche la plus proche : le badge dont l'élève a fait la plus grande
+/// part du chemin vers le niveau suivant.
+Badge? marcheLaPlusProche(List<Badge> badges) {
+  Badge? meilleur;
+  var sienne = -1.0;
+  for (final b in badges) {
+    final s = b.seuil;
+    if (s == null || s <= 0) continue;
+    final part = b.valeur / s;
+    if (part > sienne) {
+      sienne = part;
+      meilleur = b;
+    }
+  }
+  return meilleur;
+}
+
+/// Le profil d'un élève qui demande à rejoindre une classe (20/12).
+class DemandeDeGroupe {
+  const DemandeDeGroupe({
+    required this.id,
+    required this.acceptee,
+    required this.groupe,
+    required this.eleve,
+    this.niveau,
+    this.ville,
+  });
+
+  final String id;
+  final bool acceptee;
+  final String groupe;
+  final String eleve;
+  final String? niveau;
+  final String? ville;
+
+  factory DemandeDeGroupe.fromJson(Map<String, dynamic> j) {
+    final groupe = j['groupe'] is Map<String, dynamic>
+        ? j['groupe'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final eleve = j['eleve'] is Map<String, dynamic>
+        ? j['eleve'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    return DemandeDeGroupe(
+      id: _texte(j['id']),
+      acceptee: j['statut'] == 'ACCEPTEE',
+      groupe: _texte(groupe['nom']),
+      eleve: _texte(eleve['nom']),
+      niveau: eleve['niveau'] is String ? eleve['niveau'] as String : null,
+      ville: eleve['ville'] is String ? eleve['ville'] as String : null,
+    );
+  }
 }
 
 /// La série en semaines, l'objectif de la semaine, les badges et le rang.
