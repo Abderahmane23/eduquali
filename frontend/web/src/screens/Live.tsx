@@ -45,6 +45,7 @@ import type {
   MySession,
   WalletMethod,
 } from '../api/types'
+import { useFeteAuPassage } from '../components/Reussite'
 
 /**
  * La grille des cours en direct.
@@ -502,6 +503,10 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
     setResultat(undefined)
     setErreur(undefined)
   }
+
+  // La fête quand le paiement arrive sous nos yeux (20/12) : pas à la
+  // réouverture d'une page déjà payée.
+  useFeteAuPassage(suivi?.status === 'PAID')
 
   /*
    * « Pour qui ? » est parti le 30/10.

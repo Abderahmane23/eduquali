@@ -9,6 +9,7 @@ import { TableauDesMedailles, TourDeGuinee, dateEnMots } from '../components/Oly
 import { PageHead, RowItem, Statut } from '../components/kit'
 import { Banner, Button, Card, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { celebrer } from '../components/Reussite'
 import { useSession } from '../app/session'
 
 /**
@@ -130,6 +131,7 @@ function PourLEcole({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
     setErreur(null)
     try {
       setInscrite((await olympiadesApi.inscrire()).inscrite)
+      void celebrer()
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'L’inscription n’a pas abouti.')
     } finally {

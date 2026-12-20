@@ -297,7 +297,7 @@ function FinDExamen({
       ) : (
         <MomentDeReussite
           titre={`Examen blanc du ${data.examen} terminé`}
-          chiffre={note === null ? '—' : sur20(note)}
+          chiffre={note === null ? '—' : { valeur: note, ecrire: (n) => sur20(Math.round(n * 2) / 2) }}
           detail={moi?.mention ?? undefined}
           fete={note !== null && note >= 10}
         >

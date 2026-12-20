@@ -10,7 +10,7 @@ import {
 } from '../api/server'
 import { PageHead, RowItem, Statut, Steps } from '../components/kit'
 import { EnteteQuizEleve } from '../components/EnteteEleve'
-import { MomentDeReussite } from '../components/Reussite'
+import { MomentDeReussite, celebrer, vibrer } from '../components/Reussite'
 import {
   Banner,
   Button,
@@ -670,6 +670,7 @@ export function LancerQuiz() {
     try {
       await quizApi.publier(quizId)
       setPublie(true)
+      void celebrer()
     } catch (cause) {
       setErreur(
         cause instanceof Error ? cause.message : 'La publication a échoué.',
@@ -854,6 +855,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
           expire: parLeTemps && !aRepondu,
         })
         setCorrection(resultat)
+        // Le retour au doigt (20/12) : une vibration brève sur une bonne réponse.
+        if (resultat.juste && !parLeTemps) vibrer(30)
 
         /*
          * Ce qu'on a répondu et ce qu'il fallait, en mots, tant que l'étape
@@ -1012,7 +1015,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         {!essai && (
           <MomentDeReussite
             titre="Quiz terminé"
-            chiffre={`${justes} sur ${total}`}
+            chiffre={{ valeur: justes, ecrire: (n) => `${Math.round(n)} sur ${total}` }}
             detail={
               justes * 2 >= total
                 ? 'Bien joué. La correction de chaque question est juste en dessous.'

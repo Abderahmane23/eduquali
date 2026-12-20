@@ -104,7 +104,9 @@ describe('l’élève', () => {
     // Un seul accueil depuis le 20/12 : la carte « Aucune séance réservée »
     // et le graphique vide se taisent quand la lecture a échoué.
     const accueil = lire('src/screens/Famille.tsx')
-    expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<section className="stack stack--tight">\s*<h2 className="section-title">Prochaine séance/)
+    // Le titre porte les points de la séance depuis le 20/12 : il peut passer
+    // à la ligne après sa balise.
+    expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<section className="stack stack--tight">\s*<h2 className="section-title">\s*Prochaine séance/)
     expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<DerniereSeanceVide \/>/)
   })
 

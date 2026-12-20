@@ -16,6 +16,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { formatDate } from '../lib/format'
+import { celebrer } from '../components/Reussite'
 
 /**
  * Les mises en avant d'un établissement.
@@ -136,6 +137,7 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
         title: titre.trim(),
         message: message.trim() === '' ? undefined : message.trim(),
       })
+      void celebrer({ leger: true })
       setTitre('')
       setMessage('')
       setOuvert(false)

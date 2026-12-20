@@ -12,6 +12,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { formatDate, money } from '../lib/format'
+import { celebrer } from '../components/Reussite'
 import { AllerA } from '../components/ActionVide'
 
 /**
@@ -88,6 +89,7 @@ export function Shop() {
     setFait(undefined)
     try {
       await boutique.echanger(lot.id)
+      void celebrer()
       setFait(
         lot.kind === 'DRAW'
           ? `Votre chance est enregistrée pour « ${lot.name} ».`

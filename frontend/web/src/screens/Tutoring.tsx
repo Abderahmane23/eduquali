@@ -33,6 +33,7 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { formatDate } from '../lib/format'
 import { AllerA } from '../components/ActionVide'
+import { celebrer } from '../components/Reussite'
 
 /**
  * Les cours à domicile.
@@ -607,6 +608,7 @@ function FormulaireOffre({
         // qu'une famille regarde est la matière, le niveau, le tarif et
         // l'heure. Le serveur l'accepte toujours, il ne le reçoit plus d'ici.
       })
+      void celebrer({ leger: true })
       onDone()
     } catch (cause) {
       setErreur(

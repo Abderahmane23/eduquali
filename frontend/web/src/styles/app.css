@@ -9544,3 +9544,149 @@ main:has(> .auth) {
   color: var(--vert);
   font-weight: 700;
 }
+
+.ma-semaine__nouveau {
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-champ);
+  background: var(--surligneur-pale);
+  font-weight: 700;
+}
+
+/* Le bouton « + » flottant (20/12) : la page qui le porte garde sous son
+   contenu la place du bouton. Sans elle, la dernière carte d'un téléphone
+   finissait sous le bouton et ne pouvait plus remonter au-dessus. */
+.screen:has(.ajout) {
+  padding-bottom: calc(var(--cible-principale) + 2 * var(--gouttiere));
+}
+
+/* --- Le retour immédiat d'une réponse (20/12) -------------------------------
+   La bonne réponse rebondit, l'erreur tremble : 180 ms, une fois, sur
+   transform seul. Le bloc `prefers-reduced-motion` du haut les ramène à rien. */
+
+@keyframes reponse-juste {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.02); }
+  100% { transform: none; }
+}
+
+@keyframes reponse-fausse {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.quizans[data-etat='vraie'],
+.question-du-jour__reponse[data-etat='vraie'] {
+  animation: reponse-juste 180ms var(--courbe-sortie);
+}
+
+.quizans[data-etat='fausse'],
+.question-du-jour__reponse[data-etat='fausse'] {
+  animation: reponse-fausse 180ms ease-out;
+}
+
+/* Le chiffre qui monte garde sa largeur : pas de saut de ligne pendant le
+   défilement des nombres. */
+.chiffre-qui-monte {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Reprendre, et la question du jour (20/12) ------------------------------ */
+
+.reprendre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  background: var(--violette-pale);
+}
+
+.reprendre__quoi {
+  margin: 0;
+  flex: 1 1 14rem;
+  font-weight: 600;
+}
+
+.question-du-jour {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.question-du-jour__titre {
+  margin: 0;
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: var(--ls-etiquette);
+  text-transform: uppercase;
+  color: var(--crayon);
+}
+
+.question-du-jour__question {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.question-du-jour__reponses {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+@media (min-width: 600px) {
+  .question-du-jour__reponses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.question-du-jour__reponse {
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-champ);
+  background: var(--feuille);
+  color: var(--encre);
+  font-size: var(--t-corps);
+  text-align: start;
+  cursor: pointer;
+  transition: transform var(--duree-instant) var(--courbe-sortie);
+}
+
+.question-du-jour__reponse:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.question-du-jour__reponse:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.question-du-jour__reponse[data-etat='vraie'] {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+  font-weight: 700;
+}
+
+.question-du-jour__reponse[data-etat='fausse'] {
+  border-color: var(--rouge);
+  background: var(--rouge-pale);
+}
+
+.question-du-jour__reponse:disabled {
+  cursor: default;
+}
+
+.question-du-jour__verdict {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.section-title__points {
+  font-size: var(--t-secondaire);
+  font-weight: 500;
+  color: var(--crayon);
+}

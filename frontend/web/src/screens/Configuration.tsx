@@ -28,6 +28,7 @@ import {
 } from '../components/ui'
 import { lireListeCollee } from '../lib/liste-collee'
 import { useAsync } from '../lib/useAsync'
+import { celebrer } from '../components/Reussite'
 import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
 
 /**
@@ -794,6 +795,7 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
           return
         }
       }
+      void celebrer({ leger: true })
       setNom('')
       setLignes([])
       setColle('')

@@ -105,8 +105,17 @@ export function objectifDeLaSemaine(activites: number): {
  */
 export function estUneActivite(reference: string | null | undefined): boolean {
   return typeof reference === 'string'
-    && (reference.startsWith('quiz:') || reference.startsWith('seance:'))
+    && (reference.startsWith('quiz:')
+      || reference.startsWith('seance:')
+      || reference.startsWith(QUESTION_DU_JOUR))
 }
+
+/**
+ * La question du jour (20/12, migration 0099) compte dans la SÉRIE de la
+ * semaine, et dans elle seule : ni dans l'objectif, ni dans les compteurs des
+ * badges. Dix secondes ne valent pas un quiz terminé.
+ */
+export const QUESTION_DU_JOUR = 'question-du-jour:'
 
 export interface Compteurs {
   seances: number
@@ -209,6 +218,10 @@ export function compterActivites(
   let dansLaSemaine = 0
   for (const ligne of lignes) {
     if (!estUneActivite(ligne.reference)) continue
+    if (ligne.reference!.startsWith(QUESTION_DU_JOUR)) {
+      semaines.add(lundiDe(new Date(ligne.created_at)))
+      continue
+    }
     if (ligne.reference!.startsWith('seance:')) seances += 1
     else quizTermines += 1
     const semaine = lundiDe(new Date(ligne.created_at))

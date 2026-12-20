@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Fire } from '@phosphor-icons/react/dist/csr/Fire'
 import { Medal } from '@phosphor-icons/react/dist/csr/Medal'
@@ -6,6 +7,7 @@ import { Lock } from '@phosphor-icons/react/dist/csr/Lock'
 import { progression, type Progression } from '../api/server'
 import { useAsync } from '../lib/useAsync'
 import { Anneau } from './Anneau'
+import { ChiffreQuiMonte, celebrer } from './Reussite'
 
 /**
  * « Votre semaine », en tête de l'accueil de l'élève (20/12).
@@ -30,17 +32,22 @@ export function MaSemaine() {
   const cible = p?.objectif.cible ?? 2
   const obtenus = p?.badges.filter((b) => b.obtenu).length ?? 0
   const prochain = p?.badges.find((b) => !b.obtenu)
+  const nouveau = useNouveaute(p)
 
   return (
     <section className="ma-semaine card" aria-labelledby="ma-semaine-titre" aria-busy={etat.loading}>
       <h2 id="ma-semaine-titre" className="ma-semaine__titre">Votre semaine</h2>
+      {nouveau && <p className="ma-semaine__nouveau" role="status">{nouveau}</p>}
 
       <div className="ma-semaine__grille">
         <div className={`serie${semaines > 0 ? ' serie--active' : ''}`}>
           <Fire className="serie__icone" weight="duotone" aria-hidden="true" />
           <div>
             <p className="serie__chiffre">
-              {semaines} semaine{semaines > 1 ? 's' : ''}
+              <ChiffreQuiMonte
+                valeur={semaines}
+                ecrire={(n) => `${Math.round(n)} semaine${Math.round(n) > 1 ? 's' : ''}`}
+              />
             </p>
             <p className="serie__mot">
               {p?.serie.enDanger
@@ -100,4 +107,51 @@ export function MaSemaine() {
       </div>
     </section>
   )
+}
+
+/**
+ * Un badge gagné, ou l'objectif atteint, depuis la dernière visite (20/12) :
+ * une phrase et des confettis légers, une fois. Ce qui a déjà été vu est
+ * gardé dans ce navigateur ; sans stockage, il n'y a simplement pas de fête.
+ */
+function useNouveaute(p: Progression | undefined): string | null {
+  const [message, setMessage] = useState<string | null>(null)
+  useEffect(() => {
+    if (!p) return
+    const semaine = new Date().toISOString().slice(0, 10)
+    const obtenus = p.badges.filter((b) => b.obtenu).map((b) => b.id)
+    let vus: string[] | null = null
+    let objectifVu = ''
+    try {
+      const brut = window.localStorage.getItem('badges-vus')
+      vus = brut ? (JSON.parse(brut) as string[]) : null
+      objectifVu = window.localStorage.getItem('objectif-vu') ?? ''
+    } catch {
+      return
+    }
+    const nouveaux = vus === null ? [] : p.badges.filter((b) => b.obtenu && !vus!.includes(b.id))
+    const lundi = lundiDe(semaine)
+    const objectifNeuf = p.objectif.atteint && objectifVu !== lundi
+    try {
+      window.localStorage.setItem('badges-vus', JSON.stringify(obtenus))
+      if (p.objectif.atteint) window.localStorage.setItem('objectif-vu', lundi)
+    } catch {
+      // Rien : la fête n'aura simplement pas lieu.
+    }
+    if (nouveaux.length > 0) {
+      setMessage(`Nouveau badge : ${nouveaux.map((b) => b.titre).join(', ')}.`)
+      void celebrer({ leger: true })
+    } else if (objectifNeuf) {
+      setMessage('Objectif de la semaine atteint.')
+      void celebrer({ leger: true })
+    }
+  }, [p])
+  return message
+}
+
+/** Le lundi de la semaine d'un jour « AAAA-MM-JJ ». */
+function lundiDe(jour: string): string {
+  const d = new Date(`${jour}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
 }

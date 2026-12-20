@@ -1,7 +1,6 @@
-import { Link } from 'react-router-dom'
 
 import type { ClassementDesEleves } from '../api/server'
-import { Icon, type IconName } from './ui'
+import { Icon } from './ui'
 
 /**
  * L'accueil de l'élève, en jeu (19/12).
@@ -9,7 +8,8 @@ import { Icon, type IconName } from './ui'
  * Demande du propriétaire : un accueil « gamifié », avec des appels clairs et
  * une récompense visible à chaque geste. Trois blocs :
  *
- *   * « Par quoi commencer » : chaque geste dit ce qu'il rapporte ;
+ *   * ce que rapporte chaque geste : depuis le 20/12, dans le titre des
+ *     sections de l'accueil (« Quiz · 80 points chacun ») ;
  *   * le classement : les vingt premiers parmi les vrais comptes élèves ;
  *   * « Inviter un ami », par WhatsApp, avec le lien du site.
  *
@@ -24,46 +24,6 @@ const BAREME_PAR_DEFAUT: ClassementDesEleves['bareme'] = {
   quiz: 80,
   seance: 100,
   achat: 200,
-}
-
-export function ParQuoiCommencer({
-  bareme = BAREME_PAR_DEFAUT,
-}: {
-  bareme?: ClassementDesEleves['bareme']
-}) {
-  const missions: {
-    icone: IconName
-    titre: string
-    points: number
-    bouton: string
-    vers: string
-  }[] = [
-    { icone: 'clipboard', titre: 'Terminer un quiz', points: bareme.quiz, bouton: 'Commencer un quiz', vers: '/quiz' },
-    { icone: 'play', titre: 'Suivre un cours en direct', points: bareme.seance, bouton: 'Rejoindre un cours', vers: '/direct' },
-    { icone: 'file', titre: 'Acheter un cours', points: bareme.achat, bouton: 'Ouvrir la biblio', vers: '/cours' },
-  ]
-
-  return (
-    <section className="stack stack--tight" aria-labelledby="par-quoi-commencer">
-      <h2 id="par-quoi-commencer" className="section-title">
-        Par quoi commencer
-      </h2>
-      <ul className="missions">
-        {missions.map((mission) => (
-          <li className="mission" key={mission.vers}>
-            <span className="mission__tete">
-              <Icon name={mission.icone} size={20} />
-              <span className="mission__points">+{mission.points} points</span>
-            </span>
-            <strong>{mission.titre}</strong>
-            <Link className="btn btn--primary mission__bouton" to={mission.vers}>
-              {mission.bouton}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
 }
 
 /**

@@ -90,4 +90,18 @@ describe('la progression de l’élève (20/12)', () => {
     assert.deepEqual(obtenus, ['premiere-seance', 'quatre-semaines', 'premier-examen'])
     for (const b of badges) assert.match(b.pourLObtenir, /\.$/)
   })
+
+  it('LA QUESTION DU JOUR COMPTE DANS LA SÉRIE, ET DANS ELLE SEULE', () => {
+    const c = compterActivites(
+      [
+        { reference: 'question-du-jour:2026-12-08', created_at: '2026-12-08T09:00:00Z' },
+        { reference: 'question-du-jour:2026-12-15', created_at: '2026-12-15T09:00:00Z' },
+      ],
+      MERCREDI,
+    )
+    assert.deepEqual(c.semainesActives, ['2026-12-07', '2026-12-14'])
+    assert.equal(c.quizTermines, 0)
+    assert.equal(c.cetteSemaine, 0)
+    assert.equal(calculerSerie(c.semainesActives, MERCREDI).semaines, 2)
+  })
 })

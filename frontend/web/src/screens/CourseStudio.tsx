@@ -25,6 +25,7 @@ import { useAsync } from '../lib/useAsync'
 import { useSession } from '../app/session'
 import { AllerA } from '../components/ActionVide'
 import { ChiffreDActivite } from '../components/Activite'
+import { celebrer } from '../components/Reussite'
 
 /**
  * La création d'un cours vidéo.
@@ -747,6 +748,7 @@ export function ContenuCours() {
         cours.id,
         cours.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED',
       )
+      if (cours.status !== 'PUBLISHED') void celebrer()
       contenu.reload()
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'Le cours n’a pas été publié. Réessayez.')

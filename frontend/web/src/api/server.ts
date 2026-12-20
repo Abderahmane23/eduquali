@@ -2694,3 +2694,25 @@ export const contenus = {
       method: 'POST',
     }),
 }
+
+/** La question du jour (20/12, migration 0099) : dix secondes, et la série compte. */
+export interface QuestionDuJour {
+  jour: string
+  question: {
+    etapeId: string
+    quizTitre: string
+    question: string
+    kind: string
+    reponses: { id: string; libelle: string }[]
+  } | null
+  deja: { juste: boolean; correctes: (string | { libelle: string; paire: string })[] } | null
+}
+
+export const questionDuJour = {
+  lire: () => appel<QuestionDuJour>('/eleve/question-du-jour'),
+  repondre: (etapeId: string, cochees: string[]) =>
+    appel<{ juste: boolean; correctes: (string | { libelle: string; paire: string })[] }>(
+      '/eleve/question-du-jour',
+      { method: 'POST', body: { etapeId, cochees } },
+    ),
+}

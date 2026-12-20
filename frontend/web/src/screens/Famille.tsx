@@ -11,7 +11,9 @@ import {
   type QuizDuCatalogue,
 } from '../api/server'
 import { AjoutRapide } from '../components/AjoutRapide'
-import { Classement, InviterUnAmi, ParQuoiCommencer } from '../components/Recompenses'
+import { Classement, InviterUnAmi } from '../components/Recompenses'
+import { QuestionDuJour } from '../components/QuestionDuJour'
+import { Reprendre } from '../components/Reprendre'
 import { MaSemaine } from '../components/MaSemaine'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
@@ -364,7 +366,7 @@ export function AccueilFamille() {
         },
       ]
     : undefined
-  const jeu = <ParQuoiCommencer bareme={classement.data?.bareme} />
+  const bareme = classement.data?.bareme
   const podium = classement.data ? <Classement donnees={classement.data} /> : null
 
   // La session porte un nom d'affichage, pas un prenom : on prend le
@@ -401,45 +403,19 @@ export function AccueilFamille() {
         <div className="pagegrid__main">
           <InvitationsEcole role="STUDENT" />
           <CarteSecours eleve />
-          {/* La série, l'objectif de la semaine et les badges (20/12). */}
+          {/*
+            L'ordre de l'accueil (20/12), du plus urgent au moins urgent :
+            reprendre ce qui est commencé, la semaine, la question du jour,
+            le direct, la prochaine séance, les quiz, les cours. « Par quoi
+            commencer » est parti : ses points sont dans le titre des
+            sections qu'il annonçait.
+          */}
+          {session?.role === 'STUDENT' && <Reprendre />}
           {session?.role === 'STUDENT' && <MaSemaine />}
+          {session?.role === 'STUDENT' && <QuestionDuJour />}
           {demarrage}
-          {jeu}
 
           {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
-
-          {/*
-            Les quiz en premier — demande du 15/11.
-
-            C’est la seule section de cet écran qui se joue en une minute et
-            sans rendez-vous : un direct se regarde à l’heure dite, un cours
-            dure, et un quiz se passe maintenant. Ce qui demande le moins
-            d’engagement est ce qu’on ouvre le plus, et c’est pour cela qu’il
-            passe devant ce qui est périssable.
-
-            Une section absente plutôt que vide : `quiz_catalogue` ne rend que
-            les quiz publiés et publics, donc zéro quiz veut dire qu’aucun
-            professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
-            vide ne dirait rien à l’élève.
-          */}
-          <section className="stack stack--tight">
-            <h2 className="section-title">Quiz</h2>
-            {(quizzes.data?.quizzes ?? []).length > 0 ? (
-              <div className="scroller">
-                {(quizzes.data?.quizzes ?? []).map((q) => (
-                  <CarteQuiz key={q.id} quiz={q} />
-                ))}
-              </div>
-            ) : (
-              <Card>
-                <p className="muted small">
-                  Aucun quiz en ligne pour l’instant. En attendant,
-                  entraînez-vous avec l’assistant.
-                </p>
-                <SEntrainerAvecLAssistant />
-              </Card>
-            )}
-          </section>
 
           {/*
             Ce qui se passe maintenant, en premier : c'est perissable. Un direct
@@ -460,33 +436,16 @@ export function AccueilFamille() {
             </section>
           ) : null}
 
-          <section className="stack stack--tight">
-            <h2 className="section-title">
-              {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
-            </h2>
-            {populaires.length > 0 ? (
-              <div className="scroller">
-                {populaires.map((cours) => (
-                  <CarteCours key={cours.id} cours={cours} />
-                ))}
-              </div>
-            ) : (
-              <Card>
-                <p className="muted small">
-                  Les cours vidéo s’afficheront ici dès qu’un professeur en
-                  publie. <Link to="/cours">Ouvrir la biblio</Link>
-                </p>
-              </Card>
-            )}
-          </section>
-
           {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
               disait à un élève qui en avait peut-être trois. */}
           {prochaine ? (
             <ProchaineSeance seance={prochaine} maintenant={maintenant} />
           ) : etat.error ? null : (
             <section className="stack stack--tight">
-              <h2 className="section-title">Prochaine séance</h2>
+              <h2 className="section-title">
+                Prochaine séance
+                {bareme ? <span className="section-title__points"> · {bareme.seance} points par séance suivie</span> : null}
+              </h2>
               <Card>
                 <div className="stack stack--tight">
                   <strong>Aucune séance réservée</strong>
@@ -503,6 +462,62 @@ export function AccueilFamille() {
               </Card>
             </section>
           )}
+
+          {/*
+            Les quiz en premier — demande du 15/11.
+
+            C’est la seule section de cet écran qui se joue en une minute et
+            sans rendez-vous : un direct se regarde à l’heure dite, un cours
+            dure, et un quiz se passe maintenant. Ce qui demande le moins
+            d’engagement est ce qu’on ouvre le plus, et c’est pour cela qu’il
+            passe devant ce qui est périssable.
+
+            Une section absente plutôt que vide : `quiz_catalogue` ne rend que
+            les quiz publiés et publics, donc zéro quiz veut dire qu’aucun
+            professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
+            vide ne dirait rien à l’élève.
+          */}
+          <section className="stack stack--tight">
+            <h2 className="section-title">
+              Quiz{bareme ? <span className="section-title__points"> · {bareme.quiz} points chacun</span> : null}
+            </h2>
+            {(quizzes.data?.quizzes ?? []).length > 0 ? (
+              <div className="scroller">
+                {(quizzes.data?.quizzes ?? []).map((q) => (
+                  <CarteQuiz key={q.id} quiz={q} />
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <p className="muted small">
+                  Aucun quiz en ligne pour l’instant. En attendant,
+                  entraînez-vous avec l’assistant.
+                </p>
+                <SEntrainerAvecLAssistant />
+              </Card>
+            )}
+          </section>
+
+          <section className="stack stack--tight">
+            <h2 className="section-title">
+              {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
+              {bareme ? <span className="section-title__points"> · {bareme.achat} points par cours acheté</span> : null}
+            </h2>
+            {populaires.length > 0 ? (
+              <div className="scroller">
+                {populaires.map((cours) => (
+                  <CarteCours key={cours.id} cours={cours} />
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <p className="muted small">
+                  Les cours vidéo s’afficheront ici dès qu’un professeur en
+                  publie. <Link to="/cours">Ouvrir la biblio</Link>
+                </p>
+              </Card>
+            )}
+          </section>
 
           {/*
             La ligne du temps de la dernière séance.

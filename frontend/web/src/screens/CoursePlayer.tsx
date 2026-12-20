@@ -23,6 +23,7 @@ import {
   type FinDAbonnement,
 } from '../lib/abonnement'
 import { AllerA } from '../components/ActionVide'
+import { noterDernierCours } from '../components/Reprendre'
 
 /**
  * Lire un cours vidéo acheté.
@@ -57,6 +58,11 @@ export function CoursePlayer() {
   const [choisi, setChoisi] = useState<CourseItemPreview>()
 
   const [vues, setVues] = useState<Set<string>>(() => vuesDuCours(id))
+
+  // Le dernier cours ouvert, pour « Reprendre » sur l'accueil (20/12).
+  useEffect(() => {
+    if (cours.data?.title) noterDernierCours(id, cours.data.title)
+  }, [id, cours.data?.title])
 
   /*
    * La reprise (20/12) : la première vidéo pas encore ouverte, sinon la
