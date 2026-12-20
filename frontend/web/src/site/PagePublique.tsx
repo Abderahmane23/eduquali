@@ -67,7 +67,7 @@ import { VisuelDuSite } from './Visuels'
  *
  * `part` : combien du bloc doit être à l'écran avant qu'il ne parte.
  */
-function useApparition<T extends HTMLElement>(part: number) {
+export function useApparition<T extends HTMLElement>(part: number) {
   const cible = useRef<T>(null)
 
   useEffect(() => {
@@ -96,7 +96,7 @@ function useApparition<T extends HTMLElement>(part: number) {
   return cible
 }
 
-function Section({
+export function Section({
   className,
   children,
   id,
@@ -319,6 +319,21 @@ export function PagePublique({ page }: { page: PageDuSite }) {
               </li>
             ))}
           </ul>
+        </Section>
+      ) : null}
+
+      {/* --- Les Olympiades EduQuali (20/12) : écoles et élèves --------- */}
+      {page.olympiades ? (
+        <Section className="site-bande site-bande--pale">
+          <div className="site-olympiades__corps site-monte">
+            <p className="etiquette">{page.olympiades.rubrique}</p>
+            <h2 className="site-titre">{page.olympiades.titre}</h2>
+            <p>{page.olympiades.texte}</p>
+            {/* Un lien et non un bouton : la page n'a qu'un appel. */}
+            <p className="site-lien">
+              <Link to="/olympiades">Voir les Olympiades</Link>
+            </p>
+          </div>
         </Section>
       ) : null}
 

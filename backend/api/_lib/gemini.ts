@@ -417,6 +417,25 @@ export class Gemini {
   }
 
   /**
+   * Le brouillon d'un examen blanc (20/12) : des questions à choix, avec la
+   * bonne réponse. Un BROUILLON : le professeur relit, corrige et publie.
+   * Jamais présenté comme un sujet officiel.
+   */
+  async examDraft(input: {
+    prompt: string
+    schema: Record<string, unknown>
+  }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.prompt, {
+      system: CONSIGNES_EXAMEN,
+      responseSchema: input.schema,
+      maxOutputTokens: 4000,
+      // Bas : une question d'examen doit avoir une seule bonne réponse, pas
+      // une formulation inventive qui en rendrait deux défendables.
+      temperature: 0.3,
+    })
+  }
+
+  /**
    * Résume ce qui n'est pas passé dans un module, pour le professeur.
    *
    * **Entrée sans aucune donnée personnelle** : la matière, le numéro du module
@@ -493,6 +512,22 @@ Regles :
   demande.
 - Si la demande est hors programme pour ce niveau, propose le plan le plus
   proche qui y est, sans commentaire.
+
+Tu rends uniquement le JSON demande.`
+
+/** Pour l'examen blanc : des questions justes, une seule bonne réponse. */
+const CONSIGNES_EXAMEN = `Tu prepares le BROUILLON d'un examen blanc pour un professeur guineen.
+
+Regles :
+- Le programme guineen du niveau demande : BEPC en 10e annee, BAC en
+  terminale. Rien hors programme.
+- Des questions a choix : quatre reponses, UNE SEULE juste, les trois autres
+  plausibles. Une question dont deux reponses se defendent est fausse.
+- Des questions courtes, lisibles sur un telephone. Pas de tableau, pas de
+  figure : l'ecran n'en affiche pas.
+- Verifie chaque calcul avant de l'ecrire.
+- N'ecris jamais que le sujet vient d'un examen officiel ou d'une annee
+  donnee.
 
 Tu rends uniquement le JSON demande.`
 

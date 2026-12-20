@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import {
   quiz as quizApi,
@@ -10,6 +10,7 @@ import {
 } from '../api/server'
 import { PageHead, RowItem, Statut, Steps } from '../components/kit'
 import { EnteteQuizEleve } from '../components/EnteteEleve'
+import { MomentDeReussite } from '../components/Reussite'
 import {
   Banner,
   Button,
@@ -998,9 +999,30 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
     const compte = (statut: Passage['statut']) =>
       parcours.filter((passage) => passage.statut === statut).length
 
+    /*
+     * Le moment de réussite (20/12) : la fête, une fois, quand la moitié au
+     * moins est juste. Le rang et les points se lisent ensuite sur l'accueil :
+     * l'écran ne promet pas des points qu'un second passage ne donne pas.
+     */
+    const justes = compte('juste')
     return (
       <div className="screen screen--narrow stack stack--loose">
         <PageHead title={quiz.data.title} />
+
+        {!essai && (
+          <MomentDeReussite
+            titre="Quiz terminé"
+            chiffre={`${justes} sur ${total}`}
+            detail={
+              justes * 2 >= total
+                ? 'Bien joué. La correction de chaque question est juste en dessous.'
+                : 'La correction est juste en dessous : relisez-la, puis tentez un autre quiz.'
+            }
+            fete={total > 0 && justes * 2 >= total}
+          >
+            <Link className="btn btn--ghost" to="/quiz">Faire un autre quiz</Link>
+          </MomentDeReussite>
+        )}
 
         <Card>
           <p className="quizscore">
@@ -1392,7 +1414,13 @@ export function MesQuiz() {
       <PageHead
         title="Mes quiz"
         action={
-          <Button onClick={() => navigate('/quiz/types')}>Nouveau quiz</Button>
+          <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+            <Button onClick={() => navigate('/quiz/types')}>Nouveau quiz</Button>
+            {/* Les examens blancs du BEPC et du BAC (20/12). */}
+            <Button variant="ghost" onClick={() => navigate('/examens/nouveau')}>
+              Préparer un examen blanc
+            </Button>
+          </div>
         }
       />
 

@@ -211,6 +211,28 @@ const Presence = lazy(() =>
  * sans telephone Android voyait une boutique ou depenser des points, sans
  * la moitie des moyens d'en gagner.
  */
+// La série du 20/12 : examens blancs, rapport aux parents, Olympiades.
+const ExamensBlancs = lazy(() =>
+  import('./screens/Examens').then((m) => ({ default: m.ExamensBlancs })),
+)
+const PasserExamen = lazy(() =>
+  import('./screens/Examens').then((m) => ({ default: m.PasserExamen })),
+)
+const PageOlympiades = lazy(() =>
+  import('./site/Olympiades').then((m) => ({ default: m.PageOlympiades })),
+)
+const NouvelExamen = lazy(() =>
+  import('./screens/Examens').then((m) => ({ default: m.NouvelExamen })),
+)
+const RapportEleve = lazy(() =>
+  import('./screens/Rapport').then((m) => ({ default: m.RapportEleve })),
+)
+const RapportParent = lazy(() =>
+  import('./screens/Rapport').then((m) => ({ default: m.RapportParent })),
+)
+const MesOlympiades = lazy(() =>
+  import('./screens/MesOlympiades').then((m) => ({ default: m.MesOlympiades })),
+)
 const Concours = lazy(() =>
   import('./screens/Concours').then((m) => ({ default: m.Concours })),
 )
@@ -525,6 +547,8 @@ export default function App() {
               */}
               <Route path="/eleves-et-parents" element={<EleveOuParent />} />
               <Route path="/tarifs" element={<Tarifs />} />
+              {/* Les Olympiades EduQuali (20/12), publiques. */}
+              <Route path="/olympiades" element={<PageOlympiades />} />
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
@@ -533,6 +557,8 @@ export default function App() {
               <Route path="/enseigner" element={<Navigate to="/" replace />} />
               {/* Publiques : on les lit avant d'ouvrir un compte. */}
               <Route path="/contact" element={<Contact />} />
+              {/* Le rapport de la semaine, lu par un parent sans compte. */}
+              <Route path="/r/:jeton" element={<RapportParent />} />
               <Route path="/mentions-legales" element={<MentionsLegales />} />
               <Route path="/inscription" element={<SignupRoute />} />
               {/* Entrees directes : le lien « Publier une offre » saute la
@@ -755,6 +781,11 @@ export default function App() {
               {/* Gardee : on ne participe pas a un concours sans compte, et
                   le serveur refuserait l'inscription. */}
               <Route path="/concours" element={<Guard><Concours /></Guard>} />
+              <Route path="/examens" element={<Guard><ExamensBlancs /></Guard>} />
+              <Route path="/examens/nouveau" element={<Guard><NouvelExamen /></Guard>} />
+              <Route path="/examens/:id" element={<Guard><PasserExamen /></Guard>} />
+              <Route path="/rapport" element={<Guard><RapportEleve /></Guard>} />
+              <Route path="/olympiades/equipe" element={<Guard><MesOlympiades /></Guard>} />
               <Route
                 path="/concours/:id/passer"
                 element={<Guard><PasserConcours /></Guard>}
@@ -1351,7 +1382,13 @@ const TABS_BY_ROLE = {
     // onglet n'y menait** : on n'y arrivait qu'en tapant l'adresse. Un
     // ecran qu'aucun chemin ne touche est un ecran qui n'existe pas.
     // « Quiz » et « Concours » en un onglet (19/12).
-    { to: '/quiz', label: 'Quiz', icon: 'clipboard' as const, aussi: ['/concours'] },
+    // Examens blancs et Olympiades dans le même onglet (20/12).
+    {
+      to: '/quiz',
+      label: 'Quiz',
+      icon: 'clipboard' as const,
+      aussi: ['/concours', '/examens', '/olympiades/equipe'],
+    },
     // Les concours precedent la boutique : on gagne avant de depenser, et
     // c'est l'ordre dans lequel un eleve les decouvre.
     { to: '/boutique', label: 'Boutique', icon: 'gift' as const },

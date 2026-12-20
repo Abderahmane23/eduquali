@@ -128,6 +128,9 @@ export interface PageDuSite {
   final: { titre: Titre; texte: string }
 
   // --- Les sections que certaines pages seulement portent ------------------
+
+  /** Les Olympiades EduQuali, mises en avant (20/12) : écoles et élèves. */
+  olympiades?: { rubrique: string; titre: string; texte: string }
   /** Ce qui vient en plus des trois piliers, en plus discret. */
   aussi?: { titre: string; atouts: Atout[] }
   /** « Mon équipe, mes élèves et les parents suivront-ils ? » */
@@ -387,6 +390,13 @@ const ECOLES: PageDuSite = {
         + 'Un enregistrement regardé plus tard ne s’ajoute pas à sa présence.',
     },
   ],
+  olympiades: {
+    rubrique: 'Olympiades EduQuali',
+    titre: 'Vos classes contre celles des autres écoles.',
+    texte:
+      'Une épreuve par semaine pour préparer le BEPC et le BAC, de janvier à '
+      + 'mai. Une classe marque quand 8 élèves sur 10 la passent.',
+  },
   final: {
     titre: { avant: 'Créez vos ', surligne: 'classes virtuelles.', apres: '' },
     texte:
@@ -494,6 +504,13 @@ const ELEVES: PageDuSite = {
         + 'payer depuis le numéro d’un parent.',
     },
   ],
+  olympiades: {
+    rubrique: 'Olympiades EduQuali',
+    titre: 'Préparez le BEPC et le BAC en équipe.',
+    texte:
+      'Une épreuve par semaine, avec votre classe ou votre ville. Chaque '
+      + 'semaine gagnée fait avancer votre équipe sur le tour de Guinée.',
+  },
   final: {
     titre: { avant: 'Votre place est ', surligne: 'dans la classe.', apres: '' },
     texte:
@@ -797,6 +814,89 @@ function habiller<T>(valeur: T): T {
 }
 
 /** Les quatre pages, dans l'ordre de la navigation. */
+/**
+ * La page des Olympiades EduQuali (20/12).
+ *
+ * Elle s'adresse d'abord aux écoles, qui inscrivent leurs classes, puis aux
+ * élèves. Aucun chiffre de participation n'est écrit : le tableau des
+ * médailles se lit en direct, et il est vide avant la première semaine.
+ */
+export interface PageOlympiades {
+  titreDeLaPage: string
+  hero: { surTitre: string; titre: Titre; texte: string; rassure: string }
+  regles: { titre: string; liste: { titre: string; texte: string }[] }
+  recit: { titre: string; texte: string }
+  questions: { question: string; reponse: string }[]
+  final: { titre: Titre; texte: string }
+}
+
+export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
+  titreDeLaPage: 'EduQuali — Olympiades : le BEPC et le BAC en équipe',
+  hero: {
+    surTitre: 'Olympiades EduQuali',
+    titre: { avant: 'Une épreuve par semaine. ', surligne: 'Toute la classe avance.', apres: '' },
+    texte:
+      'Vingt semaines pour préparer le BEPC et le BAC, classe contre classe. '
+      + 'Votre classe marque quand 8 élèves sur 10 passent l’épreuve.',
+    rassure: 'Saison 1 : du lundi 11 janvier au dimanche 30 mai 2027.',
+  },
+  regles: {
+    titre: 'Comment se joue une saison',
+    liste: [
+      {
+        titre: 'Une épreuve chaque lundi',
+        texte:
+          'Un quiz sur le programme du BEPC ou du BAC, à passer dans la '
+          + 'semaine, depuis un téléphone.',
+      },
+      {
+        titre: 'Le relais de la classe',
+        texte:
+          'Votre classe marque si 8 élèves sur 10 passent l’épreuve. Son score '
+          + 'est la moyenne de leurs notes sur 20.',
+      },
+      {
+        titre: 'Les médailles de la semaine',
+        texte:
+          'Les trois meilleures équipes prennent l’or, l’argent et le bronze. '
+          + 'Le tableau ne montre aucun nom d’élève.',
+      },
+    ],
+  },
+  recit: {
+    titre: 'Le tour de Guinée',
+    texte:
+      'Une saison, c’est vingt villes, de Conakry à Nzérékoré. Chaque semaine '
+      + 'où son relais est complet, votre équipe avance d’une ville.',
+  },
+  questions: [
+    {
+      question: 'Qui peut participer ?',
+      reponse:
+        'Les élèves de 10e année et de terminale. Ceux d’une école inscrite '
+        + 'courent avec leur classe, les autres avec leur ville.',
+    },
+    {
+      question: 'Combien coûte l’inscription ?',
+      reponse:
+        'Rien : l’inscription aux Olympiades est gratuite. Il suffit d’un '
+        + 'compte EduQuali.',
+    },
+    {
+      question: 'Les épreuves sont-elles des sujets officiels ?',
+      reponse:
+        'Non : ce sont des sujets d’entraînement sur le programme guinéen, '
+        + 'relus par un professeur. Aucun ne reprend un sujet d’examen.',
+    },
+  ],
+  final: {
+    titre: { avant: 'Inscrivez ', surligne: 'vos classes.', apres: '' },
+    texte:
+      'Chaque classe de 10e année et de terminale devient une équipe. La '
+      + 'saison commence le lundi 11 janvier.',
+  },
+})
+
 export const PAGES: PageDuSite[] = [ECOLES, ELEVES, PARENTS, PROFESSEURS].map(
   habiller,
 )

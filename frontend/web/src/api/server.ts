@@ -2522,3 +2522,156 @@ export const quiz = {
     return key
   },
 }
+
+/*
+ * Série du 20/12 : la progression de l'élève, les examens blancs, le rapport
+ * aux parents et les Olympiades EduQuali. Les règles vivent côté serveur
+ * (`backend/api/_lib/progression.ts`, `examens.ts`, `rapport.ts`,
+ * `olympiades.ts`) : ici, on lit.
+ */
+
+export type ExamenNational = 'BEPC' | 'BAC'
+
+export interface Badge {
+  id: string
+  titre: string
+  pourLObtenir: string
+  obtenu: boolean
+}
+
+export interface Progression {
+  serie: { semaines: number; actifCetteSemaine: boolean; enDanger: boolean; gels: string[] }
+  objectif: { fait: number; cible: number; atteint: boolean }
+  badges: Badge[]
+  rang: number | null
+  points: number
+}
+
+export const progression = {
+  lire: () => appel<Progression>('/eleve/progression'),
+}
+
+export interface ExamenBlanc {
+  id: string
+  titre: string
+  examen: ExamenNational
+  dureeMinutes: number
+  matiereId: string | null
+  niveauIds: string[]
+  etapes: number
+  repondues: number
+  commence: boolean
+  termine: boolean
+  note: number | null
+  mention: string | null
+  secondesRestantes: number | null
+  finiLe: string | null
+}
+
+export interface ExamenCommence {
+  id: string
+  titre: string
+  examen: ExamenNational
+  dureeMinutes: number
+  debut: string
+  secondesRestantes: number
+  dejaRepondues: number
+  quiz: QuizAPasser
+}
+
+export const examens = {
+  liste: () => appel<{ examens: ExamenBlanc[]; monExamen: ExamenNational | null }>('/examens'),
+  /** Le serveur note l'heure une fois : revenir ne remet pas le chronomètre à zéro. */
+  commencer: (id: string) =>
+    appel<ExamenCommence>(`/examens/${encodeURIComponent(id)}/commencer`, { method: 'POST' }),
+  /** Faire d'un brouillon un examen blanc (ou le défaire, avec `null`). */
+  regler: (quizId: string, examen: ExamenNational | null, dureeMinutes: number | null) =>
+    appel<{ examen: ExamenNational | null; dureeMinutes: number | null }>(
+      `/quiz/${encodeURIComponent(quizId)}/examen`,
+      { method: 'PUT', body: { examen, dureeMinutes } },
+    ),
+  /** Le brouillon préparé par l'assistant, à relire avant de publier. */
+  brouillon: (corps: {
+    examen: ExamenNational
+    matiereId: string
+    matiere: string
+    questions: number
+    dureeMinutes: number
+    consigne?: string
+  }) => appel<{ quizId: string; questions: number }>('/examens/brouillon', { method: 'POST', body: corps }),
+}
+
+export interface RapportDeLaSemaine {
+  rapport: {
+    prenom: string
+    semaine: string
+    minutes: number
+    seances: number
+    quiz: number
+    examens: { titre: string; examen: string; note: number }[]
+    serie: number
+    rang: number | null
+    prochaineSeance: { titre: string; debut: string } | null
+  }
+  lignes: string[]
+  periode: string
+}
+
+export const rapport = {
+  /** Le rapport de l'élève connecté, son lien et le message prêt à envoyer. */
+  mien: () => appel<RapportDeLaSemaine & { lien: string; message: string }>('/eleve/rapport'),
+  /** Changer de lien : l'ancien ne montre plus rien. */
+  nouveauLien: () => appel<{ lien: string }>('/eleve/rapport/nouveau-lien', { method: 'POST' }),
+  /** Lu par le parent, sans compte. */
+  parJeton: (jeton: string) =>
+    appel<RapportDeLaSemaine>(`/rapport/${encodeURIComponent(jeton)}`, { public: true }),
+}
+
+export interface LigneDesMedailles {
+  cle: string
+  nom: string
+  or: number
+  argent: number
+  bronze: number
+  etapes: number
+  ville: string
+}
+
+export interface Olympiades {
+  saison: { id: string; titre: string; debut: string; fin: string } | null
+  semaine: number | null
+  epreuves: { id: string; semaine: string; examen: ExamenNational; titre: string; etat: 'TERMINEE' | 'EN_COURS' | 'A_VENIR' }[]
+  tableau: LigneDesMedailles[]
+  ecoles: LigneDesMedailles[]
+  tour: string[]
+  relais: { sur: number; au_moins: number }
+  ecolesInscrites: number
+}
+
+export interface OlympiadesMoi {
+  saison: Olympiades['saison']
+  semaine?: number | null
+  examen?: ExamenNational | null
+  ecole?: { inscrite: boolean }
+  equipe?: {
+    nom: string
+    membres: number
+    participants: number
+    relais: boolean
+    or: number
+    argent: number
+    bronze: number
+    etapes: number
+    ville: string
+  } | null
+  epreuve?: { quizId: string; titre: string; faite: boolean; note: number | null } | null
+  relais?: { sur: number; au_moins: number }
+}
+
+export const olympiades = {
+  saison: () => appel<Olympiades>('/olympiades', { public: true }),
+  moi: () => appel<OlympiadesMoi>('/olympiades/moi'),
+  inscrire: () => appel<{ inscrite: boolean }>('/olympiades/inscription', { method: 'POST' }),
+  programmer: (corps: { semaine: string; examen: ExamenNational; quizId: string }) =>
+    appel<{ semaine: string }>('/olympiades/epreuves', { method: 'POST', body: corps }),
+}

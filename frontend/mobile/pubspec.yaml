@@ -101,6 +101,11 @@ dependencies:
   # `android/build.gradle` dans le cache pub.
   livekit_client: 2.13.0
   flutter_svg: ^2.3.0
+  flutter_animate: ^4.5.2
+  confetti: ^0.8.0
+  lottie: ^3.8.2
+  rive: ^0.14.11
+  phosphor_flutter: ^2.1.0
 
 # path_provider_android 2.3.0 introduit une dependance sur `jni`, qui compile
 # du code natif via CMake et impose donc l'installation du NDK (~1 Go) alors

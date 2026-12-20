@@ -117,6 +117,12 @@ export const ROUTES_OUVERTES: readonly string[] = [
 
   // Les concours, visibles de tous : c'est un classement.
   'GET /contests',
+  // Les Olympiades (20/12) : la saison, les épreuves et le tableau des
+  // médailles des équipes et des écoles. Aucun nom d'élève.
+  'GET /olympiades',
+  // Le rapport de la semaine, lu par un parent qui n'a pas de compte. Le
+  // jeton tiré au hasard est le droit d'accès ; l'élève peut le changer.
+  'GET /rapport/:jeton',
 
   // Les deux webhooks. Gardés par la signature du corps, pas par une
   // session : LiveKit et Djomy n'en portent pas.
@@ -181,6 +187,10 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   'GET /schools/names',
   'GET /contests',
   'GET /tutoring/offers',
+  // Les Olympiades : des totaux par équipe et par école, sans nom d'élève.
+  'GET /olympiades',
+  // Le rapport aux parents : le jeton est le droit d'accès (voir plus haut).
+  'GET /rapport/:jeton',
 ]
 
 /**

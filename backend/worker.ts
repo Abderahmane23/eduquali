@@ -50,7 +50,12 @@ async function scheduled(declencheur?: { cron?: string }): Promise<void> {
    * le journal dit lequel.
    */
   const travaux: { nom: string; chemin: string }[] = tousLesQuarts
-    ? [{ nom: 'rappels de seance', chemin: '/api/v1/live/rappels' }]
+    ? [
+        { nom: 'rappels de seance', chemin: '/api/v1/live/rappels' },
+        // Les relances (9 h) et le rapport du dimanche (18 h), 20/12 : la
+        // route ne fait rien en dehors de ces deux heures.
+        { nom: 'relances', chemin: '/api/v1/relances' },
+      ]
     : [
     { nom: 'generation des seances', chemin: '/api/v1/live/sessions/generate' },
     { nom: 'cycle des concours', chemin: '/api/v1/contests/cycle' },

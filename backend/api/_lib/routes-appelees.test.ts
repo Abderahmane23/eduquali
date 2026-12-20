@@ -250,6 +250,15 @@ const SANS_CLIENT: {
   },
   {
     methode: 'POST',
+    chemin: '/relances',
+    nature: 'OPS',
+    dossier: 'cron',
+    pourquoi:
+      'Les relances de 9 h et le rapport du dimanche (20/12). Appelée par le '
+      + 'cron des quarts d’heure, avec la clé de service.',
+  },
+  {
+    methode: 'POST',
     chemin: '/live/rappels',
     nature: 'OPS',
     dossier: 'cron',

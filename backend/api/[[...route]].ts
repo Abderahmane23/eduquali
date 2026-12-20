@@ -37,6 +37,51 @@ import { tarifsParProfesseur } from './_lib/tarif-carte'
 import { colonnesDesPreferences } from './_lib/preferences-professeur'
 import { compterDemandes, notificationDeDemande, quoiValide } from './_lib/demandes'
 import {
+  ajouterSemaines,
+  badgesDe,
+  calculerSerie,
+  compterActivites,
+  lundiDe,
+  objectifDeLaSemaine,
+} from './_lib/progression'
+import {
+  EXAMENS,
+  NIVEAU_DE_L_EXAMEN,
+  dansLeTemps,
+  dureeValide,
+  examenDuNiveau,
+  mention,
+  noteSur20,
+  secondesRestantes,
+  type Examen,
+} from './_lib/examens'
+import {
+  jetonNeuf,
+  jetonValide,
+  lignesDuRapport,
+  periodeEnMots,
+  texteWhatsApp,
+  type Rapport,
+} from './_lib/rapport'
+import {
+  heureDesRelances,
+  heureDuRapport,
+  notificationDuRapport,
+  relanceDuJour,
+} from './_lib/relances'
+import {
+  RELAIS,
+  TOUR_DE_GUINEE,
+  equipeDe,
+  relaisComplet,
+  resultatsDEpreuve,
+  semaineDeLaSaison,
+  tableauDesMedailles,
+  villeDuTour,
+  type Equipe,
+  type ResultatDEquipe,
+} from './_lib/olympiades'
+import {
   coordonneesVisibles,
   etapeApres,
   fraisDeReussite,
@@ -20323,6 +20368,36 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
   //   * une etape expiree s'inscrit comme non repondue (aucune case), et
   //     comme la premiere reponse compte, on ne la rattrape plus apres avoir
   //     vu la correction.
+  /*
+   * Un examen blanc (20/12) : le chronomètre est celui du serveur. Une
+   * réponse arrivée après la durée et deux minutes de grâce n'est pas
+   * inscrite — l'étape compte comme sans réponse à la note.
+   */
+  if (!corps.data.essai) {
+    const { data: lie } = await asService().rpc('examen_de_l_etape', {
+      p_etape: c.req.param('id'),
+    })
+    const examen = (Array.isArray(lie) ? lie[0] : lie) as
+      | { quiz_id: string; examen: string | null; duree_minutes: number | null }
+      | null
+      | undefined
+    if (examen?.examen) {
+      const { data: commence } = await asService()
+        .from('examens_commences')
+        .select('debut')
+        .eq('quiz_id', examen.quiz_id)
+        .eq('user_id', userId)
+        .maybeSingle()
+      const debut = commence?.debut ? new Date(String(commence.debut)) : null
+      if (!dansLeTemps(debut, Number(examen.duree_minutes), new Date())) {
+        return c.json(
+          { error: debut ? 'Le temps de cet examen est écoulé.' : 'Commencez l’examen depuis sa page.' },
+          409,
+        )
+      }
+    }
+  }
+
   let essaiDeLAuteur = false
   if (corps.data.essai) {
     const { data: auteur } = await asService().rpc('auteur_de_l_etape', {
@@ -20427,7 +20502,17 @@ app.get('/quiz', async (c) => {
     return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
   }
 
-  return c.json({ quizzes: data ?? [] })
+  // Les examens blancs ont leur page (20/12) : un examen chronométré au
+  // milieu des quiz de dix secondes se lancerait sans qu'on l'ait choisi.
+  const { data: examens } = await asService()
+    .from('quizzes')
+    .select('id')
+    .not('examen', 'is', null)
+    .limit(1000)
+  const aPart = new Set(((examens ?? []) as { id: string }[]).map((e) => e.id))
+  return c.json({
+    quizzes: ((data ?? []) as { id: string }[]).filter((q) => !aPart.has(q.id)),
+  })
 })
 
 /**
@@ -20451,6 +20536,914 @@ app.get('/teacher/quiz', async (c) => {
   }
 
   return c.json({ quizzes: data ?? [] })
+})
+
+// =============================================================================
+// Série du 20/12 : la progression de l'élève, les examens blancs, le rapport
+// aux parents, les relances, les Olympiades EduQuali.
+//
+// Les règles vivent dans `_lib/progression.ts`, `_lib/examens.ts`,
+// `_lib/rapport.ts`, `_lib/relances.ts` et `_lib/olympiades.ts` ; ici, on lit
+// et on écrit. Aucune route ne lit `quiz_steps` : les étapes se comptent par
+// les fonctions de 0096.
+// =============================================================================
+
+interface ExamenPublie {
+  id: string
+  titre: string
+  examen: Examen
+  duree_minutes: number
+  subject_id: string | null
+  level_ids: string | null
+  etapes: number
+  repondues: number
+  justes: number
+  debut: string | null
+  fini_le: string | null
+  created_at: string
+}
+
+/** Un examen est terminé quand tout est répondu, ou quand le temps est passé. */
+function etatDeLExamen(e: ExamenPublie, maintenant: Date) {
+  const debut = e.debut ? new Date(e.debut) : null
+  const tempsPasse = debut ? !dansLeTemps(debut, e.duree_minutes, maintenant) : false
+  const termine = e.etapes > 0 && (e.repondues >= e.etapes || tempsPasse)
+  const note = termine ? noteSur20(e.justes, e.etapes) : null
+  return {
+    id: e.id,
+    titre: e.titre,
+    examen: e.examen,
+    dureeMinutes: e.duree_minutes,
+    matiereId: e.subject_id,
+    niveauIds: (e.level_ids ?? '').split(',').filter(Boolean),
+    etapes: e.etapes,
+    repondues: e.repondues,
+    commence: Boolean(debut),
+    termine,
+    note,
+    mention: note === null ? null : mention(note),
+    secondesRestantes:
+      debut && !termine ? secondesRestantes(debut, e.duree_minutes, maintenant) : null,
+    finiLe: e.fini_le,
+  }
+}
+
+async function examensDe(userId: string): Promise<ExamenPublie[] | null> {
+  const { data, error } = await asService().rpc('examens_publies', { p_user: userId })
+  if (error) {
+    console.error('[examens] lecture', error.message)
+    return null
+  }
+  return (data ?? []) as ExamenPublie[]
+}
+
+/** La fiche élève du compte : son niveau, sa ville, son école. */
+async function ficheEleve(userId: string): Promise<{
+  id: string
+  level_id: string | null
+  city: string | null
+  institution_id: string | null
+} | null> {
+  const { data } = await asService()
+    .from('students')
+    .select('id, level_id, city, institution_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  return (data as { id: string; level_id: string | null; city: string | null; institution_id: string | null } | null) ?? null
+}
+
+/** Les lignes d'activité du grand livre, sur six mois. */
+async function activitesDe(userId: string, depuis: Date) {
+  const { data } = await asService()
+    .from('point_ledger')
+    .select('reference, created_at')
+    .eq('owner_id', userId)
+    .gte('created_at', depuis.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(2000)
+  return (data ?? []) as { reference: string | null; created_at: string }[]
+}
+
+const SIX_MOIS = 26 * 7 * 24 * 3_600_000
+
+/**
+ * Toutes les lignes d'une lecture, mille par mille.
+ *
+ * PostgREST rend mille lignes au plus par requête, quelle que soit la limite
+ * demandée : sans pages, une relance oublierait le mille-et-unième élève.
+ */
+async function parPages<T>(
+  lire: (de: number, a: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
+  plafond = 50_000,
+): Promise<T[]> {
+  const lignes: T[] = []
+  for (let de = 0; de < plafond; de += 1000) {
+    const { data, error } = await lire(de, de + 999)
+    if (error) {
+      console.error('[pages] lecture', error.message)
+      break
+    }
+    lignes.push(...((data ?? []) as T[]))
+    if (!data || data.length < 1000) break
+  }
+  return lignes
+}
+
+/**
+ * La progression de l'élève : série, objectif de la semaine, badges, rang.
+ *
+ * Tout se déduit : du grand livre des points pour l'activité, des tentatives
+ * pour les examens, des échanges pour la boutique. Rien ne se déclare.
+ */
+app.get('/eleve/progression', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const maintenant = new Date()
+  const service = asService()
+  const [lignes, examens, { count: lots }, { data: rang }] = await Promise.all([
+    activitesDe(userId, new Date(maintenant.getTime() - SIX_MOIS)),
+    examensDe(userId),
+    service
+      .from('redemptions')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .neq('status', 'REFUSED'),
+    service.rpc('rang_de_l_eleve', { qui: userId }),
+  ])
+
+  const comptes = compterActivites(lignes, maintenant)
+  const serie = calculerSerie(comptes.semainesActives, maintenant)
+  const etats = (examens ?? []).map((e) => etatDeLExamen(e, maintenant))
+  const passes = etats.filter((e) => e.termine)
+  const meilleureNote = passes.reduce<number | null>(
+    (m, e) => (e.note !== null && (m === null || e.note > m) ? e.note : m),
+    null,
+  )
+  const ligneRang = (Array.isArray(rang) ? rang[0] : rang) as
+    | { rang: number; points: number }
+    | null
+    | undefined
+
+  return c.json({
+    serie,
+    objectif: objectifDeLaSemaine(comptes.cetteSemaine),
+    badges: badgesDe({
+      seances: comptes.seances,
+      quizTermines: comptes.quizTermines,
+      examens: passes.length,
+      meilleureNote,
+      lotsBoutique: lots ?? 0,
+      serie: serie.semaines,
+    }),
+    rang: ligneRang?.rang ?? null,
+    points: ligneRang?.points ?? 0,
+  })
+})
+
+/** Les examens blancs publiés, et où en est l'élève sur chacun. */
+app.get('/examens', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const [examens, fiche] = await Promise.all([examensDe(userId), ficheEleve(userId)])
+  if (!examens) {
+    return c.json({ error: 'Les examens blancs n’ont pas pu être lus. Réessayez dans un instant.' }, 503)
+  }
+  const maintenant = new Date()
+  return c.json({
+    examens: examens.filter((e) => e.etapes > 0).map((e) => etatDeLExamen(e, maintenant)),
+    monExamen: examenDuNiveau(fiche?.level_id),
+  })
+})
+
+/**
+ * Commencer un examen blanc : le serveur note l'heure, une fois.
+ *
+ * Revenir sur la page rend le même début : le chronomètre ne repart pas à
+ * zéro, et les étapes déjà répondues sont sautées.
+ */
+app.post('/examens/:id/commencer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const id = c.req.param('id')
+  const service = asService()
+  const { data: q } = await service
+    .from('quizzes')
+    .select('id, title, examen, duree_minutes, status')
+    .eq('id', id)
+    .maybeSingle()
+  if (!q || !q.examen || q.status !== 'PUBLISHED') {
+    return c.json({ error: 'Cet examen blanc n’est pas ouvert.' }, 404)
+  }
+
+  const { error: refus } = await service
+    .from('examens_commences')
+    .upsert({ quiz_id: id, user_id: userId }, { onConflict: 'quiz_id,user_id', ignoreDuplicates: true })
+  if (refus) {
+    console.error('[examens] debut', refus.message)
+    return c.json({ error: 'L’examen n’a pas pu commencer. Réessayez dans un instant.' }, 503)
+  }
+
+  const [{ data: commence }, { data: quiz, error }, examens] = await Promise.all([
+    service.from('examens_commences').select('debut').eq('quiz_id', id).eq('user_id', userId).maybeSingle(),
+    service.rpc('quiz_a_passer', { p_quiz: id }),
+    examensDe(userId),
+  ])
+  if (error || !quiz) {
+    return c.json({ error: 'Les questions n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+
+  const maintenant = new Date()
+  const debut = new Date(String(commence?.debut ?? maintenant.toISOString()))
+  const duree = Number(q.duree_minutes)
+  const moi = (examens ?? []).find((e) => e.id === id)
+  return c.json({
+    id,
+    titre: q.title,
+    examen: q.examen,
+    dureeMinutes: duree,
+    debut: debut.toISOString(),
+    secondesRestantes: secondesRestantes(debut, duree, maintenant),
+    dejaRepondues: moi?.repondues ?? 0,
+    quiz: await signerImagesDuQuiz(quizServi(quiz)),
+  })
+})
+
+const examenDuQuizSchema = z.object({
+  examen: z.enum(EXAMENS).nullable(),
+  dureeMinutes: z.number().int().min(5).max(240).nullable().optional(),
+})
+
+/** Faire d'un brouillon de quiz un examen blanc, ou le défaire. */
+app.put('/quiz/:id/examen', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = examenDuQuizSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (corps.data.examen && !dureeValide(corps.data.dureeMinutes)) {
+    return c.json({ error: 'Donnez une durée entre 5 et 240 minutes.' }, 400)
+  }
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé aux professeurs.' }, 403)
+  const service = asService()
+  const { data: q } = await service
+    .from('quizzes')
+    .select('teacher_id, status')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+  if (!q || q.teacher_id !== teacherId) return c.json({ error: 'Quiz inaccessible.' }, 403)
+  if (q.status !== 'DRAFT') {
+    return c.json({ error: 'Un examen publié garde sa durée. Retirez-le d’abord du catalogue.' }, 409)
+  }
+
+  const { error } = await service
+    .from('quizzes')
+    .update({
+      examen: corps.data.examen,
+      duree_minutes: corps.data.examen ? corps.data.dureeMinutes : null,
+    })
+    .eq('id', c.req.param('id'))
+  if (error) {
+    console.error('[examens] reglage', error.message)
+    return c.json({ error: 'Le réglage n’a pas été enregistré. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ examen: corps.data.examen, dureeMinutes: corps.data.dureeMinutes ?? null })
+})
+
+const brouillonSchema = z.object({
+  examen: z.enum(EXAMENS),
+  matiereId: z.string().trim().min(1).max(60),
+  matiere: z.string().trim().min(2).max(60),
+  questions: z.number().int().min(5).max(20).default(10),
+  dureeMinutes: z.number().int().min(5).max(240).default(60),
+  consigne: z.string().trim().max(300).optional(),
+})
+
+const SCHEMA_EXAMEN = {
+  type: 'object',
+  properties: {
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          question: { type: 'string' },
+          reponses: { type: 'array', items: { type: 'string' } },
+          juste: { type: 'integer' },
+        },
+        required: ['question', 'reponses', 'juste'],
+      },
+    },
+  },
+  required: ['questions'],
+}
+
+/**
+ * Le brouillon d'un examen blanc, préparé par l'assistant.
+ *
+ * Un BROUILLON : il arrive dans les quiz du professeur, qui relit chaque
+ * question, corrige et publie. Rien ne part chez un élève sans lui.
+ */
+app.post('/examens/brouillon', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!gemini) return c.json({ error: 'L’assistant n’est pas configuré sur ce serveur.' }, 503)
+  const corps = brouillonSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!(await teacherIdOf(userId))) return c.json({ error: 'Réservé aux professeurs.' }, 403)
+
+  const refus = await refusDeFacture(userId)
+  if (refus) return c.json({ error: refus }, 429)
+
+  const { examen, matiere, matiereId, questions, dureeMinutes, consigne } = corps.data
+  const niveau = examen === 'BEPC' ? '10e année (BEPC)' : 'terminale (BAC)'
+  const depart = Date.now()
+  let lues: { question: string; reponses: string[]; juste: number }[] = []
+  try {
+    const reponse = await gemini.examDraft({
+      prompt:
+        `Matière : ${matiere}. Niveau : ${niveau}. ${questions} questions.`
+        + (consigne ? ` Consigne du professeur : ${consigne}` : ''),
+      schema: SCHEMA_EXAMEN,
+    })
+    await journaliser({
+      userId,
+      feature: 'EXAMEN_BLANC',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+    const brut = lireLeJson(reponse.text).questions
+    lues = (Array.isArray(brut) ? brut : [])
+      .filter((q): q is { question: string; reponses: string[]; juste: number } =>
+        Boolean(q) && typeof q.question === 'string' && Array.isArray(q.reponses)
+          && Number.isInteger(q.juste) && q.juste >= 0 && q.juste < q.reponses.length)
+      .filter((q) => q.reponses.length >= 2 && q.reponses.length <= 8)
+      .slice(0, questions)
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'EXAMEN_BLANC',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    return c.json({ error: 'Le brouillon n’a pas pu être préparé. Réessayez dans un moment.' }, 502)
+  }
+  if (lues.length === 0) return c.json({ error: 'Le brouillon est revenu vide. Réessayez.' }, 502)
+
+  const service = asService()
+  const { data: quizId, error } = await service.rpc('creer_quiz', {
+    p_user: userId,
+    p_titre: `${matiere} · examen blanc du ${examen}`.slice(0, 120),
+    p_kind: 'QA',
+    p_matiere: matiereId,
+    p_niveaux: NIVEAU_DE_L_EXAMEN[examen],
+  })
+  if (error || !quizId) {
+    console.error('[examens] brouillon', error?.message)
+    return c.json({ error: 'Le brouillon n’a pas pu être enregistré. Réessayez.' }, 503)
+  }
+  await service
+    .from('quizzes')
+    .update({ examen, duree_minutes: dureeMinutes })
+    .eq('id', String(quizId))
+
+  for (const [i, q] of lues.entries()) {
+    const { error: etape } = await service.rpc('enregistrer_etape', {
+      p_quiz: String(quizId),
+      p_user: userId,
+      p_position: i + 1,
+      p_secondes: 60,
+      p_image: null,
+      p_question: q.question.trim().slice(0, 500),
+      p_reponses: q.reponses.map((libelle, j) => ({
+        libelle: String(libelle).trim().slice(0, 200) || '—',
+        correcte: j === q.juste,
+      })),
+    })
+    if (etape) console.error('[examens] etape du brouillon', etape.message)
+  }
+
+  return c.json({ quizId: String(quizId), questions: lues.length }, 201)
+})
+
+// --- Le rapport de la semaine aux parents ------------------------------------
+
+async function rapportDe(userId: string, maintenant: Date): Promise<Rapport> {
+  const service = asService()
+  const semaine = lundiDe(maintenant)
+  const debut = new Date(`${semaine}T00:00:00Z`)
+  const fin = new Date(`${ajouterSemaines(semaine, 1)}T00:00:00Z`)
+
+  const [{ data: profil }, { data: presences }, lignes, examens, { data: rang }, fiche] =
+    await Promise.all([
+      service.from('profiles').select('first_name').eq('id', userId).maybeSingle(),
+      service
+        .from('session_attendance')
+        .select('session_id, minutes')
+        .eq('user_id', userId)
+        .gte('joined_at', debut.toISOString())
+        .lt('joined_at', fin.toISOString()),
+      activitesDe(userId, new Date(maintenant.getTime() - SIX_MOIS)),
+      examensDe(userId),
+      service.rpc('rang_de_l_eleve', { qui: userId }),
+      ficheEleve(userId),
+    ])
+
+  const comptes = compterActivites(lignes, maintenant)
+  const quizDeLaSemaine = lignes.filter(
+    (l) => l.reference?.startsWith('quiz:') && l.created_at >= debut.toISOString(),
+  ).length
+  const examensDeLaSemaine = (examens ?? [])
+    .map((e) => ({ e, etat: etatDeLExamen(e, maintenant) }))
+    .filter(({ e, etat }) => etat.termine && e.fini_le && e.fini_le >= debut.toISOString())
+    .map(({ e, etat }) => ({ titre: e.titre, examen: e.examen, note: etat.note ?? 0 }))
+
+  let prochaineSeance: Rapport['prochaineSeance'] = null
+  if (fiche) {
+    const { data: places } = await service
+      .from('session_enrolments')
+      .select('live_sessions ( starts_at, status, live_courses ( title ) )')
+      .eq('student_id', fiche.id)
+      .eq('status', 'CONFIRMED')
+      .limit(50)
+    type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+    const avenir = (places ?? [])
+      .map((p) => one((p as Record<string, unknown>).live_sessions as Lie))
+      .filter((s): s is Record<string, unknown> =>
+        Boolean(s) && s!.status === 'PLANNED' && String(s!.starts_at) > maintenant.toISOString())
+      .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)))[0]
+    if (avenir) {
+      prochaineSeance = {
+        titre: String(one(avenir.live_courses as Lie)?.title ?? 'Séance en direct'),
+        debut: String(avenir.starts_at),
+      }
+    }
+  }
+
+  const ligneRang = (Array.isArray(rang) ? rang[0] : rang) as { rang: number } | null | undefined
+  const minutes = ((presences ?? []) as { session_id: string; minutes: number | null }[])
+  return {
+    prenom: String(profil?.first_name ?? '').trim() || 'votre enfant',
+    semaine,
+    minutes: minutes.reduce((total, p) => total + (p.minutes ?? 0), 0),
+    seances: new Set(minutes.map((p) => p.session_id)).size,
+    quiz: quizDeLaSemaine,
+    examens: examensDeLaSemaine,
+    serie: calculerSerie(comptes.semainesActives, maintenant).semaines,
+    rang: ligneRang?.rang ?? null,
+    prochaineSeance,
+  }
+}
+
+async function jetonDuParent(userId: string, renouveler = false): Promise<string | null> {
+  const service = asService()
+  if (!renouveler) {
+    const { data } = await service.from('liens_parents').select('jeton').eq('user_id', userId).maybeSingle()
+    if (data?.jeton) return String(data.jeton)
+  }
+  const jeton = jetonNeuf()
+  const { error } = await service
+    .from('liens_parents')
+    .upsert({ user_id: userId, jeton, cree_le: new Date().toISOString() }, { onConflict: 'user_id' })
+  if (error) {
+    console.error('[rapport] jeton', error.message)
+    return null
+  }
+  return jeton
+}
+
+/** Le rapport de l'élève connecté, son lien et le message prêt à envoyer. */
+app.get('/eleve/rapport', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const jeton = await jetonDuParent(userId)
+  if (!jeton) return c.json({ error: 'Le lien n’a pas pu être préparé. Réessayez dans un instant.' }, 503)
+  const rapport = await rapportDe(userId, new Date())
+  const lien = `${SITE_PUBLIC}/r/${jeton}`
+  return c.json({ rapport, lignes: lignesDuRapport(rapport), periode: periodeEnMots(rapport.semaine), lien, message: texteWhatsApp(rapport, lien) })
+})
+
+/** Changer de lien : l'ancien ne montre plus rien. */
+app.post('/eleve/rapport/nouveau-lien', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const jeton = await jetonDuParent(userId, true)
+  if (!jeton) return c.json({ error: 'Le lien n’a pas pu être changé. Réessayez dans un instant.' }, 503)
+  return c.json({ lien: `${SITE_PUBLIC}/r/${jeton}` })
+})
+
+/**
+ * Le rapport, lu par le parent, sans compte.
+ *
+ * Le jeton est le seul droit d'accès : 24 caractères tirés au hasard, que
+ * l'élève peut changer. Le prénom seul, jamais le nom ni le numéro.
+ */
+app.get('/rapport/:jeton', async (c) => {
+  const jeton = c.req.param('jeton')
+  if (!jetonValide(jeton)) return c.json({ error: 'Ce lien n’existe pas.' }, 404)
+  const { data } = await asService().from('liens_parents').select('user_id').eq('jeton', jeton).maybeSingle()
+  if (!data?.user_id) {
+    return c.json({ error: 'Ce lien n’est plus valable. Demandez le nouveau à votre enfant.' }, 404)
+  }
+  const rapport = await rapportDe(String(data.user_id), new Date())
+  c.header('Cache-Control', 'private, max-age=300')
+  return c.json({ rapport, lignes: lignesDuRapport(rapport), periode: periodeEnMots(rapport.semaine) })
+})
+
+// --- Les relances ---------------------------------------------------------------
+
+/**
+ * Le passage des relances : appelé par le cron tous les quarts d'heure, il
+ * n'agit qu'à 9 h (relances) et le dimanche à 18 h (rapport). Les
+ * identifiants se déduisent : repasser n'écrit aucun doublon.
+ */
+app.post('/relances', async (c) => {
+  const cle = c.req.header('X-Service-Key')
+  if (!cle || cle !== process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return c.json({ error: 'Non autorisé.' }, 401)
+  }
+  const maintenant = new Date(c.req.query('maintenant') ?? Date.now())
+  const relances = heureDesRelances(maintenant)
+  const rapport = heureDuRapport(maintenant)
+  if (!relances && !rapport) return c.json({ relances: 0, rapports: 0 })
+
+  const service = asService()
+  const [comptes, activites, fiches] = await Promise.all([
+    parPages<{ id: string; created_at: string }>((de, a) =>
+      service.from('profiles').select('id, created_at').eq('role', 'STUDENT').order('id').range(de, a)),
+    parPages<{ owner_id: string; reference: string | null; created_at: string }>((de, a) =>
+      service
+        .from('point_ledger')
+        .select('owner_id, reference, created_at')
+        .gte('created_at', new Date(maintenant.getTime() - SIX_MOIS).toISOString())
+        .or('reference.like.quiz:*,reference.like.seance:*')
+        .order('id')
+        .range(de, a), 200_000),
+    parPages<{ user_id: string; level_id: string | null }>((de, a) =>
+      service.from('students').select('user_id, level_id').order('id').range(de, a)),
+  ])
+
+  const parEleve = new Map<string, { reference: string | null; created_at: string }[]>()
+  for (const l of activites) {
+    const liste = parEleve.get(l.owner_id) ?? []
+    liste.push(l)
+    parEleve.set(l.owner_id, liste)
+  }
+
+  const ecrire: Record<string, unknown>[] = []
+  if (relances) {
+    const niveaux = new Map(
+      fiches.map((f) => [f.user_id, f.level_id]),
+    )
+    // Les examens publiés, et qui les a déjà passés.
+    const { data: examens } = await service
+      .from('quizzes')
+      .select('id, examen')
+      .not('examen', 'is', null)
+      .eq('status', 'PUBLISHED')
+      .limit(500)
+    const listeExamens = (examens ?? []) as { id: string; examen: Examen }[]
+    const passes = listeExamens.length
+      ? await parPages<{ user_id: string; quiz_id: string }>((de, a) =>
+          service
+            .from('quiz_attempts')
+            .select('user_id, quiz_id')
+            .in('quiz_id', listeExamens.map((e) => e.id))
+            .order('user_id')
+            .range(de, a), 200_000)
+      : []
+    const dejaPasses = new Set(passes.map((p) => `${p.user_id}:${p.quiz_id}`))
+
+    for (const compte of comptes) {
+      const lignes = parEleve.get(compte.id) ?? []
+      const comptesDeLEleve = compterActivites(lignes, maintenant)
+      const examen = examenDuNiveau(niveaux.get(compte.id))
+      const enAttente = examen
+        && listeExamens.some((e) => e.examen === examen && !dejaPasses.has(`${compte.id}:${e.id}`))
+      const relance = relanceDuJour(
+        {
+          userId: compte.id,
+          creeLe: new Date(compte.created_at),
+          derniereActivite: lignes.length
+            ? new Date(lignes.map((l) => l.created_at).sort().at(-1)!)
+            : null,
+          serie: calculerSerie(comptesDeLEleve.semainesActives, maintenant),
+          examenEnAttente: enAttente ? examen : null,
+        },
+        maintenant,
+      )
+      if (relance) ecrire.push({ ...relance })
+    }
+  }
+
+  let rapports = 0
+  if (rapport) {
+    const quatreSemaines = new Date(maintenant.getTime() - 28 * 24 * 3_600_000).toISOString()
+    for (const [userId, lignes] of parEleve) {
+      if (lignes.some((l) => l.created_at >= quatreSemaines)) {
+        ecrire.push(notificationDuRapport(userId, maintenant))
+        rapports += 1
+      }
+    }
+  }
+
+  if (ecrire.length > 0) {
+    for (let i = 0; i < ecrire.length; i += 500) {
+      const { error } = await service
+        .from('notifications')
+        .upsert(ecrire.slice(i, i + 500), { onConflict: 'id', ignoreDuplicates: true })
+      if (error) {
+        console.error('[relances] ecriture', error.message)
+        return c.json({ error: 'Les relances n’ont pas pu être écrites.' }, 503)
+      }
+    }
+  }
+  return c.json({ relances: ecrire.length - rapports, rapports })
+})
+
+// --- Les Olympiades EduQuali ----------------------------------------------------
+
+interface Saison { id: string; titre: string; debut: string; fin: string }
+
+/** La saison en cours, sinon la prochaine, sinon la dernière. */
+async function saisonCourante(
+  maintenant: Date,
+  service = asService(),
+): Promise<Saison | null> {
+  const { data } = await service
+    .from('olympiades_saisons')
+    .select('id, titre, debut, fin')
+    .order('debut', { ascending: true })
+  const saisons = (data ?? []) as Saison[]
+  const jour = maintenant.toISOString().slice(0, 10)
+  return saisons.find((s) => s.fin >= jour) ?? saisons.at(-1) ?? null
+}
+
+interface EpreuveLue { id: string; semaine: string; examen: Examen; quiz_id: string; titre: string }
+
+async function epreuvesDe(saisonId: string): Promise<EpreuveLue[]> {
+  const { data } = await asService()
+    .from('olympiades_epreuves')
+    .select('id, semaine, examen, quiz_id, quizzes ( title )')
+    .eq('saison_id', saisonId)
+    .order('semaine', { ascending: true })
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  return ((data ?? []) as Record<string, unknown>[]).map((e) => ({
+    id: String(e.id),
+    semaine: String(e.semaine),
+    examen: e.examen as Examen,
+    quiz_id: String(e.quiz_id),
+    titre: String(one(e.quizzes as Lie)?.title ?? 'Épreuve'),
+  }))
+}
+
+/**
+ * Les équipes de chaque examen : qui court avec qui.
+ *
+ * Un élève d'une école inscrite court avec sa classe ; les autres avec leur
+ * ville. Seuls les élèves qui préparent l'examen comptent dans le relais.
+ */
+async function equipesDeLaSaison(saisonId: string): Promise<{
+  parExamen: Record<Examen, Map<string, { equipe: Equipe; membres: string[] }>>
+  equipeDe: Map<string, Equipe>
+}> {
+  const service = asService()
+  const [fiches, { data: inscrites }, membres] = await Promise.all([
+    parPages<{ user_id: string | null; level_id: string | null; city: string | null }>((de, a) =>
+      service.from('students').select('user_id, level_id, city').order('id').range(de, a)),
+    service.from('olympiades_inscriptions').select('institution_id').eq('saison_id', saisonId),
+    parPages<Record<string, unknown>>((de, a) =>
+      service
+        .from('institution_class_students')
+        .select('student_user_id, institution_classes ( id, name, level_id, institution_id, institutions ( name ) )')
+        .eq('status', 'ACTIVE')
+        .not('student_user_id', 'is', null)
+        .order('id')
+        .range(de, a)),
+  ])
+  const ecoles = new Set(((inscrites ?? []) as { institution_id: string }[]).map((i) => i.institution_id))
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  const classeDe = new Map<string, { id: string; nom: string; niveau: string | null; ecoleId: string; ecoleNom: string }>()
+  for (const ligne of membres) {
+    const classe = one(ligne.institution_classes as Lie)
+    if (!classe || !ecoles.has(String(classe.institution_id))) continue
+    classeDe.set(String(ligne.student_user_id), {
+      id: String(classe.id),
+      nom: String(classe.name),
+      niveau: (classe.level_id as string | null) ?? null,
+      ecoleId: String(classe.institution_id),
+      ecoleNom: String(one(classe.institutions as Lie)?.name ?? ''),
+    })
+  }
+
+  const parExamen: Record<Examen, Map<string, { equipe: Equipe; membres: string[] }>> = {
+    BEPC: new Map(),
+    BAC: new Map(),
+  }
+  const equipeDeLEleve = new Map<string, Equipe>()
+  for (const fiche of fiches) {
+    if (!fiche.user_id) continue
+    const classe = classeDe.get(fiche.user_id)
+    const examen = examenDuNiveau(fiche.level_id ?? classe?.niveau)
+    const equipe = equipeDe({
+      classeId: classe?.id,
+      classeNom: classe?.nom,
+      ecoleId: classe?.ecoleId,
+      ecoleNom: classe?.ecoleNom,
+      ville: fiche.city,
+    })
+    equipeDeLEleve.set(fiche.user_id, equipe)
+    if (!examen) continue
+    const groupe = parExamen[examen].get(equipe.cle) ?? { equipe, membres: [] }
+    groupe.membres.push(fiche.user_id)
+    parExamen[examen].set(equipe.cle, groupe)
+  }
+  return { parExamen, equipeDe: equipeDeLEleve }
+}
+
+/** Les notes sur 20 de ceux qui ont TERMINÉ l'épreuve dans sa semaine. */
+async function notesDeLEpreuve(e: EpreuveLue): Promise<Map<string, number>> {
+  const { data } = await asService().rpc('tentatives_du_quiz', {
+    p_quiz: e.quiz_id,
+    p_depuis: `${e.semaine}T00:00:00Z`,
+    p_jusqua: `${ajouterSemaines(e.semaine, 1)}T00:00:00Z`,
+  })
+  const notes = new Map<string, number>()
+  for (const t of (data ?? []) as { user_id: string; repondues: number; justes: number; etapes: number }[]) {
+    if (t.etapes > 0 && t.repondues >= t.etapes) notes.set(t.user_id, noteSur20(t.justes, t.etapes))
+  }
+  return notes
+}
+
+async function resultatsDeLaSaison(saison: Saison, maintenant: Date) {
+  const [epreuves, equipes, { count: inscrites }] = await Promise.all([
+    epreuvesDe(saison.id),
+    equipesDeLaSaison(saison.id),
+    asService()
+      .from('olympiades_inscriptions')
+      .select('institution_id', { count: 'exact', head: true })
+      .eq('saison_id', saison.id),
+  ])
+  const cetteSemaine = lundiDe(maintenant)
+  const terminees = epreuves.filter((e) => e.semaine < cetteSemaine)
+  const resultats: ResultatDEquipe[][] = []
+  for (const e of terminees) {
+    resultats.push(resultatsDEpreuve(equipes.parExamen[e.examen], await notesDeLEpreuve(e)))
+  }
+  return { epreuves, equipes, resultats, inscrites: inscrites ?? 0, cetteSemaine }
+}
+
+/**
+ * Les Olympiades, pour tout le monde : la saison, les épreuves, le tableau
+ * des médailles des équipes et des écoles. Aucun nom d'élève.
+ */
+app.get('/olympiades', async (c) => {
+  const maintenant = new Date()
+  // La clé de service : des totaux par équipe, jamais une ligne d'élève.
+  const saison = await saisonCourante(maintenant, asService())
+  if (!saison) return c.json({ saison: null, epreuves: [], tableau: [], ecoles: [], tour: TOUR_DE_GUINEE, relais: RELAIS, ecolesInscrites: 0, semaine: null })
+  const r = await resultatsDeLaSaison(saison, maintenant)
+  c.header('Cache-Control', 'public, max-age=600')
+  return c.json({
+    saison,
+    semaine: semaineDeLaSaison(saison.debut, saison.fin, maintenant),
+    epreuves: r.epreuves.map((e) => ({
+      id: e.id,
+      semaine: e.semaine,
+      examen: e.examen,
+      titre: e.titre,
+      etat: e.semaine < r.cetteSemaine ? 'TERMINEE' : e.semaine === r.cetteSemaine ? 'EN_COURS' : 'A_VENIR',
+    })),
+    tableau: tableauDesMedailles(r.resultats).slice(0, 20),
+    ecoles: tableauDesMedailles(r.resultats, true).slice(0, 20),
+    tour: TOUR_DE_GUINEE,
+    relais: RELAIS,
+    ecolesInscrites: r.inscrites,
+  })
+})
+
+/**
+ * Les Olympiades, vues du compte connecté.
+ *
+ * L'élève : son équipe, l'épreuve de la semaine, où en est le relais, la
+ * ville atteinte. L'école : inscrite ou non.
+ */
+app.get('/olympiades/moi', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const maintenant = new Date()
+  const saison = await saisonCourante(maintenant)
+  if (!saison) return c.json({ saison: null })
+
+  const institutionId = await institutionIdOf(userId)
+  if (institutionId) {
+    const { data } = await asService()
+      .from('olympiades_inscriptions')
+      .select('inscrite_le')
+      .eq('saison_id', saison.id)
+      .eq('institution_id', institutionId)
+      .maybeSingle()
+    return c.json({ saison, ecole: { inscrite: Boolean(data) } })
+  }
+
+  const r = await resultatsDeLaSaison(saison, maintenant)
+  const equipe = r.equipes.equipeDe.get(userId) ?? null
+  const fiche = await ficheEleve(userId)
+  const examen = examenDuNiveau(fiche?.level_id)
+  const epreuve = r.epreuves.find((e) => e.semaine === r.cetteSemaine && e.examen === examen) ?? null
+  const groupe = equipe && examen ? r.equipes.parExamen[examen].get(equipe.cle) : undefined
+
+  let maNote: number | null = null
+  let participants = 0
+  if (epreuve && groupe) {
+    const notes = await notesDeLEpreuve(epreuve)
+    maNote = notes.get(userId) ?? null
+    participants = groupe.membres.filter((m) => notes.has(m)).length
+  }
+  const ligne = equipe ? tableauDesMedailles(r.resultats).find((l) => l.cle === equipe.cle) : undefined
+
+  return c.json({
+    saison,
+    semaine: semaineDeLaSaison(saison.debut, saison.fin, maintenant),
+    examen,
+    equipe: equipe
+      ? {
+          nom: equipe.nom,
+          membres: groupe?.membres.length ?? 0,
+          participants,
+          relais: relaisComplet(participants, groupe?.membres.length ?? 0),
+          or: ligne?.or ?? 0,
+          argent: ligne?.argent ?? 0,
+          bronze: ligne?.bronze ?? 0,
+          etapes: ligne?.etapes ?? 0,
+          ville: villeDuTour(ligne?.etapes ?? 0),
+        }
+      : null,
+    epreuve: epreuve
+      ? { quizId: epreuve.quiz_id, titre: epreuve.titre, faite: maNote !== null, note: maNote }
+      : null,
+    relais: RELAIS,
+  })
+})
+
+/** Inscrire son école à la saison : ses classes deviennent des équipes. */
+app.post('/olympiades/inscription', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé aux écoles.' }, 403)
+  const saison = await saisonCourante(new Date())
+  if (!saison) return c.json({ error: 'Aucune saison n’est ouverte.' }, 409)
+  const { error } = await asService()
+    .from('olympiades_inscriptions')
+    .upsert({ saison_id: saison.id, institution_id: institutionId }, { onConflict: 'saison_id,institution_id', ignoreDuplicates: true })
+  if (error) {
+    console.error('[olympiades] inscription', error.message)
+    return c.json({ error: 'L’inscription n’a pas abouti. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ saison, inscrite: true })
+})
+
+const epreuveSchema = z.object({
+  semaine: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  examen: z.enum(EXAMENS),
+  quizId: z.string().trim().min(1).max(80),
+})
+
+/** Programmer l'épreuve d'une semaine : la maison seulement. */
+app.post('/olympiades/epreuves', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!(await operateurOf(userId))) return c.json({ error: 'Réservé à l’équipe EduQuali.' }, 403)
+  const corps = epreuveSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const { semaine, examen, quizId } = corps.data
+  if (lundiDe(new Date(`${semaine}T12:00:00Z`)) !== semaine) {
+    return c.json({ error: 'Une épreuve commence un lundi.' }, 400)
+  }
+  const saison = await saisonCourante(new Date())
+  if (!saison || semaine < saison.debut || semaine > saison.fin) {
+    return c.json({ error: 'Cette semaine n’est pas dans la saison.' }, 400)
+  }
+  const service = asService()
+  const { data: q } = await service.from('quizzes').select('status').eq('id', quizId).maybeSingle()
+  if (q?.status !== 'PUBLISHED') return c.json({ error: 'Choisissez un quiz publié.' }, 400)
+  const { error } = await service
+    .from('olympiades_epreuves')
+    .upsert({ saison_id: saison.id, semaine, examen, quiz_id: quizId }, { onConflict: 'saison_id,semaine,examen' })
+  if (error) {
+    console.error('[olympiades] epreuve', error.message)
+    return c.json({ error: 'L’épreuve n’a pas été programmée. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ semaine, examen, quizId }, 201)
 })
 
 export { app }

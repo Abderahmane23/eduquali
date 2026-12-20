@@ -10,6 +10,7 @@ import {
   Card,
   EmptyState,
   Icon,
+  Progress,
   Skeleton,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
@@ -55,18 +56,26 @@ export function CoursePlayer() {
   const sommaire = useAsync(() => api.courseLecture(id), [id])
   const [choisi, setChoisi] = useState<CourseItemPreview>()
 
-  // Le premier élément lisible, dès que le sommaire arrive : un écran qui
-  // ouvre sur un cadre vide se lit comme une panne.
+  const [vues, setVues] = useState<Set<string>>(() => vuesDuCours(id))
+
+  /*
+   * La reprise (20/12) : la première vidéo pas encore ouverte, sinon la
+   * première. Un écran qui ouvre sur un cadre vide se lit comme une panne.
+   */
   useEffect(() => {
     if (choisi || !sommaire.data) return
-    for (const chapitre of sommaire.data) {
-      const premier = chapitre.items.find((i) => i.kind === 'VIDEO')
-      if (premier) {
-        setChoisi(premier)
-        return
-      }
-    }
-  }, [sommaire.data, choisi])
+    const videos = sommaire.data.flatMap((c) => c.items.filter((i) => i.kind === 'VIDEO'))
+    const suite = videos.find((v) => !vues.has(v.id)) ?? videos[0]
+    if (suite) setChoisi(suite)
+  }, [sommaire.data, choisi, vues])
+
+  // Une vidéo ouverte est notée, dans ce navigateur.
+  useEffect(() => {
+    if (!choisi || vues.has(choisi.id)) return
+    const neuves = new Set(vues).add(choisi.id)
+    setVues(neuves)
+    garderLesVues(id, neuves)
+  }, [choisi, vues, id])
 
   if (cours.loading || sommaire.loading) {
     return (
@@ -123,6 +132,7 @@ export function CoursePlayer() {
       */}
       <AppBar title={cours.data?.title ?? 'Cours'} onBack />
       <div className="screen stack stack--loose">
+        <OuJenSuis chapitres={chapitres} choisi={choisi} vues={vues} onChoisir={setChoisi} />
         {choisi ? <Lecteur item={choisi} /> : null}
 
         {/*
@@ -151,6 +161,68 @@ export function CoursePlayer() {
         </section>
       </div>
     </>
+  )
+}
+
+/*
+ * Les vidéos ouvertes d'un cours (20/12), gardées dans ce navigateur.
+ *
+ * Le lecteur de Cloudflare Stream est un cadre : on ne lit pas sa position.
+ * On note donc la vidéo ouverte, ce qui suffit pour « Chapitre 3 sur 8 » et
+ * pour reprendre là où l'on s'était arrêté. Un stockage refusé (navigation
+ * privée) ne casse rien : la reprise repart du début.
+ */
+function vuesDuCours(coursId: string): Set<string> {
+  try {
+    const brut = window.localStorage.getItem(`cours-vues:${coursId}`)
+    const liste = brut ? (JSON.parse(brut) as unknown) : []
+    return new Set(Array.isArray(liste) ? liste.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function garderLesVues(coursId: string, vues: Set<string>) {
+  try {
+    window.localStorage.setItem(`cours-vues:${coursId}`, JSON.stringify([...vues]))
+  } catch {
+    // Rien à faire : la reprise repartira du début.
+  }
+}
+
+/** « Chapitre 3 sur 8 », la barre des vidéos ouvertes, et la suivante. */
+function OuJenSuis({
+  chapitres,
+  choisi,
+  vues,
+  onChoisir,
+}: {
+  chapitres: CourseChapterPreview[]
+  choisi?: CourseItemPreview
+  vues: Set<string>
+  onChoisir: (item: CourseItemPreview) => void
+}) {
+  const videos = chapitres.flatMap((c) => c.items.filter((i) => i.kind === 'VIDEO'))
+  if (videos.length === 0) return null
+  const rang = chapitres.findIndex((c) => c.items.some((i) => i.id === choisi?.id))
+  const ouvertes = videos.filter((v) => vues.has(v.id)).length
+  const ici = videos.findIndex((v) => v.id === choisi?.id)
+  const suivante = ici >= 0 ? videos[ici + 1] : undefined
+  return (
+    <div className="ou-jen-suis">
+      <p className="ou-jen-suis__chapitre">
+        Chapitre {rang >= 0 ? rang + 1 : 1} sur {chapitres.length}
+      </p>
+      <Progress value={ouvertes / videos.length} label={`${ouvertes} vidéos ouvertes sur ${videos.length}`} />
+      <div className="row row--between">
+        <span className="muted small">
+          {ouvertes} vidéo{ouvertes > 1 ? 's' : ''} ouverte{ouvertes > 1 ? 's' : ''} sur {videos.length}
+        </span>
+        {suivante ? (
+          <Button variant="ghost" onClick={() => onChoisir(suivante)}>Vidéo suivante</Button>
+        ) : null}
+      </div>
+    </div>
   )
 }
 

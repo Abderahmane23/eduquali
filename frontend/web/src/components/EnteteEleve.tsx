@@ -33,6 +33,8 @@ export function EnteteQuizEleve({ stats }: { stats?: Chiffres }) {
         liens={[
           { to: '/quiz', mot: 'Quiz' },
           { to: '/concours', mot: 'Concours' },
+          { to: '/examens', mot: 'Examens' },
+          { to: '/olympiades/equipe', mot: 'Olympiades' },
         ]}
       />
     </>

@@ -26,6 +26,8 @@ export const LIENS_DU_SITE: readonly {
   { libelle: 'Élèves et parents', chemin: '/eleves-et-parents', aussi: ['/eleves', '/parents'] },
   // Les tarifs, visibles (18/12) : les règles et les montants diffèrent
   // selon le lecteur, et c'est la question qu'on se pose avant de s'inscrire.
+  // Les Olympiades (20/12) : un atout à part entière, demandé en avant.
+  { libelle: 'Olympiades', chemin: '/olympiades', aussi: [] },
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },
 ]
 

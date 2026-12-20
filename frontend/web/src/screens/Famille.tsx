@@ -12,6 +12,7 @@ import {
 } from '../api/server'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { Classement, InviterUnAmi, ParQuoiCommencer } from '../components/Recompenses'
+import { MaSemaine } from '../components/MaSemaine'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
 import {
@@ -400,6 +401,8 @@ export function AccueilFamille() {
         <div className="pagegrid__main">
           <InvitationsEcole role="STUDENT" />
           <CarteSecours eleve />
+          {/* La série, l'objectif de la semaine et les badges (20/12). */}
+          {session?.role === 'STUDENT' && <MaSemaine />}
           {demarrage}
           {jeu}
 

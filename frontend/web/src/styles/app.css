@@ -8955,3 +8955,563 @@ main:has(> .auth) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* =========================================================================
+ * Série du 20/12 : réussite, semaine de l'élève, examens blancs, rapport aux
+ * parents, Olympiades EduQuali.
+ *
+ * Une seule fête dans l'app : `.reussite--fete`. Elle s'anime une fois, sur
+ * les jetons de célébration, que `prefers-reduced-motion` ramène à 1 ms.
+ * ====================================================================== */
+
+/* --- Le moment de réussite ---------------------------------------------- */
+
+.reussite {
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-6) var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+  color: var(--encre);
+  text-align: center;
+}
+
+.reussite--fete {
+  animation: reussite-entree var(--duree-celebration) var(--courbe-celebration) both;
+}
+
+@keyframes reussite-entree {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.reussite__icone {
+  width: 48px;
+  height: 48px;
+  color: var(--violette);
+}
+
+.reussite__titre {
+  margin: 0;
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: var(--ls-etiquette);
+  text-transform: uppercase;
+}
+
+.reussite__chiffre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: clamp(2.25rem, 9vw, var(--t-chiffre));
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--violette-fonce);
+}
+
+.reussite__detail {
+  margin: 0;
+  max-width: 36ch;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+}
+
+.reussite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espace-2);
+  margin-top: var(--espace-2);
+}
+
+/* --- Votre semaine (accueil de l'élève) --------------------------------- */
+
+.ma-semaine {
+  display: grid;
+  gap: var(--espace-4);
+}
+
+.ma-semaine__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.ma-semaine__grille {
+  display: grid;
+  gap: var(--espace-4);
+  align-items: center;
+}
+
+@media (min-width: 600px) {
+  .ma-semaine__grille {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.serie {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.serie__icone {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--crayon);
+}
+
+.serie--active .serie__icone {
+  color: var(--rouge);
+}
+
+.serie__chiffre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.serie__mot,
+.objectif__mot {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+}
+
+.objectif {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.objectif .anneau {
+  width: 88px;
+  height: 88px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: var(--trait-fin) dashed var(--filet);
+  border-radius: 50%;
+  color: var(--crayon);
+}
+
+.badge--obtenu {
+  border-style: solid;
+  border-color: var(--violette-pale);
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+.badge__icone {
+  width: 22px;
+  height: 22px;
+}
+
+.badges__prochain {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+}
+
+.ma-semaine__liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+/* --- Les examens blancs ---------------------------------------------------- */
+
+.examen-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.examen-entete__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.examen-chrono {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: var(--espace-1) var(--espace-3);
+  border-radius: var(--rayon-pastille);
+  background: var(--violette-pale);
+  font-size: var(--t-donnee);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.examen-chrono svg {
+  width: 20px;
+  height: 20px;
+}
+
+.examen-chrono--fin {
+  background: var(--rouge-pale);
+  color: var(--rouge-fonce);
+}
+
+.examen-progression,
+.examen-aide {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+  color: var(--crayon);
+}
+
+.examen-question {
+  margin: 0;
+  font-size: var(--t-corps-fort);
+  font-weight: 600;
+}
+
+.examen-image {
+  max-width: 100%;
+  border-radius: var(--rayon-champ);
+}
+
+.examen-choix {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.examen-choix__ligne {
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-champ);
+  background: var(--feuille);
+  color: var(--encre);
+  font-size: var(--t-corps);
+  text-align: start;
+  cursor: pointer;
+}
+
+.examen-choix__ligne:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.examen-choix__ligne--choisie {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+  font-size: var(--t-corps-fort);
+  font-weight: 600;
+}
+
+.examen-correction__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+/* --- Le rapport de la semaine ------------------------------------------- */
+
+.rapport__periode {
+  margin: 0;
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: var(--ls-etiquette);
+  text-transform: uppercase;
+  color: var(--crayon);
+}
+
+.rapport__lignes {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+  padding-inline-start: var(--espace-5);
+  font-size: var(--t-corps);
+}
+
+.rapport__prochaine,
+.rapport__aide {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+}
+
+.rapport__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+}
+
+.rapport__whatsapp svg {
+  width: 22px;
+  height: 22px;
+}
+
+.rapport-parent {
+  min-height: 100dvh;
+  background: var(--papier);
+}
+
+.rapport-parent__marque {
+  margin: 0;
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: var(--ls-etiquette);
+  color: var(--violette);
+}
+
+.rapport-parent__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+  text-wrap: balance;
+}
+
+/* --- Les Olympiades EduQuali ------------------------------------------------ */
+
+.equipe {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.equipe__icone {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--violette);
+}
+
+.equipe__nom {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.equipe__ville,
+.equipe__relais {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+}
+
+/* Le tour de Guinée : vingt villes en grille, quatre par ligne sur un
+   téléphone, cinq au-delà. Le trait relie deux villes d'une même ligne. */
+.tour {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espace-3) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour__ville {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-1);
+  min-width: 0;
+  color: var(--crayon);
+}
+
+.tour__ville::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  inset-inline-start: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--filet);
+}
+
+.tour__ville:nth-child(4n)::before,
+.tour__ville:last-child::before {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .tour {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .tour__ville:nth-child(4n)::before {
+    display: block;
+  }
+
+  .tour__ville:nth-child(5n)::before,
+  .tour__ville:last-child::before {
+    display: none;
+  }
+}
+
+.tour__point {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--filet);
+  border-radius: 50%;
+  background: var(--feuille);
+}
+
+.tour__nom {
+  max-width: 100%;
+  font-size: var(--t-etiquette);
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tour__ville--atteinte {
+  color: var(--encre);
+}
+
+.tour__ville--atteinte::before {
+  background: var(--violette);
+}
+
+.tour__ville--atteinte .tour__point {
+  border-color: var(--violette);
+  background: var(--violette);
+}
+
+.tour__ville--ici .tour__point {
+  outline: 4px solid var(--surligneur);
+}
+
+.tour__ville--ici .tour__nom {
+  font-weight: 700;
+}
+
+.medailles {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.medailles__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.medailles__vide {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+  color: var(--crayon);
+}
+
+.medailles__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.medailles__table th,
+.medailles__table td {
+  padding: var(--espace-2);
+  border-bottom: var(--trait-fin) solid var(--filet);
+  text-align: start;
+  font-size: var(--t-corps);
+}
+
+.medailles__table thead th {
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  color: var(--crayon);
+}
+
+.medailles__rang {
+  display: inline-block;
+  min-width: 1.5em;
+  color: var(--violette);
+  font-size: var(--t-corps-fort);
+  font-weight: 600;
+}
+
+/* --- Les Olympiades sur le site ---------------------------------------- */
+
+.site-olympiades__corps {
+  display: grid;
+  gap: var(--espace-3);
+  justify-items: start;
+  max-width: var(--largeur-lecture);
+}
+
+.site-olympiades__corps p {
+  margin: 0;
+}
+
+.site-olympiades__tour {
+  display: grid;
+  align-content: center;
+  padding: var(--espace-5);
+  border-radius: var(--rayon-feuille);
+  background: var(--feuille);
+  box-shadow: var(--ombre-feuille);
+}
+
+.site-tour .tour {
+  justify-content: center;
+}
+
+.site-olympiades__tableaux {
+  display: grid;
+  gap: var(--espace-6);
+  margin-top: var(--espace-5);
+}
+
+@media (min-width: 840px) {
+  .site-olympiades__tableaux {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* --- Où j'en suis dans un cours vidéo (20/12) ----------------------------- */
+
+.ou-jen-suis {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.ou-jen-suis__chapitre {
+  margin: 0;
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: var(--ls-etiquette);
+  text-transform: uppercase;
+  color: var(--crayon);
+}

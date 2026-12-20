@@ -455,14 +455,16 @@ describe('l’image d’une etape', () => {
      * deux donnerait un essai qui marche et un passage qui ne marche pas, ou
      * l'inverse — et le professeur aurait verifie son quiz.
      */
+    // Trois depuis le 20/12 : l'examen blanc se lit aussi par
+    // `quiz_a_passer`, au moment ou l'eleve le commence.
     const lectures = [...routes.matchAll(/rpc\('(quiz_a_passer|quiz_pour_essai)'/g)]
-    assert.equal(lectures.length, 2, 'les deux lectures de quiz ont change')
+    assert.equal(lectures.length, 3, 'les trois lectures de quiz ont change')
 
     const signatures = [...routes.matchAll(/signerImagesDuQuiz\(/g)]
     assert.equal(
       signatures.length,
-      // Une declaration, et deux appels.
-      3,
+      // Une declaration, et trois appels (l'examen blanc, 20/12).
+      4,
       'une des deux lectures rend la cle de stockage au lieu d’une adresse : '
         + 'l’image ne s’affichera jamais, et l’ecran montrera le « ? » prevu '
         + 'pour une etape sans image',
@@ -481,7 +483,8 @@ describe('l’image d’une etape', () => {
     const miseEnForme = [...routes.matchAll(/signerImagesDuQuiz\(quizServi\(/g)]
     assert.equal(
       miseEnForme.length,
-      2,
+      // Le passage, l'essai, et l'examen blanc (20/12).
+      3,
       'une des deux lectures sert le quiz sans le mettre en forme : l’ordre '
         + 'vrai d’un ORDER ou l’appariement d’un MATCH part au client',
     )

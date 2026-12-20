@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import {
   ecole,
@@ -111,6 +111,14 @@ export function TableauEcole() {
       />
 
       <CarteSecours />
+
+      {/* Les Olympiades EduQuali (20/12) : vos classes contre les autres. */}
+      <Card>
+        <RowItem
+          title="Olympiades EduQuali"
+          end={<Link className="btn btn--ghost" to="/olympiades/equipe">Inscrire mes classes</Link>}
+        />
+      </Card>
 
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
 
