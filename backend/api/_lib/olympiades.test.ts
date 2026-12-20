@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import {
+  TAILLE_EQUIPE_DE_VILLE,
   cleDeVille,
+  dansLaSemaine,
+  equipeDeVille,
   equipeDe,
   relaisComplet,
   resultatsDEpreuve,
@@ -87,5 +90,21 @@ describe('les Olympiades EduQuali (20/12)', () => {
     assert.equal(semaineDeLaSaison('2027-01-11', '2027-05-30', new Date('2027-01-11T08:00:00Z')), 1)
     assert.equal(semaineDeLaSaison('2027-01-11', '2027-05-30', new Date('2027-05-30T20:00:00Z')), 20)
     assert.equal(semaineDeLaSaison('2027-01-11', '2027-05-30', new Date('2026-12-20T08:00:00Z')), null)
+  })
+
+  it('LES ÉQUIPES DE VILLE : QUINZE AU PLUS, DANS L’ORDRE D’INSCRIPTION', () => {
+    assert.equal(TAILLE_EQUIPE_DE_VILLE, 15)
+    assert.equal(equipeDeVille('Kindia', 'BAC', 0, 10).nom, 'Indépendants de Kindia')
+    assert.equal(equipeDeVille('Conakry', 'BAC', 14, 40).cle, 'ville:conakry:BAC:1')
+    assert.equal(equipeDeVille('Conakry', 'BAC', 15, 40).cle, 'ville:conakry:BAC:2')
+    assert.equal(equipeDeVille('Conakry', 'BAC', 15, 40).nom, 'Indépendants de Conakry · équipe 2')
+    assert.notEqual(equipeDeVille('Labé', 'BEPC', 0, 5).cle, equipeDeVille('Labé', 'BAC', 0, 5).cle)
+  })
+
+  it('UNE ÉPREUVE NE S’OUVRE QUE PENDANT SA SEMAINE', () => {
+    assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-11T00:00:00Z')), true)
+    assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-17T23:59:00Z')), true)
+    assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-18T00:00:00Z')), false)
+    assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-10T23:00:00Z')), false)
   })
 })

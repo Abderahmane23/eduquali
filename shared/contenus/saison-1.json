@@ -1,0 +1,3330 @@
+{
+ "_lisezmoi": "Contenu de la saison 1 (20/12/2026) : examens blancs et épreuves des Olympiades. Rédigé par l’assistant, À RELIRE par un professeur avant publication. Ce ne sont pas des sujets officiels. La migration 0098 en est tirée par generer.py.",
+ "examensBlancs": [
+  {
+   "id": "eduquali-examen-bepc-math",
+   "examen": "BEPC",
+   "matiere": "sub_math",
+   "nom": "Mathématiques",
+   "dureeMinutes": 60,
+   "titre": "Mathématiques · examen blanc du BEPC",
+   "questions": [
+    {
+     "question": "Développez (x + 3)².",
+     "reponses": [
+      "x² + 6x + 9",
+      "x² + 3x + 9",
+      "2x + 6",
+      "x² + 9"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Résolvez 2x − 5 = 7.",
+     "reponses": [
+      "x = 1",
+      "x = 12",
+      "x = 6",
+      "x = −1"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Factorisez x² − 16.",
+     "reponses": [
+      "(x − 8)(x + 8)",
+      "x(x − 16)",
+      "(x − 4)(x + 4)",
+      "(x − 4)²"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Un triangle rectangle a des côtés de l’angle droit de 6 cm et 8 cm. Combien mesure l’hypoténuse ?",
+     "reponses": [
+      "12 cm",
+      "100 cm",
+      "14 cm",
+      "10 cm"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Combien font 25 % de 840 ?",
+     "reponses": [
+      "210",
+      "200",
+      "84",
+      "336"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Quel est le PGCD de 36 et 48 ?",
+     "reponses": [
+      "12",
+      "4",
+      "6",
+      "24"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Quel est le coefficient directeur de la droite y = 3x − 2 ?",
+     "reponses": [
+      "−3",
+      "−2",
+      "2",
+      "3"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Simplifiez √50.",
+     "reponses": [
+      "10√5",
+      "25√2",
+      "5√2",
+      "2√5"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Quelle est l’aire d’un disque de rayon 3 cm (π ≈ 3,14) ?",
+     "reponses": [
+      "113,04 cm²",
+      "18,84 cm²",
+      "9,42 cm²",
+      "28,26 cm²"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Résolvez le système x + y = 10 et x − y = 2.",
+     "reponses": [
+      "x = 5 et y = 5",
+      "x = 8 et y = 2",
+      "x = 6 et y = 4",
+      "x = 4 et y = 6"
+     ],
+     "juste": 2
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bepc-fran",
+   "examen": "BEPC",
+   "matiere": "sub_fran",
+   "nom": "Français",
+   "dureeMinutes": 45,
+   "titre": "Français · examen blanc du BEPC",
+   "questions": [
+    {
+     "question": "Dans « Les élèves que j’ai vus », avec quoi s’accorde « vus » ?",
+     "reponses": [
+      "Avec le verbe « ai »",
+      "Avec « que », mis pour « les élèves »",
+      "Avec le sujet « j’ »",
+      "Il ne s’accorde pas"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "« Finir » au passé simple, 3e personne du pluriel :",
+     "reponses": [
+      "ils finirent",
+      "ils finissaient",
+      "ils finiront",
+      "ils finissèrent"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "« Cet homme est un lion. » Quelle figure de style ?",
+     "reponses": [
+      "Une hyperbole",
+      "Une personnification",
+      "Une métaphore",
+      "Une comparaison"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Quelle phrase est à la voix passive ?",
+     "reponses": [
+      "L’élève lira le livre.",
+      "L’élève lit le livre.",
+      "Le livre est lu par l’élève.",
+      "L’élève a lu le livre."
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Le pluriel de « un travail » :",
+     "reponses": [
+      "des travails",
+      "des travaille",
+      "des travailx",
+      "des travaux"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "« Bien qu’il pleuve, nous sortirons. » La subordonnée exprime :",
+     "reponses": [
+      "la cause",
+      "la conséquence",
+      "la concession",
+      "le but"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Un synonyme de « rapide » :",
+     "reponses": [
+      "lourd",
+      "calme",
+      "lent",
+      "véloce"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Dans « Il faut que tu viennes », « viennes » est au :",
+     "reponses": [
+      "présent du subjonctif",
+      "présent de l’impératif",
+      "présent de l’indicatif",
+      "présent du conditionnel"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Lequel de ces mots est un adverbe ?",
+     "reponses": [
+      "rapidement",
+      "rapide",
+      "rapidité",
+      "rapides"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Qui a écrit « L’Enfant noir » ?",
+     "reponses": [
+      "Djibril Tamsir Niane",
+      "Camara Laye",
+      "Williams Sassine",
+      "Tierno Monénembo"
+     ],
+     "juste": 1
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bepc-phys",
+   "examen": "BEPC",
+   "matiere": "sub_phys",
+   "nom": "Physique-Chimie",
+   "dureeMinutes": 45,
+   "titre": "Physique-Chimie · examen blanc du BEPC",
+   "questions": [
+    {
+     "question": "Quelle est l’unité de l’intensité du courant électrique ?",
+     "reponses": [
+      "l’ohm",
+      "le watt",
+      "le volt",
+      "l’ampère"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Quelle est la loi d’Ohm ?",
+     "reponses": [
+      "U = R / I",
+      "U = I / R",
+      "U = R + I",
+      "U = R × I"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Une résistance de 10 Ω est traversée par un courant de 2 A. Quelle est la tension à ses bornes ?",
+     "reponses": [
+      "20 V",
+      "0,2 V",
+      "5 V",
+      "12 V"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Quelle est la formule chimique de l’eau ?",
+     "reponses": [
+      "H₂O₂",
+      "OH",
+      "HO₂",
+      "H₂O"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Le passage de l’état solide à l’état liquide s’appelle :",
+     "reponses": [
+      "la fusion",
+      "la solidification",
+      "la vaporisation",
+      "la condensation"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "La masse volumique de l’eau vaut environ :",
+     "reponses": [
+      "10 g/cm³",
+      "0,1 g/cm³",
+      "100 g/cm³",
+      "1 g/cm³"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Quel est le poids d’un objet de masse 2 kg (g = 10 N/kg) ?",
+     "reponses": [
+      "20 N",
+      "200 N",
+      "2 N",
+      "0,2 N"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Une solution de pH 3 est :",
+     "reponses": [
+      "neutre",
+      "acide",
+      "basique",
+      "salée"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Une voiture parcourt 120 km en 2 h. Quelle est sa vitesse moyenne ?",
+     "reponses": [
+      "122 km/h",
+      "60 km/h",
+      "240 km/h",
+      "30 km/h"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Dans un atome, les électrons portent une charge :",
+     "reponses": [
+      "positive",
+      "nulle",
+      "négative",
+      "variable selon l’atome"
+     ],
+     "juste": 2
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bepc-biol",
+   "examen": "BEPC",
+   "matiere": "sub_biol",
+   "nom": "Biologie",
+   "dureeMinutes": 45,
+   "titre": "Biologie · examen blanc du BEPC",
+   "questions": [
+    {
+     "question": "Où se fait principalement la photosynthèse ?",
+     "reponses": [
+      "dans les fleurs",
+      "dans les graines",
+      "dans les racines",
+      "dans les feuilles"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Quel gaz la plante rejette-t-elle pendant la photosynthèse ?",
+     "reponses": [
+      "l’azote",
+      "le dioxygène",
+      "le méthane",
+      "le dioxyde de carbone"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Quelle est l’unité de base des êtres vivants ?",
+     "reponses": [
+      "le tissu",
+      "l’appareil",
+      "la cellule",
+      "l’organe"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Combien de cavités compte le cœur humain ?",
+     "reponses": [
+      "2",
+      "3",
+      "4",
+      "6"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Le paludisme est transmis par :",
+     "reponses": [
+      "la puce",
+      "la mouche tsé-tsé",
+      "l’anophèle femelle",
+      "le cafard"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Quel organe filtre le sang et produit l’urine ?",
+     "reponses": [
+      "l’estomac",
+      "le pancréas",
+      "le rein",
+      "le foie"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Où commence la digestion de l’amidon ?",
+     "reponses": [
+      "dans le gros intestin",
+      "dans l’estomac",
+      "dans la bouche",
+      "dans l’intestin grêle"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Les globules rouges transportent surtout :",
+     "reponses": [
+      "les anticorps",
+      "les hormones",
+      "les vitamines",
+      "le dioxygène"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Combien de chromosomes compte une cellule humaine ordinaire ?",
+     "reponses": [
+      "44",
+      "46",
+      "48",
+      "23"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Le VIH s’attaque principalement :",
+     "reponses": [
+      "aux os",
+      "au système nerveux",
+      "au système digestif",
+      "au système immunitaire"
+     ],
+     "juste": 3
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bac-math",
+   "examen": "BAC",
+   "matiere": "sub_math",
+   "nom": "Mathématiques",
+   "dureeMinutes": 60,
+   "titre": "Mathématiques · examen blanc du BAC",
+   "questions": [
+    {
+     "question": "Quelle est la dérivée de f(x) = x³ − 2x ?",
+     "reponses": [
+      "3x² − 2x",
+      "3x − 2",
+      "3x² − 2",
+      "x² − 2"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Que vaut la limite de e⁻ˣ quand x tend vers +∞ ?",
+     "reponses": [
+      "−∞",
+      "+∞",
+      "1",
+      "0"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Une primitive de f(x) = 2x + 1 :",
+     "reponses": [
+      "2x",
+      "2x² + x",
+      "x² + x",
+      "x² + 1"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Que vaut ln(e²) ?",
+     "reponses": [
+      "2",
+      "1/2",
+      "e²",
+      "e"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Suite arithmétique de premier terme u₀ = 3 et de raison 4. Que vaut u₅ ?",
+     "reponses": [
+      "20",
+      "27",
+      "23",
+      "19"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Suite géométrique de premier terme u₀ = 2 et de raison 3. Que vaut u₃ ?",
+     "reponses": [
+      "18",
+      "54",
+      "162",
+      "11"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Quel est le module de z = 3 + 4i ?",
+     "reponses": [
+      "1",
+      "5",
+      "7",
+      "25"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Probabilité d’obtenir un 6 en lançant un dé équilibré :",
+     "reponses": [
+      "1/2",
+      "1/6",
+      "1/3",
+      "6"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Que vaut l’intégrale de 2x entre 0 et 1 ?",
+     "reponses": [
+      "0",
+      "1",
+      "2",
+      "1/2"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Quelle est la solution de eˣ = 1 ?",
+     "reponses": [
+      "il n’y en a pas",
+      "x = 1",
+      "x = e",
+      "x = 0"
+     ],
+     "juste": 3
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bac-phys",
+   "examen": "BAC",
+   "matiere": "sub_phys",
+   "nom": "Physique",
+   "dureeMinutes": 60,
+   "titre": "Physique · examen blanc du BAC",
+   "questions": [
+    {
+     "question": "Quelle est l’unité de la force ?",
+     "reponses": [
+      "le pascal",
+      "le joule",
+      "le newton",
+      "le watt"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Que dit la deuxième loi de Newton ?",
+     "reponses": [
+      "ΣF = m·a",
+      "ΣF = m·v",
+      "ΣF = m / a",
+      "ΣF = m·g·h"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Énergie cinétique d’un objet de 2 kg qui se déplace à 3 m/s :",
+     "reponses": [
+      "18 J",
+      "3 J",
+      "6 J",
+      "9 J"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Quelle est la période d’un signal de fréquence 50 Hz ?",
+     "reponses": [
+      "0,02 s",
+      "2 s",
+      "50 s",
+      "0,5 s"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "La vitesse de la lumière dans le vide vaut environ :",
+     "reponses": [
+      "3 × 10⁵ m/s",
+      "9,8 m/s",
+      "340 m/s",
+      "3 × 10⁸ m/s"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Puissance d’un appareil sous 220 V traversé par 2 A :",
+     "reponses": [
+      "222 W",
+      "440 W",
+      "0,01 W",
+      "110 W"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Charge d’un condensateur de capacité C sous une tension U :",
+     "reponses": [
+      "Q = U / C",
+      "Q = C + U",
+      "Q = C × U",
+      "Q = C / U"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Un objet en chute libre, sans frottement, a une accélération :",
+     "reponses": [
+      "nulle",
+      "égale à g",
+      "qui augmente avec sa masse",
+      "qui diminue avec le temps"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "La période d’un pendule simple, aux petites oscillations, dépend :",
+     "reponses": [
+      "de sa masse",
+      "de sa longueur",
+      "de la matière du fil",
+      "de la forme de la masse"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Que contient le noyau d’un atome ?",
+     "reponses": [
+      "des protons et des électrons",
+      "des protons et des neutrons",
+      "des neutrons seulement",
+      "des électrons seulement"
+     ],
+     "juste": 1
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bac-philo",
+   "examen": "BAC",
+   "matiere": "sub_philo",
+   "nom": "Philosophie",
+   "dureeMinutes": 45,
+   "titre": "Philosophie · examen blanc du BAC",
+   "questions": [
+    {
+     "question": "« Je pense, donc je suis » est une phrase de :",
+     "reponses": [
+      "Kant",
+      "Sartre",
+      "Platon",
+      "Descartes"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "« Connais-toi toi-même » est associé à :",
+     "reponses": [
+      "Nietzsche",
+      "Hegel",
+      "Rousseau",
+      "Socrate"
+     ],
+     "juste": 3
+    },
+    {
+     "question": "Qui est l’auteur de « Du contrat social » ?",
+     "reponses": [
+      "Montesquieu",
+      "Voltaire",
+      "Rousseau",
+      "Hobbes"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Pour Sartre, l’existence précède :",
+     "reponses": [
+      "la morale",
+      "la liberté",
+      "l’essence",
+      "la conscience"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "L’allégorie de la caverne est de :",
+     "reponses": [
+      "Platon",
+      "Épicure",
+      "Descartes",
+      "Aristote"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "La discipline qui étudie la connaissance scientifique :",
+     "reponses": [
+      "l’éthique",
+      "la politique",
+      "l’épistémologie",
+      "l’esthétique"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "« L’homme est un animal politique » est une idée de :",
+     "reponses": [
+      "Aristote",
+      "Machiavel",
+      "Marx",
+      "Platon"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Pour Kant, agir moralement, c’est agir par :",
+     "reponses": [
+      "intérêt",
+      "plaisir",
+      "devoir",
+      "habitude"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "Qui a écrit le « Discours de la méthode » ?",
+     "reponses": [
+      "Spinoza",
+      "Descartes",
+      "Pascal",
+      "Bacon"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Une connaissance a priori est une connaissance :",
+     "reponses": [
+      "toujours fausse",
+      "transmise par la tradition",
+      "tirée de l’expérience",
+      "indépendante de l’expérience"
+     ],
+     "juste": 3
+    }
+   ]
+  },
+  {
+   "id": "eduquali-examen-bac-hist",
+   "examen": "BAC",
+   "matiere": "sub_hist",
+   "nom": "Histoire-Géographie",
+   "dureeMinutes": 45,
+   "titre": "Histoire-Géographie · examen blanc du BAC",
+   "questions": [
+    {
+     "question": "À quelle date la Guinée accède-t-elle à l’indépendance ?",
+     "reponses": [
+      "le 28 septembre 1958",
+      "le 2 octobre 1958",
+      "le 1er janvier 1960",
+      "le 3 avril 1984"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Qui fut le premier président de la Guinée ?",
+     "reponses": [
+      "Diallo Telli",
+      "Ahmed Sékou Touré",
+      "Lansana Conté",
+      "Alpha Condé"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Au référendum du 28 septembre 1958, la Guinée a voté :",
+     "reponses": [
+      "non",
+      "blanc en majorité",
+      "il n’a pas eu lieu en Guinée",
+      "oui"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Le Fouta-Djalon est surnommé :",
+     "reponses": [
+      "le château d’eau de l’Afrique de l’Ouest",
+      "la Côte des Graines",
+      "le grenier du Sahel",
+      "la porte du désert"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Quel est le point culminant de la Guinée ?",
+     "reponses": [
+      "le mont Loura",
+      "le mont Nimba",
+      "le mont Kakoulima",
+      "le mont Gangan"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Quel est le principal minerai exporté par la Guinée ?",
+     "reponses": [
+      "le charbon",
+      "l’uranium",
+      "la bauxite",
+      "le cuivre"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "En quelle année l’Organisation de l’unité africaine (OUA) est-elle créée ?",
+     "reponses": [
+      "1960",
+      "1963",
+      "1975",
+      "1957"
+     ],
+     "juste": 1
+    },
+    {
+     "question": "Samory Touré a résisté à la conquête :",
+     "reponses": [
+      "française",
+      "portugaise",
+      "allemande",
+      "britannique"
+     ],
+     "juste": 0
+    },
+    {
+     "question": "Où le fleuve Niger prend-il sa source ?",
+     "reponses": [
+      "au Niger",
+      "au Nigeria",
+      "en Guinée",
+      "au Mali"
+     ],
+     "juste": 2
+    },
+    {
+     "question": "En quelle année la Seconde Guerre mondiale se termine-t-elle en Europe ?",
+     "reponses": [
+      "1945",
+      "1958",
+      "1918",
+      "1939"
+     ],
+     "juste": 0
+    }
+   ]
+  }
+ ],
+ "olympiades": {
+  "saison": "saison-1",
+  "epreuves": [
+   {
+    "id": "olympiades-s1-bepc-01",
+    "semaine": "2027-01-11",
+    "numero": 1,
+    "examen": "BEPC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 1 : Mathématiques",
+    "questions": [
+     {
+      "question": "Combien font 3 × (4 + 5) − 7 ?",
+      "reponses": [
+       "12",
+       "34",
+       "22",
+       "20"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Quelle est l’écriture décimale de 3/4 ?",
+      "reponses": [
+       "1,33",
+       "0,43",
+       "0,34",
+       "0,75"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Résolvez 5x = 35.",
+      "reponses": [
+       "x = 7",
+       "x = 175",
+       "x = 30",
+       "x = 40"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quel est le périmètre d’un carré de 6 cm de côté ?",
+      "reponses": [
+       "36 cm",
+       "18 cm",
+       "24 cm",
+       "12 cm"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Combien vaut 10³ ?",
+      "reponses": [
+       "30",
+       "1 000",
+       "100",
+       "10 000"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-02",
+    "semaine": "2027-01-18",
+    "numero": 2,
+    "examen": "BEPC",
+    "matiere": "sub_fran",
+    "nom": "Français",
+    "titre": "Olympiades, semaine 2 : Français",
+    "questions": [
+     {
+      "question": "Le féminin de « acteur » :",
+      "reponses": [
+       "actrice",
+       "acteure",
+       "actresse",
+       "acteuse"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "« Ils (aller) au marché hier », au passé composé :",
+      "reponses": [
+       "sont allés",
+       "ont allé",
+       "sont allé",
+       "avaient allé"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "« Le soleil sourit aux enfants. » Quelle figure de style ?",
+      "reponses": [
+       "une personnification",
+       "une litote",
+       "une comparaison",
+       "une antithèse"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Le contraire de « généreux » :",
+      "reponses": [
+       "pauvre",
+       "riche",
+       "avare",
+       "gentil"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Dans « Je sais que tu viendras », « que » est :",
+      "reponses": [
+       "une conjonction de subordination",
+       "un pronom relatif",
+       "un adverbe",
+       "une préposition"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-03",
+    "semaine": "2027-01-25",
+    "numero": 3,
+    "examen": "BEPC",
+    "matiere": "sub_phys",
+    "nom": "Physique-Chimie",
+    "titre": "Olympiades, semaine 3 : Physique-Chimie",
+    "questions": [
+     {
+      "question": "Quelle est l’unité de la tension électrique ?",
+      "reponses": [
+       "l’ohm",
+       "le joule",
+       "l’ampère",
+       "le volt"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Sous la pression normale, l’eau bout à :",
+      "reponses": [
+       "0 °C",
+       "50 °C",
+       "100 °C",
+       "212 °C"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Quel est le symbole chimique du fer ?",
+      "reponses": [
+       "Ir",
+       "Fe",
+       "F",
+       "Fr"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Lequel de ces matériaux conduit l’électricité ?",
+      "reponses": [
+       "le plastique",
+       "le bois sec",
+       "le verre",
+       "le cuivre"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Le passage de l’état liquide à l’état gazeux s’appelle :",
+      "reponses": [
+       "la solidification",
+       "la liquéfaction",
+       "la fusion",
+       "la vaporisation"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-04",
+    "semaine": "2027-02-01",
+    "numero": 4,
+    "examen": "BEPC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 4 : Biologie",
+    "questions": [
+     {
+      "question": "Les végétaux verts fabriquent leur matière grâce :",
+      "reponses": [
+       "au vent",
+       "à l’obscurité",
+       "à la lumière",
+       "au froid"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Qu’est-ce qui met le sang en mouvement ?",
+      "reponses": [
+       "les reins",
+       "les poumons",
+       "le cœur",
+       "le foie"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "À quoi servent les poumons ?",
+      "reponses": [
+       "à la respiration",
+       "à l’excrétion",
+       "à la digestion",
+       "à la circulation"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Lequel de ces aliments est riche en protéines ?",
+      "reponses": [
+       "le sucre",
+       "l’huile",
+       "le poisson",
+       "le riz"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "La reproduction des plantes à fleurs commence par :",
+      "reponses": [
+       "la pollinisation",
+       "la photosynthèse",
+       "la transpiration",
+       "la germination"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-05",
+    "semaine": "2027-02-08",
+    "numero": 5,
+    "examen": "BEPC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 5 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "Quelle est la capitale de la Guinée ?",
+      "reponses": [
+       "Kindia",
+       "Kankan",
+       "Conakry",
+       "Labé"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Laquelle n’est pas une région naturelle de la Guinée ?",
+      "reponses": [
+       "la Basse-Guinée",
+       "la Moyenne-Guinée",
+       "la Guinée forestière",
+       "le Sahel"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Quelle est la monnaie de la Guinée ?",
+      "reponses": [
+       "le franc guinéen",
+       "le cedi",
+       "le dalasi",
+       "le franc CFA"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Qu’est-ce qui borde la Guinée à l’ouest ?",
+      "reponses": [
+       "la mer Méditerranée",
+       "l’océan Atlantique",
+       "la mer Rouge",
+       "l’océan Indien"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Qui a proposé le référendum du 28 septembre 1958 ?",
+      "reponses": [
+       "François Mitterrand",
+       "Jules Ferry",
+       "Napoléon",
+       "le général de Gaulle"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-06",
+    "semaine": "2027-02-15",
+    "numero": 6,
+    "examen": "BEPC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 6 : Mathématiques",
+    "questions": [
+     {
+      "question": "Développez 2(x − 3).",
+      "reponses": [
+       "2x − 3",
+       "2x − 6",
+       "x − 6",
+       "2x + 6"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quelle est la moyenne de 8, 12 et 16 ?",
+      "reponses": [
+       "12",
+       "36",
+       "10",
+       "14"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Combien vaut la somme des angles d’un triangle ?",
+      "reponses": [
+       "270°",
+       "90°",
+       "360°",
+       "180°"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Combien vaut 2⁵ ?",
+      "reponses": [
+       "25",
+       "16",
+       "32",
+       "10"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Quel est le volume d’un cube de 3 cm d’arête ?",
+      "reponses": [
+       "12 cm³",
+       "9 cm³",
+       "27 cm³",
+       "18 cm³"
+      ],
+      "juste": 2
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-07",
+    "semaine": "2027-02-22",
+    "numero": 7,
+    "examen": "BEPC",
+    "matiere": "sub_fran",
+    "nom": "Français",
+    "titre": "Olympiades, semaine 7 : Français",
+    "questions": [
+     {
+      "question": "Le pluriel de « un cheval » :",
+      "reponses": [
+       "des chevals",
+       "des chevaux",
+       "des chevauxs",
+       "des chevales"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "« Nous (finir) » au présent :",
+      "reponses": [
+       "finons",
+       "finirons",
+       "finissions",
+       "finissons"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Une phrase interrogative se termine par :",
+      "reponses": [
+       "un point",
+       "un point d’exclamation",
+       "un point d’interrogation",
+       "des points de suspension"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "« Il est fort comme un lion. » Quelle figure de style ?",
+      "reponses": [
+       "une métaphore",
+       "une comparaison",
+       "une hyperbole",
+       "un euphémisme"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quel est le complément d’objet direct dans « Mariama lit un roman » ?",
+      "reponses": [
+       "Mariama",
+       "lit",
+       "un roman",
+       "il n’y en a pas"
+      ],
+      "juste": 2
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-08",
+    "semaine": "2027-03-01",
+    "numero": 8,
+    "examen": "BEPC",
+    "matiere": "sub_phys",
+    "nom": "Physique-Chimie",
+    "titre": "Olympiades, semaine 8 : Physique-Chimie",
+    "questions": [
+     {
+      "question": "Avec quel instrument mesure-t-on une masse ?",
+      "reponses": [
+       "une balance",
+       "un ampèremètre",
+       "un dynamomètre",
+       "un thermomètre"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quelle est la formule du dioxyde de carbone ?",
+      "reponses": [
+       "CO",
+       "CO₂",
+       "C₂O",
+       "O₂"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Dans un circuit en série, l’intensité du courant est :",
+      "reponses": [
+       "différente dans chaque lampe",
+       "la même partout",
+       "plus forte près de la pile",
+       "nulle à la fin du circuit"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quelle est l’unité de l’énergie ?",
+      "reponses": [
+       "le hertz",
+       "le joule",
+       "le newton",
+       "le volt"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Une solution de pH 7 est :",
+      "reponses": [
+       "neutre",
+       "basique",
+       "concentrée",
+       "acide"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-09",
+    "semaine": "2027-03-08",
+    "numero": 9,
+    "examen": "BEPC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 9 : Biologie",
+    "questions": [
+     {
+      "question": "Combien d’os compte environ le squelette d’un adulte ?",
+      "reponses": [
+       "206",
+       "306",
+       "26",
+       "106"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "À quoi sert un vaccin ?",
+      "reponses": [
+       "à remplacer un repas",
+       "à soigner une carie",
+       "à prévenir une maladie",
+       "à guérir une fracture"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Par où les plantes absorbent-elles surtout l’eau ?",
+      "reponses": [
+       "par les fruits",
+       "par les feuilles",
+       "par les fleurs",
+       "par les racines"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Le choléra se transmet surtout par :",
+      "reponses": [
+       "le soleil",
+       "l’air",
+       "l’eau souillée",
+       "les moustiques"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Quel organe produit l’insuline ?",
+      "reponses": [
+       "l’estomac",
+       "la rate",
+       "le pancréas",
+       "le foie"
+      ],
+      "juste": 2
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-10",
+    "semaine": "2027-03-15",
+    "numero": 10,
+    "examen": "BEPC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 10 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "Combien de pays ont une frontière avec la Guinée ?",
+      "reponses": [
+       "4",
+       "5",
+       "6",
+       "8"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Quel cours d’eau traverse Kankan ?",
+      "reponses": [
+       "le Konkouré",
+       "la Mano",
+       "la Fatala",
+       "le Milo"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "En quelle année l’esclavage a-t-il été aboli dans les colonies françaises ?",
+      "reponses": [
+       "1960",
+       "1848",
+       "1789",
+       "1905"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Dans quelle région se trouve le Fouta-Djalon ?",
+      "reponses": [
+       "en Guinée forestière",
+       "en Basse-Guinée",
+       "en Moyenne-Guinée",
+       "en Haute-Guinée"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Quel est le plus long fleuve d’Afrique ?",
+      "reponses": [
+       "le Sénégal",
+       "le Niger",
+       "le Congo",
+       "le Nil"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-11",
+    "semaine": "2027-03-22",
+    "numero": 11,
+    "examen": "BEPC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 11 : Mathématiques",
+    "questions": [
+     {
+      "question": "Factorisez 3x + 12.",
+      "reponses": [
+       "3(x + 4)",
+       "x(3 + 12)",
+       "3x(1 + 4)",
+       "3(x + 12)"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Un article à 50 000 GNF baisse de 10 %. Quel est son nouveau prix ?",
+      "reponses": [
+       "45 000 GNF",
+       "40 000 GNF",
+       "49 990 GNF",
+       "5 000 GNF"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Résolvez 2x > 8.",
+      "reponses": [
+       "x > 16",
+       "x > 6",
+       "x < 4",
+       "x > 4"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Dans quel triangle s’applique le théorème de Pythagore ?",
+      "reponses": [
+       "rectangle",
+       "isocèle",
+       "équilatéral",
+       "quelconque"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Combien vaut √81 ?",
+      "reponses": [
+       "9",
+       "8",
+       "40,5",
+       "18"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-12",
+    "semaine": "2027-03-29",
+    "numero": 12,
+    "examen": "BEPC",
+    "matiere": "sub_fran",
+    "nom": "Français",
+    "titre": "Olympiades, semaine 12 : Français",
+    "questions": [
+     {
+      "question": "Un synonyme de « courageux » :",
+      "reponses": [
+       "timide",
+       "faible",
+       "brave",
+       "peureux"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "« Si j’avais de l’argent, j’(acheter) un livre. »",
+      "reponses": [
+       "achèterais",
+       "achetais",
+       "achète",
+       "achèterai"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Dans « incroyable », quel est le préfixe ?",
+      "reponses": [
+       "-ble",
+       "-able",
+       "croy-",
+       "in-"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Dans un récit, le narrateur est :",
+      "reponses": [
+       "toujours l’auteur du livre",
+       "celui qui raconte l’histoire",
+       "toujours le personnage principal",
+       "le lecteur"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "« Les filles sont (parti) tôt. »",
+      "reponses": [
+       "partis",
+       "parties",
+       "partie",
+       "parti"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-13",
+    "semaine": "2027-04-05",
+    "numero": 13,
+    "examen": "BEPC",
+    "matiere": "sub_phys",
+    "nom": "Physique-Chimie",
+    "titre": "Olympiades, semaine 13 : Physique-Chimie",
+    "questions": [
+     {
+      "question": "Combien vaut 1 kilowatt ?",
+      "reponses": [
+       "10 watts",
+       "10 000 watts",
+       "100 watts",
+       "1 000 watts"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Quel gaz est nécessaire à une combustion ?",
+      "reponses": [
+       "le diazote",
+       "l’hélium",
+       "le dioxyde de carbone",
+       "le dioxygène"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Comment se branche un ampèremètre ?",
+      "reponses": [
+       "en série",
+       "hors du circuit",
+       "à la place de la pile",
+       "en dérivation"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "La rouille se forme sur le fer en présence :",
+      "reponses": [
+       "d’eau et de dioxygène",
+       "de chaleur seulement",
+       "de sel seulement",
+       "de lumière"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Une lampe de 60 W reste allumée 2 h. Elle consomme :",
+      "reponses": [
+       "62 Wh",
+       "120 Wh",
+       "0,12 Wh",
+       "30 Wh"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-14",
+    "semaine": "2027-04-12",
+    "numero": 14,
+    "examen": "BEPC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 14 : Biologie",
+    "questions": [
+     {
+      "question": "La fécondation est la rencontre :",
+      "reponses": [
+       "de deux cellules de la peau",
+       "d’un virus et d’une cellule",
+       "de deux ovules",
+       "d’un ovule et d’un spermatozoïde"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Un manque de vitamines provoque :",
+      "reponses": [
+       "des fractures",
+       "la fièvre jaune",
+       "le paludisme",
+       "des maladies de carence"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Les champignons sont :",
+      "reponses": [
+       "des minéraux",
+       "des êtres vivants sans chlorophylle",
+       "des animaux",
+       "des végétaux verts"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Le système nerveux central comprend :",
+      "reponses": [
+       "les muscles",
+       "l’estomac et l’intestin",
+       "le cœur et les vaisseaux",
+       "l’encéphale et la moelle épinière"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Un écosystème associe :",
+      "reponses": [
+       "des êtres vivants et leur milieu",
+       "des roches seulement",
+       "des machines",
+       "des nuages"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-15",
+    "semaine": "2027-04-19",
+    "numero": 15,
+    "examen": "BEPC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 15 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "Quelle est la grande ville de la Guinée forestière ?",
+      "reponses": [
+       "Boké",
+       "Mamou",
+       "Faranah",
+       "Nzérékoré"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Où se tient la conférence de 1884-1885 qui organise le partage de l’Afrique ?",
+      "reponses": [
+       "à Bruxelles",
+       "à Paris",
+       "à Berlin",
+       "à Londres"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Pour quelle ressource la région de Boké est-elle connue ?",
+      "reponses": [
+       "la bauxite",
+       "le café",
+       "le thé",
+       "le pétrole"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Le climat de la Haute-Guinée est surtout :",
+      "reponses": [
+       "méditerranéen",
+       "équatorial",
+       "désertique",
+       "tropical sec (soudanien)"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "En quelle année l’ONU est-elle créée ?",
+      "reponses": [
+       "1963",
+       "1945",
+       "1919",
+       "1958"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-16",
+    "semaine": "2027-04-26",
+    "numero": 16,
+    "examen": "BEPC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 16 : Mathématiques",
+    "questions": [
+     {
+      "question": "Quelle est l’image de 2 par f(x) = 3x − 1 ?",
+      "reponses": [
+       "5",
+       "6",
+       "7",
+       "1"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quelle est la fraction irréductible égale à 12/18 ?",
+      "reponses": [
+       "2/3",
+       "4/6",
+       "3/2",
+       "6/9"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Aire d’un triangle de base 10 cm et de hauteur 4 cm :",
+      "reponses": [
+       "40 cm²",
+       "14 cm²",
+       "20 cm²",
+       "10 cm²"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Écriture scientifique de 4 500 :",
+      "reponses": [
+       "4,5 × 10²",
+       "0,45 × 10⁴",
+       "4,5 × 10³",
+       "45 × 10²"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Si x = −2, combien vaut x² ?",
+      "reponses": [
+       "2",
+       "−2",
+       "−4",
+       "4"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-17",
+    "semaine": "2027-05-03",
+    "numero": 17,
+    "examen": "BEPC",
+    "matiere": "sub_fran",
+    "nom": "Français",
+    "titre": "Olympiades, semaine 17 : Français",
+    "questions": [
+     {
+      "question": "À quel temps est « il chantait » ?",
+      "reponses": [
+       "au présent",
+       "au plus-que-parfait",
+       "à l’imparfait",
+       "au passé simple"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Dans quelle phrase « leur » est-il un pronom personnel ?",
+      "reponses": [
+       "Leurs cahiers sont neufs.",
+       "C’est leur maison.",
+       "Ce sont les leurs.",
+       "Je leur parle."
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Comment s’appelle un poème de quatorze vers ?",
+      "reponses": [
+       "une ode",
+       "un sonnet",
+       "une fable",
+       "une ballade"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Le contraire de « obscur » :",
+      "reponses": [
+       "noir",
+       "clair",
+       "flou",
+       "sombre"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "« Malgré la pluie, il est venu. » Cette phrase exprime :",
+      "reponses": [
+       "l’opposition",
+       "le but",
+       "le temps",
+       "la cause"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-18",
+    "semaine": "2027-05-10",
+    "numero": 18,
+    "examen": "BEPC",
+    "matiere": "sub_phys",
+    "nom": "Physique-Chimie",
+    "titre": "Olympiades, semaine 18 : Physique-Chimie",
+    "questions": [
+     {
+      "question": "Où le son ne se propage-t-il pas ?",
+      "reponses": [
+       "dans l’eau",
+       "dans le vide",
+       "dans les solides",
+       "dans l’air"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quelle est la masse d’un objet de poids 50 N (g = 10 N/kg) ?",
+      "reponses": [
+       "500 kg",
+       "5 kg",
+       "50 kg",
+       "0,5 kg"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Un atome est électriquement :",
+      "reponses": [
+       "variable",
+       "neutre",
+       "positif",
+       "négatif"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quelle est la formule du sel de cuisine (chlorure de sodium) ?",
+      "reponses": [
+       "NaCl",
+       "KCl",
+       "NaOH",
+       "HCl"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Que donne la lumière blanche qui traverse un prisme ?",
+      "reponses": [
+       "une lumière noire",
+       "un spectre de couleurs",
+       "une lumière rouge seulement",
+       "rien du tout"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-19",
+    "semaine": "2027-05-17",
+    "numero": 19,
+    "examen": "BEPC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 19 : Biologie",
+    "questions": [
+     {
+      "question": "Quel est l’organe de la vue ?",
+      "reponses": [
+       "l’oreille",
+       "l’œil",
+       "la langue",
+       "la peau"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Le diabète correspond à un excès :",
+      "reponses": [
+       "de fer dans le sang",
+       "de sucre dans le sang",
+       "de sel dans l’urine",
+       "d’eau dans les poumons"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Les plantes rejettent de la vapeur d’eau par :",
+      "reponses": [
+       "la fécondation",
+       "la germination",
+       "la pollinisation",
+       "la transpiration"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Le lait maternel protège le bébé grâce :",
+      "reponses": [
+       "à la chaleur",
+       "au fer",
+       "aux anticorps",
+       "au sucre seulement"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Une chaîne alimentaire commence par :",
+      "reponses": [
+       "un carnivore",
+       "un végétal",
+       "un décomposeur",
+       "un herbivore"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bepc-20",
+    "semaine": "2027-05-24",
+    "numero": 20,
+    "examen": "BEPC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 20 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "Quel est le continent le plus peuplé ?",
+      "reponses": [
+       "l’Europe",
+       "l’Amérique",
+       "l’Afrique",
+       "l’Asie"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "En quelle année la Guinée devient-elle membre de l’ONU ?",
+      "reponses": [
+       "1963",
+       "1958",
+       "1975",
+       "1960"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Alfa Yaya Diallo fut roi :",
+      "reponses": [
+       "de Kindia",
+       "de Boké",
+       "de Kankan",
+       "du Labé"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Quelle ligne imaginaire partage la Terre en deux hémisphères, nord et sud ?",
+      "reponses": [
+       "le cercle polaire",
+       "le méridien de Greenwich",
+       "l’équateur",
+       "le tropique du Cancer"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "En Guinée, la saison des pluies va surtout :",
+      "reponses": [
+       "de janvier à mars",
+       "toute l’année au même rythme",
+       "de décembre à février",
+       "de mai-juin à octobre"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-01",
+    "semaine": "2027-01-11",
+    "numero": 1,
+    "examen": "BAC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 1 : Mathématiques",
+    "questions": [
+     {
+      "question": "Quelle est la dérivée de f(x) = 5x² ?",
+      "reponses": [
+       "5x",
+       "10x",
+       "10x²",
+       "2x"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Que vaut ln(1) ?",
+      "reponses": [
+       "il n’est pas défini",
+       "1",
+       "e",
+       "0"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Résolvez 2x² − 8 = 0.",
+      "reponses": [
+       "x = 4",
+       "x = 2 ou x = −2",
+       "x = 8",
+       "il n’y a pas de solution"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Que vaut la limite de 1/x quand x tend vers +∞ ?",
+      "reponses": [
+       "0",
+       "−∞",
+       "+∞",
+       "1"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Que vaut e⁰ ?",
+      "reponses": [
+       "e",
+       "−1",
+       "1",
+       "0"
+      ],
+      "juste": 2
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-02",
+    "semaine": "2027-01-18",
+    "numero": 2,
+    "examen": "BAC",
+    "matiere": "sub_phys",
+    "nom": "Physique",
+    "titre": "Olympiades, semaine 2 : Physique",
+    "questions": [
+     {
+      "question": "Quelle est l’unité de la puissance ?",
+      "reponses": [
+       "le joule",
+       "le watt",
+       "le newton",
+       "le volt"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "L’énergie potentielle de pesanteur s’écrit :",
+      "reponses": [
+       "Ep = F·d",
+       "Ep = m·g·h",
+       "Ep = ½·m·v²",
+       "Ep = m·a"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quelle est la fréquence d’un signal de période 0,01 s ?",
+      "reponses": [
+       "1 000 Hz",
+       "10 Hz",
+       "100 Hz",
+       "0,01 Hz"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Une lentille convergente est :",
+      "reponses": [
+       "plus épaisse au centre",
+       "opaque",
+       "plus épaisse au bord",
+       "plate"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "L’accélération de la pesanteur sur Terre vaut environ :",
+      "reponses": [
+       "1 m/s²",
+       "9,8 m/s²",
+       "98 m/s²",
+       "0,98 m/s²"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-03",
+    "semaine": "2027-01-25",
+    "numero": 3,
+    "examen": "BAC",
+    "matiere": "sub_philo",
+    "nom": "Philosophie",
+    "titre": "Olympiades, semaine 3 : Philosophie",
+    "questions": [
+     {
+      "question": "Étymologiquement, « philosophie » signifie :",
+      "reponses": [
+       "étude des nombres",
+       "science des dieux",
+       "amour de la sagesse",
+       "art de parler"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "« L’homme est un loup pour l’homme » est une formule reprise par :",
+      "reponses": [
+       "Kant",
+       "Hobbes",
+       "Locke",
+       "Rousseau"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Le doute méthodique est associé à :",
+      "reponses": [
+       "Hume",
+       "Pascal",
+       "Marx",
+       "Descartes"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "La morale étudie :",
+      "reponses": [
+       "le bien et le mal",
+       "les nombres",
+       "les astres",
+       "le beau seulement"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "« Dieu est mort » est une formule de :",
+      "reponses": [
+       "Spinoza",
+       "Aristote",
+       "Hegel",
+       "Nietzsche"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-04",
+    "semaine": "2027-02-01",
+    "numero": 4,
+    "examen": "BAC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 4 : Biologie",
+    "questions": [
+     {
+      "question": "Quel est le support de l’information génétique ?",
+      "reponses": [
+       "l’ATP",
+       "la kératine",
+       "l’ADN",
+       "le glucose"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Que produit la méiose ?",
+      "reponses": [
+       "des cellules de la peau",
+       "des neurones",
+       "des gamètes",
+       "des globules rouges"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Qui produit les anticorps ?",
+      "reponses": [
+       "les globules rouges",
+       "les lymphocytes B",
+       "les plaquettes",
+       "les neurones"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "La mitochondrie est le lieu de :",
+      "reponses": [
+       "la digestion",
+       "la respiration cellulaire",
+       "la division cellulaire",
+       "la photosynthèse"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Combien de chromosomes compte un gamète humain ?",
+      "reponses": [
+       "92",
+       "22",
+       "46",
+       "23"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-05",
+    "semaine": "2027-02-08",
+    "numero": 5,
+    "examen": "BAC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 5 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "La conférence de Bandung (1955) a réuni surtout des pays :",
+      "reponses": [
+       "d’Europe",
+       "d’Asie et d’Afrique",
+       "d’Amérique",
+       "d’Océanie"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "La guerre froide oppose principalement :",
+      "reponses": [
+       "le Royaume-Uni et l’Inde",
+       "les États-Unis et l’URSS",
+       "la France et l’Allemagne",
+       "la Chine et le Japon"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "En quelle année le mur de Berlin tombe-t-il ?",
+      "reponses": [
+       "1991",
+       "1961",
+       "1975",
+       "1989"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "En quelle année la CEDEAO est-elle créée ?",
+      "reponses": [
+       "1990",
+       "2002",
+       "1963",
+       "1975"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "En quelle année Lansana Conté arrive-t-il au pouvoir ?",
+      "reponses": [
+       "1958",
+       "1993",
+       "2008",
+       "1984"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-06",
+    "semaine": "2027-02-15",
+    "numero": 6,
+    "examen": "BAC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 6 : Mathématiques",
+    "questions": [
+     {
+      "question": "Quelle est la dérivée de ln(x) ?",
+      "reponses": [
+       "x",
+       "1/x",
+       "ln(x)/x",
+       "eˣ"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Combien vaut 1 + 2 + 3 + … + 10 ?",
+      "reponses": [
+       "50",
+       "55",
+       "100",
+       "45"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Quel est le discriminant de x² − 4x + 4 ?",
+      "reponses": [
+       "0",
+       "4",
+       "8",
+       "−4"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quel est le conjugué de z = 2 − 3i ?",
+      "reponses": [
+       "−2 − 3i",
+       "3 − 2i",
+       "−2 + 3i",
+       "2 + 3i"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "De combien de façons peut-on ranger 3 objets distincts ?",
+      "reponses": [
+       "6",
+       "3",
+       "9",
+       "27"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-07",
+    "semaine": "2027-02-22",
+    "numero": 7,
+    "examen": "BAC",
+    "matiere": "sub_phys",
+    "nom": "Physique",
+    "titre": "Olympiades, semaine 7 : Physique",
+    "questions": [
+     {
+      "question": "La quantité de mouvement s’écrit :",
+      "reponses": [
+       "p = ½·m·v²",
+       "p = m / v",
+       "p = m·v",
+       "p = m·a"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Deux dipôles en série : la tension totale à leurs bornes est :",
+      "reponses": [
+       "nulle",
+       "le produit des deux",
+       "égale à la plus grande",
+       "la somme des deux"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Travail d’une force de 10 N sur 3 m, dans sa direction :",
+      "reponses": [
+       "3,3 J",
+       "300 J",
+       "13 J",
+       "30 J"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "La radioactivité α émet :",
+      "reponses": [
+       "des électrons",
+       "des photons seulement",
+       "des neutrons seulement",
+       "des noyaux d’hélium"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Quelle est l’unité de la résistance électrique ?",
+      "reponses": [
+       "le volt",
+       "l’ohm",
+       "l’ampère",
+       "le farad"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-08",
+    "semaine": "2027-03-01",
+    "numero": 8,
+    "examen": "BAC",
+    "matiere": "sub_philo",
+    "nom": "Philosophie",
+    "titre": "Olympiades, semaine 8 : Philosophie",
+    "questions": [
+     {
+      "question": "Pour Rousseau, l’homme naît :",
+      "reponses": [
+       "naturellement méchant",
+       "naturellement bon",
+       "déjà savant",
+       "esclave par nature"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "L’inconscient est un concept central chez :",
+      "reponses": [
+       "Freud",
+       "Descartes",
+       "Platon",
+       "Sartre"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "La logique étudie :",
+      "reponses": [
+       "les règles du raisonnement juste",
+       "les émotions",
+       "l’histoire",
+       "les sons"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "« La religion est l’opium du peuple » est une formule de :",
+      "reponses": [
+       "Kant",
+       "Marx",
+       "Durkheim",
+       "Pascal"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Pour l’empirisme, la connaissance vient :",
+      "reponses": [
+       "de la révélation",
+       "de l’instinct",
+       "de la raison seule",
+       "de l’expérience"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-09",
+    "semaine": "2027-03-08",
+    "numero": 9,
+    "examen": "BAC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 9 : Biologie",
+    "questions": [
+     {
+      "question": "Que transmet le neurone ?",
+      "reponses": [
+       "le message nerveux",
+       "le sang",
+       "le dioxygène",
+       "les sucres"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quelle hormone fait baisser la glycémie ?",
+      "reponses": [
+       "l’hémoglobine",
+       "l’insuline",
+       "la mélanine",
+       "la kératine"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "L’ARN messager est fabriqué lors de :",
+      "reponses": [
+       "la réplication",
+       "la mitose",
+       "la traduction",
+       "la transcription"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Un allèle dominant s’exprime :",
+      "reponses": [
+       "même à l’état hétérozygote",
+       "jamais",
+       "seulement chez les mâles",
+       "seulement à l’état homozygote"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "La fécondation rétablit :",
+      "reponses": [
+       "la méiose",
+       "l’haploïdie",
+       "une mutation",
+       "la diploïdie"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-10",
+    "semaine": "2027-03-15",
+    "numero": 10,
+    "examen": "BAC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 10 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "Quelle année est restée « l’année de l’Afrique », celle de nombreuses indépendances ?",
+      "reponses": [
+       "1990",
+       "1945",
+       "1960",
+       "1975"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Le canal de Suez relie :",
+      "reponses": [
+       "la mer Méditerranée et la mer Rouge",
+       "l’océan Indien et l’Atlantique",
+       "l’Atlantique et le Pacifique",
+       "la mer Noire et la mer Caspienne"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Où siège l’Union africaine ?",
+      "reponses": [
+       "à Dakar",
+       "à Nairobi",
+       "à Addis-Abeba",
+       "à Abuja"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "En quelle année Nelson Mandela devient-il président de l’Afrique du Sud ?",
+      "reponses": [
+       "1994",
+       "1999",
+       "1985",
+       "1990"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Que mesure le PIB ?",
+      "reponses": [
+       "la superficie d’un pays",
+       "le nombre d’écoles",
+       "la population d’un pays",
+       "la richesse produite dans un pays en un an"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-11",
+    "semaine": "2027-03-22",
+    "numero": 11,
+    "examen": "BAC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 11 : Mathématiques",
+    "questions": [
+     {
+      "question": "Quelle est la dérivée de eˣ ?",
+      "reponses": [
+       "x·eˣ",
+       "eˣ",
+       "ln(x)",
+       "1/x"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "ln(a × b) est égal à :",
+      "reponses": [
+       "ln(a) × ln(b)",
+       "ln(a) − ln(b)",
+       "ln(a + b)",
+       "ln(a) + ln(b)"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Une fonction dont la dérivée est positive sur un intervalle y est :",
+      "reponses": [
+       "croissante",
+       "constante",
+       "nulle",
+       "décroissante"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Que vaut l’intégrale de 3 entre 0 et 2 ?",
+      "reponses": [
+       "9",
+       "3",
+       "2",
+       "6"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Si P(A) = 0,3, que vaut la probabilité de l’événement contraire ?",
+      "reponses": [
+       "0,3",
+       "0,7",
+       "1,3",
+       "0"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-12",
+    "semaine": "2027-03-29",
+    "numero": 12,
+    "examen": "BAC",
+    "matiere": "sub_phys",
+    "nom": "Physique",
+    "titre": "Olympiades, semaine 12 : Physique",
+    "questions": [
+     {
+      "question": "Un mouvement rectiligne uniforme a une accélération :",
+      "reponses": [
+       "constante non nulle",
+       "croissante",
+       "égale à g",
+       "nulle"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Quelle relation lie longueur d’onde λ, célérité c et fréquence f ?",
+      "reponses": [
+       "λ = f / c",
+       "λ = c + f",
+       "λ = c × f",
+       "λ = c / f"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "En quelle unité s’exprime l’inductance d’une bobine ?",
+      "reponses": [
+       "le tesla",
+       "le henry",
+       "le weber",
+       "le farad"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Un objet de 4 kg soumis à une force résultante de 8 N a une accélération de :",
+      "reponses": [
+       "32 m/s²",
+       "2 m/s²",
+       "0,5 m/s²",
+       "12 m/s²"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "La demi-vie radioactive est le temps au bout duquel :",
+      "reponses": [
+       "la moitié des noyaux s’est désintégrée",
+       "aucun noyau ne s’est désintégré",
+       "le quart des noyaux s’est désintégré",
+       "tous les noyaux se sont désintégrés"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-13",
+    "semaine": "2027-04-05",
+    "numero": 13,
+    "examen": "BAC",
+    "matiere": "sub_philo",
+    "nom": "Philosophie",
+    "titre": "Olympiades, semaine 13 : Philosophie",
+    "questions": [
+     {
+      "question": "« Le cœur a ses raisons que la raison ne connaît point » est de :",
+      "reponses": [
+       "Voltaire",
+       "Montaigne",
+       "Descartes",
+       "Pascal"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "La conscience morale permet de :",
+      "reponses": [
+       "mesurer le temps",
+       "calculer vite",
+       "mémoriser sans effort",
+       "juger le bien et le mal de nos actes"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Qui a écrit « L’Esprit des lois » ?",
+      "reponses": [
+       "Rousseau",
+       "Diderot",
+       "Montesquieu",
+       "Voltaire"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Pour le rationalisme, la connaissance est surtout l’œuvre :",
+      "reponses": [
+       "de l’habitude",
+       "des sens",
+       "de la raison",
+       "de la foi"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Platon était le disciple de :",
+      "reponses": [
+       "Aristote",
+       "Socrate",
+       "Épicure",
+       "Pythagore"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-14",
+    "semaine": "2027-04-12",
+    "numero": 14,
+    "examen": "BAC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 14 : Biologie",
+    "questions": [
+     {
+      "question": "Qu’est-ce qu’une synapse ?",
+      "reponses": [
+       "un muscle",
+       "une glande",
+       "un os",
+       "la zone de communication entre deux neurones"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Les ribosomes assurent :",
+      "reponses": [
+       "la photosynthèse",
+       "la respiration",
+       "le stockage de l’eau",
+       "la synthèse des protéines"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Le VIH infecte surtout :",
+      "reponses": [
+       "les lymphocytes T4",
+       "les globules rouges",
+       "les neurones",
+       "les cellules osseuses"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Que donne une mitose ?",
+      "reponses": [
+       "des gamètes",
+       "quatre cellules différentes",
+       "deux cellules identiques",
+       "une seule cellule"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Une mutation est :",
+      "reponses": [
+       "une modification de l’ADN",
+       "une hormone",
+       "une maladie contagieuse",
+       "un vaccin"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-15",
+    "semaine": "2027-04-19",
+    "numero": 15,
+    "examen": "BAC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 15 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "La Première Guerre mondiale a duré de :",
+      "reponses": [
+       "1870 à 1871",
+       "1950 à 1953",
+       "1939 à 1945",
+       "1914 à 1918"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Où le fleuve Sénégal prend-il sa source ?",
+      "reponses": [
+       "en Mauritanie",
+       "au Sénégal",
+       "dans le Fouta-Djalon",
+       "au Mali"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "L’indice de développement humain (IDH) combine la santé, l’éducation et :",
+      "reponses": [
+       "l’altitude",
+       "le revenu",
+       "le climat",
+       "la superficie"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Kwame Nkrumah a conduit à l’indépendance :",
+      "reponses": [
+       "le Ghana",
+       "le Nigeria",
+       "le Sénégal",
+       "le Kenya"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Les accords d’Évian (1962) ont mis fin à la guerre :",
+      "reponses": [
+       "de Corée",
+       "du Vietnam",
+       "d’Indochine",
+       "d’Algérie"
+      ],
+      "juste": 3
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-16",
+    "semaine": "2027-04-26",
+    "numero": 16,
+    "examen": "BAC",
+    "matiere": "sub_math",
+    "nom": "Mathématiques",
+    "titre": "Olympiades, semaine 16 : Mathématiques",
+    "questions": [
+     {
+      "question": "Une primitive de cos(x) :",
+      "reponses": [
+       "−sin(x)",
+       "cos(x)",
+       "sin(x)",
+       "−cos(x)"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Que vaut e^(ln 5) ?",
+      "reponses": [
+       "e⁵",
+       "1",
+       "ln 5",
+       "5"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Combien de façons de choisir 2 éléments parmi 4 ?",
+      "reponses": [
+       "12",
+       "8",
+       "4",
+       "6"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Que vaut la limite de ln(x) quand x tend vers 0 par valeurs positives ?",
+      "reponses": [
+       "0",
+       "+∞",
+       "1",
+       "−∞"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Que vaut i² ?",
+      "reponses": [
+       "0",
+       "1",
+       "−1",
+       "i"
+      ],
+      "juste": 2
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-17",
+    "semaine": "2027-05-03",
+    "numero": 17,
+    "examen": "BAC",
+    "matiere": "sub_phys",
+    "nom": "Physique",
+    "titre": "Olympiades, semaine 17 : Physique",
+    "questions": [
+     {
+      "question": "L’énergie d’un photon s’écrit :",
+      "reponses": [
+       "E = q·U",
+       "E = h·ν",
+       "E = m·c",
+       "E = ½·m·v²"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "La relation E = m·c² est associée à :",
+      "reponses": [
+       "Newton",
+       "Einstein",
+       "Ohm",
+       "Faraday"
+      ],
+      "juste": 1
+     },
+     {
+      "question": "Un champ magnétique se mesure en :",
+      "reponses": [
+       "ohms",
+       "coulombs",
+       "teslas",
+       "volts"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "La constante de temps d’un circuit RC vaut :",
+      "reponses": [
+       "C / R",
+       "R + C",
+       "R / C",
+       "R × C"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Un satellite en orbite circulaire autour de la Terre est soumis surtout à :",
+      "reponses": [
+       "aucune force",
+       "l’attraction de la Terre",
+       "la poussée de l’air",
+       "la force de son moteur"
+      ],
+      "juste": 1
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-18",
+    "semaine": "2027-05-10",
+    "numero": 18,
+    "examen": "BAC",
+    "matiere": "sub_philo",
+    "nom": "Philosophie",
+    "titre": "Olympiades, semaine 18 : Philosophie",
+    "questions": [
+     {
+      "question": "Un syllogisme est :",
+      "reponses": [
+       "un raisonnement à deux prémisses et une conclusion",
+       "une loi physique",
+       "un poème",
+       "une figure de style"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "« Je sais que je ne sais rien » est attribué à :",
+      "reponses": [
+       "Hegel",
+       "Bergson",
+       "Socrate",
+       "Kant"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "L’existentialisme est associé à :",
+      "reponses": [
+       "Leibniz",
+       "Thomas d’Aquin",
+       "Spinoza",
+       "Sartre"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Chez Kant, la question « Que puis-je savoir ? » relève :",
+      "reponses": [
+       "de la religion",
+       "de la politique",
+       "de la morale",
+       "de la connaissance"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Au sens politique, la liberté est surtout garantie par :",
+      "reponses": [
+       "l’absence de lois",
+       "la force",
+       "les lois",
+       "le hasard"
+      ],
+      "juste": 2
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-19",
+    "semaine": "2027-05-17",
+    "numero": 19,
+    "examen": "BAC",
+    "matiere": "sub_biol",
+    "nom": "Biologie",
+    "titre": "Olympiades, semaine 19 : Biologie",
+    "questions": [
+     {
+      "question": "La testostérone est produite principalement par :",
+      "reponses": [
+       "le foie",
+       "les reins",
+       "les ovaires",
+       "les testicules"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "L’immunité acquise par la vaccination est :",
+      "reponses": [
+       "spécifique",
+       "sans mémoire",
+       "la même pour toutes les maladies",
+       "héréditaire"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Un codon est formé de :",
+      "reponses": [
+       "trois nucléotides",
+       "un acide aminé",
+       "deux nucléotides",
+       "quatre nucléotides"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quelle hormone déclenche l’ovulation ?",
+      "reponses": [
+       "la LH",
+       "l’insuline",
+       "la thyroxine",
+       "la mélatonine"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Les plaquettes interviennent dans :",
+      "reponses": [
+       "la coagulation du sang",
+       "la respiration",
+       "la digestion",
+       "la vision"
+      ],
+      "juste": 0
+     }
+    ]
+   },
+   {
+    "id": "olympiades-s1-bac-20",
+    "semaine": "2027-05-24",
+    "numero": 20,
+    "examen": "BAC",
+    "matiere": "sub_hist",
+    "nom": "Histoire-Géographie",
+    "titre": "Olympiades, semaine 20 : Histoire-Géographie",
+    "questions": [
+     {
+      "question": "Où la Charte des Nations unies a-t-elle été signée ?",
+      "reponses": [
+       "à Paris",
+       "à Genève",
+       "à San Francisco",
+       "à New York"
+      ],
+      "juste": 2
+     },
+     {
+      "question": "Quelle est la ville la plus peuplée de Guinée ?",
+      "reponses": [
+       "Conakry",
+       "Nzérékoré",
+       "Kankan",
+       "Kindia"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "La mondialisation désigne :",
+      "reponses": [
+       "l’intensification des échanges à l’échelle mondiale",
+       "la fin du commerce",
+       "le retour à l’autarcie",
+       "la fermeture des frontières"
+      ],
+      "juste": 0
+     },
+     {
+      "question": "Quelle est la langue officielle de la Guinée ?",
+      "reponses": [
+       "le portugais",
+       "l’arabe",
+       "l’anglais",
+       "le français"
+      ],
+      "juste": 3
+     },
+     {
+      "question": "Le relief de la Basse-Guinée est surtout :",
+      "reponses": [
+       "une haute montagne",
+       "un désert",
+       "une plaine côtière",
+       "un plateau enneigé"
+      ],
+      "juste": 2
+     }
+    ]
+   }
+  ]
+ }
+}

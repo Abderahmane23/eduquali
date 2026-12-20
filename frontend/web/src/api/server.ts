@@ -2675,3 +2675,22 @@ export const olympiades = {
   programmer: (corps: { semaine: string; examen: ExamenNational; quizId: string }) =>
     appel<{ semaine: string }>('/olympiades/epreuves', { method: 'POST', body: corps }),
 }
+
+/** Le contenu d'EduQuali à relire, puis à publier (20/12) : l'équipe seule. */
+export interface ContenuARelire {
+  id: string
+  titre: string
+  examen: ExamenNational | null
+  status: 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
+  visibility: 'PUBLIC' | 'PRIVATE'
+  epreuve: string | null
+  etapes: { position: number; question: string; reponses: { libelle: string; correcte: boolean }[] }[]
+}
+
+export const contenus = {
+  aRelire: () => appel<{ contenus: ContenuARelire[] }>('/admin/contenus'),
+  publier: (id: string) =>
+    appel<{ id: string; status: string }>(`/admin/contenus/${encodeURIComponent(id)}/publier`, {
+      method: 'POST',
+    }),
+}

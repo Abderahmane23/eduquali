@@ -9515,3 +9515,32 @@ main:has(> .auth) {
   text-transform: uppercase;
   color: var(--crayon);
 }
+
+/* --- Les contenus à relire, dans l'exploitation (20/12) ------------------- */
+
+.contenu summary {
+  cursor: pointer;
+  gap: var(--espace-3);
+}
+
+.contenu__questions {
+  display: grid;
+  gap: var(--espace-3);
+  margin: var(--espace-3) 0;
+  padding-inline-start: var(--espace-5);
+}
+
+.contenu__questions p {
+  margin: 0 0 var(--espace-1);
+  font-weight: 600;
+}
+
+.contenu__questions ul {
+  margin: 0;
+  padding-inline-start: var(--espace-4);
+}
+
+.contenu__juste {
+  color: var(--vert);
+  font-weight: 700;
+}

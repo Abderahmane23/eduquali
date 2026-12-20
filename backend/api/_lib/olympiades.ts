@@ -86,6 +86,45 @@ export function equipeDe(eleve: {
   }
 }
 
+/**
+ * Les équipes de ville : quinze élèves au plus (20/12).
+ *
+ * « Indépendants de Conakry » aurait compté des centaines d'élèves, et 8 sur
+ * 10 n'y auraient jamais été atteints. Les élèves sans école inscrite sont
+ * donc répartis par ville et par examen, dans l'ordre de leur inscription :
+ * un nouveau rejoint la dernière équipe, et les équipes existantes ne bougent
+ * pas d'une semaine à l'autre.
+ */
+export const TAILLE_EQUIPE_DE_VILLE = 15
+
+export function equipeDeVille(
+  ville: string | null | undefined,
+  examen: string,
+  /** Le rang de l'élève parmi ceux de sa ville et de son examen (0, 1, 2…). */
+  rang: number,
+  /** Combien ils sont en tout dans cette ville, pour cet examen. */
+  total: number,
+): Equipe {
+  const nette = (ville ?? '').trim()
+  const numero = Math.floor(rang / TAILLE_EQUIPE_DE_VILLE) + 1
+  const plusieurs = total > TAILLE_EQUIPE_DE_VILLE
+  const nom = nette ? `Indépendants de ${nette}` : 'Indépendants'
+  return {
+    cle: `ville:${cleDeVille(nette)}:${examen}:${numero}`,
+    nom: plusieurs ? `${nom} · équipe ${numero}` : nom,
+    ecoleId: null,
+    ecoleNom: null,
+  }
+}
+
+/** L'épreuve d'une semaine s'ouvre le lundi à 0 h et ferme le dimanche soir. */
+export function dansLaSemaine(semaine: string, maintenant: Date): boolean {
+  const debut = Date.parse(`${semaine}T00:00:00Z`)
+  if (Number.isNaN(debut)) return false
+  const t = maintenant.getTime()
+  return t >= debut && t < debut + 7 * 24 * 3_600_000
+}
+
 export function relaisComplet(participants: number, membres: number): boolean {
   if (membres <= 0) return false
   return participants * RELAIS.sur >= membres * RELAIS.au_moins

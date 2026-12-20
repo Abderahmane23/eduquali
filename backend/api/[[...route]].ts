@@ -72,7 +72,10 @@ import {
 import {
   RELAIS,
   TOUR_DE_GUINEE,
+  cleDeVille,
+  dansLaSemaine,
   equipeDe,
+  equipeDeVille,
   relaisComplet,
   resultatsDEpreuve,
   semaineDeLaSaison,
@@ -20249,6 +20252,10 @@ app.get('/quiz/:id', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
+  // Publié, et une épreuve des Olympiades dans sa semaine (20/12).
+  const verrou = await verrouDuQuiz(c.req.param('id'), new Date())
+  if (verrou) return c.json({ error: verrou.message }, verrou.statut)
+
   const { data, error } = await asService().rpc('quiz_a_passer', {
     p_quiz: c.req.param('id'),
   })
@@ -20369,27 +20376,33 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
   //     comme la premiere reponse compte, on ne la rattrape plus apres avoir
   //     vu la correction.
   /*
-   * Un examen blanc (20/12) : le chronomètre est celui du serveur. Une
-   * réponse arrivée après la durée et deux minutes de grâce n'est pas
-   * inscrite — l'étape compte comme sans réponse à la note.
+   * Avant d'inscrire (20/12) : le quiz est publié, une épreuve des
+   * Olympiades se passe dans sa semaine, et le chronomètre d'un examen blanc
+   * est celui du serveur. Une réponse refusée n'est pas inscrite.
    */
   if (!corps.data.essai) {
-    const { data: lie } = await asService().rpc('examen_de_l_etape', {
+    const { data: lie } = await asService().rpc('controle_de_l_etape', {
       p_etape: c.req.param('id'),
     })
-    const examen = (Array.isArray(lie) ? lie[0] : lie) as
-      | { quiz_id: string; examen: string | null; duree_minutes: number | null }
+    const etape = (Array.isArray(lie) ? lie[0] : lie) as
+      | { quiz_id: string; status: string; examen: string | null; duree_minutes: number | null; epreuve: string | null }
       | null
       | undefined
-    if (examen?.examen) {
+    if (etape && etape.status !== 'PUBLISHED') {
+      return c.json({ error: 'Ce quiz n’est pas publié.' }, 409)
+    }
+    if (etape?.epreuve && !dansLaSemaine(etape.epreuve, new Date())) {
+      return c.json({ error: semaineDeLEpreuve(etape.epreuve) }, 409)
+    }
+    if (etape?.examen) {
       const { data: commence } = await asService()
         .from('examens_commences')
         .select('debut')
-        .eq('quiz_id', examen.quiz_id)
+        .eq('quiz_id', etape.quiz_id)
         .eq('user_id', userId)
         .maybeSingle()
       const debut = commence?.debut ? new Date(String(commence.debut)) : null
-      if (!dansLeTemps(debut, Number(examen.duree_minutes), new Date())) {
+      if (!dansLeTemps(debut, Number(etape.duree_minutes), new Date())) {
         return c.json(
           { error: debut ? 'Le temps de cet examen est écoulé.' : 'Commencez l’examen depuis sa page.' },
           409,
@@ -20504,12 +20517,16 @@ app.get('/quiz', async (c) => {
 
   // Les examens blancs ont leur page (20/12) : un examen chronométré au
   // milieu des quiz de dix secondes se lancerait sans qu'on l'ait choisi.
-  const { data: examens } = await asService()
-    .from('quizzes')
-    .select('id')
-    .not('examen', 'is', null)
-    .limit(1000)
-  const aPart = new Set(((examens ?? []) as { id: string }[]).map((e) => e.id))
+  const [{ data: examens }, { data: epreuves }] = await Promise.all([
+    asService().from('quizzes').select('id').not('examen', 'is', null).limit(1000),
+    // Les épreuves des Olympiades non plus (20/12) : passée avant sa semaine,
+    // une épreuve ne compterait plus jamais dans le relais de la classe.
+    asService().from('olympiades_epreuves').select('quiz_id').limit(1000),
+  ])
+  const aPart = new Set([
+    ...((examens ?? []) as { id: string }[]).map((e) => e.id),
+    ...((epreuves ?? []) as { quiz_id: string }[]).map((e) => e.quiz_id),
+  ])
   return c.json({
     quizzes: ((data ?? []) as { id: string }[]).filter((q) => !aPart.has(q.id)),
   })
@@ -21193,12 +21210,20 @@ async function saisonCourante(
   return saisons.find((s) => s.fin >= jour) ?? saisons.at(-1) ?? null
 }
 
-interface EpreuveLue { id: string; semaine: string; examen: Examen; quiz_id: string; titre: string }
+interface EpreuveLue {
+  id: string
+  semaine: string
+  examen: Examen
+  quiz_id: string
+  titre: string
+  /** Relue par un professeur et publiée : sinon, l'élève ne la voit pas. */
+  publiee: boolean
+}
 
 async function epreuvesDe(saisonId: string): Promise<EpreuveLue[]> {
   const { data } = await asService()
     .from('olympiades_epreuves')
-    .select('id, semaine, examen, quiz_id, quizzes ( title )')
+    .select('id, semaine, examen, quiz_id, quizzes ( title, status )')
     .eq('saison_id', saisonId)
     .order('semaine', { ascending: true })
   type Lie = Record<string, unknown> | Record<string, unknown>[] | null
@@ -21208,6 +21233,7 @@ async function epreuvesDe(saisonId: string): Promise<EpreuveLue[]> {
     examen: e.examen as Examen,
     quiz_id: String(e.quiz_id),
     titre: String(one(e.quizzes as Lie)?.title ?? 'Épreuve'),
+    publiee: one(e.quizzes as Lie)?.status === 'PUBLISHED',
   }))
 }
 
@@ -21223,8 +21249,15 @@ async function equipesDeLaSaison(saisonId: string): Promise<{
 }> {
   const service = asService()
   const [fiches, { data: inscrites }, membres] = await Promise.all([
+    // Dans l'ordre d'inscription : un nouveau rejoint la dernière équipe de
+    // sa ville, et les équipes existantes ne bougent pas.
     parPages<{ user_id: string | null; level_id: string | null; city: string | null }>((de, a) =>
-      service.from('students').select('user_id, level_id, city').order('id').range(de, a)),
+      service
+        .from('students')
+        .select('user_id, level_id, city')
+        .order('created_at', { ascending: true })
+        .order('id')
+        .range(de, a)),
     service.from('olympiades_inscriptions').select('institution_id').eq('saison_id', saisonId),
     parPages<Record<string, unknown>>((de, a) =>
       service
@@ -21255,22 +21288,39 @@ async function equipesDeLaSaison(saisonId: string): Promise<{
     BAC: new Map(),
   }
   const equipeDeLEleve = new Map<string, Equipe>()
+  const ajouter = (userId: string, examen: Examen, equipe: Equipe) => {
+    equipeDeLEleve.set(userId, equipe)
+    const groupe = parExamen[examen].get(equipe.cle) ?? { equipe, membres: [] }
+    groupe.membres.push(userId)
+    parExamen[examen].set(equipe.cle, groupe)
+  }
+
+  // Les élèves d'une école inscrite : leur classe.
+  const parVille = new Map<string, { userId: string; ville: string | null; examen: Examen }[]>()
   for (const fiche of fiches) {
     if (!fiche.user_id) continue
     const classe = classeDe.get(fiche.user_id)
     const examen = examenDuNiveau(fiche.level_id ?? classe?.niveau)
-    const equipe = equipeDe({
-      classeId: classe?.id,
-      classeNom: classe?.nom,
-      ecoleId: classe?.ecoleId,
-      ecoleNom: classe?.ecoleNom,
-      ville: fiche.city,
-    })
-    equipeDeLEleve.set(fiche.user_id, equipe)
     if (!examen) continue
-    const groupe = parExamen[examen].get(equipe.cle) ?? { equipe, membres: [] }
-    groupe.membres.push(fiche.user_id)
-    parExamen[examen].set(equipe.cle, groupe)
+    if (classe) {
+      ajouter(fiche.user_id, examen, equipeDe({
+        classeId: classe.id,
+        classeNom: classe.nom,
+        ecoleId: classe.ecoleId,
+        ecoleNom: classe.ecoleNom,
+      }))
+      continue
+    }
+    const cle = `${examen}|${cleDeVille(fiche.city)}`
+    const liste = parVille.get(cle) ?? []
+    liste.push({ userId: fiche.user_id, ville: fiche.city, examen })
+    parVille.set(cle, liste)
+  }
+
+  // Les autres : par ville et par examen, quinze au plus par équipe.
+  for (const liste of parVille.values()) {
+    liste.forEach((eleve, rang) =>
+      ajouter(eleve.userId, eleve.examen, equipeDeVille(eleve.ville, eleve.examen, rang, liste.length)))
   }
   return { parExamen, equipeDe: equipeDeLEleve }
 }
@@ -21364,7 +21414,9 @@ app.get('/olympiades/moi', async (c) => {
   const equipe = r.equipes.equipeDe.get(userId) ?? null
   const fiche = await ficheEleve(userId)
   const examen = examenDuNiveau(fiche?.level_id)
-  const epreuve = r.epreuves.find((e) => e.semaine === r.cetteSemaine && e.examen === examen) ?? null
+  const epreuve = r.epreuves.find(
+    (e) => e.semaine === r.cetteSemaine && e.examen === examen && e.publiee,
+  ) ?? null
   const groupe = equipe && examen ? r.equipes.parExamen[examen].get(equipe.cle) : undefined
 
   let maNote: number | null = null
@@ -21418,6 +21470,73 @@ app.post('/olympiades/inscription', async (c) => {
   return c.json({ saison, inscrite: true })
 })
 
+/**
+ * Le passage d'un quiz est-il ouvert ? Publié, et une épreuve des Olympiades
+ * dans sa semaine (20/12). Rend le refus, ou nul.
+ */
+async function verrouDuQuiz(
+  quizId: string,
+  maintenant: Date,
+): Promise<{ statut: 404 | 409; message: string } | null> {
+  const [{ data: q }, { data: e }] = await Promise.all([
+    asService().from('quizzes').select('status').eq('id', quizId).maybeSingle(),
+    asService().from('olympiades_epreuves').select('semaine').eq('quiz_id', quizId).maybeSingle(),
+  ])
+  if (q && q.status !== 'PUBLISHED') return { statut: 404, message: 'Ce quiz n’est pas publié.' }
+  if (e?.semaine && !dansLaSemaine(String(e.semaine), maintenant)) {
+    return { statut: 409, message: semaineDeLEpreuve(String(e.semaine)) }
+  }
+  return null
+}
+
+/** « Cette épreuve se passe du lundi 11 au dimanche 17 janvier. » */
+function semaineDeLEpreuve(semaine: string): string {
+  return `Cette épreuve se passe ${periodeEnMots(semaine)}.`
+}
+
+/**
+ * Le contenu d'EduQuali à relire (20/12) : examens blancs et épreuves,
+ * questions et corrections. L'équipe seulement ; un professeur relit, puis
+ * l'équipe publie.
+ */
+app.get('/admin/contenus', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!(await operateurOf(userId))) return c.json({ error: 'Réservé à l’équipe EduQuali.' }, 403)
+  const { data, error } = await asService().rpc('contenus_a_relire')
+  if (error) {
+    console.error('[contenus] lecture', error.message)
+    return c.json({ error: 'Le contenu n’a pas pu être lu. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ contenus: data ?? [] })
+})
+
+/**
+ * Publier un contenu relu. Un examen blanc entre au catalogue de sa page ;
+ * une épreuve reste hors catalogue, et s'ouvre pendant sa semaine.
+ */
+app.post('/admin/contenus/:id/publier', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!(await operateurOf(userId))) return c.json({ error: 'Réservé à l’équipe EduQuali.' }, 403)
+  const id = c.req.param('id')
+  const service = asService()
+  const [{ data: q }, { data: e }] = await Promise.all([
+    service.from('quizzes').select('teacher_id').eq('id', id).maybeSingle(),
+    service.from('olympiades_epreuves').select('semaine').eq('quiz_id', id).maybeSingle(),
+  ])
+  if (!q || q.teacher_id !== null) return c.json({ error: 'Ce contenu n’est pas celui d’EduQuali.' }, 404)
+  const { error } = await service
+    .from('quizzes')
+    .update({ status: 'PUBLISHED', visibility: e ? 'PRIVATE' : 'PUBLIC' })
+    .eq('id', id)
+  if (error) {
+    console.error('[contenus] publication', error.message)
+    return c.json({ error: 'La publication n’a pas abouti. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ id, status: 'PUBLISHED' })
+})
+
 const epreuveSchema = z.object({
   semaine: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   examen: z.enum(EXAMENS),
@@ -21440,8 +21559,22 @@ app.post('/olympiades/epreuves', async (c) => {
     return c.json({ error: 'Cette semaine n’est pas dans la saison.' }, 400)
   }
   const service = asService()
-  const { data: q } = await service.from('quizzes').select('status').eq('id', quizId).maybeSingle()
-  if (q?.status !== 'PUBLISHED') return c.json({ error: 'Choisissez un quiz publié.' }, 400)
+  const [{ data: q }, { count: tentatives }, { data: deja }] = await Promise.all([
+    service.from('quizzes').select('status').eq('id', quizId).maybeSingle(),
+    service.from('quiz_attempts').select('user_id', { count: 'exact', head: true }).eq('quiz_id', quizId),
+    service.from('olympiades_epreuves').select('semaine').eq('quiz_id', quizId).maybeSingle(),
+  ])
+  if (!q) return c.json({ error: 'Ce quiz n’existe pas.' }, 404)
+  // Un quiz déjà passé ne compterait pour personne : la première réponse
+  // reste, datée hors de la semaine.
+  if ((tentatives ?? 0) > 0) {
+    return c.json({ error: 'Ce quiz a déjà été passé. Choisissez-en un neuf.' }, 409)
+  }
+  if (deja && deja.semaine !== semaine) {
+    return c.json({ error: 'Ce quiz est déjà l’épreuve d’une autre semaine.' }, 409)
+  }
+  // Hors du catalogue : l'épreuve ne s'ouvre que depuis les Olympiades.
+  await service.from('quizzes').update({ visibility: 'PRIVATE' }).eq('id', quizId)
   const { error } = await service
     .from('olympiades_epreuves')
     .upsert({ saison_id: saison.id, semaine, examen, quiz_id: quizId }, { onConflict: 'saison_id,semaine,examen' })

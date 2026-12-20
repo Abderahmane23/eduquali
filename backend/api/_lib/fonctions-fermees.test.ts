@@ -36,6 +36,10 @@ const MIGRATIONS = new URL('../../supabase/migrations/', import.meta.url)
 
 const fichiers = readdirSync(MIGRATIONS)
   .filter((nom) => nom.endsWith('.sql'))
+  // Les migrations de contenu (0098, 20/12) ne déclarent aucune fonction :
+  // ce sont des questions, et « ln(x) » y est une réponse de maths, pas une
+  // signature à fermer.
+  .filter((nom) => !nom.includes('_contenu_'))
   .sort()
 
 const sql = fichiers

@@ -103,10 +103,29 @@ describe('les routes de la série du 20/12', () => {
     assert.match(worker, /'\/api\/v1\/relances'/)
   })
 
-  it('L’EXAMEN BLANC : LE CHRONOMÈTRE DU SERVEUR PASSE AVANT L’INSCRIPTION', () => {
+  it('AVANT D’INSCRIRE : PUBLIÉ, ÉPREUVE DANS SA SEMAINE, CHRONOMÈTRE DU SERVEUR', () => {
     const b = bloc("app.post('/quiz/etapes/:id/corriger'")
-    assert.ok(b.indexOf("rpc('examen_de_l_etape'") < b.indexOf("rpc('repondre_etape'"))
+    assert.ok(b.indexOf("rpc('controle_de_l_etape'") < b.indexOf("rpc('repondre_etape'"))
+    assert.match(b, /status !== 'PUBLISHED'/)
+    assert.match(b, /dansLaSemaine\(/)
     assert.match(b, /dansLeTemps\(/)
+  })
+
+  it('UN QUIZ NON PUBLIÉ OU UNE ÉPREUVE HORS DE SA SEMAINE NE S’OUVRE PAS', () => {
+    const b = bloc("app.get('/quiz/:id'")
+    assert.ok(b.indexOf('verrouDuQuiz(') < b.indexOf("rpc('quiz_a_passer'"))
+  })
+
+  it('UNE ÉPREUVE : HORS CATALOGUE, UN QUIZ NEUF, JAMAIS DEUX FOIS', () => {
+    assert.match(bloc("app.get('/quiz'"), /olympiades_epreuves/)
+    const b = bloc("app.post('/olympiades/epreuves'")
+    assert.match(b, /déjà été passé/)
+    assert.match(b, /visibility: 'PRIVATE'/)
+  })
+
+  it('LA RELECTURE DU CONTENU : L’ÉQUIPE SEULE', () => {
+    assert.match(bloc("app.get('/admin/contenus'"), /operateurOf\(userId\)/)
+    assert.match(bloc("app.post('/admin/contenus/:id/publier'"), /operateurOf\(userId\)/)
   })
 
   it('LE RAPPORT DU PARENT : UN JETON, ET LE PRÉNOM SEUL', () => {
