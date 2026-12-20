@@ -19,6 +19,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { formatDate } from '../lib/format'
+import { Actions, AllerA, SEntrainerAvecLAssistant } from '../components/ActionVide'
 
 /**
  * Les concours hebdomadaires, et le classement national.
@@ -88,7 +89,8 @@ export function Concours() {
         <EmptyState
           icon="gift"
           title="Aucun concours pour l’instant"
-          description="Les concours sont ouverts par EduQuali. Cette page se remplira au prochain."
+          description="Les concours sont ouverts par EduQuali. En attendant le prochain, un quiz rapporte aussi des points."
+          action={<Actions><AllerA vers="/quiz">Faire un quiz</AllerA><SEntrainerAvecLAssistant second /></Actions>}
         />
       ) : null}
 

@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { RankedCandidate } from '../api/types'
 import { useSession } from '../app/session'
 import { Avatar, Banner, Button, Chip, EmptyState, Skeleton } from '../components/ui'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Les resultats de la recherche, avant tout compte.
@@ -122,6 +123,7 @@ export function Discover() {
         <EmptyState
           title="Aucun résultat"
           description="Essayez moins de mots, ou une autre matière."
+          action={<AllerA vers="/professeurs">Voir tous les professeurs</AllerA>}
         />
       ) : (
         <ul

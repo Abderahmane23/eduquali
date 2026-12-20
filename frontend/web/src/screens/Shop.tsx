@@ -12,6 +12,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { formatDate, money } from '../lib/format'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * La boutique des points.
@@ -153,6 +154,7 @@ export function Shop() {
           icon="gift"
           title="Aucun lot pour l’instant"
           description="Vos points sont gardés en attendant les prochains lots."
+          action={<AllerA vers="/quiz">Gagner des points avec un quiz</AllerA>}
         />
       ) : (
         <section className="stack">

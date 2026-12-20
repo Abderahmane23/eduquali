@@ -10,6 +10,7 @@ import { AppBar, Banner, Button, Card, Chip, EmptyState, Skeleton } from '../com
 import { relative } from '../lib/format'
 import { cheminDuSite } from '../lib/notifications'
 import { useAsync } from '../lib/useAsync'
+import { RemplirSelonLeRole } from '../components/ActionVide'
 
 /**
  * Les notifications du compte.
@@ -68,6 +69,7 @@ export function Notifications() {
             icon="bell"
             title="Rien de nouveau"
             description="Un rappel s’affiche ici une heure avant chaque séance, et quand un enregistrement est prêt."
+            action={<RemplirSelonLeRole />}
           />
         ) : null}
 

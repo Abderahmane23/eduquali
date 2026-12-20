@@ -156,6 +156,7 @@ export function Configuration() {
           icon="clipboard"
           title="Aucune classe pour l’instant"
           description="Créez une classe, puis collez-y la liste de vos élèves."
+          action={<Button onClick={() => setOuvert('classe')}>Créer une classe</Button>}
         />
       )}
 

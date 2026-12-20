@@ -24,6 +24,9 @@ import {
 import { availabilityLabel, experienceLabel, hourlyRange } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { mentionDeVerification } from '../lib/verification'
+import { money } from '../lib/format'
+import { CarteVideo } from '../components/Vignette'
+import { DemanderAuProfesseur } from '../components/Demander'
 
 /**
  * Les professeurs.
@@ -214,6 +217,8 @@ export function TeacherDetail() {
   const { id = '' } = useParams()
   const { session } = useSession()
   const state = useAsync(() => api.teacher(id), [id])
+  // Ses cours vidéo, et ceux de sa matière quand il n'en a pas (20/12).
+  const catalogue = useAsync(() => api.videoCourses(), [])
 
   if (state.loading) {
     return (
@@ -310,10 +315,19 @@ export function TeacherDetail() {
           {/* Un élève demande un cours sous l'offre elle-même (17/12) ; les
               autres comptes gardent le renvoi vers l'application. */}
           {session?.studentId ? null : <AppGate action="contacter ce professeur" />}
+          {/* Demander un quiz, un cours vidéo, une séance (20/12). */}
+          {session?.studentId ? (
+            <DemanderAuProfesseur teacherId={profile.id} prenom={profile.firstName} />
+          ) : null}
         </aside>
 
         <div className="detail__main stack stack--loose">
         <TutoringOffers teacherId={profile.id} peutDemander={session?.studentId != null} />
+
+        <CoursDuProfesseur
+          profil={profile}
+          catalogue={catalogue.data ?? []}
+        />
 
         {verifies.length > 0 ? (
           <section className="stack stack--tight">
@@ -548,3 +562,56 @@ const tutoringModeLabel = (mode: string): string =>
     AT_TEACHER: 'Chez le professeur',
     ONLINE: 'En ligne',
   })[mode] ?? 'À convenir'
+
+/**
+ * Les cours vidéo d'un professeur, sur sa fiche (20/12).
+ *
+ * S'il n'en a publié aucun, la fiche le dit, et montre à la place les cours
+ * les plus suivis de sa matière : de vrais cours d'autres professeurs, jamais
+ * un exemple inventé. Un écran ne reste jamais vide.
+ */
+function CoursDuProfesseur({
+  profil,
+  catalogue,
+}: {
+  profil: { id: string; fullName: string; subjects: { id: string; name: string }[] }
+  catalogue: Awaited<ReturnType<typeof api.videoCourses>>
+}) {
+  const siens = catalogue.filter((c) => c.teacherId === profil.id)
+  const matiere = profil.subjects[0]
+  const ailleurs =
+    siens.length > 0 || !matiere
+      ? []
+      : catalogue
+          .filter((c) => c.subject?.id === matiere.id && c.teacherId !== profil.id)
+          .sort((a, b) => b.sales + b.views - (a.sales + a.views))
+          .slice(0, 3)
+  const carte = (c: (typeof catalogue)[number]) => (
+    <CarteVideo
+      key={c.id}
+      coursId={c.id}
+      titre={c.title}
+      auteur={c.teacherName}
+      sujet={c.subject?.name}
+      secondes={c.totalSeconds}
+      details={[money(c.price), c.subject?.name].filter(Boolean).join(' · ')}
+      vers={`/cours/${c.id}`}
+    />
+  )
+  return (
+    <section className="stack stack--tight">
+      <h2 className="section-title">Ses cours vidéo</h2>
+      {siens.length > 0 ? (
+        <div className="grille-videos">{siens.map(carte)}</div>
+      ) : (
+        <p className="muted small">{profil.fullName} n’a pas encore publié de cours vidéo.</p>
+      )}
+      {ailleurs.length > 0 ? (
+        <>
+          <p className="muted small">En attendant, les cours de {matiere?.name} les plus suivis :</p>
+          <div className="grille-videos">{ailleurs.map(carte)}</div>
+        </>
+      ) : null}
+    </section>
+  )
+}

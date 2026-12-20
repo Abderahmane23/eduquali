@@ -21,6 +21,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { COMMISSION_VENTE, formatDate } from '../lib/format'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Les revenus, et comment se faire payer.
@@ -221,6 +222,7 @@ export function Revenue() {
             icon="wallet"
             title="Pas encore assez"
             description="Vos revenus montent à chaque place vendue et à chaque cours acheté."
+            action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
           />
         ) : (
           <form className="card stack form-col" onSubmit={demander}>

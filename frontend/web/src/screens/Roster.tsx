@@ -14,6 +14,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Qui est attendu, et qui est là.
@@ -152,6 +153,7 @@ export function Roster() {
             icon="user"
             title="Personne d’inscrit"
             description="Les élèves qui réservent une place apparaîtront ici, avec leurs minutes de présence."
+            action={<AllerA vers="/tableau">Faire connaître la séance</AllerA>}
           />
         ) : (
           <>
@@ -282,6 +284,7 @@ function PromouvoirLaSeance({
           icon="user"
           title="Aucun élève dans votre classe"
           description="Les élèves inscrits à vos séances, et ceux que votre école vous confie, apparaîtront ici, prêts à être prévenus."
+          action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
         />
       ) : (
         eleves.map((eleve) => {

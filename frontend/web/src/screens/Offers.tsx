@@ -24,6 +24,8 @@ import { useAsync } from '../lib/useAsync'
 import { ecole } from '../api/server'
 import type { JobOffer } from '../api/types'
 import { RecrutementEcole } from './Recrutement'
+import { AllerA } from '../components/ActionVide'
+import { ChiffreDActivite } from '../components/Activite'
 
 /**
  * Liste des opportunites (§17).
@@ -96,11 +98,17 @@ function OffresDuProfesseur() {
             title="Aucune offre pour l’instant"
             description="Les établissements publient ici les postes qu’ils cherchent à pourvoir."
             action={
-              mySubjectIds.length === 0 ? (
-                <Button variant="ghost" onClick={() => navigate('/profil')}>
-                  Ajouter mes matières
-                </Button>
-              ) : undefined
+              <div className="stack stack--tight">
+                <ChiffreDActivite quoi="ecolesQuiRecrutent" />
+                {mySubjectIds.length === 0 ? (
+                  <Button variant="ghost" onClick={() => navigate('/profil')}>
+                    Ajouter mes matières
+                  </Button>
+                ) : (
+                  // Un dossier vérifié se remarque des écoles (20/12).
+                  <AllerA vers="/profil/dossier">Compléter mon dossier</AllerA>
+                )}
+              </div>
             }
           />
         ) : (
@@ -201,6 +209,7 @@ export function OfferDetail() {
         <EmptyState
       title="Offre introuvable"
       description="Elle a peut-être été pourvue, ou retirée par l’établissement."
+      action={<AllerA vers="/offres">Voir les offres</AllerA>}
     />
       </>
     )

@@ -35,6 +35,7 @@ import { essaiDuDepot } from './_lib/controle-stockage'
 import { ecoleQuiCouvre } from './_lib/seance-comprise'
 import { tarifsParProfesseur } from './_lib/tarif-carte'
 import { colonnesDesPreferences } from './_lib/preferences-professeur'
+import { compterDemandes, notificationDeDemande, quoiValide } from './_lib/demandes'
 import {
   coordonneesVisibles,
   etapeApres,
@@ -9027,6 +9028,125 @@ app.get('/points/ledger', async (c) => {
  * hors des vingt. Le barème vit dans la migration 0089 : 100 à l'inscription,
  * 80 par quiz terminé, 100 par séance suivie, 200 par cours acheté.
  */
+/*
+ * Demander à son professeur (20/12, migration 0095) : un élève qui attend un
+ * quiz, un cours vidéo ou une séance le dit ; le professeur est prévenu la
+ * première fois. Redemander rafraîchit la date, sans nouvelle notification.
+ */
+app.post('/professeurs/:id/demandes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = (await c.req.json().catch(() => ({}))) as { quoi?: unknown }
+  if (!quoiValide(corps.quoi)) return c.json({ error: 'Demande illisible.' }, 400)
+  const quoi = corps.quoi
+
+  const service = asService()
+  const { data: prof } = await service
+    .from('teachers')
+    .select('id, user_id')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+  if (!prof) return c.json({ error: 'Professeur introuvable.' }, 404)
+  if (prof.user_id === userId) return c.json({ error: 'C’est votre propre fiche.' }, 400)
+
+  const { data: existante } = await service
+    .from('demandes_aux_professeurs')
+    .select('id')
+    .eq('teacher_id', prof.id as string)
+    .eq('user_id', userId)
+    .eq('quoi', quoi)
+    .maybeSingle()
+  const deja = Boolean(existante)
+
+  const { error } = await service
+    .from('demandes_aux_professeurs')
+    .upsert(
+      { teacher_id: prof.id as string, user_id: userId, quoi, cree_le: new Date().toISOString() },
+      { onConflict: 'teacher_id,user_id,quoi' },
+    )
+  if (error) {
+    console.error('[demandes] ecriture', error)
+    return c.json({ error: 'La demande n’a pas pu être envoyée. Réessayez.' }, 500)
+  }
+
+  if (!deja) {
+    const { data: eleve } = await service
+      .from('profiles')
+      .select('first_name')
+      .eq('id', userId)
+      .maybeSingle()
+    const message = notificationDeDemande(quoi, (eleve?.first_name as string | null) ?? null)
+    await service.from('notifications').insert({
+      id: crypto.randomUUID(),
+      user_id: prof.user_id as string,
+      kind: 'DEMANDE_ELEVE',
+      title: message.title,
+      body: message.body,
+      route: null,
+    })
+  }
+  return c.json({ demande: true, deja })
+})
+
+/** Ce que les élèves attendent de ce professeur, sur trente jours (20/12). */
+app.get('/teacher/demandes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  const depuis = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const { data, error } = await asService()
+    .from('demandes_aux_professeurs')
+    .select('quoi')
+    .eq('teacher_id', teacherId)
+    .gte('cree_le', depuis)
+  if (error) {
+    console.error('[demandes] lecture', error)
+    return c.json({ error: 'Les demandes sont indisponibles.' }, 503)
+  }
+  return c.json(compterDemandes((data ?? []) as { quoi: string }[]))
+})
+
+/*
+ * Les chiffres réels d'activité (20/12) : ce qui existe vraiment sur la
+ * plateforme, pour qu'un écran vide montre que la vie est ailleurs. Publics,
+ * sans nom ni détail, et mis en cache dix minutes.
+ */
+app.get('/activite', async (c) => {
+  const service = asService()
+  const maintenant = new Date()
+  const semaine = new Date(maintenant.getTime() + 7 * 86_400_000)
+  const [seances, quiz, cours, offres] = await Promise.all([
+    service
+      .from('live_sessions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'PLANNED')
+      .gte('starts_at', maintenant.toISOString())
+      .lte('starts_at', semaine.toISOString()),
+    service
+      .from('quizzes')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'PUBLISHED')
+      .eq('visibility', 'PUBLIC'),
+    service
+      .from('video_courses')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'PUBLISHED'),
+    service.from('jobs').select('institution_id').eq('status', 'PUBLISHED').limit(1000),
+  ])
+  c.header('Cache-Control', 'public, max-age=600')
+  return c.json({
+    seancesCetteSemaine: seances.count ?? 0,
+    quizPublies: quiz.count ?? 0,
+    coursEnVente: cours.count ?? 0,
+    ecolesQuiRecrutent: new Set(
+      ((offres.data ?? []) as { institution_id: string | null }[])
+        .map((o) => o.institution_id)
+        .filter(Boolean),
+    ).size,
+  })
+})
+
 app.get('/classement', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)

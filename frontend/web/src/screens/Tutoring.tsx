@@ -32,6 +32,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { formatDate } from '../lib/format'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Les cours à domicile.
@@ -410,6 +411,7 @@ function Demandes({
         icon="pin"
         title="Aucune demande pour l’instant"
         description="Les familles qui cherchent un répétiteur près de chez vous arriveront ici."
+        action={<AllerA vers="/guide">Attirer vos premiers élèves</AllerA>}
       />
     )
   }
@@ -517,6 +519,7 @@ function MesOffres({
           icon="plus"
           title="Aucune offre publiée"
           description="Publiez une annonce : votre commune, votre matière et votre tarif, et les familles vous trouvent."
+          action={<Button onClick={() => setOuvert(true)}>Publier une offre</Button>}
         />
       ) : null}
 

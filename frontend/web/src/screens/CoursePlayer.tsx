@@ -21,6 +21,7 @@ import {
   joursAvantEffacement,
   type FinDAbonnement,
 } from '../lib/abonnement'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Lire un cours vidéo acheté.
@@ -103,6 +104,7 @@ export function CoursePlayer() {
             icon="play"
             title="Ce cours n’est pas encore à vous"
             description="Achetez-le depuis le catalogue pour en ouvrir les chapitres."
+            action={<AllerA vers={`/cours/${id}`}>Voir le cours</AllerA>}
           />
         </div>
       </>

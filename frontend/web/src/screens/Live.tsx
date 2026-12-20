@@ -37,6 +37,8 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { useAttente } from '../lib/attente'
 import { AideAuPaiement } from '../components/AideAuPaiement'
+import { AllerA } from '../components/ActionVide'
+import { ChiffreDActivite } from '../components/Activite'
 import type {
   EnrolmentResult,
   LiveSession,
@@ -103,6 +105,13 @@ export function LiveGrid() {
   )
 
   const sesMatieres = new Set((fiche.data?.subjects ?? []).map((m) => m.id))
+
+  // Ce qui existe ailleurs (20/12) : quand la classe de l'élève n'a aucune
+  // séance, les prochaines des autres classes s'affichent sous l'état vide.
+  const ailleurs = useAsync(
+    () => (niveauFiltre ? api.liveSessions({}) : Promise.resolve([] as LiveSession[])),
+    [niveauFiltre],
+  )
 
   useEffect(() => {
     loadSlots()
@@ -175,21 +184,36 @@ export function LiveGrid() {
         ) : seances.error ? (
           <Banner tone="ko">{seances.error}</Banner>
         ) : jours.length === 0 ? (
-          <EmptyState
-            title="Aucune séance programmée"
-            description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
-            action={
-              niveauFiltre ? (
-                <Button variant="ghost" onClick={() => setToutesLesClasses(true)}>
-                  Voir toutes les classes
-                </Button>
-              ) : (
-                <Link className="btn btn--ghost" to="/cours">
-                  Voir les cours vidéo
-                </Link>
-              )
-            }
-          />
+          <>
+            <EmptyState
+              title="Aucune séance programmée"
+              description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
+              action={
+                <div className="stack stack--tight">
+                  <ChiffreDActivite quoi="seancesCetteSemaine" />
+                  {niveauFiltre ? (
+                    <Button variant="ghost" onClick={() => setToutesLesClasses(true)}>
+                      Voir toutes les classes
+                    </Button>
+                  ) : (
+                    <Link className="btn btn--ghost" to="/cours">
+                      Voir les cours vidéo
+                    </Link>
+                  )}
+                </div>
+              }
+            />
+            {niveauFiltre && (ailleurs.data ?? []).length > 0 ? (
+              <section className="stack stack--tight">
+                <h2 className="section-title">Dans les autres classes</h2>
+                <div className="stack grid-cards">
+                  {(ailleurs.data ?? []).slice(0, 3).map((seance) => (
+                    <SessionCard key={seance.id} seance={seance} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </>
         ) : (
           jours.map(({ day, items }) => (
             <section key={day.toISOString()} className="stack stack--tight">
@@ -792,6 +816,7 @@ export function LiveCourseForm() {
           <EmptyState
             title="Réservé aux professeurs"
             description="Cet écran sert à ouvrir une salle. Un compte professeur y donne accès."
+            action={<AllerA vers="/direct">Voir les cours en direct</AllerA>}
           />
         </div>
       </>

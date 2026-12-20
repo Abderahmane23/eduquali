@@ -96,6 +96,7 @@ export function RecrutementEcole() {
           icon="briefcase"
           title="Aucune offre publiée"
           description="Publiez un poste : les professeurs de la matière le voient et postulent."
+          action={<Button onClick={() => setPublie(true)}>Publier une offre</Button>}
         />
       ) : (
         <div className="stack grid-cards">

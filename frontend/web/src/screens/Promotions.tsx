@@ -91,6 +91,7 @@ export function Promotions() {
           icon="briefcase"
           title="Aucune annonce"
           description="Vos annonces s’afficheront ici, avec le temps qui leur reste."
+          action={<Publier onPubliee={() => etat.reload()} />}
         />
       ) : null}
 

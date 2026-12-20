@@ -27,6 +27,7 @@ import {
   sousTitre,
   type LigneDeGroupe,
 } from '../lib/groupes'
+import { RemplirSelonLeRole } from '../components/ActionVide'
 
 /**
  * La messagerie.
@@ -103,6 +104,7 @@ export function Messages() {
           icon="chat"
           title="Aucune discussion"
           description="Un groupe s’ouvre autour d’une séance, d’une classe ou d’un contrat : il apparaît ici dès que vous en faites partie."
+          action={<RemplirSelonLeRole />}
         />
         {assistant(false)}
       </div>

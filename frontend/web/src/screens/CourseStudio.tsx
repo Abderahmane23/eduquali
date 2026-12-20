@@ -23,6 +23,8 @@ import { COMMISSION_VENTE, netVente } from '../lib/format'
 import { PRIX_COURS_VIDEO, PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { useAsync } from '../lib/useAsync'
 import { useSession } from '../app/session'
+import { AllerA } from '../components/ActionVide'
+import { ChiffreDActivite } from '../components/Activite'
 
 /**
  * La création d'un cours vidéo.
@@ -105,6 +107,12 @@ export function MesCours() {
           icon="play"
           title="Aucun cours vidéo"
           description="Déposez une première vidéo : vous fixez son prix, et elle rejoint le catalogue."
+          action={
+            <div className="stack stack--tight">
+              <ChiffreDActivite quoi="coursEnVente" />
+              <AllerA vers="/cours/nouveau">Créer un cours</AllerA>
+            </div>
+          }
         />
       ) : (
         <section className="stack grid-cards">

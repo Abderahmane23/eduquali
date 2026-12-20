@@ -80,12 +80,13 @@ describe('à l’écran', () => {
     assert.ok(phrase < carte.indexOf('Rejoindre\n'))
   })
 
-  it('elle est sur l’accueil de l’élève, avec ou sans séance, et du professeur', () => {
+  it('elle est sur l’accueil de l’élève et du professeur', () => {
     const eleve = lire('../../../frontend/web/src/screens/Famille.tsx')
     const prof = lire('../../../frontend/web/src/screens/Dashboard.tsx')
+    // Un seul accueil élève depuis le 20/12, avec ou sans séance.
     assert.equal(
       (eleve.match(/<InvitationsEcole role="STUDENT" \/>/g) ?? []).length,
-      2,
+      1,
     )
     assert.match(prof, /<InvitationsEcole role="TEACHER" \/>/)
   })

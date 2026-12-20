@@ -5,6 +5,7 @@ import { api } from '../api'
 import { concours } from '../api/server'
 import { AppBar, Banner, Button, EmptyState, Progress, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Passer un concours (16/12).
@@ -106,6 +107,7 @@ export function PasserConcours() {
             icon="clipboard"
             title="Ce concours n’a pas encore de questions"
             description="Revenez plus tard : il s’ouvrira dès qu’elles seront prêtes."
+            action={<AllerA vers="/concours">Voir les concours</AllerA>}
           />
         </div>
       </>

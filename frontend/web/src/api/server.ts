@@ -1985,6 +1985,31 @@ export interface Classement {
  * (19/12) — tirés de la revue marketing.
  * ===========================================================================*/
 
+/** Les chiffres réels d'activité de la plateforme (20/12), publics. */
+export interface Activite {
+  seancesCetteSemaine: number
+  quizPublies: number
+  coursEnVente: number
+  ecolesQuiRecrutent: number
+}
+
+export const activite = {
+  lire: () => appel<Activite>('/activite'),
+}
+
+/** Demander à son professeur (20/12, migration 0095). */
+export type QuoiDemande = 'QUIZ' | 'COURS_VIDEO' | 'SEANCE'
+
+export const demandes = {
+  envoyer: (teacherId: string, quoi: QuoiDemande) =>
+    appel<{ demande: boolean; deja: boolean }>(
+      `/professeurs/${encodeURIComponent(teacherId)}/demandes`,
+      { method: 'POST', body: { quoi } },
+    ),
+  /** Ce que les élèves attendent du professeur connecté, sur trente jours. */
+  miennes: () => appel<{ quiz: number; coursVideo: number; seance: number }>('/teacher/demandes'),
+}
+
 export const parrainage = {
   /** Mon code, mon lien à partager, et combien d'amis se sont inscrits. */
   lire: () =>

@@ -17,6 +17,7 @@ import {
 import { clock } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import type { TestResult } from '../api/types'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Les tests de competence (§10).
@@ -62,6 +63,7 @@ export function Tests() {
           <EmptyState
             title="Aucun test disponible"
             description="Les tests s’afficheront ici dès qu’un professeur en ouvre un."
+            action={<AllerA vers="/profil/dossier">Compléter mon dossier</AllerA>}
           />
         ) : (
           <div className="stack grid-cards">
@@ -210,6 +212,7 @@ export function TestRunner() {
   if (!question) return <EmptyState
       title="Question indisponible"
       description="Cette question a été retirée du test."
+      action={<AllerA vers="/tests">Revenir aux tests</AllerA>}
     />
 
   const selected = answers[question.id]

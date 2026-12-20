@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import {
   useCallback,
   useEffect,
@@ -120,7 +121,12 @@ export function Assistant({ panneau = false }: { panneau?: boolean } = {}) {
   const usage = 0
   const [messages, setMessages] = useState<MessageIA[]>([])
   const [filId, setFilId] = useState<string>()
-  const [texte, setTexte] = useState('')
+  // Une demande écrite d'avance (20/12) : les états vides ouvrent l'assistant
+  // avec « Posez-moi 5 questions… ». Pré-remplie, jamais envoyée seule.
+  const [parametres] = useSearchParams()
+  const [texte, setTexte] = useState(() =>
+    panneau ? '' : (parametres.get('q') ?? '').slice(0, 500),
+  )
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string>()
   const [piece, setPiece] = useState<File>()

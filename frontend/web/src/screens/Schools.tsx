@@ -17,6 +17,7 @@ import {
 } from '../components/ui'
 import { institutionTypeLabel } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * Accueil de l'eleve : les etablissements.
@@ -180,6 +181,7 @@ export function SchoolDetail() {
         <EmptyState
           title="Établissement introuvable"
           description="Le lien est peut-être périmé, ou la fiche a été retirée."
+          action={<AllerA vers="/etablissements">Voir les établissements</AllerA>}
         />
       </>
     )

@@ -15,6 +15,7 @@ import {
 } from '../components/ui'
 import { relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { RecruterSelonLeRole } from '../components/ActionVide'
 
 /**
  * Le recrutement après « Retenir » (17/12).
@@ -50,6 +51,7 @@ export function MesSalons() {
           icon="briefcase"
           title="Aucun recrutement en cours"
           description="Un salon s’ouvre quand une école contacte un candidat retenu."
+          action={<RecruterSelonLeRole />}
         />
       ) : null}
       {(salons.data?.salons ?? []).map((s) => (

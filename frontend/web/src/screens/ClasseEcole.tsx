@@ -5,6 +5,7 @@ import { ecole, serveurDisponible } from '../api/server'
 import { PageHead, RowItem } from '../components/kit'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * La fiche d'une classe, pour l'école (17/12).
@@ -91,6 +92,7 @@ export function ClasseEcole() {
             icon="users"
             title="Aucun élève"
             description="Collez la liste de vos élèves depuis « Classes » : un nom et un numéro par ligne."
+            action={<AllerA vers="/configuration">Ajouter des élèves</AllerA>}
           />
         ) : (
           classe.eleves.map((e) => (

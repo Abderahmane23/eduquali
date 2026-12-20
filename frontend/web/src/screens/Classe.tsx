@@ -12,6 +12,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * La classe d'un professeur : qui en fait partie, et qui reste à inviter.
@@ -161,6 +162,7 @@ export function Classe() {
           <EmptyState
             title="Personne encore"
             description="Les élèves ajoutés à cette classe apparaîtront ici."
+            action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
           />
         ) : (
           <>

@@ -22,6 +22,7 @@ import {
 } from '../components/ui'
 import { useSession } from '../app/session'
 import { useAsync } from '../lib/useAsync'
+import { Actions, AllerA, PreparerAvecLAssistant, SEntrainerAvecLAssistant } from '../components/ActionVide'
 
 /**
  * Les quiz, côté site (lot 13, 30/10).
@@ -1399,6 +1400,7 @@ export function MesQuiz() {
         <EmptyState
           title="Aucun quiz"
           description="Créez un quiz : vos élèves le passent, et vous voyez leurs réponses question par question."
+          action={<Actions><AllerA vers="/quiz/nouveau">Créer un quiz</AllerA><PreparerAvecLAssistant /></Actions>}
         />
       ) : (
         <div className="rows">
@@ -1731,6 +1733,7 @@ export function ResultatsQuiz() {
           icon="clipboard"
           title="Personne ne l’a passé"
           description="Les réponses apparaîtront ici dès le premier élève."
+          action={<AllerA vers={`/quiz/${quizId}/lancer`}>Lancer le quiz</AllerA>}
         />
       ) : (
         <div className="rows">
@@ -1804,7 +1807,8 @@ export function QuizGratuits() {
       {quizzes.length === 0 ? (
         <EmptyState
           title="Aucun quiz pour l’instant"
-          description="Vos professeurs en proposeront après leurs séances."
+          description="Vos professeurs en proposeront après leurs séances. En attendant, entraînez-vous avec l’assistant."
+          action={<Actions><SEntrainerAvecLAssistant /><AllerA vers="/professeurs" second>Demander un quiz à un professeur</AllerA></Actions>}
         />
       ) : (
         <div className="rows">

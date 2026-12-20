@@ -31,7 +31,9 @@ import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
 import { EnrolForm } from './Live'
+import { SEntrainerAvecLAssistant } from '../components/ActionVide'
 import { Demarrage } from '../components/Demarrage'
+import { AllerA } from '../components/ActionVide'
 
 /*
  * L'espace d'une famille.
@@ -428,9 +430,10 @@ export function AccueilFamille() {
             ) : (
               <Card>
                 <p className="muted small">
-                  Aucun quiz en ligne pour l’instant. Chaque quiz terminé
-                  rapporte des points. <Link to="/quiz">Voir les quiz</Link>
+                  Aucun quiz en ligne pour l’instant. En attendant,
+                  entraînez-vous avec l’assistant.
                 </p>
+                <SEntrainerAvecLAssistant />
               </Card>
             )}
           </section>
@@ -879,6 +882,7 @@ export function MesSeances() {
           icon="clock"
           title="Aucune séance"
           description="Vos séances passées et à venir s’afficheront ici."
+          action={<AllerA vers="/direct">Voir les cours en direct</AllerA>}
         />
       ) : null}
 

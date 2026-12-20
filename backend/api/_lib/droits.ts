@@ -106,6 +106,9 @@ export const ROUTES_OUVERTES: readonly string[] = [
   'GET /courses/:id/trailer',
   'GET /courses/:id/cover',
   'GET /courses/counters',
+  // Les chiffres d'activité (20/12) : quatre totaux publics, sans nom ni
+  // détail, pour qu'un écran vide montre que la vie est ailleurs.
+  'GET /activite',
 
   // Le programme des directs, et leurs aperçus. Même raison.
   'GET /live/sessions/:id/preview',
@@ -163,6 +166,9 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   'GET /courses/:id/trailer',
   'GET /courses/:id/cover',
   'GET /courses/counters',
+  // Les chiffres d'activité (20/12) : quatre totaux publics, sans nom ni
+  // détail, pour qu'un écran vide montre que la vie est ailleurs.
+  'GET /activite',
   'GET /live/sessions/:id/preview',
   'GET /live/courses/:id/preview',
 

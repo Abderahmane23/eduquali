@@ -30,6 +30,7 @@ import { MonCompte } from '../components/MonCompte'
 import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, institutionTypeLabel, relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { SalonsEnCours } from './SalonRecrutement'
+import { AllerA } from '../components/ActionVide'
 
 /** Profil public de l'enseignant (§15). */
 /**
@@ -541,6 +542,7 @@ function TeacherProfileView() {
           <EmptyState
             title="Profil incomplet"
             description="Ajoutez votre matière, votre niveau et une photo : c’est ce que les familles regardent d’abord."
+            action={<AllerA vers="/profil/completer">Compléter mon profil</AllerA>}
           />
           <ChangerMotDePasse />
           <SecoursDuCompte />

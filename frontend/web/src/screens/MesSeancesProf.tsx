@@ -5,6 +5,7 @@ import { prof, type SeanceProf } from '../api/server'
 import { EnteteMesCours } from '../components/EnteteMesCours'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { AllerA } from '../components/ActionVide'
 
 /**
  * « Mes séances » du professeur (17/12).
@@ -35,6 +36,7 @@ export function MesSeancesProf() {
           icon="clock"
           title="Aucune séance"
           description="Publiez un cours en direct : ses séances apparaîtront ici."
+          action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
         />
       ) : null}
 

@@ -34,6 +34,7 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { Demarrage } from '../components/Demarrage'
 import { AvisDeLEcole, LienDInscription } from '../components/CroissanceEcole'
+import { AllerA } from '../components/ActionVide'
 
 /*
  * L'espace d'une école : son tableau de bord, et la présence de ses élèves.
@@ -562,7 +563,7 @@ export function PresenceEcole() {
 
           {vue === 0 ? (
             eleves.length === 0 ? (
-              <EmptyState icon="user" title="Aucun élève dans cette classe" />
+              <EmptyState icon="user" title="Aucun élève dans cette classe" action={<AllerA vers="/configuration">Ajouter des élèves</AllerA>} />
             ) : (
               <ul className="presence-liste">
                 {eleves.map((eleve) => (
@@ -578,6 +579,7 @@ export function PresenceEcole() {
             <EmptyState
               icon="clock"
               title={`Aucune séance tenue ${periodeEnMots(donnees.jours)}`}
+              action={<AllerA vers="/configuration">Voir mes classes</AllerA>}
             />
           ) : (
             <div className="stack stack--tight">

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { parrainage, prof, quiz as quizApi, revenus, serveurDisponible } from '../api/server'
+import { demandes, parrainage, prof, quiz as quizApi, revenus, serveurDisponible } from '../api/server'
 import { Partager } from '../components/Partager'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
@@ -46,6 +46,8 @@ export function Dashboard() {
 
   const seances = useAsync(() => prof.seances(), [])
   const argent = useAsync(() => revenus.lire(), [])
+  // Ce que les élèves attendent de lui (20/12, migration 0095).
+  const attentes = useAsync(() => demandes.miennes().catch(() => null), [])
   const grille = useAsync(() => loadSlots(), [])
   const cours = useAsync(() => prof.mesCoursVideo(), [])
   const eleves = useAsync(() => prof.contacts(), [])
@@ -186,6 +188,34 @@ export function Dashboard() {
         <BigButton icon="play" onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}>
           Entrer dans la salle
         </BigButton>
+      ) : null}
+
+      {/*
+        Ce que les élèves attendent (20/12) : une alerte, pas une carte de
+        chiffres — elle n'existe que s'il y a une demande, et chaque ligne
+        porte le geste qui y répond.
+      */}
+      {attentes.data && attentes.data.quiz + attentes.data.coursVideo + attentes.data.seance > 0 ? (
+        <section className="card stack stack--tight" aria-label="Vos élèves attendent">
+          <h2 className="carte-titre">Vos élèves attendent</h2>
+          {[
+            { n: attentes.data.quiz, quoi: 'un quiz', vers: '/quiz/nouveau', action: 'Créer un quiz' },
+            { n: attentes.data.coursVideo, quoi: 'un cours vidéo', vers: '/cours/nouveau', action: 'Créer un cours' },
+            { n: attentes.data.seance, quoi: 'une séance en direct', vers: '/direct/nouveau', action: 'Programmer' },
+          ]
+            .filter((ligne) => ligne.n > 0)
+            .map((ligne) => (
+              <div className="row row--between" key={ligne.quoi} style={{ flexWrap: 'wrap', gap: 'var(--espace-2)' }}>
+                <span>
+                  <strong>{ligne.n}</strong> élève{ligne.n > 1 ? 's' : ''} attend{ligne.n > 1 ? 'ent' : ''} {ligne.quoi}
+                </span>
+                <Button variant="ghost" onClick={() => navigate(ligne.vers)}>
+                  {ligne.action}
+                </Button>
+              </div>
+            ))}
+          <span className="faint micro">Les demandes des trente derniers jours.</span>
+        </section>
       ) : null}
 
       <InvitationsEcole role="TEACHER" />
