@@ -539,7 +539,12 @@ function Visibilite() {
  * C'est-à-dire que le cas principal — une école qui inscrit ses professeurs,
  * ce qui est tout l'objet de cette page — n'avait pas d'écran.
  */
-function AjouterProfesseur() {
+function AjouterProfesseur({
+  onAjoute,
+}: {
+  /** Appelé avec le professeur inscrit : la création d'une classe le propose aussitôt (20/12). */
+  onAjoute?: (teacherId: string) => void
+} = {}) {
   const [prenom, setPrenom] = useState('')
   const [nom, setNom] = useState('')
   const [numero, setNumero] = useState('')
@@ -566,6 +571,7 @@ function AjouterProfesseur() {
         phone: numeroNational(numero),
       })
       setCree(resultat)
+      onAjoute?.(resultat.teacherId)
       setPrenom('')
       setNom('')
       setNumero('')
@@ -728,7 +734,14 @@ function InviterProfesseur() {
   )
 }
 
-/** Créer une classe, et ses groupes de matière. */
+/**
+ * Créer une classe, avec ses professeurs et ses élèves (20/12).
+ *
+ * Tout se fait dans ce formulaire : une matière et son professeur, un
+ * professeur nouveau inscrit sans quitter la page, et la liste des élèves
+ * collée. Il fallait créer la classe, puis la rouvrir pour ses élèves, et
+ * passer par une autre page pour un professeur qui n'était pas encore là.
+ */
 function NouvelleClasse({ onCree }: { onCree: () => void }) {
   const niveaux = useAsync(() => api.levels(), [])
   const matieres = useAsync(() => api.subjects(), [])
@@ -752,6 +765,13 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
   const [lignes, setLignes] = useState<{ subjectId: string; teacherId: string }[]>(
     [],
   )
+  const [nouveauProf, setNouveauProf] = useState(false)
+  const [colle, setColle] = useState('')
+  const eleves = lireListeCollee(colle)
+  const [bilan, setBilan] = useState<{
+    ajoutes: number
+    refuses: { nom: string; numero: string; motif: string }[]
+  }>()
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
 
@@ -759,13 +779,23 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
     setEnvoi(true)
     setErreur(undefined)
     try {
-      await ecole.creerClasse({
+      const { classeId } = await ecole.creerClasse({
         nom: nom.trim(),
         niveauId: niveauId || undefined,
         matieres: lignes.filter((l) => l.subjectId && l.teacherId),
       })
+      // Les élèves, dans le même geste. Une ligne refusée n'annule rien :
+      // elle revient avec son motif, et la classe existe.
+      if (eleves.length > 0) {
+        const resultat = await ecole.ajouterEleves(classeId, eleves)
+        if ((resultat.refuses ?? []).length > 0) {
+          setBilan({ ajoutes: resultat.ajoutes, refuses: resultat.refuses })
+          return
+        }
+      }
       setNom('')
       setLignes([])
+      setColle('')
       onCree()
     } catch (cause) {
       setErreur(
@@ -855,23 +885,80 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
         </div>
       ))}
 
-      <Button
-        variant="ghost"
-        onClick={() =>
-          setLignes((l) => [...l, { subjectId: '', teacherId: '' }])
-        }
+      <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+        <Button
+          variant="ghost"
+          onClick={() =>
+            setLignes((l) => [...l, { subjectId: '', teacherId: '' }])
+          }
+        >
+          Ajouter une matière
+        </Button>
+        {nouveauProf ? null : (
+          <Button variant="quiet" onClick={() => setNouveauProf(true)}>
+            Inscrire un nouveau professeur
+          </Button>
+        )}
+      </div>
+
+      {/* Un professeur pas encore dans l'établissement : inscrit ici, puis
+          proposé sur une nouvelle ligne de matière (20/12). */}
+      {nouveauProf ? <h3 className="etiquette">Nouveau professeur</h3> : null}
+      {nouveauProf ? (
+        <AjouterProfesseur
+          onAjoute={(teacherId) => {
+            profs.reload()
+            setLignes((l) => [...l, { subjectId: '', teacherId }])
+          }}
+        />
+      ) : null}
+
+      <Field
+        label="Les élèves (facultatif)"
+        hint="Une ligne par élève : le nom, puis le numéro. Vous pourrez en ajouter plus tard."
       >
-        Ajouter une matière
-      </Button>
+        <textarea
+          className="field__input"
+          rows={4}
+          value={colle}
+          onChange={(e) => setColle(e.target.value)}
+          placeholder={'Mamadou Barry, 620 12 12 12\nAïssatou Diallo 621 00 00 00'}
+        />
+      </Field>
+      {eleves.length > 0 ? (
+        <span className="faint micro">
+          {eleves.length} élève{eleves.length > 1 ? 's' : ''} lu
+          {eleves.length > 1 ? 's' : ''}.
+        </span>
+      ) : null}
 
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
-      <Button block disabled={!complet || envoi} onClick={creer}
-        occupe={envoi}
-        libelleOccupe="Création…"
-      >
-        Créer la classe et ses groupes
-      </Button>
+      {bilan ? (
+        <div className="stack stack--tight">
+          <Banner tone="attente">
+            Classe créée. {bilan.ajoutes} élève{bilan.ajoutes > 1 ? 's' : ''} ajouté
+            {bilan.ajoutes > 1 ? 's' : ''} ; ces lignes n’ont pas pu l’être :
+          </Banner>
+          {bilan.refuses.map((r, i) => (
+            <span className="faint micro" key={i}>
+              {r.nom || '(sans nom)'} {r.numero} — {r.motif}
+            </span>
+          ))}
+          <Button block onClick={onCree}>
+            Terminer
+          </Button>
+        </div>
+      ) : (
+        <Button block disabled={!complet || envoi} onClick={creer}
+          occupe={envoi}
+          libelleOccupe="Création…"
+        >
+          {eleves.length > 0
+            ? `Créer la classe avec ${eleves.length} élève${eleves.length > 1 ? 's' : ''}`
+            : 'Créer la classe et ses groupes'}
+        </Button>
+      )}
     </section>
   )
 }

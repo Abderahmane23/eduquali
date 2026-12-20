@@ -49,6 +49,28 @@ export function estVide(tableau: TableauEcole): boolean {
   return tableau.ecole.classes === 0
 }
 
+/**
+ * Les semaines du graphique (20/12) : celles du serveur, ou des semaines
+ * vides quand il n'en rend pas assez. Le graphique reste visible, pistes
+ * vides, pour une école qui commence : il dit où la présence s'affichera.
+ */
+export function semainesAffichees(
+  tableau: TableauEcole,
+  aujourdhui: Date = new Date(),
+): TableauEcole['parSemaine'] {
+  if (tableau.parSemaine.length >= 2) return tableau.parSemaine
+  const n = Math.min(13, Math.max(4, Math.round(tableau.jours / 7)))
+  const lundi = new Date(aujourdhui)
+  lundi.setHours(0, 0, 0, 0)
+  lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7))
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(lundi)
+    d.setDate(lundi.getDate() - 7 * (n - 1 - i))
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    return tableau.parSemaine.find((s) => s.semaine === iso) ?? { semaine: iso, places: 0, presences: 0 }
+  })
+}
+
 /** Une chose à faire, et où elle se fait. */
 export interface AFaire {
   cle: 'professeurs' | 'eleves' | 'invites' | 'candidatures' | 'seances'

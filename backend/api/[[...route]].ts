@@ -12996,15 +12996,24 @@ app.get('/institution/tableau', async (c) => {
     return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
-  const { data, error } = await asService().rpc('tableau_de_lecole', {
-    p_institution: institutionId,
-    p_jours: fenetreDe(c.req.query('jours')),
-  })
+  const [{ data, error }, { data: fiche }] = await Promise.all([
+    asService().rpc('tableau_de_lecole', {
+      p_institution: institutionId,
+      p_jours: fenetreDe(c.req.query('jours')),
+    }),
+    // Le nom de l'établissement, en tête du tableau (20/12). L'en-tête lisait
+    // le nom du compte, c'est-à-dire celui du responsable.
+    asService().from('institutions').select('name').eq('id', institutionId).maybeSingle(),
+  ])
   if (error || !data) {
     console.error('[tableau] ecole illisible', error?.message)
     return c.json({ error: 'Le tableau de bord est indisponible.' }, 503)
   }
-  return c.json(data)
+  const tableau = data as { ecole?: Record<string, unknown> }
+  return c.json({
+    ...tableau,
+    ecole: { ...(tableau.ecole ?? {}), nom: (fiche?.name as string | null | undefined) ?? null },
+  })
 })
 
 app.get('/institution/presence', async (c) => {

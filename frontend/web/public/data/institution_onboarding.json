@@ -21,14 +21,20 @@
           "id": "phone",
           "type": "form",
           "title": "Prêt à commencer ?",
-          "body": "Votre numéro, et c'est tout pour l'instant.",
+          "body": "Le nom de votre établissement et votre numéro. Le nom s'affiche ensuite en tête de votre tableau de bord.",
           "fields": [
+            {
+              "id": "institution_name",
+              "type": "text",
+              "label": "Nom de l’établissement",
+              "required": true,
+              "autofocus": true
+            },
             {
               "id": "phone",
               "type": "phone",
               "label": "Téléphone",
-              "required": true,
-              "autofocus": true
+              "required": true
             }
           ]
         },
@@ -52,20 +58,14 @@
         {
           "id": "institution_identity",
           "type": "form",
-          "title": "Votre établissement",
+          "title": "Et vous, comment vous appelez-vous ?",
           "fields": [
-            {
-              "id": "institution_name",
-              "type": "text",
-              "label": "Nom de l’établissement",
-              "required": true,
-              "autofocus": true
-            },
             {
               "id": "manager_name",
               "type": "text",
               "label": "Votre nom",
-              "required": true
+              "required": true,
+              "autofocus": true
             }
           ]
         }

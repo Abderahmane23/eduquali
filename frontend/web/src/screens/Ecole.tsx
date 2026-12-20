@@ -8,7 +8,6 @@ import {
   type PresenceDUnEleve,
   type TableauEcole as Tableau,
 } from '../api/server'
-import { useSession } from '../app/session'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { Anneau } from '../components/Anneau'
 import { PageHead, RowItem, SegmentedToggle } from '../components/kit'
@@ -24,7 +23,7 @@ import {
 import {
   aFaire,
   aSuivreDAbord,
-  estVide,
+  semainesAffichees,
   part,
   pluriel,
   presenceEnMots,
@@ -84,21 +83,27 @@ function SansServeur({ titre }: { titre: string }) {
 
 export function TableauEcole() {
   const navigate = useNavigate()
-  const { session } = useSession()
   const [choix, setChoix] = useState(1)
   const jours = FENETRES[choix]
   const lecture = useAsync(() => ecole.tableau(jours), [jours])
 
   if (!serveurDisponible) return <SansServeur titre="Tableau de bord" />
 
+  /*
+   * Le tableau entier, même sans donnée (20/12) : une école qui commence voit
+   * l'anneau, les chiffres et les graphiques à zéro, et ce qui les remplira.
+   * Il n'apparaissait qu'après la première classe.
+   */
   const tableau = lecture.data
-  const ouverte = tableau !== undefined && !estVide(tableau)
+  const ouverte = tableau !== undefined
 
   return (
     <div className="screen stack stack--loose">
       <Arrivee
-        ecole={session?.displayName}
-        tableau={ouverte ? tableau : undefined}
+        // Le nom de l'établissement (20/12), et non celui du compte : l'en-tête
+        // affichait le nom du responsable.
+        ecole={tableau?.ecole.nom ?? undefined}
+        tableau={tableau}
         choix={choix}
         onChoix={setChoix}
         onDetail={() => navigate('/presence')}
@@ -293,6 +298,16 @@ function ParClasse({ tableau }: { tableau: Tableau }) {
       <div className="stack">
         <h2 className="etiquette">Présence par classe</h2>
         <ul className="barres">
+          {tableau.parClasse.length === 0 ? (
+            <li className="barres__ligne">
+              <div className="barres__tete">
+                <strong>Aucune classe pour l’instant</strong>
+                <span>—</span>
+              </div>
+              <Progress value={0} label="Aucune classe" />
+              <span className="small">Chaque classe créée s’affiche ici, avec sa présence.</span>
+            </li>
+          ) : null}
           {tableau.parClasse.map((classe) => (
             <li className="barres__ligne" key={classe.id}>
               <div className="barres__tete">
@@ -328,13 +343,15 @@ function ParClasse({ tableau }: { tableau: Tableau }) {
  * tiennent pas, et deux suffisent à situer les autres.
  */
 function ParSemaine({ tableau }: { tableau: Tableau }) {
-  const semaines = tableau.parSemaine
-  if (semaines.length < 2) return null
+  // Des semaines vides plutôt qu'une carte absente (20/12).
+  const semaines = semainesAffichees(tableau)
+  const vide = semaines.every((s) => s.places === 0)
 
   return (
     <Card>
       <div className="stack">
         <h2 className="etiquette">Présence par semaine</h2>
+        {vide ? <p className="small">Aucune séance tenue sur la période.</p> : null}
         <ol className="colonnes">
           {semaines.map((semaine, index) => {
             const bord = index === 0 || index === semaines.length - 1
@@ -372,12 +389,12 @@ function ParSemaine({ tableau }: { tableau: Tableau }) {
 function ATraiter({ tableau }: { tableau: Tableau }) {
   const navigate = useNavigate()
   const liste = aFaire(tableau)
-  if (liste.length === 0) return null
 
   return (
     <Card>
       <div className="stack">
         <h2 className="etiquette">À traiter</h2>
+        {liste.length === 0 ? <p className="small">Rien à traiter pour l’instant.</p> : null}
         <div className="lignes">
           {liste.map((chose) => (
             <RowItem
@@ -396,12 +413,14 @@ function ATraiter({ tableau }: { tableau: Tableau }) {
 
 function Prochaines({ tableau }: { tableau: Tableau }) {
   const prochaines = tableau.seances.prochaines
-  if (prochaines.length === 0) return null
 
   return (
     <Card>
       <div className="stack">
         <h2 className="etiquette">Prochaines séances</h2>
+        {prochaines.length === 0 ? (
+          <p className="small">Aucune séance programmée par vos professeurs.</p>
+        ) : null}
         <div className="lignes">
           {prochaines.map((seance) => (
             <RowItem

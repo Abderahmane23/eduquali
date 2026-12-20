@@ -109,15 +109,17 @@ void main() {
       final spec = load('institution_onboarding');
       expect(spec.audience, 'INSTITUTION');
 
-      // Les trois informations qui creent le compte.
+      // Le nom de l'etablissement des la premiere question (20/12) : il
+      // s'affiche en tete du tableau de bord.
+      final premiere = spec.steps.first;
+      expect(premiere.fields.map((f) => f.id), ['institution_name', 'phone']);
+
+      // Puis le nom du responsable.
       final identite = spec.steps.firstWhere(
         (s) => s.id == 'institution_identity',
       );
       expect(identite.type, StepType.form);
-      expect(
-        identite.fields.map((f) => f.id),
-        ['institution_name', 'manager_name'],
-      );
+      expect(identite.fields.map((f) => f.id), ['manager_name']);
 
       // La fonction, repoussee mais toujours exigee.
       final details = spec.steps.firstWhere(

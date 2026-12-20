@@ -1431,6 +1431,8 @@ export type FenetreEcole = 7 | 30 | 90
 export interface TableauEcole {
   jours: number
   ecole: {
+    /** Le nom de l'établissement, en tête du tableau (20/12). */
+    nom?: string | null
     classes: number
     professeurs: number
     elevesSaisis: number
