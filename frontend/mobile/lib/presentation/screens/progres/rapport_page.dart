@@ -30,7 +30,7 @@ class RapportPage extends ConsumerWidget {
       ),
       body: SafeArea(
         child: rapport.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const KitSquelette(cartes: 1, hauteur: 220),
           error: (erreur, _) => ListView(
             padding: AppSpacing.page,
             children: [

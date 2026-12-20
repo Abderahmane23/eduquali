@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import type { LigneDesMedailles } from '../api/server'
 
 /**
@@ -12,16 +14,32 @@ export function TourDeGuinee({
   villes,
   etapes,
   equipe,
+  depuis,
 }: {
   villes: string[]
   /** Les relais complets de l'équipe : la ville atteinte. */
   etapes?: number
   equipe?: string
+  /**
+   * La ville vue à la dernière visite (20/12). Si l'équipe a avancé depuis,
+   * la pastille part de là et glisse jusqu'à la nouvelle ville, une fois.
+   */
+  depuis?: number
 }) {
-  const atteinte = Math.max(0, Math.min(etapes ?? 0, villes.length - 1))
+  const avance = etapes !== undefined && depuis !== undefined && etapes > depuis
+  const [affiche, setAffiche] = useState(avance ? depuis : etapes)
+  useEffect(() => {
+    if (!avance) {
+      setAffiche(etapes)
+      return
+    }
+    const t = window.setTimeout(() => setAffiche(etapes), 500)
+    return () => window.clearTimeout(t)
+  }, [avance, etapes])
+  const atteinte = Math.max(0, Math.min(affiche ?? 0, villes.length - 1))
   return (
     <ol
-      className="tour"
+      className="tour-guinee"
       aria-label={
         equipe
           ? `${equipe} est à ${villes[atteinte]}, étape ${atteinte + 1} sur ${villes.length}`
@@ -32,13 +50,14 @@ export function TourDeGuinee({
         <li
           key={ville}
           className={[
-            'tour__ville',
-            etapes !== undefined && i <= atteinte ? 'tour__ville--atteinte' : '',
-            etapes !== undefined && i === atteinte ? 'tour__ville--ici' : '',
+            'tour-guinee__ville',
+            etapes !== undefined && i <= atteinte ? 'tour-guinee__ville--atteinte' : '',
+            etapes !== undefined && i === atteinte ? 'tour-guinee__ville--ici' : '',
+            avance && affiche === etapes && i === atteinte ? 'tour-guinee__ville--arrivee' : '',
           ].join(' ').trim()}
         >
-          <span className="tour__point" aria-hidden="true" />
-          <span className="tour__nom">{ville}</span>
+          <span className="tour-guinee__point" aria-hidden="true" />
+          <span className="tour-guinee__nom">{ville}</span>
         </li>
       ))}
     </ol>

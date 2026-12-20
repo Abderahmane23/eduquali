@@ -117,6 +117,19 @@ export function equipeDeVille(
   }
 }
 
+/**
+ * La fenêtre où l'on propose aux élèves de participer (20/12) : des sept
+ * jours qui précèdent le début de la saison jusqu'à la fin de sa première
+ * semaine — un élève qui ne se connecte qu'après le lundi n'est pas exclu.
+ */
+export function fenetreDInscription(debut: string, maintenant: Date): boolean {
+  const d = Date.parse(`${debut}T00:00:00Z`)
+  if (Number.isNaN(d)) return false
+  const t = maintenant.getTime()
+  const jour = 24 * 3_600_000
+  return t >= d - 7 * jour && t < d + 7 * jour
+}
+
 /** L'épreuve d'une semaine s'ouvre le lundi à 0 h et ferme le dimanche soir. */
 export function dansLaSemaine(semaine: string, maintenant: Date): boolean {
   const debut = Date.parse(`${semaine}T00:00:00Z`)

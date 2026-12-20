@@ -69,13 +69,13 @@ const USAGES: {
     value: 'HOMEWORK',
     label: 'Devoirs',
     titre: 'Aide aux devoirs',
-    invite: 'Une question sur un exercice…',
+    invite: 'Votre exercice…',
   },
   {
     value: 'COURSE',
     label: 'Cours',
     titre: 'Préparer un cours',
-    invite: 'Un cours de 90 minutes sur…',
+    invite: 'Le sujet du cours…',
   },
   {
     value: 'GENERAL',

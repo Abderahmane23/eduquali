@@ -160,7 +160,8 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
     ['/tableau', 'le tableau de bord du professeur'],
     ['/messages', 'la messagerie, sans quoi un professeur est injoignable'],
     ['/domicile', 'les cours à domicile'],
-    ['/boutique', 'la boutique des points'],
+    // La boutique est masquée de l'interface depuis le 20/12 : sa route
+    // reste, sans onglet, jusqu'à son retour.
     ['/offres', 'les offres d’emploi'],
   ]
 
@@ -458,6 +459,11 @@ describe('les routes atteignables', () => {
       'onglet retiré le 06/11 ; la route reste pour les liens déjà '
         + 'partagés et pour les promotions d’école (App.tsx).',
     ],
+    [
+      '/boutique',
+      'masquée de l’interface le 20/12 à la demande du propriétaire, qui la '
+        + 'remettra plus tard : la route et l’écran restent, sans porte.',
+    ],
   ])
 
   /**
@@ -557,7 +563,8 @@ describe('les routes atteignables', () => {
   }
 
   it('et la liste des exceptions ne grossit pas en silence', () => {
-    expect(SANS_PORTE.size).toBeLessThanOrEqual(5)
+    // Six depuis le 20/12 : la boutique, masquée en attendant son retour.
+    expect(SANS_PORTE.size).toBeLessThanOrEqual(6)
     for (const [, raison] of SANS_PORTE) {
       expect(raison.length, 'une exception sans raison écrite').toBeGreaterThan(20)
     }
@@ -629,7 +636,8 @@ describe('chaque profil voit ce qui le concerne', () => {
     // 19/12 : « Direct » réunit ses séances et la grille, « Quiz » les
     // concours ; « Biblio » remplace « Cours » ; l'assistant est dans Messages.
     expect(barre('STUDENT')).toEqual([
-      '/accueil', '/direct', '/messages', '/cours', '/quiz',
+      // « Examens blancs » remplace « Quiz » dans la barre (20/12).
+      '/accueil', '/direct', '/messages', '/cours', '/examens',
     ])
   })
 
@@ -638,7 +646,7 @@ describe('chaque profil voit ce qui le concerne', () => {
     // l'élève depuis le 19/12, posé sur son accueil.
     expect(lireSrc('screens/Famille.tsx')).toContain('<AjoutRapide role={session?.role} />')
     const plus = lireSrc('components/AjoutRapide.tsx')
-    for (const page of ['/cours', '/quiz', '/professeurs', '/concours', '/boutique']) {
+    for (const page of ['/cours', '/quiz', '/professeurs', '/examens']) {
       expect(plus, page).toContain(`to: '${page}'`)
     }
     // L'assistant n'a plus d'onglet : son bouton flottant, dans Messages,

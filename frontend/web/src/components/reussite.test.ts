@@ -21,11 +21,14 @@ describe('les réussites et l’accueil de l’élève (20/12)', () => {
 
   it('L’ACCUEIL, DU PLUS URGENT AU MOINS URGENT', () => {
     const a = lire('src/screens/Famille.tsx')
-    const ordre = ['<Reprendre />', '<MaSemaine />', '<QuestionDuJour />', '<h2 className="section-title">En direct', 'Prochaine séance', '<h2 className="section-title">\n              Quiz']
+    const ordre = ['<Reprendre />', '<MaSemaine />', '<QuestionDuJour />', '<ApresLaSeance />', '<h2 className="section-title">En direct']
     const places = ordre.map((m) => a.indexOf(m))
     places.forEach((p, i) => expect(p, ordre[i]).toBeGreaterThan(-1))
     expect([...places].sort((x, y) => x - y)).toEqual(places)
     expect(a).not.toContain('ParQuoiCommencer')
+    // Quiz, prochaine séance, cours à découvrir et dernière séance : hors du
+    // compte de l'élève (20/12).
+    expect(a).toContain("{session?.role !== 'STUDENT' && (")
   })
 
   it('le bouton « + » garde sa place sous le contenu', () => {

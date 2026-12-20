@@ -14,7 +14,6 @@ import {
   Chip,
   EmptyState,
   Icon,
-  Select,
   Skeleton,
   TextInput,
 } from '../components/ui'
@@ -46,7 +45,6 @@ import type {
  * matieres entiere, puis il faut l'application pour regarder.
  */
 export function Courses() {
-  const [subjectId, setSubjectId] = useState('')
   const { session } = useSession()
   const eleve = session?.role === 'STUDENT'
 
@@ -61,13 +59,10 @@ export function Courses() {
     if (eleve) noterLaVisite()
   }, [eleve])
 
-  const subjects = useAsync(() => api.subjects(), [])
-  const courses = useAsync(
-    () => api.videoCourses({ subjectId: subjectId || undefined }),
-    [subjectId],
-  )
+  const courses = useAsync(() => api.videoCourses({}), [])
   const recents = nouveaux(courses.data ?? [], depuis)
   const affiches = seulementNouveaux ? recents : (courses.data ?? [])
+  const rangees = parMatiere(affiches)
 
   return (
     <>
@@ -89,19 +84,6 @@ export function Courses() {
           }
         />
 
-        <Select
-          value={subjectId}
-          onChange={(e) => setSubjectId(e.target.value)}
-          aria-label="Filtrer par matière"
-        >
-          <option value="">Toutes les matières</option>
-          {(subjects.data ?? []).map((subject) => (
-            <option key={subject.id} value={subject.id}>
-              {subject.name}
-            </option>
-          ))}
-        </Select>
-
         {courses.loading ? (
           <Skeleton height={120} count={3} />
         ) : courses.error ? (
@@ -110,19 +92,13 @@ export function Courses() {
           <EmptyState
             title="Aucun cours ici"
             description={
-              subjectId || seulementNouveaux
-                ? 'Aucun cours vidéo ne correspond à ce filtre.'
+              seulementNouveaux
+                ? 'Aucun nouveau cours depuis votre dernière visite.'
                 : 'Les cours vidéo s’affichent ici dès qu’un professeur en publie.'
             }
             action={
-              subjectId || seulementNouveaux ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setSubjectId('')
-                    setSeulementNouveaux(false)
-                  }}
-                >
+              seulementNouveaux ? (
+                <Button variant="ghost" onClick={() => setSeulementNouveaux(false)}>
                   Voir tous les cours
                 </Button>
               ) : (
@@ -133,32 +109,55 @@ export function Courses() {
             }
           />
         ) : (
-          /* Des cartes vidéo, à la manière de YouTube (19/12) : la
-             miniature d'abord, puis le titre, l'auteur et le prix. */
-          <div className="grille-videos">
-            {affiches.map((course) => (
-              <CarteVideo
-                key={course.id}
-                coursId={course.id}
-                titre={course.title}
-                auteur={course.teacherName}
-                sujet={course.subject?.name}
-                secondes={course.totalSeconds}
-                details={[
-                  money(course.price),
-                  course.subject?.name,
-                  volume(course.chapterCount, course.videoCount),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                vers={`/cours/${course.id}`}
-              />
+          /*
+           * Une rangée par matière (20/12), à la place du sélecteur : on voit
+           * tout d'un coup d'œil, et une matière riche défile vers la
+           * gauche. La carte suivante dépasse au bord : elle dit qu'il y en a
+           * d'autres.
+           */
+          <div className="stack stack--loose">
+            {rangees.map(({ matiere, cours }) => (
+              <section className="rangee" key={matiere} aria-label={matiere}>
+                <h2 className="section-title">
+                  {matiere}
+                  <span className="section-title__points"> · {cours.length} cours</span>
+                </h2>
+                <div className="rangee__defilement">
+                  {cours.map((course) => (
+                    <CarteVideo
+                      key={course.id}
+                      coursId={course.id}
+                      titre={course.title}
+                      auteur={course.teacherName}
+                      sujet={course.subject?.name}
+                      secondes={course.totalSeconds}
+                      details={[money(course.price), volume(course.chapterCount, course.videoCount)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      vers={`/cours/${course.id}`}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}
       </div>
     </>
   )
+}
+
+/** Les cours rangés par matière : l'ordre alphabétique, « Autres matières » à la fin. */
+function parMatiere(cours: VideoCourse[]): { matiere: string; cours: VideoCourse[] }[] {
+  const groupes = new Map<string, VideoCourse[]>()
+  for (const c of cours) {
+    const matiere = c.subject?.name ?? 'Autres matières'
+    groupes.set(matiere, [...(groupes.get(matiere) ?? []), c])
+  }
+  return [...groupes.entries()]
+    .map(([matiere, liste]) => ({ matiere, cours: liste }))
+    .sort((a, b) =>
+      a.matiere === 'Autres matières' ? 1 : b.matiere === 'Autres matières' ? -1 : a.matiere.localeCompare(b.matiere, 'fr'))
 }
 
 /**

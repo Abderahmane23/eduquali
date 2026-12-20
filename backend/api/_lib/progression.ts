@@ -125,6 +125,8 @@ export interface Compteurs {
   meilleureNote: number | null
   lotsBoutique: number
   serie: number
+  /** Les questions du jour répondues (0099). */
+  questionsDuJour?: number
 }
 
 interface Badge {
@@ -180,12 +182,24 @@ export const BADGES: readonly Badge[] = [
     obtenu: (c) => (c.meilleureNote ?? 0) >= 10,
   },
   {
-    id: 'premier-lot',
-    titre: 'Premier lot de la boutique',
-    pourLObtenir: 'Échangez vos points contre un lot.',
-    obtenu: (c) => c.lotsBoutique >= 1,
+    id: 'sept-questions',
+    titre: '7 questions du jour',
+    pourLObtenir: 'Répondez à 7 questions du jour.',
+    obtenu: (c) => (c.questionsDuJour ?? 0) >= 7,
   },
 ]
+
+/**
+ * Le badge de la boutique, mis de côté le 20/12 avec la boutique elle-même
+ * (masquée de l'interface, gardée dans le code). Le remettre dans `BADGES`
+ * quand la boutique revient.
+ */
+export const BADGE_BOUTIQUE: Badge = {
+  id: 'premier-lot',
+  titre: 'Premier lot de la boutique',
+  pourLObtenir: 'Échangez vos points contre un lot.',
+  obtenu: (c) => c.lotsBoutique >= 1,
+}
 
 export function badgesDe(c: Compteurs): {
   id: string
@@ -210,16 +224,24 @@ export function badgesDe(c: Compteurs): {
 export function compterActivites(
   lignes: { reference: string | null; created_at: string }[],
   aujourdhui: Date,
-): { seances: number; quizTermines: number; semainesActives: string[]; cetteSemaine: number } {
+): {
+  seances: number
+  quizTermines: number
+  questionsDuJour: number
+  semainesActives: string[]
+  cetteSemaine: number
+} {
   const cetteSemaine = lundiDe(aujourdhui)
   const semaines = new Set<string>()
   let seances = 0
   let quizTermines = 0
+  let questionsDuJour = 0
   let dansLaSemaine = 0
   for (const ligne of lignes) {
     if (!estUneActivite(ligne.reference)) continue
     if (ligne.reference!.startsWith(QUESTION_DU_JOUR)) {
       semaines.add(lundiDe(new Date(ligne.created_at)))
+      questionsDuJour += 1
       continue
     }
     if (ligne.reference!.startsWith('seance:')) seances += 1
@@ -231,6 +253,7 @@ export function compterActivites(
   return {
     seances,
     quizTermines,
+    questionsDuJour,
     semainesActives: [...semaines].sort(),
     cetteSemaine: dansLaSemaine,
   }

@@ -93,9 +93,10 @@ export const ACTIONS_PAR_ROLE: Readonly<
   STUDENT: [
     { to: '/cours', label: 'Biblio', icon: 'play', hint: 'Les cours enregistrés' },
     { to: '/quiz', label: 'Quiz', icon: 'clipboard', hint: 'Une minute, des points' },
-    { to: '/concours', label: 'Concours', icon: 'check', hint: 'Le classement de la semaine' },
+    { to: '/examens', label: 'Examens blancs', icon: 'check', hint: 'Le BEPC et le BAC, chronométrés' },
     { to: '/professeurs', label: 'Trouver un professeur', icon: 'diploma', hint: 'Par matière et par ville' },
-    { to: '/boutique', label: 'Boutique', icon: 'gift', hint: 'Vos points en forfaits internet' },
+    // La boutique est masquée (20/12) ; elle reviendra ici :
+    // { to: '/boutique', label: 'Boutique', icon: 'gift', hint: 'Vos points en forfaits internet' },
   ],
   // ADMIN n'y figure pas : un compte d'exploitation traite des files qu'il
   // n'alimente pas.

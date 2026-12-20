@@ -61,9 +61,10 @@ describe('qui a un bouton, et qui n’en a pas', () => {
     expect(ACTIONS_PAR_ROLE.STUDENT?.map((a) => a.to)).toEqual([
       '/cours',
       '/quiz',
-      '/concours',
+      // Les examens blancs à la place des concours (20/12).
+      '/examens',
       '/professeurs',
-      '/boutique',
+      // La boutique est masquée (20/12).
     ])
   })
 

@@ -2179,3 +2179,38 @@ class EtatFerme extends StatelessWidget {
     );
   }
 }
+
+/// Les cartes grises du chargement (20/12) : la forme de ce qui arrive, à la
+/// place d'une roue qui tourne. Sur un réseau 3G, une page qui montre déjà sa
+/// mise en page paraît plus rapide qu'un écran vide avec un cercle au milieu.
+///
+/// Immobiles : une animation de plus ne ferait que coûter de la batterie à un
+/// téléphone modeste, et le lecteur d'écran annonce « Chargement ».
+class KitSquelette extends StatelessWidget {
+  const KitSquelette({super.key, this.cartes = 3, this.hauteur = 88});
+
+  final int cartes;
+  final double hauteur;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Chargement',
+    child: ListView(
+      padding: AppSpacing.page,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        const SizedBox(height: AppSpacing.lg),
+        for (var i = 0; i < cartes; i++) ...[
+          Container(
+            height: hauteur,
+            decoration: BoxDecoration(
+              color: AppColors.filet,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ],
+    ),
+  );
+}

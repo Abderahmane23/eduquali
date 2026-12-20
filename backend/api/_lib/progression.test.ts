@@ -83,11 +83,13 @@ describe('la progression de l’élève (20/12)', () => {
 
   it('HUIT BADGES, CHACUN DIT COMMENT L’OBTENIR', () => {
     const badges = badgesDe({
-      seances: 1, quizTermines: 0, examens: 1, meilleureNote: 9.5, lotsBoutique: 0, serie: 4,
+      seances: 1, quizTermines: 0, examens: 1, meilleureNote: 9.5, lotsBoutique: 3, serie: 4,
+      questionsDuJour: 7,
     })
     assert.equal(badges.length, 8)
     const obtenus = badges.filter((b) => b.obtenu).map((b) => b.id)
-    assert.deepEqual(obtenus, ['premiere-seance', 'quatre-semaines', 'premier-examen'])
+    // La boutique est masquée (20/12) : ses lots ne donnent plus de badge.
+    assert.deepEqual(obtenus, ['premiere-seance', 'quatre-semaines', 'premier-examen', 'sept-questions'])
     for (const b of badges) assert.match(b.pourLObtenir, /\.$/)
   })
 
@@ -101,6 +103,7 @@ describe('la progression de l’élève (20/12)', () => {
     )
     assert.deepEqual(c.semainesActives, ['2026-12-07', '2026-12-14'])
     assert.equal(c.quizTermines, 0)
+    assert.equal(c.questionsDuJour, 2)
     assert.equal(c.cetteSemaine, 0)
     assert.equal(calculerSerie(c.semainesActives, MERCREDI).semaines, 2)
   })

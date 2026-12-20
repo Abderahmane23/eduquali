@@ -244,8 +244,8 @@ const ECOLES: PageDuSite = {
       rubrique: 'Le classement',
       titre: 'Des points pour chaque effort',
       texte:
-        'Chaque quiz, séance ou cours acheté rapporte des points, que les '
-        + 'élèves échangent contre des forfaits internet.',
+        'Chaque quiz, séance ou cours acheté rapporte des points, et une '
+        + 'place au classement des élèves.',
     },
   ],
   aussi: {
@@ -462,10 +462,10 @@ const ELEVES: PageDuSite = {
     },
     {
       rubrique: 'Le classement',
-      titre: 'Des points pour chaque effort, et des forfaits à gagner',
+      titre: 'Des points pour chaque effort',
       texte:
-        'Chaque quiz, séance ou cours acheté rapporte des points, à échanger '
-        + 'contre des forfaits internet.',
+        'Chaque quiz, séance ou cours acheté rapporte des points, et une '
+        + 'place au classement des élèves.',
     },
   ],
   etapes: {

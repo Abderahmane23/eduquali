@@ -62,6 +62,12 @@ export function LiveRoom() {
   const [fil, setFil] = useState<MessageDeSalle[]>([])
   const numero = useRef(0)
   const [maMain, setMaMain] = useState(false)
+  // « J'ai compris / Je suis perdu » (20/12) : un signal que l'élève envoie
+  // quand il veut, et que le professeur lit en direct. Le dernier mot de
+  // chaque élève compte, pendant deux minutes.
+  const [compris, setCompris] = useState<Record<string, { valeur: 'oui' | 'non'; a: number }>>({})
+  const [monSignal, setMonSignal] = useState<'oui' | 'non' | null>(null)
+  const [horlogeSignaux, setHorlogeSignaux] = useState(() => Date.now())
   /*
    * La parole (16/12). Le professeur voit à qui il l'a donnée ; l'élève sait
    * qu'il l'a, et si son micro est allumé. Les deux se lisent dans les droits
@@ -204,6 +210,14 @@ export function LiveRoom() {
         message = JSON.parse(new TextDecoder().decode(charge))
       } catch {
         // Un message illisible n'est pas une panne de la salle.
+        return
+      }
+
+      if (message.type === 'comprehension' && expediteur) {
+        const valeur = (message as { valeur?: unknown }).valeur
+        if (valeur === 'oui' || valeur === 'non') {
+          setCompris((actuel) => ({ ...actuel, [expediteur.identity]: { valeur, a: Date.now() } }))
+        }
         return
       }
 
@@ -356,7 +370,24 @@ export function LiveRoom() {
     }
   }, [participants, etat])
 
+  useEffect(() => {
+    if (role !== 'teacher') return
+    const t = window.setInterval(() => setHorlogeSignaux(Date.now()), 15_000)
+    return () => window.clearInterval(t)
+  }, [role])
+  const signauxRecents = Object.values(compris).filter((s) => horlogeSignaux - s.a < 120_000)
+  const ontCompris = signauxRecents.filter((s) => s.valeur === 'oui').length
+  const sontPerdus = signauxRecents.filter((s) => s.valeur === 'non').length
+
   // --- Gestes --------------------------------------------------------------
+
+  const signaler = async (valeur: 'oui' | 'non') => {
+    setMonSignal(valeur)
+    await room.localParticipant.publishData(
+      new TextEncoder().encode(JSON.stringify({ type: 'comprehension', valeur })),
+      { reliable: true },
+    )
+  }
 
   const basculerMain = async () => {
     const suivant = !maMain
@@ -769,6 +800,37 @@ export function LiveRoom() {
               ) : null}
             </div>
           </Card>
+        ) : null}
+
+        {/* « J'ai compris / Je suis perdu » : à tout moment (20/12). */}
+        {role === 'student' ? (
+          <div className="compris" role="group" aria-label="Dire au professeur où vous en êtes">
+            <button
+              type="button"
+              className="compris__bouton"
+              aria-pressed={monSignal === 'oui'}
+              onClick={() => void signaler('oui')}
+            >
+              J’ai compris
+            </button>
+            <button
+              type="button"
+              className="compris__bouton compris__bouton--perdu"
+              aria-pressed={monSignal === 'non'}
+              onClick={() => void signaler('non')}
+            >
+              Je suis perdu
+            </button>
+            {monSignal ? <span className="faint micro">Le professeur le voit. Personne d’autre.</span> : null}
+          </div>
+        ) : null}
+
+        {role === 'teacher' ? (
+          <p className="compris__decompte" role="status">
+            {signauxRecents.length === 0
+              ? 'Les élèves peuvent vous dire à tout moment s’ils suivent.'
+              : `${ontCompris} ${ontCompris > 1 ? 'ont' : 'a'} compris · ${sontPerdus} ${sontPerdus > 1 ? 'sont perdus' : 'est perdu'} (deux dernières minutes)`}
+          </p>
         ) : null}
 
         {/* La file des mains levées, dans l'ordre d'arrivée. */}

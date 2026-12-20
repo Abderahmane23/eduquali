@@ -44,7 +44,7 @@ function TourAnime({ villes }: { villes: string[] }) {
         observateur.disconnect()
         void import('gsap').then(({ gsap }) => {
           if (fini) return
-          gsap.from(noeud.querySelectorAll('.tour__ville'), {
+          gsap.from(noeud.querySelectorAll('.tour-guinee__ville'), {
             opacity: 0,
             y: 12,
             duration: 0.35,

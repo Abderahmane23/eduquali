@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,14 +31,14 @@ class InstitutionShell extends ConsumerWidget {
   static const _tabs = [
     (
       path: Routes.institutionHome,
-      icon: Icons.dashboard_outlined,
-      active: Icons.dashboard,
+      icon: PhosphorIconsRegular.gauge,
+      active: PhosphorIconsFill.gauge,
       label: 'Tableau de bord',
     ),
     (
       path: Routes.institutionSearch,
-      icon: Icons.groups_outlined,
-      active: Icons.groups,
+      icon: PhosphorIconsRegular.users,
+      active: PhosphorIconsFill.users,
       label: 'Enseignants',
     ),
     /*
@@ -61,22 +62,22 @@ class InstitutionShell extends ConsumerWidget {
      */
     (
       path: Routes.institutionMessages,
-      icon: Icons.forum_outlined,
-      active: Icons.forum,
+      icon: PhosphorIconsRegular.chatsCircle,
+      active: PhosphorIconsFill.chatsCircle,
       label: 'Groupes',
     ),
     // La mise en avant est le seul poste de depense recurrent d'un
     // etablissement : elle a son onglet, pas un lien au fond du profil.
     (
       path: Routes.institutionPromotions,
-      icon: Icons.campaign_outlined,
-      active: Icons.campaign,
+      icon: PhosphorIconsRegular.megaphone,
+      active: PhosphorIconsFill.megaphone,
       label: 'Annonces',
     ),
     (
       path: Routes.institutionProfile,
-      icon: Icons.person_outline,
-      active: Icons.person,
+      icon: PhosphorIconsRegular.user,
+      active: PhosphorIconsFill.user,
       label: 'Profil',
     ),
   ];

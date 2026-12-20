@@ -49,6 +49,7 @@ export function Shop() {
   const [occupe, setOccupe] = useState<string>()
   const [souci, setSouci] = useState<string>()
   const [fait, setFait] = useState<string>()
+  const [envies, setEnvies] = useState<Record<string, boolean>>({})
 
   if (!serveurDisponible) {
     return (
@@ -83,6 +84,8 @@ export function Shop() {
   const { items, balance, nextId, missing } = catalogue.data
   const suivant = items.find((lot) => lot.id === nextId)
 
+  const estFavori = (lot: LotBoutique) => envies[lot.id] ?? lot.favorite
+
   const echanger = async (lot: LotBoutique) => {
     setOccupe(lot.id)
     setSouci(undefined)
@@ -104,13 +107,18 @@ export function Shop() {
     }
   }
 
+  /*
+   * L'effet immédiat (20/12) : le lot passe « de côté » au toucher, puis le
+   * serveur confirme. Refusé, il revient comme avant, sans bandeau : mettre
+   * de côté est un confort.
+   */
   const basculerFavori = async (lot: LotBoutique) => {
+    const voulu = !estFavori(lot)
+    setEnvies((e) => ({ ...e, [lot.id]: voulu }))
     try {
-      await boutique.favori(lot.id, !lot.favorite)
-      catalogue.reload()
+      await boutique.favori(lot.id, voulu)
     } catch {
-      // Mettre de côté est un confort : un échec ne mérite pas un bandeau
-      // d'erreur en travers de la page.
+      setEnvies((e) => ({ ...e, [lot.id]: !voulu }))
     }
   }
 
@@ -189,18 +197,18 @@ export function Shop() {
                     className="iconbtn"
                     onClick={() => basculerFavori(lot)}
                     aria-label={
-                      lot.favorite
+                      estFavori(lot)
                         ? `Retirer ${lot.name} de mes envies`
                         : `Mettre ${lot.name} de côté`
                     }
-                    aria-pressed={lot.favorite}
+                    aria-pressed={estFavori(lot)}
                     style={{
-                      color: lot.favorite
+                      color: estFavori(lot)
                         ? 'var(--violette)'
                         : 'var(--crayon)',
                     }}
                   >
-                    <Icon name={lot.favorite ? 'check' : 'plus'} size={18} />
+                    <Icon name={estFavori(lot) ? 'check' : 'plus'} size={18} />
                   </button>
                 </div>
 

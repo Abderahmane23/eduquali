@@ -27,14 +27,17 @@ export function EnteteDirectEleve({ stats }: { stats?: Chiffres }) {
 export function EnteteQuizEleve({ stats }: { stats?: Chiffres }) {
   return (
     <>
-      <PageHead title="Quiz" stats={stats} />
+      <PageHead title="Examens blancs" stats={stats} />
+      {/*
+        Les examens blancs d'abord, puis les quiz (20/12). Les concours sont
+        partis, et les Olympiades se proposent en fenêtre à l'approche de la
+        saison : l'entraînement se concentre sur le BEPC et le BAC.
+      */}
       <SousOnglets
-        label="Quiz"
+        label="Examens blancs"
         liens={[
+          { to: '/examens', mot: 'Examens blancs' },
           { to: '/quiz', mot: 'Quiz' },
-          { to: '/concours', mot: 'Concours' },
-          { to: '/examens', mot: 'Examens' },
-          { to: '/olympiades/equipe', mot: 'Olympiades' },
         ]}
       />
     </>

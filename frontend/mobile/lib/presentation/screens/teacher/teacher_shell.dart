@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,14 +22,14 @@ class TeacherShell extends ConsumerWidget {
   static const _tabs = [
     (
       path: Routes.teacherHome,
-      icon: Icons.home_outlined,
-      active: Icons.home,
+      icon: PhosphorIconsRegular.house,
+      active: PhosphorIconsFill.house,
       label: 'Accueil',
     ),
     (
       path: Routes.teacherOffers,
-      icon: Icons.work_outline,
-      active: Icons.work,
+      icon: PhosphorIconsRegular.briefcase,
+      active: PhosphorIconsFill.briefcase,
       label: 'Offres',
     ),
     /*
@@ -51,8 +52,8 @@ class TeacherShell extends ConsumerWidget {
      */
     (
       path: Routes.teacherDirect,
-      icon: Icons.live_tv_outlined,
-      active: Icons.live_tv,
+      icon: PhosphorIconsRegular.monitorPlay,
+      active: PhosphorIconsFill.monitorPlay,
       label: 'Direct',
     ),
     // Le catalogue quitte la barre : six onglets etaient deja la limite, et
@@ -61,20 +62,20 @@ class TeacherShell extends ConsumerWidget {
     // l'accueil y mene.
     (
       path: Routes.teacherMessages,
-      icon: Icons.forum_outlined,
-      active: Icons.forum,
+      icon: PhosphorIconsRegular.chatsCircle,
+      active: PhosphorIconsFill.chatsCircle,
       label: 'Messages',
     ),
     (
       path: Routes.teacherAssistant,
-      icon: Icons.auto_awesome_outlined,
-      active: Icons.auto_awesome,
+      icon: PhosphorIconsRegular.sparkle,
+      active: PhosphorIconsFill.sparkle,
       label: 'Assistant',
     ),
     (
       path: Routes.teacherProfile,
-      icon: Icons.person_outline,
-      active: Icons.person,
+      icon: PhosphorIconsRegular.user,
+      active: PhosphorIconsFill.user,
       label: 'Profil',
     ),
   ];

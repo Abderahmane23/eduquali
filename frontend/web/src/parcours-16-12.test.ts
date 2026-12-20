@@ -120,10 +120,9 @@ describe('l’élève', () => {
     expect(replay).not.toContain('&t=${depart}')
   })
 
-  it('un concours se passe et se rend', () => {
-    expect(lire('src/screens/Concours.tsx')).toContain('state: { testId: epreuve.test_id }')
-    expect(lire('src/App.tsx')).toContain('path="/concours/:id/passer"')
-    expect(lire('src/screens/PasserConcours.tsx')).toContain('concours.rendre(id, reponses)')
+  it('les concours ont quitté l’app de l’élève : leurs adresses mènent aux examens blancs (20/12)', () => {
+    expect(lire('src/App.tsx')).toContain('<Route path="/concours" element={<Navigate to="/examens" replace />} />')
+    expect(lire('src/App.tsx')).toContain('<Route path="/concours/:id/passer" element={<Navigate to="/examens" replace />} />')
   })
 
   it('un cours acheté qui ne se charge pas n’est pas « pas à vous »', () => {

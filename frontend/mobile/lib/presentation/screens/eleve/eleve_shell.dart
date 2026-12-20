@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -71,24 +72,24 @@ class _ParentShellState extends ConsumerState<EleveShell> {
         // L'ordre suit l'usage : ce qu'on fait aujourd'hui, puis ce qu'on
         // regarde, puis les outils, le profil en dernier.
         items: const [
-          (icon: Icons.home_outlined, active: Icons.home, label: 'Accueil'),
+          (icon: PhosphorIconsRegular.house, active: PhosphorIconsFill.house, label: 'Accueil'),
           (
-            icon: Icons.calendar_month_outlined,
-            active: Icons.calendar_month,
+            icon: PhosphorIconsRegular.calendarBlank,
+            active: PhosphorIconsFill.calendarBlank,
             label: 'Agenda',
           ),
           (
-            icon: Icons.play_circle_outline,
-            active: Icons.play_circle,
+            icon: PhosphorIconsRegular.playCircle,
+            active: PhosphorIconsFill.playCircle,
             label: 'Vidéos',
           ),
-          (icon: Icons.forum_outlined, active: Icons.forum, label: 'Messages'),
+          (icon: PhosphorIconsRegular.chatsCircle, active: PhosphorIconsFill.chatsCircle, label: 'Messages'),
           (
-            icon: Icons.auto_awesome_outlined,
-            active: Icons.auto_awesome,
+            icon: PhosphorIconsRegular.sparkle,
+            active: PhosphorIconsFill.sparkle,
             label: 'Assistant',
           ),
-          (icon: Icons.person_outline, active: Icons.person, label: 'Profil'),
+          (icon: PhosphorIconsRegular.user, active: PhosphorIconsFill.user, label: 'Profil'),
         ],
       ),
     );

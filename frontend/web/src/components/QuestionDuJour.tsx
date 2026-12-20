@@ -1,62 +1,90 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { questionDuJour as api, type QuestionDuJour as Donnees } from '../api/server'
+import { questionsDuJour as api, type QuestionDuJour } from '../api/server'
 import { useAsync } from '../lib/useAsync'
 import { celebrer, vibrer } from './Reussite'
+import { Button, Dialogue } from './ui'
 
 /**
- * La question du jour (20/12) : une micro-action de dix secondes.
+ * Les questions du jour (20/12), en fenêtre sur l'accueil de l'élève.
  *
- * Une question, une réponse d'un geste, la correction aussitôt. Elle compte
- * dans la série de la semaine. Sans quiz publié à tirer, la carte ne
- * s'affiche pas : l'accueil a assez à proposer pour ne pas montrer un vide.
+ * Trois questions, l'une après l'autre. Après chaque réponse : la bonne en
+ * vert, l'explication, « +10 points » la première fois, et « Continuer ».
+ * Après la dernière explication, la fenêtre se ferme seule au bout de quatre
+ * secondes — le temps de lire — ou d'un geste. Fermée avant la fin, elle
+ * revient à la prochaine ouverture de l'accueil, là où l'élève s'était
+ * arrêté ; les trois répondues, elle ne s'ouvre plus de la journée.
  */
+const LECTURE_AVANT_DE_FERMER = 4000
+
+interface Reponse {
+  choisie: string | null
+  juste: boolean
+  correcte: string
+  explication: string
+  points: number
+}
+
 export function QuestionDuJour() {
-  const etat = useAsync<Donnees>(() => api.lire(), [])
-  const [choisie, setChoisie] = useState<string | null>(null)
-  const [resultat, setResultat] = useState<{ juste: boolean; correctes: string[] } | null>(null)
-  const [erreur, setErreur] = useState<string | null>(null)
+  const etat = useAsync(() => api.lire(), [])
+  const [ouvert, setOuvert] = useState(false)
+  const [index, setIndex] = useState(0)
+  const [reponses, setReponses] = useState<Record<string, Reponse>>({})
   const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
 
-  const q = etat.data?.question
-  if (etat.error || !q) return null
+  const questions: QuestionDuJour[] = etat.data?.questions ?? []
 
-  const deja = etat.data?.deja
-  const correction = resultat
-    ?? (deja ? { juste: deja.juste, correctes: deja.correctes.filter((c): c is string => typeof c === 'string') } : null)
+  // On s'ouvre sur la première question sans réponse, s'il en reste une.
+  useEffect(() => {
+    if (questions.length === 0) return
+    const premiere = questions.findIndex((q) => !q.repondue)
+    if (premiere === -1) return
+    setIndex(premiere)
+    setOuvert(true)
+  }, [questions])
+
+  const q = questions[index]
+  const derniere = index === questions.length - 1
+  const reponse = q ? reponses[q.id] : undefined
+
+  // Après la dernière explication : quatre secondes pour lire, puis on ferme.
+  useEffect(() => {
+    if (!ouvert || !derniere || !reponse) return
+    const t = window.setTimeout(() => setOuvert(false), LECTURE_AVANT_DE_FERMER)
+    return () => window.clearTimeout(t)
+  }, [ouvert, derniere, reponse])
+
+  if (!ouvert || !q) return null
 
   async function repondre(id: string) {
-    if (!q || correction || envoi) return
-    setChoisie(id)
+    if (!q || reponse || envoi) return
     setEnvoi(true)
     setErreur(null)
     try {
-      const r = await api.repondre(q.etapeId, [id])
-      const correctes = r.correctes.filter((c): c is string => typeof c === 'string')
-      setResultat({ juste: r.juste, correctes })
+      const r = await api.repondre(q.id, id)
+      setReponses((avant) => ({ ...avant, [q.id]: { choisie: id, ...r } }))
       if (r.juste) {
         vibrer(30)
         void celebrer({ leger: true })
       }
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'La réponse n’a pas été enregistrée.')
-      setChoisie(null)
     } finally {
       setEnvoi(false)
     }
   }
 
   return (
-    <section className="question-du-jour card" aria-labelledby="question-du-jour-titre">
-      <p id="question-du-jour-titre" className="question-du-jour__titre">La question du jour</p>
+    <Dialogue titre={`Question du jour · ${index + 1} sur ${questions.length}`} onFermer={() => setOuvert(false)}>
       <p className="question-du-jour__question">{q.question}</p>
       <div className="question-du-jour__reponses">
         {q.reponses.map((r) => {
-          const etatReponse = !correction
-            ? choisie === r.id ? 'choisie' : 'libre'
-            : correction.correctes.includes(r.id)
+          const etatReponse = !reponse
+            ? 'libre'
+            : r.id === reponse.correcte
               ? 'vraie'
-              : choisie === r.id
+              : r.id === reponse.choisie
                 ? 'fausse'
                 : 'neutre'
           return (
@@ -65,7 +93,7 @@ export function QuestionDuJour() {
               type="button"
               className="question-du-jour__reponse"
               data-etat={etatReponse}
-              disabled={Boolean(correction) || envoi}
+              disabled={Boolean(reponse) || envoi}
               onClick={() => void repondre(r.id)}
             >
               {r.libelle}
@@ -73,14 +101,25 @@ export function QuestionDuJour() {
           )
         })}
       </div>
-      {correction && (
-        <p className="question-du-jour__verdict" role="status">
-          {correction.juste
-            ? 'Juste. Votre semaine compte. Prochaine question demain.'
-            : 'Ce n’est pas ça : la bonne réponse est en vert. Prochaine question demain.'}
-        </p>
+
+      {reponse && (
+        <div className="question-du-jour__suite" role="status">
+          <p className="question-du-jour__verdict">
+            {reponse.juste ? 'Juste.' : 'Ce n’est pas ça.'}
+            {reponse.points > 0 ? <span className="question-du-jour__points"> +{reponse.points} points</span> : null}
+          </p>
+          <p className="question-du-jour__explication">{reponse.explication}</p>
+          {derniere ? (
+            <>
+              <div className="question-du-jour__minuterie" aria-hidden="true" />
+              <Button variant="ghost" onClick={() => setOuvert(false)}>Fermer</Button>
+            </>
+          ) : (
+            <Button onClick={() => setIndex((n) => n + 1)}>Continuer</Button>
+          )}
+        </div>
       )}
       {erreur && <p className="question-du-jour__verdict" role="alert">{erreur}</p>}
-    </section>
+    </Dialogue>
   )
 }

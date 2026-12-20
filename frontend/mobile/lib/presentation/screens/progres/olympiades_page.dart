@@ -70,7 +70,7 @@ class OlympiadesPage extends ConsumerWidget {
                 ),
               ],
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const KitSquelette(cartes: 4),
           },
         ),
       ),

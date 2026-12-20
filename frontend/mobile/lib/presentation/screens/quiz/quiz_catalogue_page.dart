@@ -43,7 +43,7 @@ class QuizCataloguePage extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(quizCatalogueProvider),
           child: liste.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const KitSquelette(),
             error: (erreur, _) => ListView(
               padding: AppSpacing.page,
               children: [

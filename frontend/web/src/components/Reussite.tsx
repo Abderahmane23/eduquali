@@ -119,6 +119,7 @@ export function MomentDeReussite({
   chiffre,
   detail,
   fete = true,
+  points = 0,
   children,
 }: {
   /** « Quiz terminé », « Examen blanc terminé ». */
@@ -132,6 +133,8 @@ export function MomentDeReussite({
   detail?: ReactNode
   /** Faux : on affiche, sans confettis (une note sous la moyenne). */
   fete?: boolean
+  /** Les points que le serveur vient de créditer : ils s'envolent (20/12). */
+  points?: number
   children?: ReactNode
 }) {
   const fait = useRef(false)
@@ -148,6 +151,7 @@ export function MomentDeReussite({
       <p className="reussite__chiffre">
         {typeof chiffre === 'string' ? chiffre : <ChiffreQuiMonte valeur={chiffre.valeur} ecrire={chiffre.ecrire} />}
       </p>
+      {points > 0 && <p className="reussite__points">+{points} points</p>}
       {detail && <p className="reussite__detail">{detail}</p>}
       {children && <div className="reussite__actions">{children}</div>}
     </section>

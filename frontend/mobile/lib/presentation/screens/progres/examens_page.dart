@@ -45,7 +45,7 @@ class _ExamensPageState extends ConsumerState<ExamensPage> {
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(examensProvider),
           child: etat.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const KitSquelette(),
             error: (erreur, _) => ListView(
               padding: AppSpacing.page,
               children: [

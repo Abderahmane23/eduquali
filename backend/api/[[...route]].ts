@@ -37,6 +37,11 @@ import { tarifsParProfesseur } from './_lib/tarif-carte'
 import { colonnesDesPreferences } from './_lib/preferences-professeur'
 import { compterDemandes, notificationDeDemande, quoiValide } from './_lib/demandes'
 import {
+  POINTS_PAR_BONNE_REPONSE,
+  rangsDuJour,
+  referenceDesPoints,
+} from './_lib/questions-du-jour'
+import {
   QUESTION_DU_JOUR,
   ajouterSemaines,
   badgesDe,
@@ -77,6 +82,7 @@ import {
   dansLaSemaine,
   equipeDe,
   equipeDeVille,
+  fenetreDInscription,
   relaisComplet,
   resultatsDEpreuve,
   semaineDeLaSaison,
@@ -20381,6 +20387,10 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
    * Olympiades se passe dans sa semaine, et le chronomètre d'un examen blanc
    * est celui du serveur. Une réponse refusée n'est pas inscrite.
    */
+  // La réponse qui termine un quiz rapporte ses points (trigger de 0089) :
+  // on le dit à l'écran, pour « +80 points », mais seulement si c'est vrai.
+  const debutDeLaReponse = new Date(Date.now() - 2000).toISOString()
+  let quizDeLEtape: string | null = null
   if (!corps.data.essai) {
     const { data: lie } = await asService().rpc('controle_de_l_etape', {
       p_etape: c.req.param('id'),
@@ -20389,6 +20399,7 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
       | { quiz_id: string; status: string; examen: string | null; duree_minutes: number | null; epreuve: string | null }
       | null
       | undefined
+    quizDeLEtape = etape?.quiz_id ?? null
     if (etape && etape.status !== 'PUBLISHED') {
       return c.json({ error: 'Ce quiz n’est pas publié.' }, 409)
     }
@@ -20441,7 +20452,17 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
     return c.json({ error: 'La correction n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
 
-  return c.json(data)
+  let pointsGagnes = 0
+  if (quizDeLEtape && !essaiDeLAuteur) {
+    const { data: ligne } = await asService()
+      .from('point_ledger')
+      .select('delta')
+      .eq('reference', `quiz:${quizDeLEtape}:${userId}`)
+      .gte('created_at', debutDeLaReponse)
+      .maybeSingle()
+    pointsGagnes = Number(ligne?.delta ?? 0)
+  }
+  return c.json({ ...(data as Record<string, unknown>), pointsGagnes })
 })
 
 /**
@@ -20645,11 +20666,11 @@ async function activitesDe(userId: string, depuis: Date) {
       .order('created_at', { ascending: false })
       .limit(2000),
     asService()
-      .from('questions_du_jour')
+      .from('reponses_du_jour')
       .select('jour, repondu_le')
       .eq('user_id', userId)
       .gte('jour', depuis.toISOString().slice(0, 10))
-      .limit(400),
+      .limit(1200),
   ])
   return [
     ...((data ?? []) as { reference: string | null; created_at: string }[]),
@@ -20731,6 +20752,7 @@ app.get('/eleve/progression', async (c) => {
       meilleureNote,
       lotsBoutique: lots ?? 0,
       serie: serie.semaines,
+      questionsDuJour: comptes.questionsDuJour,
     }),
     rang: ligneRang?.rang ?? null,
     points: ligneRang?.points ?? 0,
@@ -20970,107 +20992,191 @@ app.post('/examens/brouillon', async (c) => {
   return c.json({ quizId: String(quizId), questions: lues.length }, 201)
 })
 
-// --- La question du jour (0099) -----------------------------------------------
+// --- Les questions du jour (0102) ------------------------------------------------
 
-interface QuestionDuJour {
-  step_id: string
-  quiz_id: string
-  quiz_titre: string
+interface QuestionDeLaReserve {
+  id: string
+  rang: number
   question: string
-  kind: string
   reponses: { id: string; libelle: string }[]
+  juste: string
+  explication: string
 }
 
-/** La question du jour d'un niveau ; sinon, celle de tous les niveaux. */
-async function questionDuJour(niveau: string | null, jour: string): Promise<QuestionDuJour | null> {
-  const lire = async (n: string | null) => {
-    const { data } = await asService().rpc('question_du_jour', { p_niveau: n, p_jour: jour })
-    return ((Array.isArray(data) ? data[0] : data) as QuestionDuJour | undefined) ?? null
-  }
-  return (niveau ? await lire(niveau) : null) ?? (await lire(null))
+/** Les trois questions d'un jour, dans l'ordre du tirage. */
+async function questionsDe(jour: string): Promise<QuestionDeLaReserve[]> {
+  const rangs = rangsDuJour(jour)
+  const { data } = await asService()
+    .from('banque_du_jour')
+    .select('id, rang, question, reponses, juste, explication')
+    .in('rang', rangs)
+  const lues = (data ?? []) as QuestionDeLaReserve[]
+  return rangs.map((r) => lues.find((q) => q.rang === r)).filter((q): q is QuestionDeLaReserve => Boolean(q))
 }
 
 /**
- * La question du jour de l'élève, et sa réponse s'il a déjà répondu.
+ * Les trois questions du jour de l'élève, et ses réponses déjà données.
  *
- * Une micro-action de dix secondes, qui compte dans la série de la semaine.
- * La correction ne sort qu'après la réponse.
+ * La bonne réponse et l'explication ne sortent que pour une question à
+ * laquelle il a répondu.
  */
-app.get('/eleve/question-du-jour', async (c) => {
+app.get('/eleve/questions-du-jour', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   const jour = new Date().toISOString().slice(0, 10)
-  const [fiche, { data: deja }] = await Promise.all([
-    ficheEleve(userId),
-    asService().from('questions_du_jour').select('step_id, juste').eq('user_id', userId).eq('jour', jour).maybeSingle(),
+  const [questions, { data: deja }] = await Promise.all([
+    questionsDe(jour),
+    asService().from('reponses_du_jour').select('question_id, juste').eq('user_id', userId).eq('jour', jour),
   ])
-  const q = await questionDuJour(fiche?.level_id ?? null, jour)
-  if (!q) return c.json({ jour, question: null, deja: null })
-
-  let correctes: unknown[] = []
-  if (deja) {
-    const { data } = await asService().rpc('corriger_etape', { p_etape: deja.step_id, p_cochees: [] })
-    correctes = ((data as { correctes?: unknown[] } | null)?.correctes ?? [])
-  }
+  const repondues = new Map(((deja ?? []) as { question_id: string; juste: boolean }[]).map((r) => [r.question_id, r.juste]))
   return c.json({
     jour,
-    question: {
-      etapeId: q.step_id,
-      quizTitre: q.quiz_titre,
+    points: POINTS_PAR_BONNE_REPONSE,
+    questions: questions.map((q) => ({
+      id: q.id,
       question: q.question,
-      kind: q.kind,
       reponses: q.reponses,
-    },
-    deja: deja ? { juste: Boolean(deja.juste), correctes } : null,
+      ...(repondues.has(q.id)
+        ? { repondue: { juste: repondues.get(q.id), correcte: q.juste, explication: q.explication } }
+        : {}),
+    })),
   })
 })
 
 const reponseDuJourSchema = z.object({
-  etapeId: z.string().trim().min(1).max(120),
-  cochees: z.array(z.string().trim().min(1).max(120)).min(1).max(8),
+  questionId: z.string().trim().min(1).max(60),
+  reponseId: z.string().trim().min(1).max(80),
 })
 
-/** Répondre à la question du jour : une fois par jour, et rien n'est inscrit dans le quiz. */
-app.post('/eleve/question-du-jour', async (c) => {
+/**
+ * Répondre à une des trois questions : une fois par jour et par question. Une
+ * bonne réponse rapporte 10 points, la première fois pour cette question.
+ */
+app.post('/eleve/questions-du-jour', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   const corps = reponseDuJourSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
 
   const jour = new Date().toISOString().slice(0, 10)
-  const fiche = await ficheEleve(userId)
-  const q = await questionDuJour(fiche?.level_id ?? null, jour)
-  if (!q || q.step_id !== corps.data.etapeId) {
-    return c.json({ error: 'Cette question n’est plus celle du jour. Rouvrez l’accueil.' }, 409)
-  }
+  const q = (await questionsDe(jour)).find((x) => x.id === corps.data.questionId)
+  if (!q) return c.json({ error: 'Cette question n’est plus celle du jour. Rouvrez l’accueil.' }, 409)
 
   const service = asService()
-  const { data: deja } = await service
-    .from('questions_du_jour')
-    .select('juste')
-    .eq('user_id', userId)
-    .eq('jour', jour)
-    .maybeSingle()
-  if (deja) return c.json({ error: 'Vous avez déjà répondu aujourd’hui. Revenez demain.' }, 409)
+  const juste = corps.data.reponseId === q.juste
+  const { error } = await service
+    .from('reponses_du_jour')
+    .insert({ user_id: userId, jour, question_id: q.id, juste })
+  if (error) {
+    if (/duplicate/i.test(error.message)) {
+      return c.json({ error: 'Vous avez déjà répondu à cette question aujourd’hui.' }, 409)
+    }
+    console.error('[questions du jour] ecriture', error.message)
+    return c.json({ error: 'La réponse n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
+  }
 
-  // `corriger_etape` corrige sans inscrire : le quiz d'origine reste à passer.
-  const { data, error } = await service.rpc('corriger_etape', {
-    p_etape: q.step_id,
+  // 10 points, la première fois seulement : la référence est unique par élève
+  // et par question, et `crediter_points` ne crédite pas deux fois.
+  let points = 0
+  if (juste) {
+    const reference = referenceDesPoints(q.id, userId)
+    const { data: deja } = await service.from('point_ledger').select('id').eq('reference', reference).maybeSingle()
+    if (!deja) {
+      const { error: refus } = await service.rpc('crediter_points', {
+        beneficiaire: userId,
+        montant: POINTS_PAR_BONNE_REPONSE,
+        motif: 'Question du jour réussie',
+        cle: reference,
+      })
+      if (!refus) points = POINTS_PAR_BONNE_REPONSE
+      else console.error('[questions du jour] points', refus.message)
+    }
+  }
+  return c.json({ juste, correcte: q.juste, explication: q.explication, points })
+})
+
+// --- Deux questions après la séance (0100) --------------------------------------
+
+/**
+ * La dernière séance suivie (moins de 48 h) et ses deux questions : celles
+ * du quiz rattaché au cours, sinon deux de sa matière. Nul sans séance
+ * récente ou sans question à poser.
+ */
+async function apresSeance(userId: string): Promise<{
+  seance: { id: string; titre: string }
+  etapes: { step_id: string; question: string; kind: string; reponses: { id: string; libelle: string }[] }[]
+} | null> {
+  const service = asService()
+  const depuis = new Date(Date.now() - 48 * 3_600_000).toISOString()
+  const { data: presence } = await service
+    .from('session_attendance')
+    .select('session_id, minutes, joined_at')
+    .eq('user_id', userId)
+    .gt('minutes', 0)
+    .gte('joined_at', depuis)
+    .order('joined_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (!presence?.session_id) return null
+  const { data: seance } = await service
+    .from('live_sessions')
+    .select('id, live_courses ( title, quiz_id, subject_id, subjects ( name ) )')
+    .eq('id', String(presence.session_id))
+    .maybeSingle()
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  const cours = one((seance as Record<string, unknown> | null)?.live_courses as Lie)
+  if (!cours) return null
+  const { data: etapes } = await service.rpc('questions_apres_seance', {
+    p_quiz: (cours.quiz_id as string | null) ?? null,
+    p_matiere: (cours.subject_id as string | null) ?? null,
+    p_graine: String(presence.session_id),
+  })
+  const liste = (etapes ?? []) as { step_id: string; question: string; kind: string; reponses: { id: string; libelle: string }[] }[]
+  if (liste.length === 0) return null
+  return {
+    seance: {
+      id: String(presence.session_id),
+      titre: String(one(cours.subjects as Lie)?.name ?? cours.title ?? 'Votre séance'),
+    },
+    etapes: liste,
+  }
+}
+
+app.get('/eleve/apres-seance', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const r = await apresSeance(userId)
+  if (!r) return c.json({ seance: null, etapes: [] })
+  return c.json({
+    seance: r.seance,
+    etapes: r.etapes.map((e) => ({ etapeId: e.step_id, question: e.question, kind: e.kind, reponses: e.reponses })),
+  })
+})
+
+const reponseApresSeanceSchema = z.object({
+  etapeId: z.string().trim().min(1).max(120),
+  cochees: z.array(z.string().trim().min(1).max(120)).min(1).max(8),
+})
+
+/** Corriger une des deux questions : rien n'est inscrit dans le quiz d'origine. */
+app.post('/eleve/apres-seance/corriger', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = reponseApresSeanceSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const r = await apresSeance(userId)
+  if (!r || !r.etapes.some((e) => e.step_id === corps.data.etapeId)) {
+    return c.json({ error: 'Cette question n’est plus proposée.' }, 409)
+  }
+  const { data, error } = await asService().rpc('corriger_etape', {
+    p_etape: corps.data.etapeId,
     p_cochees: corps.data.cochees,
   })
   if (error || !data) {
-    console.error('[question du jour] correction', error?.message)
+    console.error('[apres seance] correction', error?.message)
     return c.json({ error: 'La correction n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
-  const correction = data as { juste: boolean; correctes: unknown[] }
-  const { error: refus } = await service
-    .from('questions_du_jour')
-    .insert({ user_id: userId, jour, step_id: q.step_id, juste: Boolean(correction.juste) })
-  if (refus && !/duplicate/i.test(refus.message)) {
-    console.error('[question du jour] ecriture', refus.message)
-    return c.json({ error: 'La réponse n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
-  }
-  return c.json({ juste: Boolean(correction.juste), correctes: correction.correctes ?? [] })
+  return c.json(data)
 })
 
 // --- Le rapport de la semaine aux parents ------------------------------------
@@ -21232,7 +21338,7 @@ app.post('/relances', async (c) => {
 
   const questions = await parPages<{ user_id: string; jour: string; repondu_le: string }>((de, a) =>
     service
-      .from('questions_du_jour')
+      .from('reponses_du_jour')
       .select('user_id, jour, repondu_le')
       .gte('jour', new Date(maintenant.getTime() - SIX_MOIS).toISOString().slice(0, 10))
       .order('repondu_le')
@@ -21381,6 +21487,17 @@ async function equipesDeLaSaison(saisonId: string): Promise<{
   equipeDe: Map<string, Equipe>
 }> {
   const service = asService()
+  // Seuls les élèves qui ont dit « je participe » courent (0101).
+  const participants = new Set(
+    (await parPages<{ user_id: string }>((de, a) =>
+      service
+        .from('olympiades_participants')
+        .select('user_id')
+        .eq('saison_id', saisonId)
+        .eq('inscrit', true)
+        .order('user_id')
+        .range(de, a))).map((p) => p.user_id),
+  )
   const [fiches, { data: inscrites }, membres] = await Promise.all([
     // Dans l'ordre d'inscription : un nouveau rejoint la dernière équipe de
     // sa ville, et les équipes existantes ne bougent pas.
@@ -21431,7 +21548,7 @@ async function equipesDeLaSaison(saisonId: string): Promise<{
   // Les élèves d'une école inscrite : leur classe.
   const parVille = new Map<string, { userId: string; ville: string | null; examen: Examen }[]>()
   for (const fiche of fiches) {
-    if (!fiche.user_id) continue
+    if (!fiche.user_id || !participants.has(fiche.user_id)) continue
     const classe = classeDe.get(fiche.user_id)
     const examen = examenDuNiveau(fiche.level_id ?? classe?.niveau)
     if (!examen) continue
@@ -21543,8 +21660,22 @@ app.get('/olympiades/moi', async (c) => {
     return c.json({ saison, ecole: { inscrite: Boolean(data) } })
   }
 
-  const r = await resultatsDeLaSaison(saison, maintenant)
-  const equipe = r.equipes.equipeDe.get(userId) ?? null
+  const [r, { data: reponse }] = await Promise.all([
+    resultatsDeLaSaison(saison, maintenant),
+    asService()
+      .from('olympiades_participants')
+      .select('inscrit')
+      .eq('saison_id', saison.id)
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ])
+  const inscrit = reponse ? Boolean(reponse.inscrit) : null
+  const participation = {
+    inscrit,
+    // Une seule fois : tant qu'il n'a pas répondu, et dans la fenêtre.
+    aDemander: inscrit === null && fenetreDInscription(saison.debut, maintenant),
+  }
+  const equipe = inscrit ? r.equipes.equipeDe.get(userId) ?? null : null
   const fiche = await ficheEleve(userId)
   const examen = examenDuNiveau(fiche?.level_id)
   const epreuve = r.epreuves.find(
@@ -21578,11 +21709,35 @@ app.get('/olympiades/moi', async (c) => {
           ville: villeDuTour(ligne?.etapes ?? 0),
         }
       : null,
-    epreuve: epreuve
+    epreuve: epreuve && inscrit
       ? { quizId: epreuve.quiz_id, titre: epreuve.titre, faite: maNote !== null, note: maNote }
       : null,
     relais: RELAIS,
+    participation,
   })
+})
+
+const participationSchema = z.object({ inscrit: z.boolean() })
+
+/** « Je participe » ou « Pas cette saison » : la réponse de l'élève (0101). */
+app.post('/olympiades/participation', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = participationSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const saison = await saisonCourante(new Date())
+  if (!saison) return c.json({ error: 'Aucune saison n’est ouverte.' }, 409)
+  const { error } = await asService()
+    .from('olympiades_participants')
+    .upsert(
+      { saison_id: saison.id, user_id: userId, inscrit: corps.data.inscrit, repondu_le: new Date().toISOString() },
+      { onConflict: 'saison_id,user_id' },
+    )
+  if (error) {
+    console.error('[olympiades] participation', error.message)
+    return c.json({ error: 'Votre réponse n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ saison: saison.id, inscrit: corps.data.inscrit })
 })
 
 /** Inscrire son école à la saison : ses classes deviennent des équipes. */

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import {
@@ -13,6 +13,8 @@ import {
 import { AjoutRapide } from '../components/AjoutRapide'
 import { Classement, InviterUnAmi } from '../components/Recompenses'
 import { QuestionDuJour } from '../components/QuestionDuJour'
+import { ApresLaSeance } from '../components/ApresLaSeance'
+import { InvitationOlympiades } from '../components/InvitationOlympiades'
 import { Reprendre } from '../components/Reprendre'
 import { MaSemaine } from '../components/MaSemaine'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
@@ -147,6 +149,10 @@ const PAR_PAGE = 8
 
 export function AccueilFamille() {
   const { session } = useSession()
+  // Avant tout retour anticipé : un crochet après un `return` casse l'ordre
+  // des crochets (erreur React n° 310).
+  const [olympiadesVues, setOlympiadesVues] = useState(false)
+  const finOlympiades = useCallback(() => setOlympiadesVues(true), [])
   const navigate = useNavigate()
   const etat = useAsync(
     () => (session ? api.mySessions() : Promise.resolve([])),
@@ -412,7 +418,14 @@ export function AccueilFamille() {
           */}
           {session?.role === 'STUDENT' && <Reprendre />}
           {session?.role === 'STUDENT' && <MaSemaine />}
-          {session?.role === 'STUDENT' && <QuestionDuJour />}
+          {/*
+            Deux fenêtres, l'une après l'autre (20/12) : la question des
+            Olympiades d'abord, à l'approche de la saison et une seule fois ;
+            puis la question du jour, qui se ferme après une bonne réponse.
+          */}
+          {session?.role === 'STUDENT' && <InvitationOlympiades onFermee={finOlympiades} />}
+          {session?.role === 'STUDENT' && olympiadesVues && <QuestionDuJour />}
+          {session?.role === 'STUDENT' && <ApresLaSeance />}
           {demarrage}
 
           {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
@@ -436,6 +449,15 @@ export function AccueilFamille() {
             </section>
           ) : null}
 
+          {/*
+            Retirées du compte de l'élève (20/12, demande du propriétaire) :
+            la prochaine séance, les quiz, les cours à découvrir et la
+            dernière séance. Son accueil garde ce qui le fait agir — reprendre,
+            sa semaine, la question du jour, le direct, ce qu'il a à
+            rattraper. Elles restent pour les anciens comptes de parents.
+          */}
+          {session?.role !== 'STUDENT' && (
+          <>
           {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
               disait à un élève qui en avait peut-être trois. */}
           {prochaine ? (
@@ -531,6 +553,8 @@ export function AccueilFamille() {
             <DerniereSeance seance={derniere} />
           ) : etat.error ? null : (
             <DerniereSeanceVide />
+          )}
+          </>
           )}
         </div>
 

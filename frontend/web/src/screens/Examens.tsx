@@ -137,6 +137,7 @@ export function PasserExamen() {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [fini, setFini] = useState(false)
+  const [pointsGagnes, setPointsGagnes] = useState(0)
   const fin = useRef<number | null>(null)
 
   const data = etat.data
@@ -193,6 +194,7 @@ export function PasserExamen() {
     setErreur(null)
     try {
       const r = await quizApi.corriger(etape.id, cochees)
+      if (r.pointsGagnes) setPointsGagnes(r.pointsGagnes)
       const nom = (rid: string) => etape.answers.find((a) => a.id === rid)?.libelle ?? '?'
       setReponses((liste) => [
         ...liste,
@@ -216,7 +218,7 @@ export function PasserExamen() {
   }
 
   if (fini) {
-    return <FinDExamen data={data} reponses={reponses} onRetour={() => navigate('/examens')} />
+    return <FinDExamen data={data} reponses={reponses} points={pointsGagnes} onRetour={() => navigate('/examens')} />
   }
 
   if (!etape) return <Skeleton />
@@ -226,7 +228,7 @@ export function PasserExamen() {
       <div className="examen-entete">
         <p className="examen-entete__titre">{data.titre}</p>
         <p
-          className={`examen-chrono${(restant ?? 0) < 300 ? ' examen-chrono--fin' : ''}`}
+          className={`examen-chrono${(restant ?? 0) < 300 ? ' examen-chrono--fin' : ''}${(restant ?? 0) < 60 ? ' examen-chrono--urgent' : ''}`}
           role="timer"
           aria-label={`Temps restant : ${chrono(restant ?? 0)}`}
         >
@@ -278,10 +280,12 @@ export function PasserExamen() {
 function FinDExamen({
   data,
   reponses,
+  points,
   onRetour,
 }: {
   data: ExamenCommence
   reponses: Reponse[]
+  points: number
   onRetour: () => void
 }) {
   // La note vient du serveur : elle compte aussi les réponses d'une visite
@@ -300,6 +304,7 @@ function FinDExamen({
           chiffre={note === null ? '—' : { valeur: note, ecrire: (n) => sur20(Math.round(n * 2) / 2) }}
           detail={moi?.mention ?? undefined}
           fete={note !== null && note >= 10}
+          points={points}
         >
           <Button variant="ghost" onClick={onRetour}>Revenir aux examens blancs</Button>
         </MomentDeReussite>

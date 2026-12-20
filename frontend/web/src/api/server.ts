@@ -2443,6 +2443,8 @@ export const quiz = {
     appel<{
       juste: boolean
       correctes: (string | { libelle: string; paire: string })[]
+      /** Les points que CETTE réponse vient de faire gagner (fin d'un premier passage). */
+      pointsGagnes?: number
     }>(
       `/quiz/etapes/${encodeURIComponent(etapeId)}/corriger`,
       {
@@ -2666,12 +2668,16 @@ export interface OlympiadesMoi {
   } | null
   epreuve?: { quizId: string; titre: string; faite: boolean; note: number | null } | null
   relais?: { sur: number; au_moins: number }
+  /** La réponse de l'élève à « Participez-vous ? », et s'il faut la poser (0101). */
+  participation?: { inscrit: boolean | null; aDemander: boolean }
 }
 
 export const olympiades = {
   saison: () => appel<Olympiades>('/olympiades', { public: true }),
   moi: () => appel<OlympiadesMoi>('/olympiades/moi'),
   inscrire: () => appel<{ inscrite: boolean }>('/olympiades/inscription', { method: 'POST' }),
+  participer: (inscrit: boolean) =>
+    appel<{ inscrit: boolean }>('/olympiades/participation', { method: 'POST', body: { inscrit } }),
   programmer: (corps: { semaine: string; examen: ExamenNational; quizId: string }) =>
     appel<{ semaine: string }>('/olympiades/epreuves', { method: 'POST', body: corps }),
 }
@@ -2695,24 +2701,38 @@ export const contenus = {
     }),
 }
 
-/** La question du jour (20/12, migration 0099) : dix secondes, et la série compte. */
+/**
+ * Les questions du jour (20/12, migration 0102) : trois par jour, chacune
+ * suivie de son explication ; 10 points par bonne réponse, la première fois.
+ */
 export interface QuestionDuJour {
-  jour: string
-  question: {
-    etapeId: string
-    quizTitre: string
-    question: string
-    kind: string
-    reponses: { id: string; libelle: string }[]
-  } | null
-  deja: { juste: boolean; correctes: (string | { libelle: string; paire: string })[] } | null
+  id: string
+  question: string
+  reponses: { id: string; libelle: string }[]
+  /** Présente seulement si l'élève a déjà répondu aujourd'hui. */
+  repondue?: { juste: boolean; correcte: string; explication: string }
 }
 
-export const questionDuJour = {
-  lire: () => appel<QuestionDuJour>('/eleve/question-du-jour'),
-  repondre: (etapeId: string, cochees: string[]) =>
+export const questionsDuJour = {
+  lire: () => appel<{ jour: string; points: number; questions: QuestionDuJour[] }>('/eleve/questions-du-jour'),
+  repondre: (questionId: string, reponseId: string) =>
+    appel<{ juste: boolean; correcte: string; explication: string; points: number }>(
+      '/eleve/questions-du-jour',
+      { method: 'POST', body: { questionId, reponseId } },
+    ),
+}
+
+/** Deux questions juste après une séance suivie (20/12, migration 0100). */
+export interface ApresSeance {
+  seance: { id: string; titre: string } | null
+  etapes: { etapeId: string; question: string; kind: string; reponses: { id: string; libelle: string }[] }[]
+}
+
+export const apresSeance = {
+  lire: () => appel<ApresSeance>('/eleve/apres-seance'),
+  corriger: (etapeId: string, cochees: string[]) =>
     appel<{ juste: boolean; correctes: (string | { libelle: string; paire: string })[] }>(
-      '/eleve/question-du-jour',
+      '/eleve/apres-seance/corriger',
       { method: 'POST', body: { etapeId, cochees } },
     ),
 }

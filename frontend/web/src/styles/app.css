@@ -293,7 +293,8 @@
   line-height: 1.2;
   text-align: center;
   transition: background var(--duree-courte) var(--courbe-sortie),
-    border-color var(--duree-courte) var(--courbe-sortie);
+    border-color var(--duree-courte) var(--courbe-sortie),
+    transform var(--duree-instant) var(--courbe-sortie);
 }
 
 /* Un seul bouton `violette` par ecran, et il mesure `cible-principale`. */
@@ -5129,10 +5130,16 @@ h3,
   text-transform: uppercase;
 }
 
+/* La bonne réponse en vert (20/12, demande du propriétaire) : le mot
+   « Bonne réponse » reste écrit, la couleur ne porte pas seule le sens. */
 .quizans[data-etat='vraie'] {
-  background: var(--surligneur-pale);
-  border-color: var(--sur-surligneur);
+  background: var(--vert-pale);
+  border-color: var(--vert);
   border-width: var(--trait-fort);
+}
+
+.quizans[data-etat='vraie'] .quizans__verdict {
+  color: var(--vert);
 }
 
 .quizans[data-etat='fausse'] {
@@ -9107,23 +9114,11 @@ main:has(> .auth) {
 .badge {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: var(--trait-fin) dashed var(--filet);
-  border-radius: 50%;
-  color: var(--crayon);
 }
 
-.badge--obtenu {
-  border-style: solid;
-  border-color: var(--violette-pale);
-  background: var(--violette-pale);
-  color: var(--violette);
-}
-
-.badge__icone {
-  width: 22px;
-  height: 22px;
+/* Un badge pas encore obtenu : la même médaille, en retrait. */
+.badge-dessine--a-venir {
+  opacity: 0.75;
 }
 
 .badges__prochain {
@@ -9326,7 +9321,7 @@ main:has(> .auth) {
 
 /* Le tour de Guinée : vingt villes en grille, quatre par ligne sur un
    téléphone, cinq au-delà. Le trait relie deux villes d'une même ligne. */
-.tour {
+.tour-guinee {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espace-3) 0;
@@ -9335,7 +9330,7 @@ main:has(> .auth) {
   list-style: none;
 }
 
-.tour__ville {
+.tour-guinee__ville {
   position: relative;
   display: grid;
   justify-items: center;
@@ -9344,7 +9339,7 @@ main:has(> .auth) {
   color: var(--crayon);
 }
 
-.tour__ville::before {
+.tour-guinee__ville::before {
   content: '';
   position: absolute;
   top: 7px;
@@ -9354,27 +9349,27 @@ main:has(> .auth) {
   background: var(--filet);
 }
 
-.tour__ville:nth-child(4n)::before,
-.tour__ville:last-child::before {
+.tour-guinee__ville:nth-child(4n)::before,
+.tour-guinee__ville:last-child::before {
   display: none;
 }
 
 @media (min-width: 600px) {
-  .tour {
+  .tour-guinee {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .tour__ville:nth-child(4n)::before {
+  .tour-guinee__ville:nth-child(4n)::before {
     display: block;
   }
 
-  .tour__ville:nth-child(5n)::before,
-  .tour__ville:last-child::before {
+  .tour-guinee__ville:nth-child(5n)::before,
+  .tour-guinee__ville:last-child::before {
     display: none;
   }
 }
 
-.tour__point {
+.tour-guinee__point {
   position: relative;
   width: 16px;
   height: 16px;
@@ -9383,7 +9378,7 @@ main:has(> .auth) {
   background: var(--feuille);
 }
 
-.tour__nom {
+.tour-guinee__nom {
   max-width: 100%;
   font-size: var(--t-etiquette);
   line-height: 1.3;
@@ -9393,24 +9388,24 @@ main:has(> .auth) {
   overflow-wrap: anywhere;
 }
 
-.tour__ville--atteinte {
+.tour-guinee__ville--atteinte {
   color: var(--encre);
 }
 
-.tour__ville--atteinte::before {
+.tour-guinee__ville--atteinte::before {
   background: var(--violette);
 }
 
-.tour__ville--atteinte .tour__point {
+.tour-guinee__ville--atteinte .tour-guinee__point {
   border-color: var(--violette);
   background: var(--violette);
 }
 
-.tour__ville--ici .tour__point {
+.tour-guinee__ville--ici .tour-guinee__point {
   outline: 4px solid var(--surligneur);
 }
 
-.tour__ville--ici .tour__nom {
+.tour-guinee__ville--ici .tour-guinee__nom {
   font-weight: 700;
 }
 
@@ -9484,7 +9479,7 @@ main:has(> .auth) {
   box-shadow: var(--ombre-feuille);
 }
 
-.site-tour .tour {
+.site-tour .tour-guinee {
   justify-content: center;
 }
 
@@ -9609,20 +9604,6 @@ main:has(> .auth) {
   font-weight: 600;
 }
 
-.question-du-jour {
-  display: grid;
-  gap: var(--espace-3);
-}
-
-.question-du-jour__titre {
-  margin: 0;
-  font-size: var(--t-etiquette);
-  font-weight: 600;
-  letter-spacing: var(--ls-etiquette);
-  text-transform: uppercase;
-  color: var(--crayon);
-}
-
 .question-du-jour__question {
   margin: 0;
   font-family: var(--font-titre);
@@ -9689,4 +9670,274 @@ main:has(> .auth) {
   font-size: var(--t-secondaire);
   font-weight: 500;
   color: var(--crayon);
+}
+
+/* --- L'appui, partout (20/12) -------------------------------------------------
+   Tout ce qui se touche répond au doigt : il se resserre un instant. `:where`
+   ne pèse rien : un élément qui a déjà son propre appui (le bouton principal
+   qui s'enfonce de 4 px, le « + » qui tourne) garde le sien. */
+:where(button, [role='button'], a.rowitem, .segmented__item, .scroller > a, .scroller > button):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:where(button, [role='button'], a.rowitem, .segmented__item, .scroller > a, .scroller > button) {
+  transition: transform var(--duree-instant) var(--courbe-sortie);
+}
+
+/* --- Les dernières secondes battent (20/12) ---------------------------------- */
+@keyframes battement {
+  0%, 100% { transform: none; }
+  40% { transform: scale(1.12); }
+}
+
+.quizclock[data-urgent='true'] .quizclock__n,
+.examen-chrono--urgent {
+  animation: battement 1s var(--courbe-sortie) infinite;
+}
+
+/* « +80 points » s'envole une fois, puis reste lisible (20/12). */
+@keyframes points-envol {
+  0% { transform: translateY(12px) scale(0.95); opacity: 0; }
+  60% { transform: translateY(-6px) scale(1.05); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+.reussite__points {
+  margin: 0;
+  padding: var(--espace-1) var(--espace-3);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-weight: 800;
+  animation: points-envol var(--duree-celebration) var(--courbe-celebration) both;
+}
+
+/* --- Les récompenses qui bougent, une fois (20/12) ---------------------------- */
+
+/* Le tour : la ville atteinte se remplit, la nouvelle pastille arrive. */
+.tour-guinee__point {
+  transition: background var(--duree-moyenne) var(--courbe-sortie),
+    border-color var(--duree-moyenne) var(--courbe-sortie);
+}
+
+@keyframes pastille-arrive {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.4); }
+  100% { transform: none; }
+}
+
+.tour-guinee__ville--arrivee .tour-guinee__point {
+  animation: pastille-arrive var(--duree-celebration) var(--courbe-celebration) both;
+}
+
+/* Le badge neuf se retourne. */
+@keyframes badge-retourne {
+  0% { transform: perspective(400px) rotateY(180deg); }
+  100% { transform: perspective(400px) rotateY(0deg); }
+}
+
+.badge--nouveau {
+  animation: badge-retourne var(--duree-celebration) var(--courbe-celebration) both;
+}
+
+/* La flamme s'allume : du gris au rouge, avec un battement. */
+@keyframes flamme-allumage {
+  0% { color: var(--crayon); transform: scale(0.85); }
+  60% { color: var(--rouge); transform: scale(1.2); }
+  100% { color: var(--rouge); transform: none; }
+}
+
+.serie--allumage .serie__icone {
+  animation: flamme-allumage var(--duree-celebration) var(--courbe-celebration) both;
+}
+
+/* --- « J'ai compris / Je suis perdu » pendant le direct (20/12) -------------- */
+
+.compris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.compris__bouton {
+  min-height: var(--cible);
+  padding: 0 var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-pastille);
+  background: var(--feuille);
+  color: var(--encre);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.compris__bouton[aria-pressed='true'] {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+}
+
+.compris__bouton--perdu[aria-pressed='true'] {
+  border-color: var(--rouge);
+  background: var(--rouge-pale);
+}
+
+.compris__decompte {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* --- Deux questions après la séance (20/12) ---------------------------------- */
+.apres-seance {
+  display: grid;
+  gap: var(--espace-4);
+}
+
+.apres-seance__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.apres-seance__question {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.apres-seance__enonce {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* --- La Biblio, une rangée par matière (20/12) ------------------------------- */
+.rangee {
+  display: grid;
+  gap: var(--espace-3);
+  min-width: 0;
+}
+
+/* La rangée défile à l'horizontale ; la carte suivante dépasse du bord pour
+   dire qu'il y en a d'autres. */
+.rangee__defilement {
+  display: flex;
+  gap: var(--espace-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: var(--espace-2);
+  scrollbar-width: thin;
+}
+
+.rangee__defilement .carte-video {
+  flex: 0 0 min(78%, 260px);
+  scroll-snap-align: start;
+}
+
+/* --- L'assistant tient dans l'écran (20/12) ---------------------------------
+   Il n'ôtait que la barre du haut : sur téléphone, la barre du bas (57 px)
+   recouvrait la saisie ; sur ordinateur, la page dépassait de 60 px et
+   défilait sans raison. Il ne défile plus qu'une fois les messages nombreux,
+   et c'est le fil qui défile, pas la page. */
+.assistant {
+  height: calc(100dvh - 60px - 57px - env(safe-area-inset-bottom, 0px));
+  min-height: 360px;
+}
+
+@media (min-width: 600px) {
+  .assistant {
+    height: calc(100dvh - 60px);
+  }
+}
+
+/* Le texte des tours et du champ reste à 16 px (charte : plancher du texte
+   courant ; sous 16 px, un iPhone zoome sur le champ). Ce qui rapetisse, c'est
+   le mobilier autour : les suggestions, l'aide, les marges. */
+
+.assistant .chat__thread {
+  padding-block: var(--espace-3);
+}
+
+.assistant .chat__thread .empty {
+  padding-block: var(--espace-3);
+}
+
+.assistant .suggests {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+}
+
+.assistant .suggests .chip {
+  font-size: var(--t-secondaire);
+  font-weight: 500;
+  min-height: 36px;
+  padding: var(--espace-1) var(--espace-3);
+}
+
+/* La saisie sur une ligne : le champ, puis la pièce jointe et l'envoi. */
+.assistant .compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--espace-2);
+  padding-block: var(--espace-2);
+}
+
+.assistant .compose > :not(.compose__champ):not(.compose__actions) {
+  grid-column: 1 / -1;
+}
+
+.assistant .compose__champ {
+  padding: var(--espace-2) var(--espace-3);
+}
+
+.assistant .compose__aide {
+  display: none;
+}
+
+/* L'envoi à la taille d'un doigt, pas d'un bouton d'affiche. */
+.assistant .compose__actions .btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--espace-2);
+}
+
+/* --- Les questions du jour, en fenêtre (20/12) -------------------------------- */
+.question-du-jour__suite {
+  display: grid;
+  gap: var(--espace-2);
+  margin-top: var(--espace-3);
+}
+
+.question-du-jour__explication {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-secondaire);
+}
+
+.question-du-jour__points {
+  margin-inline-start: var(--espace-2);
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-weight: 800;
+  animation: points-envol var(--duree-celebration) var(--courbe-celebration) both;
+}
+
+/* La fenêtre se ferme seule après la dernière explication : la barre dit
+   combien de temps il reste pour lire. */
+@keyframes minuterie {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.question-du-jour__minuterie {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--violette);
+  transform-origin: left;
+  animation: minuterie 4s linear both;
 }

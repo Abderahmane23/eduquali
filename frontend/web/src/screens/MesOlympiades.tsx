@@ -60,6 +60,9 @@ function Calendrier({ saison }: { saison: Olympiades }) {
 
 function PourLEleve({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades }) {
   const equipe = moi.equipe
+  // Lue et notée une seule fois, au premier rendu : relue ensuite, elle
+  // vaudrait déjà la ville atteinte, et la pastille n'avancerait plus.
+  const [depuis] = useState(() => villeDejaVue(saison.saison?.id, equipe?.etapes ?? 0))
   const relais = moi.relais ?? saison.relais
   return (
     <>
@@ -105,7 +108,12 @@ function PourLEleve({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
         </Card>
       )}
 
-      <TourDeGuinee villes={saison.tour} etapes={equipe?.etapes ?? 0} equipe={equipe?.nom} />
+      <TourDeGuinee
+        villes={saison.tour}
+        etapes={equipe?.etapes ?? 0}
+        equipe={equipe?.nom}
+        depuis={depuis}
+      />
 
       <TableauDesMedailles
         titre="Le tableau des médailles"
@@ -126,13 +134,17 @@ function PourLEcole({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
+  // L'effet immédiat (20/12) : inscrite au toucher, et la fête ; refusée,
+  // le bouton revient avec la raison.
   async function inscrire() {
     setOccupe(true)
     setErreur(null)
+    setInscrite(true)
+    void celebrer()
     try {
-      setInscrite((await olympiadesApi.inscrire()).inscrite)
-      void celebrer()
+      await olympiadesApi.inscrire()
     } catch (cause) {
+      setInscrite(false)
       setErreur(cause instanceof Error ? cause.message : 'L’inscription n’a pas abouti.')
     } finally {
       setOccupe(false)
@@ -166,4 +178,21 @@ function PourLEcole({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
       <TourDeGuinee villes={saison.tour} />
     </>
   )
+}
+
+/**
+ * La ville vue à la dernière visite, et on note la nouvelle (20/12) : la
+ * pastille du tour n'avance en image qu'une fois. Sans stockage, pas
+ * d'animation, la ville atteinte s'affiche directement.
+ */
+function villeDejaVue(saisonId: string | undefined, etapes: number): number | undefined {
+  if (!saisonId) return undefined
+  const cle = `tour-vu:${saisonId}`
+  try {
+    const avant = window.localStorage.getItem(cle)
+    window.localStorage.setItem(cle, String(etapes))
+    return avant === null ? undefined : Number(avant)
+  } catch {
+    return undefined
+  }
 }

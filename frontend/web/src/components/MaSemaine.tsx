@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Fire } from '@phosphor-icons/react/dist/csr/Fire'
-import { Medal } from '@phosphor-icons/react/dist/csr/Medal'
-import { Lock } from '@phosphor-icons/react/dist/csr/Lock'
 
 import { progression, type Progression } from '../api/server'
 import { useAsync } from '../lib/useAsync'
 import { Anneau } from './Anneau'
+import { BadgeDessine } from './BadgeDessine'
 import { ChiffreQuiMonte, celebrer } from './Reussite'
 
 /**
@@ -32,7 +31,7 @@ export function MaSemaine() {
   const cible = p?.objectif.cible ?? 2
   const obtenus = p?.badges.filter((b) => b.obtenu).length ?? 0
   const prochain = p?.badges.find((b) => !b.obtenu)
-  const nouveau = useNouveaute(p)
+  const { message: nouveau, badges: badgesNeufs, allumage } = useNouveaute(p)
 
   return (
     <section className="ma-semaine card" aria-labelledby="ma-semaine-titre" aria-busy={etat.loading}>
@@ -40,7 +39,7 @@ export function MaSemaine() {
       {nouveau && <p className="ma-semaine__nouveau" role="status">{nouveau}</p>}
 
       <div className="ma-semaine__grille">
-        <div className={`serie${semaines > 0 ? ' serie--active' : ''}`}>
+        <div className={`serie${semaines > 0 ? ' serie--active' : ''}${allumage ? ' serie--allumage' : ''}`}>
           <Fire className="serie__icone" weight="duotone" aria-hidden="true" />
           <div>
             <p className="serie__chiffre">
@@ -82,15 +81,11 @@ export function MaSemaine() {
         {(p?.badges ?? []).map((b) => (
           <li
             key={b.id}
-            className={`badge${b.obtenu ? ' badge--obtenu' : ''}`}
+            className={`badge${badgesNeufs.includes(b.id) ? ' badge--nouveau' : ''}`}
             title={b.obtenu ? b.titre : b.pourLObtenir}
             aria-label={b.obtenu ? `Obtenu : ${b.titre}` : `À obtenir : ${b.pourLObtenir}`}
           >
-            {b.obtenu ? (
-              <Medal className="badge__icone" weight="duotone" aria-hidden="true" />
-            ) : (
-              <Lock className="badge__icone" weight="duotone" aria-hidden="true" />
-            )}
+            <BadgeDessine id={b.id} obtenu={b.obtenu} taille={44} />
           </li>
         ))}
       </ul>
@@ -114,8 +109,14 @@ export function MaSemaine() {
  * une phrase et des confettis légers, une fois. Ce qui a déjà été vu est
  * gardé dans ce navigateur ; sans stockage, il n'y a simplement pas de fête.
  */
-function useNouveaute(p: Progression | undefined): string | null {
+function useNouveaute(p: Progression | undefined): {
+  message: string | null
+  badges: string[]
+  allumage: boolean
+} {
   const [message, setMessage] = useState<string | null>(null)
+  const [badges, setBadges] = useState<string[]>([])
+  const [allumage, setAllumage] = useState(false)
   useEffect(() => {
     if (!p) return
     const semaine = new Date().toISOString().slice(0, 10)
@@ -132,12 +133,22 @@ function useNouveaute(p: Progression | undefined): string | null {
     const nouveaux = vus === null ? [] : p.badges.filter((b) => b.obtenu && !vus!.includes(b.id))
     const lundi = lundiDe(semaine)
     const objectifNeuf = p.objectif.atteint && objectifVu !== lundi
+    // La flamme s'allume la première fois qu'on la voit active cette semaine.
+    let flammeVue = ''
+    try {
+      flammeVue = window.localStorage.getItem('flamme-vue') ?? ''
+    } catch {
+      flammeVue = lundi
+    }
+    if (p.serie.actifCetteSemaine && flammeVue !== lundi) setAllumage(true)
     try {
       window.localStorage.setItem('badges-vus', JSON.stringify(obtenus))
       if (p.objectif.atteint) window.localStorage.setItem('objectif-vu', lundi)
+      if (p.serie.actifCetteSemaine) window.localStorage.setItem('flamme-vue', lundi)
     } catch {
       // Rien : la fête n'aura simplement pas lieu.
     }
+    setBadges(nouveaux.map((b) => b.id))
     if (nouveaux.length > 0) {
       setMessage(`Nouveau badge : ${nouveaux.map((b) => b.titre).join(', ')}.`)
       void celebrer({ leger: true })
@@ -146,7 +157,7 @@ function useNouveaute(p: Progression | undefined): string | null {
       void celebrer({ leger: true })
     }
   }, [p])
-  return message
+  return { message, badges, allumage }
 }
 
 /** Le lundi de la semaine d'un jour « AAAA-MM-JJ ». */

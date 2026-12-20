@@ -177,10 +177,10 @@ describe('la largeur gagnée sert à montrer plus, pas à étirer', () => {
   })
 
   it('les listes publiques l’utilisent', () => {
-    // La biblio a sa propre grille depuis le 19/12 : des cartes vidéo à la
-    // manière de YouTube, en `auto-fill` elle aussi.
-    expect(readFileSync('src/screens/Courses.tsx', 'utf-8')).toContain('className="grille-videos"')
-    expect(css).toMatch(/\.grille-videos \{[^}]*auto-fill/)
+    // La biblio range ses cours en rangées par matière depuis le 20/12, à la
+    // demande du propriétaire : chaque rangée défile à l'horizontale.
+    expect(readFileSync('src/screens/Courses.tsx', 'utf-8')).toContain('className="rangee__defilement"')
+    expect(css).toMatch(/\.rangee__defilement \{[^}]*overflow-x: auto/)
     for (const ecran of [
       'Teachers',
       'Schools',

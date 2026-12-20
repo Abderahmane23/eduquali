@@ -783,6 +783,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [fini, setFini] = useState(false)
+  const [pointsGagnes, setPointsGagnes] = useState(0)
   /*
    * La trace du passage, et non trois compteurs.
    *
@@ -855,6 +856,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
           expire: parLeTemps && !aRepondu,
         })
         setCorrection(resultat)
+        if (resultat.pointsGagnes) setPointsGagnes(resultat.pointsGagnes)
         // Le retour au doigt (20/12) : une vibration brève sur une bonne réponse.
         if (resultat.juste && !parLeTemps) vibrer(30)
 
@@ -1022,6 +1024,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                 : 'La correction est juste en dessous : relisez-la, puis tentez un autre quiz.'
             }
             fete={total > 0 && justes * 2 >= total}
+            points={pointsGagnes}
           >
             <Link className="btn btn--ghost" to="/quiz">Faire un autre quiz</Link>
           </MomentDeReussite>
@@ -1157,7 +1160,15 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
       {/* Un nombre ET une barre : sur six secondes, lire est déjà du temps
           perdu. */}
-      <div className="quizclock" data-urgent={!corrige && restant <= 3}>
+      {/*
+        Les dernières secondes (20/12) : un tiers du temps, entre 3 et 10
+        secondes. Sur une étape de dix secondes, les dix ne seraient pas une
+        alerte mais tout le temps.
+      */}
+      <div
+        className="quizclock"
+        data-urgent={!corrige && restant <= Math.min(10, Math.max(3, Math.floor(etape.secondes / 3)))}
+      >
         <span className="quizclock__n">{corrige ? '—' : restant}</span>
         <progress value={corrige ? 0 : restant} max={etape.secondes} />
       </div>

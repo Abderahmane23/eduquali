@@ -6,6 +6,7 @@ import {
   cleDeVille,
   dansLaSemaine,
   equipeDeVille,
+  fenetreDInscription,
   equipeDe,
   relaisComplet,
   resultatsDEpreuve,
@@ -106,5 +107,12 @@ describe('les Olympiades EduQuali (20/12)', () => {
     assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-17T23:59:00Z')), true)
     assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-18T00:00:00Z')), false)
     assert.equal(dansLaSemaine('2027-01-11', new Date('2027-01-10T23:00:00Z')), false)
+  })
+
+  it('LA QUESTION « PARTICIPEZ-VOUS ? » : SEPT JOURS AVANT, JUSQU’À LA FIN DE LA PREMIÈRE SEMAINE', () => {
+    assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-04T00:00:00Z')), true)
+    assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-03T23:00:00Z')), false)
+    assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-17T23:00:00Z')), true)
+    assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-18T00:00:00Z')), false)
   })
 })
