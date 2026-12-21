@@ -22,6 +22,7 @@ import {
   Icon,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { Chouette } from '../components/Chouette'
 
 /**
  * L'assistant.
@@ -456,8 +457,9 @@ export function Assistant({ panneau = false }: { panneau?: boolean } = {}) {
                 {/* Trois points qui respirent : on ne sait pas combien de
                     temps la réponse prendra, et une barre de progression qui
                     ment est pire qu'une attente franche. */}
-                <span className="tour__attente" aria-label="L’assistant répond">
-                  <i /><i /><i />
+                {/* La chouette réfléchit, ses trois points respirent (21/12). */}
+                <span aria-label="L’assistant répond">
+                  <Chouette pose="reflechit" taille={56} />
                 </span>
               </div>
             </article>

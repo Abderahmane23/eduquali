@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import {
+  progression,
   quiz as quizApi,
   serveurDisponible,
+  type NiveauDeBadge,
   type EtapeAPasser,
   type QuizAPasser,
   type ReponseSaisie,
@@ -23,6 +25,7 @@ import {
   TextInput,
 } from '../components/ui'
 import { useSession } from '../app/session'
+import { MotDeChouette } from '../components/Chouette'
 import { oublierQuizAFaire } from '../lib/quizAFaire'
 import { useAsync } from '../lib/useAsync'
 import { Actions, AllerA, PreparerAvecLAssistant, SEntrainerAvecLAssistant } from '../components/ActionVide'
@@ -787,6 +790,14 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   const [fini, setFini] = useState(false)
   const [pointsGagnes, setPointsGagnes] = useState(0)
   /*
+   * Les bonnes réponses d'affilée (21/12, micro-action 6) : dites à partir
+   * de trois, avec une vibration plus marquée. Une fausse remet à zéro, sans
+   * un mot : on ne souligne que ce qui va bien. Une référence, parce que la
+   * correction peut partir du chronomètre, hors du rendu courant.
+   */
+  const affileeRef = useRef(0)
+  const [affilee, setAffilee] = useState(0)
+  /*
    * La trace du passage, et non trois compteurs.
    *
    * L-ecran final montrait `justes / total` et trois nombres. Un eleve
@@ -863,6 +874,9 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         oublierQuizAFaire()
         // Le retour au doigt (20/12) : une vibration brève sur une bonne réponse.
         if (resultat.juste && !parLeTemps) vibrer(30)
+        affileeRef.current = resultat.juste && !(parLeTemps && !aRepondu) ? affileeRef.current + 1 : 0
+        setAffilee(affileeRef.current)
+        if (affileeRef.current >= 3) vibrer(70)
 
         /*
          * Ce qu'on a répondu et ce qu'il fallait, en mots, tant que l'étape
@@ -1016,7 +1030,16 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
     const justes = compte('juste')
     return (
       <div className="screen screen--narrow stack stack--loose">
-        <PageHead title={quiz.data.title} />
+        {/* Fermer le résultat (21/12) : retour à la liste des quiz, où la
+            carte porte maintenant « Fait » et le score. */}
+        <PageHead
+          title={quiz.data.title}
+          action={
+            <Link className="fermer-page" to={essai ? `/quiz/${quizId}/gerer` : '/quiz'} aria-label="Fermer le résultat">
+              <Icon name="close" size={22} />
+            </Link>
+          }
+        />
 
         {!essai && (
           <MomentDeReussite
@@ -1367,7 +1390,9 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
           {tempsEcoule && !aRepondu
             ? `Le temps est écoulé. Cette étape compte comme non répondue. La bonne réponse : ${bonnes}.`
             : correction.juste
-              ? 'Juste.'
+              ? affilee >= 3
+                ? `Juste. ${affilee} bonnes réponses d’affilée.`
+                : 'Juste.'
               : `Ce n’est pas ça. La bonne réponse : ${bonnes}.`}
         </Banner>
       )}
@@ -1815,6 +1840,31 @@ export function ResultatsQuiz() {
 
 
 /**
+ * La marche au bon moment (21/12, micro-action 8) : en ouvrant les quiz,
+ * la chouette dit combien il en reste pour le niveau suivant du badge.
+ * Rien au platine, rien sans réseau.
+ */
+const AVEC_ARTICLE: Record<NiveauDeBadge, string> = {
+  bronze: 'le bronze',
+  argent: 'l’argent',
+  or: 'l’or',
+  platine: 'le platine',
+}
+
+function MarcheDuBadgeQuiz() {
+  const lecture = useAsync(() => progression.lire(), [])
+  const badge = lecture.data?.badges.find((b) => b.id === 'quiz')
+  const suivant = badge?.paliers?.find((p) => !p.atteint)
+  if (!badge || !suivant) return null
+  const reste = Math.max(1, suivant.seuil - (badge.valeur ?? 0))
+  return (
+    <MotDeChouette pose="lit">
+      {reste === 1 ? 'Plus qu’un quiz' : `Plus que ${reste} quiz`} pour {AVEC_ARTICLE[suivant.niveau]}.
+    </MotDeChouette>
+  )
+}
+
+/**
  * La section « Quiz gratuits » du catalogue.
  *
  * *« Gratuits » est écrit bien que tous le soient : au milieu de choses
@@ -1844,7 +1894,10 @@ export function QuizGratuits() {
       {/* L'élève : « Quiz » et « Concours » dans une rubrique (19/12). Un
           visiteur garde le titre seul. */}
       {session?.role === 'STUDENT' ? (
-        <EnteteQuizEleve />
+        <>
+          <EnteteQuizEleve />
+          <MarcheDuBadgeQuiz />
+        </>
       ) : (
         <PageHead title="Quiz gratuits" />
       )}

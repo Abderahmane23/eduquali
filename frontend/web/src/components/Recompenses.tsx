@@ -2,6 +2,7 @@
 import type { CSSProperties } from 'react'
 
 import type { ClassementDesEleves } from '../api/server'
+import { cibleSuivante, phraseDeLaCible } from './ChouetteDeLAccueil'
 import { Icon } from './ui'
 
 /**
@@ -39,6 +40,7 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
   const suite = donnees.top.slice(3, 20)
   const dedans = donnees.top.some((l) => l.moi)
   const meilleur = Math.max(1, ...podium.map((p) => p.points))
+  const cible = cibleSuivante(donnees)
 
   return (
     <section className="card classement" aria-labelledby="classement-titre">
@@ -105,6 +107,12 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
                 </li>
               ))}
             </ol>
+          ) : null}
+
+          {/* La cible suivante (21/12, micro-action 7) : un but chiffré,
+              jamais un reproche. */}
+          {cible ? (
+            <p className="classement__cible">{phraseDeLaCible(cible, donnees.bareme?.quiz ?? BAREME_PAR_DEFAUT.quiz)}</p>
           ) : null}
 
           {!dedans && donnees.moi.rang ? (

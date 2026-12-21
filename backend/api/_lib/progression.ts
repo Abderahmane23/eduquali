@@ -247,6 +247,8 @@ export interface EtatDuBadge {
   /** Le seuil de la marche suivante ; nul au platine. */
   seuil: number | null
   seuils: number[]
+  /** Les quatre paliers et leur tâche, pour la fenêtre du badge (21/12). */
+  paliers: { niveau: Niveau; seuil: number; tache: string; atteint: boolean }[]
 }
 
 /** Le niveau atteint pour une valeur, ou nul sous le bronze. */
@@ -279,6 +281,12 @@ export function badgesDe(c: Compteurs): EtatDuBadge[] {
       valeur,
       seuil,
       seuils: [...badge.seuils],
+      paliers: NIVEAUX.map((n, i) => ({
+        niveau: n,
+        seuil: badge.seuils[i]!,
+        tache: `${badge.chemin(badge.seuils[i]!)}.`,
+        atteint: valeur >= badge.seuils[i]!,
+      })),
     }
   })
 }

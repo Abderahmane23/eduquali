@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Trophy } from '@phosphor-icons/react/dist/csr/Trophy'
+import { Chouette } from './Chouette'
 
 /**
  * Le moment de réussite (20/12).
@@ -146,7 +146,9 @@ export function MomentDeReussite({
 
   return (
     <section className={`reussite${fete ? ' reussite--fete' : ''}`} aria-live="polite">
-      <Trophy className="reussite__icone" weight="duotone" aria-hidden="true" />
+      {/* La chouette (21/12) : elle saute à une réussite, fait un clin
+          d'œil sous la moyenne. Jamais de reproche. */}
+      <Chouette pose={fete ? 'bravo' : 'courage'} taille={96} />
       <p className="reussite__titre">{titre}</p>
       <p className="reussite__chiffre">
         {typeof chiffre === 'string' ? chiffre : <ChiffreQuiMonte valeur={chiffre.valeur} ecrire={chiffre.ecrire} />}

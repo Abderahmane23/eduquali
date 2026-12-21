@@ -29,6 +29,7 @@ import {
 } from '../lib/groupes'
 import { RemplirSelonLeRole } from '../components/ActionVide'
 import { RejoindreUnGroupe } from '../components/RejoindreUnGroupe'
+import { Chouette } from '../components/Chouette'
 import { Assistant } from './Assistant'
 
 /**
@@ -119,7 +120,7 @@ export function Messages() {
               <RejoindreUnGroupe onFermer={() => setRejoindreOuvert(false)} />
             ) : (
               <div className="sans-groupe">
-                <Icon name="users" size={28} />
+                <Chouette pose="dort" taille={72} />
                 <p className="carte-titre">Aucun groupe pour l’instant</p>
                 <p className="muted small">
                   Demandez à rejoindre la classe d’un professeur ou d’une école.

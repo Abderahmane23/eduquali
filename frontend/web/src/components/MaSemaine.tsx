@@ -6,6 +6,8 @@ import { progression, type Badge, type NiveauDeBadge, type Progression } from '.
 import { useAsync } from '../lib/useAsync'
 import { Anneau } from './Anneau'
 import { BadgeDessine } from './BadgeDessine'
+import { MotDeChouette } from './Chouette'
+import { Dialogue } from './ui'
 import { ChiffreQuiMonte, celebrer } from './Reussite'
 
 /**
@@ -33,6 +35,7 @@ export function MaSemaine() {
   const obtenus = p?.badges.filter((b) => b.obtenu).length ?? 0
   const prochain = p ? marcheLaPlusProche(p.badges) : undefined
   const { message: nouveau, badges: badgesNeufs, allumage } = useNouveaute(p)
+  const [ouvert, setOuvert] = useState<Badge | null>(null)
 
   return (
     <section className="ma-semaine card" aria-labelledby="ma-semaine-titre" aria-busy={etat.loading}>
@@ -83,10 +86,17 @@ export function MaSemaine() {
           <li
             key={b.id}
             className={`badge${badgesNeufs.includes(b.id) ? ' badge--nouveau' : ''}`}
-            title={`${b.titre}. ${b.pourLObtenir}`}
-            aria-label={b.obtenu ? `${b.titre}. ${b.pourLObtenir}` : `À obtenir : ${b.pourLObtenir}`}
           >
-            <BadgeDessine id={b.id} niveau={niveauDe(b)} nombre={nombreDe(b)} taille={44} />
+            {/* Un badge s'ouvre (21/12) : ses quatre paliers et leur tâche. */}
+            <button
+              type="button"
+              className="badge__bouton"
+              title={`${b.titre}. ${b.pourLObtenir}`}
+              aria-label={`${b.obtenu ? b.titre : `À obtenir : ${b.titre}`}. Voir les paliers`}
+              onClick={() => setOuvert(b)}
+            >
+              <BadgeDessine id={b.id} niveau={niveauDe(b)} nombre={nombreDe(b)} taille={44} />
+            </button>
           </li>
         ))}
       </ul>
@@ -99,6 +109,8 @@ export function MaSemaine() {
             : 'Tous vos badges sont au platine.'}
         </p>
       )}
+
+      {ouvert ? <FenetreDuBadge badge={ouvert} onFermer={() => setOuvert(null)} /> : null}
 
       <div className="ma-semaine__liens">
         <Link className="btn btn--primary" to="/quiz">Faire un quiz</Link>
@@ -113,6 +125,61 @@ export function MaSemaine() {
  * une phrase et des confettis légers, une fois. Ce qui a déjà été vu est
  * gardé dans ce navigateur ; sans stockage, il n'y a simplement pas de fête.
  */
+const NOM_DU_NIVEAU: Record<NiveauDeBadge, string> = {
+  bronze: 'Bronze',
+  argent: 'Argent',
+  or: 'Or',
+  platine: 'Platine',
+}
+
+/**
+ * La fenêtre d'un badge (21/12, demande du propriétaire) : les quatre
+ * paliers, la tâche de chacun, et où en est l'élève sur le suivant. La
+ * chouette applaudit un badge gagné et lit avec l'élève un badge à venir.
+ */
+function FenetreDuBadge({ badge, onFermer }: { badge: Badge; onFermer: () => void }) {
+  const niveau = niveauDe(badge)
+  const famille = badge.titre.split(' · ')[0] ?? badge.titre
+  const paliers = badge.paliers ?? []
+  const suivant = paliers.find((p) => !p.atteint)
+  return (
+    <Dialogue titre={famille} onFermer={onFermer}>
+      <MotDeChouette pose={niveau ? 'bravo' : 'lit'}>
+        {niveau === 'platine'
+          ? 'Platine : le plus haut niveau. Bravo.'
+          : niveau
+            ? `Niveau ${NOM_DU_NIVEAU[niveau].toLowerCase()} atteint. ${badge.pourLObtenir}`
+            : badge.pourLObtenir}
+      </MotDeChouette>
+      <ol className="paliers">
+        {paliers.map((p) => {
+          const estSuivant = p === suivant
+          return (
+            <li
+              key={p.niveau}
+              className={`palier${p.atteint ? ' palier--atteint' : ''}${estSuivant ? ' palier--suivant' : ''}`}
+            >
+              <BadgeDessine
+                id={badge.id}
+                niveau={p.atteint || estSuivant ? p.niveau : null}
+                nombre={p.seuil}
+                taille={40}
+              />
+              <span className="palier__texte">
+                <strong>{NOM_DU_NIVEAU[p.niveau]}</strong>
+                <span className="small">{p.tache}</span>
+              </span>
+              <span className="palier__etat">
+                {p.atteint ? 'Obtenu' : estSuivant ? `${Math.min(badge.valeur ?? 0, p.seuil)} sur ${p.seuil}` : 'À venir'}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </Dialogue>
+  )
+}
+
 /** Le niveau d'un badge ; un serveur d'avant le 20/12 n'en a qu'un. */
 function niveauDe(b: Badge): NiveauDeBadge | null {
   if (b.niveau !== undefined) return b.niveau

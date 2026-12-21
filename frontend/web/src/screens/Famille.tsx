@@ -16,6 +16,7 @@ import { QuestionDuJour } from '../components/QuestionDuJour'
 import { ApresLaSeance } from '../components/ApresLaSeance'
 import { InvitationOlympiades } from '../components/InvitationOlympiades'
 import { Reprendre } from '../components/Reprendre'
+import { ChouetteDeLAccueil } from '../components/ChouetteDeLAccueil'
 import { MaSemaine } from '../components/MaSemaine'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
@@ -416,6 +417,9 @@ export function AccueilFamille() {
             commencer » est parti : ses points sont dans le titre des
             sections qu'il annonçait.
           */}
+          {/* La chouette (21/12) : le rang qui monte, le retour, la cible
+              suivante — une phrase vraie, ou rien. */}
+          {session?.role === 'STUDENT' && <ChouetteDeLAccueil classement={classement.data} />}
           {session?.role === 'STUDENT' && <Reprendre />}
           {session?.role === 'STUDENT' && <MaSemaine />}
           {/*

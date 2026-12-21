@@ -2590,6 +2590,8 @@ export interface Badge {
   /** Le seuil de la marche suivante ; nul au platine. */
   seuil?: number | null
   seuils?: number[]
+  /** Les quatre paliers et leur tâche (21/12), pour la fenêtre du badge. */
+  paliers?: { niveau: NiveauDeBadge; seuil: number; tache: string; atteint: boolean }[]
 }
 
 export interface Progression {

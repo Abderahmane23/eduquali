@@ -106,6 +106,11 @@ describe('la progression de l’élève (20/12)', () => {
     assert.equal(parId.examens!.niveau, 'platine')
     assert.equal(parId.examens!.seuil, null)
     for (const b of badges) assert.match(b.pourLObtenir, /\.$/)
+    // La fenêtre du badge (21/12) : les quatre paliers et leur tâche.
+    assert.deepEqual(parId.quiz!.paliers.map((p) => p.tache), [
+      'Terminez un quiz.', 'Terminez 3 quiz.', 'Terminez 10 quiz.', 'Terminez 25 quiz.',
+    ])
+    assert.deepEqual(parId.note!.paliers.map((p) => p.atteint), [true, true, false, false])
   })
 
   it('LES SEUILS MONTENT, ET LE NIVEAU SUIT LA VALEUR', () => {

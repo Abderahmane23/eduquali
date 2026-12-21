@@ -8997,12 +8997,6 @@ main:has(> .auth) {
   to { transform: none; opacity: 1; }
 }
 
-.reussite__icone {
-  width: 48px;
-  height: 48px;
-  color: var(--violette);
-}
-
 .reussite__titre {
   margin: 0;
   font-size: var(--t-etiquette);
@@ -10157,4 +10151,222 @@ main:has(> .auth) {
 .fiche-demande dd {
   margin: 0;
   font-weight: 600;
+}
+
+/* --- La chouette, mascotte d'EduQuali (21/12) ------------------------------ */
+.chouette {
+  flex: none;
+  overflow: visible;
+}
+
+.chouette__corps {
+  animation: chouette-flotte 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.chouette__yeux {
+  animation: chouette-cligne 4.5s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Le bravo saute une fois, puis flotte comme les autres. */
+.chouette--bravo .chouette__corps {
+  animation:
+    chouette-saut 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+    chouette-flotte 3.2s ease-in-out 0.7s infinite;
+}
+
+.chouette__signe {
+  animation: chouette-signe 1.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 20% 90%;
+}
+
+.chouette__z {
+  animation: chouette-z 2.4s ease-in-out infinite;
+}
+
+.chouette__points circle {
+  animation: chouette-point 1.2s ease-in-out infinite;
+}
+
+.chouette__points circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.chouette__points circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes chouette-flotte {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes chouette-cligne {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+@keyframes chouette-saut {
+  30% { transform: translateY(-22px) scale(1.04, 0.96); }
+  60% { transform: translateY(0) scale(0.97, 1.03); }
+}
+
+@keyframes chouette-signe {
+  50% { transform: rotate(-18deg); }
+}
+
+@keyframes chouette-z {
+  50% { opacity: 0.4; transform: translateY(-4px); }
+}
+
+@keyframes chouette-point {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chouette__corps,
+  .chouette--bravo .chouette__corps,
+  .chouette__yeux,
+  .chouette__signe,
+  .chouette__z,
+  .chouette__points circle {
+    animation: none;
+  }
+}
+
+/* La chouette qui parle : la mascotte, et sa bulle à droite. */
+.mot-chouette {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+/* Posée seule dans une page, elle garde de l'air autour d'elle. */
+.screen > .mot-chouette {
+  margin-block: var(--espace-3);
+}
+
+.mot-chouette__bulle {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  padding: var(--espace-3) var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.mot-chouette__bulle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: -8px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-inline-start: var(--trait-fin) solid var(--filet);
+  border-bottom: var(--trait-fin) solid var(--filet);
+  background: var(--feuille);
+  transform: rotate(45deg);
+}
+
+.mot-chouette__bulle p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* La fenêtre d'un badge : ses quatre paliers (21/12). */
+.badge__bouton {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon-pastille);
+  background: transparent;
+  cursor: pointer;
+}
+
+.badge__bouton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.paliers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palier {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+}
+
+.palier--suivant {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+}
+
+.palier__texte {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.palier__etat {
+  flex: none;
+  color: var(--crayon);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.palier--atteint .palier__etat {
+  color: var(--vert);
+}
+
+/* Le bouton qui ferme la page de résultat d'un quiz (21/12). */
+.fermer-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  border-radius: 50%;
+  color: var(--crayon);
+}
+
+.fermer-page:hover {
+  background: var(--violette-pale);
+  color: var(--encre);
+}
+
+/* La cible suivante, sous le podium (21/12). */
+.classement__cible {
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-carte);
+  background: var(--surligneur-pale);
+  font-weight: 600;
+}
+
+.question-du-jour__tete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.question-du-jour__tete .question-du-jour__question {
+  flex: 1;
 }
