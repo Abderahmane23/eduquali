@@ -17,6 +17,8 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { formatDate } from '../lib/format'
 import { celebrer } from '../components/Reussite'
+import { MotDeChouette } from '../components/Chouette'
+import { useGainDepuis } from '../lib/gainDepuis'
 
 /**
  * Les mises en avant d'un établissement.
@@ -48,6 +50,17 @@ export function Promotions() {
     () => (session ? api.mesPromotions() : Promise.resolve([])),
     [session?.userId],
   )
+  // La chouette (21/12) : une annonce qui vient de partir, sinon les vues
+  // gagnées depuis la dernière lecture sur cet appareil. Une seule à la fois.
+  // Des vues et non des familles : le serveur compte une vue par personne,
+  // par annonce et par jour.
+  const [publiee, setPubliee] = useState(false)
+  const vuesEnPlus = useGainDepuis(
+    `annonces-vues:${session?.userId ?? ''}`,
+    session && etat.data
+      ? etat.data.reduce((total, p) => total + p.views, 0)
+      : undefined,
+  )
 
   if (session && session.role !== 'INSTITUTION') {
     return (
@@ -72,6 +85,10 @@ export function Promotions() {
   const enLigne = liste.filter((p) => p.status === 'ACTIVE')
   const terminees = liste.filter((p) => p.status !== 'ACTIVE')
   const vues = liste.reduce((total, p) => total + p.views, 0)
+  const annoncePubliee = () => {
+    setPubliee(true)
+    etat.reload()
+  }
 
   return (
     <div className="screen stack stack--loose">
@@ -85,14 +102,25 @@ export function Promotions() {
 
       {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
-      <Publier onPubliee={() => etat.reload()} />
+      {publiee && enLigne.length > 0 ? (
+        <MotDeChouette pose="bravo">
+          Votre annonce est en ligne. Son compteur monte à chaque vue.
+        </MotDeChouette>
+      ) : vuesEnPlus > 0 ? (
+        <MotDeChouette pose="bravo">
+          Vos annonces ont été vues {vuesEnPlus} fois de plus.
+          {vues > vuesEnPlus ? ` Cela fait ${vues} vues au total.` : ''}
+        </MotDeChouette>
+      ) : null}
+
+      <Publier onPubliee={annoncePubliee} />
 
       {liste.length === 0 ? (
         <EmptyState
           icon="briefcase"
           title="Aucune annonce"
           description="Vos annonces s’afficheront ici, avec le temps qui leur reste."
-          action={<Publier onPubliee={() => etat.reload()} />}
+          action={<Publier onPubliee={annoncePubliee} />}
         />
       ) : null}
 
@@ -103,7 +131,11 @@ export function Promotions() {
             <Carte
               key={promo.id}
               promo={promo}
-              onRetiree={() => etat.reload()}
+              // Une annonce retirée n'est plus « en ligne » : la chouette se tait.
+              onRetiree={() => {
+                setPubliee(false)
+                etat.reload()
+              }}
             />
           ))}
         </section>

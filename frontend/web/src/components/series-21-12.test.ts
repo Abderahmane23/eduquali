@@ -14,7 +14,8 @@ describe('la série du 21/12', () => {
   it('LA CHOUETTE DORT CHEZ L’ÉLÈVE, PAS CHEZ LE PROFESSEUR NI LE VISITEUR', () => {
     // La règle écrite dans `EmptyState` : un écran partagé regarde le rôle.
     expect(lire('screens/Notifications.tsx')).toContain("chouette={session?.role === 'STUDENT' ? 'dort' : undefined}")
-    expect(lire('screens/Live.tsx')).toContain("chouette={session?.role === 'STUDENT' ? 'dort' : undefined}")
+    // Sur /direct, elle se tait quand la chouette de la prochaine séance écoute déjà.
+    expect(lire('screens/Live.tsx')).toContain("chouette={session?.role === 'STUDENT' && !salleOuverte ? 'dort' : undefined}")
     expect(lire('screens/Courses.tsx')).toContain("chouette={eleve ? 'dort' : undefined}")
     const messages = lire('screens/Messages.tsx')
     expect(messages.slice(messages.indexOf('<EmptyState'), messages.indexOf('RemplirSelonLeRole />'))).not.toContain('chouette=')

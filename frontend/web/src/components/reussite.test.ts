@@ -21,7 +21,7 @@ describe('les réussites et l’accueil de l’élève (20/12)', () => {
 
   it('L’ACCUEIL, DU PLUS URGENT AU MOINS URGENT', () => {
     const a = lire('src/screens/Famille.tsx')
-    const ordre = ['<Reprendre />', '<MaSemaine />', '<QuestionDuJour />', '<ApresLaSeance />', '<h2 className="section-title">En direct']
+    const ordre = ['<Reprendre moi={moi}', '<MaSemaine />', '<QuestionDuJour />', '<ApresLaSeance />', '<h2 className="section-title">En direct']
     const places = ordre.map((m) => a.indexOf(m))
     places.forEach((p, i) => expect(p, ordre[i]).toBeGreaterThan(-1))
     expect([...places].sort((x, y) => x - y)).toEqual(places)

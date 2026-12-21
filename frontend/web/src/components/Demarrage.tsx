@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { MotDeChouette } from './Chouette'
 import { Icon } from './ui'
 
 /** Une étape vers le premier résultat utile. */
@@ -26,14 +27,19 @@ export interface EtapeDeDemarrage {
  *   * la carte disparaît quand tout est fait : elle n'a plus rien à dire.
  *
  * `bravo` dit ce qui vient d'être fait et ce qui suit, selon l'étape courante.
+ * C'est la chouette qui le dit (21/12), en montrant le geste suivant.
+ * `sansChouette` garde le paragraphe : pour un écran où elle parle déjà
+ * ailleurs, car une vue n'en montre qu'une.
  */
 export function Demarrage({
   etapes,
   bravo,
   pied,
+  sansChouette = false,
 }: {
   etapes: EtapeDeDemarrage[]
   bravo?: (courante: number) => string | undefined
+  sansChouette?: boolean
   /** Un geste de plus, sous les étapes : « Inviter un ami » (19/12). */
   pied?: ReactNode
 }) {
@@ -52,7 +58,13 @@ export function Demarrage({
           Étape {courante + 1} sur {etapes.length}
         </span>
       </div>
-      {message ? <p className="demarrage__bravo">{message}</p> : null}
+      {message ? (
+        sansChouette ? (
+          <p className="demarrage__bravo">{message}</p>
+        ) : (
+          <MotDeChouette pose="montre">{message}</MotDeChouette>
+        )
+      ) : null}
       <ol className="demarrage__liste">
         {etapes.map((etape, i) => (
           <li

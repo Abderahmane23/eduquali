@@ -28,6 +28,7 @@
  * Puis les élèves, les parents, et une porte pour les professeurs.
  */
 
+import { typographie } from '../lib/typographie'
 import type { IconName } from '../components/ui'
 /*
  * La commission, lue dans le fichier que le serveur facture : une page qui
@@ -781,21 +782,9 @@ const PROFESSEURS: PageDuSite = {
   },
 }
 
-/**
- * Les espaces insécables du français, posées une fois pour tout le site.
- *
- * Une espace ordinaire devant « ? » ou « : » laisse le signe passer seul à la
- * ligne suivante : sur un téléphone, la première phrase de l'accueil
- * commençait par « : ». Les écrire à la main dans chaque phrase, c'est en
- * oublier une sur dix ; on les pose donc ici, sur toutes.
- */
-export function typographie(texte: string): string {
-  return texte
-    .replace(/ ([?!;])/g, '\u202f$1')
-    .replace(/ :/g, '\u00a0:')
-    .replace(/« /g, '«\u00a0')
-    .replace(/ »/g, '\u00a0»')
-}
+// Les espaces insécables du français : la règle vit dans `lib/typographie`
+// depuis que les bulles de la chouette s'en servent aussi (21/12).
+export { typographie }
 
 const NON_LUS = new Set(['cle', 'chemin', 'inscription', 'visuel', 'icone', 'vers'])
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { classe as maClasse, prof, serveurDisponible } from '../api/server'
 import { useSession } from '../app/session'
 import { StatStrip, Tile } from '../components/kit'
@@ -15,6 +15,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { AllerA } from '../components/ActionVide'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * Qui est attendu, et qui est là.
@@ -139,6 +140,25 @@ export function Roster() {
             { value: attendus - presents, label: 'pas encore là' },
           ]}
         />
+
+        {/* Des élèves sont entrés : la chouette porte le bouton de la salle (21/12).
+            `present` compte les présences encore ouvertes : le serveur les
+            ferme au départ de chaque élève et à la fin de la salle, donc une
+            séance terminée rend zéro et la bulle ne s'affiche pas. */}
+        {presents > 0 ? (
+          <MotDeChouette
+            pose="ecoute"
+            action={
+              <Link className="btn btn--primary" to={`/direct/${id}/salle`}>
+                Entrer dans la salle
+              </Link>
+            }
+          >
+            {presents > 1
+              ? `${presents} élèves sont déjà en salle.`
+              : '1 élève est déjà en salle.'}
+          </MotDeChouette>
+        ) : null}
 
         <PromouvoirLaSeance
           ouvert={promouvoir}

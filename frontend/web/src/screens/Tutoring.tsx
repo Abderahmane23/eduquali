@@ -172,6 +172,14 @@ function CoteFamille() {
     )
   })
 
+  // Ce que l'état vide peut dire de vrai (21/12) : les mots et la commune
+  // tapés, et le nombre d'offres de la commune avant le filtre. « Autres »
+  // et non « d'autres matières » : le champ cherche aussi dans le nom du
+  // professeur et dans l'accroche.
+  const matiereCherchee = recherche.trim()
+  const commune = ville.trim()
+  const dansLaCommune = (offres.data?.offers ?? []).length
+
   return (
     <div className="screen stack stack--loose">
       <PageHead
@@ -213,6 +221,33 @@ function CoteFamille() {
         <Skeleton height={120} count={3} />
       ) : offres.error ? (
         <Banner tone="ko">{offres.error}</Banner>
+      ) : liste.length === 0 && matiereCherchee && dansLaCommune > 0 ? (
+        <EmptyState
+          icon="pin"
+          chouette="cherche"
+          title={`Rien pour « ${matiereCherchee} »${commune ? ` à ${commune}` : ''}`}
+          description={
+            dansLaCommune > 1
+              ? `${dansLaCommune} autres offres vous attendent${commune ? ` à ${commune}` : ''}.`
+              : `Une autre offre vous attend${commune ? ` à ${commune}` : ''}.`
+          }
+          action={
+            <Button variant="ghost" onClick={() => setRecherche('')}>
+              {dansLaCommune > 1 ? `Voir les ${dansLaCommune} offres` : 'Voir l’offre'}
+            </Button>
+          }
+        />
+      ) : liste.length === 0 && commune ? (
+        <EmptyState
+          icon="pin"
+          chouette="cherche"
+          title={`Aucune offre à ${commune} pour l’instant`}
+          action={
+            <Button variant="ghost" onClick={() => setVille('')}>
+              Voir toute la Guinée
+            </Button>
+          }
+        />
       ) : liste.length === 0 ? (
         <EmptyState
           icon="pin"

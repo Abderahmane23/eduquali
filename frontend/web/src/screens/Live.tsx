@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api } from '../api'
 import { eleveFiche, quiz as quizApi, serveurDisponible } from '../api/server'
@@ -21,7 +21,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { COMMISSION_VENTE, money, netVente } from '../lib/format'
+import { COMMISSION_VENTE, deLaMatiere, money, netVente } from '../lib/format'
 import {
   groupByDay,
   instantDe,
@@ -46,6 +46,63 @@ import type {
   WalletMethod,
 } from '../api/types'
 import { useFeteAuPassage } from '../components/Reussite'
+import { MotDeChouette } from '../components/Chouette'
+
+/**
+ * Une seule chouette par vue (21/12). Quand la carte « Votre prochaine
+ * séance » porte déjà celle qui écoute, la grille en dessous n'en montre pas
+ * d'autre : ni dans son état vide, ni à la confirmation d'un paiement.
+ * L'accueil, qui a les siennes, pose `dejaLa` autour de ses cartes.
+ *
+ * Sur la grille, plusieurs cartes peuvent confirmer une place dans la même
+ * visite : la dernière confirmée porte la chouette (`tenue`), les autres
+ * gardent leur bandeau, et l'état vide lui cède la place.
+ */
+interface ChouetteDeLaVue {
+  /** Une autre chouette occupe déjà la vue. */
+  dejaLa: boolean
+  /** Sur la grille : la séance dont la confirmation porte la chouette. */
+  tenue?: string | null
+  annoncer?: (seanceId: string) => void
+}
+export const ChouetteDejaLa = createContext<ChouetteDeLaVue>({ dejaLa: false })
+
+/**
+ * La séance qui arrive. Elle compte la demi-heure après la fin, comme la
+ * fenêtre du serveur : une séance en cours est encore la prochaine.
+ */
+function prochaineSeance(
+  seances: MySession[],
+  maintenant: number,
+): MySession | undefined {
+  return seances
+    .filter(
+      (s) =>
+        new Date(s.startsAt).getTime()
+          + s.durationMinutes * 60_000
+          + 30 * 60_000
+        >= maintenant,
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+    )[0]
+}
+
+/**
+ * La salle s'annonce : place payée, séance ni finie ni annulée, dans la
+ * fenêtre du serveur (quinze minutes avant, trente après la fin).
+ */
+function salleAnnoncee(seance: MySession, maintenant: number): boolean {
+  const debut = new Date(seance.startsAt).getTime()
+  const fin = debut + seance.durationMinutes * 60_000
+  return (
+    seance.enrolmentStatus === 'CONFIRMED'
+    && (seance.status === 'LIVE' || seance.status === 'PLANNED')
+    && maintenant >= debut - 15 * 60_000
+    && maintenant <= fin + 30 * 60_000
+  )
+}
 
 /**
  * La grille des cours en direct.
@@ -60,6 +117,15 @@ import { useFeteAuPassage } from '../components/Reussite'
 export function LiveGrid() {
   const { session } = useSession()
   const [grille, setGrille] = useState<SlotGrid>()
+  // La dernière place confirmée dans cette visite : elle seule porte la chouette.
+  const [confirmee, setConfirmee] = useState<string | null>(null)
+
+  // Les séances réservées se lisent ici et non dans `MesSeances` (21/12) : la
+  // grille doit savoir si la chouette qui écoute est déjà à l'écran.
+  const mien = useAsync(
+    () => (session ? api.mySessions() : Promise.resolve([])),
+    [session?.userId],
+  )
 
   /*
    * --- Plus de sélecteur de matière (14/12) -----------------------------
@@ -132,8 +198,18 @@ export function LiveGrid() {
 
   const jours = groupByDay(visibles, (s) => new Date(s.startsAt))
 
+  const mesSeances = mien.loading
+    ? []
+    : (mien.data ?? []).filter((s) => s.enrolmentStatus !== 'CANCELLED')
+  const maintenant = Date.now()
+  const prochaine = prochaineSeance(mesSeances, maintenant)
+  const salleOuverte = prochaine != null && salleAnnoncee(prochaine, maintenant)
+  const ailleursCompte = (ailleurs.data ?? []).length
+
   return (
-    <>
+    <ChouetteDejaLa.Provider
+      value={{ dejaLa: salleOuverte, tenue: confirmee, annoncer: setConfirmee }}
+    >
       <div className="screen stack stack--loose">
         {/*
           Le bandeau de la charte, et non une barre de navigation.
@@ -152,7 +228,7 @@ export function LiveGrid() {
 
         {/* Ses propres séances d'abord : quelqu'un qui a déjà payé vient
             pour retrouver son cours, pas pour en chercher un autre. */}
-        <MesSeances grille={grille} />
+        <MesSeances grille={grille} seances={mesSeances} prochaine={prochaine} />
 
 
         {/*
@@ -184,28 +260,37 @@ export function LiveGrid() {
           <Skeleton height={96} count={3} />
         ) : seances.error ? (
           <Banner tone="ko">{seances.error}</Banner>
-        ) : jours.length === 0 ? (
+        ) : jours.length === 0 && niveauFiltre ? (
           <>
+            {/* La classe de l'élève n'a rien (21/12) : la chouette cherche, et
+                dit combien de séances existent ailleurs. « Programmées » et
+                non « ouvertes » : le compte inclut les séances complètes. Sans
+                chouette quand celle de la prochaine séance est déjà là. */}
             <EmptyState
-              chouette={session?.role === 'STUDENT' ? 'dort' : undefined}
-              title="Aucune séance programmée"
-              description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
+              // Pendant la lecture des autres classes, elle cherche déjà :
+              // c'est le cas courant, et la pose ne change pas en route.
+              chouette={
+                salleOuverte || confirmee
+                  ? undefined
+                  : ailleurs.loading || ailleursCompte > 0
+                    ? 'cherche'
+                    : 'dort'
+              }
+              title="Aucune séance pour votre classe pour l’instant"
+              description={
+                ailleursCompte > 1
+                  ? `${ailleursCompte} séances sont programmées dans les autres classes.`
+                  : ailleursCompte === 1
+                    ? 'Une séance est programmée dans une autre classe.'
+                    : undefined
+              }
               action={
-                <div className="stack stack--tight">
-                  <ChiffreDActivite quoi="seancesCetteSemaine" />
-                  {niveauFiltre ? (
-                    <Button variant="ghost" onClick={() => setToutesLesClasses(true)}>
-                      Voir toutes les classes
-                    </Button>
-                  ) : (
-                    <Link className="btn btn--ghost" to="/cours">
-                      Voir les cours vidéo
-                    </Link>
-                  )}
-                </div>
+                <Button variant="ghost" onClick={() => setToutesLesClasses(true)}>
+                  Voir toutes les classes
+                </Button>
               }
             />
-            {niveauFiltre && (ailleurs.data ?? []).length > 0 ? (
+            {ailleursCompte > 0 ? (
               <section className="stack stack--tight">
                 <h2 className="section-title">Dans les autres classes</h2>
                 <div className="stack grid-cards">
@@ -216,6 +301,20 @@ export function LiveGrid() {
               </section>
             ) : null}
           </>
+        ) : jours.length === 0 ? (
+          <EmptyState
+            chouette={session?.role === 'STUDENT' && !salleOuverte ? 'dort' : undefined}
+            title="Aucune séance programmée"
+            description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
+            action={
+              <div className="stack stack--tight">
+                <ChiffreDActivite quoi="seancesCetteSemaine" />
+                <Link className="btn btn--ghost" to="/cours">
+                  Voir les cours vidéo
+                </Link>
+              </div>
+            }
+          />
         ) : (
           jours.map(({ day, items }) => (
             <section key={day.toISOString()} className="stack stack--tight">
@@ -231,7 +330,7 @@ export function LiveGrid() {
           ))
         )}
       </div>
-    </>
+    </ChouetteDejaLa.Provider>
   )
 }
 
@@ -255,15 +354,17 @@ export function LiveGrid() {
  * Rien ne s'affiche pour un visiteur ni pour un professeur : la liste est vide, et
  * un titre au-dessus d'un vide se lit comme une panne.
  */
-function MesSeances({ grille }: { grille?: SlotGrid }) {
-  const { session } = useSession()
-  const mien = useAsync(
-    () => (session ? api.mySessions() : Promise.resolve([])),
-    [session?.userId],
-  )
-
-  const seances = (mien.data ?? []).filter((s) => s.enrolmentStatus !== 'CANCELLED')
-  if (!session || mien.loading || seances.length === 0) return null
+function MesSeances({
+  grille,
+  seances,
+  prochaine,
+}: {
+  grille?: SlotGrid
+  /** Lues par `LiveGrid`, annulées exclues : vide sans compte ou en lecture. */
+  seances: MySession[]
+  prochaine?: MySession
+}) {
+  if (seances.length === 0) return null
 
   /*
    * --- La prochaine, et elle seule (14/12) ------------------------------
@@ -279,21 +380,8 @@ function MesSeances({ grille }: { grille?: SlotGrid }) {
    *
    * « Qui arrive » compte la demi-heure après la fin, comme la fenêtre du
    * serveur : une séance en cours est encore la prochaine, pas une passée.
+   * Le calcul est dans `prochaineSeance`, que `LiveGrid` appelle.
    */
-  const maintenant = Date.now()
-  const prochaine = seances
-    .filter(
-      (s) =>
-        new Date(s.startsAt).getTime()
-          + s.durationMinutes * 60_000
-          + 30 * 60_000
-        >= maintenant,
-    )
-    .sort(
-      (a, b) =>
-        new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
-    )[0]
-
   return (
     <section className="stack stack--tight">
       <div className="row row--between">
@@ -338,6 +426,8 @@ function MaSeanceCard({
   const passee = maintenant > fin + 30 * 60_000
   const payee = seance.enrolmentStatus === 'CONFIRMED'
 
+  const deMatiere = deLaMatiere(seance.subject?.name)
+
   return (
     <Card>
       <div className="stack stack--tight">
@@ -374,9 +464,26 @@ function MaSeanceCard({
 
         {seance.status === 'CANCELLED' ? (
           <Banner tone="attente">Cette séance a été annulée.</Banner>
+        ) : salleAnnoncee(seance, maintenant) ? (
+          // La chouette qui écoute porte le seul chemin vers la salle (21/12) :
+          // c'était un lien de texte, sous une carte qui ne disait pas que le
+          // cours avait commencé.
+          <MotDeChouette
+            pose="ecoute"
+            action={
+              <Link className="btn btn--primary" to={`/direct/${seance.sessionId}/salle`}>
+                {seance.status === 'LIVE' ? 'Rejoindre maintenant' : 'Entrer dans la salle'}
+              </Link>
+            }
+          >
+            {seance.status === 'LIVE'
+              ? `Votre séance${deMatiere} a commencé.`
+              : `La salle de votre séance${deMatiere} est ouverte.`}
+          </MotDeChouette>
         ) : payee && ouvrable ? (
+          // Séance terminée, salle encore ouverte une demi-heure : le lien seul.
           <Link className="card-link" to={`/direct/${seance.sessionId}/salle`}>
-            {seance.status === 'LIVE' ? 'Rejoindre maintenant' : 'Entrer dans la salle'}
+            Entrer dans la salle
           </Link>
         ) : null}
 
@@ -489,6 +596,17 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
   const [erreur, setErreur] = useState<string>()
   const [envoi, setEnvoi] = useState(false)
   const [methode, setMethode] = useState<WalletMethod>()
+  // Une seule chouette par vue : celle de la prochaine séance passe devant,
+  // et sur la grille seule la dernière place confirmée la porte.
+  const vue = useContext(ChouetteDejaLa)
+  // « Voir mes séances » ne se propose pas sur la page des séances elle-même.
+  const { pathname } = useLocation()
+  const versMesSeances = (classe: string) =>
+    pathname === '/seances' ? null : (
+      <Link className={classe} to="/seances">
+        Voir mes séances
+      </Link>
+    )
 
   /*
    * Le suivi du paiement (19/12). Avant, l'écran restait sur « Validez sur
@@ -508,6 +626,13 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
   // La fête quand le paiement arrive sous nos yeux (20/12) : pas à la
   // réouverture d'une page déjà payée.
   useFeteAuPassage(suivi?.status === 'PAID')
+  const placeConfirmee = Boolean(resultat?.comprise) || suivi?.status === 'PAID'
+  const { annoncer } = vue
+  useEffect(() => {
+    if (placeConfirmee) annoncer?.(seance.id)
+  }, [placeConfirmee, annoncer, seance.id])
+  const chouetteDejaLa =
+    vue.dejaLa || (annoncer !== undefined && vue.tenue !== seance.id)
 
   /*
    * « Pour qui ? » est parti le 30/10.
@@ -541,11 +666,17 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
 
   // La place comprise dans l'abonnement de l'école (19/12) : rien à payer.
   if (resultat?.comprise) {
-    return (
-      <Banner tone="violette">
-        Place réservée. Elle est comprise dans l’abonnement de votre école :
-        rien à payer.
-      </Banner>
+    const phrase =
+      'Place réservée. Elle est comprise dans l’abonnement de votre école : rien à payer.'
+    return chouetteDejaLa ? (
+      <div className="stack stack--tight">
+        <Banner tone="violette">{phrase}</Banner>
+        {versMesSeances('btn btn--ghost')}
+      </div>
+    ) : (
+      <MotDeChouette pose="bravo" action={versMesSeances('btn btn--primary')}>
+        {phrase}
+      </MotDeChouette>
     )
   }
 
@@ -560,9 +691,18 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
       return (
         <div className="stack stack--tight">
           {bandeauTest}
-          <Banner tone="violette">
-            Paiement confirmé. Votre place est réservée.
-          </Banner>
+          {chouetteDejaLa ? (
+            <>
+              <Banner tone="violette">
+                Paiement confirmé. Votre place est réservée.
+              </Banner>
+              {versMesSeances('btn btn--ghost')}
+            </>
+          ) : (
+            <MotDeChouette pose="bravo" action={versMesSeances('btn btn--primary')}>
+              Paiement confirmé. Votre place est réservée.
+            </MotDeChouette>
+          )}
         </div>
       )
     }

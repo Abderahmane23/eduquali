@@ -6,6 +6,7 @@ import {
   mesCours,
   quiz as quizApi,
   boutique,
+  olympiades,
   parrainage,
   serveurDisponible,
   type QuizDuCatalogue,
@@ -16,7 +17,7 @@ import { QuestionDuJour } from '../components/QuestionDuJour'
 import { ApresLaSeance } from '../components/ApresLaSeance'
 import { InvitationOlympiades } from '../components/InvitationOlympiades'
 import { Reprendre } from '../components/Reprendre'
-import { ChouetteDeLAccueil } from '../components/ChouetteDeLAccueil'
+import { ChouetteDeLAccueil, type VoixDeLAccueil } from '../components/ChouetteDeLAccueil'
 import { MaSemaine } from '../components/MaSemaine'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
@@ -36,7 +37,7 @@ import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/
 import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
-import { EnrolForm } from './Live'
+import { ChouetteDejaLa, EnrolForm } from './Live'
 import { SEntrainerAvecLAssistant } from '../components/ActionVide'
 import { Demarrage } from '../components/Demarrage'
 import { AllerA } from '../components/ActionVide'
@@ -56,6 +57,9 @@ import { AllerA } from '../components/ActionVide'
  *   `/tableau`  — qu'est-ce qui se passe aujourd'hui ?
  *   `/seances`  — qu'est-ce que j'ai payé, et mon enfant y était-il ?
  */
+
+/** L'accueil a déjà sa chouette : ses cartes n'en posent pas d'autre. */
+const CHOUETTE_DE_L_ACCUEIL = { dejaLa: true }
 
 /** Une séance est-elle encore à venir ? */
 function estAVenir(seance: MySession, maintenant: number): boolean {
@@ -154,6 +158,10 @@ export function AccueilFamille() {
   // des crochets (erreur React n° 310).
   const [olympiadesVues, setOlympiadesVues] = useState(false)
   const finOlympiades = useCallback(() => setOlympiadesVues(true), [])
+  // Ce que dit la chouette de l'accueil (21/12) : une seule par vue, et ce
+  // qu'elle annonce ne se répète pas dans les cartes d'en dessous.
+  // `undefined` tant qu'elle n'a pas choisi, `null` quand elle se tait.
+  const [voix, setVoix] = useState<VoixDeLAccueil | undefined>(undefined)
   const navigate = useNavigate()
   const etat = useAsync(
     () => (session ? api.mySessions() : Promise.resolve([])),
@@ -215,6 +223,18 @@ export function AccueilFamille() {
         : Promise.resolve(null),
     [session?.userId],
   )
+
+  // Les Olympiades de l'élève, lues une fois (21/12) pour la fenêtre, pour
+  // « Reprendre » et pour la chouette : chacune les lisait de son côté.
+  const eleve = session?.role === 'STUDENT'
+  const mesOlympiades = useAsync(
+    () =>
+      eleve && serveurDisponible
+        ? olympiades.moi().catch(() => null)
+        : Promise.resolve(null),
+    [session?.userId, eleve],
+  )
+  const moi = mesOlympiades.loading ? undefined : (mesOlympiades.data ?? null)
 
   const maintenant = Date.now()
   const seances = useMemo(
@@ -317,6 +337,34 @@ export function AccueilFamille() {
   const derniere = passees[0]
 
   /*
+   * La salle ouverte (21/12) : la première séance payée qu'on peut rejoindre,
+   * de quinze minutes avant l'heure jusqu'à la fin prévue. La chouette le dit
+   * à ce moment-là seulement : la carte « Prochaine séance » reste retirée de
+   * l'accueil de l'élève.
+   */
+  const seanceOuverte =
+    session?.role === 'STUDENT'
+      ? aVenir.find(
+          (s) =>
+            s.enrolmentStatus === 'CONFIRMED' &&
+            s.status !== 'CANCELLED' &&
+            s.status !== 'DONE' &&
+            ouvrable(s, maintenant) &&
+            maintenant <= new Date(s.startsAt).getTime() + s.durationMinutes * 60_000,
+        )
+      : undefined
+  const salle = seanceOuverte
+    ? {
+        sessionId: seanceOuverte.sessionId,
+        matiere: seanceOuverte.subject?.name,
+        quand: quand(seanceOuverte.startsAt),
+        // « A commencé » quand le professeur a ouvert la séance, pas à
+        // l'heure prévue : en retard, il rendrait la phrase fausse.
+        commencee: seanceOuverte.status === 'LIVE',
+      }
+    : null
+
+  /*
    * À rattraper.
    *
    * Une séance passée où il manque au moins cinq minutes et dont
@@ -359,6 +407,9 @@ export function AccueilFamille() {
       }
       // Inviter un ami, par WhatsApp, avec son lien de parrainage (19/12).
       pied={<InviterUnAmi lien={invitation.data?.lien} />}
+      // Une seule chouette par vue : celle de l'accueil parle (ou n'a pas
+      // encore choisi), celle-ci se tait.
+      sansChouette={eleve && voix !== null}
     />
   ) : null
 
@@ -387,6 +438,9 @@ export function AccueilFamille() {
    * présence — il ne savait pas ce que l'accueil lui montrerait.
    */
   return (
+    // L'accueil a ses chouettes (celle du haut, ou celle de « Pour bien
+    // commencer ») : une place payée ici se confirme par un bandeau.
+    <ChouetteDejaLa.Provider value={CHOUETTE_DE_L_ACCUEIL}>
     <div className="screen stack stack--loose">
       <PageHead
         title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
@@ -408,6 +462,19 @@ export function AccueilFamille() {
       */}
       <div className="pagegrid">
         <div className="pagegrid__main">
+          {/* La chouette (21/12) : la salle ouverte, le rang qui monte,
+              l'épreuve de la semaine, le retour — une phrase vraie, ou rien.
+              En tête de page : une salle ouverte est une affaire de minutes,
+              et elle passait sous deux cartes sur un téléphone. */}
+          {session?.role === 'STUDENT' && (
+            <ChouetteDeLAccueil
+              compte={session.userId}
+              classement={classement.loading ? undefined : (classement.data ?? null)}
+              moi={moi}
+              salle={salle}
+              onVoix={setVoix}
+            />
+          )}
           <InvitationsEcole role="STUDENT" />
           <CarteSecours eleve />
           {/*
@@ -417,17 +484,18 @@ export function AccueilFamille() {
             commencer » est parti : ses points sont dans le titre des
             sections qu'il annonçait.
           */}
-          {/* La chouette (21/12) : le rang qui monte, le retour, la cible
-              suivante — une phrase vraie, ou rien. */}
-          {session?.role === 'STUDENT' && <ChouetteDeLAccueil classement={classement.data} />}
-          {session?.role === 'STUDENT' && <Reprendre />}
+          {/* L'épreuve de la semaine dite par la chouette, « Reprendre » passe
+              à la suite ; tant qu'elle n'a pas choisi, la carte attend. */}
+          {session?.role === 'STUDENT' && (
+            <Reprendre moi={moi} epreuveDite={voix === undefined ? undefined : voix === 'epreuve'} />
+          )}
           {session?.role === 'STUDENT' && <MaSemaine />}
           {/*
             Deux fenêtres, l'une après l'autre (20/12) : la question des
             Olympiades d'abord, à l'approche de la saison et une seule fois ;
             puis la question du jour, qui se ferme après une bonne réponse.
           */}
-          {session?.role === 'STUDENT' && <InvitationOlympiades onFermee={finOlympiades} />}
+          {session?.role === 'STUDENT' && <InvitationOlympiades moi={moi} onFermee={finOlympiades} />}
           {session?.role === 'STUDENT' && olympiadesVues && <QuestionDuJour />}
           {session?.role === 'STUDENT' && <ApresLaSeance />}
           {demarrage}
@@ -597,6 +665,7 @@ export function AccueilFamille() {
       {/* La carte « Réviser et découvrir » est devenue ce bouton (19/12). */}
       <AjoutRapide role={session?.role} />
     </div>
+    </ChouetteDejaLa.Provider>
   )
 }
 

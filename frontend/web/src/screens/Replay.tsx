@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { SessionReplay } from '../api/types'
 import { AppBar, Banner, Button, Skeleton } from '../components/ui'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * La rediffusion d'une séance.
@@ -160,23 +161,25 @@ function Attente({
 }) {
   if (etat === 'RECORDING') {
     return (
-      <Banner tone="violette">
+      <MotDeChouette pose="ecoute">
         La séance est en cours. L’enregistrement sera prêt peu après la fin.
-      </Banner>
+      </MotDeChouette>
     )
   }
 
   if (etat === 'TRANSFERRING') {
     return (
-      <div className="stack stack--tight">
-        <Banner tone="violette">
-          L’enregistrement est en préparation. Comptez quelques minutes après la fin
-          du cours.
-        </Banner>
-        <Button variant="ghost" onClick={onRelire}>
-          Vérifier à nouveau
-        </Button>
-      </div>
+      <MotDeChouette
+        pose="chrono"
+        action={
+          <Button variant="ghost" onClick={onRelire}>
+            Vérifier à nouveau
+          </Button>
+        }
+      >
+        L’enregistrement est en préparation. Comptez quelques minutes après la fin
+        du cours.
+      </MotDeChouette>
     )
   }
 

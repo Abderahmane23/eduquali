@@ -16,6 +16,7 @@ import { MotDeChouette } from '../components/Chouette'
 import { MomentDeReussite } from '../components/Reussite'
 import { PageHead, RowItem, SegmentedToggle, Statut } from '../components/kit'
 import { Banner, Button, Card, EmptyState, Field, Select, Skeleton, TextInput } from '../components/ui'
+import { deLaMatiere } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -482,9 +483,17 @@ export function NouvelExamen() {
           <Button variant="ghost" onClick={() => void aLaMain()} occupe={occupe === 'main'} disabled={occupe !== null}>
             Écrire l’examen moi-même
           </Button>
-          <p className="examen-aide">
-            Le brouillon arrive dans vos quiz : relisez chaque question avant de le lancer.
-          </p>
+          {occupe === 'assistant' && matiere ? (
+            <MotDeChouette pose="reflechit">
+              L’assistant prépare {Number(questions)} questions
+              {deLaMatiere(matiere.name)} pour le {examen}. Vous les relirez avant
+              de lancer l’examen.
+            </MotDeChouette>
+          ) : (
+            <p className="examen-aide">
+              Le brouillon arrive dans vos quiz : relisez chaque question avant de le lancer.
+            </p>
+          )}
         </div>
       </Card>
     </div>

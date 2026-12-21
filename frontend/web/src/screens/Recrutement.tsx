@@ -27,6 +27,7 @@ import {
 import { pluriel } from '../lib/ecole'
 import { contractLabel } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { MotDeChouette } from '../components/Chouette'
 import { SalonsEnCours } from './SalonRecrutement'
 
 /*
@@ -70,6 +71,8 @@ function etatEnMots(status: OffreDeLEcole['status']): {
 export function RecrutementEcole() {
   const navigate = useNavigate()
   const [publie, setPublie] = useState(false)
+  // Le titre de l'offre qui vient de partir : la chouette le dit (21/12).
+  const [enLigne, setEnLigne] = useState<string>()
   const offres = useAsync(
     () => (serveurDisponible ? ecole.offres() : Promise.resolve(undefined)),
     [],
@@ -86,6 +89,12 @@ export function RecrutementEcole() {
       <div className="gestes">
         <Button onClick={() => setPublie(true)}>Publier une offre</Button>
       </div>
+
+      {enLigne ? (
+        <MotDeChouette pose="bravo">
+          Votre offre « {enLigne} » est en ligne. Les professeurs peuvent postuler.
+        </MotDeChouette>
+      ) : null}
 
       {offres.error ? <Banner tone="ko">{offres.error}</Banner> : null}
 
@@ -113,8 +122,9 @@ export function RecrutementEcole() {
       {publie ? (
         <Dialogue titre="Publier une offre" onFermer={() => setPublie(false)}>
           <FormulaireOffre
-            onPubliee={() => {
+            onPubliee={(titre) => {
               setPublie(false)
+              setEnLigne(titre)
               offres.reload()
             }}
           />
@@ -154,7 +164,7 @@ function CarteOffre({
   )
 }
 
-function FormulaireOffre({ onPubliee }: { onPubliee: () => void }) {
+function FormulaireOffre({ onPubliee }: { onPubliee: (titre: string) => void }) {
   const matieres = useAsync(() => api.subjects(), [])
   const [titre, setTitre] = useState('')
   const [matiere, setMatiere] = useState('')
@@ -178,7 +188,7 @@ function FormulaireOffre({ onPubliee }: { onPubliee: () => void }) {
         contractType: contrat,
         description: description.trim() || undefined,
       })
-      onPubliee()
+      onPubliee(titre.trim())
     } catch (cause) {
       setErreur(
         cause instanceof Error

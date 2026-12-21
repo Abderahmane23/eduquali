@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { classe, serveurDisponible, type ProfesseurCree } from '../api/server'
 import { numeroNational } from '../api/numero'
 import { AppBar, Banner, Button, Chip } from '../components/ui'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * Une école inscrit un de ses professeurs.
@@ -91,10 +92,30 @@ export function Recruter() {
       <>
         <AppBar title="Professeur inscrit" />
         <div className="screen stack">
-          <Chip tone="violette">Professeur inscrit</Chip>
-
           {resultat.motDePasse ? (
             <>
+              {/* La consigne qui compte, en haut et avec son bouton (21/12) :
+                  elle était en gris, sous les identifiants. */}
+              <MotDeChouette
+                pose="montre"
+                action={
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      navigator.clipboard?.writeText(
+                        `EduQuali — identifiant : ${resultat.identifiant}, ` +
+                          `mot de passe : ${resultat.motDePasse}`,
+                      )
+                    }
+                  >
+                    Copier pour les lui transmettre
+                  </Button>
+                }
+              >
+                Le compte de {prenom.trim()} {nom.trim()} est créé, et son mot de
+                passe ne s’affichera plus. Recopiez-le maintenant.
+              </MotDeChouette>
+
               <div className="card stack stack--tight">
                 <span className="muted small">Identifiant</span>
                 <strong style={{ fontSize: '1.1rem' }}>
@@ -106,33 +127,24 @@ export function Recruter() {
                 </strong>
               </div>
 
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  navigator.clipboard?.writeText(
-                    `EduQuali — identifiant : ${resultat.identifiant}, ` +
-                      `mot de passe : ${resultat.motDePasse}`,
-                  )
-                }
-              >
-                Copier pour les lui transmettre
-              </Button>
-
               <p className="muted small">
                 {resultat.courriel === 'parti'
                   ? 'Ses identifiants lui ont aussi été envoyés par courriel. ' +
                     'Transmettez-les-lui quand même : un courriel peut ne pas ' +
                     'arriver.'
                   : 'Aucun courriel n’est parti. Transmettez-lui ces ' +
-                    'identifiants : ce mot de passe ne s’affichera plus.'}
+                    'identifiants.'}
               </p>
             </>
           ) : (
-            <Banner tone="neutre">
+            <>
+              <Chip tone="violette">Professeur inscrit</Chip>
+              <Banner tone="neutre">
               Ce professeur avait déjà un compte EduQuali. Il est maintenant
               rattaché à votre établissement, et garde ses identifiants
               habituels.
-            </Banner>
+              </Banner>
+            </>
           )}
 
           <Button onClick={() => naviguer(`/classe/${resultat.teacherId}`)}>

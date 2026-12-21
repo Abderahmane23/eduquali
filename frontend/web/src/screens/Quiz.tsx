@@ -689,17 +689,19 @@ export function LancerQuiz() {
     <div className="screen">
       <PageHead title="Votre quiz" />
 
-      <Banner tone={publie ? 'violette' : 'neutre'}>
+      {/*
+        Jamais de confettis sans phrase (21/12) : la chouette dit ce qui
+        vient d'arriver. Avant le lancement, elle ne dit rien de ce que
+        voient les élèves : l'écran ne lit pas le statut du quiz.
+      */}
+      <MotDeChouette pose={publie ? 'bravo' : 'lit'}>
         {publie
-          ? 'Votre quiz est en ligne. Il apparaît maintenant dans le compte '
-            + 'de vos élèves et au catalogue, dans la section des quiz '
-            + 'gratuits.'
-          : `Enregistré${
-              etapes > 0
-                ? ` : ${etapes} ${etapes === 1 ? 'étape' : 'étapes'}`
-                : ''
-            }. Rien n’est encore visible par vos élèves.`}
-      </Banner>
+          ? 'Votre quiz est en ligne. Vos élèves le voient maintenant dans '
+            + 'leurs quiz gratuits.'
+          : etapes > 1
+            ? `${etapes} étapes enregistrées. Testez votre quiz, puis lancez-le.`
+            : 'Votre quiz est enregistré. Testez-le, puis lancez-le.'}
+      </MotDeChouette>
 
       <div className="rows">
         <RowItem
@@ -1801,6 +1803,22 @@ export function ResultatsQuiz() {
 
   const { titre, etapes, eleves } = resultats.data
 
+  // On compare pour féliciter, jamais pour reprocher : sous la moitié, la
+  // chouette se tait. « Tout juste » pèse peu sur un quiz d'une ou deux
+  // étapes : elle parle à partir de trois.
+  const toutJuste = eleves.filter((e) => e.justes === etapes).length
+  const moitie = Math.ceil(etapes / 2)
+  const felicitation =
+    etapes < 3 || eleves.length === 0
+      ? null
+      : toutJuste > 0
+        ? `${toutJuste} ${
+            toutJuste === 1 ? 'élève a' : 'élèves ont'
+          } tout juste : ${etapes} sur ${etapes}.`
+        : eleves.length > 1 && eleves.every((e) => e.justes >= moitie)
+          ? `Vos ${eleves.length} élèves ont tous au moins ${moitie} réponses justes sur ${etapes}.`
+          : null
+
   return (
     <div className="screen stack stack--loose">
       <PageHead
@@ -1809,6 +1827,10 @@ export function ResultatsQuiz() {
           { value: eleves.length, label: eleves.length === 1 ? 'élève' : 'élèves' },
         ]}
       />
+
+      {felicitation ? (
+        <MotDeChouette pose="bravo">{felicitation}</MotDeChouette>
+      ) : null}
 
       {eleves.length === 0 ? (
         <EmptyState

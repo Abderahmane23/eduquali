@@ -29,6 +29,7 @@ import {
 import { lireListeCollee } from '../lib/liste-collee'
 import { useAsync } from '../lib/useAsync'
 import { celebrer } from '../components/Reussite'
+import { MotDeChouette } from '../components/Chouette'
 import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
 
 /**
@@ -70,6 +71,9 @@ export function Configuration() {
     return demande === 'abonnement' || demande === 'visibilite' ? demande : null
   })
   const [dejaInscrit, setDejaInscrit] = useState(false)
+  // La classe qui vient d'être créée : la chouette la nomme (21/12). Le
+  // dialogue se fermait sur des confettis, sans un mot.
+  const [creee, setCreee] = useState<{ nom: string; eleves: number }>()
   const classes = useAsync(
     () => (serveurDisponible ? ecole.classes() : Promise.resolve(undefined)),
     [],
@@ -137,6 +141,18 @@ export function Configuration() {
         </Button>
       </div>
 
+      {/* Dialogue fermé seulement : une vue ne montre qu'une chouette. Et
+          une fois la classe dans la liste : pas à côté de « Aucune classe ». */}
+      {creee && ouvert === null && etat && etat.classes.length > 0 ? (
+        <MotDeChouette pose="bravo">
+          {creee.eleves > 1
+            ? `${creee.nom} est créée, avec ${creee.eleves} élèves.`
+            : creee.eleves === 1
+              ? `${creee.nom} est créée, avec 1 élève.`
+              : `${creee.nom} est créée. Ajoutez maintenant ses élèves.`}
+        </MotDeChouette>
+      ) : null}
+
       {etat && etat.classes.length > 0 ? (
         <Card>
           <div className="lignes">
@@ -145,6 +161,9 @@ export function Configuration() {
                 key={classe.id}
                 classe={classe}
                 onImport={() => {
+                  // Des élèves viennent d'être ajoutés : « Ajoutez maintenant
+                  // ses élèves » et le compte de la bulle ne sont plus vrais.
+                  setCreee(undefined)
                   classes.reload()
                   facturation.reload()
                 }}
@@ -173,7 +192,8 @@ export function Configuration() {
       {ouvert === 'classe' ? (
         <Dialogue titre="Nouvelle classe" onFermer={fermer}>
           <NouvelleClasse
-            onCree={() => {
+            onCree={(classeCreee) => {
+              setCreee(classeCreee)
               classes.reload()
               fermer()
             }}
@@ -552,6 +572,8 @@ function AjouterProfesseur({
   const [numero, setNumero] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [cree, setCree] = useState<ProfesseurCree | null>(null)
+  // Son nom, gardé pour la chouette : les champs se vident après l'ajout.
+  const [pour, setPour] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
 
   const ajouter = async () => {
@@ -573,6 +595,7 @@ function AjouterProfesseur({
         phone: numeroNational(numero),
       })
       setCree(resultat)
+      setPour(`${prenom.trim()} ${nom.trim()}`)
       onAjoute?.(resultat.teacherId)
       setPrenom('')
       setNom('')
@@ -642,26 +665,32 @@ function AjouterProfesseur({
 
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
+      {/*
+        Dit une fois, et dit franchement : cet écran est le seul endroit où
+        ce mot de passe apparaît. Laisser le directeur le découvrir en
+        quittant la page serait un coup de téléphone à un professeur qui ne
+        peut pas se connecter. C'est la chouette qui le dit (21/12), avec le
+        même mot que sur la page « Recruter un professeur ».
+      */}
+      {cree?.motDePasse ? (
+        <MotDeChouette pose="montre">
+          Le compte de {pour} est créé, et son mot de passe ne s’affichera plus.
+          Recopiez-le maintenant.
+        </MotDeChouette>
+      ) : null}
+
       {cree ? (
         <Banner>
           {cree.motDePasse ? (
             <span className="stack stack--tight">
-              <strong>Compte créé.</strong>
               <span>
                 Identifiant : <code>{cree.identifiant}</code>
               </span>
               <span>
                 Mot de passe provisoire : <code>{cree.motDePasse}</code>
               </span>
-              {/*
-                Dit une fois, et dit franchement : cet écran est le seul
-                endroit où ce mot de passe apparaît. Laisser le directeur le
-                découvrir en quittant la page serait un coup de téléphone à
-                un professeur qui ne peut pas se connecter.
-              */}
               <span className="faint micro">
-                Recopiez-le maintenant : il ne sera plus affiché. Le
-                professeur le changera à sa première connexion.
+                Le professeur le changera à sa première connexion.
               </span>
             </span>
           ) : (
@@ -744,7 +773,12 @@ function InviterProfesseur() {
  * collée. Il fallait créer la classe, puis la rouvrir pour ses élèves, et
  * passer par une autre page pour un professeur qui n'était pas encore là.
  */
-function NouvelleClasse({ onCree }: { onCree: () => void }) {
+function NouvelleClasse({
+  onCree,
+}: {
+  /** Avec la classe et ses élèves ajoutés, quand tout est passé sans refus. */
+  onCree: (creee?: { nom: string; eleves: number }) => void
+}) {
   const niveaux = useAsync(() => api.levels(), [])
   const matieres = useAsync(() => api.subjects(), [])
   /*
@@ -788,18 +822,21 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
       })
       // Les élèves, dans le même geste. Une ligne refusée n'annule rien :
       // elle revient avec son motif, et la classe existe.
+      let ajoutes = 0
       if (eleves.length > 0) {
         const resultat = await ecole.ajouterEleves(classeId, eleves)
         if ((resultat.refuses ?? []).length > 0) {
           setBilan({ ajoutes: resultat.ajoutes, refuses: resultat.refuses })
           return
         }
+        ajoutes = resultat.ajoutes
       }
       void celebrer({ leger: true })
+      const creee = { nom: nom.trim(), eleves: ajoutes }
       setNom('')
       setLignes([])
       setColle('')
-      onCree()
+      onCree(creee)
     } catch (cause) {
       setErreur(
         cause instanceof Error ? cause.message : 'La classe n’a pas été créée.',
@@ -948,7 +985,7 @@ function NouvelleClasse({ onCree }: { onCree: () => void }) {
               {r.nom || '(sans nom)'} {r.numero} — {r.motif}
             </span>
           ))}
-          <Button block onClick={onCree}>
+          <Button block onClick={() => onCree()}>
             Terminer
           </Button>
         </div>

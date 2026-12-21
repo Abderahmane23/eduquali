@@ -22,6 +22,10 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { COMMISSION_VENTE, formatDate } from '../lib/format'
 import { AllerA } from '../components/ActionVide'
+import { MotDeChouette } from '../components/Chouette'
+
+/** Un versement reste « la nouvelle du jour » trois jours. */
+const TROIS_JOURS = 3 * 24 * 60 * 60_000
 
 /**
  * Les revenus, et comment se faire payer.
@@ -91,6 +95,29 @@ export function Revenue() {
   const enAttente = argent.payouts.find(
     (r) => r.status === 'REQUESTED' || r.status === 'APPROVED',
   )
+  // Juste après l'envoi, la relecture peut ne pas encore porter la demande.
+  const enCours =
+    enAttente
+    ?? (demande && !argent.payouts.some((r) => r.id === demande.id)
+      ? demande
+      : undefined)
+
+  /*
+   * Une seule chouette sur la page (21/12), dans cet ordre : l'argent versé
+   * ces trois derniers jours, puis la demande en cours, puis l'écart avant
+   * le seuil. Quand le versement parle, la section « Demander un retrait »
+   * garde son texte sans chouette.
+   */
+  const verse = argent.payouts
+    .flatMap((r) =>
+      r.status === 'PAID' && r.settledAt
+        ? [{ amount: r.amount, method: r.method, le: r.settledAt }]
+        : [],
+    )
+    // Pas de borne basse : un versement réglé est un fait passé, même sur un
+    // appareil dont l'horloge retarde.
+    .filter((r) => Date.now() - Date.parse(r.le) < TROIS_JOURS)
+    .sort((a, b) => Date.parse(b.le) - Date.parse(a.le))[0]
 
   const demander = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -144,6 +171,14 @@ export function Revenue() {
           { value: gnfCourt(argent.paidOut), label: 'déjà versé' },
         ]}
       />
+
+      {verse ? (
+        <MotDeChouette pose="bravo">
+          {gnf(verse.amount)} versés{' '}
+          {verse.method === 'CASH' ? 'en espèces' : `par ${CANAUX[verse.method]}`}{' '}
+          le {formatDate(verse.le)}.
+        </MotDeChouette>
+      ) : null}
 
       {/*
         --- Ce que la colonne de droite change ---------------------------
@@ -211,19 +246,39 @@ export function Revenue() {
       <section className="stack">
         <h2 className="section-title">Demander un retrait</h2>
 
-        {enAttente ? (
-          <Banner>
-            Une demande de {gnf(enAttente.amount)} est en cours depuis le{' '}
-            {formatDate(enAttente.requestedAt)}. Elle doit être réglée avant la
-            suivante.
-          </Banner>
+        {enCours ? (
+          verse ? (
+            <Banner>
+              Une demande de {gnf(enCours.amount)} est en cours depuis le{' '}
+              {formatDate(enCours.requestedAt)}. Elle doit être réglée avant la
+              suivante.
+            </Banner>
+          ) : (
+            // La phrase du bandeau, sans promesse de message : le serveur
+            // n'en envoie aucun quand un retrait est réglé.
+            <MotDeChouette pose="chrono">
+              Votre demande de {gnf(enCours.amount)} est en cours depuis le{' '}
+              {formatDate(enCours.requestedAt)}. Elle doit être réglée avant la
+              suivante.
+            </MotDeChouette>
+          )
         ) : argent.available < argent.minimum ? (
-          <EmptyState
-            icon="wallet"
-            title="Pas encore assez"
-            description="Vos revenus montent à chaque place vendue et à chaque cours acheté."
-            action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
-          />
+          verse ? (
+            <EmptyState
+              icon="wallet"
+              title="Pas encore assez"
+              description="Vos revenus montent à chaque place vendue et à chaque cours acheté."
+              action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
+            />
+          ) : (
+            <MotDeChouette
+              pose="lit"
+              action={<AllerA vers="/direct/nouveau">Programmer une séance</AllerA>}
+            >
+              Plus que {gnf(argent.minimum - argent.available)} pour pouvoir
+              demander un retrait. Chaque place vendue vous en rapproche.
+            </MotDeChouette>
+          )
         ) : (
           <form className="card stack form-col" onSubmit={demander}>
             <Field
@@ -278,12 +333,6 @@ export function Revenue() {
             </Button>
           </form>
         )}
-
-        {demande ? (
-          <Banner>
-            Demande enregistrée. Vous serez prévenu dès qu’elle est réglée.
-          </Banner>
-        ) : null}
       </section>
 
       {argent.payouts.length > 0 ? (

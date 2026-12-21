@@ -10555,9 +10555,25 @@ main:has(> .auth) {
   to { stroke-dashoffset: -14; }
 }
 
-.labo__levier,
-.labo__courbe {
+/* La courbe est conduite par GSAP (elle se trace et se transforme) : la
+   transition CSS de `d` ne marchait que dans Chrome. */
+.labo__levier {
   transition: d var(--duree-courte) var(--courbe-sortie);
+}
+
+/* Les charges du circuit, et la poussière de l'impact (GSAP, 21/12). */
+.labo__charges {
+  transition: opacity var(--duree-courte) var(--courbe-sortie);
+}
+
+.labo__charges circle {
+  fill: var(--surligneur);
+  stroke: var(--encre);
+  stroke-width: 1.5;
+}
+
+.labo__poussiere circle {
+  fill: var(--crayon);
 }
 
 .labo__panneau {
@@ -10701,11 +10717,6 @@ main:has(> .auth) {
 .labo__scene--equilibree .labo__molecules {
   border-style: solid;
   border-color: var(--vert);
-  animation: plateau-saut var(--duree-celebration) var(--courbe-celebration);
-}
-
-@keyframes plateau-saut {
-  40% { transform: translateY(-8px); }
 }
 
 /* Une molécule entre en sautant, puis vit selon son état. */
@@ -10932,7 +10943,6 @@ main:has(> .auth) {
   .molecule--liquide .molecule__corps,
   .molecule--solution .molecule__corps,
   .molecule--solide .molecule__reflet,
-  .labo__scene--equilibree .labo__molecules,
   .fleche-reaction--ok .fleche-reaction__trait {
     animation: none;
   }
@@ -11009,7 +11019,7 @@ main:has(> .auth) {
   }
 
   .labo__levier,
-  .labo__courbe {
+  .labo__charges {
     transition: none;
   }
 }

@@ -97,6 +97,17 @@ export function hourlyRange(
 
 export const formatDate = (iso: string): string => longDate.format(new Date(iso))
 
+/**
+ * « de Mathématiques », « d’Anglais », avec l'espace devant : la suite de
+ * « Votre séance ». Rien quand la matière manque. L'élision suit la lettre
+ * (voyelle ou h) : toutes les matières du programme ont un h muet.
+ */
+export function deLaMatiere(matiere?: string | null): string {
+  const nom = (matiere ?? '').trim()
+  if (nom === '') return ''
+  return /^[aeiouyhàâéèêîôû]/i.test(nom) ? ` d’${nom}` : ` de ${nom}`
+}
+
 export const publishedOn = (iso: string): string =>
   `Publiée le ${formatDate(iso)}`
 

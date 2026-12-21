@@ -14,6 +14,7 @@ import {
   Skeleton,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * Ce qu'un professeur déclare enseigner.
@@ -143,6 +144,18 @@ export function Competences() {
 
   const sansNiveau = [...choix.entries()].filter(([, n]) => n.size === 0)
   const prete = choix.size > 0 && sansNiveau.length === 0
+  // Ce que la bulle de succès compte : les matières, et les niveaux
+  // distincts (un même niveau coché sur deux matières compte une fois).
+  const niveauxChoisis = new Set(
+    [...choix.values()].flatMap((liste) => [...liste]),
+  ).size
+  // Rien de déclaré : pas avant la fin de la lecture, ni après une lecture
+  // ratée, sinon la chouette proposerait un premier pas à un professeur qui
+  // a déjà tout coché.
+  const rienDeDeclare =
+    choix.size === 0
+    && (charge
+      || (!paires.loading && !fiche.error && !fiche.data && !paires.data))
 
   const enregistrer = async () => {
     setEnvoi(true)
@@ -176,10 +189,16 @@ export function Competences() {
 
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         {fait ? (
-          <Banner>
-            C’est enregistré. Vous apparaissez maintenant dans les recherches
-            correspondantes.
-          </Banner>
+          <MotDeChouette pose="bravo">
+            C’est enregistré : {choix.size} matière{choix.size > 1 ? 's' : ''},{' '}
+            {niveauxChoisis} niveau{niveauxChoisis > 1 ? 'x' : ''}. Vous
+            apparaissez maintenant dans les recherches correspondantes.
+          </MotDeChouette>
+        ) : rienDeDeclare ? (
+          <MotDeChouette pose="montre">
+            Choisissez vos matières, puis leurs niveaux. C’est ce qui vous
+            fait apparaître quand une famille cherche un professeur.
+          </MotDeChouette>
         ) : null}
 
         <section className="stack stack--tight">
@@ -256,13 +275,6 @@ export function Competences() {
             Revenir au dossier
           </Button>
         </div>
-
-        {choix.size === 0 ? (
-          <p className="faint micro">
-            Choisissez au moins une matière, puis les niveaux que vous y
-            enseignez.
-          </p>
-        ) : null}
       </div>
     </>
   )

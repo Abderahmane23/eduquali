@@ -26,6 +26,7 @@ import { useSession } from '../app/session'
 import { AllerA } from '../components/ActionVide'
 import { ChiffreDActivite } from '../components/Activite'
 import { celebrer } from '../components/Reussite'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * La création d'un cours vidéo.
@@ -675,6 +676,9 @@ export function ContenuCours() {
   const [avancement, setAvancement] = useState(0)
   const [erreur, setErreur] = useState<string>()
   const [publication, setPublication] = useState(false)
+  // Vrai seulement juste après « Mettre en vente » : la phrase accompagne
+  // les confettis, elle ne revient pas à chaque réouverture du cours.
+  const [vientDEtreMisEnVente, setVientDEtreMisEnVente] = useState(false)
 
   if (!serveurDisponible) {
     return (
@@ -725,6 +729,13 @@ export function ContenuCours() {
       + chapitre.items.filter((item) => item.status === 'TRANSFERRING').length,
     0,
   )
+  // Les vidéos déjà déposées, prêtes ou non : un envoi interrompu ou un échec
+  // en est une, et « une première vidéo » serait alors faux.
+  const deposees = cours.chapters.reduce(
+    (total, chapitre) =>
+      total + chapitre.items.filter((item) => item.status).length,
+    0,
+  )
 
   const deposer = async (chapterId: string, titre: string, fichier: File) => {
     setEnvoi(chapterId)
@@ -748,6 +759,7 @@ export function ContenuCours() {
         cours.id,
         cours.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED',
       )
+      setVientDEtreMisEnVente(cours.status !== 'PUBLISHED')
       if (cours.status !== 'PUBLISHED') void celebrer()
       contenu.reload()
     } catch (cause) {
@@ -833,19 +845,35 @@ export function ContenuCours() {
             <Link to="/profil/dossier">Déposer ma pièce d’identité</Link>
           </Banner>
         ) : pretes > 0 ? (
-          <Button block onClick={publier} disabled={publication || fiche.loading}>
-            {publication
-              ? 'Enregistrement…'
-              : cours.status === 'PUBLISHED'
-                ? 'Retirer de la vente'
-                : 'Mettre en vente'}
-          </Button>
+          <>
+            {vientDEtreMisEnVente && cours.status === 'PUBLISHED' ? (
+              <MotDeChouette pose="bravo">
+                {cours.price === 0
+                  ? 'Votre cours est en ligne, offert à vos élèves.'
+                  : `Votre cours est en vente. Chaque vente vous rapporte ${gnf(netVente(cours.price))}.`}
+              </MotDeChouette>
+            ) : null}
+            <Button block onClick={publier} disabled={publication || fiche.loading}>
+              {publication
+                ? 'Enregistrement…'
+                : cours.status === 'PUBLISHED'
+                  ? 'Retirer de la vente'
+                  : 'Mettre en vente'}
+            </Button>
+          </>
+        ) : envoi !== undefined ? null : enPreparation > 0 ? (
+          // La page ne se relit pas seule : « revenez », pas « patientez ».
+          <MotDeChouette pose="reflechit">
+            {enPreparation > 1
+              ? 'Vos vidéos se préparent. Comptez quelques minutes, puis revenez mettre le cours en vente.'
+              : 'Votre vidéo se prépare. Comptez quelques minutes, puis revenez la mettre en vente.'}
+          </MotDeChouette>
         ) : (
-          <Banner>
-            {enPreparation > 0
-              ? 'Une vidéo est en préparation chez l’hébergeur. Cela prend quelques minutes ; revenez ensuite pour publier.'
-              : 'Déposez au moins une vidéo pour pouvoir mettre ce cours en vente.'}
-          </Banner>
+          <MotDeChouette pose="montre">
+            {deposees > 0
+              ? 'Aucune vidéo n’est prête. Déposez-la de nouveau pour ouvrir la mise en vente.'
+              : 'Déposez une première vidéo : c’est elle qui ouvre la mise en vente.'}
+          </MotDeChouette>
         )}
       </div>
     </>

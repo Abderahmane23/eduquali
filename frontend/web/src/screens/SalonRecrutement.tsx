@@ -16,6 +16,7 @@ import {
 import { relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { RecruterSelonLeRole } from '../components/ActionVide'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * Le recrutement après « Retenir » (17/12).
@@ -114,6 +115,14 @@ export function SalonRecrutement() {
           </Chip>
         ))}
       </div>
+      {/* Le sommet du parcours, dit en haut (21/12) : il était au bas de la carte « Contrat ». */}
+      {salon.etape === 'HIRED' ? (
+        <MotDeChouette pose={ecole ? 'bravo' : 'fete'}>
+          {ecole
+            ? `L’embauche de ${salon.professeur} est confirmée.`
+            : `Votre embauche chez ${salon.ecole} est confirmée.`}
+        </MotDeChouette>
+      ) : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       <Entretien salon={salon} ecole={ecole} agir={agir} />
@@ -347,7 +356,6 @@ function Contrat({ salon, ecole, agir }: { salon: Salon; ecole: boolean; agir: A
           {ecole && c.statut === 'SIGNED' && salon.etape !== 'HIRED' ? (
             <Button onClick={() => agir(() => recrutement.embaucher(salon.id))}>Confirmer l’embauche</Button>
           ) : null}
-          {salon.etape === 'HIRED' ? <Banner tone="violette">Embauche confirmée.</Banner> : null}
         </>
       )}
     </section>

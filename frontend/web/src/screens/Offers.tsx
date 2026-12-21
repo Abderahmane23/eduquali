@@ -26,6 +26,7 @@ import type { JobOffer } from '../api/types'
 import { RecrutementEcole } from './Recrutement'
 import { AllerA } from '../components/ActionVide'
 import { ChiffreDActivite } from '../components/Activite'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * Liste des opportunites (§17).
@@ -246,10 +247,17 @@ export function OfferDetail() {
         {error ? <Banner tone="ko">{error}</Banner> : null}
 
         {applied ? (
-          <Banner tone="violette">
-            Candidature envoyée. Vous serez prévenu dès que l’établissement
-            l’aura consultée.
-          </Banner>
+          <MotDeChouette
+            pose="bravo"
+            action={
+              <Button variant="ghost" onClick={() => navigate('/candidatures')}>
+                Voir mes candidatures
+              </Button>
+            }
+          >
+            Votre candidature est partie chez {job.institution.name}. Vous
+            serez prévenu dès qu’elle est consultée.
+          </MotDeChouette>
         ) : session?.teacherId ? (
           <Button block onClick={apply} occupe={applying}
         libelleOccupe="Envoi…">
@@ -274,12 +282,6 @@ export function OfferDetail() {
             </Button>
             <ClotureOffre job={job} />
           </div>
-        ) : null}
-
-        {applied ? (
-          <Button variant="ghost" block onClick={() => navigate('/candidatures')}>
-            Voir mes candidatures
-          </Button>
         ) : null}
       </div>
     </>

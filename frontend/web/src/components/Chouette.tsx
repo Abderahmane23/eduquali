@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
+
+import { typographie } from '../lib/typographie'
 
 /**
  * La chouette d'EduQuali (21/12, choisie par le propriétaire).
@@ -339,7 +341,8 @@ export function MotDeChouette({
     <div className="mot-chouette" role="status">
       <Chouette pose={pose} taille={72} />
       <div className="mot-chouette__bulle">
-        <p>{children}</p>
+        {/* Les espaces insécables : une bulle étroite coupait après « et avant « : ». */}
+        <p>{Children.map(children, (enfant) => (typeof enfant === 'string' ? typographie(enfant) : enfant))}</p>
         {action}
       </div>
     </div>

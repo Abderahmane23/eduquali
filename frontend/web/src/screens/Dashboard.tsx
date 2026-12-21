@@ -21,6 +21,8 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { longDayLabel, loadSlots, timeLabel } from '../lib/slots'
 import { Demarrage } from '../components/Demarrage'
+import { MotDeChouette } from '../components/Chouette'
+import { useGainDepuis } from '../lib/gainDepuis'
 
 /**
  * Le tableau de bord du professeur.
@@ -62,6 +64,24 @@ export function Dashboard() {
     () =>
       session?.teacherId ? api.applications(session.teacherId) : Promise.resolve([]),
     [session?.teacherId],
+  )
+
+  /*
+   * La chouette du tableau (21/12) : ce qui s'est vendu depuis la dernière
+   * lecture sur cet appareil. Un fait, sans « Bonjour ».
+   *
+   * Une seule chouette par page : quand celle-ci parle, « Pour bien
+   * commencer » garde son paragraphe (`sansChouette`). Les deux ne se
+   * croisent d'ailleurs pas : la carte ne parle qu'avant le premier cours,
+   * donc avant la première vente.
+   */
+  const placesEnPlus = useGainDepuis(
+    `places-vendues:${session?.teacherId ?? ''}`,
+    session?.teacherId ? argent.data?.seats : undefined,
+  )
+  const achatsEnPlus = useGainDepuis(
+    `cours-achetes:${session?.teacherId ?? ''}`,
+    session?.teacherId ? argent.data?.purchases : undefined,
   )
 
   if (!serveurDisponible) {
@@ -113,6 +133,24 @@ export function Dashboard() {
       {/* Le nom du professeur au-dessus du titre (20/12), comme celui de
           l'école sur son tableau ; pas de « Bonjour ». */}
       <PageHead marque sur={session?.displayName} title="Tableau de bord" />
+
+      {/* Les places d'abord ; les cours vidéo quand aucune place ne s'est
+          vendue. Jamais les deux. */}
+      {argent.data && placesEnPlus > 0 ? (
+        argent.data.seats === 1 ? (
+          <MotDeChouette pose="fete">Votre première place est vendue.</MotDeChouette>
+        ) : (
+          <MotDeChouette pose="bravo">
+            {pluriel(placesEnPlus, 'nouvelle place vendue', 'nouvelles places vendues')}.
+            Vous en êtes à {argent.data.seats}.
+          </MotDeChouette>
+        )
+      ) : argent.data && achatsEnPlus > 0 ? (
+        <MotDeChouette pose="bravo">
+          {pluriel(achatsEnPlus, 'nouvel achat', 'nouveaux achats')} de vos cours
+          vidéo. Vous en êtes à {argent.data.purchases}.
+        </MotDeChouette>
+      ) : null}
 
       {/*
         --- Les chiffres, chacun avec son geste (19/12) --------------------
@@ -305,6 +343,7 @@ export function Dashboard() {
                   ? 'Votre dossier est vérifié. Publiez maintenant votre premier cours en direct.'
                   : undefined
               }
+              sansChouette={placesEnPlus > 0 || achatsEnPlus > 0}
             />
           ) : null}
       </div>

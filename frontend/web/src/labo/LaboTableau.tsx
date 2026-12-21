@@ -33,6 +33,7 @@ import {
   type EtatFonction,
   type EtatOhm,
 } from './calculs'
+import { dureeDeLaPoussiere, dureeDuTour, useGsap, type Gsap } from './animations'
 import { BalancesDesAtomes, DefsDesAtomes, FlecheDeReaction, Molecule } from './Molecule'
 import { modeleDe, MOT_DE_L_ETAT } from './molecules'
 import {
@@ -314,6 +315,9 @@ function Lecture({ titre, valeur, detail }: { titre: string; valeur: string; det
 
 /* --- 1. Électricité ----------------------------------------------------- */
 
+/** La durée du tour à vitesse 1 ; l'intensité règle ensuite la vitesse. */
+const TOUR_DE_BASE = 6
+
 function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
   const [etat, setEtat] = useState<EtatOhm>({ tension: 12, r1: 240, ferme: false })
   useVerifier('ohm', defis, etat, c)
@@ -321,12 +325,62 @@ function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
   const lumiere = eclat(etat)
   // Plus le courant est fort, plus les charges défilent vite.
   const duree = i > 0 ? Math.min(4, Math.max(0.25, 0.7 * (50 / i))) : 0
+
+  /*
+   * Les charges qui font le tour du circuit (MotionPath). Un seul tour,
+   * réglé une fois ; l'intensité ne change que sa vitesse, en douceur. Sans
+   * GSAP ou avec le mouvement réduit, le fil pointillé d'avant reste.
+   */
+  const gsap = useGsap()
+  const fil = useRef<SVGPathElement>(null)
+  const charges = useRef<SVGGElement>(null)
+  const tour = useRef<ReturnType<Gsap['timeline']> | null>(null)
+  useEffect(() => {
+    const chemin = fil.current
+    if (!gsap || !chemin || !charges.current) return
+    const points = [...charges.current.querySelectorAll('circle')]
+    const tl = gsap.timeline({ paused: true })
+    points.forEach((point, k) => {
+      const depart = k / points.length
+      tl.to(
+        point,
+        {
+          motionPath: { path: chemin, align: chemin, alignOrigin: [0.5, 0.5], start: depart, end: depart + 1 },
+          duration: TOUR_DE_BASE,
+          ease: 'none',
+          repeat: -1,
+        },
+        0,
+      )
+    })
+    tour.current = tl
+    return () => {
+      tl.kill()
+      tour.current = null
+    }
+  }, [gsap])
+  useEffect(() => {
+    const tl = tour.current
+    if (!gsap || !tl) return
+    if (i > 0) {
+      tl.play()
+      gsap.to(tl, { timeScale: TOUR_DE_BASE / dureeDuTour(i), duration: 0.4, overwrite: true })
+    } else {
+      tl.pause()
+    }
+  }, [gsap, i])
   return (
     <div className="labo__banc">
       <div className="labo__scene">
         <svg viewBox="0 0 360 200" role="img" aria-label={`Un circuit en série : générateur ${nombre(etat.tension)} V, deux résistances et une lampe, interrupteur ${etat.ferme ? 'fermé' : 'ouvert'}.`}>
-          <path d="M60 40H300V160H60Z" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinejoin="round" />
-          {i > 0 ? (
+          <path ref={fil} d="M60 40H300V160H60Z" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinejoin="round" />
+          {/* Les charges passent derrière le générateur, les résistances et la lampe. */}
+          <g ref={charges} className="labo__charges" style={{ opacity: gsap && i > 0 ? 1 : 0 }}>
+            {Array.from({ length: 10 }, (_, k) => (
+              <circle key={k} r="4.5" />
+            ))}
+          </g>
+          {i > 0 && !gsap ? (
             <path
               className="labo__courant"
               d="M60 40H300V160H60Z"
@@ -411,6 +465,35 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
     const y = Math.max(-40, Math.min(40, image(etat, x)))
     points.push(`${points.length ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`)
   }
+  /*
+   * La courbe (DrawSVG, MorphSVG) : elle se trace de gauche à droite à
+   * l'ouverture et quand on change de famille (affine, second degré), et
+   * elle se transforme quand on bouge un curseur. React ne pose `d` qu'une
+   * fois ; ensuite c'est cet effet qui le conduit, avec ou sans GSAP.
+   */
+  const gsap = useGsap()
+  const courbe = useRef<SVGPathElement>(null)
+  const trace = points.join('')
+  const traceInitial = useRef(trace).current
+  const dessinee = useRef<string | null>(null)
+  useEffect(() => {
+    const chemin = courbe.current
+    if (!chemin) return
+    if (!gsap) {
+      chemin.setAttribute('d', trace)
+      return
+    }
+    if (dessinee.current !== etat.forme) {
+      dessinee.current = etat.forme
+      gsap.killTweensOf(chemin)
+      chemin.setAttribute('d', trace)
+      gsap.fromTo(chemin, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.7, ease: 'power2.out' })
+    } else {
+      // `auto` : un tracé en cours se termine, seule la forme est reprise.
+      gsap.to(chemin, { morphSVG: trace, duration: 0.3, ease: 'power2.out', overwrite: 'auto' })
+    }
+  }, [gsap, trace, etat.forme])
+
   const zeros = racines(etat).filter((x) => Math.abs(x) <= ECHELLE)
   const s = sommet(etat)
   const graduations = [-6, -4, -2, 2, 4, 6]
@@ -451,7 +534,8 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
               <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
             </g>
           ))}
-          <path className="labo__courbe" d={points.join('')} clipPath="url(#labo-repere)" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          {/* `d` est posé une fois par React, puis conduit par l'effet : voir plus haut. */}
+          <path ref={courbe} className="labo__courbe" d={traceInitial} clipPath="url(#labo-repere)" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           {s && Math.abs(s.x) <= ECHELLE && Math.abs(s.y) <= ECHELLE ? (
             <circle cx={px(s.x)} cy={py(s.y)} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
           ) : null}
@@ -507,6 +591,60 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
   const { symboles, gauche, droite } = bilan(r, etat.coefs)
   const egaux = symboles.every((s) => gauche[s] === droite[s])
   const ok = estEquilibree(r, etat.coefs)
+
+  /*
+   * La réaction (GSAP) : au moment où l'équation s'équilibre, les réactifs
+   * se rassemblent à la flèche et les produits en sortent, puis chacun
+   * retrouve son plateau. Une fois, à l'instant où l'équilibre arrive (pas
+   * plus tard, si GSAP finit de charger après) ; un réglage changé en cours
+   * de route l'arrête net.
+   */
+  const gsap = useGsap()
+  const paillasse = useRef<HTMLDivElement>(null)
+  const nombreDeReactifs = r.reactifs.length
+  const etaitEquilibree = useRef(ok)
+  useEffect(() => {
+    const vientDeSEquilibrer = ok && !etaitEquilibree.current
+    etaitEquilibree.current = ok
+    const scene = paillasse.current
+    if (!gsap || !vientDeSEquilibrer || !scene) return
+    const fleche = scene.querySelector('.fleche-reaction')?.getBoundingClientRect()
+    if (!fleche) return
+    const plateaux = [...scene.querySelectorAll('.labo__espece')]
+    const molecules = (liste: Element[]) => liste.flatMap((p) => [...p.querySelectorAll('.molecule')])
+    const reactifs = molecules(plateaux.slice(0, nombreDeReactifs))
+    const produits = molecules(plateaux.slice(nombreDeReactifs))
+    const toutes = [...reactifs, ...produits]
+    // La molécule tout juste posée entre en CSS, et une animation CSS passe
+    // devant les styles que GSAP écrit : on arrête cette entrée.
+    for (const m of toutes) for (const a of m.getAnimations?.() ?? []) a.cancel()
+    // Le chemin de chaque molécule jusqu'au milieu de la flèche, mesuré avant de bouger.
+    const vers = new Map<Element, { x: number; y: number }>()
+    for (const m of toutes) {
+      const b = m.getBoundingClientRect()
+      vers.set(m, {
+        x: fleche.left + fleche.width / 2 - (b.left + b.width / 2),
+        y: fleche.top + fleche.height / 2 - (b.top + b.height / 2),
+      })
+    }
+    const dx = (_: number, m: Element) => vers.get(m)?.x ?? 0
+    const dy = (_: number, m: Element) => vers.get(m)?.y ?? 0
+    const tl = gsap.timeline()
+    tl.set(produits, { opacity: 0 })
+      .to(reactifs, { x: dx, y: dy, scale: 0.3, opacity: 0, duration: 0.45, ease: 'power2.in', stagger: 0.03 })
+      .fromTo(
+        produits,
+        { x: dx, y: dy, scale: 0.3, opacity: 0 },
+        { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.6)', stagger: 0.04, immediateRender: false },
+      )
+      .to(reactifs, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.35, ease: 'power2.out', stagger: 0.02 }, '+=0.2')
+      // À la fin, plus aucun style en ligne : le CSS reprend la main.
+      .set(toutes, { clearProps: 'transform,opacity' })
+    return () => {
+      tl.kill()
+      gsap.set(toutes, { clearProps: 'transform,opacity' })
+    }
+  }, [gsap, ok, nombreDeReactifs])
   const changer = (k: number, pas: number) => {
     const coefs = [...etat.coefs]
     coefs[k] = Math.min(9, Math.max(1, (coefs[k] ?? 1) + pas))
@@ -519,7 +657,7 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
         chaque molécule sa vraie géométrie. Un gaz vole, un liquide se
         balance, un solide brille. Équilibrée, la flèche se met à couler.
       */}
-      <div className={`labo__scene labo__scene--chimie${ok ? ' labo__scene--equilibree' : ''}`}>
+      <div ref={paillasse} className={`labo__scene labo__scene--chimie${ok ? ' labo__scene--equilibree' : ''}`}>
         <DefsDesAtomes />
         <div className="labo__equation">
           {especes.map((f, k) => {
@@ -619,6 +757,47 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
   const anim = useRef(0)
   useVerifier('chute', defis, etat, c)
   const g = ASTRES.find((a) => a.id === etat.astre)!.g
+
+  /*
+   * L'arrivée (Physics2D) : la bille s'écrase un peu, et huit grains de
+   * poussière sont projetés. Leur pesanteur est celle de l'astre : sur la
+   * Lune, ils montent plus haut et retombent bien plus lentement.
+   */
+  const gsap = useGsap()
+  const bille = useRef<SVGGElement>(null)
+  const poussiere = useRef<SVGGElement>(null)
+  useEffect(() => {
+    if (!gsap || !etat.arrivee || !bille.current || !poussiere.current) return
+    const grains = [...poussiere.current.querySelectorAll('circle')]
+    const tweens = grains.map((grain, k) =>
+      gsap.fromTo(
+        grain,
+        { x: 0, y: 0, opacity: 0.9 },
+        {
+          physics2D: {
+            velocity: 70 + (k % 4) * 22,
+            // Un éventail vers le haut, de la gauche à la droite.
+            angle: -150 + (k * 120) / (grains.length - 1),
+            gravity: 260 * (g / 9.8),
+          },
+          opacity: 0,
+          duration: dureeDeLaPoussiere(g),
+          ease: 'none',
+        },
+      ),
+    )
+    const ecrasement = gsap.fromTo(
+      bille.current,
+      { scaleX: 1.25, scaleY: 0.72, transformOrigin: '50% 100%' },
+      { scaleX: 1, scaleY: 1, duration: 0.5, ease: 'elastic.out(1, 0.45)' },
+    )
+    return () => {
+      for (const t of tweens) t.kill()
+      ecrasement.kill()
+      gsap.set(grains, { clearProps: 'transform', opacity: 0 })
+      if (bille.current) gsap.set(bille.current, { clearProps: 'transform' })
+    }
+  }, [gsap, etat.arrivee, g])
   const total = dureeDeChute(etat.hauteur, g)
 
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
@@ -670,8 +849,16 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
             </g>
           ))}
           <rect x="0" y="290" width="220" height="30" fill="var(--crayon)" opacity="0.35" />
-          <circle cx="130" cy={y} r="14" fill="var(--violette)" stroke="var(--encre)" strokeWidth="2" />
-          <circle cx="125" cy={y - 5} r="4" fill="#fff" opacity="0.7" />
+          {/* La poussière de l'impact : elle part du pied de la bille. */}
+          <g ref={poussiere} className="labo__poussiere">
+            {Array.from({ length: 8 }, (_, k) => (
+              <circle key={k} cx="130" cy="289" r="2.6" opacity="0" />
+            ))}
+          </g>
+          <g ref={bille}>
+            <circle cx="130" cy={y} r="14" fill="var(--violette)" stroke="var(--encre)" strokeWidth="2" />
+            <circle cx="125" cy={y - 5} r="4" fill="#fff" opacity="0.7" />
+          </g>
         </svg>
       </div>
       <div className="labo__panneau">

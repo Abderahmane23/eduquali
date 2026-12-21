@@ -10,6 +10,7 @@ import {
 } from '../api/server'
 import type { Availability, Expérience } from '../api/types'
 import { useSession } from '../app/session'
+import { MotDeChouette } from '../components/Chouette'
 import { Tile } from '../components/kit'
 import {
   AppBar,
@@ -90,6 +91,27 @@ const DEMANDES: {
   },
 ]
 
+/**
+ * Les quatre pièces attendues, telles que la chouette les nomme. Le CV est
+ * facultatif : il ne compte pas dans « ce qui reste ».
+ */
+const ATTENDUES: [TypePiece, string][] = [
+  ['DIPLOMA', 'votre diplôme'],
+  ['ID_FRONT', 'le recto de la pièce d’identité'],
+  ['ID_BACK', 'le verso de la pièce d’identité'],
+  ['SELFIE', 'votre photo'],
+]
+
+/** Une pièce arrivée : reçue ou déjà vérifiée. */
+const arrivee = (piece?: Piece) =>
+  piece?.status === 'UPLOADED' || piece?.status === 'VERIFIED'
+
+/** « a, b et c ». */
+const enumerer = (noms: string[]) =>
+  noms.length < 2
+    ? noms.join('')
+    : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+
 const ETATS: Record<string, { texte: string; ton?: 'ok' | 'attente' }> = {
   PENDING_UPLOAD: { texte: 'envoi interrompu', ton: 'attente' },
   UPLOADED: { texte: 'reçu, en attente de vérification' },
@@ -158,6 +180,17 @@ export function Dossier() {
 
   const badges = fiche.data?.badges
 
+  // Une seule chouette dans la page. Après un dépôt arrivé, elle dit ce qui
+  // reste ; avant, elle dit le dépôt de l'inscription qui n'est pas parti.
+  // Elle se tait quand un dépôt vient d'échouer : le bandeau rouge parle seul.
+  const vientDArriver =
+    !erreur && pieces.data != null && arrivee(deposees[deposees.length - 1])
+  const manquantes = ATTENDUES.filter(([type]) => !arrivee(derniere(type)))
+  const restantes = manquantes.map(([, nom]) => nom)
+  // Une pièce refusée ou dont l'envoi s'est interrompu n'est pas « à
+  // déposer » : elle est à reprendre.
+  const aReprendre = manquantes.some(([type]) => derniere(type) !== undefined)
+
   return (
     <>
       <AppBar title="Mon dossier" onBack />
@@ -165,11 +198,11 @@ export function Dossier() {
           on depose en regardant ce qui manque encore. Empilees, il fallait
           remonter apres chaque depot pour savoir ou l'on en etait. */}
       <div className="screen stack stack--loose">
-        {depotEchoue ? (
-          <Banner tone="attente">
-            Votre CV ou votre diplôme n’a pas pu être envoyé. Déposez-le
-            ci-dessous : le reste de vos réponses est enregistré.
-          </Banner>
+        {depotEchoue && deposees.length === 0 ? (
+          <MotDeChouette pose="oups">
+            Votre CV ou votre diplôme n’est pas parti. Déposez-le ci-dessous :
+            vos autres réponses sont enregistrées.
+          </MotDeChouette>
         ) : null}
         <div className="pagegrid">
         <aside className="pagegrid__aside">
@@ -263,6 +296,29 @@ export function Dossier() {
 
         <section className="stack">
           <h2 className="section-title">Les pièces</h2>
+          {vientDArriver ? (
+            restantes.length === 0 ? (
+              <MotDeChouette pose="chrono">
+                Vos {ATTENDUES.length} pièces sont déposées.
+                {/* Seules les pastilles encore éteintes sont annoncées. */}
+                {badges?.identity && badges?.diploma
+                  ? null
+                  : badges?.identity
+                    ? ' L’équipe les vérifie avant d’allumer la pastille Diplôme.'
+                    : badges?.diploma
+                      ? ' L’équipe les vérifie avant d’allumer la pastille Identité.'
+                      : ' L’équipe les vérifie avant d’allumer les pastilles Identité et Diplôme.'}
+              </MotDeChouette>
+            ) : (
+              <MotDeChouette pose="lit">
+                Bien reçu.{' '}
+                {restantes.length === 1
+                  ? 'Il reste 1 pièce à déposer'
+                  : `Il reste ${restantes.length} pièces à déposer`}
+                {aReprendre ? ' ou à reprendre' : ''} : {enumerer(restantes)}.
+              </MotDeChouette>
+            )
+          ) : null}
           {pieces.loading ? (
             <Skeleton height={96} count={3} />
           ) : (

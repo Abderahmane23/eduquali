@@ -35,6 +35,9 @@ import { useAsync } from '../lib/useAsync'
 import { Demarrage } from '../components/Demarrage'
 import { AvisDeLEcole, LienDInscription } from '../components/CroissanceEcole'
 import { AllerA } from '../components/ActionVide'
+import { MotDeChouette } from '../components/Chouette'
+import { useSession } from '../app/session'
+import { useGainDepuis } from '../lib/gainDepuis'
 
 /*
  * L'espace d'une école : son tableau de bord, et la présence de ses élèves.
@@ -87,6 +90,18 @@ export function TableauEcole() {
   const [choix, setChoix] = useState(1)
   const jours = FENETRES[choix]
   const lecture = useAsync(() => ecole.tableau(jours), [jours])
+  /*
+   * Les élèves inscrits en plus (21/12). Le compte ne dépend pas de la
+   * période choisie : le serveur compte toutes les places actives. La chouette
+   * se tait tant que « Pour bien commencer » parle : une seule par vue.
+   */
+  const { session } = useSession()
+  const lue = lecture.data?.ecole
+  const demarrageFini = lue !== undefined && lue.classes > 0 && lue.elevesSaisis > 0
+  const inscritsEnPlus = useGainDepuis(
+    `eleves-inscrits:${session?.userId ?? ''}`,
+    demarrageFini ? lue?.elevesInscrits : undefined,
+  )
 
   if (!serveurDisponible) return <SansServeur titre="Tableau de bord" />
 
@@ -109,6 +124,18 @@ export function TableauEcole() {
         onChoix={setChoix}
         onDetail={() => navigate('/presence')}
       />
+
+      {tableau && demarrageFini && inscritsEnPlus > 0 ? (
+        <MotDeChouette pose="bravo">
+          {inscritsEnPlus > 1
+            ? `${inscritsEnPlus} élèves de plus sont inscrits.`
+            : '1 élève de plus est inscrit.'}
+          {/* Le total seulement s'il dit autre chose que le gain. */}
+          {tableau.ecole.elevesInscrits > inscritsEnPlus
+            ? ` Ils sont ${tableau.ecole.elevesInscrits} au total.`
+            : ''}
+        </MotDeChouette>
+      ) : null}
 
       <CarteSecours />
 

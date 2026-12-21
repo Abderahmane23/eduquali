@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-import { examens, olympiades } from '../api/server'
+import { examens, type OlympiadesMoi } from '../api/server'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -35,36 +35,44 @@ interface Suite {
   vers: string
 }
 
-export function Reprendre() {
-  const etat = useAsync<Suite | null>(async () => {
-    const [liste, moi] = await Promise.all([
-      examens.liste().catch(() => null),
-      olympiades.moi().catch(() => null),
-    ])
-    const enCours = liste?.examens.find((e) => e.commence && !e.termine)
-    if (enCours) {
-      const minutes = Math.ceil((enCours.secondesRestantes ?? 0) / 60)
-      return {
+/**
+ * `moi` : les Olympiades de l'élève, lues une fois par l'accueil (21/12) ;
+ * `undefined` pendant la lecture.
+ *
+ * `epreuveDite` : la chouette de l'accueil annonce déjà l'épreuve de la
+ * semaine, avec son bouton. La carte passe alors à la suite, pour ne pas
+ * dire deux fois la même chose. `undefined` tant que la chouette n'a pas
+ * choisi : la carte attend, plutôt que de changer sous les yeux.
+ */
+export function Reprendre({
+  moi,
+  epreuveDite,
+}: {
+  moi: OlympiadesMoi | null | undefined
+  epreuveDite: boolean | undefined
+}) {
+  const etat = useAsync(() => examens.liste().catch(() => null), [])
+  if (etat.loading || moi === undefined || epreuveDite === undefined) return null
+
+  // Ce qui peut se reprendre, dans l'ordre de l'urgence.
+  const enCours = etat.data?.examens.find((e) => e.commence && !e.termine)
+  const epreuve = !epreuveDite && moi?.epreuve && !moi.epreuve.faite ? moi.epreuve : null
+  const cours = dernierCours()
+  const suite: Suite | null = enCours
+    ? {
         verbe: 'Reprendre l’examen',
-        quoi: `${enCours.titre} · ${minutes} min restantes`,
+        quoi: `${enCours.titre} · ${Math.ceil((enCours.secondesRestantes ?? 0) / 60)} min restantes`,
         vers: `/examens/${encodeURIComponent(enCours.id)}`,
       }
-    }
-    if (moi?.epreuve && !moi.epreuve.faite) {
-      return {
-        verbe: 'Passer l’épreuve de la semaine',
-        quoi: moi.epreuve.titre,
-        vers: `/quiz/${encodeURIComponent(moi.epreuve.quizId)}`,
-      }
-    }
-    const cours = dernierCours()
-    if (cours) {
-      return { verbe: 'Reprendre le cours', quoi: cours.titre, vers: `/cours/${encodeURIComponent(cours.id)}/lecture` }
-    }
-    return null
-  }, [])
-
-  const suite = etat.data
+    : epreuve
+      ? {
+          verbe: 'Passer l’épreuve de la semaine',
+          quoi: epreuve.titre,
+          vers: `/quiz/${encodeURIComponent(epreuve.quizId)}`,
+        }
+      : cours
+        ? { verbe: 'Reprendre le cours', quoi: cours.titre, vers: `/cours/${encodeURIComponent(cours.id)}/lecture` }
+        : null
   if (!suite) return null
   return (
     <section className="reprendre card" aria-label="Reprendre">

@@ -8,6 +8,7 @@ import { EnteteQuizEleve } from '../components/EnteteEleve'
 import { TableauDesMedailles, TourDeGuinee, dateEnMots } from '../components/Olympiades'
 import { PageHead, RowItem, Statut } from '../components/kit'
 import { Banner, Button, Card, Skeleton } from '../components/ui'
+import { MotDeChouette } from '../components/Chouette'
 import { useAsync } from '../lib/useAsync'
 import { celebrer } from '../components/Reussite'
 import { useSession } from '../app/session'
@@ -64,9 +65,16 @@ function PourLEleve({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
   // vaudrait déjà la ville atteinte, et la pastille n'avancerait plus.
   const [depuis] = useState(() => villeDejaVue(saison.saison?.id, equipe?.etapes ?? 0))
   const relais = moi.relais ?? saison.relais
+  // La ville a changé depuis la dernière lecture sur cet appareil (21/12) :
+  // la chouette le dit une fois, pendant que la pastille du tour avance.
+  const avance = Boolean(equipe) && depuis !== undefined && (equipe?.etapes ?? 0) > depuis
   return (
     <>
       <Calendrier saison={saison} />
+
+      {equipe && avance && (
+        <MotDeChouette pose="bravo">Votre équipe avance : elle est maintenant à {equipe.ville}.</MotDeChouette>
+      )}
 
       {!moi.examen && (
         <Banner>
@@ -82,7 +90,8 @@ function PourLEleve({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
               <UsersThree className="equipe__icone" weight="duotone" aria-hidden="true" />
               <div>
                 <p className="equipe__nom">{equipe.nom}</p>
-                <p className="equipe__ville">À {equipe.ville} sur le tour de Guinée</p>
+                {/* La bulle vient de dire la ville : on ne la répète pas. */}
+                {avance ? null : <p className="equipe__ville">À {equipe.ville} sur le tour de Guinée</p>}
               </div>
             </div>
             <p className="equipe__relais">

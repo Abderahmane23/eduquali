@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { rejoindre } from '../api/server'
 import { AppBar, Banner, Button, Card, Chip, Skeleton } from '../components/ui'
+import { MotDeChouette } from '../components/Chouette'
 import { relative } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -48,7 +49,23 @@ export function DemandeDeGroupe() {
                 <strong className="carte-titre">{d.eleve.nom}</strong>
                 {acceptee ? <Chip tone="ok">Acceptée</Chip> : <Chip tone="attente">En attente</Chip>}
               </div>
-              <p className="small">Demande à rejoindre {d.groupe.nom}, {relative(d.envoyeeLe)}.</p>
+              {etat === 'acceptee' ? (
+                <MotDeChouette
+                  pose="bravo"
+                  action={<Link className="btn btn--ghost" to="/messages">Ouvrir les messages</Link>}
+                >
+                  {d.eleve.nom} fait maintenant partie de {d.groupe.nom}.
+                </MotDeChouette>
+              ) : acceptee ? (
+                <p className="small">Demande à rejoindre {d.groupe.nom}, {relative(d.envoyeeLe)}.</p>
+              ) : (
+                <>
+                  <MotDeChouette pose="salue">
+                    {d.eleve.nom} demande à rejoindre {d.groupe.nom}.
+                  </MotDeChouette>
+                  <p className="muted small">Demande envoyée {relative(d.envoyeeLe)}.</p>
+                </>
+              )}
               <dl className="fiche-demande">
                 <dt>Niveau</dt>
                 <dd>{d.eleve.niveau ?? 'Non renseigné'}</dd>
@@ -57,7 +74,7 @@ export function DemandeDeGroupe() {
                 <dt>Inscrit</dt>
                 <dd>{d.eleve.inscritLe ? relative(d.eleve.inscritLe) : 'Date inconnue'}</dd>
               </dl>
-              {acceptee ? (
+              {etat === 'acceptee' ? null : acceptee ? (
                 <Link className="btn btn--ghost" to="/messages">Ouvrir les messages</Link>
               ) : (
                 <Button occupe={etat === 'envoi'} libelleOccupe="Un instant…" onClick={() => void accepter()}>

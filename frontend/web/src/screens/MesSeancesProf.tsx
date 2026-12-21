@@ -6,6 +6,7 @@ import { EnteteMesCours } from '../components/EnteteMesCours'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { AllerA } from '../components/ActionVide'
+import { MotDeChouette } from '../components/Chouette'
 
 /**
  * « Mes séances » du professeur (17/12).
@@ -25,6 +26,13 @@ export function MesSeancesProf() {
     .filter((s) => fin(s) > maintenant && s.status !== 'DONE')
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
   const passees = liste.filter((s) => !aVenir.includes(s))
+  // Une bonne nouvelle, dite une fois : la première séance à venir qui est
+  // pleine. La pastille « 15 / 15 » de sa carte reste.
+  const complete = aVenir.find(
+    (s) => s.status !== 'CANCELLED' && s.seats > 0 && s.seatsTaken >= s.seats,
+  )
+  // Un titre vide retombe sur la matière.
+  const nomComplete = complete ? complete.title?.trim() || complete.subject : null
 
   return (
     <div className="screen screen--narrow stack stack--loose">
@@ -43,6 +51,12 @@ export function MesSeancesProf() {
       {aVenir.length > 0 ? (
         <section className="stack stack--tight">
           <h2 className="section-title">À venir</h2>
+          {complete ? (
+            <MotDeChouette pose="bravo">
+              Votre séance{nomComplete ? ` « ${nomComplete} »` : ''} est complète :{' '}
+              {complete.seats} place{complete.seats > 1 ? 's' : ''} sur {complete.seats}.
+            </MotDeChouette>
+          ) : null}
           {aVenir.map((s) => (
             <CarteSeance key={s.id} seance={s} aVenir onChange={lecture.reload} />
           ))}

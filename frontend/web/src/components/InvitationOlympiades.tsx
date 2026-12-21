@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 import { olympiades, type OlympiadesMoi } from '../api/server'
-import { useAsync } from '../lib/useAsync'
 import { MotDeChouette } from './Chouette'
 import { celebrer } from './Reussite'
 import { Button, Dialogue } from './ui'
@@ -23,20 +22,25 @@ function dateEnMots(iso: string): string {
   })
 }
 
-export function InvitationOlympiades({ onFermee }: { onFermee: () => void }) {
-  const etat = useAsync<OlympiadesMoi>(() => olympiades.moi(), [])
+/** `moi` : les Olympiades de l'élève, lues par l'accueil ; `undefined` pendant la lecture. */
+export function InvitationOlympiades({
+  moi,
+  onFermee,
+}: {
+  moi: OlympiadesMoi | null | undefined
+  onFermee: () => void
+}) {
   const [ouvert, setOuvert] = useState(false)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
-  const moi = etat.data
   // Une fenêtre à la fois : sans question à poser, on passe la main tout de
   // suite à la question du jour.
   useEffect(() => {
-    if (etat.loading) return
+    if (moi === undefined) return
     if (moi?.participation?.aDemander) setOuvert(true)
     else onFermee()
-  }, [moi, etat.loading, onFermee])
+  }, [moi, onFermee])
 
   function fermer() {
     setOuvert(false)
