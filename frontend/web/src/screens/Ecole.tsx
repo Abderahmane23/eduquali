@@ -120,6 +120,14 @@ export function TableauEcole() {
         />
       </Card>
 
+      {/* Les laboratoires (21/12) : ce que vos élèves et vos professeurs y font. */}
+      <Card>
+        <RowItem
+          title="Laboratoires"
+          end={<Link className="btn btn--ghost" to="/labo">Voir les labos</Link>}
+        />
+      </Card>
+
       {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
 
       {!tableau && lecture.loading ? <Skeleton count={4} /> : null}

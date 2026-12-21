@@ -310,6 +310,23 @@ export function Dashboard() {
       </div>
 
       {/*
+        Le catalogue et les offres (21/12) : leurs onglets sont partis pour le
+        Labo, leurs portes sont ici.
+      */}
+      <Card>
+        <div className="stack stack--tight">
+          <div className="row row--between">
+            <strong>Le catalogue des cours</strong>
+            <Link className="btn btn--ghost" to="/cours">Voir le catalogue</Link>
+          </div>
+          <div className="row row--between">
+            <strong>Les offres d’emploi des écoles</strong>
+            <Link className="btn btn--ghost" to="/offres">Voir les offres</Link>
+          </div>
+        </div>
+      </Card>
+
+      {/*
         Vos revenus (20/12) : la répartition de la page « Mes revenus », sur
         le tableau. Visible à zéro : on voit d'où viendra l'argent.
       */}

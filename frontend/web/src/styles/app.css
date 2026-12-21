@@ -10352,6 +10352,13 @@ main:has(> .auth) {
   color: var(--encre);
 }
 
+/* Le labo sur le site public : le banc, puis le geste (21/12). */
+.site-labo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+}
+
 /* La cible suivante, sous le podium (21/12). */
 .classement__cible {
   margin: 0;
@@ -10369,4 +10376,370 @@ main:has(> .auth) {
 
 .question-du-jour__tete .question-du-jour__question {
   flex: 1;
+}
+
+/* --- Les laboratoires (21/12) --------------------------------------------- */
+.labo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+.labo__choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.labo__onglet,
+.labo__pastille,
+.labo__interrupteur {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  padding: 0 var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.labo__onglet[aria-pressed='true'],
+.labo__pastille[aria-pressed='true'] {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+.labo__onglet:focus-visible,
+.labo__pastille:focus-visible,
+.labo__interrupteur:focus-visible,
+.labo__stepper button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.labo__banc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-4);
+}
+
+@media (min-width: 840px) {
+  .labo__banc {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .labo__scene {
+    position: sticky;
+    top: var(--espace-4);
+  }
+}
+
+.labo__scene {
+  display: grid;
+  place-items: center;
+  padding: var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.labo__scene svg {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  overflow: visible;
+}
+
+.labo__scene--chute svg {
+  max-width: 260px;
+}
+
+.labo__scene--terre {
+  background: var(--violette-pale);
+}
+
+.labo__scene--lune {
+  background: var(--ardoise);
+}
+
+.labo__scene--lune .labo__legende {
+  fill: var(--craie-douce);
+}
+
+.labo__scene--mars {
+  background: var(--sol-de-mars);
+}
+
+.labo__legende {
+  fill: var(--crayon);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Les charges qui défilent : plus le courant est fort, plus elles vont vite. */
+.labo__courant {
+  animation: labo-courant linear infinite;
+}
+
+@keyframes labo-courant {
+  to { stroke-dashoffset: -14; }
+}
+
+.labo__levier,
+.labo__courbe {
+  transition: d var(--duree-courte) var(--courbe-sortie);
+}
+
+.labo__panneau {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.labo__lecture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.labo__titre {
+  color: var(--crayon);
+  font-weight: 600;
+}
+
+.labo__chiffre {
+  font-family: var(--font-titre);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.labo__detail,
+.labo__formule {
+  margin: 0;
+  color: var(--crayon);
+}
+
+.labo__reglage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+}
+
+.labo__libelle {
+  min-width: 7.5rem;
+  font-weight: 600;
+}
+
+.labo__pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.labo__interrupteur {
+  justify-content: flex-start;
+}
+
+.labo__voyant {
+  width: 22px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--filet);
+}
+
+.labo__interrupteur[aria-pressed='true'] .labo__voyant {
+  background: var(--vert);
+}
+
+.labo__curseur {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.labo__curseur input {
+  width: 100%;
+  min-height: var(--cible);
+  accent-color: var(--violette);
+}
+
+/* La chimie : les molécules au-dessus de leur coefficient. */
+.labo__scene--chimie {
+  place-items: stretch;
+}
+
+.labo__equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--espace-3);
+}
+
+.labo__espece-bloc {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--espace-3);
+}
+
+.labo__espece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.labo__molecules {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+  justify-content: flex-end;
+}
+
+.labo__molecule {
+  animation: labo-apparait 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes labo-apparait {
+  from { transform: scale(0.95); opacity: 0; }
+}
+
+.labo__fleche,
+.labo__plus {
+  padding-bottom: 70px;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.labo__stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
+.labo__stepper button {
+  width: var(--cible);
+  height: var(--cible);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: 50%;
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.labo__stepper strong {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.labo__formule-chimique {
+  font-weight: 700;
+}
+
+.labo__atomes {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.labo__atomes th,
+.labo__atomes td {
+  padding: var(--espace-1) var(--espace-2);
+  border-bottom: var(--trait-fin) solid var(--filet);
+  text-align: start;
+}
+
+.labo__atome--egal td {
+  color: var(--vert);
+  font-weight: 700;
+}
+
+/* Les défis. */
+.labo__defis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding-top: var(--espace-3);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.labo__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.labo__defi {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+}
+
+.labo__defi--courant {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+}
+
+.labo__defi--fait {
+  color: var(--crayon);
+}
+
+.labo__defi-rang {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--feuille);
+  border: var(--trait-fin) solid var(--filet);
+  font-weight: 800;
+}
+
+.labo__defi--fait .labo__defi-rang {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+  color: var(--vert);
+}
+
+.labo__defi-points {
+  margin-inline-start: auto;
+  color: var(--violette);
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .labo__courant,
+  .labo__molecule {
+    animation: none;
+  }
+
+  .labo__levier,
+  .labo__courbe {
+    transition: none;
+  }
 }

@@ -88,7 +88,7 @@ describe('la progression de l’élève (20/12)', () => {
       seances: 1, quizTermines: 0, examens: 4, meilleureNote: 12.5, lotsBoutique: 3, serie: 4,
       questionsDuJour: 21,
     })
-    assert.equal(badges.length, 6)
+    assert.equal(badges.length, 7)
     const parId = Object.fromEntries(badges.map((b) => [b.id, b]))
     // La boutique est masquée (20/12) : ses lots ne donnent plus de badge.
     assert.equal(parId.boutique, undefined)
@@ -111,6 +111,24 @@ describe('la progression de l’élève (20/12)', () => {
       'Terminez un quiz.', 'Terminez 3 quiz.', 'Terminez 10 quiz.', 'Terminez 25 quiz.',
     ])
     assert.deepEqual(parId.note!.paliers.map((p) => p.atteint), [true, true, false, false])
+  })
+
+  it('UN DÉFI DU LABO COMPTE DANS LA SÉRIE ET DANS SON BADGE, PAS DANS L’OBJECTIF', () => {
+    const c = compterActivites(
+      [
+        { reference: 'labo:ohm:allumer:u1', created_at: '2026-12-21T09:00:00Z' },
+        { reference: 'labo:chute:lune:u1', created_at: '2026-12-21T09:05:00Z' },
+      ],
+      new Date('2026-12-21T12:00:00Z'),
+    )
+    assert.equal(c.defisLabo, 2)
+    assert.equal(c.cetteSemaine, 0)
+    assert.deepEqual(c.semainesActives, ['2026-12-21'])
+    const labo = badgesDe({
+      seances: 0, quizTermines: 0, examens: 0, meilleureNote: null, lotsBoutique: 0, serie: 0, defisLabo: 2,
+    }).find((b) => b.id === 'labo')!
+    assert.equal(labo.niveau, 'bronze')
+    assert.equal(labo.pourLObtenir, 'Réussissez 3 défis du labo pour l’argent.')
   })
 
   it('LES SEUILS MONTENT, ET LE NIVEAU SUIT LA VALEUR', () => {

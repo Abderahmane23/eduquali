@@ -17,6 +17,7 @@ const PICTOGRAMME: Record<string, Pictogramme> = {
   examens: 'Exam',
   note: 'SealCheck',
   questions: 'Lightbulb',
+  labo: 'Flask',
 }
 
 /** Les couleurs d'un niveau : jetons `--bronze`, `--bronze-anneau`… */

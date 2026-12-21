@@ -145,6 +145,9 @@
   --platine-anneau: #227f97;
   --sur-platine: #1e1a3a;
 
+  /* Le sol de Mars, au labo de la chute libre (21/12). */
+  --sol-de-mars: #f6dccd;
+
   /* Le voile derrière une feuille ou un dialogue. */
   --voile: rgba(30,26,58,0.45);
 

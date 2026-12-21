@@ -42,6 +42,13 @@ import {
   referenceDesPoints,
 } from './_lib/questions-du-jour'
 import {
+  defiConnu,
+  defiDeLaReference,
+  LABO,
+  POINTS_PAR_DEFI,
+  referenceDuDefi,
+} from './_lib/labo'
+import {
   QUESTION_DU_JOUR,
   ajouterSemaines,
   badgesDe,
@@ -21076,6 +21083,7 @@ app.get('/eleve/progression', async (c) => {
       lotsBoutique: lots ?? 0,
       serie: serie.semaines,
       questionsDuJour: comptes.questionsDuJour,
+      defisLabo: comptes.defisLabo,
     }),
     rang: ligneRang?.rang ?? null,
     points: ligneRang?.points ?? 0,
@@ -21464,6 +21472,59 @@ async function apresSeance(userId: string): Promise<{
     etapes: liste,
   }
 }
+
+/*
+ * Les laboratoires (21/12) : les défis tournent dans le navigateur ; le
+ * serveur crédite les points d'un défi réussi, une fois par défi et par
+ * compte, et rend la liste de ceux qui le sont déjà.
+ */
+app.get('/labo/defis', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data, error } = await asService()
+    .from('point_ledger')
+    .select('reference')
+    .eq('owner_id', userId)
+    .like('reference', `${LABO}%`)
+    .limit(200)
+  if (error) {
+    console.error('[labo] lecture', error.message)
+    return c.json({ error: 'Les défis n’ont pas pu être lus. Réessayez dans un instant.' }, 503)
+  }
+  const faits = ((data ?? []) as { reference: string }[])
+    .map((l) => defiDeLaReference(l.reference))
+    .filter((d): d is string => d !== null)
+  return c.json({ faits })
+})
+
+app.post('/labo/defis', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = (await c.req.json().catch(() => ({}))) as { labo?: unknown; defi?: unknown }
+  if (!defiConnu(corps.labo, corps.defi)) return c.json({ error: 'Défi inconnu.' }, 400)
+  const reference = referenceDuDefi(corps.labo as string, corps.defi as string, userId)
+
+  const service = asService()
+  const { data: deja } = await service
+    .from('point_ledger')
+    .select('id')
+    .eq('owner_id', userId)
+    .eq('reference', reference)
+    .maybeSingle()
+  if (deja) return c.json({ points: 0, deja: true })
+
+  const { error } = await service.rpc('crediter_points', {
+    beneficiaire: userId,
+    montant: POINTS_PAR_DEFI,
+    motif: 'Défi du labo réussi',
+    cle: reference,
+  })
+  if (error) {
+    console.error('[labo] points', error.message)
+    return c.json({ error: 'Les points n’ont pas pu être crédités. Réessayez.' }, 503)
+  }
+  return c.json({ points: POINTS_PAR_DEFI, deja: false })
+})
 
 app.get('/eleve/apres-seance', async (c) => {
   const userId = c.get('userId')

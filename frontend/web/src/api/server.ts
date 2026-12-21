@@ -2789,3 +2789,16 @@ export const apresSeance = {
       { method: 'POST', body: { etapeId, cochees } },
     ),
 }
+
+/**
+ * Les laboratoires (21/12) : les défis déjà réussis, et les points d'un
+ * défi qui vient de l'être. Les labos eux-mêmes tournent dans le navigateur.
+ */
+export const labo = {
+  faits: () => appel<{ faits: string[] }>('/labo/defis'),
+  reussir: (laboId: string, defi: string) =>
+    appel<{ points: number; deja: boolean }>('/labo/defis', {
+      method: 'POST',
+      body: { labo: laboId, defi },
+    }),
+}

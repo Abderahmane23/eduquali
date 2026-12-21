@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Affiche, Surlignage } from '../components/kit'
@@ -15,6 +15,11 @@ import { DemoParProfil } from './DemoParProfil'
 import { LiensDuSite } from './LiensDuSite'
 import { resumeDesTarifs } from './Tarifs'
 import { VisuelDuSite } from './Visuels'
+
+// Chargé à la demande : les autres pages publiques n'en ont pas besoin.
+const LaboTableau = lazy(() =>
+  import('../labo/LaboTableau').then((m) => ({ default: m.LaboTableau })),
+)
 
 /**
  * Le gabarit des quatre pages publiques.
@@ -257,6 +262,22 @@ export function PagePublique({ page }: { page: PageDuSite }) {
       {/* --- 1 bis. La démo par profil (18/12), sur l'accueil seulement :
           les pages de lecteur savent déjà à qui elles parlent. ---------- */}
       {page.cle === 'ecoles' ? <DemoParProfil /> : null}
+
+      {/* --- 1 ter. Un laboratoire à essayer, sur la page des élèves
+          (21/12) : on règle, on voit, avant d'ouvrir un compte. --------- */}
+      {page.cle === 'eleves' ? (
+        <Section className="site-bande site-bande--feuille">
+          <div className="site-tete-gauche site-monte">
+            <h2 className="site-titre">Essayez un laboratoire, sans compte.</h2>
+            <p>
+              Réglez le circuit et regardez la lampe. <Link to="/laboratoires">Voir les quatre laboratoires</Link>.
+            </p>
+          </div>
+          <Suspense fallback={null}>
+            <LaboTableau mode="visiteur" />
+          </Suspense>
+        </Section>
+      ) : null}
 
       {/* --- 2. Trois bénéfices, ou trois questions ------------------- */}
       {page.constat ? (

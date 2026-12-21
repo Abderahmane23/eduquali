@@ -28,6 +28,8 @@ export const LIENS_DU_SITE: readonly {
   // selon le lecteur, et c'est la question qu'on se pose avant de s'inscrire.
   // Les Olympiades (20/12) : un atout à part entière, demandé en avant.
   { libelle: 'Olympiades', chemin: '/olympiades', aussi: [] },
+  // Les laboratoires (21/12) : on les essaie sans compte.
+  { libelle: 'Laboratoires', chemin: '/laboratoires', aussi: [] },
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },
 ]
 

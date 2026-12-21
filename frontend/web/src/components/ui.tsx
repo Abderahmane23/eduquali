@@ -447,6 +447,7 @@ export type IconName =
   | 'send'
   | 'upload'
   | 'bell'
+  | 'flask'
   | 'chevron'
   | 'logout'
   | 'search'

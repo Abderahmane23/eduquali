@@ -162,8 +162,17 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
     ['/domicile', 'les cours à domicile'],
     // La boutique est masquée de l'interface depuis le 20/12 : sa route
     // reste, sans onglet, jusqu'à son retour.
-    ['/offres', 'les offres d’emploi'],
+    // « /offres » a laissé son onglet au Labo le 21/12 : sa porte est
+    // vérifiée plus bas, au tableau du professeur.
   ]
+
+  it('/offres ET LE CATALOGUE ONT LEUR PORTE AU TABLEAU DU PROFESSEUR (21/12)', () => {
+    const bord = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
+    for (const chemin of ['/offres', '/cours']) {
+      expect(routes.has(chemin), `route ${chemin} absente`).toBe(true)
+      expect(bord, `plus aucune porte vers ${chemin}`).toContain(`to="${chemin}"`)
+    }
+  })
 
   for (const [chemin, role] of ATTENDUES) {
     it(`${chemin} — ${role}`, () => {
@@ -579,20 +588,13 @@ describe('les routes atteignables', () => {
  * les deux « Cours » dans la même interface rendrait le mot inutile.
  */
 describe('les cours, vus d’un compte professeur', () => {
-  const ongletsDu = (role: string) => {
-    const debut = app.indexOf(`${role}: [`)
-    const fin = app.indexOf('  ],', debut)
-    return [...app.slice(debut, fin).matchAll(/\{ to: '([^']+)'/g)].map(
-      (m) => m[1],
-    )
-  }
-
-  it('le catalogue est dans sa barre', () => {
+  it('le catalogue a sa porte au tableau de bord (21/12)', () => {
+    // Il a quitté la barre pour le Labo ; on y va toujours en un geste.
     expect(
-      ongletsDu('TEACHER'),
+      readFileSync('src/screens/Dashboard.tsx', 'utf-8'),
       'un professeur ne peut pas voir ce que la plateforme propose, ni à '
         + 'quoi son cours est comparé quand quelqu’un choisit',
-    ).toContain('/cours')
+    ).toContain('to="/cours"')
   })
 
   it('et « Mes cours » est atteignable depuis le tableau de bord', () => {
@@ -628,8 +630,10 @@ describe('chaque profil voit ce qui le concerne', () => {
     ])
     // 19/12 : « Mes cours » réunit le direct, le domicile et les vidéos ;
     // le catalogue passe deuxième ; l'assistant s'ouvre depuis Messages.
+    // 21/12 : le Labo entre ; le catalogue et les offres passent en portes
+    // sur le tableau de bord.
     expect(barre('TEACHER')).toEqual([
-      '/tableau', '/cours', '/direct/mes-seances', '/messages', '/quiz/mes-quiz',
+      '/tableau', '/direct/mes-seances', '/labo', '/quiz/mes-quiz', '/messages',
     ])
     // Le groupe de la classe existe, l'élève en est membre, et aucun onglet
     // n'y menait sur le site avant le 15/12.
@@ -637,7 +641,8 @@ describe('chaque profil voit ce qui le concerne', () => {
     // concours ; « Biblio » remplace « Cours » ; l'assistant est dans Messages.
     expect(barre('STUDENT')).toEqual([
       // « Examens blancs » remplace « Quiz » dans la barre, en deuxième (20/12).
-      '/accueil', '/examens', '/direct', '/messages', '/cours',
+      // Le Labo prend la place de Messages, devenu une icône en haut (21/12).
+      '/accueil', '/examens', '/labo', '/direct', '/cours',
     ])
   })
 

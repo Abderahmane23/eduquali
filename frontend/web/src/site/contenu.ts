@@ -956,6 +956,27 @@ export const DEMO: { titre: string; profils: ProfilDeDemo[] } = habiller({
   ],
 })
 
+/**
+ * La page des laboratoires (21/12) : on essaie avant de s'inscrire. Les
+ * labos eux-mêmes portent leurs mots ; la page n'en ajoute que trois.
+ */
+export interface PageLaboratoires {
+  titreDeLaPage: string
+  hero: { surTitre: string; titre: Titre; texte: string; rassure: string }
+}
+
+export const LABORATOIRES: PageLaboratoires = habiller<PageLaboratoires>({
+  titreDeLaPage: 'EduQuali — Laboratoires : expérimentez sans compte',
+  hero: {
+    surTitre: 'Laboratoires',
+    titre: { avant: 'Quatre laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
+    texte:
+      'Réglez un circuit, tracez une courbe, équilibrez une équation, lâchez une bille. '
+      + 'Le résultat se calcule sous vos yeux, sans compte.',
+    rassure: 'Gratuit. Avec un compte, chaque défi réussi rapporte 20 points.',
+  },
+})
+
 export function pageDe(cle: PageDuSite['cle']): PageDuSite {
   const page = PAGES.find((p) => p.cle === cle)
   if (!page) throw new Error(`page inconnue : ${cle}`)

@@ -107,8 +107,15 @@ export function estUneActivite(reference: string | null | undefined): boolean {
   return typeof reference === 'string'
     && (reference.startsWith('quiz:')
       || reference.startsWith('seance:')
-      || reference.startsWith(QUESTION_DU_JOUR))
+      || reference.startsWith(QUESTION_DU_JOUR)
+      || reference.startsWith(LABO))
 }
+
+/**
+ * Un défi du labo réussi (21/12) : il compte dans la série et dans son
+ * badge, comme la question du jour, pas dans l'objectif de la semaine.
+ */
+export const LABO = 'labo:'
 
 /**
  * La question du jour (20/12, migration 0099) compte dans la SÉRIE de la
@@ -127,6 +134,8 @@ export interface Compteurs {
   serie: number
   /** Les questions du jour répondues (0099). */
   questionsDuJour?: number
+  /** Les défis du labo réussis (21/12). */
+  defisLabo?: number
 }
 
 /**
@@ -219,6 +228,14 @@ export const BADGES: readonly Badge[] = [
     valeur: (c) => c.questionsDuJour ?? 0,
     chemin: (n) => `Répondez à ${n} ${pluriel(n, 'question', 'questions')} du jour`,
   },
+  // Douze défis en tout au 21/12 (quatre labos, trois défis chacun).
+  {
+    id: 'labo',
+    titre: 'Défis du labo',
+    seuils: [1, 3, 6, 12],
+    valeur: (c) => c.defisLabo ?? 0,
+    chemin: (n) => `Réussissez ${n === 1 ? 'un défi' : `${n} défis`} du labo`,
+  },
 ]
 
 /**
@@ -304,6 +321,7 @@ export function compterActivites(
   seances: number
   quizTermines: number
   questionsDuJour: number
+  defisLabo: number
   semainesActives: string[]
   cetteSemaine: number
 } {
@@ -312,12 +330,18 @@ export function compterActivites(
   let seances = 0
   let quizTermines = 0
   let questionsDuJour = 0
+  let defisLabo = 0
   let dansLaSemaine = 0
   for (const ligne of lignes) {
     if (!estUneActivite(ligne.reference)) continue
     if (ligne.reference!.startsWith(QUESTION_DU_JOUR)) {
       semaines.add(lundiDe(new Date(ligne.created_at)))
       questionsDuJour += 1
+      continue
+    }
+    if (ligne.reference!.startsWith(LABO)) {
+      semaines.add(lundiDe(new Date(ligne.created_at)))
+      defisLabo += 1
       continue
     }
     if (ligne.reference!.startsWith('seance:')) seances += 1
@@ -330,6 +354,7 @@ export function compterActivites(
     seances,
     quizTermines,
     questionsDuJour,
+    defisLabo,
     semainesActives: [...semaines].sort(),
     cetteSemaine: dansLaSemaine,
   }

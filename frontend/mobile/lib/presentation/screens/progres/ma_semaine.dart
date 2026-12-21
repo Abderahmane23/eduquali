@@ -160,6 +160,7 @@ class BadgeANiveau extends StatelessWidget {
     'examens': PhosphorIconsDuotone.exam,
     'note': PhosphorIconsDuotone.sealCheck,
     'questions': PhosphorIconsDuotone.lightbulb,
+    'labo': PhosphorIconsDuotone.flask,
   };
 
   @override

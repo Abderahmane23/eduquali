@@ -56,6 +56,9 @@ const PopUpCompte = lazy(() =>
 const Cloche = lazy(() =>
   import('./components/Cloche').then((m) => ({ default: m.Cloche })),
 )
+const IconeMessages = lazy(() =>
+  import('./components/Cloche').then((m) => ({ default: m.IconeMessages })),
+)
 const PresenceBanner = lazy(() =>
   import('./components/PresenceBanner').then((m) => ({ default: m.PresenceBanner })),
 )
@@ -225,6 +228,11 @@ const PasserExamen = lazy(() =>
 )
 const PageOlympiades = lazy(() =>
   import('./site/Olympiades').then((m) => ({ default: m.PageOlympiades })),
+)
+// Les laboratoires (21/12) : l'onglet des comptes, et la page publique.
+const Labo = lazy(() => import('./screens/Labo').then((m) => ({ default: m.Labo })))
+const PageLaboratoires = lazy(() =>
+  import('./site/Laboratoires').then((m) => ({ default: m.PageLaboratoires })),
 )
 const NouvelExamen = lazy(() =>
   import('./screens/Examens').then((m) => ({ default: m.NouvelExamen })),
@@ -548,6 +556,8 @@ export default function App() {
               <Route path="/tarifs" element={<Tarifs />} />
               {/* Les Olympiades EduQuali (20/12), publiques. */}
               <Route path="/olympiades" element={<PageOlympiades />} />
+              {/* Les laboratoires, publics : on les essaie sans compte (21/12). */}
+              <Route path="/laboratoires" element={<PageLaboratoires />} />
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
@@ -775,6 +785,7 @@ export default function App() {
                 path="/notifications"
                 element={<Guard><Notifications /></Guard>}
               />
+              <Route path="/labo" element={<Guard><Labo /></Guard>} />
               <Route
                 path="/demandes-groupe/:id"
                 element={<Guard><DemandeDeGroupe /></Guard>}
@@ -1255,10 +1266,12 @@ type Onglet = {
 const TABS_BY_ROLE = {
   TEACHER: [
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
-    // En deuxieme place depuis le 19/12, a la demande du proprietaire. Le
-    // commentaire qui dit pourquoi il s'appelle « Catalogue » est plus bas,
-    // avec l'ancienne place.
-    { to: '/cours', label: 'Catalogue', icon: 'file' as const },
+    /*
+     * « Catalogue » et « Offres » ont quitté la barre le 21/12 pour le Labo
+     * (demande du propriétaire) : leurs portes sont sur le tableau de bord.
+     * Les commentaires qui disent pourquoi ces pages existent restent plus
+     * bas, à leur ancienne place.
+     */
     /*
      * « Mes cours » (19/12) : « Direct » et « À domicile » etaient deux
      * onglets ; ils n'en font plus qu'un, avec les cours video. La page
@@ -1275,10 +1288,12 @@ const TABS_BY_ROLE = {
      * « Assistant » a quitte la barre le 19/12 : il s'ouvre depuis Messages,
      * par un bouton flottant, comme le (+). La route reste.
      */
-    { to: '/messages', label: 'Messages', icon: 'chat' as const },
+    // Le Labo (21/12) : préparer une expérience, la montrer en direct.
+    { to: '/labo', label: 'Labo', icon: 'flask' as const },
     // Ses propres quiz : creer, suivre, lancer. Meme oubli que cote eleve,
     // meme correction.
     { to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const },
+    { to: '/messages', label: 'Messages', icon: 'chat' as const },
     /*
      * Le catalogue, et il s’appelle « Catalogue » et non « Cours ».
      *
@@ -1294,7 +1309,6 @@ const TABS_BY_ROLE = {
      * sous « Mes cours ». Deux noms differents pour deux pages
      * differentes.
      */
-    { to: '/offres', label: 'Offres', icon: 'briefcase' as const },
     /*
      * « Revenus » est parti de la barre le 28/10.
      *
@@ -1379,14 +1393,14 @@ const TABS_BY_ROLE = {
     },
     // « Mes séances » et « Direct » en un onglet (19/12) : la page porte
     // deux sous-onglets (`EnteteDirectEleve`).
+    // Le Labo (21/12) : quatre laboratoires et leurs défis.
+    { to: '/labo', label: 'Labo', icon: 'flask' as const },
     { to: '/direct', label: 'Direct', icon: 'play' as const, aussi: ['/seances'] },
     /*
-     * « Messages » manquait a l'eleve : le groupe de sa classe existe, il en
-     * est membre, et aucun onglet n'y menait sur le site. L'annuaire des
-     * professeurs cede sa place dans la barre et garde une porte sur
-     * l'accueil.
+     * « Messages » a quitté la barre le 21/12 pour le Labo : c'est une icône
+     * en haut de chaque écran, à côté de la cloche, avec ses non-lus
+     * (`IconeMessages`). Le groupe de la classe reste à un geste.
      */
-    { to: '/messages', label: 'Messages', icon: 'chat' as const },
     // « Biblio » et non plus « Cours » (19/12) : ce qu'on y relit.
     { to: '/cours', label: 'Biblio', icon: 'file' as const },
     // Les quiz, visibles depuis le 08/11.
@@ -1776,6 +1790,9 @@ function TopBar({
         {session ? (
           <div className="topbar__compte">
             <Suspense fallback={null}>
+              {/* Messages, en icône pour l'élève (21/12) : son onglet est
+                  devenu le Labo. */}
+              {session.role === 'STUDENT' ? <IconeMessages /> : null}
               <Cloche />
             </Suspense>
             <Link to="/profil" className="topbar__account topbar__account--quiet">

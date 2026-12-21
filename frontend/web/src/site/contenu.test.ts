@@ -67,6 +67,7 @@ describe('les lecteurs, dans l’ordre décidé', () => {
       'Établissements',
       'Élèves et parents',
       'Olympiades',
+      'Laboratoires',
       'Tarifs',
     ])
     expect(LIENS_DU_SITE[0].chemin).toBe('/')
