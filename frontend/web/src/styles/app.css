@@ -10743,3 +10743,346 @@ main:has(> .auth) {
     transition: none;
   }
 }
+
+/* --- Les fiches d'un cours (21/12) : carte, fiches, QCM, résumé ---------- */
+.fiches-cours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  padding: var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.fiches-cours__tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.fiches-cours__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.fiches-cours__exemple {
+  flex: none;
+  padding: 2px var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-pastille);
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+.fiches-cours__onglets {
+  display: flex;
+  gap: var(--espace-1);
+  overflow-x: auto;
+}
+
+.fiches-cours__onglet {
+  flex: none;
+  min-height: var(--cible);
+  padding: 0 var(--espace-3);
+  border: 0;
+  border-radius: var(--rayon-pastille);
+  background: transparent;
+  color: var(--crayon);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fiches-cours__onglet[aria-selected='true'] {
+  background: var(--encre);
+  color: var(--feuille);
+}
+
+.fiches-cours__onglet:focus-visible,
+.carte-mentale__bulle:focus-visible,
+.fiche-flip__carte:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* La carte mentale : la notion au centre, ses branches autour. */
+.carte-mentale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.carte-mentale__plan {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-height: 300px;
+  border-radius: var(--rayon-carte);
+  background: var(--papier);
+}
+
+.carte-mentale__liens {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.carte-mentale__lien {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+
+.carte-mentale__centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: 38%;
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon-pastille);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-size: var(--t-secondaire);
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translate(-50%, -50%);
+}
+
+@media (min-width: 600px) {
+  .carte-mentale__centre {
+    font-size: 1rem;
+  }
+}
+
+.carte-mentale__bulle {
+  position: absolute;
+  max-width: 34%;
+  min-height: var(--cible);
+  padding: var(--espace-1) var(--espace-3);
+  border: 2px solid;
+  border-radius: var(--rayon-pastille);
+  color: var(--encre);
+  font: inherit;
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  animation: carte-bulle var(--duree-moyenne) var(--courbe-sortie) both;
+  animation-delay: calc(var(--rang, 0) * 70ms);
+}
+
+.carte-mentale__bulle[aria-pressed='true'] {
+  outline: 3px solid var(--surligneur);
+}
+
+@keyframes carte-bulle {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+}
+
+.carte-mentale__bulle--violette {
+  border-color: var(--violette);
+  background: color-mix(in oklab, var(--violette) 14%, var(--feuille));
+}
+
+.carte-mentale__lien--violette {
+  stroke: var(--violette);
+}
+
+.carte-mentale__bulle--vert {
+  border-color: var(--vert);
+  background: color-mix(in oklab, var(--vert) 14%, var(--feuille));
+}
+
+.carte-mentale__lien--vert {
+  stroke: var(--vert);
+}
+
+.carte-mentale__bulle--rouge {
+  border-color: var(--rouge);
+  background: color-mix(in oklab, var(--rouge) 14%, var(--feuille));
+}
+
+.carte-mentale__lien--rouge {
+  stroke: var(--rouge);
+}
+
+.carte-mentale__bulle--or {
+  border-color: var(--or);
+  background: color-mix(in oklab, var(--or) 14%, var(--feuille));
+}
+
+.carte-mentale__lien--or {
+  stroke: var(--or);
+}
+
+.carte-mentale__bulle--bronze {
+  border-color: var(--bronze);
+  background: color-mix(in oklab, var(--bronze) 14%, var(--feuille));
+}
+
+.carte-mentale__lien--bronze {
+  stroke: var(--bronze);
+}
+
+.carte-mentale__bulle--platine {
+  border-color: var(--platine);
+  background: color-mix(in oklab, var(--platine) 14%, var(--feuille));
+}
+
+.carte-mentale__lien--platine {
+  stroke: var(--platine);
+}
+
+.carte-mentale__detail {
+  padding: var(--espace-3) var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+}
+
+.carte-mentale__detail ul {
+  margin: var(--espace-2) 0 0;
+  padding-inline-start: var(--espace-5);
+}
+
+.carte-mentale__aide {
+  margin: 0;
+  text-align: center;
+}
+
+/* Les fiches recto-verso : on touche, elle se retourne. */
+.fiche-flip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.fiche-flip__carte {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--encre);
+  font: inherit;
+  cursor: pointer;
+  perspective: 1200px;
+}
+
+.fiche-flip__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--espace-2);
+  padding: var(--espace-5);
+  overflow: auto;
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+  backface-visibility: hidden;
+  transition: transform var(--duree-moyenne) var(--courbe-deplacement);
+}
+
+.fiche-flip__face--verso {
+  background: var(--violette-pale);
+  transform: rotateY(180deg);
+}
+
+.fiche-flip__carte--verso .fiche-flip__face--recto {
+  transform: rotateY(-180deg);
+}
+
+.fiche-flip__carte--verso .fiche-flip__face--verso {
+  transform: rotateY(0deg);
+}
+
+.fiche-flip__etiquette {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+.fiche-flip__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.fiche-flip__compte {
+  color: var(--crayon);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le QCM et le résumé. */
+.qcm-cours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.qcm-cours__rang,
+.qcm-cours__verdict {
+  margin: 0;
+}
+
+.qcm-cours__question {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.qcm-cours__reponses {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.qcm-cours__suite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+}
+
+.qcm-cours__verdict {
+  font-weight: 800;
+}
+
+.resume-cours p {
+  max-width: 65ch;
+  margin: 0 0 var(--espace-3);
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carte-mentale__bulle {
+    animation: none;
+  }
+
+  .fiche-flip__face {
+    transition: none;
+  }
+}
+
+/* Dans l'assistant, la photo d'un cours devient des fiches (21/12). */
+.compose__piece {
+  flex-wrap: wrap;
+}
+
+.compose__fiches {
+  margin-inline-start: auto;
+}

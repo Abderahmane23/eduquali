@@ -39,8 +39,11 @@ export function EnteteQuizEleve({ stats }: { stats?: Chiffres }) {
       <SousOnglets
         label="Examens blancs"
         liens={[
+          // Les fiches tirées d'un cours y entrent le 21/12 (carte mentale,
+          // fiches, QCM, résumé) ; le Labo garde son onglet dans la barre.
           { to: '/examens', mot: 'Examens blancs' },
           { to: '/quiz', mot: 'Quiz', compte: aFaire },
+          { to: '/fiches', mot: 'Mes fiches' },
         ]}
       />
     </>

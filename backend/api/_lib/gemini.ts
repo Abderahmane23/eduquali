@@ -436,6 +436,33 @@ export class Gemini {
   }
 
   /**
+   * Les fiches d'un cours (21/12) : carte mentale, fiches, QCM et résumé,
+   * tirés d'une photo, d'un PDF ou d'un texte collé par l'élève.
+   *
+   * Le modèle « build » : il lit un document entier, et une erreur dans un
+   * QCM de révision coûte plus cher qu'une seconde d'attente.
+   */
+  async fichesDuCours(input: {
+    texte?: string
+    piece?: { mimeType: string; data: string }
+    schema: Record<string, unknown>
+  }): Promise<GeminiUsage> {
+    const consigne = input.texte
+      ? `Voici le cours de l'élève :\n\n${input.texte}`
+      : 'Le cours de l’élève est dans la pièce jointe.'
+    return this.generate(
+      MODELS.build,
+      [{ role: 'USER', body: consigne, ...(input.piece ? { attachment: input.piece } : {}) }],
+      {
+        system: CONSIGNES_FICHES,
+        responseSchema: input.schema,
+        maxOutputTokens: 6000,
+        temperature: 0.2,
+      },
+    )
+  }
+
+  /**
    * Résume ce qui n'est pas passé dans un module, pour le professeur.
    *
    * **Entrée sans aucune donnée personnelle** : la matière, le numéro du module
@@ -516,6 +543,28 @@ Regles :
 Tu rends uniquement le JSON demande.`
 
 /** Pour l'examen blanc : des questions justes, une seule bonne réponse. */
+const CONSIGNES_FICHES = `Tu prepares des fiches de revision pour un eleve guineen, a partir de SON cours.
+
+Regles :
+- N'utilise QUE ce qui est dans le cours fourni. N'ajoute aucune notion qui
+  n'y est pas, aucune date, aucun chiffre invente.
+- Si le document n'est pas un cours lisible (photo floue, page blanche,
+  autre chose qu'un cours), reponds lisible = false et laisse le reste court.
+- En francais correct, phrases courtes, sans tutoyer ni vouvoyer : des
+  phrases de manuel.
+- titre : le sujet du cours, en quelques mots. matiere : la matiere.
+- resume : cinq a huit phrases, l'essentiel du cours, dans l'ordre du cours.
+- carte : la notion centrale en trois mots au plus, puis trois a six
+  branches ; chaque branche a un titre de trois mots au plus et deux a quatre
+  idees courtes.
+- fiches : six a dix fiches. recto : une question ou une notion. verso : la
+  reponse en une ou deux phrases.
+- qcm : cinq a huit questions, quatre reponses chacune, UNE SEULE juste,
+  les autres plausibles ; juste est l'indice de la bonne reponse (0 a 3) ;
+  explication : une phrase qui dit pourquoi.
+- Verifie chaque calcul et chaque formule avant de l'ecrire.
+`
+
 const CONSIGNES_EXAMEN = `Tu prepares le BROUILLON d'un examen blanc pour un professeur guineen.
 
 Regles :

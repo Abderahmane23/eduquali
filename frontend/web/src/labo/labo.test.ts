@@ -12,6 +12,7 @@ describe('les laboratoires dans le produit', () => {
     const app = lire('App.tsx')
     expect(app).toContain('<Route path="/labo" element={<Guard><Labo /></Guard>} />')
     expect(app).toContain('<Route path="/laboratoires" element={<PageLaboratoires />} />')
+    // Le Labo reste dans la barre de l'élève et du professeur (21/12).
     expect(app.match(/\{ to: '\/labo', label: 'Labo', icon: 'flask' as const \}/g)?.length).toBe(2)
     expect(lire('screens/Ecole.tsx')).toContain('to="/labo"')
   })

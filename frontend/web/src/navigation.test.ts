@@ -641,7 +641,8 @@ describe('chaque profil voit ce qui le concerne', () => {
     // concours ; « Biblio » remplace « Cours » ; l'assistant est dans Messages.
     expect(barre('STUDENT')).toEqual([
       // « Examens blancs » remplace « Quiz » dans la barre, en deuxième (20/12).
-      // Le Labo prend la place de Messages, devenu une icône en haut (21/12).
+      // Le Labo prend la place de Messages, devenu une icône en haut ; les
+      // fiches d'un cours sont dans « Examens blancs » (21/12).
       '/accueil', '/examens', '/labo', '/direct', '/cours',
     ])
   })

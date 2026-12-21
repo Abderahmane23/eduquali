@@ -49,6 +49,12 @@ import {
   referenceDuDefi,
 } from './_lib/labo'
 import {
+  FICHES_PAR_JOUR,
+  lireLesFiches,
+  PIECES_DE_COURS,
+  SCHEMA_FICHES,
+} from './_lib/fiches'
+import {
   QUESTION_DU_JOUR,
   ajouterSemaines,
   badgesDe,
@@ -21472,6 +21478,148 @@ async function apresSeance(userId: string): Promise<{
     etapes: liste,
   }
 }
+
+/*
+ * Les fiches d'un cours (21/12, lot 3, migration 0104) : une photo, un PDF
+ * ou un texte devient une carte mentale, des fiches, un QCM et un résumé.
+ * Le document n'est pas gardé ; seul ce qui en est tiré l'est. Cinq par jour
+ * et par compte, sous le plafond mensuel de l'assistant.
+ */
+const fichesSchema = z
+  .object({
+    texte: z.string().trim().min(200).max(20000).optional(),
+    piece: z
+      .object({
+        mimeType: z.enum(PIECES_DE_COURS),
+        data: z.string().min(1).max(AI_PIECE_MAX),
+      })
+      .optional(),
+  })
+  .refine((v) => Boolean(v.texte) !== Boolean(v.piece), { message: 'Un texte ou une pièce, pas les deux.' })
+
+app.post('/fiches', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!gemini) return c.json({ error: 'L’assistant n’est pas configuré sur ce serveur.' }, 503)
+  const corps = fichesSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    return c.json({ error: 'Envoyez une photo, un PDF, ou un texte d’au moins quelques lignes.' }, 400)
+  }
+
+  const refus = await refusDeFacture(userId)
+  if (refus) return c.json({ error: refus }, 429)
+  const service = asService()
+  const { count } = await service
+    .from('fiches_ia')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .gte('cree_le', new Date(Date.now() - 86_400_000).toISOString())
+  if ((count ?? 0) >= FICHES_PAR_JOUR) {
+    return c.json({ error: `Vous avez préparé ${FICHES_PAR_JOUR} cours en 24 heures. Le compteur repart demain.` }, 429)
+  }
+
+  const { texte, piece } = corps.data
+  const depart = Date.now()
+  let contenu: ReturnType<typeof lireLesFiches> = null
+  try {
+    const reponse = await gemini.fichesDuCours({ texte, piece, schema: SCHEMA_FICHES })
+    await journaliser({
+      userId,
+      feature: 'FICHES',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+    contenu = lireLesFiches(lireLeJson(reponse.text))
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'FICHES',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    return c.json({ error: 'Les fiches n’ont pas pu être préparées. Réessayez dans un moment.' }, 502)
+  }
+  if (!contenu) {
+    return c.json({
+      error: 'Ce document ne se lit pas comme un cours. Essayez une photo plus nette, ou collez le texte.',
+    }, 422)
+  }
+
+  const { data, error } = await service
+    .from('fiches_ia')
+    .insert({
+      user_id: userId,
+      titre: contenu.titre,
+      matiere: contenu.matiere,
+      source: texte ? 'texte' : piece?.mimeType === 'application/pdf' ? 'pdf' : 'photo',
+      contenu,
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[fiches] ecriture', error?.message)
+    return c.json({ error: 'Les fiches n’ont pas pu être rangées. Réessayez.' }, 503)
+  }
+  return c.json({ id: data.id as string }, 201)
+})
+
+app.get('/fiches', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data, error } = await asService()
+    .from('fiches_ia')
+    .select('id, titre, matiere, source, cree_le')
+    .eq('user_id', userId)
+    .order('cree_le', { ascending: false })
+    .limit(100)
+  if (error) {
+    console.error('[fiches] liste', error.message)
+    return c.json({ error: 'Vos fiches n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({
+    fiches: ((data ?? []) as { id: string; titre: string; matiere: string; source: string; cree_le: string }[])
+      .map((f) => ({ id: f.id, titre: f.titre, matiere: f.matiere, source: f.source, creeLe: f.cree_le })),
+  })
+})
+
+app.get('/fiches/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data } = await asService()
+    .from('fiches_ia')
+    .select('id, titre, matiere, cree_le, contenu')
+    .eq('id', c.req.param('id'))
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (!data) return c.json({ error: 'Ces fiches sont introuvables.' }, 404)
+  return c.json({
+    id: data.id as string,
+    titre: data.titre as string,
+    matiere: data.matiere as string,
+    creeLe: data.cree_le as string,
+    contenu: data.contenu,
+  })
+})
+
+app.delete('/fiches/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { error } = await asService()
+    .from('fiches_ia')
+    .delete()
+    .eq('id', c.req.param('id'))
+    .eq('user_id', userId)
+  if (error) {
+    console.error('[fiches] suppression', error.message)
+    return c.json({ error: 'La suppression n’a pas abouti. Réessayez.' }, 503)
+  }
+  return c.json({ supprime: true })
+})
 
 /*
  * Les laboratoires (21/12) : les défis tournent dans le navigateur ; le

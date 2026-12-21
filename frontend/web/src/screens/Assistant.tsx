@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useCallback,
   useEffect,
@@ -23,6 +23,7 @@ import {
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { Chouette } from '../components/Chouette'
+import { fichesDuFichier } from '../fiches/envoi'
 
 /**
  * L'assistant.
@@ -131,6 +132,8 @@ export function Assistant({ panneau = false }: { panneau?: boolean } = {}) {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string>()
   const [piece, setPiece] = useState<File>()
+  const [fichesEnCours, setFichesEnCours] = useState(false)
+  const navigate = useNavigate()
   const fil = useRef<HTMLDivElement>(null)
   const champ = useRef<HTMLTextAreaElement>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -486,6 +489,24 @@ export function Assistant({ panneau = false }: { panneau?: boolean } = {}) {
                 onClick={() => setPiece(undefined)}
               >
                 ×
+              </button>
+              {/* La photo d'un cours devient des fiches (21/12, lot 3). */}
+              <button
+                type="button"
+                className="btn btn--ghost compose__fiches"
+                disabled={fichesEnCours}
+                onClick={() => {
+                  setFichesEnCours(true)
+                  setErreur(undefined)
+                  void fichesDuFichier(piece)
+                    .then((id) => navigate(`/fiches/${id}`))
+                    .catch((cause: unknown) =>
+                      setErreur(cause instanceof Error ? cause.message : 'Les fiches n’ont pas pu être préparées.'),
+                    )
+                    .finally(() => setFichesEnCours(false))
+                }}
+              >
+                {fichesEnCours ? 'Fiches en préparation…' : 'Faire des fiches de ce cours'}
               </button>
             </div>
           ) : null}

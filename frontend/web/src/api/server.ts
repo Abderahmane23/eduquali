@@ -2802,3 +2802,36 @@ export const labo = {
       body: { labo: laboId, defi },
     }),
 }
+
+/**
+ * Les fiches d'un cours (21/12, lot 3) : carte mentale, fiches, QCM et
+ * résumé, tirés d'une photo, d'un PDF ou d'un texte.
+ */
+export interface ContenuDesFiches {
+  titre: string
+  matiere: string
+  resume: string
+  carte: { centre: string; branches: { titre: string; idees: string[] }[] }
+  fiches: { recto: string; verso: string }[]
+  qcm: { question: string; reponses: string[]; juste: number; explication: string }[]
+}
+
+export interface FichesRangees {
+  id: string
+  titre: string
+  matiere: string
+  source: 'photo' | 'pdf' | 'texte'
+  creeLe: string
+}
+
+export const fiches = {
+  liste: () => appel<{ fiches: FichesRangees[] }>('/fiches'),
+  lire: (id: string) =>
+    appel<{ id: string; titre: string; matiere: string; creeLe: string; contenu: ContenuDesFiches }>(
+      `/fiches/${encodeURIComponent(id)}`,
+    ),
+  creer: (corps: { texte: string } | { piece: { mimeType: string; data: string } }) =>
+    appel<{ id: string }>('/fiches', { method: 'POST', body: corps }),
+  supprimer: (id: string) =>
+    appel<{ supprime: boolean }>(`/fiches/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+}

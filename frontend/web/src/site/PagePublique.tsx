@@ -20,6 +20,9 @@ import { VisuelDuSite } from './Visuels'
 const LaboTableau = lazy(() =>
   import('../labo/LaboTableau').then((m) => ({ default: m.LaboTableau })),
 )
+const ExempleDeFiches = lazy(() =>
+  import('../fiches/ExempleDeFiches').then((m) => ({ default: m.ExempleDeFiches })),
+)
 
 /**
  * Le gabarit des quatre pages publiques.
@@ -275,6 +278,23 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           </div>
           <Suspense fallback={null}>
             <LaboTableau mode="visiteur" />
+          </Suspense>
+        </Section>
+      ) : null}
+
+      {/* --- 1 quater. De votre cours à vos fiches (21/12, lot 4) : un
+          exemple préparé, marqué comme tel, à manipuler sans compte. ---- */}
+      {page.cle === 'eleves' ? (
+        <Section className="site-bande site-bande--pale">
+          <div className="site-tete-gauche site-monte">
+            <h2 className="site-titre">De votre cours à vos fiches.</h2>
+            <p>
+              Une photo de cahier, un PDF ou un texte devient une carte mentale, des fiches, un QCM et un résumé.
+              Voici un exemple, sur la photosynthèse.
+            </p>
+          </div>
+          <Suspense fallback={null}>
+            <ExempleDeFiches />
           </Suspense>
         </Section>
       ) : null}

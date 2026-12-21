@@ -231,6 +231,11 @@ const PageOlympiades = lazy(() =>
 )
 // Les laboratoires (21/12) : l'onglet des comptes, et la page publique.
 const Labo = lazy(() => import('./screens/Labo').then((m) => ({ default: m.Labo })))
+// Les fiches d'un cours (21/12) : la Biblio de l'élève, rayon « Mes fiches ».
+const MesFiches = lazy(() => import('./screens/MesFiches').then((m) => ({ default: m.MesFiches })))
+const FichesRangees = lazy(() =>
+  import('./screens/MesFiches').then((m) => ({ default: m.FichesRangees })),
+)
 const PageLaboratoires = lazy(() =>
   import('./site/Laboratoires').then((m) => ({ default: m.PageLaboratoires })),
 )
@@ -786,6 +791,8 @@ export default function App() {
                 element={<Guard><Notifications /></Guard>}
               />
               <Route path="/labo" element={<Guard><Labo /></Guard>} />
+              <Route path="/fiches" element={<Guard><MesFiches /></Guard>} />
+              <Route path="/fiches/:id" element={<Guard><FichesRangees /></Guard>} />
               <Route
                 path="/demandes-groupe/:id"
                 element={<Guard><DemandeDeGroupe /></Guard>}
@@ -1388,13 +1395,15 @@ const TABS_BY_ROLE = {
       to: '/examens',
       label: 'Examens blancs',
       icon: 'clipboard' as const,
-      aussi: ['/quiz', '/olympiades/equipe'],
+      // Les fiches d'un cours y entrent le 21/12 (carte mentale, fiches,
+      // QCM, résumé).
+      aussi: ['/quiz', '/olympiades/equipe', '/fiches'],
       pastille: 'quiz-a-faire' as const,
     },
+    // Le Labo (21/12) : quatre laboratoires et leurs défis, dans la barre.
+    { to: '/labo', label: 'Labo', icon: 'flask' as const },
     // « Mes séances » et « Direct » en un onglet (19/12) : la page porte
     // deux sous-onglets (`EnteteDirectEleve`).
-    // Le Labo (21/12) : quatre laboratoires et leurs défis.
-    { to: '/labo', label: 'Labo', icon: 'flask' as const },
     { to: '/direct', label: 'Direct', icon: 'play' as const, aussi: ['/seances'] },
     /*
      * « Messages » a quitté la barre le 21/12 pour le Labo : c'est une icône

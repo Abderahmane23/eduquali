@@ -1,0 +1,146 @@
+import { useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+
+import { fiches as fichesApi } from '../api/server'
+import { useSession } from '../app/session'
+import { MotDeChouette } from '../components/Chouette'
+import { EnteteQuizEleve } from '../components/EnteteEleve'
+import { PageHead } from '../components/kit'
+import { AppBar, Banner, Button, Skeleton } from '../components/ui'
+import { FichesDuCours } from '../fiches/FichesDuCours'
+import { fichesDuFichier } from '../fiches/envoi'
+import { relative } from '../lib/format'
+import { useAsync } from '../lib/useAsync'
+
+/**
+ * « Mes fiches » (21/12, lot 3) : une photo de cahier, un PDF ou un texte
+ * collé devient une carte mentale, des fiches, un QCM et un résumé, rangés
+ * dans « Examens blancs ». Le document n'est pas gardé : seul ce qui en est
+ * tiré.
+ */
+export function MesFiches() {
+  const { session } = useSession()
+  const navigate = useNavigate()
+  const liste = useAsync(() => fichesApi.liste(), [])
+  const [texte, setTexte] = useState('')
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const fichier = useRef<HTMLInputElement>(null)
+
+  const preparer = async (travail: () => Promise<string>) => {
+    setErreur(undefined)
+    setEnCours(true)
+    try {
+      navigate(`/fiches/${await travail()}`)
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Les fiches n’ont pas pu être préparées. Réessayez.')
+    } finally {
+      setEnCours(false)
+    }
+  }
+
+  return (
+    <div className="screen stack stack--loose">
+      {/* Dans la rubrique « Examens blancs » de l'élève (21/12). */}
+      {session?.role === 'STUDENT' ? <EnteteQuizEleve /> : <PageHead title="Mes fiches" />}
+
+      <section className="card stack">
+        <h2 className="carte-titre">De votre cours à vos fiches</h2>
+        {enCours ? (
+          <MotDeChouette pose="reflechit">
+            L’assistant lit votre cours et prépare la carte, les fiches et le QCM. Comptez une minute.
+          </MotDeChouette>
+        ) : (
+          <>
+            <p className="muted">Une photo de cahier, un PDF ou un texte : vous recevez une carte mentale, des fiches, un QCM et un résumé.</p>
+            <input
+              ref={fichier}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) void preparer(() => fichesDuFichier(f))
+              }}
+            />
+            <Button onClick={() => fichier.current?.click()}>Envoyer une photo ou un PDF</Button>
+            <label className="field">
+              <span className="field__label">Ou collez le texte de votre cours</span>
+              <textarea
+                className="field__input"
+                rows={5}
+                maxLength={20000}
+                value={texte}
+                onChange={(e) => setTexte(e.target.value)}
+              />
+            </label>
+            <Button
+              variant="ghost"
+              disabled={texte.trim().length < 200}
+              onClick={() => void preparer(async () => (await fichesApi.creer({ texte: texte.trim() })).id)}
+            >
+              Préparer les fiches de ce texte
+            </Button>
+          </>
+        )}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      </section>
+
+      {liste.loading ? <Skeleton height={64} count={2} /> : null}
+      {liste.data && liste.data.fiches.length > 0 ? (
+        <section className="stack">
+          <h2 className="carte-titre">Vos fiches</h2>
+          <div className="quiz-cartes">
+            {liste.data.fiches.map((f) => (
+              <Link key={f.id} className="card card-link quiz-carte" to={`/fiches/${f.id}`}>
+                <strong className="quiz-carte__titre">{f.titre}</strong>
+                <span className="faint micro">
+                  {[f.matiere, relative(f.creeLe)].filter(Boolean).join(' · ')}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+/** Les fiches d'un cours, à réviser. */
+export function FichesRangees() {
+  const { id = '' } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const lecture = useAsync(() => fichesApi.lire(id), [id])
+  const [suppression, setSuppression] = useState(false)
+  return (
+    <>
+      <AppBar title="Mes fiches" onBack />
+      <div className="screen screen--narrow stack">
+        {lecture.loading ? <Skeleton height={320} /> : null}
+        {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
+        {lecture.data ? (
+          <>
+            <FichesDuCours contenu={lecture.data.contenu} />
+            <div>
+              <Button
+                variant="quiet"
+                occupe={suppression}
+                libelleOccupe="Suppression…"
+                onClick={() => {
+                  setSuppression(true)
+                  void fichesApi
+                    .supprimer(id)
+                    .then(() => navigate('/fiches'))
+                    .catch(() => setSuppression(false))
+                }}
+              >
+                Supprimer ces fiches
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </>
+  )
+}
