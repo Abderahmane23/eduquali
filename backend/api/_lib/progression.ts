@@ -228,11 +228,12 @@ export const BADGES: readonly Badge[] = [
     valeur: (c) => c.questionsDuJour ?? 0,
     chemin: (n) => `Répondez à ${n} ${pluriel(n, 'question', 'questions')} du jour`,
   },
-  // Douze défis en tout au 21/12 (quatre labos, trois défis chacun).
+  // Vingt défis par jour depuis le 21/12 (quatre labos, cinq chacun) : le
+  // platine demande plusieurs semaines de labo.
   {
     id: 'labo',
     titre: 'Défis du labo',
-    seuils: [1, 3, 6, 12],
+    seuils: [5, 25, 100, 300],
     valeur: (c) => c.defisLabo ?? 0,
     chemin: (n) => `Réussissez ${n === 1 ? 'un défi' : `${n} défis`} du labo`,
   },

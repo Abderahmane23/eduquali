@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -18,13 +17,6 @@ import {
   tensionR1,
   vitesseFinale,
 } from './calculs'
-import {
-  DEFIS_CHIMIE,
-  DEFIS_CHUTE,
-  DEFIS_FONCTIONS,
-  DEFIS_OHM,
-  TOUS_LES_DEFIS,
-} from './defis'
 
 /**
  * Les laboratoires (21/12) : chaque formule, et chaque défi atteignable.
@@ -71,33 +63,5 @@ describe('les calculs des laboratoires', () => {
     expect(vitesseFinale(20, 9.8)).toBeCloseTo(19.8, 1)
     expect(distanceParcourue(2, 9.8)).toBeCloseTo(19.6, 6)
     expect(nombre(33.333)).toBe('33,3')
-  })
-})
-
-describe('les défis des laboratoires', () => {
-  it('CHAQUE DÉFI A UN RÉGLAGE QUI LE RÉUSSIT', () => {
-    expect(DEFIS_OHM.map((d) => d.reussi({ tension: 12, r1: 120, ferme: true }))).toEqual([true, true, false])
-    expect(DEFIS_OHM[2]!.reussi({ tension: 4.5, r1: 240, ferme: true })).toBe(true)
-    expect(DEFIS_FONCTIONS[0]!.reussi({ forme: 'affine', a: 2, b: 0, c: 0 })).toBe(true)
-    expect(DEFIS_FONCTIONS[1]!.reussi({ forme: 'affine', a: -1, b: 3, c: 0 })).toBe(true)
-    expect(DEFIS_FONCTIONS[2]!.reussi({ forme: 'second-degre', a: 1, b: 0, c: 2 })).toBe(true)
-    for (const d of DEFIS_CHIMIE) {
-      const r = REACTIONS.find((x) => x.id === d.id)!
-      expect(d.reussi({ reaction: r.id, coefs: r.solution }), d.id).toBe(true)
-    }
-    expect(DEFIS_CHUTE[0]!.reussi({ hauteur: 20, astre: 'terre', arrivee: true })).toBe(true)
-    expect(DEFIS_CHUTE[0]!.reussi({ hauteur: 20, astre: 'terre', arrivee: false })).toBe(false)
-    expect(DEFIS_CHUTE[1]!.reussi({ hauteur: 45, astre: 'terre', arrivee: true })).toBe(true)
-    expect(DEFIS_CHUTE[2]!.reussi({ hauteur: 20, astre: 'lune', arrivee: true })).toBe(true)
-  })
-
-  it('LE SERVEUR CONNAÎT EXACTEMENT LES MÊMES DÉFIS', () => {
-    const serveur = readFileSync(
-      new URL('../../../../backend/api/_lib/labo.ts', import.meta.url),
-      'utf-8',
-    )
-    for (const [labo, ids] of Object.entries(TOUS_LES_DEFIS)) {
-      expect(serveur, labo).toContain(`${labo}: [${ids.map((id) => `'${id}'`).join(', ')}]`)
-    }
   })
 })

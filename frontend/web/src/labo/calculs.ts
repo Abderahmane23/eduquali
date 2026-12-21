@@ -9,8 +9,8 @@
 
 /* --- 1. Électricité : la loi d'Ohm, en série --------------------------- */
 
-export const TENSIONS = [4.5, 9, 12] as const
-export const RESISTANCES_R1 = [60, 120, 240] as const
+export const TENSIONS = [4.5, 6, 9, 12] as const
+export const RESISTANCES_R1 = [60, 120, 180, 240] as const
 /** La seconde résistance, fixe : elle rend deux réglages possibles pour 50 mA. */
 export const R2 = 120
 
@@ -95,13 +95,29 @@ export interface Reaction {
   produits: string[]
   /** La réponse, en plus petits entiers : sert aux épreuves. */
   solution: number[]
+  /** Ce que dit la chouette : par où commencer. */
+  indice: string
 }
 
+const COMBUSTION = 'Le carbone d’abord, puis l’hydrogène, et l’oxygène en dernier.'
+const RARE = 'Commencez par l’atome qui apparaît dans le moins de molécules.'
+
+/** Quatorze réactions du collège et du lycée (21/12) : cinq tirées chaque jour. */
 export const REACTIONS: Reaction[] = [
-  { id: 'eau', nom: 'La formation de l’eau', reactifs: ['H2', 'O2'], produits: ['H2O'], solution: [2, 1, 2] },
-  { id: 'methane', nom: 'La combustion du méthane', reactifs: ['CH4', 'O2'], produits: ['CO2', 'H2O'], solution: [1, 2, 1, 2] },
-  { id: 'ammoniac', nom: 'La synthèse de l’ammoniac', reactifs: ['N2', 'H2'], produits: ['NH3'], solution: [1, 3, 2] },
-  { id: 'rouille', nom: 'La rouille du fer', reactifs: ['Fe', 'O2'], produits: ['Fe2O3'], solution: [4, 3, 2] },
+  { id: 'eau', nom: 'La formation de l’eau', reactifs: ['H2', 'O2'], produits: ['H2O'], solution: [2, 1, 2], indice: 'Comptez les atomes d’oxygène de chaque côté.' },
+  { id: 'methane', nom: 'La combustion du méthane', reactifs: ['CH4', 'O2'], produits: ['CO2', 'H2O'], solution: [1, 2, 1, 2], indice: COMBUSTION },
+  { id: 'ammoniac', nom: 'La synthèse de l’ammoniac', reactifs: ['N2', 'H2'], produits: ['NH3'], solution: [1, 3, 2], indice: 'Deux atomes d’azote à gauche : combien de NH₃ à droite ?' },
+  { id: 'rouille', nom: 'La formation de la rouille', reactifs: ['Fe', 'O2'], produits: ['Fe2O3'], solution: [4, 3, 2], indice: 'L’oxygène va par deux à gauche, par trois à droite : visez six.' },
+  { id: 'propane', nom: 'La combustion du propane', reactifs: ['C3H8', 'O2'], produits: ['CO2', 'H2O'], solution: [1, 5, 3, 4], indice: COMBUSTION },
+  { id: 'ethane', nom: 'La combustion de l’éthane', reactifs: ['C2H6', 'O2'], produits: ['CO2', 'H2O'], solution: [2, 7, 4, 6], indice: 'Si l’oxygène tombe sur un demi, doublez tout.' },
+  { id: 'sel', nom: 'La formation du sel', reactifs: ['Na', 'Cl2'], produits: ['NaCl'], solution: [2, 1, 2], indice: 'Le chlore va par deux : il faut deux NaCl.' },
+  { id: 'magnesium', nom: 'La combustion du magnésium', reactifs: ['Mg', 'O2'], produits: ['MgO'], solution: [2, 1, 2], indice: 'Un O₂ donne deux atomes d’oxygène.' },
+  { id: 'alumine', nom: 'L’oxydation de l’aluminium', reactifs: ['Al', 'O2'], produits: ['Al2O3'], solution: [4, 3, 2], indice: 'L’oxygène va par deux à gauche, par trois à droite : visez six.' },
+  { id: 'eau-oxygenee', nom: 'La décomposition de l’eau oxygénée', reactifs: ['H2O2'], produits: ['H2O', 'O2'], solution: [2, 2, 1], indice: RARE },
+  { id: 'zinc', nom: 'La réaction du zinc avec l’acide chlorhydrique', reactifs: ['Zn', 'HCl'], produits: ['ZnCl2', 'H2'], solution: [1, 2, 1, 1], indice: 'ZnCl₂ porte deux chlores : combien de HCl ?' },
+  { id: 'chlorate', nom: 'La décomposition du chlorate de potassium', reactifs: ['KClO3'], produits: ['KCl', 'O2'], solution: [2, 2, 3], indice: 'Trois oxygènes à gauche, deux par O₂ à droite : visez six.' },
+  { id: 'azote', nom: 'La formation du monoxyde d’azote', reactifs: ['N2', 'O2'], produits: ['NO'], solution: [1, 1, 2], indice: RARE },
+  { id: 'chlorure-de-fer', nom: 'La formation du chlorure de fer', reactifs: ['Fe', 'Cl2'], produits: ['FeCl3'], solution: [2, 3, 2], indice: 'Le chlore va par deux à gauche, par trois à droite : visez six.' },
 ]
 
 /** Les atomes de chaque côté, pour les coefficients donnés. */

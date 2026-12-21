@@ -125,10 +125,10 @@ describe('la progression de l’élève (20/12)', () => {
     assert.equal(c.cetteSemaine, 0)
     assert.deepEqual(c.semainesActives, ['2026-12-21'])
     const labo = badgesDe({
-      seances: 0, quizTermines: 0, examens: 0, meilleureNote: null, lotsBoutique: 0, serie: 0, defisLabo: 2,
+      seances: 0, quizTermines: 0, examens: 0, meilleureNote: null, lotsBoutique: 0, serie: 0, defisLabo: 5,
     }).find((b) => b.id === 'labo')!
     assert.equal(labo.niveau, 'bronze')
-    assert.equal(labo.pourLObtenir, 'Réussissez 3 défis du labo pour l’argent.')
+    assert.equal(labo.pourLObtenir, 'Réussissez 25 défis du labo pour l’argent.')
   })
 
   it('LES SEUILS MONTENT, ET LE NIVEAU SUIT LA VALEUR', () => {

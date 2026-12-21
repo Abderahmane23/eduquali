@@ -6,8 +6,14 @@
  * les identifiants de cette liste, qui doit rester celle de
  * `frontend/web/src/labo/defis.ts` (une épreuve web les compare).
  *
- * Le défi est vérifié par le navigateur : un tricheur peut s'accorder les
- * points des douze défis, pas plus. C'est le plafond assumé.
+ * Depuis le 21/12 au soir, chaque labo tire CINQ DÉFIS PAR JOUR dans un
+ * grand choix de consignes (`frontend/web/src/labo/defis.ts`). Leur
+ * identifiant est « AAAA-MM-JJ-k » : le serveur n'accepte que ceux du jour,
+ * de la veille ou du lendemain (les fuseaux), k de 0 à 4. Les douze défis
+ * fixes d'avant restent acceptés pour les lignes déjà écrites.
+ *
+ * Le défi est vérifié par le navigateur : un tricheur peut s'accorder au plus
+ * les vingt défis d'un jour (deux cents points). C'est le plafond assumé.
  */
 export const DEFIS_DU_LABO: Readonly<Record<string, readonly string[]>> = {
   ohm: ['allumer', 'cinquante', 'plus-faible'],
@@ -16,18 +22,27 @@ export const DEFIS_DU_LABO: Readonly<Record<string, readonly string[]>> = {
   chute: ['vingt-metres', 'trois-secondes', 'lune'],
 }
 
-/** Vingt points par défi : entre la question du jour (10) et le quiz (80). */
-export const POINTS_PAR_DEFI = 20
+/**
+ * Dix points par défi, comme la question du jour : vingt défis par jour à
+ * vingt points écraseraient les quiz au classement.
+ */
+export const POINTS_PAR_DEFI = 10
+
+/** L'identifiant d'un défi du jour : sa date et son rang. */
+const DEFI_DU_JOUR = /^(\d{4}-\d{2}-\d{2})-([0-4])$/
 
 /** Le préfixe des lignes du grand livre : il compte dans la série. */
 export const LABO = 'labo:'
 
-export function defiConnu(labo: unknown, defi: unknown): boolean {
-  return (
-    typeof labo === 'string'
-    && typeof defi === 'string'
-    && (DEFIS_DU_LABO[labo] ?? []).includes(defi)
-  )
+export function defiConnu(labo: unknown, defi: unknown, maintenant = new Date()): boolean {
+  if (typeof labo !== 'string' || typeof defi !== 'string' || !(labo in DEFIS_DU_LABO)) return false
+  if ((DEFIS_DU_LABO[labo] ?? []).includes(defi)) return true
+  const m = DEFI_DU_JOUR.exec(defi)
+  if (!m) return false
+  const jour = Date.parse(`${m[1]}T12:00:00Z`)
+  if (Number.isNaN(jour)) return false
+  // Le jour, la veille ou le lendemain : un téléphone n'est pas à l'heure de Greenwich.
+  return Math.abs(jour - Date.parse(`${maintenant.toISOString().slice(0, 10)}T12:00:00Z`)) <= 86_400_000
 }
 
 export function referenceDuDefi(labo: string, defi: string, userId: string): string {
@@ -36,6 +51,6 @@ export function referenceDuDefi(labo: string, defi: string, userId: string): str
 
 /** « labo:ohm:allumer:<compte> » → « ohm:allumer ». */
 export function defiDeLaReference(reference: string): string | null {
-  const m = /^labo:([a-z-]+):([a-z-]+):/.exec(reference)
+  const m = /^labo:([a-z-]+):([a-z0-9-]+):/.exec(reference)
   return m ? `${m[1]}:${m[2]}` : null
 }

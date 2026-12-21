@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Flask } from '@phosphor-icons/react/dist/csr/Flask'
 import { Function as IconeFonction } from '@phosphor-icons/react/dist/csr/Function'
@@ -34,10 +34,9 @@ import {
   type EtatOhm,
 } from './calculs'
 import {
-  DEFIS_CHIMIE,
-  DEFIS_CHUTE,
-  DEFIS_FONCTIONS,
-  DEFIS_OHM,
+  DEFIS_PAR_JOUR,
+  defisDuJour,
+  jourLocal,
   LABOS,
   type Defi,
   type EtatChimie,
@@ -50,7 +49,8 @@ import {
  *
  * Quatre labos où l'on règle, et où le résultat se calcule et se dessine
  * aussitôt : la loi d'Ohm, les fonctions, l'équilibre d'une équation, la
- * chute libre. Trois défis guidés par labo, dits par la chouette.
+ * chute libre. Cinq défis du jour par labo, tirés d'un grand choix de
+ * consignes et renouvelés chaque jour (`defis.ts`), dits par la chouette.
  *
  * `visiteur` : sur le site public, sans compte. Les défis réussis restent
  * dans ce navigateur, et la chouette propose de créer un compte pour garder
@@ -65,13 +65,16 @@ const ICONES: Record<IdDeLabo, typeof Flask> = {
   chute: Planet,
 }
 
-const POINTS_PAR_DEFI = 20
+const POINTS_PAR_DEFI = 10
 
 export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   const [parametres, setParametres] = useSearchParams()
   const choisi = (LABOS.find((l) => l.id === parametres.get('labo'))?.id ?? 'ohm') as IdDeLabo
   const { faits, marquer } = useDefisFaits(mode)
   const [dernier, setDernier] = useState<{ defi: string; points: number } | null>(null)
+  // Le jour à l'ouverture : les défis ne changent pas sous les yeux à minuit.
+  const [jour] = useState(() => jourLocal(new Date()))
+  const defis = useMemo(() => defisDuJour(jour), [jour])
 
   const reussir = useCallback(
     async (laboId: IdDeLabo, defi: string) => {
@@ -110,10 +113,10 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
           )
         })}
       </div>
-      {choisi === 'ohm' && <LaboOhm {...commun} />}
-      {choisi === 'fonctions' && <LaboFonctions {...commun} />}
-      {choisi === 'chimie' && <LaboChimie {...commun} />}
-      {choisi === 'chute' && <LaboChute {...commun} />}
+      {choisi === 'ohm' && <LaboOhm c={commun} defis={defis.ohm} />}
+      {choisi === 'fonctions' && <LaboFonctions c={commun} defis={defis.fonctions} />}
+      {choisi === 'chimie' && <LaboChimie c={commun} defis={defis.chimie} />}
+      {choisi === 'chute' && <LaboChute c={commun} defis={defis.chute} />}
     </div>
   )
 }
@@ -191,7 +194,18 @@ function useVerifier<E>(laboId: IdDeLabo, defis: Defi<E>[], etat: E, c: Commun) 
   }, [laboId, defis, etat, c])
 }
 
-function PanneauDefis<E>({ laboId, defis, c }: { laboId: IdDeLabo; defis: Defi<E>[]; c: Commun }) {
+function PanneauDefis<E>({
+  laboId,
+  defis,
+  c,
+  onChoisir,
+}: {
+  laboId: IdDeLabo
+  defis: Defi<E>[]
+  c: Commun
+  /** En chimie : toucher un défi charge sa réaction. */
+  onChoisir?: (defi: Defi<E>) => void
+}) {
   const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
   const juste = c.dernier?.defi.startsWith(`${laboId}:`) ? c.dernier : null
   let mot: ReactNode
@@ -203,7 +217,9 @@ function PanneauDefis<E>({ laboId, defis, c }: { laboId: IdDeLabo; defis: Defi<E
           : `Défi réussi.${aFaire ? ` Indice pour le suivant : ${aFaire.indice}` : ''}`
         : 'Défi réussi. Créez votre compte pour garder vos points.'
   } else {
-    mot = aFaire ? `Indice : ${aFaire.indice}` : 'Les trois défis sont réussis. Explorez librement.'
+    mot = aFaire
+      ? `Indice : ${aFaire.indice}`
+      : `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`
   }
   return (
     <section className="labo__defis" aria-label="Défis">
@@ -219,16 +235,24 @@ function PanneauDefis<E>({ laboId, defis, c }: { laboId: IdDeLabo; defis: Defi<E
       >
         {mot}
       </MotDeChouette>
+      <p className="labo__titre">Défis du jour · nouveaux demain</p>
       <ol className="labo__liste">
         {defis.map((d, i) => {
           const fait = c.faits.has(`${laboId}:${d.id}`)
           return (
             <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${d === aFaire ? ' labo__defi--courant' : ''}`}>
               <span className="labo__defi-rang" aria-hidden="true">{fait ? '✓' : i + 1}</span>
-              <span>
-                {d.consigne}
-                <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
-              </span>
+              {onChoisir ? (
+                <button type="button" className="labo__defi-choix" onClick={() => onChoisir(d)}>
+                  {d.consigne}
+                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
+                </button>
+              ) : (
+                <span>
+                  {d.consigne}
+                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
+                </span>
+              )}
               {c.mode === 'compte' && !fait ? <span className="labo__defi-points">+{POINTS_PAR_DEFI}</span> : null}
             </li>
           )
@@ -279,9 +303,9 @@ function Lecture({ titre, valeur, detail }: { titre: string; valeur: string; det
 
 /* --- 1. Électricité ----------------------------------------------------- */
 
-function LaboOhm(c: Commun) {
+function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
   const [etat, setEtat] = useState<EtatOhm>({ tension: 12, r1: 240, ferme: false })
-  useVerifier('ohm', DEFIS_OHM, etat, c)
+  useVerifier('ohm', defis, etat, c)
   const i = intensiteMilliamperes(etat)
   const lumiere = eclat(etat)
   // Plus le courant est fort, plus les charges défilent vite.
@@ -343,7 +367,7 @@ function LaboOhm(c: Commun) {
           Interrupteur · {etat.ferme ? 'Fermé' : 'Ouvert'}
         </button>
         <p className="labo__formule">I = U ÷ (R₁ + R₂)</p>
-        <PanneauDefis laboId="ohm" defis={DEFIS_OHM} c={c} />
+        <PanneauDefis laboId="ohm" defis={defis} c={c} />
       </div>
     </div>
   )
@@ -366,9 +390,9 @@ function ecrireFonction(e: EtatFonction): string {
   return `f(x) = ${texte || '0'}`
 }
 
-function LaboFonctions(c: Commun) {
+function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] }) {
   const [etat, setEtat] = useState<EtatFonction>({ forme: 'affine', a: 1, b: 1, c: 0 })
-  useVerifier('fonctions', DEFIS_FONCTIONS, etat, c)
+  useVerifier('fonctions', defis, etat, c)
   const px = (x: number) => 160 + (x / ECHELLE) * 150
   const py = (y: number) => 160 - (y / ECHELLE) * 150
   const points: string[] = []
@@ -451,7 +475,7 @@ function LaboFonctions(c: Commun) {
         {curseur('a', -3, 3, 0.5)}
         {curseur('b', -6, 6, 1)}
         {etat.forme === 'second-degre' ? curseur('c', -6, 6, 1) : null}
-        <PanneauDefis laboId="fonctions" defis={DEFIS_FONCTIONS} c={c} />
+        <PanneauDefis laboId="fonctions" defis={defis} c={c} />
       </div>
     </div>
   )
@@ -465,6 +489,12 @@ const COULEURS_ATOMES: Record<string, string> = {
   C: '#1e1a3a',
   N: '#3a2fc9',
   Fe: '#b8723c',
+  Cl: '#1e7a4c',
+  Na: '#8fdcec',
+  Mg: '#c3cad3',
+  Al: '#e8e4f0',
+  Zn: '#8f89a6',
+  K: '#f2bd1d',
 }
 
 /** Une molécule, dessinée en atomes : « H2O » → O rouge, deux H blancs. */
@@ -483,9 +513,14 @@ function Molecule({ formule }: { formule: string }) {
   )
 }
 
-function LaboChimie(c: Commun) {
-  const [etat, setEtat] = useState<EtatChimie>({ reaction: 'eau', coefs: [1, 1, 1] })
-  useVerifier('chimie', DEFIS_CHIMIE, etat, c)
+function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
+  // Le labo s'ouvre sur la réaction du premier défi pas encore réussi.
+  const [etat, setEtat] = useState<EtatChimie>(() => {
+    const id = defis.find((d) => !c.faits.has(`chimie:${d.id}`))?.cible ?? 'eau'
+    const r = REACTIONS.find((x) => x.id === id) ?? REACTIONS[0]!
+    return { reaction: r.id, coefs: r.solution.map(() => 1) }
+  })
+  useVerifier('chimie', defis, etat, c)
   const r = REACTIONS.find((x) => x.id === etat.reaction) ?? REACTIONS[0]!
   const especes = [...r.reactifs, ...r.produits]
   const { symboles, gauche, droite } = bilan(r, etat.coefs)
@@ -541,29 +576,46 @@ function LaboChimie(c: Commun) {
             ))}
           </tbody>
         </table>
-        <Choix
-          libelle="Réaction"
-          valeurs={REACTIONS.map((x) => x.id)}
-          valeur={r.id}
-          ecrire={(id) => majuscule(REACTIONS.find((x) => x.id === id)!.nom.replace(/^La |^L’/, ''))}
-          onChange={(id) => setEtat({ reaction: id, coefs: REACTIONS.find((x) => x.id === id)!.solution.map(() => 1) })}
+        {/* Quatorze réactions (21/12) : une liste, plutôt que quatorze pastilles. */}
+        <label className="labo__reglage">
+          <span className="labo__libelle">Réaction</span>
+          <select
+            className="field__input labo__select"
+            value={r.id}
+            onChange={(ev) => {
+              const suite = REACTIONS.find((x) => x.id === ev.target.value) ?? REACTIONS[0]!
+              setEtat({ reaction: suite.id, coefs: suite.solution.map(() => 1) })
+            }}
+          >
+            {REACTIONS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        <PanneauDefis
+          laboId="chimie"
+          defis={defis}
+          c={c}
+          onChoisir={(d) => {
+            const suite = REACTIONS.find((x) => x.id === d.cible)
+            if (suite) setEtat({ reaction: suite.id, coefs: suite.solution.map(() => 1) })
+          }}
         />
-        <PanneauDefis laboId="chimie" defis={DEFIS_CHIMIE} c={c} />
       </div>
     </div>
   )
 }
 
-const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
-
 /* --- 4. Physique -------------------------------------------------------- */
 
-function LaboChute(c: Commun) {
+function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
   const [etat, setEtat] = useState<EtatChute>({ hauteur: 20, astre: 'terre', arrivee: false })
   const [t, setT] = useState(0)
   const [enChute, setEnChute] = useState(false)
   const anim = useRef(0)
-  useVerifier('chute', DEFIS_CHUTE, etat, c)
+  useVerifier('chute', defis, etat, c)
   const g = ASTRES.find((a) => a.id === etat.astre)!.g
   const total = dureeDeChute(etat.hauteur, g)
 
@@ -642,7 +694,7 @@ function LaboChute(c: Commun) {
           {enChute ? 'La bille tombe…' : 'Lâcher la bille'}
         </button>
         <p className="labo__formule">Sans air, la masse ne change rien : une plume et une bille arrivent ensemble.</p>
-        <PanneauDefis laboId="chute" defis={DEFIS_CHUTE} c={c} />
+        <PanneauDefis laboId="chute" defis={defis} c={c} />
       </div>
     </div>
   )

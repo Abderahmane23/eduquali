@@ -21634,6 +21634,8 @@ app.get('/labo/defis', async (c) => {
     .select('reference')
     .eq('owner_id', userId)
     .like('reference', `${LABO}%`)
+    // Les défis sont du jour : trois jours suffisent, à vingt défis par jour.
+    .gte('created_at', new Date(Date.now() - 3 * 86_400_000).toISOString())
     .limit(200)
   if (error) {
     console.error('[labo] lecture', error.message)

@@ -11086,3 +11086,27 @@ main:has(> .auth) {
 .compose__fiches {
   margin-inline-start: auto;
 }
+
+.labo__select {
+  flex: 1;
+  min-width: 12rem;
+  min-height: var(--cible);
+}
+
+/* En chimie, un défi se touche : il charge sa réaction (21/12). */
+.labo__defi-choix {
+  flex: 1;
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.labo__defi-choix:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
