@@ -8,6 +8,7 @@ import {
   type NotificationRecue,
 } from '../api/server'
 import { AppBar, Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
+import { useSession } from '../app/session'
 import { relative } from '../lib/format'
 import { cheminDuSite } from '../lib/notifications'
 import { useAsync } from '../lib/useAsync'
@@ -22,6 +23,8 @@ import { RemplirSelonLeRole } from '../components/ActionVide'
  */
 export function Notifications() {
   const navigate = useNavigate()
+  // La chouette dort sur l'écran vide d'un élève ; les autres gardent la cloche.
+  const { session } = useSession()
   const lecture = useAsync(
     () =>
       serveurDisponible
@@ -68,7 +71,7 @@ export function Notifications() {
         {lecture.data && lecture.data.notifications.length === 0 ? (
           <EmptyState
             icon="bell"
-            chouette="dort"
+            chouette={session?.role === 'STUDENT' ? 'dort' : undefined}
             title="Rien de nouveau"
             description="Un rappel s’affiche ici une heure avant chaque séance, et quand un enregistrement est prêt."
             action={<RemplirSelonLeRole />}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { rejoindre, type GroupeARejoindre } from '../api/server'
 import { useAsync } from '../lib/useAsync'
+import { MotDeChouette } from './Chouette'
 import { Banner, Button, EmptyState, Field, Icon, Skeleton, TextInput } from './ui'
 
 /**
@@ -30,6 +31,11 @@ export function RejoindreUnGroupe({ onFermer }: { onFermer?: () => void }) {
       return mots.every((m) => texte.includes(m))
     })
   }, [liste.data, cherche])
+
+  // Les demandes en attente : celles du serveur, et celles de cette visite.
+  const enAttente = (liste.data?.groupes ?? []).filter(
+    (g) => g.demande === 'EN_ATTENTE' || envoyees.has(`${g.kind}:${g.sourceId}`),
+  )
 
   const demander = async (g: GroupeARejoindre) => {
     const cle = `${g.kind}:${g.sourceId}`
@@ -70,6 +76,15 @@ export function RejoindreUnGroupe({ onFermer }: { onFermer?: () => void }) {
           maxLength={80}
         />
       </Field>
+      {/* Ce qui suit « Demande envoyée » (21/12) : rien ne le disait. Pas
+          sur une recherche sans résultat, qui a déjà sa chouette. */}
+      {enAttente.length > 0 && groupes.length > 0 ? (
+        <MotDeChouette pose="salue">
+          {enAttente.length === 1
+            ? `Votre demande est partie vers « ${enAttente[0]!.nom} ». Le groupe s’ouvre dans vos messages dès qu’elle est acceptée.`
+            : `${enAttente.length} demandes sont parties. Chaque groupe s’ouvre dans vos messages dès qu’il vous accepte.`}
+        </MotDeChouette>
+      ) : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
       {liste.loading ? <Skeleton height={112} count={3} /> : null}
       {liste.error ? <Banner tone="ko">{liste.error}</Banner> : null}

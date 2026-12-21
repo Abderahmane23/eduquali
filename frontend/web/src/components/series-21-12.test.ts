@@ -11,6 +11,29 @@ const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.met
  * sans « % », et une comparaison seulement pour féliciter.
  */
 describe('la série du 21/12', () => {
+  it('LA CHOUETTE DORT CHEZ L’ÉLÈVE, PAS CHEZ LE PROFESSEUR NI LE VISITEUR', () => {
+    // La règle écrite dans `EmptyState` : un écran partagé regarde le rôle.
+    expect(lire('screens/Notifications.tsx')).toContain("chouette={session?.role === 'STUDENT' ? 'dort' : undefined}")
+    expect(lire('screens/Live.tsx')).toContain("chouette={session?.role === 'STUDENT' ? 'dort' : undefined}")
+    expect(lire('screens/Courses.tsx')).toContain("chouette={eleve ? 'dort' : undefined}")
+    const messages = lire('screens/Messages.tsx')
+    expect(messages.slice(messages.indexOf('<EmptyState'), messages.indexOf('RemplirSelonLeRole />'))).not.toContain('chouette=')
+  })
+
+  it('LA CHOUETTE NE DIT RIEN DE FAUX, ET UNE ERREUR A UNE SORTIE', () => {
+    const quiz = lire('screens/Quiz.tsx')
+    // « Plus que 6 quiz » à qui a tout fait serait faux.
+    expect(quiz).toContain('quizzes.every((q) => q.passe)')
+    expect(quiz).toContain('Vous avez fait les ${quizzes.length} quiz de la liste.')
+    // Un quiz qui ne se charge pas : réessayer, ou revenir à la liste.
+    expect(quiz).toContain('<Button onClick={quiz.reload}>Réessayer</Button>')
+    // Après le paiement d'un cours : le bouton pour le lire, enfin.
+    const cours = lire('screens/Courses.tsx')
+    expect(cours.slice(cours.indexOf("if (statut === 'PAID')"))).toContain('Lire le cours')
+    // L'examen en cours passe devant la règle du chronomètre.
+    expect(lire('screens/Examens.tsx')).toContain('Un examen blanc est en cours : il vous reste')
+  })
+
   it('LA CIBLE SUIVANTE EST L’ÉLÈVE LE PLUS PROCHE AU-DESSUS', () => {
     const classement = {
       top: [
@@ -41,7 +64,7 @@ describe('la série du 21/12', () => {
     const src = lire('screens/Quiz.tsx')
     expect(src).toContain('aria-label="Fermer le résultat"')
     expect(src).toContain('bonnes réponses d’affilée')
-    expect(src).toContain('<MarcheDuBadgeQuiz />')
+    expect(src).toContain('<MarcheDuBadgeQuiz quizzes={quizzes} />')
   })
 
   it('LA CHOUETTE EST DANS LES PAGES, ET LE RANG NE SE DIT QU’EN MONTANT', () => {

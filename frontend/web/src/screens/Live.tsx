@@ -187,7 +187,7 @@ export function LiveGrid() {
         ) : jours.length === 0 ? (
           <>
             <EmptyState
-              chouette="dort"
+              chouette={session?.role === 'STUDENT' ? 'dort' : undefined}
               title="Aucune séance programmée"
               description="Les séances en direct s’affichent ici dès qu’elles sont ouvertes."
               action={

@@ -1001,11 +1001,21 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
   if (quiz.loading) return <Skeleton />
   if (quiz.error || !quiz.data) {
+    // Une sortie (21/12) : le bandeau seul était une impasse. La phrase du
+    // serveur reste (« Cette épreuve se passe du lundi 11 au dimanche 17… »).
     return (
-      <div className="screen screen--narrow">
-        <Banner tone="ko">
-{quiz.error ?? 'Ce quiz n’a pas pu être chargé.'}
-        </Banner>
+      <div className="screen screen--narrow stack">
+        <MotDeChouette
+          pose="oups"
+          action={
+            <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+              <Button onClick={quiz.reload}>Réessayer</Button>
+              <Link className="btn btn--ghost" to="/quiz">Voir les quiz</Link>
+            </div>
+          }
+        >
+          {quiz.error ?? 'Ce quiz n’a pas pu être chargé.'}
+        </MotDeChouette>
       </div>
     )
   }
@@ -1852,10 +1862,26 @@ const AVEC_ARTICLE: Record<NiveauDeBadge, string> = {
   platine: 'le platine',
 }
 
-function MarcheDuBadgeQuiz() {
+function MarcheDuBadgeQuiz({ quizzes }: { quizzes: { passe?: unknown }[] }) {
   const lecture = useAsync(() => progression.lire(), [])
   const badge = lecture.data?.badges.find((b) => b.id === 'quiz')
   const suivant = badge?.paliers?.find((p) => !p.atteint)
+  // Tous les quiz de la liste sont faits : « plus que 6 quiz » serait faux,
+  // il n'en reste aucun à passer. On le dit, et on ouvre la suite.
+  if (quizzes.length > 0 && quizzes.every((q) => q.passe)) {
+    return (
+      <MotDeChouette
+        pose="bravo"
+        action={
+          <Link className="btn btn--ghost" to="/examens">
+            Passer un examen blanc
+          </Link>
+        }
+      >
+        {quizzes.length === 1 ? 'Vous avez fait le quiz de la liste.' : `Vous avez fait les ${quizzes.length} quiz de la liste.`}
+      </MotDeChouette>
+    )
+  }
   if (!badge || !suivant) return null
   const reste = Math.max(1, suivant.seuil - (badge.valeur ?? 0))
   return (
@@ -1898,7 +1924,7 @@ export function QuizGratuits() {
         <>
           <EnteteQuizEleve />
           {/* Une seule chouette par vue : sans quiz, c'est celle de l'écran vide. */}
-          {quizzes.length > 0 ? <MarcheDuBadgeQuiz /> : null}
+          {quizzes.length > 0 ? <MarcheDuBadgeQuiz quizzes={quizzes} /> : null}
         </>
       ) : (
         <PageHead title="Quiz gratuits" />
@@ -1906,7 +1932,7 @@ export function QuizGratuits() {
 
       {quizzes.length === 0 ? (
         <EmptyState
-          chouette="dort"
+          chouette={session?.role === 'STUDENT' ? 'dort' : undefined}
           title="Aucun quiz pour l’instant"
           description="Vos professeurs en proposeront après leurs séances. En attendant, entraînez-vous avec l’assistant."
           action={<Actions><SEntrainerAvecLAssistant /><AllerA vers="/professeurs" second>Demander un quiz à un professeur</AllerA></Actions>}

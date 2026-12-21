@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useSession } from '../app/session'
 import { AppGate } from '../components/AppGate'
+import { MotDeChouette } from '../components/Chouette'
 import { PageHead, Statut } from '../components/kit'
 import {
   AppBar,
@@ -90,7 +91,7 @@ export function Courses() {
           <Banner tone="ko">{courses.error}</Banner>
         ) : affiches.length === 0 ? (
           <EmptyState
-            chouette="dort"
+            chouette={eleve ? 'dort' : undefined}
             title="Aucun cours ici"
             description={
               seulementNouveaux
@@ -444,10 +445,18 @@ function BuyCourse({ course }: { course: VideoCourse }) {
       return (
         <div className="stack stack--tight">
           {bandeauTest}
-          <Banner tone="violette">
-            Paiement confirmé. Le cours est à vous : vous le revoyez autant de
-            fois que vous voulez.
-          </Banner>
+          {/* Le bouton manquait (21/12) : « Lire le cours » n'apparaissait
+              qu'au rechargement de la page. */}
+          <MotDeChouette
+            pose="bravo"
+            action={
+              <Link className="btn btn--primary" to={`/cours/${course.id}/lecture`}>
+                Lire le cours
+              </Link>
+            }
+          >
+            Paiement confirmé. Le cours est à vous : vous le revoyez autant de fois que vous voulez.
+          </MotDeChouette>
         </div>
       )
     }

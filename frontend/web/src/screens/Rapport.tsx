@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { WhatsappLogo } from '@phosphor-icons/react/dist/csr/WhatsappLogo'
 
 import { rapport as rapportApi, type RapportDeLaSemaine } from '../api/server'
+import { MotDeChouette } from '../components/Chouette'
 import { PageHead } from '../components/kit'
 import { Banner, Button, Card, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
@@ -87,6 +88,20 @@ export function RapportEleve() {
   return (
     <div className="screen screen--narrow stack stack--loose">
       <PageHead title="Le rapport de votre semaine" onBack />
+      {/* Une semaine encore vide (21/12) : avant d'envoyer « 0 quiz » à ses
+          parents, l'élève peut en faire un. */}
+      {d.rapport.minutes === 0 && d.rapport.quiz === 0 && d.rapport.examens.length === 0 ? (
+        <MotDeChouette
+          pose="montre"
+          action={
+            <Link className="btn btn--ghost" to="/quiz">
+              Faire un quiz
+            </Link>
+          }
+        >
+          Le rapport de cette semaine est encore vide. Un quiz terminé s’y inscrit tout de suite.
+        </MotDeChouette>
+      ) : null}
       <Lignes donnees={d} />
       <a
         className="btn btn--primary rapport__whatsapp"

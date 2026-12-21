@@ -43,6 +43,9 @@ export function ExamensBlancs() {
   const examen: ExamenNational = choix ?? etat.data?.monExamen ?? 'BAC'
 
   const liste = (etat.data?.examens ?? []).filter((e) => e.examen === examen)
+  const enCours = (etat.data?.examens ?? []).find(
+    (e) => e.commence && !e.termine && (e.secondesRestantes ?? 0) > 0,
+  )
   const passes = liste.filter((e) => e.termine && e.note !== null)
   const moyenne = passes.length
     ? Math.round((passes.reduce((t, e) => t + (e.note ?? 0), 0) / passes.length) * 2) / 2
@@ -67,18 +70,36 @@ export function ExamensBlancs() {
       {etat.loading && <Skeleton />}
       {etat.error && <Banner tone="ko">{etat.error}</Banner>}
 
-      {/* Avant de commencer (21/12) : la règle du chronomètre, dite une fois,
-          tant qu'il reste un examen à passer. */}
-      {liste.some((e) => !(e.termine && e.note !== null)) && (
-        <MotDeChouette pose="chrono">
-          Le chronomètre démarre à l’ouverture de l’examen. Il ne s’arrête pas si vous quittez la page.
+      {/*
+        La chouette au chronomètre (21/12). Un examen commencé et pas fini
+        passe d'abord : le temps qui reste vient du serveur, sur toute la
+        liste (BEPC et BAC). Sinon, la règle du chronomètre, tant qu'il reste
+        un examen à passer.
+      */}
+      {enCours ? (
+        <MotDeChouette
+          pose="chrono"
+          action={
+            <Link className="btn btn--primary" to={`/examens/${encodeURIComponent(enCours.id)}`}>
+              Reprendre l’examen
+            </Link>
+          }
+        >
+          Un examen blanc est en cours : il vous reste {minutes(Math.max(1, Math.ceil((enCours.secondesRestantes ?? 0) / 60)))}.
         </MotDeChouette>
+      ) : (
+        liste.some((e) => !(e.termine && e.note !== null)) && (
+          <MotDeChouette pose="chrono">
+            Le chronomètre démarre à l’ouverture de l’examen. Il ne s’arrête pas si vous quittez la page.
+          </MotDeChouette>
+        )
       )}
 
       {!etat.loading && !etat.error && liste.length === 0 && (
         <EmptyState
           icon="clipboard"
-          chouette="dort"
+          // Une seule chouette par vue : celle de l'examen en cours passe devant.
+          chouette={enCours ? undefined : 'dort'}
           title={`Aucun examen blanc du ${examen} pour l’instant`}
           description="Les professeurs en publient chaque semaine. En attendant, l’assistant vous pose des questions et corrige vos réponses."
           action={
