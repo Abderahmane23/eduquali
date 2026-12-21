@@ -77,6 +77,7 @@ export function RejoindreUnGroupe({ onFermer }: { onFermer?: () => void }) {
       {liste.data && groupes.length === 0 ? (
         <EmptyState
           icon="users"
+          chouette={cherche ? 'cherche' : 'dort'}
           title={cherche ? 'Aucune classe pour cette recherche' : 'Aucune classe ouverte pour l’instant'}
           description="Les classes des professeurs vérifiés et des écoles publiques s’affichent ici."
           action={

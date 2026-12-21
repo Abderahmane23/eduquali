@@ -144,7 +144,7 @@ function FenetreDuBadge({ badge, onFermer }: { badge: Badge; onFermer: () => voi
   const suivant = paliers.find((p) => !p.atteint)
   return (
     <Dialogue titre={famille} onFermer={onFermer}>
-      <MotDeChouette pose={niveau ? 'bravo' : 'lit'}>
+      <MotDeChouette pose={niveau === 'platine' ? 'fete' : niveau ? 'bravo' : 'lit'}>
         {niveau === 'platine'
           ? 'Platine : le plus haut niveau. Bravo.'
           : niveau

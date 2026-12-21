@@ -120,6 +120,7 @@ export function MomentDeReussite({
   detail,
   fete = true,
   points = 0,
+  grand = false,
   children,
 }: {
   /** « Quiz terminé », « Examen blanc terminé ». */
@@ -135,6 +136,8 @@ export function MomentDeReussite({
   fete?: boolean
   /** Les points que le serveur vient de créditer : ils s'envolent (20/12). */
   points?: number
+  /** Une grande réussite (sans faute, mention très bien) : la chouette fait la fête. */
+  grand?: boolean
   children?: ReactNode
 }) {
   const fait = useRef(false)
@@ -148,7 +151,7 @@ export function MomentDeReussite({
     <section className={`reussite${fete ? ' reussite--fete' : ''}`} aria-live="polite">
       {/* La chouette (21/12) : elle saute à une réussite, fait un clin
           d'œil sous la moyenne. Jamais de reproche. */}
-      <Chouette pose={fete ? 'bravo' : 'courage'} taille={96} />
+      <Chouette pose={grand ? 'fete' : fete ? 'bravo' : 'courage'} taille={96} />
       <p className="reussite__titre">{titre}</p>
       <p className="reussite__chiffre">
         {typeof chiffre === 'string' ? chiffre : <ChiffreQuiMonte valeur={chiffre.valeur} ecrire={chiffre.ecrire} />}

@@ -45,7 +45,8 @@ describe('la série du 21/12', () => {
   })
 
   it('LA CHOUETTE EST DANS LES PAGES, ET LE RANG NE SE DIT QU’EN MONTANT', () => {
-    expect(lire('components/Reussite.tsx')).toContain("<Chouette pose={fete ? 'bravo' : 'courage'}")
+    // La fête pour une grande réussite, le bravo, ou le clin d'œil sous la moyenne.
+    expect(lire('components/Reussite.tsx')).toContain("<Chouette pose={grand ? 'fete' : fete ? 'bravo' : 'courage'}")
     expect(lire('components/QuestionDuJour.tsx')).toContain('<Chouette pose=')
     expect(lire('screens/Assistant.tsx')).toContain('<Chouette pose="reflechit"')
     expect(lire('screens/Messages.tsx')).toContain('<Chouette pose="dort"')

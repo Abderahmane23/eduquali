@@ -121,6 +121,7 @@ export function Discover() {
 
       {shown.length === 0 ? (
         <EmptyState
+          chouette="cherche"
           title="Aucun résultat"
           description="Essayez moins de mots, ou une autre matière."
           action={<AllerA vers="/professeurs">Voir tous les professeurs</AllerA>}

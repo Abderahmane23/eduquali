@@ -207,6 +207,7 @@ export function OfferDetail() {
       <>
         <AppBar title="Offre" onBack />
         <EmptyState
+      chouette="cherche"
       title="Offre introuvable"
       description="Elle a peut-être été pourvue, ou retirée par l’établissement."
       action={<AllerA vers="/offres">Voir les offres</AllerA>}

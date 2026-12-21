@@ -1799,6 +1799,12 @@
   margin-bottom: var(--espace-4);
 }
 
+/* La chouette d'un écran vide (21/12) : centrée, à la place de l'icône. */
+.empty > .chouette {
+  align-self: center;
+  margin-inline: auto;
+}
+
 .banner {
   display: flex;
   gap: var(--espace-3);
@@ -10200,6 +10206,54 @@ main:has(> .auth) {
   animation-delay: 0.4s;
 }
 
+/* Les poses du 21/12 au soir : la fête saute comme le bravo ; l'aile qui
+   montre avance ; la goutte glisse ; l'aiguille tourne ; les ondes battent. */
+.chouette--fete .chouette__corps {
+  animation:
+    chouette-saut 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+    chouette-flotte 3.2s ease-in-out 0.7s infinite;
+}
+
+.chouette__pointe {
+  animation: chouette-pointe 1.4s ease-in-out infinite;
+}
+
+.chouette__goutte {
+  animation: chouette-goutte 2.2s ease-in infinite;
+}
+
+.chouette__aiguille {
+  transform-box: view-box;
+  transform-origin: 100px 152px;
+  animation: chouette-aiguille 4s linear infinite;
+}
+
+.chouette__ondes {
+  animation: chouette-point 1.2s ease-in-out infinite;
+}
+
+.chouette__cotillons {
+  animation: chouette-cotillons 1.8s ease-in-out infinite;
+}
+
+@keyframes chouette-pointe {
+  50% { transform: translateX(5px); }
+}
+
+@keyframes chouette-goutte {
+  0% { opacity: 0; transform: translateY(-4px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes chouette-aiguille {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes chouette-cotillons {
+  50% { transform: translateY(5px); }
+}
+
 @keyframes chouette-flotte {
   50% { transform: translateY(-5px); }
 }
@@ -10229,10 +10283,16 @@ main:has(> .auth) {
 @media (prefers-reduced-motion: reduce) {
   .chouette__corps,
   .chouette--bravo .chouette__corps,
+  .chouette--fete .chouette__corps,
   .chouette__yeux,
   .chouette__signe,
   .chouette__z,
-  .chouette__points circle {
+  .chouette__points circle,
+  .chouette__pointe,
+  .chouette__goutte,
+  .chouette__aiguille,
+  .chouette__ondes,
+  .chouette__cotillons {
     animation: none;
   }
 }
@@ -10451,14 +10511,16 @@ main:has(> .auth) {
   background: var(--feuille);
 }
 
-.labo__scene svg {
+/* Le grand dessin d'un labo : l'enfant direct de la scène. Les molécules
+   et la flèche de la chimie, plus profondes, gardent leur taille. */
+.labo__scene > svg {
   width: 100%;
   max-width: 520px;
   height: auto;
   overflow: visible;
 }
 
-.labo__scene--chute svg {
+.labo__scene--chute > svg {
   max-width: 260px;
 }
 
@@ -10574,9 +10636,17 @@ main:has(> .auth) {
   accent-color: var(--violette);
 }
 
-/* La chimie : les molécules au-dessus de leur coefficient. */
+/*
+ * La chimie (21/12) : la paillasse. Chaque espèce a son plateau, teinté ;
+ * chaque molécule sa géométrie et son mouvement (un gaz vole, un liquide se
+ * balance, un solide brille) ; une balance par élément dit ce qui manque.
+ */
 .labo__scene--chimie {
   place-items: stretch;
+}
+
+.molecule-defs {
+  position: absolute;
 }
 
 .labo__equation {
@@ -10594,34 +10664,145 @@ main:has(> .auth) {
 }
 
 .labo__espece {
+  /* La teinte de l'espèce : la couleur de son plateau. */
+  --teinte: var(--filet);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--espace-2);
 }
 
+.labo__espece--1 { --teinte: var(--violette); }
+.labo__espece--2 { --teinte: var(--or); }
+.labo__espece--3 { --teinte: var(--vert); }
+.labo__espece--4 { --teinte: var(--platine-anneau); }
+
+/* Le plateau : les molécules s'y posent, et s'y rangent quand il se remplit. */
 .labo__molecules {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  min-height: 60px;
-  justify-content: flex-end;
+  align-content: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  max-width: 190px;
+  min-height: 104px;
+  padding: var(--espace-2);
+  border: 2px dashed var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--papier);
+  /* Un navigateur ancien garde les deux lignes du dessus. */
+  border-color: color-mix(in oklab, var(--teinte) 50%, var(--feuille));
+  background: color-mix(in oklab, var(--teinte) 9%, var(--feuille));
+  transition: border-color var(--duree-moyenne) var(--courbe-sortie);
 }
 
-.labo__molecule {
-  animation: labo-apparait 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+.labo__scene--equilibree .labo__molecules {
+  border-style: solid;
+  border-color: var(--vert);
+  animation: plateau-saut var(--duree-celebration) var(--courbe-celebration);
 }
 
-@keyframes labo-apparait {
-  from { transform: scale(0.95); opacity: 0; }
+@keyframes plateau-saut {
+  40% { transform: translateY(-8px); }
 }
 
-.labo__fleche,
+/* Une molécule entre en sautant, puis vit selon son état. */
+.molecule {
+  --rang: 0;
+  flex: none;
+  overflow: visible;
+  animation: molecule-entree var(--duree-moyenne) var(--courbe-celebration);
+}
+
+@keyframes molecule-entree {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+.molecule__corps {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-delay: calc(var(--rang) * -0.7s);
+}
+
+.molecule__baton {
+  stroke: var(--ligne);
+  stroke-linecap: round;
+}
+
+/* Un gaz vole et tourne ; deux voisines ne bougent jamais ensemble. */
+.molecule--gaz .molecule__corps {
+  animation-name: molecule-vol;
+  animation-duration: calc(4.2s + var(--rang) * 0.35s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes molecule-vol {
+  25% { transform: translate(2px, -3px) rotate(9deg); }
+  50% { transform: translate(-1px, 2px) rotate(-5deg); }
+  75% { transform: translate(-2px, -2px) rotate(-11deg); }
+}
+
+/* Un liquide, ou une espèce en solution, se balance. */
+.molecule--liquide .molecule__corps,
+.molecule--solution .molecule__corps {
+  animation-name: molecule-balancement;
+  animation-duration: calc(3s + var(--rang) * 0.25s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes molecule-balancement {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg) translateY(1.5px); }
+}
+
+/* Un solide reste posé : seul son reflet brille. */
+.molecule--solide .molecule__reflet {
+  animation: molecule-eclat 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--rang) * -0.5s);
+}
+
+@keyframes molecule-eclat {
+  50% { opacity: 1; }
+}
+
 .labo__plus {
-  padding-bottom: 70px;
+  padding-bottom: 96px;
   font-size: 1.5rem;
   font-weight: 800;
+}
+
+/* La flèche : grise au repos, verte et qui coule quand c'est équilibré. */
+.fleche-reaction {
+  flex: none;
+  margin-bottom: 104px;
+}
+
+.fleche-reaction__trait,
+.fleche-reaction__pointe {
+  fill: none;
+  stroke: var(--crayon);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--duree-moyenne) var(--courbe-sortie);
+}
+
+.fleche-reaction--ok .fleche-reaction__trait,
+.fleche-reaction--ok .fleche-reaction__pointe {
+  stroke: var(--vert);
+}
+
+.fleche-reaction--ok .fleche-reaction__trait {
+  stroke-dasharray: 5 6;
+  animation: fleche-coule 0.7s linear infinite;
+}
+
+@keyframes fleche-coule {
+  to { stroke-dashoffset: -11; }
 }
 
 .labo__stepper {
@@ -10653,22 +10834,112 @@ main:has(> .auth) {
   font-weight: 700;
 }
 
-.labo__atomes {
-  border-collapse: collapse;
+.labo__etat {
+  margin-top: calc(var(--espace-2) * -1);
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+/* Les balances : une par élément, réactifs à gauche, produits à droite. */
+.balances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: var(--espace-2);
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--espace-2);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  transition: border-color var(--duree-moyenne) var(--courbe-sortie), background var(--duree-moyenne) var(--courbe-sortie);
+}
+
+.balance--egale {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+}
+
+.balance__dessin {
   width: 100%;
+  max-width: 150px;
+  height: auto;
+  overflow: visible;
+}
+
+.balance__fleau {
+  transform-box: view-box;
+  transform-origin: 60px 30px;
+  transition: transform var(--duree-celebration) var(--courbe-celebration);
+}
+
+.balance__barre {
+  fill: none;
+  stroke: var(--encre);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.balance__plateau {
+  fill: var(--filet);
+  stroke: var(--encre);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.balance__pied {
+  fill: var(--filet);
+  stroke: var(--encre);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.balance__socle {
+  fill: none;
+  stroke: var(--encre);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.balance__nombre {
+  fill: var(--encre);
+  font-size: 13px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.labo__atomes th,
-.labo__atomes td {
-  padding: var(--espace-1) var(--espace-2);
-  border-bottom: var(--trait-fin) solid var(--filet);
-  text-align: start;
+.balance__coche {
+  fill: none;
+  stroke: var(--vert);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.labo__atome--egal td {
-  color: var(--vert);
-  font-weight: 700;
+.balance__nom {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .molecule,
+  .molecule__corps,
+  .molecule--gaz .molecule__corps,
+  .molecule--liquide .molecule__corps,
+  .molecule--solution .molecule__corps,
+  .molecule--solide .molecule__reflet,
+  .labo__scene--equilibree .labo__molecules,
+  .fleche-reaction--ok .fleche-reaction__trait {
+    animation: none;
+  }
+
+  .balance__fleau {
+    transition: none;
+  }
 }
 
 /* Les défis. */
@@ -10733,8 +11004,7 @@ main:has(> .auth) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .labo__courant,
-  .labo__molecule {
+  .labo__courant {
     animation: none;
   }
 

@@ -90,6 +90,7 @@ export function Courses() {
           <Banner tone="ko">{courses.error}</Banner>
         ) : affiches.length === 0 ? (
           <EmptyState
+            chouette="dort"
             title="Aucun cours ici"
             description={
               seulementNouveaux
@@ -213,6 +214,7 @@ export function CourseDetail() {
       <>
         <AppBar title="Cours" onBack />
         <EmptyState
+          chouette="cherche"
           title="Cours introuvable"
           description="Le lien est peut-être périmé, ou le cours a été retiré de la vente."
           action={

@@ -68,6 +68,7 @@ export function Notifications() {
         {lecture.data && lecture.data.notifications.length === 0 ? (
           <EmptyState
             icon="bell"
+            chouette="dort"
             title="Rien de nouveau"
             description="Un rappel s’affiche ici une heure avant chaque séance, et quand un enregistrement est prêt."
             action={<RemplirSelonLeRole />}

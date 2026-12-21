@@ -13,6 +13,7 @@ import { isMockBackend } from './api/mode'
 import { useQuizAFaire } from './lib/quizAFaire'
 import { useSession } from './app/session'
 import { useAsync } from './lib/useAsync'
+import { Chouette } from './components/Chouette'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon } from './components/ui'
 import {
@@ -1004,6 +1005,8 @@ function ScreenFallback() {
 function NotFound() {
   return (
     <div className="screen stack stack--loose">
+      {/* La chouette cherche, elle aussi (21/12). */}
+      <Chouette pose="cherche" taille={120} />
       <h1 className="page-title">Cette page n’existe pas</h1>
       <p className="page-lede">
         Le lien est peut-être ancien. Les offres en cours sont toujours

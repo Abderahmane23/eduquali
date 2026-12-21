@@ -33,6 +33,8 @@ import {
   type EtatFonction,
   type EtatOhm,
 } from './calculs'
+import { BalancesDesAtomes, DefsDesAtomes, FlecheDeReaction, Molecule } from './Molecule'
+import { modeleDe, MOT_DE_L_ETAT } from './molecules'
 import {
   DEFIS_PAR_JOUR,
   defisDuJour,
@@ -199,27 +201,36 @@ function PanneauDefis<E>({
   defis,
   c,
   onChoisir,
+  enCours,
+  horsDefi,
 }: {
   laboId: IdDeLabo
   defis: Defi<E>[]
   c: Commun
   /** En chimie : toucher un défi charge sa réaction. */
   onChoisir?: (defi: Defi<E>) => void
+  /** En chimie : le défi de la réaction affichée, s'il reste à faire. */
+  enCours?: Defi<E>
+  /** Ce que dit la chouette quand le labo n'est sur aucun défi à faire. */
+  horsDefi?: string
 }) {
   const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
+  const courant = enCours ?? (horsDefi ? undefined : aFaire)
   const juste = c.dernier?.defi.startsWith(`${laboId}:`) ? c.dernier : null
   let mot: ReactNode
   if (juste) {
+    const suite = aFaire ? ` ${horsDefi ?? `Indice pour le suivant : ${aFaire.indice}`}` : ''
     mot =
       c.mode === 'compte'
         ? juste.points > 0
-          ? `Défi réussi : +${juste.points} points.${aFaire ? ` Indice pour le suivant : ${aFaire.indice}` : ''}`
-          : `Défi réussi.${aFaire ? ` Indice pour le suivant : ${aFaire.indice}` : ''}`
+          ? `Défi réussi : +${juste.points} points.${suite}`
+          : `Défi réussi.${suite}`
         : 'Défi réussi. Créez votre compte pour garder vos points.'
+  } else if (!aFaire) {
+    mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`
   } else {
-    mot = aFaire
-      ? `Indice : ${aFaire.indice}`
-      : `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`
+    // L'indice parle de ce qui est à l'écran : jamais d'une autre réaction.
+    mot = courant ? `Indice : ${courant.indice}` : (horsDefi ?? `Indice : ${aFaire.indice}`)
   }
   return (
     <section className="labo__defis" aria-label="Défis">
@@ -240,7 +251,7 @@ function PanneauDefis<E>({
         {defis.map((d, i) => {
           const fait = c.faits.has(`${laboId}:${d.id}`)
           return (
-            <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${d === aFaire ? ' labo__defi--courant' : ''}`}>
+            <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${d === courant ? ' labo__defi--courant' : ''}`}>
               <span className="labo__defi-rang" aria-hidden="true">{fait ? '✓' : i + 1}</span>
               {onChoisir ? (
                 <button type="button" className="labo__defi-choix" onClick={() => onChoisir(d)}>
@@ -483,36 +494,6 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
 
 /* --- 3. Chimie ---------------------------------------------------------- */
 
-const COULEURS_ATOMES: Record<string, string> = {
-  H: '#ffffff',
-  O: '#ce2d3b',
-  C: '#1e1a3a',
-  N: '#3a2fc9',
-  Fe: '#b8723c',
-  Cl: '#1e7a4c',
-  Na: '#8fdcec',
-  Mg: '#c3cad3',
-  Al: '#e8e4f0',
-  Zn: '#8f89a6',
-  K: '#f2bd1d',
-}
-
-/** Une molécule, dessinée en atomes : « H2O » → O rouge, deux H blancs. */
-function Molecule({ formule }: { formule: string }) {
-  const liste: string[] = []
-  for (const [, symbole, n] of formule.matchAll(/([A-Z][a-z]?)(\d*)/g)) {
-    for (let k = 0; k < (n ? Number(n) : 1); k++) liste.push(symbole!)
-  }
-  const largeur = 10 + liste.length * 11
-  return (
-    <svg className="labo__molecule" width={largeur} height="22" viewBox={`0 0 ${largeur} 22`} aria-hidden="true">
-      {liste.map((s, k) => (
-        <circle key={k} cx={10 + k * 11} cy="11" r="8" fill={COULEURS_ATOMES[s] ?? '#ccc'} stroke="#1e1a3a" strokeWidth="1.5" />
-      ))}
-    </svg>
-  )
-}
-
 function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
   // Le labo s'ouvre sur la réaction du premier défi pas encore réussi.
   const [etat, setEtat] = useState<EtatChimie>(() => {
@@ -533,26 +514,43 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
   }
   return (
     <div className="labo__banc">
-      <div className="labo__scene labo__scene--chimie">
+      {/*
+        La paillasse (21/12) : chaque espèce a son plateau et sa teinte, et
+        chaque molécule sa vraie géométrie. Un gaz vole, un liquide se
+        balance, un solide brille. Équilibrée, la flèche se met à couler.
+      */}
+      <div className={`labo__scene labo__scene--chimie${ok ? ' labo__scene--equilibree' : ''}`}>
+        <DefsDesAtomes />
         <div className="labo__equation">
-          {especes.map((f, k) => (
-            <div key={`${r.id}-${k}`} className="labo__espece-bloc">
-              {k === r.reactifs.length ? <span className="labo__fleche" aria-hidden="true">→</span> : k > 0 ? <span className="labo__plus" aria-hidden="true">+</span> : null}
-              <div className="labo__espece">
-                <div className="labo__molecules">
-                  {Array.from({ length: etat.coefs[k] ?? 1 }, (_, n) => (
-                    <Molecule key={n} formule={f} />
-                  ))}
+          {especes.map((f, k) => {
+            const n = etat.coefs[k] ?? 1
+            // Le plateau se remplit : les molécules rapetissent pour y tenir.
+            const echelle = n <= 2 ? 1 : n <= 4 ? 0.85 : n <= 6 ? 0.72 : 0.62
+            const modele = modeleDe(f)
+            return (
+              <div key={`${r.id}-${k}`} className="labo__espece-bloc">
+                {k === r.reactifs.length ? (
+                  <FlecheDeReaction ok={ok} />
+                ) : k > 0 ? (
+                  <span className="labo__plus" aria-hidden="true">+</span>
+                ) : null}
+                <div className={`labo__espece labo__espece--${(k % 4) + 1}`}>
+                  <div className="labo__molecules">
+                    {Array.from({ length: n }, (_, i) => (
+                      <Molecule key={i} formule={f} echelle={echelle} rang={i} />
+                    ))}
+                  </div>
+                  <div className="labo__stepper">
+                    <button type="button" aria-label={`Un ${f} de moins`} onClick={() => changer(k, -1)}>−</button>
+                    <strong>{n}</strong>
+                    <button type="button" aria-label={`Un ${f} de plus`} onClick={() => changer(k, 1)}>+</button>
+                  </div>
+                  <span className="labo__formule-chimique">{indices(f)}</span>
+                  {modele ? <span className="labo__etat">{MOT_DE_L_ETAT[modele.etat]}</span> : null}
                 </div>
-                <div className="labo__stepper">
-                  <button type="button" aria-label={`Un ${f} de moins`} onClick={() => changer(k, -1)}>−</button>
-                  <strong>{etat.coefs[k] ?? 1}</strong>
-                  <button type="button" aria-label={`Un ${f} de plus`} onClick={() => changer(k, 1)}>+</button>
-                </div>
-                <span className="labo__formule-chimique">{indices(f)}</span>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
       <div className="labo__panneau">
@@ -561,14 +559,16 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
           valeur={ecrireEquation(r, etat.coefs)}
           detail={ok ? 'Équilibrée : autant de chaque atome des deux côtés.' : egaux ? 'Équilibrée, mais pas en plus petits entiers : divisez.' : 'Pas encore équilibrée.'}
         />
-        <table className="labo__atomes">
-          <caption className="sr-only">Les atomes de chaque côté</caption>
+        {/* Une balance par élément ; le tableau reste pour les lecteurs d'écran. */}
+        <BalancesDesAtomes symboles={symboles} gauche={gauche} droite={droite} />
+        <table className="sr-only">
+          <caption>Les atomes de chaque côté</caption>
           <thead>
             <tr><th scope="col">Atome</th><th scope="col">Réactifs</th><th scope="col">Produits</th></tr>
           </thead>
           <tbody>
             {symboles.map((s) => (
-              <tr key={s} className={gauche[s] === droite[s] ? 'labo__atome--egal' : undefined}>
+              <tr key={s}>
                 <th scope="row">{s}</th>
                 <td>{gauche[s] ?? 0}</td>
                 <td>{droite[s] ?? 0}</td>
@@ -602,6 +602,8 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
             const suite = REACTIONS.find((x) => x.id === d.cible)
             if (suite) setEtat({ reaction: suite.id, coefs: suite.solution.map(() => 1) })
           }}
+          enCours={defis.find((d) => d.cible === etat.reaction && !c.faits.has(`chimie:${d.id}`))}
+          horsDefi="Touchez un défi du jour pour charger sa réaction."
         />
       </div>
     </div>

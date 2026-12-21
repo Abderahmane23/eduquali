@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { olympiades, type OlympiadesMoi } from '../api/server'
 import { useAsync } from '../lib/useAsync'
+import { MotDeChouette } from './Chouette'
 import { celebrer } from './Reussite'
 import { Button, Dialogue } from './ui'
 
@@ -62,10 +63,11 @@ export function InvitationOlympiades({ onFermee }: { onFermee: () => void }) {
 
   return (
     <Dialogue titre="Les Olympiades EduQuali" onFermer={fermer}>
-      <p>
+      {/* La chouette invite (21/12) : la date et l'examen viennent du serveur. */}
+      <MotDeChouette pose="salue">
         La {saison.titre.toLowerCase()} commence le {dateEnMots(saison.debut)} : une épreuve par semaine
         pour préparer le {examen}, avec votre classe ou votre ville.
-      </p>
+      </MotDeChouette>
       <p className="muted small">
         Votre équipe marque quand 8 élèves sur 10 passent l’épreuve. Chaque semaine gagnée la fait
         avancer d’une ville, de Conakry à Nzérékoré.

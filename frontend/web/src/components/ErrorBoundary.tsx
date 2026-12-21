@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+import { Chouette } from './Chouette'
+
 /**
  * Filet de securite autour des routes (§5 du code_skill).
  *
@@ -33,6 +35,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="screen stack stack--loose" role="alert">
+        {/* La chouette est désolée (21/12) : la panne a un visage, pas un reproche. */}
+        <Chouette pose="oups" taille={120} />
         <h1 className="page-title">Cet écran n’a pas pu s’afficher</h1>
         <p className="page-lede">
           Rien n’est perdu : vos réponses et vos candidatures sont enregistrées.

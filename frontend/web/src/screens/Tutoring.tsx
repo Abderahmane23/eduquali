@@ -216,6 +216,7 @@ function CoteFamille() {
       ) : liste.length === 0 ? (
         <EmptyState
           icon="pin"
+          chouette="cherche"
           title="Aucune offre ici pour l’instant"
           description="Essayez une autre commune, ou une autre matière."
           action={

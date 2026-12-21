@@ -1051,6 +1051,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                 : 'La correction est juste en dessous : relisez-la, puis tentez un autre quiz.'
             }
             fete={total > 0 && justes * 2 >= total}
+            grand={total > 0 && justes === total}
             points={pointsGagnes}
           >
             <Link className="btn btn--ghost" to="/quiz">Faire un autre quiz</Link>
@@ -1896,7 +1897,8 @@ export function QuizGratuits() {
       {session?.role === 'STUDENT' ? (
         <>
           <EnteteQuizEleve />
-          <MarcheDuBadgeQuiz />
+          {/* Une seule chouette par vue : sans quiz, c'est celle de l'écran vide. */}
+          {quizzes.length > 0 ? <MarcheDuBadgeQuiz /> : null}
         </>
       ) : (
         <PageHead title="Quiz gratuits" />
@@ -1904,6 +1906,7 @@ export function QuizGratuits() {
 
       {quizzes.length === 0 ? (
         <EmptyState
+          chouette="dort"
           title="Aucun quiz pour l’instant"
           description="Vos professeurs en proposeront après leurs séances. En attendant, entraînez-vous avec l’assistant."
           action={<Actions><SEntrainerAvecLAssistant /><AllerA vers="/professeurs" second>Demander un quiz à un professeur</AllerA></Actions>}

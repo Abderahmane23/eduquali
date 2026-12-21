@@ -131,6 +131,7 @@ export function Messages() {
           ) : (
             <EmptyState
               icon="chat"
+              chouette="dort"
               title="Aucun groupe pour l’instant"
               description="Un groupe s’ouvre autour d’une séance, d’une classe ou d’un contrat : il apparaît ici dès que vous en faites partie."
               action={<RemplirSelonLeRole />}

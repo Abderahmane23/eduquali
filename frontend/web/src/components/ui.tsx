@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TRACES } from './icones'
+import { Chouette, type PoseDeChouette } from './Chouette'
 
 /** Primitives d'interface, alignees sur les composants du mobile. */
 
@@ -332,6 +333,7 @@ export function EmptyState({
   title,
   description,
   action,
+  chouette,
 }: {
   /*
    * Une icone du jeu, et non un glyphe libre.
@@ -351,12 +353,24 @@ export function EmptyState({
    */
   description?: string
   action?: ReactNode
+  /*
+   * La chouette à la place de l'icône (21/12). Une règle pour tout le
+   * produit : elle cherche sur un « introuvable » ou une recherche sans
+   * résultat, elle dort sur l'écran vide d'un élève. Les écrans du
+   * professeur et de l'école gardent leur icône, plus sobre. Une seule
+   * chouette par vue : pas dans un vide de second rang.
+   */
+  chouette?: PoseDeChouette
 }) {
   return (
     <div className="empty stack">
-      <div className="empty__icon" aria-hidden>
-        {icon ? <Icon name={icon} size={28} /> : '—'}
-      </div>
+      {chouette ? (
+        <Chouette pose={chouette} taille={96} />
+      ) : (
+        <div className="empty__icon" aria-hidden>
+          {icon ? <Icon name={icon} size={28} /> : '—'}
+        </div>
+      )}
       <h3>{title}</h3>
       {description ? <p className="empty__texte">{description}</p> : null}
       {action}

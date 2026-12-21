@@ -12,6 +12,7 @@ import {
 } from '../api/server'
 import { Actions, AllerA, SEntrainerAvecLAssistant } from '../components/ActionVide'
 import { EnteteQuizEleve } from '../components/EnteteEleve'
+import { MotDeChouette } from '../components/Chouette'
 import { MomentDeReussite } from '../components/Reussite'
 import { PageHead, RowItem, SegmentedToggle, Statut } from '../components/kit'
 import { Banner, Button, Card, EmptyState, Field, Select, Skeleton, TextInput } from '../components/ui'
@@ -66,9 +67,18 @@ export function ExamensBlancs() {
       {etat.loading && <Skeleton />}
       {etat.error && <Banner tone="ko">{etat.error}</Banner>}
 
+      {/* Avant de commencer (21/12) : la règle du chronomètre, dite une fois,
+          tant qu'il reste un examen à passer. */}
+      {liste.some((e) => !(e.termine && e.note !== null)) && (
+        <MotDeChouette pose="chrono">
+          Le chronomètre démarre à l’ouverture de l’examen. Il ne s’arrête pas si vous quittez la page.
+        </MotDeChouette>
+      )}
+
       {!etat.loading && !etat.error && liste.length === 0 && (
         <EmptyState
           icon="clipboard"
+          chouette="dort"
           title={`Aucun examen blanc du ${examen} pour l’instant`}
           description="Les professeurs en publient chaque semaine. En attendant, l’assistant vous pose des questions et corrige vos réponses."
           action={
@@ -304,6 +314,7 @@ function FinDExamen({
           chiffre={note === null ? '—' : { valeur: note, ecrire: (n) => sur20(Math.round(n * 2) / 2) }}
           detail={moi?.mention ?? undefined}
           fete={note !== null && note >= 10}
+          grand={note !== null && note >= 16}
           points={points}
         >
           <Button variant="ghost" onClick={onRetour}>Revenir aux examens blancs</Button>

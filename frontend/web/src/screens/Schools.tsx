@@ -179,6 +179,7 @@ export function SchoolDetail() {
       <>
         <AppBar title="Établissement" onBack />
         <EmptyState
+          chouette="cherche"
           title="Établissement introuvable"
           description="Le lien est peut-être périmé, ou la fiche a été retirée."
           action={<AllerA vers="/etablissements">Voir les établissements</AllerA>}

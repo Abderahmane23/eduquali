@@ -123,6 +123,7 @@ export function Teachers() {
           <Banner tone="ko">{state.error}</Banner>
         ) : available.length === 0 ? (
           <EmptyState
+            chouette="cherche"
             title="Aucun professeur disponible"
             description={
               city || domicileSeulement
@@ -248,6 +249,7 @@ export function TeacherDetail() {
       <>
         <AppBar title="Professeur" onBack />
         <EmptyState
+          chouette="cherche"
           title="Profil introuvable"
           description="Ce professeur n’est plus inscrit, ou le lien est périmé."
           action={
