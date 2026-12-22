@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Banner, Button, Field, TextInput } from '../components/ui'
 import { numeroEnForme, numeroNational } from '../api/numero'
 import { ApiError } from '../api/client'
@@ -51,6 +51,18 @@ function proposerAuGestionnaire(numero: string, secret: string): void {
 export function Login() {
   const { login } = useSession()
   const navigate = useNavigate()
+  /*
+   * Le retour après la connexion (22/12). La garde des pages envoie ici avec
+   * la page demandée (`state.from`) et promettait d'y ramener ; cet écran ne
+   * la lisait pas, et tout le monde arrivait sur son accueil. Une adresse de
+   * ce site seulement : elle vient de notre propre routeur, et commence par
+   * une seule barre.
+   */
+  const demandee = (useLocation().state as { from?: { pathname?: string; search?: string } } | null)?.from
+  const retour =
+    demandee?.pathname && /^\/(?!\/)/.test(demandee.pathname) && demandee.pathname !== '/connexion'
+      ? `${demandee.pathname}${demandee.search ?? ''}`
+      : '/'
   // L'API n'est plus dans le premier paquet (18/12) : on la charge pendant
   // que le numéro se tape, pour que « Me connecter » ne l'attende pas.
   useEffect(() => {
@@ -87,7 +99,7 @@ export function Login() {
       await compte.declarer({ role, phone: numeroNational(phone) })
       // Le profil existe maintenant : la même connexion aboutit.
       await login(phone, password)
-      navigate('/', { replace: true })
+      navigate(retour, { replace: true })
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -240,7 +252,8 @@ export function Login() {
        * lit et redirige sans passer par la page d'accueil publique.
        */
       proposerAuGestionnaire(phone, password)
-      navigate('/', { replace: true })
+      // Vers la page demandée avant la connexion, sinon vers la racine.
+      navigate(retour, { replace: true })
     } catch (cause) {
       /*
        * 404 : le mot de passe est BON — Supabase vient de l'accepter — et

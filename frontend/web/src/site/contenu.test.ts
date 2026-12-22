@@ -256,6 +256,10 @@ describe('les visuels', () => {
      * Une image ne se relit pas en épreuve : on relit ce qui l'a produite.
      * Les captures d'avant montraient « 25 000 GNF », « Tu lèves la main » et
      * des numéros d'exemple qui ressemblaient à des vrais.
+     *
+     * Une exception, demandée le 22/12 : la bibliothèque (`catalogue`), prise
+     * sur l'application web, montre des cours à vendre et donc leur prix. Le
+     * texte de remplacement, lui, ne porte toujours aucun montant.
      */
     const source = readFileSync(
       '../mobile/tool/captures/site_test.dart',
@@ -442,10 +446,12 @@ describe('la revue du 15/12', () => {
     expect(accueil.donnees?.points).toHaveLength(3)
     // Trois piliers, et le reste en plus discret.
     // La suite complète (19/12) : les cours, les quiz, les groupes,
-    // l'assistant, la présence, le classement.
+    // l'assistant, la présence, le classement. Les laboratoires, ouverts le
+    // 21/12, y entrent le 22/12 avec leur capture.
     expect(accueil.atouts.map((a) => a.rubrique)).toEqual([
       'Les cours',
       'Les quiz',
+      'Les laboratoires',
       'Les groupes',
       'L’assistant IA',
       'La présence',

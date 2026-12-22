@@ -3,10 +3,15 @@
     cd frontend/mobile && flutter test tool/captures/site_test.dart
     python frontend/web/scripts/ecrans_du_site.py [dossier des écrans web]
 
-Dix écrans viennent de l'application mobile, dessinés par son propre moteur
-(`frontend/mobile/tool/captures/site_test.dart`). Deux n'y ont pas leur pareil
-et viennent de l'application web, à la taille d'un téléphone : le tableau de
-bord de présence d'une école, et les candidatures avec « Écarter / Retenir ».
+Neuf écrans viennent de l'application mobile, dessinés par son propre moteur
+(`frontend/mobile/tool/captures/site_test.dart`). Les autres viennent de
+l'application web, à la taille d'un téléphone (390 points, densité 3) : le
+tableau de bord de présence d'une école et les candidatures, puis, depuis le
+22/12, ce que le mobile n'a pas encore : un laboratoire, un quiz corrigé, la
+bibliothèque des cours, l'accueil de l'élève et le groupe d'une classe.
+
+Le dossier des écrans web peut n'en porter que quelques-uns : seuls ceux qui
+s'y trouvent sont refaits.
 
 Une image se refait après tout changement de son écran : une capture périmée
 montre un produit qui n'existe plus.
@@ -37,12 +42,19 @@ MOBILES = {
     "preuve": "preuve",
     "annonce": "annonces",
     "cours": "cours",
-    "depot": "cours-prof",
     "offres": "offres",
     "fiche": "fiche",
     "assistant": "assistant",
 }
-WEB = {"tableau": "tableau", "candidature": "candidatures"}
+WEB = {
+    "tableau": "tableau",
+    "candidature": "candidatures",
+    "labo": "labo",
+    "quiz": "quiz",
+    "catalogue": "catalogue",
+    "classement": "accueil",
+    "groupe": "groupe",
+}
 
 
 def poser(source: str, nom: str) -> None:
@@ -59,7 +71,13 @@ def poser(source: str, nom: str) -> None:
 
 os.makedirs(SORTIE, exist_ok=True)
 for nom, fichier in MOBILES.items():
-    poser(os.path.join(MOBILE, f"{fichier}.png"), nom)
+    source = os.path.join(MOBILE, f"{fichier}.png")
+    if os.path.exists(source):
+        poser(source, nom)
+    else:
+        print(nom, ": pas de capture mobile, écran laissé tel quel")
 if len(sys.argv) > 1:
     for nom, fichier in WEB.items():
-        poser(os.path.join(sys.argv[1], f"{fichier}.png"), nom)
+        source = os.path.join(sys.argv[1], f"{fichier}.png")
+        if os.path.exists(source):
+            poser(source, nom)

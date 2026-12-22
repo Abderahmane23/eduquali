@@ -394,8 +394,20 @@ describe('l’arrivée après connexion', () => {
       const destinations = [...fenetre.matchAll(/navigate\('([^']+)'/g)].map(
         (m) => m[1],
       )
+      /*
+       * Depuis le 22/12, la connexion ramène à la page demandée avant elle
+       * (`retour`, lue dans ce que la garde des pages a passé), et à la
+       * racine quand il n'y en a pas. La racine reste le seul repli : aucune
+       * destination n'est nommée, et la liste des rôles ne se double pas.
+       */
+      const parRetour = /navigate\(retour, \{ replace: true \}\)/.test(fenetre)
+      if (parRetour) {
+        expect(source, 'le repli de `retour` doit être la racine').toMatch(
+          /const retour =[\s\S]{0,260}: '\/'\n/,
+        )
+      }
 
-      expect(destinations.length).toBeGreaterThan(0)
+      expect(destinations.length + (parRetour ? 1 : 0)).toBeGreaterThan(0)
       for (const destination of destinations) {
         expect(
           destination === '/' || destination.includes('accueilDe'),

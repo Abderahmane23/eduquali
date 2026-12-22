@@ -274,6 +274,58 @@ function PanneauDefis<E>({
   )
 }
 
+/**
+ * La consigne du défi en cours, en tête de la scène (22/12).
+ *
+ * Sur un téléphone, la liste des défis est sous les réglages, deux écrans
+ * plus bas : on réglait sans savoir quoi viser, et un défi réussi ne se
+ * voyait qu'en redescendant. La consigne monte donc dans la scène, qui reste
+ * en haut de l'écran. Sur un ordinateur, la liste est à côté de la scène, et
+ * cette ligne s'efface (`.labo__consigne`).
+ */
+function ConsigneDuDefi<E>({
+  laboId,
+  defis,
+  c,
+  enCours,
+  horsDefi,
+}: {
+  laboId: IdDeLabo
+  defis: Defi<E>[]
+  c: Commun
+  enCours?: Defi<E>
+  horsDefi?: string
+}) {
+  const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
+  const courant = enCours ?? (horsDefi ? undefined : aFaire)
+  // Le rang du défi qui vient d'être réussi : ce n'est pas forcément le premier.
+  const reussi = c.dernier?.defi.startsWith(`${laboId}:`)
+    ? defis.findIndex((d) => `${laboId}:${d.id}` === c.dernier?.defi) + 1
+    : 0
+  if (!courant) {
+    // Tout est fait : on le dit ici aussi. Sinon (la chimie, hors défi), rien.
+    return aFaire ? null : (
+      <p className="labo__consigne">
+        <span className="labo__consigne-rang">Défis du jour</span>
+        Les {defis.length} défis sont réussis.
+      </p>
+    )
+  }
+  return (
+    <p className="labo__consigne">
+      {/* On nomme le défi réussi : les réglages peuvent en réussir un autre
+          que celui qu'on visait, et « Défi réussi » collé à la consigne
+          suivante se lisait comme le résultat de celle-ci. */}
+      <span className="labo__consigne-rang">
+        {reussi > 0
+          ? `Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`
+          : `Défi ${defis.indexOf(courant) + 1} sur ${defis.length}`}
+      </span>
+      {courant.consigne}
+    </p>
+  )
+}
+
 /** Un choix parmi quelques valeurs, en pastilles. */
 function Choix<T extends string | number>({
   libelle,
@@ -372,6 +424,7 @@ function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
   return (
     <div className="labo__banc">
       <div className="labo__scene">
+        <ConsigneDuDefi laboId="ohm" defis={defis} c={c} />
         <svg viewBox="0 0 360 200" role="img" aria-label={`Un circuit en série : générateur ${nombre(etat.tension)} V, deux résistances et une lampe, interrupteur ${etat.ferme ? 'fermé' : 'ouvert'}.`}>
           <path ref={fil} d="M60 40H300V160H60Z" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinejoin="round" />
           {/* Les charges passent derrière le générateur, les résistances et la lampe. */}
@@ -515,6 +568,7 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
   return (
     <div className="labo__banc">
       <div className="labo__scene">
+        <ConsigneDuDefi laboId="fonctions" defis={defis} c={c} />
         <svg viewBox="0 0 320 320" role="img" aria-label={`Le tracé de ${ecrireFonction(etat)}`}>
           <defs>
             <clipPath id="labo-repere">
@@ -587,7 +641,6 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
   })
   useVerifier('chimie', defis, etat, c)
   const r = REACTIONS.find((x) => x.id === etat.reaction) ?? REACTIONS[0]!
-  const especes = [...r.reactifs, ...r.produits]
   const { symboles, gauche, droite } = bilan(r, etat.coefs)
   const egaux = symboles.every((s) => gauche[s] === droite[s])
   const ok = estEquilibree(r, etat.coefs)
@@ -650,6 +703,35 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
     coefs[k] = Math.min(9, Math.max(1, (coefs[k] ?? 1) + pas))
     setEtat({ ...etat, coefs })
   }
+  const enCours = defis.find((d) => d.cible === etat.reaction && !c.faits.has(`chimie:${d.id}`))
+  /** Le plateau d'une espèce ; `k` est son rang dans l'équation entière. */
+  const plateau = (f: string, k: number) => {
+    const n = etat.coefs[k] ?? 1
+    // Le plateau se remplit : les molécules rapetissent pour y tenir.
+    const echelle = n <= 2 ? 1 : n <= 4 ? 0.85 : n <= 6 ? 0.72 : 0.62
+    const modele = modeleDe(f)
+    return (
+      <div key={`${r.id}-${k}`} className="labo__espece-bloc">
+        {k > 0 && k !== r.reactifs.length ? (
+          <span className="labo__plus" aria-hidden="true">+</span>
+        ) : null}
+        <div className={`labo__espece labo__espece--${(k % 4) + 1}`}>
+          <div className="labo__molecules">
+            {Array.from({ length: n }, (_, i) => (
+              <Molecule key={i} formule={f} echelle={echelle} rang={i} />
+            ))}
+          </div>
+          <div className="labo__stepper">
+            <button type="button" aria-label={`Un ${f} de moins`} onClick={() => changer(k, -1)}>−</button>
+            <strong>{n}</strong>
+            <button type="button" aria-label={`Un ${f} de plus`} onClick={() => changer(k, 1)}>+</button>
+          </div>
+          <span className="labo__formule-chimique">{indices(f)}</span>
+          {modele ? <span className="labo__etat">{MOT_DE_L_ETAT[modele.etat]}</span> : null}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="labo__banc">
       {/*
@@ -659,36 +741,19 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
       */}
       <div ref={paillasse} className={`labo__scene labo__scene--chimie${ok ? ' labo__scene--equilibree' : ''}`}>
         <DefsDesAtomes />
+        <ConsigneDuDefi
+          laboId="chimie"
+          defis={defis}
+          c={c}
+          enCours={enCours}
+          horsDefi="Touchez un défi du jour pour charger sa réaction."
+        />
+        {/* Les réactifs, la flèche, les produits (22/12) : deux rangées sur
+            un téléphone, où les espèces s'empilaient sur trois écrans. */}
         <div className="labo__equation">
-          {especes.map((f, k) => {
-            const n = etat.coefs[k] ?? 1
-            // Le plateau se remplit : les molécules rapetissent pour y tenir.
-            const echelle = n <= 2 ? 1 : n <= 4 ? 0.85 : n <= 6 ? 0.72 : 0.62
-            const modele = modeleDe(f)
-            return (
-              <div key={`${r.id}-${k}`} className="labo__espece-bloc">
-                {k === r.reactifs.length ? (
-                  <FlecheDeReaction ok={ok} />
-                ) : k > 0 ? (
-                  <span className="labo__plus" aria-hidden="true">+</span>
-                ) : null}
-                <div className={`labo__espece labo__espece--${(k % 4) + 1}`}>
-                  <div className="labo__molecules">
-                    {Array.from({ length: n }, (_, i) => (
-                      <Molecule key={i} formule={f} echelle={echelle} rang={i} />
-                    ))}
-                  </div>
-                  <div className="labo__stepper">
-                    <button type="button" aria-label={`Un ${f} de moins`} onClick={() => changer(k, -1)}>−</button>
-                    <strong>{n}</strong>
-                    <button type="button" aria-label={`Un ${f} de plus`} onClick={() => changer(k, 1)}>+</button>
-                  </div>
-                  <span className="labo__formule-chimique">{indices(f)}</span>
-                  {modele ? <span className="labo__etat">{MOT_DE_L_ETAT[modele.etat]}</span> : null}
-                </div>
-              </div>
-            )
-          })}
+          <div className="labo__cote">{r.reactifs.map((f, i) => plateau(f, i))}</div>
+          <FlecheDeReaction ok={ok} />
+          <div className="labo__cote">{r.produits.map((f, i) => plateau(f, r.reactifs.length + i))}</div>
         </div>
       </div>
       <div className="labo__panneau">
@@ -740,7 +805,7 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
             const suite = REACTIONS.find((x) => x.id === d.cible)
             if (suite) setEtat({ reaction: suite.id, coefs: suite.solution.map(() => 1) })
           }}
-          enCours={defis.find((d) => d.cible === etat.reaction && !c.faits.has(`chimie:${d.id}`))}
+          enCours={enCours}
           horsDefi="Touchez un défi du jour pour charger sa réaction."
         />
       </div>
@@ -840,6 +905,7 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
   return (
     <div className="labo__banc">
       <div className={`labo__scene labo__scene--chute labo__scene--${etat.astre}`}>
+        <ConsigneDuDefi laboId="chute" defis={defis} c={c} />
         <svg viewBox="0 0 220 320" role="img" aria-label={`Une bille lâchée de ${etat.hauteur} m sur ${ASTRES.find((a) => a.id === etat.astre)!.nom}.`}>
           <path d="M40 34V290" stroke="var(--crayon)" strokeWidth="2" />
           {[0, 0.25, 0.5, 0.75, 1].map((k) => (

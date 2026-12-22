@@ -286,6 +286,13 @@ export function Dossier() {
               La compétence s’obtient en passant un test, pas en déposant une
               pièce. L’expérience se vérifie auprès de l’établissement que vous avez déclaré.
             </p>
+            {/* La porte du test (22/12) : la phrase du dessus l'annonçait, et
+                aucun écran n'y menait. On n'y arrivait que par une notification. */}
+            {badges.competency ? null : (
+              <Link className="btn btn--ghost btn--block" to="/tests">
+                Passer un test de compétence
+              </Link>
+            )}
           </section>
         ) : null}
 

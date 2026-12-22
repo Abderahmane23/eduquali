@@ -15,16 +15,20 @@ import type { Visuel } from './contenu'
  * demander si c'est un projet.
  *
  * Demande du propriétaire, 15/12 : de vraies captures de l'application
- * mobile, à la place des cartes dessinées. Dix en viennent ; deux n'y ont pas
- * leur pareil et viennent de l'application web à la taille d'un téléphone.
+ * mobile, à la place des cartes dessinées. Neuf en viennent ; les autres
+ * viennent de l'application web à la taille d'un téléphone : le tableau de
+ * l'école et les candidatures, puis, le 22/12, le laboratoire, le quiz, la
+ * bibliothèque, l'accueil de l'élève et le groupe d'une classe.
  * `scripts/ecrans_du_site.py` dit comment les refaire — à chaque fois qu'un
  * écran change.
  *
  * --- Ce qu'elles ne montrent pas -----------------------------------------
  *
- * Ni prix, ni numéro, ni tutoiement, ni établissement réel. Les captures du
- * 14/12 portaient les trois premiers, et avaient été écartées pour cela : les
- * données d'exemple sont maintenant choisies pour le site.
+ * Ni numéro, ni tutoiement, ni établissement réel. Les captures du 14/12
+ * portaient les deux premiers et un prix, et avaient été écartées pour cela :
+ * les données d'exemple sont maintenant choisies pour le site. Une seule
+ * exception au prix, demandée le 22/12 : la bibliothèque montre des cours à
+ * vendre, donc le prix de chacun, sous « vendus au prix que vous fixez ».
  *
  * --- Un exemple se dit ----------------------------------------------------
  *
@@ -93,8 +97,8 @@ const ECRANS: Record<Visuel, Ecran> = {
   cours: {
     alt: 'Un cours enregistré : son professeur, sa durée et ses chapitres',
   },
-  depot: {
-    alt: 'Les vidéos déposées par un professeur, chapitre par chapitre',
+  catalogue: {
+    alt: 'La bibliothèque des cours vidéo : chaque cours avec son professeur, son prix et ses chapitres',
   },
   offres: {
     alt: 'Les offres d’emploi publiées par des établissements, vues par un professeur',
@@ -104,6 +108,18 @@ const ECRANS: Record<Visuel, Ecran> = {
   },
   assistant: {
     alt: 'L’assistant explique le théorème de Thalès en posant une question à l’élève',
+  },
+  labo: {
+    alt: 'Le laboratoire d’électricité : un circuit en série, la lampe allumée et le défi du jour',
+  },
+  quiz: {
+    alt: 'Un quiz corrigé : la bonne réponse, « Elle diminue », est en vert, avec le mot « Juste »',
+  },
+  classement: {
+    alt: 'L’accueil d’une élève : ses points, sa place au classement, sa série et ses badges',
+  },
+  groupe: {
+    alt: 'Le groupe d’une classe : le professeur annonce un devoir, une élève pose sa question',
   },
 }
 

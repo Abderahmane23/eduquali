@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ArrowDown } from '@phosphor-icons/react/dist/csr/ArrowDown'
+import { ArrowUp } from '@phosphor-icons/react/dist/csr/ArrowUp'
 
 import {
   progression,
@@ -536,22 +538,30 @@ export function NouveauQuiz() {
                       value={reponse.libelle}
                       maxLength={200}
                       placeholder={`Élément ${i + 1}`}
+                      aria-label={`Élément ${i + 1}`}
                       onChange={(e) => maj({ libelle: e.target.value })}
                     />
-                    <Button
-                      variant="ghost"
+                    {/* Des flèches (22/12) : écrits, « Monter » et
+                        « Descendre » ne laissaient plus de place au champ
+                        sur un téléphone. */}
+                    <button
+                      type="button"
+                      className="quizrep__geste"
+                      aria-label={`Monter l’élément ${i + 1}`}
                       disabled={i === 0}
                       onClick={() => deplacer(i - 1)}
                     >
-                      Monter
-                    </Button>
-                    <Button
-                      variant="ghost"
+                      <ArrowUp size={20} weight="bold" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="quizrep__geste"
+                      aria-label={`Descendre l’élément ${i + 1}`}
                       disabled={i === reponses.length - 1}
                       onClick={() => deplacer(i + 1)}
                     >
-                      Descendre
-                    </Button>
+                      <ArrowDown size={20} weight="bold" aria-hidden="true" />
+                    </button>
                     {retirer}
                   </div>
                 )
@@ -596,6 +606,7 @@ export function NouveauQuiz() {
                     value={reponse.libelle}
                     maxLength={200}
                     placeholder={`Réponse ${i + 1}`}
+                    aria-label={`Réponse ${i + 1}`}
                     onChange={(e) => maj({ libelle: e.target.value })}
                   />
                   {retirer}
@@ -759,8 +770,41 @@ type Passage = {
   correctes: string[]
 }
 
+/**
+ * Un visiteur sur un quiz (22/12).
+ *
+ * Les adresses `/quiz` et `/quiz/:id` s'ouvrent sans compte, mais le serveur
+ * ne rend un quiz qu'à un compte : le visiteur lisait « Connectez-vous pour
+ * continuer. » dans un bandeau rouge, avec « Réessayer » qui échouait de
+ * nouveau. On lui dit donc ce qu'il faut, et on le ramène ici après la
+ * connexion.
+ */
+function InvitationAuxQuiz() {
+  const ici = useLocation()
+  return (
+    <div className="screen screen--narrow stack">
+      <MotDeChouette
+        pose="salue"
+        action={
+          <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+            <Link className="btn btn--primary" to="/inscription/eleve">
+              Créer mon compte gratuit
+            </Link>
+            <Link className="btn btn--ghost" to="/connexion" state={{ from: ici }}>
+              Me connecter
+            </Link>
+          </div>
+        }
+      >
+        Les quiz se passent avec un compte. Il est gratuit, et il garde vos points.
+      </MotDeChouette>
+    </div>
+  )
+}
+
 export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   const { quizId = '' } = useParams()
+  const { session } = useSession()
 
   const charger = useCallback(
     () => (essai ? quizApi.pourEssai(quizId) : quizApi.aPasser(quizId)),
@@ -974,6 +1018,22 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   const total = quiz.data?.steps.length ?? 0
 
   /*
+   * La correction vient à l'écran (22/12). Sur un téléphone, un quiz à ranger
+   * ou à relier est plus haut que l'écran : la phrase qui nomme la bonne
+   * réponse arrivait dessous, et l'élève passait à la suite sans l'avoir lue.
+   */
+  const verdict = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const bloc = verdict.current
+    if (!correction || !bloc) return
+    const cadre = bloc.getBoundingClientRect()
+    // Déjà visible, entre l'en-tête du quiz et le bouton du bas : on ne bouge rien.
+    if (cadre.top >= 140 && cadre.bottom <= window.innerHeight - 170) return
+    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    bloc.scrollIntoView({ block: 'center', behavior: reduit ? 'auto' : 'smooth' })
+  }, [correction])
+
+  /*
    * Le temps ecoule passe a la suite tout seul.
    *
    * Demande du 15/11. Le chrono corrigeait l-etape et s-arretait la :
@@ -1001,6 +1061,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
     return () => window.clearTimeout(suite)
   }, [tempsEcoule, correction, index, total])
 
+  if (!session) return <InvitationAuxQuiz />
   if (quiz.loading) return <Skeleton />
   if (quiz.error || !quiz.data) {
     // Une sortie (21/12) : le bandeau seul était une impasse. La phrase du
@@ -1044,14 +1105,12 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
       <div className="screen screen--narrow stack stack--loose">
         {/* Fermer le résultat (21/12) : retour à la liste des quiz, où la
             carte porte maintenant « Fait » et le score. */}
-        <PageHead
-          title={quiz.data.title}
-          action={
-            <Link className="fermer-page" to={essai ? `/quiz/${quizId}/gerer` : '/quiz'} aria-label="Fermer le résultat">
-              <Icon name="close" size={22} />
-            </Link>
-          }
-        />
+        <header className="quiz-tete">
+          <h1 className="pagehead__title">{quiz.data.title}</h1>
+          <Link className="fermer-page" to={essai ? `/quiz/${quizId}/gerer` : '/quiz'} aria-label="Fermer le résultat">
+            <Icon name="close" size={22} />
+          </Link>
+        </header>
 
         {!essai && (
           <MomentDeReussite
@@ -1071,9 +1130,13 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         )}
 
         <Card>
-          <p className="quizscore">
-            {compte('juste')} / {total}
-          </p>
+          {/* Le score est déjà dit en grand au-dessus (« 6 sur 8 ») : ici,
+              seulement quand ce bloc manque, à l'essai du professeur. */}
+          {essai ? (
+            <p className="quizscore">
+              {compte('juste')} / {total}
+            </p>
+          ) : null}
           <div className="rows">
             <RowItem title="Justes" end={`${compte('juste')}`} />
             <RowItem title="Fausses" end={`${compte('fausse')}`} />
@@ -1194,9 +1257,16 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
   return (
     <div className="screen screen--narrow">
-      <PageHead
-        title={`${index + 1}/${total}`}
-      />
+      {/*
+        L'en-tête du passage (22/12) : « Question 2 sur 8 », le chrono et sa
+        barre, dans une bande qui reste en haut. Sur un téléphone, un quiz à
+        relier poussait le chrono hors de l'écran pendant qu'on répondait, et
+        « 1/2 » en grand titre ne disait pas de quoi on parlait. Le titre de
+        la page reste, pour qui écoute la page.
+      */}
+      <h1 className="sr-only">
+        {quiz.data.title} : question {index + 1} sur {total}
+      </h1>
 
       {/* Un nombre ET une barre : sur six secondes, lire est déjà du temps
           perdu. */}
@@ -1209,8 +1279,13 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         className="quizclock"
         data-urgent={!corrige && restant <= Math.min(10, Math.max(3, Math.floor(etape.secondes / 3)))}
       >
-        <span className="quizclock__n">{corrige ? '—' : restant}</span>
-        <progress value={corrige ? 0 : restant} max={etape.secondes} />
+        <div className="quizclock__tete">
+          <span className="quizclock__rang" aria-hidden="true">
+            Question {index + 1} sur {total}
+          </span>
+          <span className="quizclock__n">{corrige ? '—' : `${restant} s`}</span>
+        </div>
+        <progress value={corrige ? 0 : restant} max={etape.secondes} aria-label="Temps restant" />
       </div>
 
       {/* Sans image, pas de cadre : la question seule (19/12). */}
@@ -1224,7 +1299,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
       {/*
         La consigne, parce qu'elle change avec le type : un élève qui voit des
-        boutons « Monter » sans savoir pourquoi les touche au hasard.
+        flèches sans savoir pourquoi les touche au hasard.
       */}
       {forme === 'ORDER' || forme === 'MATCH' ? (
         <p className="muted">
@@ -1242,9 +1317,14 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
               <span className="quizrep__mot">{nomDe(id)}</span>
               {/* Deux boutons, et non un glisser-déposer : un glissement se
                   rate au doigt sur une liste serrée, et il ne dit pas où
-                  l'élément ira. */}
-              <Button
-                variant="ghost"
+                  l'élément ira. Des flèches, et non les mots (22/12) :
+                  « Monter » et « Descendre » écrits prenaient toute la
+                  largeur d'un téléphone, et le mot à ranger s'écrivait une
+                  lettre par ligne. Le mot reste dit à qui écoute la page. */}
+              <button
+                type="button"
+                className="quizrep__geste"
+                aria-label={`Monter « ${nomDe(id)} »`}
                 disabled={corrige || envoi || i === 0}
                 onClick={() =>
                   setOrdre((liste) => {
@@ -1255,10 +1335,12 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                   })
                 }
               >
-                Monter
-              </Button>
-              <Button
-                variant="ghost"
+                <ArrowUp size={20} weight="bold" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="quizrep__geste"
+                aria-label={`Descendre « ${nomDe(id)} »`}
                 disabled={corrige || envoi || i === ordre.length - 1}
                 onClick={() =>
                   setOrdre((liste) => {
@@ -1269,8 +1351,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                   })
                 }
               >
-                Descendre
-              </Button>
+                <ArrowDown size={20} weight="bold" aria-hidden="true" />
+              </button>
             </div>
           ))}
         </div>
@@ -1286,9 +1368,12 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                     restants, et c'est précisément ce qu'on veut voir pour
                     apparier — on procède par élimination. */}
                 <div className="tags">
+                  {/* Relié, le mot ne garde que son vis-à-vis (22/12) : la
+                      carte rétrécit à mesure qu'on avance, et « Valider »
+                      remonte. On le touche de nouveau pour le libérer. */}
                   {(etape.droites ?? [])
-                    .filter(
-                      (mot) => couples[reponse.id] === mot || !prises.has(mot),
+                    .filter((mot) =>
+                      couples[reponse.id] ? couples[reponse.id] === mot : !prises.has(mot),
                     )
                     .map((mot) => (
                       <button
@@ -1383,6 +1468,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
       </div>
       )}
 
+      <div className="quiz-verdict" ref={verdict}>
       {corrige && (
         <Banner
           tone={
@@ -1411,8 +1497,11 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
       )}
 
       {erreur && !corrige && <Banner tone="ko">{erreur}</Banner>}
+      </div>
 
-      <div className="row-actions">
+      {/* Le bouton reste au bas de l'écran (22/12) : sur un quiz plus haut
+          que le téléphone, « Valider » était à trois écrans de la question. */}
+      <div className="row-actions quiz-actions">
         {corrige ? (
           <Button
             onClick={() =>
@@ -1878,10 +1967,10 @@ export function ResultatsQuiz() {
  * Rien au platine, rien sans réseau.
  */
 const AVEC_ARTICLE: Record<NiveauDeBadge, string> = {
-  bronze: 'le bronze',
-  argent: 'l’argent',
-  or: 'l’or',
-  platine: 'le platine',
+  bronze: 'le badge de bronze',
+  argent: 'le badge d’argent',
+  or: 'le badge d’or',
+  platine: 'le badge de platine',
 }
 
 function MarcheDuBadgeQuiz({ quizzes }: { quizzes: { passe?: unknown }[] }) {
@@ -1925,6 +2014,7 @@ export function QuizGratuits() {
   const { session } = useSession()
   const liste = useAsync(() => quizApi.catalogue())
 
+  if (!session) return <InvitationAuxQuiz />
   if (liste.loading) return <Skeleton />
   if (liste.error) {
     return (

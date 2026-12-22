@@ -56,10 +56,15 @@ export type Visuel =
   | 'candidature'
   | 'annonce'
   | 'cours'
-  | 'depot'
   | 'offres'
   | 'fiche'
   | 'assistant'
+  // Pris sur l'application web à la taille d'un téléphone (22/12).
+  | 'labo'
+  | 'quiz'
+  | 'catalogue'
+  | 'classement'
+  | 'groupe'
 
 export interface Titre {
   avant: string
@@ -216,6 +221,17 @@ const ECOLES: PageDuSite = {
       texte:
         'Vos enseignants les créent en quelques minutes, et chaque quiz '
         + 'terminé rapporte des points à l’élève.',
+      visuel: 'quiz',
+    },
+    // Les laboratoires (22/12) : demandés par le propriétaire avec leurs
+    // captures. Quatre labos, cinq défis par jour dans chacun.
+    {
+      rubrique: 'Les laboratoires',
+      titre: 'Des laboratoires pour expérimenter sur un téléphone',
+      texte:
+        'Vos élèves règlent un circuit, tracent une courbe ou équilibrent une '
+        + 'équation. Chaque laboratoire propose cinq défis par jour.',
+      visuel: 'labo',
     },
     {
       rubrique: 'Les groupes',
@@ -223,6 +239,7 @@ const ECOLES: PageDuSite = {
       texte:
         'Professeurs et élèves y partagent les exercices et les fichiers à '
         + 'corriger.',
+      visuel: 'groupe',
     },
     {
       rubrique: 'L’assistant IA',
@@ -467,6 +484,7 @@ const ELEVES: PageDuSite = {
       texte:
         'Chaque quiz, séance ou cours acheté rapporte des points, et une '
         + 'place au classement des élèves.',
+      visuel: 'classement',
     },
   ],
   etapes: {
@@ -715,7 +733,7 @@ const PROFESSEURS: PageDuSite = {
       texte:
         'Vous déposez vos vidéos chapitre par chapitre, et chaque achat '
         + 's’affiche sur votre tableau de bord.',
-      visuel: 'depot',
+      visuel: 'catalogue',
       ardoise: true,
     },
     {

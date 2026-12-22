@@ -3131,6 +3131,11 @@ h3,
 .segmented {
   display: flex;
   gap: var(--espace-1);
+  /* Quatre segments ne tiennent pas sur un téléphone (l'exploitation
+     débordait de 126 px) : le sélecteur défile, la page ne bouge pas. */
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: var(--espace-1);
   border-radius: var(--rayon-pastille);
   /* `papier` disparaissait sur le papier de la page : on ne voyait plus
@@ -5039,22 +5044,132 @@ h3,
  * temps perdu, et la barre se comprend sans etre lue.
  */
 .quizclock {
-  align-items: center;
+  /* Reste sous la barre du haut (22/12) : sur un téléphone, un quiz à relier
+     poussait le chrono hors de l'écran pendant qu'on répondait. Opaque et
+     d'un bord à l'autre : les réponses défilent dessous. */
+  position: sticky;
+  top: var(--hauteur-barre);
+  z-index: 5;
   display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin-inline: calc(var(--gouttiere) * -1);
+  padding: var(--espace-2) var(--gouttiere) var(--espace-3);
+  background: var(--papier);
+}
+
+/* Un quiz publié se passe aussi sans compte, sur le site : la barre du haut
+   y est l'en-tête, plus haut, et il colle à toutes les largeurs. */
+.shell--public .quizclock {
+  top: var(--hauteur-entete);
+}
+
+.quizclock__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--espace-3);
+}
+
+.quizclock__rang {
+  color: var(--crayon);
+  font-weight: 600;
 }
 
 .quizclock__n {
   font-family: var(--font-titre);
   font-size: var(--t-titre-carte);
-  min-width: 2.5rem;
-  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .quizclock progress {
   accent-color: var(--violette);
-  flex: 1 1 auto;
+  width: 100%;
   height: 6px;
+}
+
+/* La phrase de correction, sous les réponses. */
+.quiz-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin-top: var(--espace-4);
+}
+
+.quiz-verdict:empty {
+  display: none;
+}
+
+/* « Valider » puis « Suivant » : au bas de l'écran, sur toute la largeur.
+   Au-dessus de la barre de navigation du téléphone (57 px) là où elle
+   existe : un visiteur qui passe un quiz publié n'en a pas. */
+.quiz-actions {
+  position: sticky;
+  bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 5;
+  margin-inline: calc(var(--gouttiere) * -1);
+  padding: var(--espace-3) var(--gouttiere);
+  background: var(--papier);
+}
+
+.shell:has(.barre-basse) .quiz-actions {
+  bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+}
+
+.quiz-actions .btn {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 600px) {
+  .shell:has(.barre-basse) .quiz-actions,
+  .quiz-actions {
+    bottom: 0;
+  }
+
+  .quiz-actions .btn {
+    flex: 0 1 auto;
+  }
+}
+
+/* Le titre du résultat et sa croix, sur une ligne. */
+.quiz-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.quiz-tete .pagehead__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiz-tete .fermer-page {
+  flex: none;
+}
+
+/* Les flèches qui rangent : un carré à la taille du doigt. */
+.quizrep__geste {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--cible);
+  height: var(--cible);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-champ);
+  background: var(--feuille);
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.quizrep__geste:disabled {
+  color: var(--ligne);
+  cursor: default;
+}
+
+.quizrep__geste:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Les trois dernieres secondes : l'information change de nature — ce n'est
@@ -5884,6 +5999,9 @@ h3,
   /* Et rien ne doit compenser une barre qui n'est pas la : sans cette
      ligne, `.band` se decalerait de 128 px sur la page d'accueil. */
   --largeur-nav: 0px;
+  /* L'en-tête du site reste en haut à toutes les largeurs : la scène d'un
+     labo colle dessous. */
+  --labo-collant: var(--hauteur-entete);
 }
 
 
@@ -10445,10 +10563,20 @@ main:has(> .auth) {
   gap: var(--espace-4);
 }
 
+/* Les quatre labos tiennent sur une rangée de téléphone (22/12) : sur deux
+   rangées, ils repoussaient la scène de 56 px vers le bas. */
 .labo__choix {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-2);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espace-1);
+}
+
+@media (min-width: 600px) {
+  .labo__choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+  }
 }
 
 .labo__onglet,
@@ -10484,28 +10612,61 @@ main:has(> .auth) {
   outline-offset: 2px;
 }
 
+/* Sur un téléphone, l'onglet d'un labo : son icône au-dessus de son nom.
+   La hauteur vient du contenu : une requête de largeur ne touche jamais à
+   la taille d'une cible. */
+.labo__onglet {
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espace-2) 2px;
+  font-size: var(--t-etiquette);
+}
+
+@media (min-width: 600px) {
+  .labo__onglet {
+    flex-direction: row;
+    gap: var(--espace-2);
+    padding: 0 var(--espace-4);
+    font-size: inherit;
+  }
+}
+
+/* Les pastilles se serrent sur un téléphone : cinq hauteurs sur une rangée. */
+.labo__pastille {
+  padding: 0 var(--espace-3);
+}
+
+@media (min-width: 600px) {
+  .labo__pastille {
+    padding: 0 var(--espace-4);
+  }
+}
+
+/* Une colonne, et non une grille, sur un téléphone : dans une grille, une
+   scène collante ne sortirait pas de sa propre rangée. */
 .labo__banc {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--espace-4);
 }
 
-@media (min-width: 840px) {
-  .labo__banc {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .labo__scene {
-    position: sticky;
-    top: var(--espace-4);
-  }
-}
-
+/*
+ * La scène reste en haut de l'écran (22/12), sous la barre.
+ *
+ * Sur un téléphone, les réglages sont sous la scène : on bougeait un curseur
+ * sans voir la courbe, et on lâchait la bille sans la voir tomber. La scène
+ * colle donc en haut, plus basse (un tiers de l'écran), et les réglages
+ * défilent dessous. `--labo-collant` : la hauteur de la barre du lieu.
+ */
 .labo__scene {
-  display: grid;
-  place-items: center;
-  padding: var(--espace-4);
+  position: sticky;
+  top: var(--labo-collant, var(--hauteur-barre));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
   border: var(--trait-fin) solid var(--filet);
   border-radius: var(--rayon-carte);
   background: var(--feuille);
@@ -10517,7 +10678,51 @@ main:has(> .auth) {
   width: 100%;
   max-width: 520px;
   height: auto;
+  max-height: min(34dvh, 300px);
   overflow: visible;
+}
+
+/* La consigne du défi en cours, en tête de la scène. */
+.labo__consigne {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.labo__consigne-rang {
+  color: var(--violette);
+  font-size: var(--t-etiquette);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 840px) {
+  .labo__banc {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* Sous la barre du haut (64 px dans l'application, 0 sans barre) : à
+     16 px du haut, la scène passait dessous en défilant. */
+  .labo__scene {
+    top: calc(var(--labo-collant, var(--hauteur-barre)) + var(--espace-4));
+    padding: var(--espace-4);
+  }
+
+  .labo__scene > svg {
+    max-height: none;
+  }
+
+  /* La liste des défis est à côté de la scène : la consigne s'y lit déjà. */
+  .labo__consigne {
+    display: none;
+  }
 }
 
 .labo__scene--chute > svg {
@@ -10534,6 +10739,11 @@ main:has(> .auth) {
 
 .labo__scene--lune .labo__legende {
   fill: var(--craie-douce);
+}
+
+.labo__scene--lune .labo__consigne,
+.labo__scene--lune .labo__consigne-rang {
+  color: var(--craie-douce);
 }
 
 .labo__scene--mars {
@@ -10658,25 +10868,56 @@ main:has(> .auth) {
  * balance, un solide brille) ; une balance par élément dit ce qui manque.
  */
 .labo__scene--chimie {
-  place-items: stretch;
+  position: static;
+  align-items: stretch;
+}
+
+@media (min-width: 840px) {
+  .labo__scene--chimie {
+    position: sticky;
+  }
 }
 
 .molecule-defs {
   position: absolute;
 }
 
+/* Sur un téléphone : les réactifs, la flèche vers le bas, les produits.
+   Dès 600 px : tout sur une ligne, la flèche entre les deux côtés. */
 .labo__equation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.labo__cote {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: center;
-  gap: var(--espace-3);
+  gap: var(--espace-2);
 }
 
 .labo__espece-bloc {
   display: flex;
   align-items: flex-end;
-  gap: var(--espace-3);
+  gap: var(--espace-2);
+}
+
+@media (min-width: 600px) {
+  .labo__equation {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--espace-3);
+  }
+
+  .labo__cote,
+  .labo__espece-bloc {
+    gap: var(--espace-3);
+  }
 }
 
 .labo__espece {
@@ -10702,7 +10943,8 @@ main:has(> .auth) {
   justify-content: center;
   gap: 6px;
   min-width: 96px;
-  max-width: 190px;
+  /* Deux plateaux et leur « + » sur un téléphone de 360 px. */
+  max-width: 136px;
   min-height: 104px;
   padding: var(--espace-2);
   border: 2px dashed var(--filet);
@@ -10786,10 +11028,22 @@ main:has(> .auth) {
   font-weight: 800;
 }
 
-/* La flèche : grise au repos, verte et qui coule quand c'est équilibré. */
+/* La flèche : grise au repos, verte et qui coule quand c'est équilibré.
+   Vers le bas sur un téléphone, entre les deux rangées. */
 .fleche-reaction {
   flex: none;
-  margin-bottom: 104px;
+  transform: rotate(90deg);
+}
+
+@media (min-width: 600px) {
+  .labo__molecules {
+    max-width: 190px;
+  }
+
+  .fleche-reaction {
+    margin-bottom: 104px;
+    transform: none;
+  }
 }
 
 .fleche-reaction__trait,

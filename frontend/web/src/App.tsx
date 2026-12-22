@@ -1432,6 +1432,10 @@ const TABS_BY_ROLE = {
    */
   ADMIN: [
     { to: '/exploitation', label: 'Exploitation', icon: 'wallet' as const },
+    // La supervision (22/12) : les comptes, la suspension, le mot de passe
+    // provisoire. La route existait sans aucune porte : il fallait taper
+    // l'adresse.
+    { to: '/supervision', label: 'Supervision', icon: 'shield' as const },
     { to: '/profil', label: 'Profil', icon: 'user' as const },
   ],
 }
