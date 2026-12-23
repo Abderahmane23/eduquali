@@ -87,6 +87,9 @@ const LaboProjectile = lazy(() => import('./labos/Projectile').then((m) => ({ de
 const LaboPh = lazy(() => import('./labos/Ph').then((m) => ({ default: m.LaboPh })))
 const LaboPile = lazy(() => import('./labos/Pile').then((m) => ({ default: m.LaboPile })))
 const LaboOptique = lazy(() => import('./labos/Optique').then((m) => ({ default: m.LaboOptique })))
+const LaboTriangle = lazy(() => import('./labos/Triangle').then((m) => ({ default: m.LaboTriangle })))
+const LaboBalance = lazy(() => import('./labos/Balance').then((m) => ({ default: m.LaboBalance })))
+const LaboStats = lazy(() => import('./labos/Stats').then((m) => ({ default: m.LaboStats })))
 
 export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   const [parametres, setParametres] = useSearchParams()
@@ -175,6 +178,9 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
         {choisi === 'ph' && <LaboPh c={commun} jour={jour} />}
         {choisi === 'pile' && <LaboPile c={commun} jour={jour} />}
         {choisi === 'optique' && <LaboOptique c={commun} jour={jour} />}
+        {choisi === 'triangle' && <LaboTriangle c={commun} jour={jour} />}
+        {choisi === 'balance' && <LaboBalance c={commun} jour={jour} />}
+        {choisi === 'stats' && <LaboStats c={commun} jour={jour} />}
       </Suspense>
     </div>
   )

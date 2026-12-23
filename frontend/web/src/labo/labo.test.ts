@@ -57,7 +57,7 @@ describe('les laboratoires dans le produit', () => {
 
   it('LES LABOS DU 23/12 NE SE CHARGENT QU’À L’OUVERTURE, ET PARTAGENT LES MÊMES PIÈCES', () => {
     const tableau = lire('labo/LaboTableau.tsx')
-    for (const nom of ['Droites', 'Tangente', 'Projectile', 'Ph', 'Pile', 'Optique']) {
+    for (const nom of ['Droites', 'Tangente', 'Projectile', 'Ph', 'Pile', 'Optique', 'Triangle', 'Stats']) {
       expect(tableau, nom).toContain(`lazy(() => import('./labos/${nom}')`)
       const labo = lire(`labo/labos/${nom}.tsx`)
       expect(labo, nom).toContain("from '../communs'")
@@ -67,10 +67,28 @@ describe('les laboratoires dans le produit', () => {
     }
   })
 
+  it('LA BALANCE : UN DÉFI SE TOUCHE POUR CHARGER SON ÉQUATION, ET AUCUN GESTE N’EST GRISÉ', () => {
+    expect(lire('labo/LaboTableau.tsx')).toContain("lazy(() => import('./labos/Balance')")
+    const balance = lire('labo/labos/Balance.tsx')
+    expect(balance).toContain("from '../communs'")
+    expect(balance).toContain("useVerifier('balance', defis, etat, c)")
+    // La consigne et la chouette parlent de l'équation posée, jamais d'une autre.
+    expect(balance).toContain('<ConsigneDuDefi laboId="balance" defis={defis} c={c} enCours={enCours} horsDefi={HORS_DEFI} />')
+    expect(balance).toContain('onChoisir={(d) => charger(d.cible)}')
+    expect(balance.match(/className="labo__geste"/g)?.length).toBe(3)
+    expect(balance).not.toMatch(/labo__geste"[^>]*disabled/)
+    // Le geste refusé dit sa raison, et le lecteur d'écran l'annonce.
+    expect(balance).toContain('setMot(refus(etat, g))')
+    expect(balance).toContain('<p className="labo__formule" aria-live="polite">')
+  })
+
   it('UN POINT QUI SE GLISSE SE RÈGLE AUSSI AU CLAVIER', () => {
     const droites = lire('labo/labos/Droites.tsx')
     expect(droites).toContain('onPointerMove={glisser(cle)}')
     expect(droites.match(/<Cran libelle="[xy] de [AB]"/g)?.length).toBe(4)
+    const triangle = lire('labo/labos/Triangle.tsx')
+    expect(triangle).toContain('onPointerMove={glisser}')
+    expect(triangle.match(/<Cran libelle="Côté (adjacent AC|opposé BC)"/g)?.length).toBe(2)
     // La page ne défile pas sous le doigt qui tient le point.
     expect(lire('styles/app.css')).toMatch(/\.labo__poignee \{\s*cursor: grab;\s*touch-action: none;/)
   })

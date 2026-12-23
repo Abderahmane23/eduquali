@@ -11135,7 +11135,8 @@ main:has(> .auth) {
 
 .labo__onglet,
 .labo__pastille,
-.labo__interrupteur {
+.labo__interrupteur,
+.labo__geste {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11161,6 +11162,7 @@ main:has(> .auth) {
 .labo__onglet:focus-visible,
 .labo__pastille:focus-visible,
 .labo__interrupteur:focus-visible,
+.labo__geste:focus-visible,
 .labo__stepper button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
@@ -11721,6 +11723,27 @@ main:has(> .auth) {
   font-family: var(--font-titre);
   font-size: 24px;
   font-weight: 700;
+}
+
+/* Les gestes de la balance (23/12) : trois boutons égaux, l'un sous l'autre.
+   Aucun n'est grisé : un geste impossible reçoit sa raison, sous les boutons. */
+.labo__gestes {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.labo__geste {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+/* Un membre d'équation, écrit au-dessus de son plateau. */
+.labo__membre {
+  fill: var(--encre);
+  font-family: var(--font-titre);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* La tangente tourne avec le point, sans à-coup. */

@@ -33,7 +33,7 @@ describe('les défis des laboratoires', () => {
   })
 
   it('LES LABOS DU 23/12 SONT ACCEPTÉS, SANS DÉFI FIXE', () => {
-    for (const labo of ['droites', 'tangente', 'projectile', 'ph', 'pile', 'optique']) {
+    for (const labo of ['droites', 'tangente', 'projectile', 'ph', 'pile', 'optique', 'triangle', 'balance', 'stats']) {
       assert.equal(defiConnu(labo, '2026-12-21-0', MAINTENANT), true, labo)
       assert.equal(defiConnu(labo, 'allumer', MAINTENANT), false, labo)
       assert.deepEqual(DEFIS_DU_LABO[labo], [])

@@ -977,7 +977,7 @@ export const LABORATOIRES: PageLaboratoires = habiller<PageLaboratoires>({
   hero: {
     surTitre: 'Laboratoires',
     // Le nombre est celui de `LABOS` : une épreuve le compare (`labo.test.ts`).
-    titre: { avant: 'Dix laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
+    titre: { avant: 'Treize laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
     texte:
       'Réglez un circuit, tracez une courbe, équilibrez une équation, lâchez une bille. '
       + 'Le résultat se calcule sous vos yeux, sans compte.',

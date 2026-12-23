@@ -44,6 +44,10 @@ export type IdDeLabo =
   | 'ph'
   | 'pile'
   | 'optique'
+  // Lot 3.
+  | 'triangle'
+  | 'balance'
+  | 'stats'
 
 export interface Defi<E> {
   id: string
@@ -105,6 +109,9 @@ export const LABOS: Labo[] = [
   { id: 'optique', matiere: 'physique', court: 'Lentille', sujet: 'La lentille convergente', programme: 'BEPC · optique géométrique' },
   { id: 'fonctions', matiere: 'maths', court: 'Fonctions', sujet: 'Les fonctions', programme: 'BEPC et lycée · applications affines, second degré' },
   { id: 'droites', matiere: 'maths', court: 'Droites', sujet: 'Droites et vecteurs', programme: 'BEPC · droites, coordonnées de vecteurs' },
+  { id: 'triangle', matiere: 'maths', court: 'Triangle', sujet: 'Le triangle rectangle', programme: 'BEPC · trigonométrie' },
+  { id: 'balance', matiere: 'maths', court: 'Balance', sujet: 'La balance des équations', programme: 'BEPC · équations' },
+  { id: 'stats', matiere: 'maths', court: 'Statistiques', sujet: 'Les notes de la classe', programme: 'BEPC · statistiques' },
   { id: 'tangente', matiere: 'maths', court: 'Tangente', sujet: 'Tangente et dérivée', programme: 'BAC · analyse, dérivation' },
   { id: 'chimie', matiere: 'chimie', court: 'Équations', sujet: 'Équilibrer une équation', programme: 'BEPC et lycée · transformations chimiques' },
   { id: 'ph', matiere: 'chimie', court: 'Le pH', sujet: 'Acide ou base : le pH', programme: 'BEPC · acidité et basicité' },
