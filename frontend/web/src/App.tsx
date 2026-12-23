@@ -26,6 +26,7 @@ import { PiedDuSite } from './site/PiedDuSite'
 import { EleveOuParent } from './site/EleveOuParent'
 import { Tarifs } from './site/Tarifs'
 import { LiensDuSite } from './site/LiensDuSite'
+import { MenuDuSite } from './site/MenuDuSite'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
 
@@ -1647,7 +1648,9 @@ function EnTetePublic() {
 
       {surLaConnexion ? null : (
         <nav className="entete__actions" aria-label="Compte">
-          <Link className="btn btn--ghost" to="/connexion">
+          {/* Sous 600 px, « Se connecter » est dans le menu (23/12) : avec
+              lui, le bouton du menu ne tenait pas à 390 px. */}
+          <Link className="btn btn--ghost entete__connexion" to="/connexion">
             Se connecter
           </Link>
           {/*
@@ -1664,6 +1667,9 @@ function EnTetePublic() {
           </Link>
         </nav>
       )}
+
+      {/* Sous 840 px, les pages du site s'ouvrent par ce bouton. */}
+      {surLaConnexion ? null : <MenuDuSite />}
     </header>
   )
 }

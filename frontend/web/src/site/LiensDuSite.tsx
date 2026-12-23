@@ -1,61 +1,221 @@
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown'
 import { Link, useLocation } from 'react-router-dom'
 
 /**
- * Les trois portes du site public (18/12).
+ * La navigation du site public : cinq entrées au plus (23/12).
  *
- * Il y en avait quatre, une par lecteur : « Établissements », « Élèves »,
- * « Parents », « Professeurs ». Une revue l'a dit : un élève et son parent
- * cherchent la même chose — un cours, et la preuve qu'il a été suivi —, et
- * « Enseigner » dit l'action là où « Professeurs » disait seulement qui.
- * « Élèves et parents » mène à un choix ; les deux pages restent à leur
- * adresse, et elles allument la même porte.
+ * Il y en avait six, côte à côte. À 840 px la page débordait de 86 px, à
+ * 1 024 px l'enseigne se réduisait à « E… », et sur un téléphone les liens
+ * prenaient deux rangées pleines. Le propriétaire a fixé la règle : cinq
+ * onglets, et ce qui se ressemble sous une liste. « Activités » ouvre donc
+ * les laboratoires et les Olympiades — deux choses qu'on fait, là où les
+ * trois premières entrées disent à qui la page parle.
  *
- * « Professeurs » est revenu le 19/12, à la demande du propriétaire : trois
- * noms de lecteurs côte à côte se lisent mieux qu'un verbe parmi eux.
- * La page des professeurs est la première (`/`, 19/12) — `/professeurs` est la liste publique.
+ * Les trois portes (18/12) restent en tête. « Élèves et parents » mène à un
+ * choix ; les deux pages gardent leur adresse et allument la même porte.
+ * « Professeurs » est la première page (`/`, 19/12) — `/professeurs` est la
+ * liste publique.
  */
-export const LIENS_DU_SITE: readonly {
+type Lien = {
   libelle: string
   chemin: string
   /** Les pages qui allument aussi ce lien. */
   aussi: readonly string[]
-}[] = [
-  // Les professeurs d'abord, et sur la première page (19/12).
+}
+
+type Groupe = { libelle: string; liens: readonly Lien[] }
+
+export const ONGLETS_AU_PLUS = 5
+
+export const MENU_DU_SITE: readonly (Lien | Groupe)[] = [
   { libelle: 'Professeurs', chemin: '/', aussi: [] },
   { libelle: 'Établissements', chemin: '/ecoles', aussi: [] },
   { libelle: 'Élèves et parents', chemin: '/eleves-et-parents', aussi: ['/eleves', '/parents'] },
-  // Les tarifs, visibles (18/12) : les règles et les montants diffèrent
-  // selon le lecteur, et c'est la question qu'on se pose avant de s'inscrire.
-  // Les Olympiades (20/12) : un atout à part entière, demandé en avant.
-  { libelle: 'Olympiades', chemin: '/olympiades', aussi: [] },
-  // Les laboratoires (21/12) : on les essaie sans compte.
-  { libelle: 'Laboratoires', chemin: '/laboratoires', aussi: [] },
+  {
+    libelle: 'Activités',
+    liens: [
+      // Les laboratoires (21/12) : on les essaie sans compte.
+      { libelle: 'Laboratoires', chemin: '/laboratoires', aussi: [] },
+      // Les Olympiades (20/12) : un atout à part entière.
+      { libelle: 'Olympiades', chemin: '/olympiades', aussi: [] },
+    ],
+  },
+  // Les tarifs, visibles (18/12) : c'est la question qu'on se pose avant
+  // de s'inscrire.
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },
 ]
+
+/** Toutes les pages du menu, à plat : celles des listes comprises. */
+export const LIENS_DU_SITE: readonly Lien[] = MENU_DU_SITE.flatMap((entree) =>
+  'liens' in entree ? entree.liens : [entree],
+)
+
+const ouverte = (lien: Lien, pathname: string) => pathname === lien.chemin || lien.aussi.includes(pathname)
 
 export function LiensDuSite({
   className,
   lienClassName,
+  aPlat = false,
 }: {
   className: string
   lienClassName: string
+  /** Dans le menu d'un petit écran : les pages d'une liste se lisent sans l'ouvrir. */
+  aPlat?: boolean
 }) {
   const { pathname } = useLocation()
   return (
-    <nav className={className} aria-label="Vous êtes">
-      {LIENS_DU_SITE.map((lien) => {
-        const ici = pathname === lien.chemin || lien.aussi.includes(pathname)
-        return (
+    <nav className={className} aria-label="Pages du site">
+      {MENU_DU_SITE.map((entree) =>
+        'liens' in entree ? (
+          aPlat ? (
+            <PagesAPlat key={entree.libelle} groupe={entree} lienClassName={lienClassName} pathname={pathname} />
+          ) : (
+            <ListeDePages key={entree.libelle} groupe={entree} lienClassName={lienClassName} pathname={pathname} />
+          )
+        ) : (
+          <Link
+            key={entree.chemin}
+            to={entree.chemin}
+            className={lienClassName}
+            aria-current={ouverte(entree, pathname) ? 'page' : undefined}
+          >
+            {entree.libelle}
+          </Link>
+        ),
+      )}
+    </nav>
+  )
+}
+
+/**
+ * Ce qui s'ouvre se referme seul : par Échap (le focus revient au bouton),
+ * par un clic ailleurs, et dès qu'une page s'ouvre. La liste « Activités »
+ * et le menu des petits écrans suivent la même règle.
+ */
+export function useSeRefermer(
+  ouvert: boolean,
+  fermer: () => void,
+  racine: RefObject<HTMLElement | null>,
+  bouton: RefObject<HTMLElement | null>,
+  pathname: string,
+) {
+  useEffect(() => fermer(), [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!ouvert) return
+    const ailleurs = (evenement: PointerEvent) => {
+      if (!racine.current?.contains(evenement.target as Node)) fermer()
+    }
+    const touche = (evenement: KeyboardEvent) => {
+      if (evenement.key !== 'Escape') return
+      fermer()
+      bouton.current?.focus()
+    }
+    document.addEventListener('pointerdown', ailleurs)
+    document.addEventListener('keydown', touche)
+    return () => {
+      document.removeEventListener('pointerdown', ailleurs)
+      document.removeEventListener('keydown', touche)
+    }
+  }, [ouvert]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Les pages d'une liste, sous son nom : le menu des petits écrans. */
+function PagesAPlat({
+  groupe,
+  lienClassName,
+  pathname,
+}: {
+  groupe: Groupe
+  lienClassName: string
+  pathname: string
+}) {
+  const id = useId()
+  return (
+    <div className="site-pages" role="group" aria-labelledby={id}>
+      <p className="etiquette site-pages__titre" id={id}>
+        {groupe.libelle}
+      </p>
+      <div className="site-pages__liens">
+        {groupe.liens.map((lien) => (
           <Link
             key={lien.chemin}
             to={lien.chemin}
             className={lienClassName}
-            aria-current={ici ? 'page' : undefined}
+            aria-current={ouverte(lien, pathname) ? 'page' : undefined}
           >
             {lien.libelle}
           </Link>
-        )
-      })}
-    </nav>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Une entrée qui ouvre une liste de pages.
+ *
+ * Un bouton, pas un lien : il n'y a pas de page « Activités ». La liste
+ * s'ouvre au clic et non au survol, pour se comporter de la même façon au
+ * doigt, à la souris et au clavier. Elle se referme par Échap (le focus
+ * revient au bouton), par un clic ailleurs, en quittant le groupe au
+ * clavier, et dès qu'une page s'ouvre.
+ */
+function ListeDePages({
+  groupe,
+  lienClassName,
+  pathname,
+}: {
+  groupe: Groupe
+  lienClassName: string
+  pathname: string
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  const id = useId()
+  const racine = useRef<HTMLDivElement>(null)
+  const bouton = useRef<HTMLButtonElement>(null)
+  const dedans = groupe.liens.some((lien) => ouverte(lien, pathname))
+
+  useSeRefermer(ouvert, () => setOuvert(false), racine, bouton, pathname)
+
+  return (
+    <div
+      className="site-groupe"
+      ref={racine}
+      onBlur={(evenement) => {
+        // Seulement quand le focus va AILLEURS. Sans destination connue
+        // (Safari ne donne pas le focus à un lien cliqué), fermer ici
+        // cacherait le lien avant que le clic n'arrive.
+        const vers = evenement.relatedTarget
+        if (vers && !evenement.currentTarget.contains(vers)) setOuvert(false)
+      }}
+    >
+      <button
+        ref={bouton}
+        type="button"
+        className={`${lienClassName} site-groupe__bouton${dedans ? ' site-groupe__bouton--ici' : ''}`}
+        aria-expanded={ouvert}
+        aria-controls={id}
+        onClick={() => setOuvert((etat) => !etat)}
+      >
+        {groupe.libelle}
+        <CaretDown size={14} weight="bold" aria-hidden />
+      </button>
+      <ul className="site-groupe__liste" id={id} hidden={!ouvert}>
+        {groupe.liens.map((lien) => (
+          <li key={lien.chemin}>
+            <Link
+              to={lien.chemin}
+              className="site-groupe__lien"
+              aria-current={ouverte(lien, pathname) ? 'page' : undefined}
+              onClick={() => setOuvert(false)}
+            >
+              {lien.libelle}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

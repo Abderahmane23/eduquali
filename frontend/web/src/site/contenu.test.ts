@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { POURCENT_COMMISSION, POURCENT_PROFESSEUR } from '../lib/formules'
 import { PAGES, pageDe, typographie } from './contenu'
-import { LIENS_DU_SITE } from './LiensDuSite'
+import { LIENS_DU_SITE, MENU_DU_SITE, ONGLETS_AU_PLUS } from './LiensDuSite'
 import { resumeDesTarifs } from './Tarifs'
 
 /*
@@ -62,12 +62,23 @@ describe('les lecteurs, dans l’ordre décidé', () => {
   it('trois portes et les tarifs, chacune à une adresse qui existe (18/12)', () => {
     const app = readFileSync('src/App.tsx', 'utf-8')
     // Les professeurs d'abord, sur la première page (19/12).
+    // Cinq onglets au plus (23/12) : six débordaient à 840 px. Les
+    // laboratoires et les Olympiades se rangent sous « Activités ».
+    expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
+      'Professeurs',
+      'Établissements',
+      'Élèves et parents',
+      'Activités',
+      'Tarifs',
+    ])
+    expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
+    expect(ONGLETS_AU_PLUS).toBe(5)
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
       'Professeurs',
       'Établissements',
       'Élèves et parents',
-      'Olympiades',
       'Laboratoires',
+      'Olympiades',
       'Tarifs',
     ])
     expect(LIENS_DU_SITE[0].chemin).toBe('/')

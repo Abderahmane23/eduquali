@@ -107,6 +107,91 @@ describe('le chemin', () => {
     expect(gabarit).not.toContain('PiedDuSite')
   })
 
+  /*
+   * Cinq onglets au plus (23/12). Six liens débordaient de 86 px à 840 px ;
+   * « Activités » en range deux sous une liste. Joué dans un navigateur à
+   * 390 et 1 366 px : clic, Échap, clic ailleurs, Tab, liens.
+   */
+  it('UNE LISTE DE PAGES S’OUVRE PAR UN BOUTON, ET SE REFERME SEULE', () => {
+    const menu = readFileSync('src/site/LiensDuSite.tsx', 'utf-8')
+    // Un bouton qui dit son état et ce qu'il ouvre.
+    expect(menu).toContain('type="button"')
+    expect(menu).toContain('aria-expanded={ouvert}')
+    expect(menu).toContain('aria-controls={id}')
+    expect(menu).toContain('hidden={!ouvert}')
+    // Échap referme et rend le focus au bouton.
+    expect(menu).toMatch(/evenement\.key !== 'Escape'[\s\S]*?bouton\.current\?\.focus\(\)/)
+    // Une page qui s'ouvre referme la liste.
+    expect(menu).toContain('useEffect(() => fermer(), [pathname])')
+    expect(menu).toContain('useSeRefermer(ouvert, () => setOuvert(false), racine, bouton, pathname)')
+    // Fermer au départ du focus, mais jamais sans destination : le lien
+    // disparaîtrait avant de recevoir le clic.
+    expect(menu).toContain('if (vers && !evenement.currentTarget.contains(vers)) setOuvert(false)')
+    // La page ouverte s'annonce sur le lien, et se voit sur le bouton.
+    expect(menu).toContain("aria-current={ouverte(lien, pathname) ? 'page' : undefined}")
+    expect(menu).toContain("site-groupe__bouton--ici")
+  })
+
+  it('LA LISTE NE SORT JAMAIS DE L’ÉCRAN, ET `hidden` LA CACHE VRAIMENT', () => {
+    // `display: flex` l'emportait sur l'attribut.
+    expect(regle('.site-groupe__liste[hidden]')).toContain('display: none')
+    // Sur un téléphone, la largeur de la rangée ; dès 600 px, sous le bouton.
+    expect(regle('.site-lecteurs .site-groupe__liste')).toMatch(/right: 0;\s*left: 0;/)
+    expect(regle('  .site-lecteurs .site-groupe__liste')).toContain('left: auto')
+    // Les liens de la liste gardent la hauteur d'une cible.
+    expect(regle('.site-groupe__lien')).toContain('min-height: var(--cible)')
+    // La règle générale des liens ne les repeint pas en violette.
+    expect(css).toContain(':where(.site) a:not(.btn, .site-lecteurs__lien, .site-groupe__lien)')
+  })
+
+  it('À 840 PX LA BARRE TIENT : L’ÉCART SUIT LA LARGEUR ET LE LOGO NE CÈDE PAS', () => {
+    const barre = regle('  .entete')
+    expect(barre).toContain('--entete-ecart: clamp(var(--espace-3), 1.5vw, var(--espace-5))')
+    expect(barre).toContain('gap: var(--entete-ecart)')
+    expect(regle('  .entete__lecteurs')).toContain('gap: var(--entete-ecart)')
+    // Le logo ne cède jamais. Le nom s'efface d'un bloc ; tronqué, il se
+    // lisait « E… ».
+    expect(css).toMatch(/\.entete__marque \{\s*flex: 1 1 0;\s*flex-wrap: wrap;[^}]*min-width: 28px;/)
+    expect(css).toMatch(/\.entete__marque span \{\s*flex: none;/)
+  })
+
+  /*
+   * « On small screen and mobile privilegiate a hamburger menu » (23/12).
+   * Joué dans un navigateur à 390 et 700 px : ouvrir, fermer, Échap, clic
+   * dans la page, Tab, liens, connexion.
+   */
+  it('SOUS 840 PX, UN BOUTON OUVRE LES PAGES DU SITE', () => {
+    const menu = readFileSync('src/site/MenuDuSite.tsx', 'utf-8')
+    expect(app).toContain('{surLaConnexion ? null : <MenuDuSite />}')
+    expect(menu).toContain("aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'}")
+    expect(menu).toContain('aria-expanded={ouvert}')
+    expect(menu).toContain('aria-controls={id}')
+    expect(menu).toContain('hidden={!ouvert}')
+    expect(menu).toContain('useSeRefermer(ouvert, () => setOuvert(false), racine, bouton, pathname)')
+    // Les pages d'une liste s'y lisent sans second bouton.
+    expect(menu).toContain('lienClassName="entete__volet-lien" aPlat')
+    // Le bouton s'efface dès que la barre porte les entrées.
+    expect(regle('  .entete__menu')).toContain('display: none')
+    expect(regle('.entete__volet[hidden]')).toContain('display: none')
+    expect(regle('.entete__hamburger')).toMatch(/width: var\(--cible\);\s*height: var\(--cible\);/)
+    expect(regle('.entete__volet-lien')).toContain('min-height: var(--cible)')
+    // Un menu plus haut que l'écran défile dans le sien.
+    expect(regle('.entete__volet')).toContain('max-height: calc(100dvh - var(--hauteur-entete))')
+  })
+
+  it('UNE NAVIGATION NE SE DIT PAS À DEUX ENDROITS : le visiteur n’a plus la rangée dans la page', () => {
+    expect(regle('.shell--public .site-lecteurs')).toContain('display: none')
+    // Elle n'est plus réservée aux écrans larges.
+    expect(css).not.toMatch(/\n  \.shell--public \.site-lecteurs \{/)
+  })
+
+  it('« SE CONNECTER » EST DANS LE MENU SOUS 600 PX, ET DANS L’EN-TÊTE AU-DELÀ', () => {
+    expect(app).toContain('className="btn btn--ghost entete__connexion"')
+    expect(regle('.entete__actions .entete__connexion')).toContain('display: none')
+    expect(regle('  .entete__actions .entete__connexion')).toContain('display: inline-flex')
+    expect(regle('  .entete__volet-connexion')).toContain('display: none')
+  })
+
   it('ce qui colle passe sous l’en-tête, pas derrière', () => {
     // « Vos questions » était caché sous un en-tête de 81 px.
     expect(regle('  .site-tete-gauche--colle')).toContain('var(--hauteur-entete)')

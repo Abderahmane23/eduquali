@@ -5916,28 +5916,25 @@ h3,
   overflow: hidden;
 }
 
-/* L'enseigne cede avant que les boutons ne passent a la ligne : sa base est
-   nulle, elle prend la place qui reste et se tronque. A 390 px l'en-tete
-   tenait sur deux rangees. */
+/* L'enseigne cede avant les boutons : sa base est nulle, elle prend la
+   place qui reste. Le logo, lui, ne cede jamais (23/12) : a 840 px il
+   disparaissait, ecrase par les entrees de la barre.
+
+   Le nom s'efface d'un bloc quand il ne tient pas : il passe a la ligne, et
+   l'enseigne n'a que la hauteur du logo. Tronque, il se lisait « E… ». Il
+   reste dans la page pour un lecteur d'ecran — masque a l'oeil, pas retire. */
 .entete__marque {
   flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 28px;
+  min-width: 28px;
 }
 
-/*
- * Sur un telephone, le logo seul : le nom se tronquait en « EduQ… » a cote
- * des deux boutons. Il reste dans la page pour un lecteur d'ecran — masque a
- * l'oeil, pas retire — et reparait des 600 px.
- */
 .entete__marque span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  flex: none;
+  line-height: 28px;
   white-space: nowrap;
-  border: 0;
 }
 
 .entete__marque img {
@@ -5961,16 +5958,106 @@ h3,
   white-space: nowrap;
 }
 
+/* --- Le menu du site sur un petit ecran (23/12) ----------------------------
+   Sous 840 px, un bouton ouvre les pages. Elles vivaient dans la page, sous
+   l'en-tete : deux rangees de liens avant le premier mot sur un telephone. */
+
+/* « Se connecter » rejoint le menu sous 600 px : avec lui dans l'en-tete, le
+   bouton du menu ne tenait pas a 390 px. */
+.entete__actions .entete__connexion {
+  display: none;
+}
+
+.entete__menu {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.entete__hamburger {
+  width: var(--cible);
+  height: var(--cible);
+  border-radius: var(--rayon-bouton);
+  cursor: pointer;
+}
+
+/* Ouvert, le bouton le montre : il ferme par la ou il a ouvert. */
+.entete__hamburger[aria-expanded='true'] {
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+/* Le volet se pose sous l'en-tete collant, sur toute la largeur et aux
+   bords de la grille. Un menu plus haut que l'ecran defile dans le sien. */
+.entete__volet {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  max-height: calc(100dvh - var(--hauteur-entete));
+  padding: var(--espace-2)
+    max(var(--site-marge), calc((100% - var(--site-largeur)) / 2))
+    var(--espace-5);
+  overflow-y: auto;
+  background: var(--feuille);
+  border-bottom: var(--trait-filet) solid var(--filet);
+  box-shadow: var(--ombre-survol);
+}
+
+/* `display: flex` l'emportait sur l'attribut. */
+.entete__volet[hidden] {
+  display: none;
+}
+
+.entete__volet-liens {
+  display: flex;
+  flex-direction: column;
+}
+
+.entete__volet-lien {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible);
+  color: var(--encre);
+  font-size: var(--t-corps);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.entete__volet-lien:hover {
+  color: var(--violette);
+}
+
+/* Les pages d'une liste, sous son nom. Le trait dit ou la liste finit :
+   sans lui, « Tarifs » se lisait comme une troisieme activite. */
+.site-pages {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--espace-2);
+}
+
+.site-pages__titre {
+  margin: 0;
+  padding-block: var(--espace-2);
+}
+
+.site-pages__liens {
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--espace-4);
+  border-left: var(--trait-fort) solid var(--violette-pale);
+}
+
 @media (min-width: 600px) {
-  .entete__marque span {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    clip: auto;
-    text-overflow: ellipsis;
+  .entete__actions .entete__connexion {
+    display: inline-flex;
   }
 
+  .entete__volet-connexion {
+    display: none;
+  }
 
   .entete__actions .btn {
     padding: var(--espace-2) var(--espace-4);
@@ -5978,9 +6065,17 @@ h3,
 }
 
 @media (min-width: 840px) {
+  /* L'ecart suit la largeur (23/12) : 12 px a 840, 20 px des 1 334. A
+     20 px partout, la barre ne tenait pas a 840 px — c'est le logo qui
+     disparaissait, ecrase par les cinq entrees. */
   .entete {
+    --entete-ecart: clamp(var(--espace-3), 1.5vw, var(--espace-5));
     flex-wrap: nowrap;
-    gap: var(--espace-5);
+    gap: var(--entete-ecart);
+  }
+
+  .entete__menu {
+    display: none;
   }
 
   /* L'enseigne et les boutons prennent la meme part : les quatre lecteurs
@@ -5988,6 +6083,10 @@ h3,
   .entete__actions {
     flex: 1 1 0;
     justify-content: flex-end;
+  }
+
+  .entete__actions .btn {
+    padding-inline: min(var(--entete-ecart), var(--espace-4));
   }
 }
 
@@ -6868,7 +6967,14 @@ html:has(.shell--public) {
   scroll-padding-block-start: calc(var(--hauteur-entete) + var(--espace-4));
 }
 
-/* --- A qui parle la page, sur un telephone -------------------------------- */
+/* --- Les pages du site, dans la page ---------------------------------------
+   Pour un compte connecte seulement (23/12) : il n'a pas l'en-tete public.
+   Le visiteur a la barre, ou le bouton du menu sous 840 px — et une
+   navigation ne se dit pas a deux endroits. */
+
+.shell--public .site-lecteurs {
+  display: none;
+}
 
 .site-lecteurs {
   display: flex;
@@ -6897,9 +7003,12 @@ html:has(.shell--public) {
   color: var(--violette);
 }
 
-/* La page ouverte ne se dit pas par la couleur seule : elle est soulignee. */
+/* La page ouverte ne se dit pas par la couleur seule : elle est soulignee.
+   Le bouton d'une liste l'est aussi quand une de ses pages est ouverte. */
 .site-lecteurs__lien[aria-current='page'],
-.entete__lien[aria-current='page'] {
+.entete__lien[aria-current='page'],
+.entete__volet-lien[aria-current='page'],
+.site-groupe__bouton--ici {
   color: var(--encre);
   text-decoration: underline;
   text-decoration-color: var(--violette);
@@ -6912,8 +7021,117 @@ html:has(.shell--public) {
   display: none;
 }
 
+/* --- Une liste de pages dans la navigation (23/12) --------------------------
+   Cinq entrees au plus : six debordaient de 86 px a 840 px. « Activites »
+   ouvre les laboratoires et les Olympiades (`LiensDuSite`). */
+
+.site-groupe {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Un bouton qui se lit comme les liens voisins : il porte aussi leur classe. */
+.site-groupe__bouton {
+  gap: var(--espace-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.site-groupe__bouton svg {
+  flex: none;
+  transition: transform var(--duree-courte) var(--courbe-sortie);
+}
+
+.site-groupe__bouton[aria-expanded='true'] {
+  color: var(--encre);
+}
+
+/* Le chevron dit l'etat : il se retourne quand la liste est ouverte. */
+.site-groupe__bouton[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.site-groupe__liste {
+  position: absolute;
+  top: calc(100% + var(--espace-1));
+  /* Sous l'en-tete collant (20), au-dessus de la page. */
+  z-index: 10;
+  /* Le bord de la liste depasse le bouton d'un cran : le mot des liens
+     tombe presque sous celui du bouton, sans sortir de l'ecran a 360 px. */
+  left: calc(-1 * var(--espace-3));
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  margin: 0;
+  padding: var(--espace-2);
+  list-style: none;
+  background: var(--feuille);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-bouton);
+  box-shadow: var(--ombre-survol);
+}
+
+/* `display: flex` l'emportait sur l'attribut : la liste restait a l'ecran. */
+.site-groupe__liste[hidden] {
+  display: none;
+}
+
+/* Dans l'en-tete, la liste se pose sous la barre, pas sur son filet. */
+.entete__lecteurs .site-groupe__liste {
+  top: calc(100% + var(--espace-4));
+}
+
+/* Sur un telephone, la liste prend la largeur de la rangee. Ancree a son
+   bouton, elle sortait de l'ecran entre 480 et 600 px, la ou « Activites »
+   finit la premiere rangee. */
+.site-lecteurs {
+  position: relative;
+}
+
+.site-lecteurs .site-groupe {
+  position: static;
+}
+
+.site-lecteurs .site-groupe__liste {
+  top: 100%;
+  right: 0;
+  left: 0;
+}
+
+/* Rayon du lien = rayon de la liste moins son retrait (16 - 8). */
+.site-groupe__lien {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: 0 var(--espace-3);
+  border-radius: var(--rayon-place);
+  color: var(--encre);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-groupe__lien:hover {
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+.site-groupe__lien[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-color: var(--violette);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
+}
+
 .site-lecteurs__lien:focus-visible,
 .entete__lien:focus-visible,
+.entete__volet-lien:focus-visible,
+.site-groupe__lien:focus-visible,
 .site a:focus-visible,
 .site-pied a:focus-visible,
 .site-question summary:focus-visible {
@@ -6958,7 +7176,7 @@ html:has(.shell--public) {
 
 /* Les liens de texte, et eux seuls. `:where` : la regle pesait plus que
    celles des liens de lecteur, et les peignait tous en violette. */
-:where(.site) a:not(.btn, .site-lecteurs__lien) {
+:where(.site) a:not(.btn, .site-lecteurs__lien, .site-groupe__lien) {
   color: var(--violette);
 }
 
@@ -8197,6 +8415,18 @@ html:has(.shell--public) {
     column-gap: var(--espace-6);
   }
 
+  /* La rangee tient sur une ligne : la liste revient sous son bouton, et
+     s'aligne sur son bord droit pour rester dans l'ecran. */
+  .site-lecteurs .site-groupe {
+    position: relative;
+  }
+
+  .site-lecteurs .site-groupe__liste {
+    top: calc(100% + var(--espace-1));
+    right: calc(-1 * var(--espace-3));
+    left: auto;
+  }
+
   .site-role {
     grid-column: span 4;
     grid-template-columns: minmax(0, 1fr);
@@ -8223,17 +8453,13 @@ html:has(.shell--public) {
     --site-titre: clamp(var(--espace-7), 5vh, var(--espace-8));
   }
 
-  .shell--public .site-lecteurs {
-    display: none;
-  }
-
   .shell--public .screen:not(.screen--bleed) {
     padding-block: var(--espace-9) var(--site-section);
   }
 
   .entete__lecteurs {
     display: flex;
-    gap: var(--espace-5);
+    gap: var(--entete-ecart);
   }
 
   .site-titre {
@@ -8413,7 +8639,8 @@ html:has(.shell--public) {
     gap: var(--espace-7);
   }
 
-  .entete__lien {
+  .entete__lien,
+  .entete__lecteurs .site-groupe__lien {
     font-size: var(--t-corps);
   }
 
