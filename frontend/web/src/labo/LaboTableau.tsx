@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Atom } from '@phosphor-icons/react/dist/csr/Atom'
+import { Dna } from '@phosphor-icons/react/dist/csr/Dna'
 import { Flask } from '@phosphor-icons/react/dist/csr/Flask'
 import { Function as IconeFonction } from '@phosphor-icons/react/dist/csr/Function'
-import { Lightning } from '@phosphor-icons/react/dist/csr/Lightning'
-import { Planet } from '@phosphor-icons/react/dist/csr/Planet'
+import { Translate } from '@phosphor-icons/react/dist/csr/Translate'
 
-import { labo as laboApi } from '../api/server'
-import { MotDeChouette } from '../components/Chouette'
 import { celebrer, vibrer } from '../components/Reussite'
+import { Skeleton } from '../components/ui'
 import {
   ASTRES,
   bilan,
@@ -34,55 +34,74 @@ import {
   type EtatOhm,
 } from './calculs'
 import { dureeDeLaPoussiere, dureeDuTour, useGsap, type Gsap } from './animations'
+import {
+  Choix,
+  ConsigneDuDefi,
+  Lecture,
+  PanneauDefis,
+  useDefisFaits,
+  useVerifier,
+  type Commun,
+  type Dernier,
+  type ModeDuLabo,
+} from './communs'
 import { BalancesDesAtomes, DefsDesAtomes, FlecheDeReaction, Molecule } from './Molecule'
 import { modeleDe, MOT_DE_L_ETAT } from './molecules'
 import {
-  DEFIS_PAR_JOUR,
   defisDuJour,
   jourLocal,
   LABOS,
+  matieresOuvertes,
   type Defi,
   type EtatChimie,
   type EtatChute,
   type IdDeLabo,
+  type IdDeMatiere,
 } from './defis'
 
 /**
  * Les laboratoires d'EduQuali (21/12, lot 1).
  *
- * Quatre labos où l'on règle, et où le résultat se calcule et se dessine
- * aussitôt : la loi d'Ohm, les fonctions, l'équilibre d'une équation, la
- * chute libre. Cinq défis du jour par labo, tirés d'un grand choix de
- * consignes et renouvelés chaque jour (`defis.ts`), dits par la chouette.
+ * Des labos où l'on règle, et où le résultat se calcule et se dessine
+ * aussitôt. Cinq défis du jour par labo, tirés d'un grand choix de consignes
+ * et renouvelés chaque jour (`defis.ts`), dits par la chouette.
  *
- * `visiteur` : sur le site public, sans compte. Les défis réussis restent
- * dans ce navigateur, et la chouette propose de créer un compte pour garder
- * les points. `compte` : les points sont crédités par le serveur.
+ * Les quatre premiers (loi d'Ohm, fonctions, équations chimiques, chute
+ * libre) vivent ici. Ceux du 23/12 ont chacun leur fichier sous `labos/`, et
+ * ne se chargent qu'à l'ouverture : seize labos d'un coup alourdiraient la
+ * page de qui n'en ouvre qu'un.
+ *
+ * Le mode (`visiteur` ou `compte`) et les pièces partagées : `communs.tsx`.
  */
-export type ModeDuLabo = 'compte' | 'visiteur'
-
-const ICONES: Record<IdDeLabo, typeof Flask> = {
-  ohm: Lightning,
-  fonctions: IconeFonction,
+const ICONES: Record<IdDeMatiere, typeof Flask> = {
+  physique: Atom,
+  maths: IconeFonction,
   chimie: Flask,
-  chute: Planet,
+  biologie: Dna,
+  langues: Translate,
 }
 
-const POINTS_PAR_DEFI = 10
+const LaboDroites = lazy(() => import('./labos/Droites').then((m) => ({ default: m.LaboDroites })))
+const LaboTangente = lazy(() => import('./labos/Tangente').then((m) => ({ default: m.LaboTangente })))
+const LaboProjectile = lazy(() => import('./labos/Projectile').then((m) => ({ default: m.LaboProjectile })))
 
 export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   const [parametres, setParametres] = useSearchParams()
-  const choisi = (LABOS.find((l) => l.id === parametres.get('labo'))?.id ?? 'ohm') as IdDeLabo
+  const labo = LABOS.find((l) => l.id === parametres.get('labo')) ?? LABOS[0]!
+  const choisi = labo.id
   const { faits, marquer } = useDefisFaits(mode)
-  const [dernier, setDernier] = useState<{ defi: string; points: number } | null>(null)
+  const [dernier, setDernier] = useState<Dernier | null>(null)
+  // Une fois le plafond du jour atteint, les « +10 » s'effacent des défis.
+  const [plafond, setPlafond] = useState(false)
   // Le jour à l'ouverture : les défis ne changent pas sous les yeux à minuit.
   const [jour] = useState(() => jourLocal(new Date()))
   const defis = useMemo(() => defisDuJour(jour), [jour])
 
   const reussir = useCallback(
     async (laboId: IdDeLabo, defi: string) => {
-      const points = await marquer(laboId, defi)
-      setDernier({ defi: `${laboId}:${defi}`, points })
+      const rendu = await marquer(laboId, defi)
+      if (rendu.plafond) setPlafond(true)
+      setDernier({ defi: `${laboId}:${defi}`, ...rendu })
       vibrer(60)
       void celebrer({ leger: true })
     },
@@ -96,271 +115,61 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
     setParametres(suite, { replace: true })
   }
 
-  const commun = { faits, dernier, mode, onReussi: reussir }
+  const commun: Commun = { faits, dernier, plafond, mode, onReussi: reussir }
+  const deLaMatiere = LABOS.filter((l) => l.matiere === labo.matiere)
   return (
     <div className="labo">
-      <div className="labo__choix" role="group" aria-label="Choisir un laboratoire">
-        {LABOS.map((l) => {
-          const Icone = ICONES[l.id]
+      {/*
+        Le menu, sur deux étages (23/12) : la matière, puis ses laboratoires.
+        Toucher une matière ouvre son premier labo ; une matière qui n'en a
+        qu'un n'a pas de second étage.
+      */}
+      <div className="labo__choix" role="group" aria-label="Choisir une matière">
+        {matieresOuvertes().map((m) => {
+          const Icone = ICONES[m.id]
           return (
             <button
-              key={l.id}
+              key={m.id}
               type="button"
               className="labo__onglet"
-              aria-pressed={l.id === choisi}
-              onClick={() => choisir(l.id)}
+              aria-pressed={m.id === labo.matiere}
+              onClick={() => {
+                if (m.id !== labo.matiere) choisir(LABOS.find((l) => l.matiere === m.id)!.id)
+              }}
             >
               <Icone size={20} weight="duotone" aria-hidden="true" />
-              {l.matiere}
+              {m.nom}
             </button>
           )
         })}
       </div>
+      {deLaMatiere.length > 1 ? (
+        <div className="labo__labos" role="group" aria-label="Choisir un laboratoire">
+          {deLaMatiere.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              className="labo__pastille"
+              aria-pressed={l.id === choisi}
+              onClick={() => choisir(l.id)}
+            >
+              {l.court}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <p className="labo__programme">
+        <strong>{labo.sujet}</strong> · {labo.programme}
+      </p>
       {choisi === 'ohm' && <LaboOhm c={commun} defis={defis.ohm} />}
       {choisi === 'fonctions' && <LaboFonctions c={commun} defis={defis.fonctions} />}
       {choisi === 'chimie' && <LaboChimie c={commun} defis={defis.chimie} />}
       {choisi === 'chute' && <LaboChute c={commun} defis={defis.chute} />}
-    </div>
-  )
-}
-
-/* --- Les défis : faits, à faire, et la chouette qui les dit ------------- */
-
-interface Commun {
-  faits: ReadonlySet<string>
-  dernier: { defi: string; points: number } | null
-  mode: ModeDuLabo
-  onReussi: (labo: IdDeLabo, defi: string) => Promise<void>
-}
-
-function useDefisFaits(mode: ModeDuLabo) {
-  const [faits, setFaits] = useState<ReadonlySet<string>>(() => new Set(lireLocal()))
-  useEffect(() => {
-    if (mode !== 'compte') return
-    let vivant = true
-    laboApi
-      .faits()
-      .then((r) => {
-        if (vivant) setFaits(new Set([...lireLocal(), ...r.faits]))
-      })
-      .catch(() => undefined)
-    return () => {
-      vivant = false
-    }
-  }, [mode])
-
-  const marquer = useCallback(
-    async (laboId: IdDeLabo, defi: string): Promise<number> => {
-      const cle = `${laboId}:${defi}`
-      setFaits((avant) => new Set(avant).add(cle))
-      ecrireLocal(cle)
-      if (mode !== 'compte') return 0
-      try {
-        const r = await laboApi.reussir(laboId, defi)
-        return r.points
-      } catch {
-        return 0
-      }
-    },
-    [mode],
-  )
-  return { faits, marquer }
-}
-
-function lireLocal(): string[] {
-  try {
-    return JSON.parse(window.localStorage.getItem('labo-defis') ?? '[]') as string[]
-  } catch {
-    return []
-  }
-}
-
-function ecrireLocal(cle: string) {
-  try {
-    const liste = new Set(lireLocal()).add(cle)
-    window.localStorage.setItem('labo-defis', JSON.stringify([...liste]))
-  } catch {
-    // Sans stockage, le défi reste réussi le temps de la page.
-  }
-}
-
-/** Chaque changement d'état : les défis pas encore faits sont vérifiés. */
-function useVerifier<E>(laboId: IdDeLabo, defis: Defi<E>[], etat: E, c: Commun) {
-  const enCours = useRef(new Set<string>())
-  useEffect(() => {
-    for (const d of defis) {
-      const cle = `${laboId}:${d.id}`
-      if (c.faits.has(cle) || enCours.current.has(cle) || !d.reussi(etat)) continue
-      enCours.current.add(cle)
-      void c.onReussi(laboId, d.id)
-    }
-  }, [laboId, defis, etat, c])
-}
-
-function PanneauDefis<E>({
-  laboId,
-  defis,
-  c,
-  onChoisir,
-  enCours,
-  horsDefi,
-}: {
-  laboId: IdDeLabo
-  defis: Defi<E>[]
-  c: Commun
-  /** En chimie : toucher un défi charge sa réaction. */
-  onChoisir?: (defi: Defi<E>) => void
-  /** En chimie : le défi de la réaction affichée, s'il reste à faire. */
-  enCours?: Defi<E>
-  /** Ce que dit la chouette quand le labo n'est sur aucun défi à faire. */
-  horsDefi?: string
-}) {
-  const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
-  const courant = enCours ?? (horsDefi ? undefined : aFaire)
-  const juste = c.dernier?.defi.startsWith(`${laboId}:`) ? c.dernier : null
-  let mot: ReactNode
-  if (juste) {
-    const suite = aFaire ? ` ${horsDefi ?? `Indice pour le suivant : ${aFaire.indice}`}` : ''
-    mot =
-      c.mode === 'compte'
-        ? juste.points > 0
-          ? `Défi réussi : +${juste.points} points.${suite}`
-          : `Défi réussi.${suite}`
-        : 'Défi réussi. Créez votre compte pour garder vos points.'
-  } else if (!aFaire) {
-    mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`
-  } else {
-    // L'indice parle de ce qui est à l'écran : jamais d'une autre réaction.
-    mot = courant ? `Indice : ${courant.indice}` : (horsDefi ?? `Indice : ${aFaire.indice}`)
-  }
-  return (
-    <section className="labo__defis" aria-label="Défis">
-      <MotDeChouette
-        pose={juste || !aFaire ? 'bravo' : 'lit'}
-        action={
-          juste && c.mode === 'visiteur' ? (
-            <Link className="btn btn--primary" to="/inscription">
-              Créer mon compte gratuit
-            </Link>
-          ) : undefined
-        }
-      >
-        {mot}
-      </MotDeChouette>
-      <p className="labo__titre">Défis du jour · nouveaux demain</p>
-      <ol className="labo__liste">
-        {defis.map((d, i) => {
-          const fait = c.faits.has(`${laboId}:${d.id}`)
-          return (
-            <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${d === courant ? ' labo__defi--courant' : ''}`}>
-              <span className="labo__defi-rang" aria-hidden="true">{fait ? '✓' : i + 1}</span>
-              {onChoisir ? (
-                <button type="button" className="labo__defi-choix" onClick={() => onChoisir(d)}>
-                  {d.consigne}
-                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
-                </button>
-              ) : (
-                <span>
-                  {d.consigne}
-                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
-                </span>
-              )}
-              {c.mode === 'compte' && !fait ? <span className="labo__defi-points">+{POINTS_PAR_DEFI}</span> : null}
-            </li>
-          )
-        })}
-      </ol>
-    </section>
-  )
-}
-
-/**
- * La consigne du défi en cours, en tête de la scène (22/12).
- *
- * Sur un téléphone, la liste des défis est sous les réglages, deux écrans
- * plus bas : on réglait sans savoir quoi viser, et un défi réussi ne se
- * voyait qu'en redescendant. La consigne monte donc dans la scène, qui reste
- * en haut de l'écran. Sur un ordinateur, la liste est à côté de la scène, et
- * cette ligne s'efface (`.labo__consigne`).
- */
-function ConsigneDuDefi<E>({
-  laboId,
-  defis,
-  c,
-  enCours,
-  horsDefi,
-}: {
-  laboId: IdDeLabo
-  defis: Defi<E>[]
-  c: Commun
-  enCours?: Defi<E>
-  horsDefi?: string
-}) {
-  const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
-  const courant = enCours ?? (horsDefi ? undefined : aFaire)
-  // Le rang du défi qui vient d'être réussi : ce n'est pas forcément le premier.
-  const reussi = c.dernier?.defi.startsWith(`${laboId}:`)
-    ? defis.findIndex((d) => `${laboId}:${d.id}` === c.dernier?.defi) + 1
-    : 0
-  if (!courant) {
-    // Tout est fait : on le dit ici aussi. Sinon (la chimie, hors défi), rien.
-    return aFaire ? null : (
-      <p className="labo__consigne">
-        <span className="labo__consigne-rang">Défis du jour</span>
-        Les {defis.length} défis sont réussis.
-      </p>
-    )
-  }
-  return (
-    <p className="labo__consigne">
-      {/* On nomme le défi réussi : les réglages peuvent en réussir un autre
-          que celui qu'on visait, et « Défi réussi » collé à la consigne
-          suivante se lisait comme le résultat de celle-ci. */}
-      <span className="labo__consigne-rang">
-        {reussi > 0
-          ? `Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`
-          : `Défi ${defis.indexOf(courant) + 1} sur ${defis.length}`}
-      </span>
-      {courant.consigne}
-    </p>
-  )
-}
-
-/** Un choix parmi quelques valeurs, en pastilles. */
-function Choix<T extends string | number>({
-  libelle,
-  valeurs,
-  valeur,
-  ecrire,
-  onChange,
-}: {
-  libelle: string
-  valeurs: readonly T[]
-  valeur: T
-  ecrire: (v: T) => string
-  onChange: (v: T) => void
-}) {
-  return (
-    <div className="labo__reglage" role="group" aria-label={libelle}>
-      <span className="labo__libelle">{libelle}</span>
-      <div className="labo__pastilles">
-        {valeurs.map((v) => (
-          <button key={String(v)} type="button" className="labo__pastille" aria-pressed={v === valeur} onClick={() => onChange(v)}>
-            {ecrire(v)}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** Le grand chiffre du labo : ce qu'on vient de changer, en conséquence. */
-function Lecture({ titre, valeur, detail }: { titre: string; valeur: string; detail?: ReactNode }) {
-  return (
-    <div className="labo__lecture" aria-live="polite">
-      <span className="labo__titre">{titre}</span>
-      <strong className="labo__chiffre">{valeur}</strong>
-      {detail ? <span className="labo__detail">{detail}</span> : null}
+      <Suspense fallback={<Skeleton height={320} />}>
+        {choisi === 'droites' && <LaboDroites c={commun} jour={jour} />}
+        {choisi === 'tangente' && <LaboTangente c={commun} jour={jour} />}
+        {choisi === 'projectile' && <LaboProjectile c={commun} jour={jour} />}
+      </Suspense>
     </div>
   )
 }

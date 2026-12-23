@@ -9,7 +9,7 @@ import { LiensDuSite } from './LiensDuSite'
 /**
  * Les laboratoires, sur le site public (21/12, lot 2).
  *
- * On essaie avant d'ouvrir un compte : les quatre labos tournent ici, sans
+ * On essaie avant d'ouvrir un compte : tous les labos tournent ici, sans
  * connexion. Les défis réussis restent dans ce navigateur ; la chouette
  * propose de créer un compte pour garder les points.
  */

@@ -22,10 +22,87 @@ describe('les laboratoires dans le produit', () => {
     expect(lire('components/Cloche.tsx')).toContain('export function IconeMessages()')
   })
 
-  it('UN VISITEUR ESSAIE, PUIS LA CHOUETTE PROPOSE DE GARDER SES POINTS', () => {
+  /*
+   * Le 23/12 : douze labos de plus, par lots de trois. Le menu passe à deux
+   * étages, chaque labo a son fichier, et les points gardent leur plafond.
+   */
+  it('LE MENU A DEUX ÉTAGES : LA MATIÈRE, PUIS SES LABORATOIRES', () => {
     const tableau = lire('labo/LaboTableau.tsx')
-    expect(tableau).toContain('Défi réussi. Créez votre compte pour garder vos points.')
-    expect(tableau).toContain("if (mode !== 'compte') return 0")
+    expect(tableau).toContain('aria-label="Choisir une matière"')
+    expect(tableau).toContain('aria-label="Choisir un laboratoire"')
+    // Une matière qui n'a qu'un labo n'a pas de second étage.
+    expect(tableau).toContain('{deLaMatiere.length > 1 ? (')
+    // Toucher une matière ouvre son premier labo, et l'adresse le garde.
+    expect(tableau).toContain('choisir(LABOS.find((l) => l.matiere === m.id)!.id)')
+    expect(tableau).toContain("suite.set('labo', id)")
+  })
+
+  it('CHAQUE LABO A SA MATIÈRE, SA PASTILLE ET SA PLACE DANS LE PROGRAMME, ET LE SERVEUR LE CONNAÎT', async () => {
+    const { LABOS, MATIERES_DU_LABO, matieresOuvertes } = await import('./defis')
+    const serveur = lire('../../../backend/api/_lib/labo.ts')
+    expect(new Set(LABOS.map((l) => l.id)).size).toBe(LABOS.length)
+    for (const l of LABOS) {
+      expect(MATIERES_DU_LABO.some((m) => m.id === l.matiere), l.id).toBe(true)
+      // Une pastille tient à trois par rangée sur un téléphone.
+      expect(l.court.length, l.id).toBeLessThanOrEqual(12)
+      expect(l.programme, l.id).toMatch(/^(BEPC|BAC|Lycée|Collège)/)
+      // Sans cette ligne, le serveur refuse les points du labo (« Défi inconnu »).
+      expect(serveur, l.id).toMatch(new RegExp(`\\n  ${l.id}: \\[`))
+    }
+    // Les labos d'une matière se suivent : le menu les lit dans cet ordre.
+    const ordre = LABOS.map((l) => l.matiere).filter((m, i, liste) => m !== liste[i - 1])
+    expect(new Set(ordre).size).toBe(ordre.length)
+    expect(matieresOuvertes().map((m) => m.id)).toEqual(ordre)
+  })
+
+  it('LES LABOS DU 23/12 NE SE CHARGENT QU’À L’OUVERTURE, ET PARTAGENT LES MÊMES PIÈCES', () => {
+    const tableau = lire('labo/LaboTableau.tsx')
+    for (const nom of ['Droites', 'Tangente', 'Projectile']) {
+      expect(tableau, nom).toContain(`lazy(() => import('./labos/${nom}')`)
+      const labo = lire(`labo/labos/${nom}.tsx`)
+      expect(labo, nom).toContain("from '../communs'")
+      expect(labo, nom).toMatch(/<ConsigneDuDefi laboId="[a-z]+" defis=\{defis\} c=\{c\} \/>/)
+      expect(labo, nom).toMatch(/<PanneauDefis laboId="[a-z]+" defis=\{defis\} c=\{c\} \/>/)
+      expect(labo, nom).toContain('useVerifier(')
+    }
+  })
+
+  it('UN POINT QUI SE GLISSE SE RÈGLE AUSSI AU CLAVIER', () => {
+    const droites = lire('labo/labos/Droites.tsx')
+    expect(droites).toContain('onPointerMove={glisser(cle)}')
+    expect(droites.match(/<Cran libelle="[xy] de [AB]"/g)?.length).toBe(4)
+    // La page ne défile pas sous le doigt qui tient le point.
+    expect(lire('styles/app.css')).toMatch(/\.labo__poignee \{\s*cursor: grab;\s*touch-action: none;/)
+  })
+
+  it('DEUX CENTS POINTS PAR JOUR : AU PLAFOND, LA CHOUETTE LE DIT ET LES « +10 » S’EFFACENT', () => {
+    const communs = lire('labo/communs.tsx')
+    expect(communs).toContain('export const POINTS_DU_JOUR = 200')
+    expect(communs).toContain('Vous avez gagné vos ${POINTS_DU_JOUR} points de labo aujourd’hui : les défis restent ouverts.')
+    expect(communs).toContain("c.mode === 'compte' && !fait && !c.plafond ?")
+    // Le même plafond que le serveur.
+    const serveur = lire('../../../backend/api/_lib/labo.ts')
+    expect(serveur).toContain('export const PLAFOND_PAR_JOUR = 20')
+    expect(serveur).toContain('export const POINTS_PAR_DEFI = 10')
+  })
+
+  it('LE SITE ANNONCE LE VRAI NOMBRE DE LABOS, ET LES VRAIS POINTS', async () => {
+    const { LABOS } = await import('./defis')
+    // Un lot de labos change ce nombre : le titre du site le suit, ou cette épreuve le dit.
+    const EN_LETTRES: Record<number, string> = { 7: 'Sept', 10: 'Dix', 13: 'Treize', 16: 'Seize' }
+    const contenu = lire('site/contenu.ts')
+    expect(contenu).toContain(`avant: '${EN_LETTRES[LABOS.length]} laboratoires. '`)
+    // Le site écrivait « 20 points » ; le serveur en a toujours crédité dix.
+    expect(contenu).toContain('chaque défi réussi rapporte 10 points')
+    expect(contenu).not.toContain('rapporte 20 points')
+    expect(lire('site/PagePublique.tsx')).not.toContain('quatre laboratoires')
+  })
+
+  it('UN VISITEUR ESSAIE, PUIS LA CHOUETTE PROPOSE DE GARDER SES POINTS', () => {
+    // Les pièces partagées par tous les labos (23/12).
+    const communs = lire('labo/communs.tsx')
+    expect(communs).toContain('Défi réussi. Créez votre compte pour garder vos points.')
+    expect(communs).toContain("if (mode !== 'compte') return { points: 0, plafond: false }")
     expect(lire('site/PagePublique.tsx')).toContain('<LaboTableau mode="visiteur" />')
     expect(lire('site/Laboratoires.tsx')).toContain('<LaboTableau mode="visiteur" />')
   })

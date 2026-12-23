@@ -11096,12 +11096,33 @@ main:has(> .auth) {
   gap: var(--espace-4);
 }
 
-/* Les quatre labos tiennent sur une rangée de téléphone (22/12) : sur deux
-   rangées, ils repoussaient la scène de 56 px vers le bas. */
+/* Les matières tiennent sur une rangée de téléphone (22/12) : sur deux
+   rangées, elles repoussaient la scène de 56 px vers le bas. Des colonnes
+   égales, autant qu'il y a de matières ouvertes (23/12 : trois, puis cinq). */
 .labo__choix {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--espace-1);
+}
+
+/* Le second étage du menu (23/12) : les laboratoires de la matière. Leurs
+   noms sont courts, pour tenir à trois par rangée sur un téléphone. */
+.labo__labos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+/* Le sujet du labo ouvert, et sa place dans le programme. */
+.labo__programme {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.labo__programme strong {
+  color: var(--encre);
 }
 
 @media (min-width: 600px) {
@@ -11626,6 +11647,50 @@ main:has(> .auth) {
   min-width: 1.5rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.labo__stepper button:disabled {
+  color: var(--crayon);
+  cursor: not-allowed;
+}
+
+/* Les crans d'un labo (23/12) : un nom, et son nombre entre « − » et « + ».
+   Deux par rangée, pour que les coordonnées d'un point se lisent ensemble. */
+.labo__crans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.labo__cran {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.labo__cran .labo__libelle {
+  min-width: 0;
+}
+
+/* Un point qu'on glisse : la page ne défile pas sous le doigt qui le tient. */
+.labo__poignee {
+  cursor: grab;
+  touch-action: none;
+}
+
+.labo__poignee:active {
+  cursor: grabbing;
+}
+
+/* Le nom d'un point ou une mesure posée dans la scène : à l'encre. */
+.labo__legende--point {
+  fill: var(--encre);
+  font-size: 14px;
+}
+
+/* La tangente tourne avec le point, sans à-coup. */
+.labo__tangente {
+  transition: d var(--duree-instant) var(--courbe-sortie);
 }
 
 .labo__formule-chimique {

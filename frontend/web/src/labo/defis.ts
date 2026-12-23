@@ -31,7 +31,15 @@ import {
  * L'identifiant d'un défi est « AAAA-MM-JJ-k » (k de 0 à 4) : c'est tout ce
  * que le serveur vérifie avant de créditer les points (`backend/api/_lib/labo.ts`).
  */
-export type IdDeLabo = 'ohm' | 'fonctions' | 'chimie' | 'chute'
+export type IdDeLabo =
+  | 'ohm'
+  | 'fonctions'
+  | 'chimie'
+  | 'chute'
+  // Le 23/12, lot 1 : chacun dans son fichier, sous `labos/`.
+  | 'droites'
+  | 'tangente'
+  | 'projectile'
 
 export interface Defi<E> {
   id: string
@@ -55,27 +63,66 @@ export interface EtatChute {
   arrivee: boolean
 }
 
-export const LABOS: { id: IdDeLabo; matiere: string; sujet: string }[] = [
-  { id: 'ohm', matiere: 'Électricité', sujet: 'La loi d’Ohm' },
-  { id: 'fonctions', matiere: 'Maths', sujet: 'Les fonctions' },
-  { id: 'chimie', matiere: 'Chimie', sujet: 'Équilibrer une équation' },
-  { id: 'chute', matiere: 'Physique', sujet: 'La chute libre' },
+/**
+ * Les matières du menu des labos, dans l'ordre des onglets (23/12).
+ *
+ * Quatre labos tenaient sur une rangée de quatre boutons. À seize, le menu a
+ * deux étages : la matière, puis ses laboratoires.
+ */
+export type IdDeMatiere = 'physique' | 'maths' | 'chimie' | 'biologie' | 'langues'
+
+export const MATIERES_DU_LABO: { id: IdDeMatiere; nom: string }[] = [
+  { id: 'physique', nom: 'Physique' },
+  { id: 'maths', nom: 'Maths' },
+  { id: 'chimie', nom: 'Chimie' },
+  { id: 'biologie', nom: 'Biologie' },
+  { id: 'langues', nom: 'Langues' },
 ]
+
+export interface Labo {
+  id: IdDeLabo
+  matiere: IdDeMatiere
+  /** Le nom sur sa pastille : court, pour tenir à trois sur un téléphone. */
+  court: string
+  sujet: string
+  /**
+   * Où il se place dans le programme enregistré (`seed_curriculum.sql`).
+   * « BEPC » et « BAC » ne s'écrivent que pour un chapitre de 10e année ou de
+   * Terminale qui y figure ; ailleurs, le cycle seul.
+   */
+  programme: string
+}
+
+/** Dans l'ordre du menu : par matière, puis du plus simple au plus avancé. */
+export const LABOS: Labo[] = [
+  { id: 'ohm', matiere: 'physique', court: 'Loi d’Ohm', sujet: 'La loi d’Ohm', programme: 'Lycée · électricité' },
+  { id: 'chute', matiere: 'physique', court: 'Chute libre', sujet: 'La chute libre', programme: 'BEPC et lycée · mécanique' },
+  { id: 'projectile', matiere: 'physique', court: 'Projectile', sujet: 'Le tir d’un projectile', programme: 'Lycée · mécanique' },
+  { id: 'fonctions', matiere: 'maths', court: 'Fonctions', sujet: 'Les fonctions', programme: 'BEPC et lycée · applications affines, second degré' },
+  { id: 'droites', matiere: 'maths', court: 'Droites', sujet: 'Droites et vecteurs', programme: 'BEPC · droites, coordonnées de vecteurs' },
+  { id: 'tangente', matiere: 'maths', court: 'Tangente', sujet: 'Tangente et dérivée', programme: 'BAC · analyse, dérivation' },
+  { id: 'chimie', matiere: 'chimie', court: 'Équations', sujet: 'Équilibrer une équation', programme: 'BEPC et lycée · transformations chimiques' },
+]
+
+/** Les matières qui ont au moins un labo, dans l'ordre du menu. */
+export const matieresOuvertes = () => MATIERES_DU_LABO.filter((m) => LABOS.some((l) => l.matiere === m.id))
 
 export const DEFIS_PAR_JOUR = 5
 
 /** Un modèle de défi, avant tirage : son genre limite les répétitions. */
-interface Candidat<E> {
+export interface Candidat<E> {
   genre: string
   consigne: string
   indice: string
   reussi: (etat: E) => boolean
   cible?: string
+  /** Un genre trop simple, ou trop peu fourni, pour revenir deux fois le même jour. */
+  seul?: boolean
 }
 
-const proche = (x: number, y: number, ecart: number) => Math.abs(x - y) < ecart
-const signe = (x: number) => (x > 0 ? 1 : x < 0 ? -1 : 0)
-const unique = (valeurs: number[], decimales: number) => {
+export const proche = (x: number, y: number, ecart: number) => Math.abs(x - y) < ecart
+export const signe = (x: number) => (x > 0 ? 1 : x < 0 ? -1 : 0)
+export const unique = (valeurs: number[], decimales: number) => {
   const vues = new Map<string, number>()
   for (const v of valeurs) vues.set(v.toFixed(decimales), v)
   return [...vues.values()]
@@ -132,7 +179,7 @@ function candidatsOhm(): Candidat<EtatOhm>[] {
 
 /* --- 2. Maths ------------------------------------------------------------ */
 
-const ecrireNombre = (x: number) => nombre(x, 2).replace('-', '−')
+export const ecrireNombre = (x: number) => nombre(x, 2).replace('-', '−')
 
 function candidatsFonctions(): Candidat<EtatFonction>[] {
   const liste: Candidat<EtatFonction>[] = []
@@ -325,7 +372,6 @@ function graineDe(texte: string): number {
 
 /** Les genres trop simples, ou trop peu nombreux, pour revenir deux fois le même jour. */
 const UN_SEUL_PAR_JOUR = new Set(['lacher', 'extreme', 'forme', 'double'])
-const plafond = (genre: string) => (UN_SEUL_PAR_JOUR.has(genre) ? 1 : 2)
 
 /** Le rang du jour depuis le 1er janvier 1970 : « 2026-12-21 » → 20808. */
 const rangDuJour = (jour: string) => Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86_400_000)
@@ -339,7 +385,10 @@ const rangDuJour = (jour: string) => Math.floor(Date.parse(`${jour}T00:00:00Z`) 
  * dans le cycle ; la chimie, qui n'a que quatorze réactions, a des cycles
  * de deux jours.
  */
-function tirer<E>(jour: string, labo: IdDeLabo, candidats: Candidat<E>[]): Defi<E>[] {
+export function tirer<E>(jour: string, labo: IdDeLabo, candidats: Candidat<E>[]): Defi<E>[] {
+  // Les labos du 23/12 disent eux-mêmes quels genres ne reviennent pas (`seul`).
+  const seuls = new Set(candidats.filter((c) => c.seul).map((c) => c.genre))
+  const plafond = (genre: string) => (UN_SEUL_PAR_JOUR.has(genre) || seuls.has(genre) ? 1 : 2)
   // Le plus long cycle que les genres permettent de remplir.
   const parGenre = new Map<string, number>()
   for (const c of candidats) parGenre.set(c.genre, (parGenre.get(c.genre) ?? 0) + 1)

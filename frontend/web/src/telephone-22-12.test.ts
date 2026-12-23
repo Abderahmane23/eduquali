@@ -91,7 +91,8 @@ describe('les labos sur un téléphone', () => {
     const grand = css.slice(css.indexOf('/* La liste des défis est à côté de la scène'))
     expect(grand.slice(0, 160)).toContain('.labo__consigne {\n    display: none;')
     // Le défi réussi est nommé : ce n'est pas forcément celui qu'on visait.
-    expect(labo).toContain('`Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`')
+    // La consigne vit dans les pièces partagées depuis le 23/12.
+    expect(lire('labo/communs.tsx')).toContain('`Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`')
   })
 
   it('LA SCÈNE RESTE EN HAUT PENDANT QU’ON RÈGLE, SAUF EN CHIMIE', () => {
@@ -106,8 +107,12 @@ describe('les labos sur un téléphone', () => {
     expect(regle(css, '.shell--public')).toContain('--labo-collant:')
   })
 
-  it('LES QUATRE LABOS TIENNENT SUR UNE RANGÉE', () => {
-    expect(regle(css, '.labo__choix')).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
+  it('LES MATIÈRES TIENNENT SUR UNE RANGÉE, QUEL QUE SOIT LEUR NOMBRE', () => {
+    // Quatre colonnes fixes le 22/12 ; des colonnes égales depuis que le menu
+    // a deux étages (23/12) : trois matières ouvertes, puis cinq.
+    const choix = regle(css, '.labo__choix')
+    expect(choix).toContain('grid-auto-flow: column')
+    expect(choix).toContain('grid-auto-columns: minmax(0, 1fr)')
   })
 
   it('LA CHIMIE : LES RÉACTIFS, LA FLÈCHE, LES PRODUITS', () => {

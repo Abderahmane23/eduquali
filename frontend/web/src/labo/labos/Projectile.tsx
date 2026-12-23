@@ -1,0 +1,171 @@
+import { useEffect, useRef, useState } from 'react'
+
+import { vibrer } from '../../components/Reussite'
+import { nombre } from '../calculs'
+import {
+  Choix,
+  ConsigneDuDefi,
+  Curseur,
+  Lecture,
+  PanneauDefis,
+  useDefisDuLabo,
+  useVerifier,
+  type Commun,
+} from '../communs'
+import {
+  candidatsProjectile,
+  dureeDuVol,
+  fleche,
+  portee,
+  position,
+  VITESSES,
+  type EtatProjectile,
+} from './projectile.regles'
+
+/**
+ * Le labo « Projectile » (23/12, lot 1).
+ *
+ * On règle l'angle et la vitesse, puis on tire : la trajectoire se trace, et
+ * le projectile retombe où le calcul le dit. Un défi ne se réussit qu'une
+ * fois le projectile retombé, comme la bille de la chute libre.
+ *
+ * Les deux axes ont la même échelle (3,2 px par mètre) : l'angle dessiné est
+ * l'angle réglé.
+ */
+const PAR_METRE = 3.2
+const SOL = 170
+const DEPART = 20
+const sx = (metres: number) => DEPART + metres * PAR_METRE
+const sy = (metres: number) => SOL - metres * PAR_METRE
+/** Le vol passe une fois et demie plus vite qu'en vrai : six secondes, c'est long. */
+const ACCELERE = 1.5
+
+export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
+  const defis = useDefisDuLabo('projectile', jour, candidatsProjectile)
+  const [etat, setEtat] = useState<EtatProjectile>({ angle: 30, vitesse: 20, arrivee: false })
+  const [t, setT] = useState(0)
+  const [enVol, setEnVol] = useState(false)
+  const anim = useRef(0)
+  useVerifier('projectile', defis, etat, c)
+  useEffect(() => () => cancelAnimationFrame(anim.current), [])
+
+  const total = dureeDuVol(etat)
+  const r = portee(etat)
+  const h = fleche(etat)
+
+  const regler = (suite: Partial<EtatProjectile>) => {
+    cancelAnimationFrame(anim.current)
+    setEnVol(false)
+    setT(0)
+    setEtat({ ...etat, ...suite, arrivee: false })
+  }
+
+  const tirer = () => {
+    cancelAnimationFrame(anim.current)
+    setEtat({ ...etat, arrivee: false })
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setT(total)
+      setEtat({ ...etat, arrivee: true })
+      return
+    }
+    setEnVol(true)
+    const debut = performance.now()
+    const pas = (maintenant: number) => {
+      const ecoule = ((maintenant - debut) / 1000) * ACCELERE
+      if (ecoule >= total) {
+        setT(total)
+        setEnVol(false)
+        setEtat((e) => ({ ...e, arrivee: true }))
+        vibrer(40)
+        return
+      }
+      setT(ecoule)
+      anim.current = requestAnimationFrame(pas)
+    }
+    anim.current = requestAnimationFrame(pas)
+  }
+
+  // La trace : ce que le projectile a déjà parcouru.
+  const trace: string[] = []
+  const vu = enVol || etat.arrivee ? t : 0
+  for (let k = 0; k <= 40; k++) {
+    const point = position(etat, (vu * k) / 40)
+    trace.push(`${k ? 'L' : 'M'}${sx(point.x).toFixed(1)} ${sy(point.y).toFixed(1)}`)
+  }
+  const ici = position(etat, vu)
+  const radians = (etat.angle * Math.PI) / 180
+  return (
+    <div className="labo__banc">
+      <div className="labo__scene">
+        <ConsigneDuDefi laboId="projectile" defis={defis} c={c} />
+        <svg
+          viewBox="0 0 360 200"
+          role="img"
+          aria-label={`Un tir à ${etat.angle}° et ${etat.vitesse} m/s. ${etat.arrivee ? `Le projectile est retombé à ${nombre(r, 1)} m.` : 'Le projectile n’est pas encore tiré.'}`}
+        >
+          <rect x="0" y={SOL} width="360" height="30" fill="var(--crayon)" opacity="0.3" />
+          {[0, 20, 40, 60, 80, 100].map((m) => (
+            <g key={m}>
+              <path d={`M${sx(m)} ${SOL}v6`} stroke="var(--crayon)" strokeWidth="2" />
+              <text x={sx(m)} y={SOL + 20} textAnchor="middle" className="labo__legende">{m} m</text>
+            </g>
+          ))}
+          {[20, 40].map((m) => (
+            <g key={`h${m}`}>
+              <path d={`M${DEPART} ${sy(m)}H352`} stroke="var(--filet)" strokeWidth="1" strokeDasharray="3 5" />
+              <text x={DEPART - 3} y={sy(m) + 4} textAnchor="end" className="labo__legende">{m}</text>
+            </g>
+          ))}
+          {/* Le lanceur : il montre l'angle réglé. */}
+          <path
+            d={`M${DEPART} ${SOL}l${(26 * Math.cos(radians)).toFixed(1)} ${(-26 * Math.sin(radians)).toFixed(1)}`}
+            stroke="var(--encre)"
+            strokeWidth="7"
+            strokeLinecap="round"
+          />
+          <path d={trace.join('')} fill="none" stroke="var(--violette)" strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />
+          {etat.arrivee ? (
+            <g>
+              <path d={`M${sx(r)} ${SOL}v-22`} stroke="var(--vert)" strokeWidth="2.5" />
+              {/* À côté du point de chute, sous l'arc : au-dessus, la mesure
+                  chevauchait la trajectoire. À droite tant qu'il y a la place. */}
+              <text
+                x={r < 80 ? sx(r) + 12 : sx(r) - 12}
+                y={SOL - 8}
+                textAnchor={r < 80 ? 'start' : 'end'}
+                className="labo__legende labo__legende--point"
+              >
+                {nombre(r, 1)} m
+              </text>
+            </g>
+          ) : null}
+          <circle cx={sx(ici.x)} cy={sy(ici.y) - 6} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
+        </svg>
+      </div>
+      <div className="labo__panneau">
+        <Lecture
+          titre="Portée"
+          valeur={etat.arrivee ? `${nombre(r, 1)} m` : enVol ? `${nombre(ici.x, 1)} m` : '—'}
+          detail={
+            etat.arrivee
+              ? `Retombé après ${nombre(total, 2)} s ; il est monté à ${nombre(h, 1)} m.`
+              : `Prévue : R = v² × sin(2θ) ÷ g = ${nombre(r, 1)} m.`
+          }
+        />
+        <Curseur libelle="Angle θ" valeur={etat.angle} min={15} max={75} pas={5} ecrire={(v) => `${v}°`} onChange={(angle) => regler({ angle })} />
+        <Choix
+          libelle="Vitesse v"
+          valeurs={VITESSES}
+          valeur={etat.vitesse as (typeof VITESSES)[number]}
+          ecrire={(v) => `${v} m/s`}
+          onChange={(vitesse) => regler({ vitesse })}
+        />
+        <button type="button" className="btn btn--primary" onClick={tirer} disabled={enVol}>
+          {enVol ? 'Le projectile vole…' : 'Tirer le projectile'}
+        </button>
+        <p className="labo__formule">Sans air, et sur Terre : g = 9,8 m/s².</p>
+        <PanneauDefis laboId="projectile" defis={defis} c={c} />
+      </div>
+    </div>
+  )
+}

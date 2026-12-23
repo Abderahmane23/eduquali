@@ -224,7 +224,7 @@ const ECOLES: PageDuSite = {
       visuel: 'quiz',
     },
     // Les laboratoires (22/12) : demandés par le propriétaire avec leurs
-    // captures. Quatre labos, cinq défis par jour dans chacun.
+    // captures. Cinq défis par jour dans chaque labo.
     {
       rubrique: 'Les laboratoires',
       titre: 'Des laboratoires pour expérimenter sur un téléphone',
@@ -976,11 +976,13 @@ export const LABORATOIRES: PageLaboratoires = habiller<PageLaboratoires>({
   titreDeLaPage: 'EduQuali — Laboratoires : expérimentez sans compte',
   hero: {
     surTitre: 'Laboratoires',
-    titre: { avant: 'Quatre laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
+    // Le nombre est celui de `LABOS` : une épreuve le compare (`labo.test.ts`).
+    titre: { avant: 'Sept laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
     texte:
       'Réglez un circuit, tracez une courbe, équilibrez une équation, lâchez une bille. '
       + 'Le résultat se calcule sous vos yeux, sans compte.',
-    rassure: 'Gratuit. Avec un compte, chaque défi réussi rapporte 20 points.',
+    // Dix points, et non vingt : c'est ce que le serveur crédite depuis le 21/12.
+    rassure: 'Gratuit. Avec un compte, chaque défi réussi rapporte 10 points.',
   },
 })
 

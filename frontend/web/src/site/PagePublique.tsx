@@ -273,7 +273,7 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           <div className="site-tete-gauche site-monte">
             <h2 className="site-titre">Essayez un laboratoire, sans compte.</h2>
             <p>
-              Réglez le circuit et regardez la lampe. <Link to="/laboratoires">Voir les quatre laboratoires</Link>.
+              Réglez le circuit et regardez la lampe. <Link to="/laboratoires">Voir tous les laboratoires</Link>.
             </p>
           </div>
           <Suspense fallback={null}>

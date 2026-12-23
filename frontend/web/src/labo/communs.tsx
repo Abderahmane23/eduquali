@@ -1,0 +1,361 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+
+import { labo as laboApi } from '../api/server'
+import { MotDeChouette } from '../components/Chouette'
+import { DEFIS_PAR_JOUR, tirer, type Candidat, type Defi, type IdDeLabo } from './defis'
+
+/**
+ * Ce que tous les laboratoires partagent (23/12) : les défis faits, leur
+ * vérification, la chouette qui les dit, la consigne en tête de scène, et les
+ * deux pièces des réglages (un choix en pastilles, le grand chiffre).
+ *
+ * Ces pièces vivaient dans `LaboTableau.tsx` avec les quatre premiers labos.
+ * À seize labos, chacun a son fichier, et tous lisent celui-ci.
+ *
+ * `visiteur` : sur le site public, sans compte. Les défis réussis restent
+ * dans ce navigateur, et la chouette propose de créer un compte pour garder
+ * les points. `compte` : les points sont crédités par le serveur.
+ */
+export type ModeDuLabo = 'compte' | 'visiteur'
+
+export const POINTS_PAR_DEFI = 10
+/** Le plafond du jour, tous labos confondus : celui du serveur (`_lib/labo.ts`). */
+export const POINTS_DU_JOUR = 200
+
+/** Le dernier défi réussi : ce que la chouette en dit. */
+export interface Dernier {
+  defi: string
+  points: number
+  plafond?: boolean
+}
+
+/* --- Les défis : faits, à faire, et la chouette qui les dit ------------- */
+
+export interface Commun {
+  faits: ReadonlySet<string>
+  dernier: Dernier | null
+  /** Les points du jour sont gagnés : les défis suivants se réussissent sans points. */
+  plafond: boolean
+  mode: ModeDuLabo
+  onReussi: (labo: IdDeLabo, defi: string) => Promise<void>
+}
+
+export function useDefisFaits(mode: ModeDuLabo) {
+  const [faits, setFaits] = useState<ReadonlySet<string>>(() => new Set(lireLocal()))
+  useEffect(() => {
+    if (mode !== 'compte') return
+    let vivant = true
+    laboApi
+      .faits()
+      .then((r) => {
+        if (vivant) setFaits(new Set([...lireLocal(), ...r.faits]))
+      })
+      .catch(() => undefined)
+    return () => {
+      vivant = false
+    }
+  }, [mode])
+
+  const marquer = useCallback(
+    async (laboId: IdDeLabo, defi: string): Promise<{ points: number; plafond: boolean }> => {
+      const cle = `${laboId}:${defi}`
+      setFaits((avant) => new Set(avant).add(cle))
+      ecrireLocal(cle)
+      if (mode !== 'compte') return { points: 0, plafond: false }
+      try {
+        const r = await laboApi.reussir(laboId, defi)
+        return { points: r.points, plafond: r.plafond === true }
+      } catch {
+        return { points: 0, plafond: false }
+      }
+    },
+    [mode],
+  )
+  return { faits, marquer }
+}
+
+function lireLocal(): string[] {
+  try {
+    return JSON.parse(window.localStorage.getItem('labo-defis') ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+
+function ecrireLocal(cle: string) {
+  try {
+    const liste = new Set(lireLocal()).add(cle)
+    window.localStorage.setItem('labo-defis', JSON.stringify([...liste]))
+  } catch {
+    // Sans stockage, le défi reste réussi le temps de la page.
+  }
+}
+
+/** Chaque changement d'état : les défis pas encore faits sont vérifiés. */
+export function useVerifier<E>(laboId: IdDeLabo, defis: Defi<E>[], etat: E, c: Commun) {
+  const enCours = useRef(new Set<string>())
+  useEffect(() => {
+    for (const d of defis) {
+      const cle = `${laboId}:${d.id}`
+      if (c.faits.has(cle) || enCours.current.has(cle) || !d.reussi(etat)) continue
+      enCours.current.add(cle)
+      void c.onReussi(laboId, d.id)
+    }
+  }, [laboId, defis, etat, c])
+}
+
+export function PanneauDefis<E>({
+  laboId,
+  defis,
+  c,
+  onChoisir,
+  enCours,
+  horsDefi,
+}: {
+  laboId: IdDeLabo
+  defis: Defi<E>[]
+  c: Commun
+  /** En chimie : toucher un défi charge sa réaction. */
+  onChoisir?: (defi: Defi<E>) => void
+  /** En chimie : le défi de la réaction affichée, s'il reste à faire. */
+  enCours?: Defi<E>
+  /** Ce que dit la chouette quand le labo n'est sur aucun défi à faire. */
+  horsDefi?: string
+}) {
+  const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
+  const courant = enCours ?? (horsDefi ? undefined : aFaire)
+  const juste = c.dernier?.defi.startsWith(`${laboId}:`) ? c.dernier : null
+  let mot: ReactNode
+  if (juste) {
+    const suite = aFaire ? ` ${horsDefi ?? `Indice pour le suivant : ${aFaire.indice}`}` : ''
+    mot =
+      c.mode === 'compte'
+        ? juste.points > 0
+          ? `Défi réussi : +${juste.points} points.${suite}`
+          : juste.plafond
+            ? // Le plafond du jour : on le dit, sinon « réussi » sans points se lit comme une panne.
+              `Défi réussi. Vous avez gagné vos ${POINTS_DU_JOUR} points de labo aujourd’hui : les défis restent ouverts.`
+            : `Défi réussi.${suite}`
+        : 'Défi réussi. Créez votre compte pour garder vos points.'
+  } else if (!aFaire) {
+    mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`
+  } else {
+    // L'indice parle de ce qui est à l'écran : jamais d'une autre réaction.
+    mot = courant ? `Indice : ${courant.indice}` : (horsDefi ?? `Indice : ${aFaire.indice}`)
+  }
+  return (
+    <section className="labo__defis" aria-label="Défis">
+      <MotDeChouette
+        pose={juste || !aFaire ? 'bravo' : 'lit'}
+        action={
+          juste && c.mode === 'visiteur' ? (
+            <Link className="btn btn--primary" to="/inscription">
+              Créer mon compte gratuit
+            </Link>
+          ) : undefined
+        }
+      >
+        {mot}
+      </MotDeChouette>
+      <p className="labo__titre">Défis du jour · nouveaux demain</p>
+      <ol className="labo__liste">
+        {defis.map((d, i) => {
+          const fait = c.faits.has(`${laboId}:${d.id}`)
+          return (
+            <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${d === courant ? ' labo__defi--courant' : ''}`}>
+              <span className="labo__defi-rang" aria-hidden="true">{fait ? '✓' : i + 1}</span>
+              {onChoisir ? (
+                <button type="button" className="labo__defi-choix" onClick={() => onChoisir(d)}>
+                  {d.consigne}
+                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
+                </button>
+              ) : (
+                <span>
+                  {d.consigne}
+                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
+                </span>
+              )}
+              {c.mode === 'compte' && !fait && !c.plafond ? <span className="labo__defi-points">+{POINTS_PAR_DEFI}</span> : null}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+/**
+ * La consigne du défi en cours, en tête de la scène (22/12).
+ *
+ * Sur un téléphone, la liste des défis est sous les réglages, deux écrans
+ * plus bas : on réglait sans savoir quoi viser, et un défi réussi ne se
+ * voyait qu'en redescendant. La consigne monte donc dans la scène, qui reste
+ * en haut de l'écran. Sur un ordinateur, la liste est à côté de la scène, et
+ * cette ligne s'efface (`.labo__consigne`).
+ */
+export function ConsigneDuDefi<E>({
+  laboId,
+  defis,
+  c,
+  enCours,
+  horsDefi,
+}: {
+  laboId: IdDeLabo
+  defis: Defi<E>[]
+  c: Commun
+  enCours?: Defi<E>
+  horsDefi?: string
+}) {
+  const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
+  const courant = enCours ?? (horsDefi ? undefined : aFaire)
+  // Le rang du défi qui vient d'être réussi : ce n'est pas forcément le premier.
+  const reussi = c.dernier?.defi.startsWith(`${laboId}:`)
+    ? defis.findIndex((d) => `${laboId}:${d.id}` === c.dernier?.defi) + 1
+    : 0
+  if (!courant) {
+    // Tout est fait : on le dit ici aussi. Sinon (la chimie, hors défi), rien.
+    return aFaire ? null : (
+      <p className="labo__consigne">
+        <span className="labo__consigne-rang">Défis du jour</span>
+        Les {defis.length} défis sont réussis.
+      </p>
+    )
+  }
+  return (
+    <p className="labo__consigne">
+      {/* On nomme le défi réussi : les réglages peuvent en réussir un autre
+          que celui qu'on visait, et « Défi réussi » collé à la consigne
+          suivante se lisait comme le résultat de celle-ci. */}
+      <span className="labo__consigne-rang">
+        {reussi > 0
+          ? `Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`
+          : `Défi ${defis.indexOf(courant) + 1} sur ${defis.length}`}
+      </span>
+      {courant.consigne}
+    </p>
+  )
+}
+
+/** Un choix parmi quelques valeurs, en pastilles. */
+export function Choix<T extends string | number>({
+  libelle,
+  valeurs,
+  valeur,
+  ecrire,
+  onChange,
+}: {
+  libelle: string
+  valeurs: readonly T[]
+  valeur: T
+  ecrire: (v: T) => string
+  onChange: (v: T) => void
+}) {
+  return (
+    <div className="labo__reglage" role="group" aria-label={libelle}>
+      <span className="labo__libelle">{libelle}</span>
+      <div className="labo__pastilles">
+        {valeurs.map((v) => (
+          <button key={String(v)} type="button" className="labo__pastille" aria-pressed={v === valeur} onClick={() => onChange(v)}>
+            {ecrire(v)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Le grand chiffre du labo : ce qu'on vient de changer, en conséquence. */
+export function Lecture({ titre, valeur, detail }: { titre: string; valeur: string; detail?: ReactNode }) {
+  return (
+    <div className="labo__lecture" aria-live="polite">
+      <span className="labo__titre">{titre}</span>
+      <strong className="labo__chiffre">{valeur}</strong>
+      {detail ? <span className="labo__detail">{detail}</span> : null}
+    </div>
+  )
+}
+
+/**
+ * Les cinq défis du jour d'un labo du 23/12, tirés de ses propres consignes.
+ * `candidats` est une fonction du module du labo : sa référence ne change pas.
+ */
+export function useDefisDuLabo<E>(id: IdDeLabo, jour: string, candidats: () => Candidat<E>[]): Defi<E>[] {
+  return useMemo(() => tirer(jour, id, candidats()), [id, jour, candidats])
+}
+
+/** Un curseur : son nom, sa valeur écrite, et la glissière. */
+export function Curseur({
+  libelle,
+  valeur,
+  min,
+  max,
+  pas,
+  ecrire,
+  onChange,
+}: {
+  libelle: string
+  valeur: number
+  min: number
+  max: number
+  pas: number
+  ecrire: (v: number) => string
+  onChange: (v: number) => void
+}) {
+  return (
+    <label className="labo__curseur">
+      <span className="labo__libelle">
+        {libelle} = <strong>{ecrire(valeur)}</strong>
+      </span>
+      <input type="range" min={min} max={max} step={pas} value={valeur} onChange={(ev) => onChange(Number(ev.target.value))} />
+    </label>
+  )
+}
+
+/**
+ * Un nombre qu'on monte ou qu'on descend d'un cran. Là où un point se glisse
+ * du doigt, les crans font la même chose au clavier et au lecteur d'écran.
+ */
+export function Cran({
+  libelle,
+  valeur,
+  min,
+  max,
+  onChange,
+}: {
+  libelle: string
+  valeur: number
+  min: number
+  max: number
+  onChange: (v: number) => void
+}) {
+  return (
+    <div className="labo__cran" role="group" aria-label={libelle}>
+      <span className="labo__libelle">{libelle}</span>
+      <div className="labo__stepper">
+        <button type="button" aria-label={`${libelle} : un de moins`} disabled={valeur <= min} onClick={() => onChange(valeur - 1)}>
+          −
+        </button>
+        <strong>{String(valeur).replace('-', '−')}</strong>
+        <button type="button" aria-label={`${libelle} : un de plus`} disabled={valeur >= max} onClick={() => onChange(valeur + 1)}>
+          +
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * La position d'un pointeur dans le repère d'un dessin, quelle que soit sa
+ * taille à l'écran : la scène est plus basse sur un téléphone, et le dessin
+ * s'y centre avec des marges que seul le navigateur connaît.
+ */
+export function dansLeDessin(svg: SVGSVGElement, clientX: number, clientY: number): { x: number; y: number } | null {
+  const matrice = svg.getScreenCTM()
+  if (!matrice) return null
+  const point = svg.createSVGPoint()
+  point.x = clientX
+  point.y = clientY
+  const local = point.matrixTransform(matrice.inverse())
+  return { x: local.x, y: local.y }
+}

@@ -2972,7 +2972,8 @@ export const apresSeance = {
 export const labo = {
   faits: () => appel<{ faits: string[] }>('/labo/defis'),
   reussir: (laboId: string, defi: string) =>
-    appel<{ points: number; deja: boolean }>('/labo/defis', {
+    // `plafond` : les deux cents points du jour sont gagnés, le défi est réussi sans points.
+    appel<{ points: number; deja: boolean; plafond?: boolean }>('/labo/defis', {
       method: 'POST',
       body: { labo: laboId, defi },
     }),

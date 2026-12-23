@@ -44,8 +44,11 @@ import {
 import {
   defiConnu,
   defiDeLaReference,
+  jourDuDefi,
   LABO,
+  motifDuJour,
   POINTS_PAR_DEFI,
+  rapporte,
   referenceDuDefi,
 } from './_lib/labo'
 import {
@@ -22873,6 +22876,18 @@ app.post('/labo/defis', async (c) => {
     .eq('reference', reference)
     .maybeSingle()
   if (deja) return c.json({ points: 0, deja: true })
+
+  // Le plafond du jour (23/12) : au-delà, le défi est réussi, sans points.
+  // Un comptage illisible ne prive pas l'élève de ses points.
+  const jour = jourDuDefi(corps.defi as string)
+  if (jour) {
+    const { count } = await service
+      .from('point_ledger')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', userId)
+      .like('reference', motifDuJour(jour, userId))
+    if (!rapporte(count ?? 0)) return c.json({ points: 0, deja: false, plafond: true })
+  }
 
   const { error } = await service.rpc('crediter_points', {
     beneficiaire: userId,
