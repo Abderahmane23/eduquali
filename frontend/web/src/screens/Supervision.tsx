@@ -5,6 +5,7 @@ import {
   supervision,
   type CompteTrouve,
   type FicheDeCompte,
+  type NouveauCompte,
 } from '../api/server'
 import {
   AppBar,
@@ -14,12 +15,13 @@ import {
   Dialogue,
   EmptyState,
   Field,
+  Select,
   Skeleton,
   TextInput,
 } from '../components/ui'
 import { StatStrip } from '../components/kit'
 import { useAsync } from '../lib/useAsync'
-import { abonnementLabel, formatDate, roleLabel } from '../lib/format'
+import { abonnementLabel, formatDate, institutionTypeLabel, roleLabel } from '../lib/format'
 
 /**
  * La supervision : les totaux, et les listes derrière.
@@ -61,7 +63,7 @@ export function Supervision() {
   if (!serveurDisponible) {
     return (
       <>
-        <AppBar title="Supervision" />
+        <AppBar title="Comptes" />
         <div className="screen">
           <Banner tone="attente">
             Cette page est indisponible pour le moment. Réessayez plus tard.
@@ -76,9 +78,10 @@ export function Supervision() {
 
   return (
     <>
-      <AppBar title="Supervision" />
+      <AppBar title="Comptes" />
       <div className="screen stack stack--loose">
         <ChercherUnCompte />
+        <CreerUnCompte />
 
         {totaux.loading ? (
           <Skeleton height={64} count={3} />
@@ -289,12 +292,14 @@ function ChercherUnCompte() {
   const [erreur, setErreur] = useState<string>()
   const [occupe, setOccupe] = useState(false)
   const [ouvert, setOuvert] = useState<string>()
+  const [supprime, setSupprime] = useState<string>()
 
   const chercher = async (event: React.FormEvent) => {
     event.preventDefault()
     setOccupe(true)
     setErreur(undefined)
     setOuvert(undefined)
+    setSupprime(undefined)
     try {
       const { comptes } = await supervision.chercher(q.trim())
       setResultats(comptes)
@@ -310,29 +315,39 @@ function ChercherUnCompte() {
 
   return (
     <Card>
-      <form className="stack" onSubmit={chercher}>
-        <Field
-          label="Chercher un compte"
-          hint="Un numéro, un prénom ou un nom. Deux caractères au minimum."
-        >
-          <TextInput
-            value={q}
-            maxLength={60}
-            placeholder="620 12 12 12, ou Mariama"
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </Field>
+      {/*
+        Le formulaire s'arrête à son bouton (23/12). Les résultats et la fiche
+        y vivaient aussi : dès qu'une fiche a porté ses propres formulaires
+        (modifier, supprimer), ils se sont trouvés imbriqués dans celui-ci, et
+        « Enregistrer » rechargeait la page sans rien envoyer.
+      */}
+      <div className="stack">
+        <form className="stack" onSubmit={chercher}>
+          <Field
+            label="Chercher un compte"
+            hint="Un numéro, un prénom ou un nom. Deux caractères au minimum."
+          >
+            <TextInput
+              value={q}
+              maxLength={60}
+              placeholder="620 12 12 12, ou Mariama"
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </Field>
 
-        <Button type="submit" disabled={occupe || q.trim().length < 2}
-          occupe={occupe}
-          libelleOccupe="Recherche…"
-        >
-          Chercher
-        </Button>
+          <Button type="submit" disabled={occupe || q.trim().length < 2}
+            occupe={occupe}
+            libelleOccupe="Recherche…"
+          >
+            Chercher
+          </Button>
+        </form>
 
         {erreur ? <Banner tone="attente">{erreur}</Banner> : null}
 
-        {resultats?.length === 0 ? (
+        {supprime ? <Banner tone="violette">{supprime} est supprimé.</Banner> : null}
+
+        {resultats?.length === 0 && !supprime ? (
           <Banner tone="neutre">
             Aucun compte ne correspond. Un numéro se cherche sur ses chiffres,
             avec ou sans espaces.
@@ -362,16 +377,39 @@ function ChercherUnCompte() {
               </span>
             </button>
 
-            {ouvert === compte.id ? <Fiche id={compte.id} /> : null}
+            {ouvert === compte.id ? (
+              <Fiche
+                id={compte.id}
+                // La ligne au-dessus de la fiche dit la même chose qu'elle.
+                onModifie={(nom, phone) =>
+                  setResultats((liste) =>
+                    liste?.map((ligne) => (ligne.id === compte.id ? { ...ligne, nom, phone } : ligne)),
+                  )
+                }
+                onSupprime={() => {
+                  setResultats((liste) => liste?.filter((ligne) => ligne.id !== compte.id))
+                  setOuvert(undefined)
+                  setSupprime(compte.nom || compte.phone || 'Le compte')
+                }}
+              />
+            ) : null}
           </div>
         ))}
-      </form>
+      </div>
     </Card>
   )
 }
 
-/** La fiche d'un compte, et les deux gestes qu'on y fait. */
-function Fiche({ id }: { id: string }) {
+/** La fiche d'un compte, et les gestes qu'on y fait. */
+function Fiche({
+  id,
+  onModifie,
+  onSupprime,
+}: {
+  id: string
+  onModifie: (nom: string, phone: string) => void
+  onSupprime: () => void
+}) {
   const [fiche, setFiche] = useState<FicheDeCompte>()
   const [erreur, setErreur] = useState<string>()
   const [motif, setMotif] = useState('')
@@ -433,9 +471,16 @@ function Fiche({ id }: { id: string }) {
           </span>
         ) : null}
 
-        {!vue.eleve && !vue.professeur ? (
+        {vue.etablissement ? (
+          <span className="small">
+            Établissement · {vue.etablissement.nom} · {institutionTypeLabel(vue.etablissement.type)}
+            {vue.etablissement.ville ? ` · ${vue.etablissement.ville}` : ''}
+          </span>
+        ) : null}
+
+        {!vue.eleve && !vue.professeur && !vue.etablissement ? (
           <span className="muted small">
-            Ce compte n’a ni fiche élève ni fiche professeur.
+            Ce compte n’a ni fiche élève, ni fiche professeur, ni établissement.
           </span>
         ) : null}
 
@@ -476,8 +521,370 @@ function Fiche({ id }: { id: string }) {
         </Button>
 
         {vue.suspendu ? null : <MotDePasseProvisoire id={id} />}
+
+        {/* Un compte de l'équipe ne se modifie ni ne se supprime d'ici : le
+            serveur le refuse, l'écran ne le propose pas. */}
+        {vue.role === 'ADMIN' ? null : (
+          <>
+            <ModifierLeCompte
+              compte={vue}
+              onModifie={(rendu) => {
+                setFiche({ ...vue, ...rendu })
+                onModifie(rendu.nom, rendu.phone)
+              }}
+            />
+            <SupprimerLeCompte compte={vue} onSupprime={onSupprime} />
+          </>
+        )}
       </div>
     </Card>
+  )
+}
+
+const ROLES_CREABLES: { code: NouveauCompte['role']; mot: string }[] = [
+  { code: 'STUDENT', mot: 'Élève' },
+  { code: 'TEACHER', mot: 'Professeur' },
+  { code: 'INSTITUTION', mot: 'Établissement' },
+]
+
+const TYPES_D_ETABLISSEMENT = ['SCHOOL', 'HIGH_SCHOOL', 'UNIVERSITY', 'INSTITUTE', 'TRAINING_CENTER', 'OTHER']
+
+const MOTIF_MIN = 10
+
+/** Neuf chiffres, avec ou sans indicatif : ce que le serveur gardera. */
+const chiffresDuNumero = (saisi: string) => {
+  const chiffres = saisi.replace(/\D/g, '')
+  return chiffres.length > 9 && chiffres.startsWith('224') ? chiffres.slice(3) : chiffres
+}
+
+/**
+ * Créer un compte (23/12) : un élève, un professeur ou un établissement.
+ *
+ * Pour une inscription prise au téléphone. Le mot de passe est provisoire et
+ * s'affiche une fois : il se dicte, la personne le change depuis son profil.
+ * Un compte de l'équipe ne se crée pas ici.
+ */
+function CreerUnCompte() {
+  const [ouvert, setOuvert] = useState(false)
+  const [role, setRole] = useState<NouveauCompte['role']>('STUDENT')
+  const [prenom, setPrenom] = useState('')
+  const [nom, setNom] = useState('')
+  const [numero, setNumero] = useState('')
+  const [ville, setVille] = useState('')
+  const [etablissement, setEtablissement] = useState('')
+  const [type, setType] = useState('SCHOOL')
+  const [cree, setCree] = useState<{ identifiant: string; motDePasse: string }>()
+  const [erreur, setErreur] = useState<string>()
+  const [occupe, setOccupe] = useState(false)
+
+  const fermer = () => {
+    setOuvert(false)
+    setPrenom('')
+    setNom('')
+    setNumero('')
+    setVille('')
+    setEtablissement('')
+    setCree(undefined)
+    setErreur(undefined)
+  }
+
+  const ecole = role === 'INSTITUTION'
+  const incomplet =
+    prenom.trim() === ''
+    || nom.trim() === ''
+    || chiffresDuNumero(numero).length !== 9
+    || (ecole && etablissement.trim() === '')
+
+  const creer = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setOccupe(true)
+    setErreur(undefined)
+    try {
+      const rendu = await supervision.creer({
+        role,
+        prenom: prenom.trim(),
+        nom: nom.trim(),
+        numero,
+        ...(ville.trim() ? { ville: ville.trim() } : {}),
+        ...(ecole ? { etablissement: etablissement.trim(), type } : {}),
+      })
+      setCree({ identifiant: rendu.identifiant, motDePasse: rendu.motDePasse })
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Le compte n’a pas pu être créé. Réessayez.')
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="row-actions">
+        <Button variant="ghost" onClick={() => setOuvert(true)}>
+          Créer un compte
+        </Button>
+      </div>
+      {ouvert ? (
+        <Dialogue titre={cree ? 'Compte créé' : 'Créer un compte'} onFermer={fermer}>
+          {cree ? (
+            <>
+              <p>
+                Dictez ces identifiants maintenant : le mot de passe ne s’affichera plus. La personne le change
+                ensuite depuis son profil.
+              </p>
+              <p className="small">Numéro de connexion</p>
+              <p className="chiffre">{cree.identifiant}</p>
+              <p className="small">Mot de passe provisoire</p>
+              <p className="chiffre">{cree.motDePasse}</p>
+              <Button block onClick={fermer}>
+                C’est noté
+              </Button>
+            </>
+          ) : (
+            <form className="stack" onSubmit={creer}>
+              <Field label="Type de compte">
+                <Select value={role} onChange={(e) => setRole(e.target.value as NouveauCompte['role'])}>
+                  {ROLES_CREABLES.map((choix) => (
+                    <option key={choix.code} value={choix.code}>
+                      {choix.mot}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {ecole ? (
+                <>
+                  <Field label="Nom de l’établissement">
+                    <TextInput value={etablissement} maxLength={120} onChange={(e) => setEtablissement(e.target.value)} />
+                  </Field>
+                  <Field label="Type d’établissement">
+                    <Select value={type} onChange={(e) => setType(e.target.value)}>
+                      {TYPES_D_ETABLISSEMENT.map((code) => (
+                        <option key={code} value={code}>
+                          {institutionTypeLabel(code)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </>
+              ) : null}
+              <Field label={ecole ? 'Prénom du responsable' : 'Prénom'}>
+                <TextInput value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} />
+              </Field>
+              <Field label={ecole ? 'Nom du responsable' : 'Nom'}>
+                <TextInput value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+              </Field>
+              <Field label="Numéro de téléphone" hint="Neuf chiffres. C’est son identifiant de connexion.">
+                <TextInput
+                  value={numero}
+                  inputMode="tel"
+                  maxLength={20}
+                  placeholder="620 12 12 12"
+                  onChange={(e) => setNumero(e.target.value)}
+                />
+              </Field>
+              <Field label="Ville" hint="Facultatif.">
+                <TextInput value={ville} maxLength={60} onChange={(e) => setVille(e.target.value)} />
+              </Field>
+              {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+              <Button type="submit" block disabled={incomplet} occupe={occupe} libelleOccupe="Création…">
+                Créer le compte
+              </Button>
+            </form>
+          )}
+        </Dialogue>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * Modifier le prénom, le nom ou le numéro d'un compte.
+ *
+ * Le numéro est l'identifiant de connexion : le changer se motive, et le
+ * motif part au journal avec le nom de l'opérateur.
+ */
+function ModifierLeCompte({
+  compte,
+  onModifie,
+}: {
+  compte: FicheDeCompte
+  onModifie: (rendu: { nom: string; prenom: string; nomDeFamille: string; phone: string }) => void
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  const [prenom, setPrenom] = useState(compte.prenom)
+  const [nom, setNom] = useState(compte.nomDeFamille)
+  const [numero, setNumero] = useState(compte.phone ?? '')
+  const [motif, setMotif] = useState('')
+  const [erreur, setErreur] = useState<string>()
+  const [occupe, setOccupe] = useState(false)
+
+  const ouvrir = () => {
+    setPrenom(compte.prenom)
+    setNom(compte.nomDeFamille)
+    setNumero(compte.phone ?? '')
+    setMotif('')
+    setErreur(undefined)
+    setOuvert(true)
+  }
+
+  const incomplet =
+    prenom.trim() === ''
+    || nom.trim() === ''
+    || chiffresDuNumero(numero).length !== 9
+    || motif.trim().length < MOTIF_MIN
+
+  const enregistrer = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setOccupe(true)
+    setErreur(undefined)
+    try {
+      const rendu = await supervision.modifier(compte.id, {
+        prenom: prenom.trim(),
+        nom: nom.trim(),
+        numero,
+        motif: motif.trim(),
+      })
+      onModifie(rendu)
+      setOuvert(false)
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'La modification n’a pas pu être enregistrée.')
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <>
+      <Button variant="ghost" onClick={ouvrir}>
+        Modifier ce compte
+      </Button>
+      {ouvert ? (
+        <Dialogue titre="Modifier ce compte" onFermer={() => setOuvert(false)}>
+          <form className="stack" onSubmit={enregistrer}>
+            <Field label="Prénom">
+              <TextInput value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} />
+            </Field>
+            <Field label="Nom">
+              <TextInput value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+            </Field>
+            <Field
+              label="Numéro de téléphone"
+              hint="C’est son identifiant de connexion. Son mot de passe ne change pas."
+            >
+              <TextInput value={numero} inputMode="tel" maxLength={20} onChange={(e) => setNumero(e.target.value)} />
+            </Field>
+            <Field label="Pourquoi" hint="Écrit dans le journal, avec votre nom. Dix caractères au moins.">
+              <TextInput
+                value={motif}
+                maxLength={500}
+                placeholder="Numéro mal saisi à l’inscription."
+                onChange={(e) => setMotif(e.target.value)}
+              />
+            </Field>
+            {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+            <Button type="submit" block disabled={incomplet} occupe={occupe} libelleOccupe="Enregistrement…">
+              Enregistrer les modifications
+            </Button>
+          </form>
+        </Dialogue>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * Supprimer un compte, pour de bon.
+ *
+ * Tout ce que le compte a créé part avec lui. Un compte qui porte des
+ * paiements se suspend donc, il ne se supprime pas : l'écran le dit avant le
+ * formulaire, et le serveur le refuse de toute façon. Le numéro se retape :
+ * une ligne voisine ne se supprime pas d'un clic.
+ */
+function SupprimerLeCompte({ compte, onSupprime }: { compte: FicheDeCompte; onSupprime: () => void }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
+  const [motif, setMotif] = useState('')
+  const [erreur, setErreur] = useState<string>()
+  const [occupe, setOccupe] = useState(false)
+
+  const fermer = () => {
+    setOuvert(false)
+    setConfirmation('')
+    setMotif('')
+    setErreur(undefined)
+  }
+
+  const numero = (compte.phone ?? '').replace(/\D/g, '')
+  const confirme = numero !== '' && confirmation.replace(/\D/g, '') === numero
+
+  const supprimer = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setOccupe(true)
+    setErreur(undefined)
+    try {
+      await supervision.supprimer(compte.id, { confirmation, motif: motif.trim() })
+      onSupprime()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Le compte n’a pas pu être supprimé.')
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <>
+      <Button variant="quiet" onClick={() => setOuvert(true)}>
+        Supprimer ce compte
+      </Button>
+      {ouvert ? (
+        <Dialogue titre={`Supprimer le compte de ${compte.nom || compte.phone || 'cette personne'}`} onFermer={fermer}>
+          {compte.porteDeLArgent !== false ? (
+            <>
+              <p>
+                {compte.porteDeLArgent
+                  ? 'Ce compte porte des paiements. Le supprimer les effacerait, avec les cours et les présences qui en dépendent.'
+                  : 'Les paiements de ce compte n’ont pas pu être lus. Rien ne se supprime dans le doute.'}
+              </p>
+              <p>{compte.porteDeLArgent ? 'Suspendez-le depuis sa fiche.' : 'Rouvrez la fiche dans un instant.'}</p>
+              <Button block onClick={fermer}>
+                Revenir à la fiche
+              </Button>
+            </>
+          ) : (
+            <form className="stack" onSubmit={supprimer}>
+              <p>Le compte, sa fiche et tout ce qu’il a créé sont effacés pour de bon. Rien ne se récupère.</p>
+              <Field label="Retapez son numéro pour confirmer" hint={`Le numéro du compte : ${compte.phone ?? 'aucun'}.`}>
+                <TextInput
+                  value={confirmation}
+                  inputMode="tel"
+                  maxLength={20}
+                  onChange={(e) => setConfirmation(e.target.value)}
+                />
+              </Field>
+              <Field label="Pourquoi" hint="Écrit dans le journal, avec votre nom. Dix caractères au moins.">
+                <TextInput
+                  value={motif}
+                  maxLength={500}
+                  placeholder="Compte ouvert deux fois par erreur."
+                  onChange={(e) => setMotif(e.target.value)}
+                />
+              </Field>
+              {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+              <Button
+                type="submit"
+                block
+                disabled={!confirme || motif.trim().length < MOTIF_MIN}
+                occupe={occupe}
+                libelleOccupe="Suppression…"
+              >
+                Supprimer définitivement ce compte
+              </Button>
+              <Button variant="ghost" block onClick={fermer} disabled={occupe}>
+                Garder ce compte
+              </Button>
+            </form>
+          )}
+        </Dialogue>
+      ) : null}
+    </>
   )
 }
 

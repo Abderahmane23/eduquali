@@ -125,14 +125,74 @@ describe('le panneau de l’équipe', () => {
     expect(ecran).toContain('disabled={occupe || motif.trim().length < MOTIF_MIN}')
     expect(ecran).toContain('Note de l’équipe : l’établissement ne la lit pas.')
     expect(ecran).toContain('Le responsable lira ce motif.')
-    // Un établissement vérifié ne se retranche pas d'ici.
-    expect(ecran).toMatch(/ecole\.etat === 'VERIFIED' \? \(\s*<div>\s*<Chip tone="ok">Vérifié<\/Chip>/)
+    // Un établissement vérifié garde sa mention, et sa vérification se retire (23/12).
+    expect(ecran).toMatch(
+      /ecole\.etat === 'VERIFIED' \? \(\s*<div className="row-actions">\s*<Chip tone="ok">Vérifié<\/Chip>\s*<Button variant="ghost" onClick=\{\(\) => onDecider\('REJECTED'\)\}>\s*Retirer la vérification/,
+    )
+    // Le retrait a ses mots : « refusé » serait faux pour qui a été vérifié.
+    expect(ecran).toContain("const retrait = !verifier && ecole.etat === 'VERIFIED'")
+    expect(ecran).toContain('n’est plus vérifié. Son responsable est prévenu, avec votre motif.')
+    expect(ecran).toContain('Retirer et prévenir le responsable')
     // Refuser ne se propose qu'à un établissement en attente.
     expect(ecran).toContain("{ecole.etat === 'PENDING' ? (")
     // « École privée », « Lycée privé » : la carte affichait « École privé ».
     expect(ecran).toContain("const FEMININS = new Set(['SCHOOL', 'UNIVERSITY'])")
     expect(ecran).toContain("(e ? 'publique' : 'public')")
     expect(ecran).toContain('institutionTypeLabel(')
+  })
+
+  it('UNE VÉRIFICATION DE PROFESSEUR SE RETIRE PAR GROUPE, AVEC UN MOTIF (23/12)', () => {
+    const ecran = lire('admin/Dossiers.tsx')
+    expect(ecran).toContain("const ONGLETS = ['À vérifier', 'Vérifiés']")
+    // Le retrait n'est proposé que sur ce qui est vérifié, et seulement dans l'onglet « Vérifiés ».
+    expect(ecran).toContain("{dossier.identite === 'VERIFIED' ? (")
+    expect(ecran).toContain("{dossier.diplome === 'VERIFIED' ? (")
+    expect(ecran).toContain('onRetirer={(groupe) => setRetrait({ dossier, groupe })}')
+    expect(ecran).toContain('Retirer la vérification de l’identité')
+    expect(ecran).toContain('Retirer la vérification du diplôme')
+    // Il se motive, et dit ce qu'il ferme.
+    expect(ecran).toContain('<Button onClick={() => void retirer()} disabled={occupe || motif.trim().length < MOTIF_MIN}>')
+    expect(ecran).toContain('Ses cours en direct se ferment jusqu’à une nouvelle vérification.')
+    expect(ecran).toContain('Retirer et prévenir le professeur')
+    // Les deux vides de l'onglet ont leur action.
+    expect(ecran).toContain('Aucun professeur vérifié ne correspond')
+    expect(ecran).toContain('Effacer la recherche')
+    const client = lire('api/server.ts')
+    expect(client).toContain('/operations/dossiers?etat=VERIFIED')
+    expect(client).toContain('/operations/dossiers/${encodeURIComponent(teacherId)}/retrait')
+  })
+
+  it('UN COMPTE SE CRÉE, SE MODIFIE ET SE SUPPRIME, AVEC SES GARDE-FOUS (23/12)', () => {
+    const ecran = lire('screens/Supervision.tsx')
+    // Créer : jamais un compte de l'équipe, et le mot de passe s'affiche une fois.
+    expect(ecran).toContain("{ code: 'STUDENT', mot: 'Élève' }")
+    expect(ecran).toContain("{ code: 'TEACHER', mot: 'Professeur' }")
+    expect(ecran).toContain("{ code: 'INSTITUTION', mot: 'Établissement' }")
+    expect(ecran).not.toMatch(/code: 'ADMIN'/)
+    expect(ecran).toContain('le mot de passe ne s’affichera plus')
+    // Modifier : le numéro est l'identifiant, et la modification se motive.
+    expect(ecran).toContain('C’est son identifiant de connexion. Son mot de passe ne change pas.')
+    expect(ecran).toContain('|| motif.trim().length < MOTIF_MIN')
+    // Supprimer : aucun formulaire pour un compte qui porte de l'argent, ou dont on ne sait rien.
+    expect(ecran).toContain('{compte.porteDeLArgent !== false ? (')
+    expect(ecran).toContain('Suspendez-le depuis sa fiche.')
+    // Le numéro se retape, et le motif est obligatoire.
+    expect(ecran).toContain('disabled={!confirme || motif.trim().length < MOTIF_MIN}')
+    expect(ecran).toContain('Supprimer définitivement ce compte')
+    expect(ecran).toContain('Garder ce compte')
+    // Un compte de l'équipe : ni l'un ni l'autre.
+    expect(ecran).toContain("{vue.role === 'ADMIN' ? null : (")
+    const client = lire('api/server.ts')
+    expect(client).toContain("{ method: 'PUT', body: corps }")
+    expect(client).toContain('/supervision/comptes/${encodeURIComponent(id)}/suppression')
+    // Aucun formulaire dans un autre : imbriqués, « Enregistrer » rechargeait la
+    // page sans rien envoyer. La recherche se ferme avant ses résultats.
+    const recherche = ecran.slice(ecran.indexOf('function ChercherUnCompte'), ecran.indexOf('function Fiche'))
+    expect(recherche.indexOf('</form>')).toBeGreaterThan(-1)
+    expect(recherche.indexOf('</form>')).toBeLessThan(recherche.indexOf('<Fiche'))
+    expect((recherche.match(/<form/g) ?? []).length).toBe(1)
+    // Le bouton par défaut n'envoie pas un formulaire : « Garder ce compte » ne supprime rien.
+    expect(lire('components/ui.tsx')).toContain("type = 'button',")
   })
 
   it('LE CLIENT APPELLE LES TROIS ROUTES DE L’ÉQUIPE', () => {

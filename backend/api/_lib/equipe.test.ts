@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { isAuditable } from './audit.ts'
 import {
   decisionPossible,
+  estUnRetrait,
   etatDemande,
   inscriptionsParSemaine,
   lundiDe,
@@ -20,14 +21,39 @@ describe('la vérification des établissements', () => {
     assert.equal(etatDemande('VERIFIED'), 'VERIFIED')
   })
 
-  it('EN ATTENTE : LES DEUX DÉCISIONS ; REFUSÉ : SEULEMENT VÉRIFIER ; VÉRIFIÉ : PLUS RIEN', () => {
+  it('EN ATTENTE : LES DEUX DÉCISIONS ; REFUSÉ : SEULEMENT VÉRIFIER ; VÉRIFIÉ : SEULEMENT RETIRER', () => {
     assert.equal(decisionPossible('PENDING', 'VERIFIED'), true)
     assert.equal(decisionPossible('PENDING', 'REJECTED'), true)
     assert.equal(decisionPossible('REJECTED', 'VERIFIED'), true)
     assert.equal(decisionPossible('REJECTED', 'REJECTED'), false)
-    // Retirer une vérification n'existe pas encore.
-    assert.equal(decisionPossible('VERIFIED', 'REJECTED'), false)
+    // Une vérification se retire depuis le 23/12 ; elle ne se pose pas deux fois.
+    assert.equal(decisionPossible('VERIFIED', 'REJECTED'), true)
     assert.equal(decisionPossible('VERIFIED', 'VERIFIED'), false)
+    assert.equal(decisionPossible('INCONNU', 'VERIFIED'), false)
+  })
+
+  it('REFUSER UN ÉTABLISSEMENT VÉRIFIÉ, C’EST UN RETRAIT : LE MESSAGE NE DIT PAS « N’A PAS PU »', () => {
+    assert.equal(estUnRetrait('VERIFIED', 'REJECTED'), true)
+    assert.equal(estUnRetrait('PENDING', 'REJECTED'), false)
+    assert.equal(estUnRetrait('REJECTED', 'VERIFIED'), false)
+    const retrait = messagePourLEcole('REJECTED', 'Groupe scolaire Exemple', 'L’autorisation d’ouverture a expiré', true)
+    assert.equal(retrait.title, 'Votre établissement n’est plus vérifié')
+    assert.equal(
+      retrait.body,
+      'L’autorisation d’ouverture a expiré. Corrigez votre fiche, puis écrivez-nous pour une nouvelle vérification.',
+    )
+    // Sans le drapeau, c'est le refus d'une première demande.
+    assert.equal(
+      messagePourLEcole('REJECTED', 'Groupe scolaire Exemple', 'Adresse introuvable').title,
+      'Votre établissement n’a pas pu être vérifié',
+    )
+  })
+
+  it('LA ROUTE RETIRE PAR LA MÊME PORTE, ET ÉCRIT LE BON MESSAGE', () => {
+    const routes = readFileSync(new URL('../[[...route]].ts', import.meta.url), 'utf-8')
+    assert.match(routes, /const retrait = estUnRetrait\(actuel, decision\)/)
+    assert.match(routes, /messagePourLEcole\(decision, String\(ecole\.name \?\? ''\), motif, retrait\)/)
+    assert.match(routes, /return c\.json\(\{ id, etat: decision, retrait \}\)/)
   })
 
   it('UNE DÉCISION SE MOTIVE DANS LES DEUX SENS', () => {

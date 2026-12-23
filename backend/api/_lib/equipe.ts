@@ -21,14 +21,22 @@ export function etatDemande(brut: string | undefined): EtatDEcole {
  * Cette décision est-elle possible depuis cet état ?
  *
  * Un établissement en attente se vérifie ou se refuse. Un établissement
- * refusé peut être vérifié plus tard, une fois sa fiche corrigée. Un
- * établissement vérifié le reste : retirer une vérification est un acte à
- * part, qui n'existe pas encore (même règle que pour un professeur).
+ * refusé peut être vérifié plus tard, une fois sa fiche corrigée.
+ *
+ * Un établissement vérifié peut perdre sa vérification (23/12) : c'est un
+ * refus motivé, que le responsable lit. Il revient parmi les refusés, d'où
+ * il se vérifie de nouveau. Le vérifier deux fois n'a pas de sens.
  */
 export function decisionPossible(actuel: string, decision: 'VERIFIED' | 'REJECTED'): boolean {
   if (actuel === 'PENDING') return true
   if (actuel === 'REJECTED') return decision === 'VERIFIED'
+  if (actuel === 'VERIFIED') return decision === 'REJECTED'
   return false
+}
+
+/** Refuser un établissement vérifié, c'est lui retirer sa vérification. */
+export function estUnRetrait(actuel: string, decision: 'VERIFIED' | 'REJECTED'): boolean {
+  return actuel === 'VERIFIED' && decision === 'REJECTED'
 }
 
 export const MOTIF_MIN = 10
@@ -49,8 +57,18 @@ export interface Message {
   body: string
 }
 
-/** Ce qu'on écrit au responsable de l'établissement. */
-export function messagePourLEcole(decision: 'VERIFIED' | 'REJECTED', nom: string, motif: string): Message {
+/**
+ * Ce qu'on écrit au responsable de l'établissement.
+ *
+ * `retrait` : l'établissement était vérifié. Lui écrire qu'il « n'a pas pu
+ * être vérifié » serait faux, il l'a été.
+ */
+export function messagePourLEcole(
+  decision: 'VERIFIED' | 'REJECTED',
+  nom: string,
+  motif: string,
+  retrait = false,
+): Message {
   const ecole = nom.trim() || 'Votre établissement'
   if (decision === 'VERIFIED') {
     // La note de vérification est interne : elle ne part pas.
@@ -60,6 +78,12 @@ export function messagePourLEcole(decision: 'VERIFIED' | 'REJECTED', nom: string
     }
   }
   const raison = motif.trim().replace(/[.\s]+$/, '')
+  if (retrait) {
+    return {
+      title: 'Votre établissement n’est plus vérifié',
+      body: `${raison}. Corrigez votre fiche, puis écrivez-nous pour une nouvelle vérification.`,
+    }
+  }
   return {
     title: 'Votre établissement n’a pas pu être vérifié',
     body: `${raison}. Corrigez votre fiche, puis écrivez-nous pour une nouvelle vérification.`,

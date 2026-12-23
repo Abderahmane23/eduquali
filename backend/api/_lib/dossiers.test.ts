@@ -3,10 +3,14 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
 import {
+  COLONNE_DU_GROUPE,
   confiance,
+  estUnGroupe,
   groupeDe,
   messageDeRefus,
+  messageDeRetrait,
   messageDeVerification,
+  PIECES_DU_GROUPE,
   motifRecevable,
   PIECES_D_IDENTITE,
   PIECES_DU_DIPLOME,
@@ -87,6 +91,71 @@ describe('la vérification des pièces d’un professeur', () => {
       messageDeVerification({ identite: 'VERIFIED', diplome: 'VERIFIED' }, { identite: 'VERIFIED', diplome: 'VERIFIED' }),
       null,
     )
+  })
+})
+
+describe('retirer une vérification (23/12)', () => {
+  it('LE RETRAIT PORTE SUR L’IDENTITÉ OU LE DIPLÔME, PAS SUR UNE PIÈCE', () => {
+    assert.equal(estUnGroupe('identite'), true)
+    assert.equal(estUnGroupe('diplome'), true)
+    assert.equal(estUnGroupe('cv'), false)
+    assert.equal(estUnGroupe(undefined), false)
+    assert.deepEqual([...PIECES_DU_GROUPE.identite], ['ID_FRONT', 'ID_BACK', 'SELFIE'])
+    assert.deepEqual([...PIECES_DU_GROUPE.diplome], ['DIPLOMA'])
+    assert.equal(COLONNE_DU_GROUPE.identite, 'identity_status')
+    assert.equal(COLONNE_DU_GROUPE.diplome, 'diploma_status')
+  })
+
+  it('LE PROFESSEUR LIT LE MOTIF, PUIS CE QU’IL PEUT FAIRE', () => {
+    const identite = messageDeRetrait('identite', 'La photo ne correspond pas à la pièce.  ')
+    assert.equal(identite.title, 'Votre identité n’est plus vérifiée')
+    assert.equal(
+      identite.body,
+      'La photo ne correspond pas à la pièce. Déposez de nouveau vos pièces d’identité depuis votre dossier pour relancer vos cours en direct.',
+    )
+    const diplome = messageDeRetrait('diplome', 'Le diplôme n’est pas reconnu')
+    assert.equal(diplome.title, 'Votre diplôme n’est plus vérifié')
+    assert.match(diplome.body, /^Le diplôme n’est pas reconnu\. Déposez de nouveau votre diplôme/)
+  })
+
+  it('APRÈS UN RETRAIT, UN NOUVEAU DÉPÔT REMET LE GROUPE EN ATTENTE', () => {
+    // Le statut n'est plus « VERIFIED » : la règle « vérifié toujours » ne joue plus.
+    const refusees = [piece('ID_FRONT', 'REJECTED'), piece('ID_BACK', 'REJECTED'), piece('SELFIE', 'REJECTED')]
+    assert.equal(confiance('REJECTED', refusees, PIECES_D_IDENTITE), 'REJECTED')
+    const redeposees = [piece('ID_FRONT', 'UPLOADED'), piece('ID_BACK', 'UPLOADED'), piece('SELFIE', 'UPLOADED')]
+    assert.equal(confiance('REJECTED', redeposees, PIECES_D_IDENTITE), 'PENDING')
+    // Un compte vérifié à la main, sans aucune pièce, puis retiré : il dépose, il attend.
+    assert.equal(confiance('REJECTED', [piece('DIPLOMA', 'UPLOADED')], PIECES_DU_DIPLOME), 'PENDING')
+  })
+
+  it('LA ROUTE EST RÉSERVÉE À L’ÉQUIPE, MOTIVÉE, ET NE RETIRE QU’UNE FOIS', () => {
+    const routes = readFileSync(new URL('../[[...route]].ts', import.meta.url), 'utf-8')
+    const debut = routes.indexOf("app.post('/operations/dossiers/:teacherId/retrait'")
+    assert.ok(debut > -1)
+    const route = routes.slice(debut, routes.indexOf('\n})\n', debut))
+    assert.match(route, /operateurOf\(c\.get\('userId'\)\)/)
+    assert.match(route, /Réservé à l’exploitation/)
+    assert.match(route, /!estUnGroupe\(corps\.data\.groupe\)/)
+    assert.match(route, /!motifRecevable\(corps\.data\.motif\)/)
+    // Rien à retirer si la vérification n'est pas posée.
+    assert.match(route, /!== 'VERIFIED'[\s\S]*?409/)
+    // Le filtre sur l'état d'avant : deux postes ne retirent pas deux fois.
+    assert.match(route, /\.update\(\{ \[colonne\]: 'REJECTED' \}\)[\s\S]*?\.eq\(colonne, 'VERIFIED'\)/)
+    // Les pièces vérifiées du groupe sont à redéposer, avec le motif.
+    assert.match(route, /\.in\('type', \[\.\.\.PIECES_DU_GROUPE\[groupe\]\]\)[\s\S]*?\.eq\('status', 'VERIFIED'\)/)
+    assert.match(route, /messageDeRetrait\(groupe, motif\)/)
+  })
+
+  it('LA LISTE DES VÉRIFIÉS SE CHERCHE, ET SON FILTRE NE SE CONSTRUIT PAS PAR CONCATÉNATION', () => {
+    const routes = readFileSync(new URL('../[[...route]].ts', import.meta.url), 'utf-8')
+    assert.match(routes, /if \(c\.req\.query\('etat'\) === 'VERIFIED'\)/)
+    const debut = routes.indexOf('async function professeursVerifies(')
+    const liste = routes.slice(debut, routes.indexOf('\n}\n', debut))
+    assert.match(liste, /\.or\('identity_status\.eq\.VERIFIED,diploma_status\.eq\.VERIFIED'\)/)
+    // Le texte cherché perd ce qui a un sens dans la grammaire du filtre.
+    assert.match(liste, /cherche\.replace\(\/\[,\(\)%\.\\\\\]\/g, ' '\)/)
+    assert.match(liste, /\.eq\('role', 'TEACHER'\)/)
+    assert.match(liste, /\.limit\(50\)/)
   })
 })
 

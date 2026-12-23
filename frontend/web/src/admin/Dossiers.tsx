@@ -6,8 +6,8 @@ import {
   type DossierAVerifier,
   type PieceDeDossier,
 } from '../api/server'
-import { PageHead, Statut } from '../components/kit'
-import { Banner, Button, Chip, Dialogue, EmptyState, Field, Skeleton } from '../components/ui'
+import { PageHead, SegmentedToggle, Statut } from '../components/kit'
+import { Banner, Button, Chip, Dialogue, EmptyState, Field, Skeleton, TextInput } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -29,7 +29,23 @@ import { useAsync } from '../lib/useAsync'
  *
  * Le motif part au professeur, dans sa notification et à côté de la pièce.
  * « Refusé » sans raison le renverrait redéposer la même photo.
+ *
+ * --- Une vérification se retire (23/12) -------------------------------------
+ *
+ * L'onglet « Vérifiés » liste les professeurs dont l'identité ou le diplôme
+ * est vérifié. Le retrait porte sur l'un ou l'autre, pas sur une pièce : des
+ * comptes ont été vérifiés à la main, sans pièce à refuser. Il se motive, le
+ * professeur lit le motif, et ses cours en direct se ferment jusqu'à une
+ * nouvelle vérification.
  */
+const ONGLETS = ['À vérifier', 'Vérifiés']
+
+type Groupe = 'identite' | 'diplome'
+
+const DU_GROUPE: Record<Groupe, string> = {
+  identite: 'de l’identité',
+  diplome: 'du diplôme',
+}
 const NOMS: Record<string, string> = {
   ID_FRONT: 'Pièce d’identité, recto',
   ID_BACK: 'Pièce d’identité, verso',
@@ -60,46 +76,58 @@ const poids = (octets: number) =>
     : `${Math.max(1, Math.round(octets / 1024))} Ko`
 
 export function Dossiers() {
-  const file = useAsync(() => dossiersAVerifier.liste(), [])
-  const [ouverte, setOuverte] = useState<{ dossier: DossierAVerifier; piece: PieceDeDossier } | null>(null)
+  const [onglet, setOnglet] = useState(0)
   const [dernier, setDernier] = useState<string>()
 
   if (!serveurDisponible) {
     return (
       <div className="screen stack stack--loose">
-        <h1 className="page-title">Dossiers à vérifier</h1>
+        <h1 className="page-title">Dossiers des professeurs</h1>
         <Banner tone="attente">Cette page est indisponible pour le moment. Réessayez plus tard.</Banner>
       </div>
     )
   }
+
+  return (
+    <div className="screen stack stack--loose">
+      <PageHead title="Dossiers des professeurs" />
+      <SegmentedToggle
+        label="L’état des dossiers"
+        labels={ONGLETS}
+        selected={onglet}
+        onSelect={(index) => {
+          setDernier(undefined)
+          setOnglet(index)
+        }}
+      />
+
+      {dernier ? <Banner tone="violette">{dernier}</Banner> : null}
+
+      {onglet === 0 ? <AVerifier onTranchee={setDernier} /> : <Verifies onRetiree={setDernier} />}
+    </div>
+  )
+}
+
+/** La file : les professeurs dont une pièce attend, les plus anciens d'abord. */
+function AVerifier({ onTranchee }: { onTranchee: (phrase: string) => void }) {
+  const file = useAsync(() => dossiersAVerifier.liste(), [])
+  const [ouverte, setOuverte] = useState<{ dossier: DossierAVerifier; piece: PieceDeDossier } | null>(null)
+
   if (file.loading) return <Skeleton />
   if (file.error || !file.data) {
     return (
-      <div className="screen stack stack--loose">
-        <h1 className="page-title">Dossiers à vérifier</h1>
+      <>
         <Banner tone="ko">{file.error ?? 'La file des dossiers n’a pas pu être lue.'}</Banner>
         <div className="row-actions">
           <Button onClick={file.reload}>Réessayer</Button>
         </div>
-      </div>
+      </>
     )
   }
 
   const { dossiers, enAttente } = file.data
   return (
-    <div className="screen stack stack--loose">
-      <PageHead
-        title="Dossiers à vérifier"
-        stats={[
-          {
-            value: String(enAttente),
-            label: enAttente > 1 ? 'professeurs attendent' : 'professeur attend',
-          },
-        ]}
-      />
-
-      {dernier ? <Banner tone="violette">{dernier}</Banner> : null}
-
+    <>
       {dossiers.length === 0 ? (
         <EmptyState
           icon="shield"
@@ -113,6 +141,9 @@ export function Dossiers() {
         />
       ) : (
         <div className="stack">
+          <p className="faint small">
+            {enAttente} {enAttente > 1 ? 'professeurs attendent' : 'professeur attend'}.
+          </p>
           {dossiers.map((dossier) => (
             <CarteDossier key={dossier.teacherId} dossier={dossier} onOuvrir={(piece) => setOuverte({ dossier, piece })} />
           ))}
@@ -130,22 +161,145 @@ export function Dossiers() {
           piece={ouverte.piece}
           onFermer={() => setOuverte(null)}
           onTranchee={(phrase) => {
-            setDernier(phrase)
+            onTranchee(phrase)
             setOuverte(null)
             file.reload()
           }}
         />
       ) : null}
-    </div>
+    </>
+  )
+}
+
+/** Les professeurs vérifiés : on y cherche quelqu'un, et on y retire une vérification. */
+function Verifies({ onRetiree }: { onRetiree: (phrase: string) => void }) {
+  const [saisie, setSaisie] = useState('')
+  const [q, setQ] = useState('')
+  const liste = useAsync(() => dossiersAVerifier.verifies(q), [q])
+  const [ouverte, setOuverte] = useState<{ dossier: DossierAVerifier; piece: PieceDeDossier } | null>(null)
+  const [retrait, setRetrait] = useState<{ dossier: DossierAVerifier; groupe: Groupe } | null>(null)
+
+  const effacer = () => {
+    setSaisie('')
+    setQ('')
+  }
+
+  return (
+    <>
+      <form
+        className="stack stack--tight"
+        onSubmit={(evenement) => {
+          evenement.preventDefault()
+          setQ(saisie.trim())
+        }}
+      >
+        <Field label="Chercher un professeur vérifié" hint="Un prénom, un nom ou un numéro. Deux caractères au minimum.">
+          <TextInput
+            value={saisie}
+            maxLength={60}
+            placeholder="620 12 12 12, ou Mariama"
+            onChange={(e) => setSaisie(e.target.value)}
+          />
+        </Field>
+        <div className="row-actions">
+          <Button type="submit" disabled={saisie.trim().length < 2}>
+            Chercher
+          </Button>
+          {q ? (
+            <Button variant="ghost" onClick={effacer}>
+              Effacer la recherche
+            </Button>
+          ) : null}
+        </div>
+      </form>
+
+      {liste.loading ? (
+        <Skeleton />
+      ) : liste.error || !liste.data ? (
+        <>
+          <Banner tone="ko">{liste.error ?? 'Les professeurs vérifiés n’ont pas pu être lus.'}</Banner>
+          <div className="row-actions">
+            <Button onClick={liste.reload}>Réessayer</Button>
+          </div>
+        </>
+      ) : liste.data.dossiers.length === 0 ? (
+        <EmptyState
+          icon="shield"
+          title={q ? 'Aucun professeur vérifié ne correspond' : 'Aucun professeur vérifié pour l’instant'}
+          description={
+            q
+              ? 'Un numéro se cherche sur ses chiffres, avec ou sans espaces.'
+              : 'Un professeur dont l’identité ou le diplôme est vérifié se retrouve ici.'
+          }
+          action={
+            q ? (
+              <Button variant="ghost" onClick={effacer}>
+                Effacer la recherche
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={liste.reload}>
+                Relire la liste
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <div className="stack">
+          {liste.data.dossiers.map((dossier) => (
+            <CarteDossier
+              key={dossier.teacherId}
+              dossier={dossier}
+              onOuvrir={(piece) => setOuverte({ dossier, piece })}
+              onRetirer={(groupe) => setRetrait({ dossier, groupe })}
+            />
+          ))}
+          {liste.data.total > liste.data.dossiers.length ? (
+            <p className="faint small">
+              Les {liste.data.dossiers.length} premiers sur {liste.data.total} sont affichés. Cherchez un nom pour
+              trouver les autres.
+            </p>
+          ) : null}
+        </div>
+      )}
+
+      {ouverte ? (
+        <FenetreDeLaPiece
+          dossier={ouverte.dossier}
+          piece={ouverte.piece}
+          onFermer={() => setOuverte(null)}
+          onTranchee={(phrase) => {
+            onRetiree(phrase)
+            setOuverte(null)
+            liste.reload()
+          }}
+        />
+      ) : null}
+
+      {retrait ? (
+        <FenetreDeRetrait
+          dossier={retrait.dossier}
+          groupe={retrait.groupe}
+          onFermer={() => setRetrait(null)}
+          onRetiree={(phrase) => {
+            onRetiree(phrase)
+            setRetrait(null)
+            liste.reload()
+          }}
+        />
+      ) : null}
+    </>
   )
 }
 
 function CarteDossier({
   dossier,
   onOuvrir,
+  onRetirer,
 }: {
   dossier: DossierAVerifier
   onOuvrir: (piece: PieceDeDossier) => void
+  /** Donné par l'onglet « Vérifiés » : ce qui est vérifié peut y être retiré. */
+  onRetirer?: (groupe: Groupe) => void
 }) {
   const identite = CONFIANCE[dossier.identite] ?? CONFIANCE.NONE!
   const diplome = CONFIANCE[dossier.diplome] ?? CONFIANCE.NONE!
@@ -165,6 +319,20 @@ function CarteDossier({
         <Chip tone={identite.ton}>Identité : {identite.mot}</Chip>
         <Chip tone={diplome.ton}>Diplôme : {diplome.mot}</Chip>
       </div>
+      {onRetirer ? (
+        <div className="row-actions">
+          {dossier.identite === 'VERIFIED' ? (
+            <Button variant="ghost" onClick={() => onRetirer('identite')}>
+              Retirer la vérification de l’identité
+            </Button>
+          ) : null}
+          {dossier.diplome === 'VERIFIED' ? (
+            <Button variant="ghost" onClick={() => onRetirer('diplome')}>
+              Retirer la vérification du diplôme
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       <ul className="dossier__pieces">
         {dossier.pieces.map((piece) => {
           const etat = ETAT_DE_LA_PIECE[piece.status]
@@ -306,6 +474,63 @@ function FenetreDeLaPiece({
           </Button>
         </div>
       )}
+    </Dialogue>
+  )
+}
+
+function FenetreDeRetrait({
+  dossier,
+  groupe,
+  onFermer,
+  onRetiree,
+}: {
+  dossier: DossierAVerifier
+  groupe: Groupe
+  onFermer: () => void
+  onRetiree: (phrase: string) => void
+}) {
+  const [motif, setMotif] = useState('')
+  const [occupe, setOccupe] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+
+  const retirer = async () => {
+    setOccupe(true)
+    setErreur(undefined)
+    try {
+      await dossiersAVerifier.retirer(dossier.teacherId, { groupe, motif: motif.trim() })
+      onRetiree(
+        `La vérification ${DU_GROUPE[groupe]} de ${dossier.nom} est retirée. Il est prévenu, avec votre motif.`,
+      )
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Le retrait n’a pas pu être enregistré. Réessayez.')
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <Dialogue titre={`Retirer la vérification ${DU_GROUPE[groupe]} · ${dossier.nom}`} onFermer={onFermer}>
+      <p>Ses cours en direct se ferment jusqu’à une nouvelle vérification.</p>
+      <Field
+        label="Pourquoi la vérification est-elle retirée ?"
+        hint={`Le professeur lira ce motif. ${MOTIF_MIN} caractères au moins.`}
+      >
+        <textarea
+          className="field__input dossier__motif"
+          rows={3}
+          maxLength={MOTIF_MAX}
+          value={motif}
+          onChange={(e) => setMotif(e.target.value)}
+        />
+      </Field>
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <div className="row-actions">
+        <Button onClick={() => void retirer()} disabled={occupe || motif.trim().length < MOTIF_MIN}>
+          {occupe ? 'Enregistrement…' : 'Retirer et prévenir le professeur'}
+        </Button>
+        <Button variant="ghost" onClick={onFermer} disabled={occupe}>
+          Revenir à la liste
+        </Button>
+      </div>
     </Dialogue>
   )
 }

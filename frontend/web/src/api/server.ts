@@ -896,6 +896,27 @@ export interface FicheDeCompte extends CompteTrouve {
   professeur: { id: string; titre: string | null; ville: string | null } | null
   achatsPayes: number
   placesConfirmees: number
+  /** Séparés, pour le formulaire de modification (23/12). */
+  prenom: string
+  nomDeFamille: string
+  etablissement: { id: string; nom: string; type: string; ville: string | null; etat: string } | null
+  /**
+   * Un compte qui porte de l'argent se suspend, il ne se supprime pas.
+   * Nul : les paiements n'ont pas pu être lus, et rien ne se supprime.
+   */
+  porteDeLArgent: boolean | null
+}
+
+/** Un compte que l'équipe crée : jamais un compte de l'équipe. */
+export interface NouveauCompte {
+  role: 'STUDENT' | 'TEACHER' | 'INSTITUTION'
+  prenom: string
+  nom: string
+  numero: string
+  ville?: string
+  /** Le nom de l'établissement, et son type : pour ce rôle seulement. */
+  etablissement?: string
+  type?: string
 }
 
 export const supervision = {
@@ -927,6 +948,40 @@ export const supervision = {
   /** La fiche d'un compte : ce qui est éparpillé, réuni. */
   compte: (id: string) =>
     appel<FicheDeCompte>(`/supervision/comptes/${encodeURIComponent(id)}`),
+
+  /**
+   * Créer un compte. Le mot de passe provisoire revient UNE fois : il se
+   * dicte, et la personne le change depuis son profil.
+   */
+  creer: (corps: NouveauCompte) =>
+    appel<{ id: string; role: string; identifiant: string; motDePasse: string }>(
+      '/supervision/comptes',
+      { method: 'POST', body: corps },
+    ),
+
+  /**
+   * Modifier le prénom, le nom ou le numéro. Le numéro est l'identifiant de
+   * connexion ; le motif part au journal.
+   */
+  modifier: (id: string, corps: { prenom: string; nom: string; numero: string; motif: string }) =>
+    appel<{
+      id: string
+      nom: string
+      prenom: string
+      nomDeFamille: string
+      phone: string
+      numeroChange: boolean
+    }>(`/supervision/comptes/${encodeURIComponent(id)}`, { method: 'PUT', body: corps }),
+
+  /**
+   * Supprimer un compte pour de bon. Le serveur refuse un compte qui porte
+   * des paiements, un compte de l'équipe, et le sien.
+   */
+  supprimer: (id: string, corps: { confirmation: string; motif: string }) =>
+    appel<{ id: string; supprime: boolean }>(
+      `/supervision/comptes/${encodeURIComponent(id)}/suppression`,
+      { method: 'POST', body: corps },
+    ),
 
   /**
    * Suspendre ou réactiver.
@@ -2289,6 +2344,22 @@ export const dossiersAVerifier = {
   liste: () =>
     appel<{ enAttente: number; dossiers: DossierAVerifier[] }>('/operations/dossiers'),
 
+  /** Les professeurs vérifiés : la liste d'où une vérification se retire. */
+  verifies: (q = '') =>
+    appel<{ total: number; dossiers: DossierAVerifier[] }>(
+      `/operations/dossiers?etat=VERIFIED${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`,
+    ),
+
+  /**
+   * Retirer la vérification de l'identité ou du diplôme. Le professeur lit le
+   * motif, et ses cours en direct se ferment jusqu'à une nouvelle vérification.
+   */
+  retirer: (teacherId: string, corps: { groupe: 'identite' | 'diplome'; motif: string }) =>
+    appel<{ teacherId: string; groupe: string; identite: string; diplome: string }>(
+      `/operations/dossiers/${encodeURIComponent(teacherId)}/retrait`,
+      { method: 'POST', body: corps },
+    ),
+
   /** L'adresse d'une pièce, signée pour cinq minutes : demandée à l'ouverture. */
   lien: (id: string) =>
     appel<{ url: string; expiresInSeconds: number; genre: 'image' | 'pdf' }>(
@@ -2348,9 +2419,12 @@ export const equipe = {
       `/operations/ecoles?etat=${encodeURIComponent(etat)}`,
     ),
 
-  /** Vérifier ou refuser un établissement. Le motif est obligatoire dans les deux sens. */
+  /**
+   * Vérifier ou refuser un établissement. Le motif est obligatoire dans les
+   * deux sens. Refuser un établissement vérifié lui retire sa vérification.
+   */
   deciderEcole: (id: string, corps: { decision: 'VERIFIED' | 'REJECTED'; motif: string }) =>
-    appel<{ id: string; etat: string }>(
+    appel<{ id: string; etat: string; retrait?: boolean }>(
       `/operations/ecoles/${encodeURIComponent(id)}/decision`,
       { method: 'POST', body: corps },
     ),

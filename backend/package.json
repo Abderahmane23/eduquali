@@ -34,6 +34,7 @@
     "check:djomy": "node scripts/check-djomy.mjs",
     "check:r2-cors": "node --env-file=.env scripts/check-r2-cors.mjs",
     "db:push": "node --env-file=.env scripts/push-migrations.mjs",
+    "equipe": "node --experimental-strip-types --env-file=.env scripts/poser-equipe.mjs",
     "db:baseline": "node --env-file=.env scripts/push-migrations.mjs --baseline",
     "db:push:poser": "node --env-file=.env scripts/push-migrations.mjs --poser"
   },

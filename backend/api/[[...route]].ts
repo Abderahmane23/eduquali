@@ -26,7 +26,7 @@ import {
   gabaritIdentifiants,
   gabaritInvitationSms,
 } from './_lib/courriel'
-import { numeroNational } from './_lib/numero'
+import { adresseDuCompte, numeroNational } from './_lib/numero'
 import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
@@ -49,18 +49,36 @@ import {
   referenceDuDefi,
 } from './_lib/labo'
 import {
+  COLONNE_DU_GROUPE,
   confiance,
+  estUnGroupe,
   messageDeRefus,
+  messageDeRetrait,
   messageDeVerification,
   MOTIF_MIN,
   motifRecevable,
   PIECES_D_IDENTITE,
   PIECES_DU_DIPLOME,
+  PIECES_DU_GROUPE,
   type Confiance,
   type Piece,
 } from './_lib/dossiers'
 import {
+  estUnRoleCreable,
+  motifRecevable as motifDeCompteRecevable,
+  MOTIF_MIN as MOTIF_DE_COMPTE_MIN,
+  nomPropre,
+  numeroRecevable,
+  porteDeLArgent,
+  refusDeModification,
+  refusDeSuppression,
+  SANS_ATTACHES,
+  typeDEtablissement,
+  type Attaches,
+} from './_lib/comptes'
+import {
   decisionPossible,
+  estUnRetrait,
   etatDemande,
   inscriptionsParSemaine,
   messagePourLEcole,
@@ -15335,15 +15353,133 @@ async function rafraichirLaConfiance(teacherId: string): Promise<{
   return { identite, diplome, avant }
 }
 
+/** Un dossier tel que le panneau le lit : la fiche, et toutes ses pièces. */
+function dossierDe(
+  fiche: Record<string, unknown>,
+  pieces: readonly Record<string, unknown>[],
+  depuis: string | null,
+) {
+  const id = fiche.id as string
+  const profil = one<{ first_name?: string; last_name?: string }>(fiche.profiles as never)
+  return {
+    teacherId: id,
+    nom: `${profil?.first_name ?? ''} ${profil?.last_name ?? ''}`.trim() || 'Professeur',
+    titre: (fiche.headline as string | null) ?? null,
+    ville: (fiche.city as string | null) ?? null,
+    identite: String(fiche.identity_status ?? 'NONE'),
+    diplome: String(fiche.diploma_status ?? 'NONE'),
+    depuis,
+    pieces: pieces
+      .filter((piece) => piece.teacher_id === id)
+      .map((piece) => ({
+        id: piece.id as string,
+        type: piece.type as string,
+        status: piece.status as string,
+        sizeBytes: (piece.size_bytes as number | null) ?? null,
+        motif: (piece.motif_refus as string | null) ?? null,
+        recueLe: piece.updated_at as string,
+      })),
+  }
+}
+
+/**
+ * Les professeurs vérifiés (23/12) : la liste d'où une vérification se retire.
+ *
+ * Cinquante au plus, et une recherche par nom ou par numéro : on retire une
+ * vérification à quelqu'un de précis, on ne parcourt pas une liste pour cela.
+ */
+async function professeursVerifies(
+  q: string,
+): Promise<{ code: 200 | 400 | 503; corps: Record<string, unknown> }> {
+  const illisible = {
+    code: 503 as const,
+    corps: { error: 'Les professeurs vérifiés n’ont pas pu être lus. Réessayez dans un instant.' },
+  }
+  const service = asService()
+
+  let utilisateurs: string[] | null = null
+  const cherche = q.trim()
+  if (cherche !== '') {
+    // Même nettoyage que la recherche d'un compte : le texte entre dans un
+    // filtre PostgREST, qui a sa grammaire.
+    const chiffres = cherche.replace(/\D/g, '')
+    const texte = cherche.replace(/[,()%.\\]/g, ' ').trim()
+    const motifs =
+      texte.length >= 2 ? [`first_name.ilike.%${texte}%`, `last_name.ilike.%${texte}%`] : []
+    if (chiffres.length >= 3) motifs.push(`phone.ilike.%${chiffres}%`)
+    if (motifs.length === 0) {
+      return { code: 400, corps: { error: 'Cherchez au moins deux caractères.' } }
+    }
+    const { data: profils, error } = await service
+      .from('profiles')
+      .select('id')
+      .eq('role', 'TEACHER')
+      .or(motifs.join(','))
+      .limit(50)
+    if (error) {
+      console.error('[dossiers] recherche impossible', error.message)
+      return illisible
+    }
+    utilisateurs = ((profils ?? []) as unknown as { id: string }[]).map((p) => p.id)
+    if (utilisateurs.length === 0) return { code: 200, corps: { enAttente: 0, total: 0, dossiers: [] } }
+  }
+
+  let requete = service
+    .from('teachers')
+    .select(
+      'id, headline, city, identity_status, diploma_status, profiles!teachers_user_id_fkey ( first_name, last_name )',
+      { count: 'exact' },
+    )
+    .or('identity_status.eq.VERIFIED,diploma_status.eq.VERIFIED')
+  if (utilisateurs) requete = requete.in('user_id', utilisateurs)
+  const { data, error, count } = await requete.order('id').limit(50)
+  if (error) {
+    console.error('[dossiers] verifies illisibles', error.message)
+    return illisible
+  }
+
+  const fiches = (data ?? []) as unknown as Record<string, unknown>[]
+  const ids = fiches.map((fiche) => fiche.id as string)
+  const { data: pieces, error: erreurPieces } = ids.length > 0
+    ? await service
+        .from('teacher_documents')
+        .select('id, teacher_id, type, status, size_bytes, motif_refus, updated_at')
+        .in('teacher_id', ids)
+        .neq('status', 'PENDING_UPLOAD')
+        .order('type')
+    : { data: [], error: null }
+  if (erreurPieces) {
+    console.error('[dossiers] pieces illisibles', erreurPieces.message)
+    return illisible
+  }
+
+  return {
+    code: 200,
+    corps: {
+      enAttente: 0,
+      total: count ?? fiches.length,
+      dossiers: fiches.map((fiche) => dossierDe(fiche, (pieces ?? []) as Record<string, unknown>[], null)),
+    },
+  }
+}
+
 /**
  * La file : les professeurs dont une pièce attend, les plus anciens d'abord.
  *
  * Chaque dossier porte TOUTES ses pièces déposées, pas seulement celles qui
  * attendent : on ne vérifie pas un verso sans voir que le recto l'est déjà.
+ *
+ * `?etat=VERIFIED` rend les professeurs vérifiés, pour retirer une
+ * vérification ; `q` y cherche un nom ou un numéro.
  */
 app.get('/operations/dossiers', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
   if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  if (c.req.query('etat') === 'VERIFIED') {
+    const rendu = await professeursVerifies(c.req.query('q') ?? '')
+    return c.json(rendu.corps, rendu.code)
+  }
 
   const service = asService()
   const { data: recues, error } = await service
@@ -15389,31 +15525,12 @@ app.get('/operations/dossiers', async (c) => {
 
   return c.json({
     enAttente,
+    total: enAttente,
     dossiers: ids
       .filter((id) => parProfesseur.has(id))
-      .map((id) => {
-        const fiche = parProfesseur.get(id)!
-        const profil = one<{ first_name?: string; last_name?: string }>(fiche.profiles as never)
-        return {
-          teacherId: id,
-          nom: `${profil?.first_name ?? ''} ${profil?.last_name ?? ''}`.trim() || 'Professeur',
-          titre: (fiche.headline as string | null) ?? null,
-          ville: (fiche.city as string | null) ?? null,
-          identite: String(fiche.identity_status ?? 'NONE'),
-          diplome: String(fiche.diploma_status ?? 'NONE'),
-          depuis: depuis.get(id) ?? null,
-          pieces: (pieces ?? [])
-            .filter((piece) => piece.teacher_id === id)
-            .map((piece) => ({
-              id: piece.id as string,
-              type: piece.type as string,
-              status: piece.status as string,
-              sizeBytes: (piece.size_bytes as number | null) ?? null,
-              motif: (piece.motif_refus as string | null) ?? null,
-              recueLe: piece.updated_at as string,
-            })),
-        }
-      }),
+      .map((id) =>
+        dossierDe(parProfesseur.get(id)!, (pieces ?? []) as Record<string, unknown>[], depuis.get(id) ?? null),
+      ),
   })
 })
 
@@ -15552,6 +15669,108 @@ app.post('/operations/dossiers/pieces/:id/decision', async (c) => {
     status: piece.status,
     identite: apres?.identite ?? null,
     diplome: apres?.diplome ?? null,
+  })
+})
+
+// « Retrait » nomme déjà la sortie d'argent d'un professeur (`retraitSchema`).
+const retraitDeVerificationSchema = z.object({
+  groupe: z.string(),
+  motif: z.string().max(600).optional(),
+})
+
+/**
+ * Retirer la vérification de l'identité ou du diplôme d'un professeur (23/12).
+ *
+ * Le retrait porte sur le GROUPE, pas sur une pièce : des comptes ont été
+ * vérifiés à la main, sans pièce « VERIFIED » à refuser. Les pièces vérifiées
+ * du groupe, quand il y en a, passent à « refusée » avec le motif : le
+ * professeur les redépose, et la file les revoit.
+ *
+ * Ce que le retrait ferme : `piecesManquantes` exige une identité et un
+ * diplôme vérifiés pour lancer un cours en direct. C'est l'effet voulu, et
+ * c'est pourquoi il se motive et se journalise.
+ */
+app.post('/operations/dossiers/:teacherId/retrait', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = retraitDeVerificationSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success || !estUnGroupe(corps.data.groupe)) {
+    return c.json({ error: 'Dites ce qui est retiré : l’identité ou le diplôme.' }, 400)
+  }
+  if (!motifRecevable(corps.data.motif)) {
+    return c.json(
+      {
+        error:
+          `Écrivez pourquoi la vérification est retirée, en ${MOTIF_MIN} caractères au moins : `
+          + 'le professeur le lira.',
+      },
+      400,
+    )
+  }
+  const groupe = corps.data.groupe
+  const motif = corps.data.motif.trim()
+  const colonne = COLONNE_DU_GROUPE[groupe]
+
+  const teacherId = c.req.param('teacherId')
+  const service = asService()
+  const { data: fiche } = await service
+    .from('teachers')
+    .select('id, user_id, identity_status, diploma_status')
+    .eq('id', teacherId)
+    .maybeSingle()
+  if (!fiche) return c.json({ error: 'Professeur introuvable.' }, 404)
+  if (String(fiche[colonne] ?? 'NONE') !== 'VERIFIED') {
+    return c.json({ error: 'Cette vérification n’est pas posée : il n’y a rien à retirer.' }, 409)
+  }
+
+  // La clé de service : `teachers_guard` (0072) refuse ces colonnes à tout
+  // autre appelant. Le filtre sur l'état d'avant évite un second retrait,
+  // parti d'un autre poste.
+  const { data: posee, error } = await service
+    .from('teachers')
+    .update({ [colonne]: 'REJECTED' })
+    .eq('id', teacherId)
+    .eq(colonne, 'VERIFIED')
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[dossiers] retrait non ecrit', error.message)
+    return c.json({ error: 'Le retrait n’a pas pu être enregistré. Réessayez.' }, 503)
+  }
+  if (!posee) {
+    return c.json({ error: 'Cette vérification vient d’être retirée par quelqu’un d’autre.' }, 409)
+  }
+
+  // Les pièces et la notification : jamais au prix du retrait, qui est écrit.
+  try {
+    const maintenant = new Date().toISOString()
+    await service
+      .from('teacher_documents')
+      .update({ status: 'REJECTED', motif_refus: motif, decide_le: maintenant, updated_at: maintenant })
+      .eq('teacher_id', teacherId)
+      .in('type', [...PIECES_DU_GROUPE[groupe]])
+      .eq('status', 'VERIFIED')
+    if (fiche.user_id) {
+      const message = messageDeRetrait(groupe, motif)
+      await service.from('notifications').insert({
+        id: crypto.randomUUID(),
+        user_id: fiche.user_id as string,
+        kind: 'DOSSIER',
+        title: message.title,
+        body: message.body,
+        route: '/teacher/identity',
+      })
+    }
+  } catch (cause) {
+    console.error('[dossiers] pieces ou notification non ecrites', cause)
+  }
+
+  return c.json({
+    teacherId,
+    groupe,
+    identite: groupe === 'identite' ? 'REJECTED' : String(fiche.identity_status ?? 'NONE'),
+    diplome: groupe === 'diplome' ? 'REJECTED' : String(fiche.diploma_status ?? 'NONE'),
   })
 })
 
@@ -15750,6 +15969,9 @@ const decisionDEcoleSchema = z.object({
  * Aucune pièce n'est déposée pour un établissement : la décision repose sur
  * ce que l'équipe a vérifié elle-même, et elle l'écrit. Le motif d'un refus
  * part au responsable ; la note d'une vérification reste interne.
+ *
+ * Refuser un établissement VÉRIFIÉ lui retire sa vérification (23/12). Il
+ * rejoint les refusés, d'où il se vérifie de nouveau.
  */
 app.post('/operations/ecoles/:id/decision', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
@@ -15792,6 +16014,7 @@ app.post('/operations/ecoles/:id/decision', async (c) => {
       409,
     )
   }
+  const retrait = estUnRetrait(actuel, decision)
 
   // La clé de service : `institutions_guard` (0072) refuse cette colonne à
   // tout autre appelant. Le filtre sur l'état d'avant évite qu'une seconde
@@ -15818,7 +16041,7 @@ app.post('/operations/ecoles/:id/decision', async (c) => {
       .from('institution_verifications')
       .insert({ institution_id: id, decision, motif })
     if (ecole.owner_id) {
-      const message = messagePourLEcole(decision, String(ecole.name ?? ''), motif)
+      const message = messagePourLEcole(decision, String(ecole.name ?? ''), motif, retrait)
       await service.from('notifications').insert({
         id: crypto.randomUUID(),
         user_id: ecole.owner_id as string,
@@ -15834,7 +16057,7 @@ app.post('/operations/ecoles/:id/decision', async (c) => {
     console.error('[ecoles] trace ou notification non ecrite', cause)
   }
 
-  return c.json({ id, etat: decision })
+  return c.json({ id, etat: decision, retrait })
 })
 
 /* ===========================================================================
@@ -20214,12 +20437,16 @@ app.get('/supervision/comptes/:id', async (c) => {
   }
 
   // Les deux fiches, et non l'une ou l'autre : c'est tout l'interet.
-  const [{ data: eleve }, { data: prof }] = await Promise.all([
+  const [{ data: eleve }, { data: prof }, { data: ecoles }, attaches] = await Promise.all([
     service.from('students').select('id, level_id, school_name, city')
       .eq('user_id', id).maybeSingle(),
     service.from('teachers').select('id, headline, city')
       .eq('user_id', id).maybeSingle(),
+    service.from('institutions').select('id, name, type, city, verification_status')
+      .eq('owner_id', id).limit(1),
+    attachesDuCompte(id),
   ])
+  const ecole = (ecoles ?? [])[0] ?? null
 
   // Ce qu'il a paye, et ce a quoi il s'est inscrit. Des COMPTES, pas des
   // listes : l'operateur a besoin de savoir « est-ce que ce compte a de
@@ -20240,6 +20467,21 @@ app.get('/supervision/comptes/:id', async (c) => {
   return c.json({
     id: profil.id,
     nom: [profil.first_name, profil.last_name].filter(Boolean).join(' '),
+    // Séparés, pour le formulaire de modification (23/12).
+    prenom: profil.first_name ?? '',
+    nomDeFamille: profil.last_name ?? '',
+    etablissement: ecole
+      ? {
+          id: ecole.id as string,
+          nom: ecole.name as string,
+          type: ecole.type as string,
+          ville: (ecole.city as string | null) ?? null,
+          etat: String(ecole.verification_status ?? 'PENDING'),
+        }
+      : null,
+    // Un compte qui porte de l'argent se suspend, il ne se supprime pas. Nul :
+    // les paiements n'ont pas pu être lus, et rien ne se supprime dans le doute.
+    porteDeLArgent: attaches ? porteDeLArgent(attaches) : null,
     phone: profil.phone,
     role: profil.role,
     suspendu: profil.suspended === true,
@@ -20401,6 +20643,380 @@ app.post('/supervision/comptes/:id/mot-de-passe', async (c) => {
   }
 
   return c.json({ motDePasse })
+})
+
+/* ---------------------------------------------------------------------------
+ * Créer, modifier et supprimer un compte (23/12). Les règles : `_lib/comptes.ts`.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Ce qu'un compte porte comme argent. Nul quand une lecture a échoué : dans le
+ * doute, rien ne se supprime.
+ */
+async function attachesDuCompte(userId: string): Promise<Attaches | null> {
+  const service = asService()
+  const [eleves, profs, ecoles] = await Promise.all([
+    service.from('students').select('id').eq('user_id', userId).limit(20),
+    service.from('teachers').select('id').eq('user_id', userId).limit(20),
+    service.from('institutions').select('id').eq('owner_id', userId).limit(20),
+  ])
+  if (eleves.error || profs.error || ecoles.error) {
+    console.error('[comptes] fiches illisibles', eleves.error?.message ?? profs.error?.message ?? ecoles.error?.message)
+    return null
+  }
+  const attaches: Attaches = { ...SANS_ATTACHES }
+
+  const idsEleves = (eleves.data ?? []).map((ligne) => ligne.id as string)
+  if (idsEleves.length > 0) {
+    const [achats, places] = await Promise.all([
+      service.from('course_purchases').select('id', { count: 'exact', head: true })
+        .in('student_id', idsEleves).eq('status', 'PAID'),
+      service.from('session_enrolments').select('id', { count: 'exact', head: true })
+        .in('student_id', idsEleves).eq('status', 'CONFIRMED'),
+    ])
+    if (achats.error || places.error) {
+      console.error('[comptes] achats illisibles', achats.error?.message ?? places.error?.message)
+      return null
+    }
+    attaches.achatsPayes = achats.count ?? 0
+    attaches.placesConfirmees = places.count ?? 0
+  }
+
+  for (const prof of profs.data ?? []) {
+    // Le même calcul que la page des revenus : ce qui est gagné, retiré ou demandé.
+    const { data, error } = await service.rpc('revenus_enseignant', { prof: prof.id as string })
+    if (error) {
+      console.error('[comptes] revenus illisibles', error.message)
+      return null
+    }
+    const ligne = (Array.isArray(data) ? data[0] : data) as Record<string, number> | null
+    attaches.revenusGnf +=
+      Number(ligne?.direct_gnf ?? 0)
+      + Number(ligne?.videos_gnf ?? 0)
+      + Number(ligne?.contrats_gnf ?? 0)
+      + Number(ligne?.retire_gnf ?? 0)
+      + Number(ligne?.en_cours_gnf ?? 0)
+    attaches.ventes += Number(ligne?.places ?? 0) + Number(ligne?.achats ?? 0)
+  }
+
+  const idsEcoles = (ecoles.data ?? []).map((ligne) => ligne.id as string)
+  if (idsEcoles.length > 0) {
+    const factures = await service
+      .from('institution_invoices')
+      .select('id', { count: 'exact', head: true })
+      .in('institution_id', idsEcoles)
+    if (factures.error) {
+      console.error('[comptes] factures illisibles', factures.error.message)
+      return null
+    }
+    attaches.factures = factures.count ?? 0
+  }
+  return attaches
+}
+
+const nouveauCompteSchema = z.object({
+  role: z.string().max(20),
+  prenom: z.string().max(200),
+  nom: z.string().max(200),
+  numero: z.string().max(40),
+  ville: z.string().max(200).optional(),
+  etablissement: z.string().max(200).optional(),
+  type: z.string().max(40).optional(),
+})
+
+/**
+ * Créer un compte : un élève, un professeur ou un établissement.
+ *
+ * Le même compte qu'à l'inscription : l'identité du NUMÉRO pour la connexion,
+ * le profil, puis la fiche du rôle. Le mot de passe est provisoire, et rendu
+ * UNE fois, dans la réponse : l'opérateur le dicte, la personne le change.
+ *
+ * Trois écritures, sans transaction possible entre l'authentification et la
+ * base : si le profil ou la fiche échoue, l'identité créée est retirée. Sans
+ * cela, le numéro resterait pris par un compte inutilisable.
+ */
+app.post('/supervision/comptes', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = nouveauCompteSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const { role } = corps.data
+  if (!estUnRoleCreable(role)) {
+    return c.json({ error: 'Choisissez un élève, un professeur ou un établissement.' }, 400)
+  }
+  const prenom = nomPropre(corps.data.prenom)
+  const nom = nomPropre(corps.data.nom)
+  if (!prenom || !nom) return c.json({ error: 'Écrivez le prénom et le nom.' }, 400)
+  const numero = numeroNational(corps.data.numero)
+  if (!numeroRecevable(numero)) {
+    return c.json({ error: 'Le numéro doit compter neuf chiffres.' }, 400)
+  }
+  const ville = nomPropre(corps.data.ville ?? '')
+  const nomDeLEcole = role === 'INSTITUTION' ? nomPropre(corps.data.etablissement ?? '', 120) : null
+  if (role === 'INSTITUTION' && !nomDeLEcole) {
+    return c.json({ error: 'Écrivez le nom de l’établissement.' }, 400)
+  }
+
+  const service = asService()
+  const { data: existant } = await service
+    .from('profiles')
+    .select('id')
+    .eq('phone', numero)
+    .maybeSingle()
+  if (existant) {
+    return c.json({ error: 'Ce numéro a déjà un compte.', motif: 'numero-deja-pris' }, 409)
+  }
+
+  const motDePasse = motDePasseProvisoire()
+  const { data: compte, error: erreurCompte } = await service.auth.admin.createUser({
+    // Toujours l'identité du numéro : la connexion ne connaît que lui.
+    email: adresseDuCompte(numero),
+    password: motDePasse,
+    email_confirm: true,
+    user_metadata: { first_name: prenom, last_name: nom },
+  })
+  if (erreurCompte || !compte?.user) {
+    console.error('[comptes] identite non creee', erreurCompte?.message)
+    const pris = /already|exists/i.test(erreurCompte?.message ?? '')
+    return c.json(
+      {
+        error: pris
+          ? 'Ce numéro a déjà un identifiant de connexion.'
+          : 'Le compte n’a pas pu être créé. Réessayez dans un instant.',
+      },
+      pris ? 409 : 503,
+    )
+  }
+  const id = compte.user.id
+
+  const fiche = async (): Promise<string | null> => {
+    const { error: erreurProfil } = await service.from('profiles').insert({
+      id,
+      role,
+      phone: numero,
+      first_name: prenom,
+      last_name: nom,
+      city: ville,
+    })
+    if (erreurProfil) return erreurProfil.message
+    if (role === 'TEACHER') {
+      const { error } = await service.from('teachers').insert({ user_id: id, city: ville })
+      return error?.message ?? null
+    }
+    if (role === 'STUDENT') {
+      const { error } = await service.from('students').insert({ user_id: id, city: ville })
+      return error?.message ?? null
+    }
+    const { error } = await service.from('institutions').insert({
+      owner_id: id,
+      name: nomDeLEcole,
+      type: typeDEtablissement(corps.data.type),
+      city: ville ?? '',
+      manager_name: `${prenom} ${nom}`,
+    })
+    return error?.message ?? null
+  }
+
+  const echec = await fiche()
+  if (echec) {
+    console.error('[comptes] fiche non creee, identite retiree', echec)
+    // Le profil part avec l'identité (cascade) ; le numéro redevient libre.
+    const { error: erreurRetrait } = await service.auth.admin.deleteUser(id)
+    if (erreurRetrait) console.error('[comptes] identite non retiree', erreurRetrait.message)
+    return c.json({ error: 'Le compte n’a pas pu être créé. Réessayez dans un instant.' }, 503)
+  }
+
+  // Le journal garde la demande, jamais cette réponse.
+  return c.json({ id, role, identifiant: numero, motDePasse })
+})
+
+const modificationDeCompteSchema = z.object({
+  prenom: z.string().max(200),
+  nom: z.string().max(200),
+  numero: z.string().max(40),
+  motif: z.string().max(600).optional(),
+})
+
+/**
+ * Modifier un compte : le prénom, le nom, le numéro.
+ *
+ * Le numéro est l'identifiant de connexion. Le changer change donc aussi
+ * l'identité côté authentification, et c'est pourquoi la modification se
+ * motive : le motif part au journal avec le nom de l'opérateur.
+ *
+ * L'identité d'abord, le profil ensuite. Si le profil échoue, l'identité
+ * retrouve son ancien numéro : sinon la personne se connecterait avec un
+ * numéro que sa fiche ne porte pas.
+ */
+app.put('/supervision/comptes/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = modificationDeCompteSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const prenom = nomPropre(corps.data.prenom)
+  const nom = nomPropre(corps.data.nom)
+  if (!prenom || !nom) return c.json({ error: 'Écrivez le prénom et le nom.' }, 400)
+  const numero = numeroNational(corps.data.numero)
+  if (!numeroRecevable(numero)) {
+    return c.json({ error: 'Le numéro doit compter neuf chiffres.' }, 400)
+  }
+  if (!motifDeCompteRecevable(corps.data.motif)) {
+    return c.json(
+      { error: `Écrivez pourquoi ce compte est modifié, en ${MOTIF_DE_COMPTE_MIN} caractères au moins.` },
+      400,
+    )
+  }
+
+  const id = c.req.param('id')
+  const service = asService()
+  const { data: avant } = await service
+    .from('profiles')
+    .select('id, role, phone')
+    .eq('id', id)
+    .maybeSingle()
+  if (!avant) return c.json({ error: 'Compte introuvable.' }, 404)
+  const refus = refusDeModification(String(avant.role))
+  if (refus) return c.json({ error: refus.message }, refus.code)
+
+  const ancien = String(avant.phone ?? '')
+  const numeroChange = numero !== ancien
+  if (numeroChange) {
+    const { data: pris } = await service
+      .from('profiles')
+      .select('id')
+      .eq('phone', numero)
+      .neq('id', id)
+      .maybeSingle()
+    if (pris) return c.json({ error: 'Ce numéro a déjà un compte.', motif: 'numero-deja-pris' }, 409)
+
+    const { error: erreurIdentite } = await service.auth.admin.updateUserById(id, {
+      email: adresseDuCompte(numero),
+      email_confirm: true,
+    })
+    if (erreurIdentite) {
+      console.error('[comptes] numero non change', erreurIdentite.message)
+      return c.json({ error: 'Le numéro n’a pas pu être changé. Réessayez dans un instant.' }, 503)
+    }
+  }
+
+  const { error } = await service
+    .from('profiles')
+    .update({ first_name: prenom, last_name: nom, phone: numero, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) {
+    console.error('[comptes] profil non modifie', error.message)
+    if (numeroChange && numeroRecevable(ancien)) {
+      const { error: erreurRetour } = await service.auth.admin.updateUserById(id, {
+        email: adresseDuCompte(ancien),
+        email_confirm: true,
+      })
+      if (erreurRetour) console.error('[comptes] ancien numero non remis', erreurRetour.message)
+    }
+    return c.json({ error: 'La modification n’a pas pu être enregistrée.' }, 503)
+  }
+
+  return c.json({ id, nom: `${prenom} ${nom}`, prenom, nomDeFamille: nom, phone: numero, numeroChange })
+})
+
+const suppressionDeCompteSchema = z.object({
+  confirmation: z.string().max(40),
+  motif: z.string().max(600).optional(),
+})
+
+/**
+ * Supprimer un compte, pour de bon.
+ *
+ * Tout suit le compte dans la base : c'est pourquoi un compte qui porte de
+ * l'argent est refusé ici (`refusDeSuppression`), et pourquoi les paiements
+ * illisibles valent refus. La suppression sert aux comptes ouverts par
+ * erreur, aux doublons et aux essais.
+ *
+ * `POST …/suppression` et non `DELETE` : la demande porte un motif et une
+ * confirmation, et un corps sur `DELETE` se perd chez certains intermédiaires.
+ */
+app.post('/supervision/comptes/:id/suppression', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = suppressionDeCompteSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!motifDeCompteRecevable(corps.data.motif)) {
+    return c.json(
+      { error: `Écrivez pourquoi ce compte est supprimé, en ${MOTIF_DE_COMPTE_MIN} caractères au moins.` },
+      400,
+    )
+  }
+
+  const id = c.req.param('id')
+  const service = asService()
+  const { data: compte } = await service
+    .from('profiles')
+    .select('id, role, phone')
+    .eq('id', id)
+    .maybeSingle()
+  if (!compte) return c.json({ error: 'Compte introuvable.' }, 404)
+
+  const attaches = await attachesDuCompte(id)
+  if (!attaches) {
+    return c.json(
+      { error: 'Les paiements de ce compte n’ont pas pu être lus : rien n’est supprimé. Réessayez dans un instant.' },
+      503,
+    )
+  }
+  const refus = refusDeSuppression({
+    cible: id,
+    operateur,
+    role: String(compte.role),
+    numero: (compte.phone as string | null) ?? null,
+    confirmation: corps.data.confirmation,
+    attaches,
+  })
+  if (refus) return c.json({ error: refus.message }, refus.code)
+
+  /*
+   * Ce qui ne suit pas le compte tout seul, relevé AVANT de le supprimer :
+   *
+   *   * son établissement — `owner_id` devient nul à la suppression, et il
+   *     resterait sans personne pour le gérer, introuvable par son responsable ;
+   *   * les pièces d'identité d'un professeur, qui sont des fichiers du dépôt.
+   *
+   * Elles ne sont retirées qu'APRÈS : si la suppression du compte échoue, il
+   * garde son établissement et ses pièces.
+   */
+  const [{ data: ecoles }, { data: profs }] = await Promise.all([
+    service.from('institutions').select('id').eq('owner_id', id).limit(20),
+    service.from('teachers').select('id').eq('user_id', id).limit(20),
+  ])
+  const idsEcoles = (ecoles ?? []).map((ligne) => ligne.id as string)
+  const idsProfs = (profs ?? []).map((ligne) => ligne.id as string)
+  const { data: pieces } = idsProfs.length > 0
+    ? await service.from('teacher_documents').select('storage_path').in('teacher_id', idsProfs)
+    : { data: [] as { storage_path: string | null }[] }
+  const cles = (pieces ?? [])
+    .map((piece) => (piece.storage_path as string | null) ?? '')
+    .filter((cle) => cle !== '')
+
+  const { error } = await service.auth.admin.deleteUser(id)
+  if (error) {
+    console.error('[comptes] suppression impossible', error.message)
+    return c.json({ error: 'Ce compte est encore lié à d’autres données. Suspendez-le.' }, 409)
+  }
+
+  // Le compte n'existe plus : ce qui suit ne peut plus l'empêcher, et un
+  // échec se lit dans le journal du serveur.
+  if (idsEcoles.length > 0) {
+    const { error: erreurEcole } = await service.from('institutions').delete().in('id', idsEcoles)
+    if (erreurEcole) console.error('[comptes] etablissement non supprime', erreurEcole.message)
+  }
+  if (documents) {
+    for (const cle of cles) {
+      if (!(await documents.remove(cle))) console.error('[comptes] piece non retiree du depot')
+    }
+  }
+
+  return c.json({ id, supprime: true })
 })
 
 /**

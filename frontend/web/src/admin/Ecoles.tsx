@@ -17,6 +17,9 @@ import { useAsync } from '../lib/useAsync'
  *
  * Un refus se motive, et le responsable lit le motif. La note d'une
  * vérification reste à l'équipe.
+ *
+ * Une vérification se retire (23/12) : c'est un refus motivé d'un
+ * établissement vérifié. Il rejoint les refusés, d'où il se vérifie de nouveau.
  */
 const ETATS = ['PENDING', 'REJECTED', 'VERIFIED'] as const
 const ONGLETS = ['À vérifier', 'Refusés', 'Vérifiés']
@@ -179,8 +182,11 @@ function CarteEcole({
       </dl>
 
       {ecole.etat === 'VERIFIED' ? (
-        <div>
+        <div className="row-actions">
           <Chip tone="ok">Vérifié</Chip>
+          <Button variant="ghost" onClick={() => onDecider('REJECTED')}>
+            Retirer la vérification
+          </Button>
         </div>
       ) : (
         <div className="row-actions">
@@ -211,6 +217,8 @@ function FenetreDeDecision({
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string>()
   const verifier = decision === 'VERIFIED'
+  // Refuser un établissement vérifié, c'est lui retirer sa vérification.
+  const retrait = !verifier && ecole.etat === 'VERIFIED'
 
   const envoyer = async () => {
     setOccupe(true)
@@ -220,7 +228,9 @@ function FenetreDeDecision({
       onTranchee(
         verifier
           ? `${ecole.nom} est vérifié. Son responsable est prévenu.`
-          : `${ecole.nom} est refusé. Son responsable est prévenu, avec votre motif.`,
+          : retrait
+            ? `${ecole.nom} n’est plus vérifié. Son responsable est prévenu, avec votre motif.`
+            : `${ecole.nom} est refusé. Son responsable est prévenu, avec votre motif.`,
       )
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'La décision n’a pas pu être enregistrée. Réessayez.')
@@ -229,9 +239,18 @@ function FenetreDeDecision({
   }
 
   return (
-    <Dialogue titre={verifier ? `Vérifier ${ecole.nom}` : `Refuser ${ecole.nom}`} onFermer={onFermer}>
+    <Dialogue
+      titre={verifier ? `Vérifier ${ecole.nom}` : retrait ? `Retirer la vérification de ${ecole.nom}` : `Refuser ${ecole.nom}`}
+      onFermer={onFermer}
+    >
       <Field
-        label={verifier ? 'Comment l’avez-vous vérifié ?' : 'Pourquoi est-il refusé ?'}
+        label={
+          verifier
+            ? 'Comment l’avez-vous vérifié ?'
+            : retrait
+              ? 'Pourquoi la vérification est-elle retirée ?'
+              : 'Pourquoi est-il refusé ?'
+        }
         hint={
           verifier
             ? `Note de l’équipe : l’établissement ne la lit pas. ${MOTIF_MIN} caractères au moins.`
@@ -249,7 +268,13 @@ function FenetreDeDecision({
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
       <div className="row-actions">
         <Button onClick={() => void envoyer()} disabled={occupe || motif.trim().length < MOTIF_MIN}>
-          {occupe ? 'Enregistrement…' : verifier ? 'Vérifier et prévenir le responsable' : 'Refuser et prévenir le responsable'}
+          {occupe
+            ? 'Enregistrement…'
+            : verifier
+              ? 'Vérifier et prévenir le responsable'
+              : retrait
+                ? 'Retirer et prévenir le responsable'
+                : 'Refuser et prévenir le responsable'}
         </Button>
         <Button variant="ghost" onClick={onFermer} disabled={occupe}>
           Revenir à la liste

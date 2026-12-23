@@ -24,7 +24,11 @@
  * ce panneau, sans que leurs pièces portent « VERIFIED » : recalculer leur
  * statut d'après leurs pièces les aurait dégradés au premier dépôt, et leurs
  * cours en direct se seraient fermés sans que personne n'ait rien décidé.
- * Retirer une vérification est un acte à part, qui n'existe pas encore.
+ *
+ * Retirer une vérification est donc un acte à part (23/12), décidé par
+ * l'équipe et motivé : il porte sur l'identité ou sur le diplôme, pas sur une
+ * pièce. Les comptes vérifiés à la main n'ont aucune pièce « VERIFIED » à
+ * refuser ; le statut du professeur, lui, existe toujours.
  *
  * Fonctions pures : la base est lue ailleurs.
  */
@@ -71,6 +75,24 @@ export function confiance(
   return 'NONE'
 }
 
+/** Ce qui se vérifie chez un professeur, et ce qui se retire. */
+export type Groupe = 'identite' | 'diplome'
+
+export const PIECES_DU_GROUPE: Readonly<Record<Groupe, readonly string[]>> = {
+  identite: PIECES_D_IDENTITE,
+  diplome: PIECES_DU_DIPLOME,
+}
+
+/** La colonne de `teachers` qui porte le statut de chaque groupe. */
+export const COLONNE_DU_GROUPE: Readonly<Record<Groupe, 'identity_status' | 'diploma_status'>> = {
+  identite: 'identity_status',
+  diplome: 'diploma_status',
+}
+
+export function estUnGroupe(valeur: unknown): valeur is Groupe {
+  return valeur === 'identite' || valeur === 'diplome'
+}
+
 /** Le nom d'une pièce dans une phrase adressée au professeur. */
 export const NOM_DE_LA_PIECE: Readonly<Record<string, string>> = {
   ID_FRONT: 'Le recto de votre pièce d’identité',
@@ -108,6 +130,25 @@ export function messageDeRefus(type: string, motif: string): Message {
     title: 'Une pièce de votre dossier est à reprendre',
     body: `${piece} : ${raison}. Déposez-la de nouveau depuis votre dossier.`,
   }
+}
+
+/**
+ * Ce qu'on écrit au professeur quand l'équipe retire une vérification.
+ *
+ * Le motif d'abord, puis ce qu'il peut faire : ses cours en direct sont
+ * fermés tant que l'identité et le diplôme ne sont pas vérifiés tous les deux.
+ */
+export function messageDeRetrait(groupe: Groupe, motif: string): Message {
+  const raison = motif.trim().replace(/[.\s]+$/, '')
+  return groupe === 'identite'
+    ? {
+        title: 'Votre identité n’est plus vérifiée',
+        body: `${raison}. Déposez de nouveau vos pièces d’identité depuis votre dossier pour relancer vos cours en direct.`,
+      }
+    : {
+        title: 'Votre diplôme n’est plus vérifié',
+        body: `${raison}. Déposez de nouveau votre diplôme depuis votre dossier pour relancer vos cours en direct.`,
+      }
 }
 
 /**

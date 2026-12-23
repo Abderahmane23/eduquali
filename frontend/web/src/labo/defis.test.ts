@@ -20,6 +20,15 @@ const FONCTIONS: EtatFonction[] = [
 ]
 const CHUTE: EtatChute[] = ASTRES.flatMap((a) => HAUTEURS.map((hauteur) => ({ hauteur, astre: a.id, arrivee: true })))
 
+/*
+ * Trois épreuves parcourent soixante jours de défis et tous les réglages :
+ * c'est du calcul, deux à trois secondes sur un poste au repos. Sur un poste
+ * chargé (23/12 : 74 % de processeur pris par d'autres programmes) elles
+ * dépassaient les 5 s par défaut, et la suite échouait sur du code intact.
+ * Leur durée ne mesure rien : elles ont un délai à elles.
+ */
+const DELAI_DU_CALCUL = 30_000
+
 /**
  * Les défis du jour (21/12) : cinq par labo, différents, et chacun
  * réalisable avec les réglages du labo. Une consigne impossible ferait
@@ -35,7 +44,7 @@ describe('les défis du jour des laboratoires', () => {
         for (const x of liste) expect(x.id).toMatch(/^\d{4}-\d{2}-\d{2}-[0-4]$/)
       }
     }
-  })
+  }, DELAI_DU_CALCUL)
 
   it('CHAQUE DÉFI TIRÉ A UN RÉGLAGE QUI LE RÉUSSIT', () => {
     for (const jour of JOURS) {
@@ -48,7 +57,7 @@ describe('les défis du jour des laboratoires', () => {
         expect(x.reussi({ reaction: r.id, coefs: r.solution }), `${jour} ${x.consigne}`).toBe(true)
       }
     }
-  })
+  }, DELAI_DU_CALCUL)
 
   it('LES DÉFIS CHANGENT D’UN JOUR À L’AUTRE, ET SONT LES MÊMES POUR TOUT LE MONDE LE MÊME JOUR', () => {
     const a = defisDuJour('2026-12-21')
@@ -76,7 +85,7 @@ describe('les défis du jour des laboratoires', () => {
       const hier = new Set(defisDuJour(JOURS[i - 1]!).chimie.map((x) => x.consigne))
       expect(defisDuJour(JOURS[i]!).chimie.some((x) => hier.has(x.consigne)), JOURS[i]).toBe(false)
     }
-  })
+  }, DELAI_DU_CALCUL)
 
   it('LE SERVEUR ACCEPTE CE FORMAT D’IDENTIFIANT, ET RIEN D’AUTRE', () => {
     const serveur = readFileSync(new URL('../../../../backend/api/_lib/labo.ts', import.meta.url), 'utf-8')
