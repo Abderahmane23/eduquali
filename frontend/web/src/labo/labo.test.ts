@@ -57,7 +57,7 @@ describe('les laboratoires dans le produit', () => {
 
   it('LES LABOS DU 23/12 NE SE CHARGENT QU’À L’OUVERTURE, ET PARTAGENT LES MÊMES PIÈCES', () => {
     const tableau = lire('labo/LaboTableau.tsx')
-    for (const nom of ['Droites', 'Tangente', 'Projectile']) {
+    for (const nom of ['Droites', 'Tangente', 'Projectile', 'Ph', 'Pile', 'Optique']) {
       expect(tableau, nom).toContain(`lazy(() => import('./labos/${nom}')`)
       const labo = lire(`labo/labos/${nom}.tsx`)
       expect(labo, nom).toContain("from '../communs'")

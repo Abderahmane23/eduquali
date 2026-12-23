@@ -1,0 +1,149 @@
+import { useId, useState } from 'react'
+
+import { nombre } from '../calculs'
+import {
+  Choix,
+  ConsigneDuDefi,
+  Curseur,
+  Lecture,
+  PanneauDefis,
+  useDefisDuLabo,
+  useVerifier,
+  type Commun,
+} from '../communs'
+import {
+  candidatsOptique,
+  DISTANCE_MAX,
+  DISTANCE_MIN,
+  ecrireDistance,
+  FOCALES,
+  image,
+  PAS,
+  taille,
+  type EtatOptique,
+} from './optique.regles'
+
+/**
+ * Le labo « La lentille convergente » (23/12, lot 2).
+ *
+ * L'objet glisse sur l'axe ; deux rayons partis de sa pointe se croisent où
+ * l'image se forme. Devant le foyer, ils divergent : leurs prolongements,
+ * en pointillé, montrent l'image virtuelle de la loupe.
+ *
+ * L'axe est à l'échelle (2,5 px par centimètre). Les hauteurs sont grossies,
+ * comme sur un schéma de cours : un objet de 2 cm ne se verrait pas.
+ */
+const CENTRE = 180
+const AXE = 110
+const PAR_CM = 2.5
+const HAUTEUR = 28
+const x = (cm: number) => CENTRE + cm * PAR_CM
+
+export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
+  const defis = useDefisDuLabo('optique', jour, candidatsOptique)
+  const [etat, setEtat] = useState<EtatOptique>({ f: 10, d: 30 })
+  useVerifier('optique', defis, etat, c)
+  const cadre = useId()
+
+  const i = image(etat)
+  const xo = x(-etat.d)
+  const yo = AXE - HAUTEUR
+  // Après la lentille : le rayon parallèle à l'axe passe par le foyer image,
+  // celui qui vise le centre continue tout droit.
+  const penteFoyer = HAUTEUR / (etat.f * PAR_CM)
+  const penteCentre = HAUTEUR / (etat.d * PAR_CM)
+  const bord = 360
+  const pointe =
+    i.genre === 'reelle'
+      ? { x: x(i.distance), y: AXE + Math.abs(i.grandissement) * HAUTEUR }
+      : i.genre === 'virtuelle'
+        ? { x: x(-i.distance), y: AXE - i.grandissement * HAUTEUR }
+        : null
+
+  return (
+    <div className="labo__banc">
+      <div className="labo__scene">
+        <ConsigneDuDefi laboId="optique" defis={defis} c={c} />
+        <svg
+          viewBox="0 0 360 220"
+          role="img"
+          aria-label={`Une lentille convergente de ${etat.f} cm de focale, un objet à ${nombre(etat.d, 1)} cm. ${
+            i.genre === 'infini'
+              ? 'L’image est à l’infini.'
+              : `L’image est ${i.genre === 'reelle' ? 'réelle' : 'virtuelle'}, à ${nombre(i.distance, 1)} cm de la lentille.`
+          }`}
+        >
+          <defs>
+            <clipPath id={cadre}>
+              <rect x="4" y="6" width="352" height="208" />
+            </clipPath>
+          </defs>
+          <path d={`M4 ${AXE}H356`} stroke="var(--crayon)" strokeWidth="1.5" />
+          {/* La lentille : un trait fin, deux pointes vers l'extérieur. */}
+          <path d={`M${CENTRE} 14V206M${CENTRE - 7} 24L${CENTRE} 14L${CENTRE + 7} 24M${CENTRE - 7} 196L${CENTRE} 206L${CENTRE + 7} 196`} fill="none" stroke="var(--encre)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          {[
+            [-etat.f, 'F'],
+            [etat.f, 'F′'],
+          ].map(([cm, nom]) => (
+            <g key={nom as string}>
+              <circle cx={x(cm as number)} cy={AXE} r="3.5" fill="var(--encre)" />
+              <text x={x(cm as number)} y={AXE + 18} textAnchor="middle" className="labo__legende">{nom}</text>
+            </g>
+          ))}
+          <g clipPath={`url(#${cadre})`} fill="none" strokeLinecap="round">
+            {/* Les deux rayons, de la pointe de l'objet jusqu'au bord. */}
+            <path d={`M${xo} ${yo}H${CENTRE}L${bord} ${yo + penteFoyer * (bord - CENTRE)}`} stroke="var(--violette)" strokeWidth="2" />
+            <path d={`M${xo} ${yo}L${bord} ${yo + penteCentre * (bord - xo)}`} stroke="var(--violette)" strokeWidth="2" />
+            {/* La loupe : les prolongements, en pointillé, se croisent derrière l'objet. */}
+            {i.genre === 'virtuelle' && pointe ? (
+              <path d={`M${CENTRE} ${yo}L${pointe.x} ${pointe.y}M${xo} ${yo}L${pointe.x} ${pointe.y}`} stroke="var(--violette)" strokeWidth="1.5" strokeDasharray="4 5" />
+            ) : null}
+            {/* L'image : pleine si elle est réelle, en pointillé si elle est virtuelle. */}
+            {pointe ? (
+              <path
+                d={`M${pointe.x} ${AXE}V${pointe.y}m-6 ${pointe.y > AXE ? -9 : 9}l6 ${pointe.y > AXE ? 9 : -9}l6 ${pointe.y > AXE ? -9 : 9}`}
+                stroke="var(--vert)"
+                strokeWidth="3.5"
+                strokeLinejoin="round"
+                strokeDasharray={i.genre === 'virtuelle' ? '5 5' : undefined}
+              />
+            ) : null}
+          </g>
+          {/* L'objet : une flèche droite, posée sur l'axe. */}
+          <path d={`M${xo} ${AXE}V${yo}m-6 9l6 -9l6 9`} fill="none" stroke="var(--encre)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+      <div className="labo__panneau">
+        <Lecture
+          titre="Image"
+          valeur={i.genre === 'infini' ? 'à l’infini' : `à ${ecrireDistance(i.distance)}`}
+          detail={
+            i.genre === 'infini'
+              ? 'L’objet est au foyer : les rayons sortent parallèles, ils ne se croisent plus.'
+              : i.genre === 'reelle'
+                ? `Image réelle, renversée, ${taille(i.grandissement)}. Elle se forme sur un écran${i.distance > 60 ? ', au-delà du dessin' : ''}.`
+                : `Image virtuelle, droite, ${taille(i.grandissement)}. On la voit à travers la lentille, comme avec une loupe.`
+          }
+        />
+        <Choix
+          libelle="Distance focale f"
+          valeurs={FOCALES}
+          valeur={etat.f as (typeof FOCALES)[number]}
+          ecrire={(v) => `${v} cm`}
+          onChange={(f) => setEtat({ ...etat, f })}
+        />
+        <Curseur
+          libelle="Distance de l’objet d"
+          valeur={etat.d}
+          min={DISTANCE_MIN}
+          max={DISTANCE_MAX}
+          pas={PAS}
+          ecrire={(v) => `${nombre(v, 1)} cm`}
+          onChange={(d) => setEtat({ ...etat, d })}
+        />
+        <p className="labo__formule">1 ÷ f = 1 ÷ d + 1 ÷ d′</p>
+        <PanneauDefis laboId="optique" defis={defis} c={c} />
+      </div>
+    </div>
+  )
+}

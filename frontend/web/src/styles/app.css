@@ -11688,6 +11688,41 @@ main:has(> .auth) {
   font-size: 14px;
 }
 
+/* Un afficheur posé dans une scène (pH-mètre, voltmètre) : clair sur l'encre. */
+.labo__afficheur {
+  fill: var(--feuille);
+  font-family: var(--font-titre);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.labo__afficheur-titre {
+  fill: var(--feuille);
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* Un repère de la vie courante sur une échelle : plus discret qu'une légende. */
+.labo__repere {
+  fill: var(--crayon);
+  font-size: 11px;
+}
+
+/* L'aiguille d'une échelle : elle glisse, elle ne saute pas. */
+.labo__aiguille {
+  transition: transform var(--duree-courte) var(--courbe-sortie);
+}
+
+/* Le signe d'une borne de pile, au-dessus de sa lame. */
+.labo__borne {
+  fill: var(--encre);
+  font-family: var(--font-titre);
+  font-size: 24px;
+  font-weight: 700;
+}
+
 /* La tangente tourne avec le point, sans à-coup. */
 .labo__tangente {
   transition: d var(--duree-instant) var(--courbe-sortie);

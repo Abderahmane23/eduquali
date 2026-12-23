@@ -40,6 +40,10 @@ export type IdDeLabo =
   | 'droites'
   | 'tangente'
   | 'projectile'
+  // Lot 2.
+  | 'ph'
+  | 'pile'
+  | 'optique'
 
 export interface Defi<E> {
   id: string
@@ -98,10 +102,13 @@ export const LABOS: Labo[] = [
   { id: 'ohm', matiere: 'physique', court: 'Loi d’Ohm', sujet: 'La loi d’Ohm', programme: 'Lycée · électricité' },
   { id: 'chute', matiere: 'physique', court: 'Chute libre', sujet: 'La chute libre', programme: 'BEPC et lycée · mécanique' },
   { id: 'projectile', matiere: 'physique', court: 'Projectile', sujet: 'Le tir d’un projectile', programme: 'Lycée · mécanique' },
+  { id: 'optique', matiere: 'physique', court: 'Lentille', sujet: 'La lentille convergente', programme: 'BEPC · optique géométrique' },
   { id: 'fonctions', matiere: 'maths', court: 'Fonctions', sujet: 'Les fonctions', programme: 'BEPC et lycée · applications affines, second degré' },
   { id: 'droites', matiere: 'maths', court: 'Droites', sujet: 'Droites et vecteurs', programme: 'BEPC · droites, coordonnées de vecteurs' },
   { id: 'tangente', matiere: 'maths', court: 'Tangente', sujet: 'Tangente et dérivée', programme: 'BAC · analyse, dérivation' },
   { id: 'chimie', matiere: 'chimie', court: 'Équations', sujet: 'Équilibrer une équation', programme: 'BEPC et lycée · transformations chimiques' },
+  { id: 'ph', matiere: 'chimie', court: 'Le pH', sujet: 'Acide ou base : le pH', programme: 'BEPC · acidité et basicité' },
+  { id: 'pile', matiere: 'chimie', court: 'Pile', sujet: 'La pile électrochimique', programme: 'BEPC · pile Daniell, oxydoréduction' },
 ]
 
 /** Les matières qui ont au moins un labo, dans l'ordre du menu. */

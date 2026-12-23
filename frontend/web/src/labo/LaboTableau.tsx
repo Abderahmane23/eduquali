@@ -84,6 +84,9 @@ const ICONES: Record<IdDeMatiere, typeof Flask> = {
 const LaboDroites = lazy(() => import('./labos/Droites').then((m) => ({ default: m.LaboDroites })))
 const LaboTangente = lazy(() => import('./labos/Tangente').then((m) => ({ default: m.LaboTangente })))
 const LaboProjectile = lazy(() => import('./labos/Projectile').then((m) => ({ default: m.LaboProjectile })))
+const LaboPh = lazy(() => import('./labos/Ph').then((m) => ({ default: m.LaboPh })))
+const LaboPile = lazy(() => import('./labos/Pile').then((m) => ({ default: m.LaboPile })))
+const LaboOptique = lazy(() => import('./labos/Optique').then((m) => ({ default: m.LaboOptique })))
 
 export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   const [parametres, setParametres] = useSearchParams()
@@ -169,6 +172,9 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
         {choisi === 'droites' && <LaboDroites c={commun} jour={jour} />}
         {choisi === 'tangente' && <LaboTangente c={commun} jour={jour} />}
         {choisi === 'projectile' && <LaboProjectile c={commun} jour={jour} />}
+        {choisi === 'ph' && <LaboPh c={commun} jour={jour} />}
+        {choisi === 'pile' && <LaboPile c={commun} jour={jour} />}
+        {choisi === 'optique' && <LaboOptique c={commun} jour={jour} />}
       </Suspense>
     </div>
   )
