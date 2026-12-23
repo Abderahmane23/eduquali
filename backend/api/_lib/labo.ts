@@ -35,6 +35,9 @@ export const DEFIS_DU_LABO: Readonly<Record<string, readonly string[]>> = {
   triangle: [],
   balance: [],
   stats: [],
+  complexes: [],
+  genetique: [],
+  phrase: [],
 }
 
 /** Les défis du jour qui rapportent des points, tous labos confondus. */

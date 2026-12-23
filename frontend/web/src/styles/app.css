@@ -11136,7 +11136,8 @@ main:has(> .auth) {
 .labo__onglet,
 .labo__pastille,
 .labo__interrupteur,
-.labo__geste {
+.labo__geste,
+.labo__morceau {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11163,6 +11164,7 @@ main:has(> .auth) {
 .labo__pastille:focus-visible,
 .labo__interrupteur:focus-visible,
 .labo__geste:focus-visible,
+.labo__morceau:focus-visible,
 .labo__stepper button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
@@ -11744,6 +11746,74 @@ main:has(> .auth) {
   font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * La phrase en morceaux (23/12). La scène porte ses propres boutons : sur un
+ * téléphone elle ne colle pas en haut, on doit pouvoir la faire défiler.
+ */
+.labo__scene--phrase {
+  position: static;
+  align-items: stretch;
+  gap: var(--espace-3);
+}
+
+@media (min-width: 840px) {
+  .labo__scene--phrase {
+    position: sticky;
+  }
+}
+
+/* La ligne d'écriture : en pointillé tant que la phrase se construit. */
+.labo__phrase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: calc(var(--cible) + var(--espace-3) * 2);
+  padding: var(--espace-3);
+  border: var(--trait-fin) dashed var(--ligne);
+  border-radius: var(--rayon-carte);
+  background: var(--papier);
+}
+
+.labo__phrase--juste {
+  border-style: solid;
+  border-color: var(--vert);
+  background: var(--vert-pale);
+}
+
+.labo__phrase-vide,
+.labo__phrase-finie {
+  margin: 0;
+}
+
+.labo__phrase-vide {
+  color: var(--crayon);
+}
+
+.labo__phrase-finie {
+  font-family: var(--font-titre);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.labo__morceaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.labo__morceau {
+  padding: 0 var(--espace-3);
+}
+
+/* Un morceau posé : il fait partie de la phrase, et se reprend d'un toucher. */
+.labo__morceau--pose {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+  color: var(--violette);
 }
 
 /* La tangente tourne avec le point, sans à-coup. */

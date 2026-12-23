@@ -48,6 +48,10 @@ export type IdDeLabo =
   | 'triangle'
   | 'balance'
   | 'stats'
+  // Lot 4.
+  | 'complexes'
+  | 'genetique'
+  | 'phrase'
 
 export interface Defi<E> {
   id: string
@@ -113,9 +117,12 @@ export const LABOS: Labo[] = [
   { id: 'balance', matiere: 'maths', court: 'Balance', sujet: 'La balance des équations', programme: 'BEPC · équations' },
   { id: 'stats', matiere: 'maths', court: 'Statistiques', sujet: 'Les notes de la classe', programme: 'BEPC · statistiques' },
   { id: 'tangente', matiere: 'maths', court: 'Tangente', sujet: 'Tangente et dérivée', programme: 'BAC · analyse, dérivation' },
+  { id: 'complexes', matiere: 'maths', court: 'Complexes', sujet: 'Le plan complexe', programme: 'BAC · nombres complexes' },
   { id: 'chimie', matiere: 'chimie', court: 'Équations', sujet: 'Équilibrer une équation', programme: 'BEPC et lycée · transformations chimiques' },
   { id: 'ph', matiere: 'chimie', court: 'Le pH', sujet: 'Acide ou base : le pH', programme: 'BEPC · acidité et basicité' },
   { id: 'pile', matiere: 'chimie', court: 'Pile', sujet: 'La pile électrochimique', programme: 'BEPC · pile Daniell, oxydoréduction' },
+  { id: 'genetique', matiere: 'biologie', court: 'Croisements', sujet: 'Les croisements', programme: 'BAC · génétique, monohybridisme' },
+  { id: 'phrase', matiere: 'langues', court: 'Phrases', sujet: 'La phrase en morceaux', programme: 'BEPC · grammaire, français et anglais' },
 ]
 
 /** Les matières qui ont au moins un labo, dans l'ordre du menu. */

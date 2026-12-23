@@ -977,9 +977,9 @@ export const LABORATOIRES: PageLaboratoires = habiller<PageLaboratoires>({
   hero: {
     surTitre: 'Laboratoires',
     // Le nombre est celui de `LABOS` : une épreuve le compare (`labo.test.ts`).
-    titre: { avant: 'Treize laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
+    titre: { avant: 'Seize laboratoires. ', surligne: 'Essayez tout de suite.', apres: '' },
     texte:
-      'Réglez un circuit, tracez une courbe, équilibrez une équation, lâchez une bille. '
+      'Réglez un circuit, tracez une courbe, équilibrez une équation, croisez deux plantes. '
       + 'Le résultat se calcule sous vos yeux, sans compte.',
     // Dix points, et non vingt : c'est ce que le serveur crédite depuis le 21/12.
     rassure: 'Gratuit. Avec un compte, chaque défi réussi rapporte 10 points.',

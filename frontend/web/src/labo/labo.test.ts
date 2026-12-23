@@ -57,7 +57,7 @@ describe('les laboratoires dans le produit', () => {
 
   it('LES LABOS DU 23/12 NE SE CHARGENT QU’À L’OUVERTURE, ET PARTAGENT LES MÊMES PIÈCES', () => {
     const tableau = lire('labo/LaboTableau.tsx')
-    for (const nom of ['Droites', 'Tangente', 'Projectile', 'Ph', 'Pile', 'Optique', 'Triangle', 'Stats']) {
+    for (const nom of ['Droites', 'Tangente', 'Projectile', 'Ph', 'Pile', 'Optique', 'Triangle', 'Stats', 'Complexes', 'Genetique']) {
       expect(tableau, nom).toContain(`lazy(() => import('./labos/${nom}')`)
       const labo = lire(`labo/labos/${nom}.tsx`)
       expect(labo, nom).toContain("from '../communs'")
@@ -82,6 +82,31 @@ describe('les laboratoires dans le produit', () => {
     expect(balance).toContain('<p className="labo__formule" aria-live="polite">')
   })
 
+  it('LA PHRASE EN MORCEAUX : UN DÉFI CHARGE SA PHRASE, ET L’ANGLAIS S’ANNONCE EN ANGLAIS', () => {
+    expect(lire('labo/LaboTableau.tsx')).toContain("lazy(() => import('./labos/Phrase')")
+    const phrase = lire('labo/labos/Phrase.tsx')
+    expect(phrase).toContain("from '../communs'")
+    expect(phrase).toContain("useVerifier('phrase', defis, etat, c)")
+    expect(phrase).toContain('<ConsigneDuDefi laboId="phrase" defis={defis} c={c} enCours={enCours} horsDefi={HORS_DEFI} />')
+    expect(phrase).toContain('onChoisir={(d) => charger(d.cible)}')
+    // Les morceaux sont de vrais boutons, et la langue de la phrase est dite au lecteur d'écran.
+    expect(phrase.match(/lang=\{point\.langue\}/g)?.length).toBe(2)
+    expect(phrase).toContain('aria-label={`Retirer : ${phrase.morceaux[rang]}`}')
+    // Sur un téléphone, la scène ne colle pas : ses boutons doivent pouvoir défiler.
+    expect(lire('styles/app.css')).toMatch(/\.labo__scene--phrase \{\s*position: static;/)
+  })
+
+  it('LES CROISEMENTS : L’ÉCHIQUIER RESTE VIDE TANT QUE LES DEUX PARENTS NE SONT PAS CHOISIS', () => {
+    const genetique = lire('labo/labos/Genetique.tsx')
+    expect(genetique).toContain('useState<EtatCroisement>(DEPART)')
+    expect(lire('labo/labos/genetique.regles.ts')).toContain("export const DEPART: EtatCroisement = { caractere: 'pois', p1: null, p2: null }")
+    // Changer de caractère repart de zéro : sinon le même croisement réussirait trois défis d'un coup.
+    expect(genetique).toContain('onChange={(id) => setEtat({ caractere: id, p1: null, p2: null })}')
+    // Une couleur n'est jamais seule : le génotype et le phénotype sont écrits dans la case.
+    expect(genetique).toContain('{ecrireGenotype(k, g)}</text>')
+    expect(genetique).toContain('{k.phenotypes[g].un}</text>')
+  })
+
   it('UN POINT QUI SE GLISSE SE RÈGLE AUSSI AU CLAVIER', () => {
     const droites = lire('labo/labos/Droites.tsx')
     expect(droites).toContain('onPointerMove={glisser(cle)}')
@@ -89,6 +114,9 @@ describe('les laboratoires dans le produit', () => {
     const triangle = lire('labo/labos/Triangle.tsx')
     expect(triangle).toContain('onPointerMove={glisser}')
     expect(triangle.match(/<Cran libelle="Côté (adjacent AC|opposé BC)"/g)?.length).toBe(2)
+    const complexes = lire('labo/labos/Complexes.tsx')
+    expect(complexes).toContain('onPointerMove={glisser}')
+    expect(complexes.match(/<Cran libelle="Partie (réelle|imaginaire)"/g)?.length).toBe(2)
     // La page ne défile pas sous le doigt qui tient le point.
     expect(lire('styles/app.css')).toMatch(/\.labo__poignee \{\s*cursor: grab;\s*touch-action: none;/)
   })
