@@ -112,7 +112,10 @@ compatibility_flags = ["nodejs_compat"]
 # en-tete CORS (verifie le 05/10). Le bloc `[env.production]` porte bien
 # ce domaine, mais il n'a jamais ete deploye — et le deployer basculerait
 # Djomy en argent reel, ce qui est une autre decision.
-ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,https://eduquali.com,https://www.eduquali.com,https://eduquali.pages.dev"
+# `admin.eduquali.com` (22/12) : le panneau de l'equipe, servi par le meme
+# projet Pages. `admin.eduquali.pages.dev` est son adresse de repli (un
+# deploiement de la branche `admin`), tant que le sous-domaine n'est pas pose.
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,https://eduquali.com,https://www.eduquali.com,https://eduquali.pages.dev,https://admin.eduquali.com,https://admin.eduquali.pages.dev"
 AI_MONTHLY_BUDGET_USD = "50"
 # Declare, jamais devine : chercher « sandbox » dans l'URL serait la bonne
 # facon de se tromper le jour ou l'hote de test ne porte pas ce mot.
@@ -226,7 +229,7 @@ crons = ["0 2 * * *", "*/15 * * * *"]
 #
 # Rien a ajouter pour l'application mobile : voir l'explication en tete de
 # fichier.
-ALLOWED_ORIGINS = "https://eduquali.com,https://www.eduquali.com,https://eduquali.pages.dev"
+ALLOWED_ORIGINS = "https://eduquali.com,https://www.eduquali.com,https://eduquali.pages.dev,https://admin.eduquali.com,https://admin.eduquali.pages.dev"
 AI_MONTHLY_BUDGET_USD = "50"
 
 # --- Djomy : BAC A SABLE, et c'est deliberе (21/10) ----------------------

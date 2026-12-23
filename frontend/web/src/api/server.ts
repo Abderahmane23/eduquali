@@ -153,6 +153,8 @@ export interface Piece {
   type: TypePiece
   status: string
   sizeBytes: number | null
+  /** Pourquoi l'équipe l'a refusée (22/12) ; nul tant qu'elle ne l'est pas. */
+  motif?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -2253,6 +2255,58 @@ export const ressourcesDeCours = {
     appel<{ url: string; kind: string; expiresInSeconds?: number }>(
       `/courses/items/${encodeURIComponent(itemId)}/resource`,
     ),
+}
+
+/** Une pièce d'un dossier, vue par l'équipe. */
+export interface PieceDeDossier {
+  id: string
+  type: string
+  status: string
+  sizeBytes: number | null
+  motif: string | null
+  recueLe: string
+}
+
+/** Le dossier d'un professeur dont une pièce attend. */
+export interface DossierAVerifier {
+  teacherId: string
+  nom: string
+  titre: string | null
+  ville: string | null
+  identite: string
+  diplome: string
+  depuis: string | null
+  pieces: PieceDeDossier[]
+}
+
+/**
+ * La vérification des pièces des professeurs, par l'équipe (22/12).
+ *
+ * Réservé aux comptes `ADMIN` : le serveur le vérifie à chaque appel, et
+ * trace les lectures comme les décisions.
+ */
+export const dossiersAVerifier = {
+  liste: () =>
+    appel<{ enAttente: number; dossiers: DossierAVerifier[] }>('/operations/dossiers'),
+
+  /** L'adresse d'une pièce, signée pour cinq minutes : demandée à l'ouverture. */
+  lien: (id: string) =>
+    appel<{ url: string; expiresInSeconds: number; genre: 'image' | 'pdf' }>(
+      `/operations/dossiers/pieces/${encodeURIComponent(id)}/lien`,
+    ),
+
+  /** Vérifier ou refuser une pièce. Un refus porte son motif, lu par le professeur. */
+  decider: (id: string, corps: { decision: 'VERIFIED' | 'REJECTED'; motif?: string }) =>
+    appel<{
+      id: string
+      type: string
+      status: string
+      identite: string | null
+      diplome: string | null
+    }>(`/operations/dossiers/pieces/${encodeURIComponent(id)}/decision`, {
+      method: 'POST',
+      body: corps,
+    }),
 }
 
 export const exploitation = {

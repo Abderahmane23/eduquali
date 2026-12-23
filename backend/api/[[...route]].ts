@@ -49,6 +49,17 @@ import {
   referenceDuDefi,
 } from './_lib/labo'
 import {
+  confiance,
+  messageDeRefus,
+  messageDeVerification,
+  MOTIF_MIN,
+  motifRecevable,
+  PIECES_D_IDENTITE,
+  PIECES_DU_DIPLOME,
+  type Confiance,
+  type Piece,
+} from './_lib/dossiers'
+import {
   FICHES_PAR_JOUR,
   lireLesFiches,
   PIECES_DE_COURS,
@@ -15103,7 +15114,7 @@ app.get('/teacher/documents', async (c) => {
 
   const { data, error } = await asService()
     .from('teacher_documents')
-    .select('id, type, status, size_bytes, created_at, updated_at')
+    .select('id, type, status, size_bytes, motif_refus, created_at, updated_at')
     .eq('teacher_id', teacherId)
     .order('created_at', { ascending: false })
 
@@ -15118,6 +15129,8 @@ app.get('/teacher/documents', async (c) => {
       type: piece.type,
       status: piece.status,
       sizeBytes: piece.size_bytes,
+      // Pourquoi l'équipe l'a refusée (22/12) : sans cela, on redépose la même.
+      motif: piece.status === 'REJECTED' ? (piece.motif_refus ?? null) : null,
       createdAt: piece.created_at,
       updatedAt: piece.updated_at,
     })),
@@ -15239,7 +15252,299 @@ app.post('/teacher/documents/:id/uploaded', async (c) => {
   }
   if (!data) return c.json({ error: 'Pièce introuvable.' }, 404)
 
+  // Le dossier passe « en attente » (22/12) : une pièce refusée puis
+  // redéposée ne doit pas laisser le professeur sur « refusé ». Sans jamais
+  // faire échouer le dépôt.
+  await rafraichirLaConfiance(teacherId).catch((cause) => {
+    console.error('[pieces] confiance non recalculee', cause)
+  })
+
   return c.json({ id: data.id, type: data.type, status: data.status })
+})
+
+/* ===========================================================================
+ * La vérification des pièces, par l'équipe (22/12)
+ * ===========================================================================
+ *
+ * Le panneau de l'équipe (admin.eduquali.com) lit la file des pièces reçues,
+ * ouvre une pièce, et la vérifie ou la refuse. Les règles sont dans
+ * `_lib/dossiers.ts` ; ici, la base et le dépôt.
+ *
+ * --- Ce que ces routes rendent, et ce qu'elles taisent ---------------------
+ *
+ * Le nom, la ville et les pièces : de quoi décider. Ni le numéro de
+ * téléphone, ni le chemin de stockage. Une pièce ne sort que par une adresse
+ * signée, valable cinq minutes, demandée au moment de l'ouvrir.
+ *
+ * --- La trace --------------------------------------------------------------
+ *
+ * `/operations/*` est journalisé en lecture comme en écriture
+ * (`isAuditable`) : qui a ouvert quelle pièce, qui a tranché, et quand. C'est
+ * la seule partie du produit qui montre une pièce d'identité à quelqu'un
+ * d'autre que son propriétaire.
+ */
+
+/** Recalcule l'identité et le diplôme d'un professeur d'après ses pièces. */
+async function rafraichirLaConfiance(teacherId: string): Promise<{
+  identite: Confiance
+  diplome: Confiance
+  avant: { identite: string; diplome: string }
+} | null> {
+  const service = asService()
+  const [{ data: fiche }, { data: pieces }] = await Promise.all([
+    service
+      .from('teachers')
+      .select('identity_status, diploma_status')
+      .eq('id', teacherId)
+      .maybeSingle(),
+    service
+      .from('teacher_documents')
+      .select('type, status')
+      .eq('teacher_id', teacherId),
+  ])
+  if (!fiche) return null
+
+  const avant = {
+    identite: String(fiche.identity_status ?? 'NONE'),
+    diplome: String(fiche.diploma_status ?? 'NONE'),
+  }
+  const liste = (pieces ?? []) as Piece[]
+  const identite = confiance(avant.identite, liste, PIECES_D_IDENTITE)
+  const diplome = confiance(avant.diplome, liste, PIECES_DU_DIPLOME)
+
+  if (identite !== avant.identite || diplome !== avant.diplome) {
+    // La clé de service : `teachers_guard` (0072) refuse ces deux colonnes à
+    // tout autre appelant.
+    const { error } = await service
+      .from('teachers')
+      .update({ identity_status: identite, diploma_status: diplome })
+      .eq('id', teacherId)
+    if (error) {
+      console.error('[dossiers] confiance non posee', error.message)
+      return null
+    }
+  }
+  return { identite, diplome, avant }
+}
+
+/**
+ * La file : les professeurs dont une pièce attend, les plus anciens d'abord.
+ *
+ * Chaque dossier porte TOUTES ses pièces déposées, pas seulement celles qui
+ * attendent : on ne vérifie pas un verso sans voir que le recto l'est déjà.
+ */
+app.get('/operations/dossiers', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const service = asService()
+  const { data: recues, error } = await service
+    .from('teacher_documents')
+    .select('teacher_id, updated_at')
+    .eq('status', 'UPLOADED')
+    .order('updated_at', { ascending: true })
+    .limit(500)
+  if (error) {
+    console.error('[dossiers] file illisible', error.message)
+    return c.json({ error: 'La file des dossiers n’a pas pu être lue. Réessayez dans un instant.' }, 503)
+  }
+
+  // Un professeur, une ligne, à la date de sa plus ancienne pièce en attente.
+  const depuis = new Map<string, string>()
+  for (const ligne of recues ?? []) {
+    const id = ligne.teacher_id as string
+    if (!depuis.has(id)) depuis.set(id, ligne.updated_at as string)
+  }
+  const enAttente = depuis.size
+  const ids = [...depuis.keys()].slice(0, 50)
+  if (ids.length === 0) return c.json({ enAttente: 0, dossiers: [] })
+
+  const [{ data: fiches, error: erreurFiches }, { data: pieces, error: erreurPieces }] = await Promise.all([
+    service
+      .from('teachers')
+      .select('id, headline, city, identity_status, diploma_status, profiles!teachers_user_id_fkey ( first_name, last_name )')
+      .in('id', ids),
+    service
+      .from('teacher_documents')
+      .select('id, teacher_id, type, status, size_bytes, motif_refus, updated_at')
+      .in('teacher_id', ids)
+      .neq('status', 'PENDING_UPLOAD')
+      .order('type'),
+  ])
+  if (erreurFiches || erreurPieces) {
+    console.error('[dossiers] dossiers illisibles', erreurFiches?.message ?? erreurPieces?.message)
+    return c.json({ error: 'La file des dossiers n’a pas pu être lue. Réessayez dans un instant.' }, 503)
+  }
+
+  const parProfesseur = new Map<string, Record<string, unknown>>()
+  for (const fiche of fiches ?? []) parProfesseur.set(fiche.id as string, fiche)
+
+  return c.json({
+    enAttente,
+    dossiers: ids
+      .filter((id) => parProfesseur.has(id))
+      .map((id) => {
+        const fiche = parProfesseur.get(id)!
+        const profil = one<{ first_name?: string; last_name?: string }>(fiche.profiles as never)
+        return {
+          teacherId: id,
+          nom: `${profil?.first_name ?? ''} ${profil?.last_name ?? ''}`.trim() || 'Professeur',
+          titre: (fiche.headline as string | null) ?? null,
+          ville: (fiche.city as string | null) ?? null,
+          identite: String(fiche.identity_status ?? 'NONE'),
+          diplome: String(fiche.diploma_status ?? 'NONE'),
+          depuis: depuis.get(id) ?? null,
+          pieces: (pieces ?? [])
+            .filter((piece) => piece.teacher_id === id)
+            .map((piece) => ({
+              id: piece.id as string,
+              type: piece.type as string,
+              status: piece.status as string,
+              sizeBytes: (piece.size_bytes as number | null) ?? null,
+              motif: (piece.motif_refus as string | null) ?? null,
+              recueLe: piece.updated_at as string,
+            })),
+        }
+      }),
+  })
+})
+
+/**
+ * Ouvrir une pièce : une adresse signée, valable cinq minutes.
+ *
+ * Demandée au moment d'ouvrir, jamais d'avance : une liste qui porterait
+ * cinquante adresses de pièces d'identité en ferait autant de liens à
+ * laisser traîner dans un historique.
+ */
+app.get('/operations/dossiers/pieces/:id/lien', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  if (!documents) {
+    return c.json({ error: 'Le dépôt des pièces est indisponible pour le moment.' }, 503)
+  }
+
+  const { data: piece } = await asService()
+    .from('teacher_documents')
+    .select('storage_path, status')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+  const cle = (piece?.storage_path as string | null) ?? ''
+  // Un envoi interrompu n'a rien déposé : il n'y a rien à ouvrir.
+  if (!piece || cle === '' || piece.status === 'PENDING_UPLOAD') {
+    return c.json({ error: 'Pièce introuvable.' }, 404)
+  }
+
+  const url = await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 300 })
+  return c.json({
+    url,
+    expiresInSeconds: 300,
+    // Pour choisir entre une image et un lecteur de PDF, sans donner la clé.
+    genre: cle.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+  })
+})
+
+const decisionDePieceSchema = z.object({
+  decision: z.enum(['VERIFIED', 'REJECTED']),
+  motif: z.string().max(600).optional(),
+})
+
+/**
+ * Vérifier ou refuser une pièce.
+ *
+ * Un refus porte son motif : le professeur le lit dans sa notification et à
+ * côté de la pièce. La décision recalcule l'identité et le diplôme du
+ * professeur, et le prévient quand son dossier change d'état.
+ */
+app.post('/operations/dossiers/pieces/:id/decision', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = decisionDePieceSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Décision illisible.' }, 400)
+  const { decision } = corps.data
+  if (decision === 'REJECTED' && !motifRecevable(corps.data.motif)) {
+    return c.json(
+      {
+        error:
+          `Écrivez pourquoi la pièce est refusée, en ${MOTIF_MIN} caractères au moins : `
+          + 'le professeur le lira.',
+      },
+      400,
+    )
+  }
+  const motif = decision === 'REJECTED' ? (corps.data.motif ?? '').trim() : null
+
+  const id = c.req.param('id')
+  const service = asService()
+  const maintenant = new Date().toISOString()
+  const { data: piece, error } = await service
+    .from('teacher_documents')
+    .update({ status: decision, motif_refus: motif, decide_le: maintenant, updated_at: maintenant })
+    .eq('id', id)
+    // Seule une pièce reçue se tranche : deux membres de l'équipe sur la
+    // même pièce ne décident pas deux fois, et une pièce vérifiée ne se
+    // refuse pas d'un clic en retard.
+    .eq('status', 'UPLOADED')
+    .select('id, teacher_id, type, status')
+    .maybeSingle()
+  if (error) {
+    console.error('[dossiers] decision non ecrite', error.message)
+    return c.json({ error: 'La décision n’a pas pu être enregistrée. Réessayez.' }, 503)
+  }
+  if (!piece) {
+    const { data: existante } = await service
+      .from('teacher_documents')
+      .select('status')
+      .eq('id', id)
+      .maybeSingle()
+    if (!existante) return c.json({ error: 'Pièce introuvable.' }, 404)
+    return c.json(
+      { error: 'Cette pièce a déjà été tranchée, ou vient d’être remplacée.', status: existante.status },
+      409,
+    )
+  }
+
+  const teacherId = piece.teacher_id as string
+  const apres = await rafraichirLaConfiance(teacherId)
+
+  // Prévenir le professeur, sans jamais faire échouer la décision : elle est
+  // écrite, et le dossier la montre de toute façon.
+  try {
+    const message =
+      decision === 'REJECTED'
+        ? messageDeRefus(piece.type as string, motif ?? '')
+        : apres
+          ? messageDeVerification(apres.avant, apres)
+          : null
+    if (message) {
+      const { data: fiche } = await service
+        .from('teachers')
+        .select('user_id')
+        .eq('id', teacherId)
+        .maybeSingle()
+      if (fiche?.user_id) {
+        await service.from('notifications').insert({
+          id: crypto.randomUUID(),
+          user_id: fiche.user_id as string,
+          kind: 'DOSSIER',
+          title: message.title,
+          body: message.body,
+          // Le dossier, dans l'application ; le site le traduit en `/profil/dossier`.
+          route: '/teacher/identity',
+        })
+      }
+    }
+  } catch (cause) {
+    console.error('[dossiers] notification non ecrite', cause)
+  }
+
+  return c.json({
+    id: piece.id,
+    type: piece.type,
+    status: piece.status,
+    identite: apres?.identite ?? null,
+    diplome: apres?.diplome ?? null,
+  })
 })
 
 /* ===========================================================================

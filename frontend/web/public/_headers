@@ -53,8 +53,21 @@
 # une permission ouverte qui ne sert a personne est une permission qu'un
 # navigateur affichera un jour sans raison.
 
+# --- Le panneau de l'equipe ne s'indexe pas (22/12) ---------------------
+#
+# `admin.eduquali.com` est servi par ce meme projet. Un moteur de recherche
+# n'a rien a y lire : l'en-tete le lui dit avant meme que la page se charge,
+# et la page pose la meme consigne dans une balise. `admin.eduquali.pages.dev`
+# est son adresse de repli.
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'none'
   Permissions-Policy: geolocation=(), microphone=(self), camera=(self)
+
+https://admin.eduquali.com/*
+  X-Robots-Tag: noindex, nofollow
+
+https://admin.eduquali.pages.dev/*
+  X-Robots-Tag: noindex, nofollow

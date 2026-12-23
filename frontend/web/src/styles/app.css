@@ -10556,6 +10556,143 @@ main:has(> .auth) {
   flex: 1;
 }
 
+/* --- Le panneau de l'équipe (22/12), sur admin.eduquali.com --------------- */
+.admin {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--papier);
+  /* Pas de barre du site ici : ce qui colle part du haut de l'en-tête. */
+  --hauteur-barre: 0px;
+}
+
+.admin__tete {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+  padding: var(--espace-3) var(--gouttiere);
+  border-bottom: var(--trait-fin) solid var(--filet);
+  background: var(--feuille);
+}
+
+.admin__marque {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin-inline-end: auto;
+  font-family: var(--font-titre);
+  font-weight: 800;
+}
+
+/* Sur un téléphone, les rubriques passent sous l'enseigne, sur leur rangée. */
+.admin__nav {
+  order: 3;
+  flex-basis: 100%;
+  display: flex;
+  gap: var(--espace-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.admin__lien {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: 0 var(--espace-4);
+  border-radius: var(--rayon-pastille);
+  color: var(--encre);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin__lien[aria-current='page'] {
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+.admin__lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.admin__corps {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* La porte : l'écran de connexion, centré. */
+.admin--porte {
+  justify-content: center;
+}
+
+@media (min-width: 840px) {
+  .admin__nav {
+    order: 0;
+    flex-basis: auto;
+    margin-inline-end: var(--espace-4);
+  }
+}
+
+/* Un dossier : son professeur, puis ses pièces en rangées. */
+.dossier__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-1) var(--espace-3);
+}
+
+/* Le nom garde sa largeur : sur un téléphone, la date passe dessous au lieu
+   de l'écraser (il s'écrivait trois lettres par ligne). */
+.dossier__tete .rowitem__body {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dossier__pieces {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dossier__piece {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2) var(--espace-3);
+  padding-block: var(--espace-3);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.dossier__piece .rowitem__body {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* La pièce elle-même : entière dans la fenêtre, jamais recadrée. */
+.dossier__image {
+  display: block;
+  width: 100%;
+  max-height: 62dvh;
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+  object-fit: contain;
+}
+
+.dossier__motif {
+  min-height: calc(var(--cible) * 2);
+  resize: vertical;
+}
+
 /* --- Les laboratoires (21/12) --------------------------------------------- */
 .labo {
   display: flex;

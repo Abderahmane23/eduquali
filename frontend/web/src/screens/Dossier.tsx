@@ -622,6 +622,12 @@ function Depot({
           {etat ? <Chip tone={etat.ton}>{etat.texte}</Chip> : null}
         </div>
 
+        {/* Pourquoi l'équipe l'a refusée (22/12) : sans le motif, on redépose
+            la même photo. */}
+        {piece?.status === 'REJECTED' && piece.motif ? (
+          <Banner tone="attente">Refusée par l’équipe : {piece.motif}</Banner>
+        ) : null}
+
         {/*
           Un `input[type=file]` caché derrière un bouton : le champ natif ne
           se met pas en forme, et son libellé « Choisir un fichier » est en

@@ -46,6 +46,9 @@ export const DEV_ORIGINS = [
   // Flutter web en developpement choisit un port au hasard ; celui-ci est le
   // defaut quand on le fixe (`flutter run -d chrome --web-port=5174`).
   'http://localhost:5174',
+  // Le panneau de l'equipe en developpement : meme serveur Vite, autre hote
+  // (`admin.localhost` se resout seul vers la machine).
+  'http://admin.localhost:5173',
 ]
 
 /** Decoupe la variable d'environnement en liste d'origines. */
