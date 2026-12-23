@@ -10292,6 +10292,75 @@ main:has(> .auth) {
 }
 
 /* --- Les quiz en cartes, et ceux déjà passés (20/12) ------------------------- */
+/* --- Le rangement des exercices (23/12) -------------------------------------
+   Examens blancs, quiz et fiches : un menu « Matière », puis une section par
+   matière avec son compte. Les règles sont dans `lib/rangement.ts`. */
+
+/* La bascule BEPC / BAC et le menu : l'un sous l'autre sur un téléphone, côte
+   à côte dès qu'il y a la place. */
+.rangement__barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espace-4);
+}
+
+.rangement__barre > .segmented {
+  flex: 1 1 100%;
+}
+
+/* Sa largeur, et non `flex` : sous les quiz il vit dans une pile, où une
+   base de 100 % le faisait grandir en HAUTEUR (230 px de vide sous le menu). */
+.rangement__filtre {
+  width: 100%;
+}
+
+.rangement__barre > .rangement__filtre {
+  flex: 1 1 100%;
+}
+
+.rangement__filtre .field__input {
+  width: 100%;
+}
+
+/* Le nom de la matière à gauche, ce qu'il reste à faire à droite. */
+.rangement__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.rangement__tete .carte-titre {
+  margin: 0;
+}
+
+@media (min-width: 600px) {
+  .rangement__barre > .segmented {
+    flex: 0 1 18rem;
+  }
+
+  .rangement__filtre {
+    max-width: 20rem;
+  }
+
+  .rangement__barre > .rangement__filtre {
+    flex: 0 1 20rem;
+  }
+}
+
+/* Sur un écran large, les matières se posent côte à côte. L'une sous
+   l'autre, une matière à un seul quiz prenait une rangée entière : la page
+   des quiz passait de 800 à 2 000 px. Une seule matière garde toute la largeur. */
+@media (min-width: 840px) {
+  .rangement--colonnes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    align-items: start;
+    gap: var(--espace-6) var(--espace-5);
+  }
+}
+
 .quiz-cartes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));

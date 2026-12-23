@@ -6,10 +6,12 @@ import { useSession } from '../app/session'
 import { MotDeChouette } from '../components/Chouette'
 import { EnteteQuizEleve } from '../components/EnteteEleve'
 import { PageHead } from '../components/kit'
+import { FiltreMatiere, Sections, useMatiereChoisie, useMatieres } from '../components/Rangement'
 import { AppBar, Banner, Button, Skeleton } from '../components/ui'
 import { FichesDuCours } from '../fiches/FichesDuCours'
 import { fichesDuFichier } from '../fiches/envoi'
 import { relative } from '../lib/format'
+import { ranger } from '../lib/rangement'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -22,6 +24,15 @@ export function MesFiches() {
   const { session } = useSession()
   const navigate = useNavigate()
   const liste = useAsync(() => fichesApi.liste(), [])
+  const { matieres, charge } = useMatieres()
+  // Rangées par matière (23/12), les plus récentes d'abord dans chacune.
+  const groupes = ranger(
+    liste.data?.fiches ?? [],
+    (f) => ({ titre: f.titre, matiere: f.matiere, etat: 'afaire' }),
+    matieres,
+    (a, b) => Date.parse(b.creeLe) - Date.parse(a.creeLe),
+  )
+  const { matiere, choisir, visibles } = useMatiereChoisie(groupes)
   const [texte, setTexte] = useState('')
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string>()
@@ -87,20 +98,25 @@ export function MesFiches() {
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
       </section>
 
-      {liste.loading ? <Skeleton height={64} count={2} /> : null}
-      {liste.data && liste.data.fiches.length > 0 ? (
+      {liste.loading || charge ? <Skeleton height={64} count={2} /> : null}
+      {!charge && liste.data && liste.data.fiches.length > 0 ? (
         <section className="stack">
           <h2 className="carte-titre">Vos fiches</h2>
-          <div className="quiz-cartes">
-            {liste.data.fiches.map((f) => (
+          <FiltreMatiere groupes={groupes} matiere={matiere} onChoisir={choisir} />
+          <Sections
+            groupes={visibles}
+            compte={(g) => `${g.elements.length} ${g.elements.length > 1 ? 'fiches' : 'fiche'}`}
+            className="quiz-cartes"
+            niveau={3}
+          >
+            {(f) => (
               <Link key={f.id} className="card card-link quiz-carte" to={`/fiches/${f.id}`}>
                 <strong className="quiz-carte__titre">{f.titre}</strong>
-                <span className="faint micro">
-                  {[f.matiere, relative(f.creeLe)].filter(Boolean).join(' · ')}
-                </span>
+                {/* La matière est le titre de la section : la carte dit quand. */}
+                <span className="faint micro">{relative(f.creeLe)}</span>
               </Link>
-            ))}
-          </div>
+            )}
+          </Sections>
         </section>
       ) : null}
     </div>

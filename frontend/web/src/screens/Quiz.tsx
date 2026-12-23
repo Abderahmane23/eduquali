@@ -14,6 +14,8 @@ import {
 } from '../api/server'
 import { PageHead, RowItem, Statut, Steps } from '../components/kit'
 import { EnteteQuizEleve } from '../components/EnteteEleve'
+import { FiltreMatiere, Sections, useMatiereChoisie, useMatieres } from '../components/Rangement'
+import { compteDe, ranger } from '../lib/rangement'
 import { MomentDeReussite, celebrer, vibrer } from '../components/Reussite'
 import {
   Banner,
@@ -2013,9 +2015,17 @@ function MarcheDuBadgeQuiz({ quizzes }: { quizzes: { passe?: unknown }[] }) {
 export function QuizGratuits() {
   const { session } = useSession()
   const liste = useAsync(() => quizApi.catalogue())
+  const { matieres, charge } = useMatieres()
+  // Rangés (23/12) : une section par matière ; à faire d'abord, puis faits.
+  const groupes = ranger(
+    liste.data?.quizzes ?? [],
+    (q) => ({ titre: q.title, matiere: q.subjectId, etat: q.passe ? 'fait' : 'afaire' }),
+    matieres,
+  )
+  const { matiere, choisir, visibles } = useMatiereChoisie(groupes)
 
   if (!session) return <InvitationAuxQuiz />
-  if (liste.loading) return <Skeleton />
+  if (liste.loading || charge) return <Skeleton />
   if (liste.error) {
     return (
       <div className="screen">
@@ -2055,23 +2065,30 @@ export function QuizGratuits() {
          * verte et son score, à la demande du propriétaire. On voit d'un coup
          * d'œil ce qui reste à faire.
          */
-        <div className="quiz-cartes">
-          {quizzes.map((q) => (
-            <Link key={q.id} className="card card-link quiz-carte" to={`/quiz/${q.id}`}>
-              {q.passe ? (
-                <span className="quiz-carte__fait">
-                  <Icon name="check" size={16} /> Fait · {q.passe.justes} sur {q.etapes}
+        <div className="stack stack--loose">
+          <FiltreMatiere groupes={groupes} matiere={matiere} onChoisir={choisir} />
+          <Sections
+            groupes={visibles}
+            compte={(g) => compteDe(g, { fait: 'fait', faits: 'faits' })}
+            className="quiz-cartes"
+          >
+            {(q) => (
+              <Link key={q.id} className="card card-link quiz-carte" to={`/quiz/${q.id}`}>
+                {q.passe ? (
+                  <span className="quiz-carte__fait">
+                    <Icon name="check" size={16} /> Fait · {q.passe.justes} sur {q.etapes}
+                  </span>
+                ) : null}
+                <strong className="quiz-carte__titre">{q.title}</strong>
+                {/* Le nombre de questions ET la durée : c'est la durée qui
+                    décide si l'on commence maintenant. */}
+                <span className="faint micro">
+                  {q.etapes} {q.etapes === 1 ? 'question' : 'questions'}
+                  {q.secondes > 0 ? ` · ${duree(q.secondes)}` : ''}
                 </span>
-              ) : null}
-              <strong className="quiz-carte__titre">{q.title}</strong>
-              {/* Le nombre de questions ET la durée : c'est la durée qui
-                  décide si l'on commence maintenant. */}
-              <span className="faint micro">
-                {q.etapes} {q.etapes === 1 ? 'question' : 'questions'}
-                {q.secondes > 0 ? ` · ${duree(q.secondes)}` : ''}
-              </span>
-            </Link>
-          ))}
+              </Link>
+            )}
+          </Sections>
         </div>
       )}
     </div>

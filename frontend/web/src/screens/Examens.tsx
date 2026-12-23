@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Timer } from '@phosphor-icons/react/dist/csr/Timer'
 
 import { api } from '../api'
@@ -15,8 +15,10 @@ import { EnteteQuizEleve } from '../components/EnteteEleve'
 import { MotDeChouette } from '../components/Chouette'
 import { MomentDeReussite } from '../components/Reussite'
 import { PageHead, RowItem, SegmentedToggle, Statut } from '../components/kit'
+import { FiltreMatiere, Sections, useMatiereChoisie, useMatieres } from '../components/Rangement'
 import { Banner, Button, Card, EmptyState, Field, Select, Skeleton, TextInput } from '../components/ui'
 import { deLaMatiere } from '../lib/format'
+import { compteDe, ranger } from '../lib/rangement'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -40,10 +42,31 @@ function sur20(note: number): string {
 
 export function ExamensBlancs() {
   const etat = useAsync(() => examensApi.liste(), [])
-  const [choix, setChoix] = useState<ExamenNational | null>(null)
+  const { matieres, charge } = useMatieres()
+  // L'examen choisi vit dans l'adresse, comme la matière (23/12) : en revenant
+  // d'un examen, la liste est celle qu'on a quittée.
+  const [params, setParams] = useSearchParams()
+  const demande = params.get('examen')
+  const choix: ExamenNational | null = demande === 'BEPC' || demande === 'BAC' ? demande : null
   const examen: ExamenNational = choix ?? etat.data?.monExamen ?? 'BAC'
+  const setChoix = (suivant: ExamenNational) => {
+    const suite = new URLSearchParams(params)
+    suite.set('examen', suivant)
+    setParams(suite, { replace: true })
+  }
 
   const liste = (etat.data?.examens ?? []).filter((e) => e.examen === examen)
+  // Rangés : une section par matière ; en cours, à passer, puis passés.
+  const groupes = ranger(
+    liste,
+    (e) => ({
+      titre: e.titre,
+      matiere: e.matiereId,
+      etat: e.termine && e.note !== null ? 'fait' : e.commence ? 'cours' : 'afaire',
+    }),
+    matieres,
+  )
+  const { matiere, choisir, visibles } = useMatiereChoisie(groupes)
   const enCours = (etat.data?.examens ?? []).find(
     (e) => e.commence && !e.termine && (e.secondesRestantes ?? 0) > 0,
   )
@@ -61,14 +84,17 @@ export function ExamensBlancs() {
         ]}
       />
 
-      <SegmentedToggle
-        label="Examen"
-        labels={['BEPC', 'BAC']}
-        selected={examen === 'BEPC' ? 0 : 1}
-        onSelect={(i) => setChoix(i === 0 ? 'BEPC' : 'BAC')}
-      />
+      <div className="rangement__barre">
+        <SegmentedToggle
+          label="Examen"
+          labels={['BEPC', 'BAC']}
+          selected={examen === 'BEPC' ? 0 : 1}
+          onSelect={(i) => setChoix(i === 0 ? 'BEPC' : 'BAC')}
+        />
+        <FiltreMatiere groupes={groupes} matiere={matiere} onChoisir={choisir} />
+      </div>
 
-      {etat.loading && <Skeleton />}
+      {(etat.loading || charge) && <Skeleton />}
       {etat.error && <Banner tone="ko">{etat.error}</Banner>}
 
       {/*
@@ -112,11 +138,17 @@ export function ExamensBlancs() {
         />
       )}
 
-      <div className="stack stack--tight">
-        {liste.map((e) => (
-          <CarteExamen key={e.id} examen={e} />
-        ))}
-      </div>
+      {/* Les sections attendent le référentiel : sans lui, la liste se
+          dessinerait à plat puis se rangerait sous les yeux. */}
+      {charge ? null : (
+        <Sections
+          groupes={visibles}
+          compte={(g) => compteDe(g, { fait: 'passé', faits: 'passés' })}
+          className="stack stack--tight"
+        >
+          {(e) => <CarteExamen key={e.id} examen={e} />}
+        </Sections>
+      )}
     </div>
   )
 }
