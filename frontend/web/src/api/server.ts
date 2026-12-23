@@ -2309,6 +2309,53 @@ export const dossiersAVerifier = {
     }),
 }
 
+/** Les chiffres du tableau de bord de l'équipe. Nul : le comptage n'a pas abouti. */
+export interface TableauDeLEquipe {
+  totaux: { ecoles: number | null; professeurs: number | null; eleves: number | null }
+  nouveaux7: { ecoles: number | null; professeurs: number | null; eleves: number | null }
+  aTraiter: { dossiers: number | null; ecoles: number | null; retraits: number | null; lots: number | null }
+  activite30: { seances: number | null; places: number | null; achats: number | null }
+  inscriptions: { semaine: string; eleves: number; professeurs: number; ecoles: number }[]
+}
+
+/** Un établissement, vu par l'équipe pour le vérifier. */
+export interface EcoleAVerifier {
+  id: string
+  nom: string
+  type: string
+  statut: string | null
+  ville: string
+  adresse: string | null
+  responsable: string | null
+  telephone: string | null
+  courriel: string | null
+  site: string | null
+  etat: string
+  creeLe: string
+  classes: number
+  eleves: number
+}
+
+/**
+ * Le tableau de bord et la vérification des établissements (23/12).
+ * Réservé aux comptes `ADMIN` : le serveur le vérifie à chaque appel.
+ */
+export const equipe = {
+  tableau: () => appel<TableauDeLEquipe>('/operations/tableau'),
+
+  ecoles: (etat: 'PENDING' | 'REJECTED' | 'VERIFIED') =>
+    appel<{ etat: string; total: number; ecoles: EcoleAVerifier[] }>(
+      `/operations/ecoles?etat=${encodeURIComponent(etat)}`,
+    ),
+
+  /** Vérifier ou refuser un établissement. Le motif est obligatoire dans les deux sens. */
+  deciderEcole: (id: string, corps: { decision: 'VERIFIED' | 'REJECTED'; motif: string }) =>
+    appel<{ id: string; etat: string }>(
+      `/operations/ecoles/${encodeURIComponent(id)}/decision`,
+      { method: 'POST', body: corps },
+    ),
+}
+
 export const exploitation = {
   retraits: () =>
     appel<{ payouts: RetraitARegler[] }>('/operations/payouts'),

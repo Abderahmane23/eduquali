@@ -152,8 +152,11 @@ describe('les portes ouvertes le 22/12', () => {
     expect(dossier).toContain('Passer un test de compétence')
   })
 
-  it('LA SUPERVISION EST DANS LA BARRE DE L’ÉQUIPE', () => {
-    expect(lire('App.tsx')).toContain("{ to: '/supervision', label: 'Supervision', icon: 'shield' as const }")
+  it('LA SUPERVISION A SA PORTE : SUR LE PANNEAU DE L’ÉQUIPE DEPUIS LE 23/12', () => {
+    // Elle a quitté le site principal avec l'exploitation ; le panneau la
+    // range sous « Comptes ».
+    expect(lire('admin/AdminApp.tsx')).toContain("{ to: '/comptes', mot: 'Comptes', fin: false }")
+    expect(lire('App.tsx')).not.toContain("label: 'Supervision'")
   })
 
   it('UN SÉLECTEUR À SEGMENTS TROP LARGE DÉFILE, LA PAGE NE DÉBORDE PAS', () => {

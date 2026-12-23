@@ -184,6 +184,9 @@ export function isAuditable(method: string, path: string): boolean {
    * chaque coup d'oeil noie celles qui comptent.
    */
   if (path === '/supervision/totaux') return false
+  // Le tableau de bord de l'equipe (23/12) : des comptages, aucun nom, et un
+  // ecran qu'on ouvre a chaque connexion. Meme raison que les totaux.
+  if (path === '/operations/tableau') return false
   if (path.startsWith('/supervision')) return true
 
   return path.startsWith('/teachers') || path.startsWith('/operations')

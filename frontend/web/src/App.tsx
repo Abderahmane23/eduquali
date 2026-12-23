@@ -157,10 +157,11 @@ const Recruter = lazy(() =>
 const Classe = lazy(() =>
   import('./screens/Classe').then((m) => ({ default: m.Classe })),
 )
-// La supervision (lot 5). Reservee a `ADMIN`, verifie a chaque appel cote
-// serveur : le garde du routeur n'est qu'un confort, pas une protection.
-const Supervision = lazy(() =>
-  import('./screens/Supervision').then((m) => ({ default: m.Supervision })),
+// La supervision et l'exploitation ont quitté le site le 23/12 : elles vivent
+// sur le panneau de l'équipe (`admin.eduquali.com`, `src/admin`). Ici, il ne
+// reste qu'une page qui y mène.
+const VersLePanneau = lazy(() =>
+  import('./admin/VersLePanneau').then((m) => ({ default: m.VersLePanneau })),
 )
 const Dossier = lazy(() =>
   import('./screens/Dossier').then((m) => ({ default: m.Dossier })),
@@ -272,9 +273,6 @@ const MesSeancesProf = lazy(() =>
  * l'editeur SQL de Supabase — a la main, sans trace, avec la cle de service
  * ouverte dans un onglet.
  */
-const Exploitation = lazy(() =>
-  import('./screens/Exploitation').then((m) => ({ default: m.Exploitation })),
-)
 /*
  * Lire un cours video achete, ouvert le 17/10.
  *
@@ -724,10 +722,10 @@ export default function App() {
                 path="/classe/:id"
                 element={<Guard><Classe /></Guard>}
               />
-              <Route
-                path="/supervision"
-                element={<Guard><Supervision /></Guard>}
-              />
+              {/* Le panneau de l'équipe a sa propre adresse (23/12). Les
+                  deux anciennes pages y mènent, pour un favori gardé. */}
+              <Route path="/equipe" element={<Guard><VersLePanneau /></Guard>} />
+              <Route path="/supervision" element={<Navigate to="/equipe" replace />} />
               <Route
                 path="/profil/dossier"
                 element={<Guard><Dossier /></Guard>}
@@ -811,18 +809,7 @@ export default function App() {
               <Route path="/rapport" element={<Guard><RapportEleve /></Guard>} />
               <Route path="/olympiades/equipe" element={<Guard><MesOlympiades /></Guard>} />
               <Route path="/concours/:id/passer" element={<Navigate to="/examens" replace />} />
-              {/*
-                Gardee deux fois, et il le faut.
-                `Guard` demande une session ; le serveur verifie a chaque
-                appel que `profiles.role` vaut `ADMIN`. La garde du
-                navigateur evite d'afficher un ecran qui echouerait — elle
-                ne protege rien par elle-meme, et c'est le serveur qui tient
-                la porte.
-              */}
-              <Route
-                path="/exploitation"
-                element={<Guard><Exploitation /></Guard>}
-              />
+              <Route path="/exploitation" element={<Navigate to="/equipe" replace />} />
               {/* Gardee : RLS ne rend les promotions qu'a l'ecole qui les a
                   creees, et l'ecran le redit a tout autre role. */}
               <Route
@@ -973,8 +960,8 @@ export function accueilDe(role: Session['role']): string {
   // Son tableau de bord, et non la liste des offres : une ecole qui ouvre
   // son compte lisait les annonces des autres, avec une invitation a postuler.
   if (role === 'INSTITUTION') return '/tableau'
-  // Un compte d'exploitation ouvre le site pour traiter les deux files.
-  if (role === 'ADMIN') return '/exploitation'
+  // Un compte de l'équipe travaille sur son panneau : ici, la page qui y mène.
+  if (role === 'ADMIN') return '/equipe'
   return '/profil'
 }
 
@@ -1431,11 +1418,9 @@ const TABS_BY_ROLE = {
    * ouvre le site. Le profil reste, parce qu'il faut pouvoir se deconnecter.
    */
   ADMIN: [
-    { to: '/exploitation', label: 'Exploitation', icon: 'wallet' as const },
-    // La supervision (22/12) : les comptes, la suspension, le mot de passe
-    // provisoire. La route existait sans aucune porte : il fallait taper
-    // l'adresse.
-    { to: '/supervision', label: 'Supervision', icon: 'shield' as const },
+    // L'exploitation et la supervision sont sur le panneau de l'équipe
+    // (23/12) : cet onglet y mène.
+    { to: '/equipe', label: 'Équipe', icon: 'shield' as const },
     { to: '/profil', label: 'Profil', icon: 'user' as const },
   ],
 }

@@ -13,3 +13,6 @@
 export const estLEspaceAdmin = (
   hote: string = typeof window === 'undefined' ? '' : window.location.hostname,
 ): boolean => hote.startsWith('admin.')
+
+/** Où vit le panneau : le lien posé sur le site principal y mène. */
+export const ADRESSE_DU_PANNEAU = 'https://admin.eduquali.com'

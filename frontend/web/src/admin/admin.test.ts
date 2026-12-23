@@ -72,11 +72,78 @@ describe('le panneau de l’équipe', () => {
     expect(liste).not.toContain('lien(')
   })
 
+  it('CINQ RUBRIQUES, LE TABLEAU D’ABORD, ET UNE ADRESSE INCONNUE RAMÈNE AU TABLEAU', () => {
+    const panneau = lire('admin/AdminApp.tsx')
+    const rubriques = [...panneau.matchAll(/\{ to: '([^']+)', mot: '([^']+)'/g)].map((m) => `${m[1]} ${m[2]}`)
+    expect(rubriques).toEqual([
+      '/ Tableau',
+      '/dossiers Dossiers',
+      '/ecoles Établissements',
+      '/comptes Comptes',
+      '/exploitation Exploitation',
+    ])
+    for (const [chemin, ecran] of [
+      ['/', 'TableauDeBord'],
+      ['/dossiers', 'Dossiers'],
+      ['/ecoles', 'Ecoles'],
+      ['/comptes', 'Supervision'],
+      ['/exploitation', 'Exploitation'],
+    ]) {
+      expect(panneau, chemin).toContain(`<Route path="${chemin}" element={<${ecran} />} />`)
+    }
+    expect(panneau).toContain('<Route path="*" element={<Navigate to="/" replace />} />')
+  })
+
+  it('LE SITE PRINCIPAL NE PORTE PLUS NI L’EXPLOITATION NI LA SUPERVISION', () => {
+    const site = lire('App.tsx')
+    expect(site).not.toMatch(/import\('\.\/screens\/(Exploitation|Supervision)'\)/)
+    // Un favori gardé, ou un compte de l'équipe connecté ici, trouve le chemin.
+    expect(site).toContain('<Route path="/exploitation" element={<Navigate to="/equipe" replace />} />')
+    expect(site).toContain('<Route path="/supervision" element={<Navigate to="/equipe" replace />} />')
+    expect(site).toContain("if (role === 'ADMIN') return '/equipe'")
+    expect(lire('admin/VersLePanneau.tsx')).toContain('href={ADRESSE_DU_PANNEAU}')
+    expect(lire('admin/hote.ts')).toContain("ADRESSE_DU_PANNEAU = 'https://admin.eduquali.com'")
+  })
+
+  it('LE TABLEAU DE BORD : CE QUI ATTEND D’ABORD, ET UN CHIFFRE MANQUANT NE S’ÉCRIT PAS « 0 »', () => {
+    const tableau = lire('admin/TableauDeBord.tsx')
+    expect(tableau.indexOf('À traiter')).toBeLessThan(tableau.indexOf('La plateforme'))
+    expect(tableau.indexOf('La plateforme')).toBeLessThan(tableau.indexOf('Sur trente jours'))
+    expect(tableau).toContain("(n === null ? '—' : n.toLocaleString('fr-FR'))")
+    // Chaque chiffre à traiter mène à l'écran où il se traite.
+    for (const vers of ['vers="/dossiers"', 'vers="/ecoles"', 'vers="/exploitation"', 'vers="/comptes"']) {
+      expect(tableau, vers).toContain(vers)
+    }
+    // Les inscriptions : le même graphique que la présence d'une école.
+    expect(tableau).toContain('<ol className="colonnes">')
+    expect(tableau).toContain('className="sr-only"')
+  })
+
+  it('UN ÉTABLISSEMENT SE VÉRIFIE OU SE REFUSE AVEC UN MOTIF, ET LA NOTE RESTE À L’ÉQUIPE', () => {
+    const ecran = lire('admin/Ecoles.tsx')
+    expect(ecran).toContain("const ONGLETS = ['À vérifier', 'Refusés', 'Vérifiés']")
+    expect(ecran).toContain('disabled={occupe || motif.trim().length < MOTIF_MIN}')
+    expect(ecran).toContain('Note de l’équipe : l’établissement ne la lit pas.')
+    expect(ecran).toContain('Le responsable lira ce motif.')
+    // Un établissement vérifié ne se retranche pas d'ici.
+    expect(ecran).toMatch(/ecole\.etat === 'VERIFIED' \? \(\s*<div>\s*<Chip tone="ok">Vérifié<\/Chip>/)
+    // Refuser ne se propose qu'à un établissement en attente.
+    expect(ecran).toContain("{ecole.etat === 'PENDING' ? (")
+    // « École privée », « Lycée privé » : la carte affichait « École privé ».
+    expect(ecran).toContain("const FEMININS = new Set(['SCHOOL', 'UNIVERSITY'])")
+    expect(ecran).toContain("(e ? 'publique' : 'public')")
+    expect(ecran).toContain('institutionTypeLabel(')
+  })
+
   it('LE CLIENT APPELLE LES TROIS ROUTES DE L’ÉQUIPE', () => {
     const client = lire('api/server.ts')
     expect(client).toContain("'/operations/dossiers'")
     expect(client).toContain('/operations/dossiers/pieces/${encodeURIComponent(id)}/lien')
     expect(client).toContain('/operations/dossiers/pieces/${encodeURIComponent(id)}/decision')
+    // Et celles du tableau de bord et des établissements.
+    expect(client).toContain("'/operations/tableau'")
+    expect(client).toContain('/operations/ecoles?etat=${encodeURIComponent(etat)}')
+    expect(client).toContain('/operations/ecoles/${encodeURIComponent(id)}/decision')
   })
 
   it('LE PROFESSEUR LIT LE MOTIF D’UN REFUS À CÔTÉ DE SA PIÈCE', () => {

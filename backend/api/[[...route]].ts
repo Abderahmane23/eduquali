@@ -60,6 +60,14 @@ import {
   type Piece,
 } from './_lib/dossiers'
 import {
+  decisionPossible,
+  etatDemande,
+  inscriptionsParSemaine,
+  messagePourLEcole,
+  motifRecevable as motifDEcoleRecevable,
+  MOTIF_MIN as MOTIF_D_ECOLE_MIN,
+} from './_lib/equipe'
+import {
   FICHES_PAR_JOUR,
   lireLesFiches,
   PIECES_DE_COURS,
@@ -15545,6 +15553,288 @@ app.post('/operations/dossiers/pieces/:id/decision', async (c) => {
     identite: apres?.identite ?? null,
     diplome: apres?.diplome ?? null,
   })
+})
+
+/* ===========================================================================
+ * Le tableau de bord et les établissements, pour l'équipe (23/12)
+ * ===========================================================================
+ *
+ * Le panneau s'ouvre sur des chiffres : combien d'établissements, de
+ * professeurs et d'élèves, ce qui attend une décision, et ce qui s'est passé
+ * sur trente jours. Puis la vérification d'un établissement, qui ne se
+ * posait qu'à la main dans la base.
+ *
+ * Les règles sont dans `_lib/equipe.ts`.
+ */
+
+/** Un comptage qui dit quand il n'a pas abouti : nul, et non zéro. */
+async function compter(
+  table: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  filtre?: (requete: any) => any,
+): Promise<number | null> {
+  const base = asService().from(table).select('*', { count: 'exact', head: true })
+  const { count, error } = await (filtre ? filtre(base) : base)
+  if (error) {
+    // « 0 élève » ressemblerait à une plateforme vide : on dit que le chiffre manque.
+    console.error('[equipe] comptage impossible', table, error.message)
+    return null
+  }
+  return count ?? 0
+}
+
+/**
+ * Les chiffres du tableau de bord.
+ *
+ * Des comptages seulement, aucun nom : compter n'est pas consulter, et cette
+ * route n'est pas journalisée (`isAuditable`), comme `/supervision/totaux`.
+ */
+app.get('/operations/tableau', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const service = asService()
+  const maintenant = new Date()
+  const ilYA = (jours: number) =>
+    new Date(maintenant.getTime() - jours * 86_400_000).toISOString()
+
+  const [
+    ecoles,
+    professeurs,
+    eleves,
+    ecoles7,
+    professeurs7,
+    eleves7,
+    ecolesAVerifier,
+    retraits,
+    lots,
+    seances30,
+    places30,
+    achats30,
+    { data: recues, error: erreurRecues },
+    { data: comptes },
+  ] = await Promise.all([
+    compter('institutions'),
+    compter('teachers'),
+    compter('students'),
+    compter('institutions', (q) => q.gte('created_at', ilYA(7))),
+    compter('teachers', (q) => q.gte('created_at', ilYA(7))),
+    compter('students', (q) => q.gte('created_at', ilYA(7))),
+    compter('institutions', (q) => q.eq('verification_status', 'PENDING')),
+    compter('payout_requests', (q) => q.in('status', [...RETRAITS_OUVERTS])),
+    compter('redemptions', (q) => q.eq('status', 'PENDING')),
+    compter('live_sessions', (q) => q.eq('status', 'DONE').gte('starts_at', ilYA(30))),
+    compter('session_enrolments', (q) => q.eq('status', 'CONFIRMED').gte('created_at', ilYA(30))),
+    compter('course_purchases', (q) => q.eq('status', 'PAID').gte('created_at', ilYA(30))),
+    service.from('teacher_documents').select('teacher_id').eq('status', 'UPLOADED').limit(2000),
+    service.from('profiles').select('role, created_at').gte('created_at', ilYA(56)).limit(5000),
+  ])
+
+  return c.json({
+    totaux: { ecoles, professeurs, eleves },
+    nouveaux7: { ecoles: ecoles7, professeurs: professeurs7, eleves: eleves7 },
+    aTraiter: {
+      // Des professeurs, pas des pièces : c'est le nombre de dossiers à ouvrir.
+      dossiers: erreurRecues
+        ? null
+        : new Set((recues ?? []).map((ligne) => ligne.teacher_id as string)).size,
+      ecoles: ecolesAVerifier,
+      retraits,
+      lots,
+    },
+    activite30: { seances: seances30, places: places30, achats: achats30 },
+    inscriptions: inscriptionsParSemaine(
+      (comptes ?? []) as { role: string; created_at: string }[],
+      maintenant,
+    ),
+  })
+})
+
+/**
+ * Les établissements, par état de vérification.
+ *
+ * En attente : les plus anciens d'abord, c'est une file. Refusés ou
+ * vérifiés : les plus récents d'abord, c'est un registre. Chaque ligne porte
+ * de quoi vérifier — le responsable, le téléphone, l'adresse, et combien de
+ * classes et d'élèves l'établissement a déjà saisis.
+ */
+app.get('/operations/ecoles', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const etat = etatDemande(c.req.query('etat'))
+  const service = asService()
+  const { data, error, count } = await service
+    .from('institutions')
+    .select(
+      'id, owner_id, name, type, city, address, manager_name, phone, email, website, ownership, verification_status, created_at',
+      { count: 'exact' },
+    )
+    .eq('verification_status', etat)
+    .order('created_at', { ascending: etat === 'PENDING' })
+    .limit(50)
+  if (error) {
+    console.error('[ecoles] liste illisible', error.message)
+    return c.json({ error: 'Les établissements n’ont pas pu être lus. Réessayez dans un instant.' }, 503)
+  }
+
+  const lignes = data ?? []
+  const ids = lignes.map((ligne) => ligne.id as string)
+  const responsables = [...new Set(lignes.map((l) => l.owner_id as string | null).filter((x): x is string => !!x))]
+  const [{ data: classes }, { data: profils }] = await Promise.all([
+    ids.length > 0
+      ? service.from('institution_classes').select('id, institution_id').in('institution_id', ids).limit(2000)
+      : Promise.resolve({ data: [] as { id: string; institution_id: string }[] }),
+    responsables.length > 0
+      ? service.from('profiles').select('id, first_name, last_name').in('id', responsables)
+      : Promise.resolve({ data: [] as { id: string; first_name: string | null; last_name: string | null }[] }),
+  ])
+  const idsDeClasses = (classes ?? []).map((classe) => classe.id as string)
+  const { data: eleves } = idsDeClasses.length > 0
+    ? await service
+        .from('institution_class_students')
+        .select('class_id')
+        .in('class_id', idsDeClasses)
+        .neq('status', 'ENDED')
+        .limit(5000)
+    : { data: [] as { class_id: string }[] }
+
+  const ecoleDeLaClasse = new Map((classes ?? []).map((classe) => [classe.id as string, classe.institution_id as string]))
+  const nombreDeClasses = new Map<string, number>()
+  for (const classe of classes ?? []) {
+    const id = classe.institution_id as string
+    nombreDeClasses.set(id, (nombreDeClasses.get(id) ?? 0) + 1)
+  }
+  const nombreDEleves = new Map<string, number>()
+  for (const eleve of eleves ?? []) {
+    const id = ecoleDeLaClasse.get(eleve.class_id as string)
+    if (id) nombreDEleves.set(id, (nombreDEleves.get(id) ?? 0) + 1)
+  }
+  const nomDuResponsable = new Map(
+    (profils ?? []).map((p) => [p.id as string, `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()]),
+  )
+
+  return c.json({
+    etat,
+    total: count ?? lignes.length,
+    ecoles: lignes.map((ligne) => ({
+      id: ligne.id as string,
+      nom: ligne.name as string,
+      type: ligne.type as string,
+      statut: (ligne.ownership as string | null) ?? null,
+      ville: ligne.city as string,
+      adresse: (ligne.address as string | null) ?? null,
+      responsable:
+        (ligne.manager_name as string | null)
+        || nomDuResponsable.get((ligne.owner_id as string | null) ?? '')
+        || null,
+      telephone: (ligne.phone as string | null) ?? null,
+      courriel: (ligne.email as string | null) ?? null,
+      site: (ligne.website as string | null) ?? null,
+      etat: ligne.verification_status as string,
+      creeLe: ligne.created_at as string,
+      classes: nombreDeClasses.get(ligne.id as string) ?? 0,
+      eleves: nombreDEleves.get(ligne.id as string) ?? 0,
+    })),
+  })
+})
+
+const decisionDEcoleSchema = z.object({
+  decision: z.enum(['VERIFIED', 'REJECTED']),
+  motif: z.string().max(600).optional(),
+})
+
+/**
+ * Vérifier ou refuser un établissement.
+ *
+ * Aucune pièce n'est déposée pour un établissement : la décision repose sur
+ * ce que l'équipe a vérifié elle-même, et elle l'écrit. Le motif d'un refus
+ * part au responsable ; la note d'une vérification reste interne.
+ */
+app.post('/operations/ecoles/:id/decision', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+
+  const corps = decisionDEcoleSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Décision illisible.' }, 400)
+  const { decision } = corps.data
+  if (!motifDEcoleRecevable(corps.data.motif)) {
+    return c.json(
+      {
+        error:
+          decision === 'VERIFIED'
+            ? `Écrivez comment vous avez vérifié cet établissement, en ${MOTIF_D_ECOLE_MIN} caractères au moins.`
+            : `Écrivez pourquoi l’établissement est refusé, en ${MOTIF_D_ECOLE_MIN} caractères au moins : il le lira.`,
+      },
+      400,
+    )
+  }
+  const motif = corps.data.motif.trim()
+
+  const id = c.req.param('id')
+  const service = asService()
+  const { data: ecole } = await service
+    .from('institutions')
+    .select('id, name, owner_id, verification_status')
+    .eq('id', id)
+    .maybeSingle()
+  if (!ecole) return c.json({ error: 'Établissement introuvable.' }, 404)
+  const actuel = String(ecole.verification_status)
+  if (!decisionPossible(actuel, decision)) {
+    return c.json(
+      {
+        error:
+          actuel === 'VERIFIED'
+            ? 'Cet établissement est déjà vérifié.'
+            : 'Cet établissement est déjà refusé. Il peut seulement être vérifié.',
+        etat: actuel,
+      },
+      409,
+    )
+  }
+
+  // La clé de service : `institutions_guard` (0072) refuse cette colonne à
+  // tout autre appelant. Le filtre sur l'état d'avant évite qu'une seconde
+  // décision, partie d'un autre poste, n'écrase la première.
+  const { data: posee, error } = await service
+    .from('institutions')
+    .update({ verification_status: decision })
+    .eq('id', id)
+    .eq('verification_status', actuel)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[ecoles] decision non ecrite', error.message)
+    return c.json({ error: 'La décision n’a pas pu être enregistrée. Réessayez.' }, 503)
+  }
+  if (!posee) {
+    return c.json({ error: 'Cet établissement vient d’être tranché par quelqu’un d’autre.' }, 409)
+  }
+
+  // La trace de la décision et la notification : jamais au prix de la
+  // décision elle-même, qui est écrite.
+  try {
+    await service
+      .from('institution_verifications')
+      .insert({ institution_id: id, decision, motif })
+    if (ecole.owner_id) {
+      const message = messagePourLEcole(decision, String(ecole.name ?? ''), motif)
+      await service.from('notifications').insert({
+        id: crypto.randomUUID(),
+        user_id: ecole.owner_id as string,
+        kind: 'ECOLE_VERIFICATION',
+        title: message.title,
+        body: message.body,
+        // Le profil de l'établissement, dans l'application ; le site le
+        // traduit en `/profil`.
+        route: '/institution/profile',
+      })
+    }
+  } catch (cause) {
+    console.error('[ecoles] trace ou notification non ecrite', cause)
+  }
+
+  return c.json({ id, etat: decision })
 })
 
 /* ===========================================================================

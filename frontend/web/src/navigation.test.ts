@@ -461,8 +461,8 @@ describe('les routes atteignables', () => {
     ['/inscription/eleve', 'entrée directe, comme ci-dessus'],
     [
       '/supervision',
-      'aucune porte à ce jour : un compte d’exploitation tape l’adresse. '
-        + 'Noté ici plutôt que supposé.',
+      'une ancienne adresse (23/12) : la supervision vit sur le panneau de '
+        + 'l’équipe, et celle-ci ne fait que mener à la page qui y conduit.',
     ],
     /*
      * L'onglet « Écoles » est parti le 06/11, à la demande du propriétaire,

@@ -10588,7 +10588,9 @@ main:has(> .auth) {
   font-weight: 800;
 }
 
-/* Sur un téléphone, les rubriques passent sous l'enseigne, sur leur rangée. */
+/* Sur un téléphone, les rubriques passent sous l'enseigne, sur une rangée
+   qui défile : sur trois rangées, elles prenaient 152 px avant le premier
+   chiffre. La rubrique ouverte est amenée à l'écran (`AdminApp`). */
 .admin__nav {
   order: 3;
   flex-basis: 100%;
@@ -10603,7 +10605,7 @@ main:has(> .auth) {
   display: inline-flex;
   align-items: center;
   min-height: var(--cible);
-  padding: 0 var(--espace-4);
+  padding: 0 var(--espace-3);
   border-radius: var(--rayon-pastille);
   color: var(--encre);
   font-weight: 600;
@@ -10636,6 +10638,104 @@ main:has(> .auth) {
     order: 0;
     flex-basis: auto;
     margin-inline-end: var(--espace-4);
+  }
+}
+
+/* Les chiffres du tableau de bord : deux par rangée sur un téléphone. */
+.equipe__chiffres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.chiffre-carte__corps {
+  text-decoration: none;
+}
+
+/* Trois chiffres sur deux colonnes : le dernier prend la rangée, plutôt que
+   de laisser un trou à sa droite. */
+.equipe__chiffres--trois > :last-child {
+  grid-column: 1 / -1;
+}
+
+/* Un chiffre qui ne mène nulle part ne réagit pas au survol. */
+.equipe__fixe {
+  cursor: default;
+}
+
+.equipe__fixe:hover {
+  background: none;
+}
+
+.equipe__plus {
+  color: var(--vert);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+.equipe__action {
+  margin-top: var(--espace-1);
+  color: var(--violette);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+/* Le nombre au sommet de sa colonne. */
+.equipe__sommet {
+  height: 16px;
+  line-height: 16px;
+  color: var(--encre);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La fiche d'un établissement : qui appeler, où, ce qui est déjà saisi. */
+.equipe__fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-2) var(--espace-4);
+  margin: 0;
+  padding-block: var(--espace-3);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.equipe__fiche dt {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.equipe__fiche dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 600px) {
+  .equipe__fiche {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 840px) {
+  .equipe__chiffres {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .equipe__chiffres--trois {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .equipe__chiffres--trois > :last-child {
+    grid-column: auto;
+  }
+
+  .admin__lien {
+    padding: 0 var(--espace-4);
+  }
+
+  .equipe__fiche {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

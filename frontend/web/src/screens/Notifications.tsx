@@ -10,7 +10,7 @@ import {
 import { AppBar, Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useSession } from '../app/session'
 import { relative } from '../lib/format'
-import { cheminDuSite } from '../lib/notifications'
+import { actionDe } from '../lib/notifications'
 import { useAsync } from '../lib/useAsync'
 import { RemplirSelonLeRole } from '../components/ActionVide'
 
@@ -20,6 +20,10 @@ import { RemplirSelonLeRole } from '../components/ActionVide'
  * Une ligne se lit, puis mène là où elle parle : la salle, l'enregistrement.
  * La toucher la marque lue ; « Tout marquer comme lu » vide le compteur sans
  * rien ouvrir.
+ *
+ * Le bouton dit ce qu'on obtient (23/12) : « Faire un quiz », « Ouvrir mon
+ * dossier », et non « Ouvrir ». Une notification qui ne mène nulle part n'a
+ * pas de bouton.
  */
 export function Notifications() {
   const navigate = useNavigate()
@@ -87,7 +91,8 @@ export function Notifications() {
         ) : null}
 
         {(lecture.data?.notifications ?? []).map((ligne) => {
-          const chemin = cheminDuSite(ligne.chemin)
+          const action = actionDe(ligne.chemin)
+          const chemin = action?.vers ?? null
           const corps = (
             <div className="stack stack--tight">
               <div className="row row--between">
@@ -112,17 +117,13 @@ export function Notifications() {
                     if (!ligne.lue) notifications.marquerLues(ligne.id).catch(() => undefined)
                   }}
                 />
-              ) : chemin ? (
+              ) : action ? (
                 <div className="notification__geste">
                   <Button
                     variant={ligne.lue ? 'ghost' : 'primary'}
-                    onClick={() => ouvrir(ligne, chemin)}
+                    onClick={() => ouvrir(ligne, action.vers)}
                   >
-                    {chemin.endsWith('/salle')
-                      ? 'Entrer dans la salle'
-                      : chemin.endsWith('/rediffusion')
-                        ? 'Voir l’enregistrement'
-                        : 'Ouvrir'}
+                    {action.mot}
                   </Button>
                 </div>
               ) : null}

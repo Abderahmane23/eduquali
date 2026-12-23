@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { numeroEnForme } from '../api/numero'
 import { useSession } from '../app/session'
@@ -27,7 +27,11 @@ import { Banner, Button, Field, Skeleton, TextInput } from '../components/ui'
  * Pas de « se souvenir de moi » : elle se ferme avec l'onglet. Un poste de
  * l'équipe se partage, et ce panneau montre des pièces d'identité.
  */
+const TableauDeBord = lazy(() =>
+  import('./TableauDeBord').then((m) => ({ default: m.TableauDeBord })),
+)
 const Dossiers = lazy(() => import('./Dossiers').then((m) => ({ default: m.Dossiers })))
+const Ecoles = lazy(() => import('./Ecoles').then((m) => ({ default: m.Ecoles })))
 const Exploitation = lazy(() =>
   import('../screens/Exploitation').then((m) => ({ default: m.Exploitation })),
 )
@@ -35,10 +39,18 @@ const Supervision = lazy(() =>
   import('../screens/Supervision').then((m) => ({ default: m.Supervision })),
 )
 
+/*
+ * L'ordre du travail (23/12) : les chiffres d'abord, puis ce qui se vérifie
+ * (les professeurs, les établissements), puis les comptes, puis l'argent et
+ * les contenus. « Comptes » est l'ancienne supervision : chercher quelqu'un,
+ * ouvrir sa fiche, le suspendre, lui donner un mot de passe provisoire.
+ */
 const RUBRIQUES = [
-  { to: '/', mot: 'Dossiers', fin: true },
+  { to: '/', mot: 'Tableau', fin: true },
+  { to: '/dossiers', mot: 'Dossiers', fin: false },
+  { to: '/ecoles', mot: 'Établissements', fin: false },
+  { to: '/comptes', mot: 'Comptes', fin: false },
   { to: '/exploitation', mot: 'Exploitation', fin: false },
-  { to: '/supervision', mot: 'Supervision', fin: false },
 ]
 
 export default function AdminApp() {
@@ -54,6 +66,15 @@ export default function AdminApp() {
     balise.content = 'noindex, nofollow'
     document.head.appendChild(balise)
   }, [])
+
+  // Sur un téléphone, les rubriques défilent : celle qui est ouverte vient à l'écran.
+  const rubriques = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    rubriques.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [pathname, session])
 
   // Un compte qui n'est pas de l'équipe ne reste pas ouvert ici.
   const etranger = session !== null && session.role !== 'ADMIN'
@@ -75,7 +96,7 @@ export default function AdminApp() {
           <img src="/favicon.svg" alt="" width={28} height={28} />
           EduQuali · Équipe
         </span>
-        <nav className="admin__nav" aria-label="Rubriques de l’équipe">
+        <nav ref={rubriques} className="admin__nav" aria-label="Rubriques de l’équipe">
           {RUBRIQUES.map((rubrique) => (
             <NavLink key={rubrique.to} to={rubrique.to} end={rubrique.fin} className="admin__lien">
               {rubrique.mot}
@@ -89,9 +110,11 @@ export default function AdminApp() {
       <main id="contenu" className="admin__corps">
         <Suspense fallback={<Skeleton />}>
           <Routes>
-            <Route path="/" element={<Dossiers />} />
+            <Route path="/" element={<TableauDeBord />} />
+            <Route path="/dossiers" element={<Dossiers />} />
+            <Route path="/ecoles" element={<Ecoles />} />
+            <Route path="/comptes" element={<Supervision />} />
             <Route path="/exploitation" element={<Exploitation />} />
-            <Route path="/supervision" element={<Supervision />} />
             {/* Une adresse du site collée ici ramène à la file, pas à une page vide. */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
