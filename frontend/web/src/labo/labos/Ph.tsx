@@ -63,7 +63,8 @@ export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
         >
           {/* Le bécher, et sa solution teintée par l'indicateur. */}
           <path d="M112 34V150a14 14 0 0 0 14 14H234a14 14 0 0 0 14-14V34" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M114 70V150a12 12 0 0 0 12 12H234a12 12 0 0 0 12-12V70Z" fill={t.couleur} opacity="0.9" />
+          {/* Un contour (24/12) : une solution jaune pâle ou incolore ne se détachait pas du verre. */}
+          <path d="M114 70V150a12 12 0 0 0 12 12H234a12 12 0 0 0 12-12V70Z" fill={t.couleur} opacity="0.9" stroke="var(--ligne)" strokeWidth="1.5" />
           <path d="M104 34h16M240 34h16" stroke="var(--encre)" strokeWidth="2.5" strokeLinecap="round" />
           {[90, 110, 130].map((y) => (
             <path key={y} d={`M114 ${y}h10`} stroke="var(--encre)" strokeWidth="1.5" opacity="0.5" />
@@ -79,6 +80,8 @@ export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
               Au-dessus, l'aiguille ; en dessous, les nombres et deux repères. */}
           <rect x={xDe(0)} y="192" width={PAR_UNITE * 7} height="10" fill="var(--rouge-pale)" />
           <rect x={xDe(7)} y="192" width={PAR_UNITE * 7} height="10" fill="var(--violette-pale)" />
+          {/* Les deux bandes sont pâles : c'est leur contour qui dessine l'échelle. */}
+          <rect x={xDe(0)} y="192" width={PAR_UNITE * 14} height="10" fill="none" stroke="var(--ligne)" strokeWidth="1.5" />
           <path d={`M${xDe(7)} 188V206`} stroke="var(--encre)" strokeWidth="2" />
           {[0, 7, 14].map((k) => (
             <text key={k} x={xDe(k)} y="220" textAnchor="middle" className="labo__legende">{k}</text>
@@ -97,6 +100,7 @@ export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
       </div>
       <div className="labo__panneau">
         <Lecture
+          doublon
           titre="pH de la solution"
           valeur={`${valeur} · ${NATURES[nature(etat)]}`}
           detail={

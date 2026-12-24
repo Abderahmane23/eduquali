@@ -56,7 +56,7 @@ export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
     <g>
       <path d={`M${x - 44} 108V196a10 10 0 0 0 10 10h68a10 10 0 0 0 10-10V108`} fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2.5" strokeLinejoin="round" />
       <path d={`M${x - 42} 132V196a8 8 0 0 0 8 8h68a8 8 0 0 0 8-8V132Z`} fill="var(--violette-pale)" />
-      <text x={x + 24} y="196" textAnchor="middle" className="labo__legende">{ion}</text>
+      <text x={x + 24} y="196" textAnchor="middle" className="labo__legende labo__legende--nue">{ion}</text>
     </g>
   )
   return (
@@ -72,7 +72,7 @@ export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
           {becher(260, d.ion)}
           {/* Le pont salin : il ferme le circuit entre les deux béchers. */}
           {etat.pont ? (
-            <path d="M132 176V122a12 12 0 0 1 12-12h72a12 12 0 0 1 12 12V176" fill="none" stroke="var(--encre)" strokeWidth="9" strokeLinecap="round" opacity="0.35" />
+            <path d="M132 176V122a12 12 0 0 1 12-12h72a12 12 0 0 1 12 12V176" fill="none" stroke="var(--ligne)" strokeWidth="9" strokeLinecap="round" />
           ) : null}
           <path d={FIL} fill="none" stroke="var(--violette)" strokeWidth="3" strokeLinejoin="round" />
           {/* Les électrons dans le fil : de la borne négative à la borne positive. */}
@@ -96,6 +96,7 @@ export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
       </div>
       <div className="labo__panneau">
         <Lecture
+          doublon
           titre="Tension de la pile"
           valeur={volts(u)}
           detail={

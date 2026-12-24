@@ -38,6 +38,7 @@ import { dureeDeLaPoussiere, dureeDuTour, useGsap, type Gsap } from './animation
 import {
   Choix,
   ConsigneDuDefi,
+  Curseur,
   Lecture,
   PanneauDefis,
   useDefisFaits,
@@ -280,7 +281,7 @@ function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
           <rect x="44" y="84" width="32" height="32" fill="var(--feuille)" />
           <path d="M42 94h36" stroke="var(--encre)" strokeWidth="3" />
           <path d="M52 106h16" stroke="var(--encre)" strokeWidth="6" />
-          <text x="20" y="104" className="labo__legende">{nombre(etat.tension)} V</text>
+          <text x="36" y="104" textAnchor="end" className="labo__legende">{nombre(etat.tension)} V</text>
           {/* Les résistances */}
           <rect x="120" y="30" width="64" height="20" rx="5" fill="#ffe066" stroke="var(--encre)" strokeWidth="2.5" />
           <text x="152" y="22" textAnchor="middle" className="labo__legende">R₁ = {etat.r1} Ω</text>
@@ -383,19 +384,7 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
   const s = sommet(etat)
   const graduations = [-6, -4, -2, 2, 4, 6]
   const curseur = (cle: 'a' | 'b' | 'c', min: number, max: number, pas: number) => (
-    <label className="labo__curseur">
-      <span className="labo__libelle">
-        {cle} = <strong>{nombre(etat[cle], 2)}</strong>
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={pas}
-        value={etat[cle]}
-        onChange={(ev) => setEtat({ ...etat, [cle]: Number(ev.target.value) })}
-      />
-    </label>
+    <Curseur libelle={cle} valeur={etat[cle]} min={min} max={max} pas={pas} ecrire={(v) => nombre(v, 2)} onChange={(v) => setEtat({ ...etat, [cle]: v })} />
   )
   return (
     <div className="labo__banc">
@@ -408,20 +397,20 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
             </clipPath>
           </defs>
           {[-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].map((k) => (
-            <g key={k} stroke="var(--filet)" strokeWidth="1">
+            <g key={k} stroke="var(--ligne)" strokeWidth="0.75">
               <path d={`M${px(k)} 10V310`} />
               <path d={`M10 ${py(k)}H310`} />
             </g>
           ))}
           <path d="M10 160H310M160 10V310" stroke="var(--crayon)" strokeWidth="1.5" />
+          {/* `d` est posé une fois par React, puis conduit par l'effet : voir plus haut. */}
+          <path ref={courbe} className="labo__courbe" d={traceInitial} clipPath="url(#labo-repere)" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           {graduations.map((k) => (
             <g key={`g${k}`} className="labo__legende">
               <text x={px(k)} y="176" textAnchor="middle">{k}</text>
               <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
             </g>
           ))}
-          {/* `d` est posé une fois par React, puis conduit par l'effet : voir plus haut. */}
-          <path ref={courbe} className="labo__courbe" d={traceInitial} clipPath="url(#labo-repere)" fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           {s && Math.abs(s.x) <= ECHELLE && Math.abs(s.y) <= ECHELLE ? (
             <circle cx={px(s.x)} cy={py(s.y)} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
           ) : null}
@@ -709,6 +698,7 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
   }
 
   const lacher = () => {
+    if (enChute) return
     cancelAnimationFrame(anim.current)
     setEtat({ ...etat, arrivee: false })
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -763,6 +753,7 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
       </div>
       <div className="labo__panneau">
         <Lecture
+          muet={enChute}
           titre="Durée de la chute"
           valeur={`${nombre(enChute || etat.arrivee ? t : 0, 2)} s`}
           detail={
@@ -779,7 +770,7 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
           ecrire={(id) => ASTRES.find((a) => a.id === id)!.nom}
           onChange={(id) => regler({ astre: id })}
         />
-        <button type="button" className="btn btn--primary" onClick={lacher} disabled={enChute}>
+        <button type="button" className="btn btn--primary" onClick={lacher} aria-disabled={enChute}>
           {enChute ? 'La bille tombe…' : 'Lâcher la bille'}
         </button>
         <p className="labo__formule">Sans air, la masse ne change rien : une plume et une bille arrivent ensemble.</p>

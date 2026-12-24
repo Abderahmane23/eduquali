@@ -87,9 +87,9 @@ describe('les labos sur un téléphone', () => {
     for (const id of ['ohm', 'fonctions', 'chimie', 'chute']) {
       expect(labo, id).toMatch(new RegExp(`<ConsigneDuDefi\\s+laboId="${id}"`))
     }
-    // Sur un ordinateur, la liste est à côté de la scène : la ligne s'efface.
-    const grand = css.slice(css.indexOf('/* La liste des défis est à côté de la scène'))
-    expect(grand.slice(0, 160)).toContain('.labo__consigne {\n    display: none;')
+    // Sur un ordinateur aussi, depuis le 24/12 : à 1366 × 768 la liste des
+    // défis était sous le bas de l'écran, et rien ne disait quoi faire.
+    expect(css).not.toMatch(/\.labo__consigne \{\s+display: none;/)
     // Le défi réussi est nommé : ce n'est pas forcément celui qu'on visait.
     // La consigne vit dans les pièces partagées depuis le 23/12.
     expect(lire('labo/communs.tsx')).toContain('`Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`')

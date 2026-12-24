@@ -80,7 +80,7 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
           aria-label={`Un triangle ABC rectangle en C : côté adjacent AC = ${a}, côté opposé BC = ${b}, hypoténuse AB = ${ecrireHypotenuse(etat)}. L’angle A mesure ${nombre(degres, 1)}°.`}
         >
           {CARREAUX.map((k) => (
-            <g key={k} stroke="var(--filet)" strokeWidth="1">
+            <g key={k} stroke="var(--ligne)" strokeWidth="0.75">
               <path d={`M${px(k)} ${py(0)}V${py(COTE_MAX)}`} />
               <path d={`M${px(0)} ${py(k)}H${px(COTE_MAX)}`} />
             </g>
@@ -101,7 +101,7 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
             <text
               x={px(0) + (rayon + 8) * Math.cos(theta / 2)}
               y={py(0) - (rayon + 8) * Math.sin(theta / 2) + 4}
-              className="labo__legende labo__legende--point"
+              className="labo__legende labo__legende--point labo__legende--nue"
             >
               {nombre(degres, 1)}°
             </text>
@@ -121,7 +121,7 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
           </g>
           <circle cx={px(a)} cy={py(b)} r="9" fill="var(--vert)" stroke="var(--encre)" strokeWidth="2" />
           {/* La poignée : plus large que le point, pour le doigt. */}
-          <circle className="labo__poignee" cx={px(a)} cy={py(b)} r="24" fill="transparent" onPointerDown={saisir} onPointerMove={glisser} />
+          <circle className="labo__poignee" aria-hidden="true" cx={px(a)} cy={py(b)} r="30" fill="transparent" onPointerDown={saisir} onPointerMove={glisser} />
         </svg>
       </div>
       <div className="labo__panneau">

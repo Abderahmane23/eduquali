@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { labo as laboApi } from '../api/server'
 import { MotDeChouette } from '../components/Chouette'
+import { Icon } from '../components/ui'
 import { DEFIS_PAR_JOUR, jourLocal, tirer, type Candidat, type Defi, type IdDeLabo } from './defis'
 import { aEnvoyer, cleDuCompte, CLE_VISITEUR, recentes, separer } from './faits'
 
@@ -175,6 +176,7 @@ export function PanneauDefis<E>({
   onChoisir,
   enCours,
   horsDefi,
+  suivantAuBouton,
 }: {
   laboId: IdDeLabo
   defis: Defi<E>[]
@@ -185,13 +187,26 @@ export function PanneauDefis<E>({
   enCours?: Defi<E>
   /** Ce que dit la chouette quand le labo n'est sur aucun défi à faire. */
   horsDefi?: string
+  /**
+   * Le labo offre un bouton « Passer à la suivante » après une réussite
+   * (24/12) : la chouette ne dit alors pas « Touchez un défi du jour… »,
+   * qui contredisait le bouton posé juste au-dessus d'elle.
+   */
+  suivantAuBouton?: boolean
 }) {
+  /*
+   * La liste repliée (24/12). Elle redisait la consigne déjà écrite en tête
+   * de scène, et ajoutait un écran de défilement sur un téléphone. Cinq ronds
+   * disent où l'on en est ; un toucher déplie les cinq consignes.
+   */
+  const [liste, setListe] = useState(false)
   const aFaire = defis.find((d) => !c.faits.has(`${laboId}:${d.id}`))
   const courant = enCours ?? (horsDefi ? undefined : aFaire)
   const juste = c.dernier?.defi.startsWith(`${laboId}:`) ? c.dernier : null
+  const reussis = defis.filter((d) => c.faits.has(`${laboId}:${d.id}`)).length
   let mot: ReactNode
   if (juste) {
-    const suite = aFaire ? ` ${horsDefi ?? `Indice pour le suivant : ${aFaire.indice}`}` : ''
+    const suite = aFaire && !suivantAuBouton ? ` ${horsDefi ?? `Indice pour le suivant : ${aFaire.indice}`}` : ''
     mot =
       c.mode === 'compte'
         ? juste.points > 0
@@ -223,29 +238,53 @@ export function PanneauDefis<E>({
       >
         {mot}
       </MotDeChouette>
-      <p className="labo__titre">Défis du jour · nouveaux demain</p>
-      <ol className="labo__liste">
-        {defis.map((d, i) => {
-          const fait = c.faits.has(`${laboId}:${d.id}`)
-          return (
-            <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${d === courant ? ' labo__defi--courant' : ''}`}>
-              <span className="labo__defi-rang" aria-hidden="true">{fait ? '✓' : i + 1}</span>
-              {onChoisir ? (
-                <button type="button" className="labo__defi-choix" onClick={() => onChoisir(d)}>
-                  {d.consigne}
-                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
-                </button>
-              ) : (
-                <span>
-                  {d.consigne}
-                  <span className="sr-only">{fait ? ' Réussi.' : ''}</span>
-                </span>
-              )}
-              {c.mode === 'compte' && !fait && !c.plafond ? <span className="labo__defi-points">+{POINTS_PAR_DEFI}</span> : null}
-            </li>
-          )
-        })}
-      </ol>
+      <button type="button" className="labo__ronds" aria-expanded={liste} onClick={() => setListe(!liste)}>
+        {/* Les ronds disent le compte ; il est écrit pour qui ne les voit pas. */}
+        <span className="labo__titre">
+          Défis du jour
+          <span className="sr-only">
+            {' '}: {reussis} sur {defis.length}. {liste ? 'Replier la liste.' : 'Voir les consignes.'}
+          </span>
+        </span>
+        <span className="labo__ronds-rang" aria-hidden="true">
+          {defis.map((d, i) => {
+            const fait = c.faits.has(`${laboId}:${d.id}`)
+            return (
+              <span key={d.id} className={`labo__defi-rang${fait ? ' labo__defi-rang--fait' : ''}${d === courant ? ' labo__defi-rang--courant' : ''}`}>
+                {fait ? '✓' : i + 1}
+              </span>
+            )
+          })}
+          <Icon name="chevron" size={18} />
+        </span>
+      </button>
+      {liste ? (
+        <ol className="labo__liste">
+          {defis.map((d, i) => {
+            const fait = c.faits.has(`${laboId}:${d.id}`)
+            const ici = d === courant
+            // L'état d'un défi se dit en mots : la couleur du cadre ne s'entend pas.
+            const dit = `${fait ? ' Réussi.' : ''}${ici ? ' En cours.' : ''}`
+            return (
+              <li key={d.id} className={`labo__defi${fait ? ' labo__defi--fait' : ''}${ici ? ' labo__defi--courant' : ''}`} aria-current={ici ? 'true' : undefined}>
+                <span className="labo__defi-rang" aria-hidden="true">{fait ? '✓' : i + 1}</span>
+                {onChoisir ? (
+                  <button type="button" className="labo__defi-choix" onClick={() => onChoisir(d)}>
+                    {d.consigne}
+                    <span className="sr-only">{dit}</span>
+                  </button>
+                ) : (
+                  <span>
+                    {d.consigne}
+                    <span className="sr-only">{dit}</span>
+                  </span>
+                )}
+                {c.mode === 'compte' && !fait && !c.plafond ? <span className="labo__defi-points">+{POINTS_PAR_DEFI}</span> : null}
+              </li>
+            )
+          })}
+        </ol>
+      ) : null}
     </section>
   )
 }
@@ -256,8 +295,9 @@ export function PanneauDefis<E>({
  * Sur un téléphone, la liste des défis est sous les réglages, deux écrans
  * plus bas : on réglait sans savoir quoi viser, et un défi réussi ne se
  * voyait qu'en redescendant. La consigne monte donc dans la scène, qui reste
- * en haut de l'écran. Sur un ordinateur, la liste est à côté de la scène, et
- * cette ligne s'efface (`.labo__consigne`).
+ * en haut de l'écran. Sur un ordinateur aussi, depuis le 24/12 : à 1366 × 768
+ * la liste des défis était sous le bas de l'écran, et l'élève voyait le labo
+ * sans savoir ce qu'on lui demandait.
  */
 export function ConsigneDuDefi<E>({
   laboId,
@@ -330,10 +370,30 @@ export function Choix<T extends string | number>({
   )
 }
 
-/** Le grand chiffre du labo : ce qu'on vient de changer, en conséquence. */
-export function Lecture({ titre, valeur, detail }: { titre: string; valeur: string; detail?: ReactNode }) {
+/**
+ * Le grand chiffre du labo : ce qu'on vient de changer, en conséquence.
+ *
+ * `doublon` (24/12) : la scène écrit déjà cette valeur (le voltmètre de la
+ * pile, les deux membres de la balance). Sur un téléphone, où la scène reste
+ * collée en haut, le titre et le grand chiffre s'effacent : seul le détail
+ * reste. `muet` : pendant un vol ou une chute, le chiffre change à chaque
+ * image, et un lecteur d'écran l'annonçait des dizaines de fois.
+ */
+export function Lecture({
+  titre,
+  valeur,
+  detail,
+  doublon,
+  muet,
+}: {
+  titre: string
+  valeur: string
+  detail?: ReactNode
+  doublon?: boolean
+  muet?: boolean
+}) {
   return (
-    <div className="labo__lecture" aria-live="polite">
+    <div className={`labo__lecture${doublon ? ' labo__lecture--doublon' : ''}`} aria-live={muet ? 'off' : 'polite'}>
       <span className="labo__titre">{titre}</span>
       <strong className="labo__chiffre">{valeur}</strong>
       {detail ? <span className="labo__detail">{detail}</span> : null}
@@ -349,7 +409,14 @@ export function useDefisDuLabo<E>(id: IdDeLabo, jour: string, candidats: () => C
   return useMemo(() => tirer(jour, id, candidats()), [id, jour, candidats])
 }
 
-/** Un curseur : son nom, sa valeur écrite, et la glissière. */
+/**
+ * Un curseur : son nom, sa valeur écrite, et la glissière entre « − » et « + ».
+ *
+ * Les deux boutons (24/12) : une glissière seule est trop fine pour poser une
+ * valeur exacte au pouce (« une pente de 0,75 », « l'image à 35 cm »). Le nom
+ * du curseur ne porte plus sa valeur : il changeait à chaque pas, et la valeur
+ * s'annonçait sans unité (`aria-valuetext`).
+ */
 export function Curseur({
   libelle,
   valeur,
@@ -367,13 +434,35 @@ export function Curseur({
   ecrire: (v: number) => string
   onChange: (v: number) => void
 }) {
+  // Six décimales : 0,1 + 0,2 ne fait pas 0,3 dans une machine.
+  const vers = (sens: 1 | -1) => {
+    const suite = Math.min(max, Math.max(min, Number((valeur + sens * pas).toFixed(6))))
+    if (suite !== valeur) onChange(suite)
+  }
   return (
-    <label className="labo__curseur">
-      <span className="labo__libelle">
+    <div className="labo__curseur" role="group" aria-label={libelle}>
+      <span className="labo__libelle" aria-hidden="true">
         {libelle} = <strong>{ecrire(valeur)}</strong>
       </span>
-      <input type="range" min={min} max={max} step={pas} value={valeur} onChange={(ev) => onChange(Number(ev.target.value))} />
-    </label>
+      <div className="labo__stepper labo__glissiere">
+        <button type="button" aria-label={`${libelle} : un cran de moins`} aria-disabled={valeur <= min} onClick={() => vers(-1)}>
+          −
+        </button>
+        <input
+          type="range"
+          aria-label={libelle}
+          aria-valuetext={ecrire(valeur)}
+          min={min}
+          max={max}
+          step={pas}
+          value={valeur}
+          onChange={(ev) => onChange(Number(ev.target.value))}
+        />
+        <button type="button" aria-label={`${libelle} : un cran de plus`} aria-disabled={valeur >= max} onClick={() => vers(1)}>
+          +
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -398,16 +487,40 @@ export function Cran({
     <div className="labo__cran" role="group" aria-label={libelle}>
       <span className="labo__libelle">{libelle}</span>
       <div className="labo__stepper">
-        <button type="button" aria-label={`${libelle} : un de moins`} disabled={valeur <= min} onClick={() => onChange(valeur - 1)}>
+        {/* `aria-disabled`, et non `disabled` (24/12) : à la borne, un bouton
+            désactivé perdait le focus, qui retombait en haut de la page. */}
+        <button type="button" aria-label={`${libelle} : un de moins`} aria-disabled={valeur <= min} onClick={() => (valeur > min ? onChange(valeur - 1) : undefined)}>
           −
         </button>
         <strong>{String(valeur).replace('-', '−')}</strong>
-        <button type="button" aria-label={`${libelle} : un de plus`} disabled={valeur >= max} onClick={() => onChange(valeur + 1)}>
+        <button type="button" aria-label={`${libelle} : un de plus`} aria-disabled={valeur >= max} onClick={() => (valeur < max ? onChange(valeur + 1) : undefined)}>
           +
         </button>
       </div>
     </div>
   )
+}
+
+/**
+ * Garder le focus quand le bouton touché disparaît (24/12).
+ *
+ * Poser un morceau de phrase le retire de la liste ; résoudre une équation
+ * retire les gestes. Le focus retombait alors sur la page entière : au
+ * lecteur d'écran, l'élève repartait du haut, et retraversait la barre et le
+ * menu à chaque morceau. Le geste dit donc où le focus doit aller ensuite,
+ * et il y est posé une fois l'écran redessiné.
+ */
+export function useFocusApres() {
+  const cible = useRef<(() => HTMLElement | null | undefined) | null>(null)
+  useEffect(() => {
+    const viser = cible.current
+    if (!viser) return
+    cible.current = null
+    viser()?.focus()
+  })
+  return (viser: () => HTMLElement | null | undefined) => {
+    cible.current = viser
+  }
 }
 
 /**

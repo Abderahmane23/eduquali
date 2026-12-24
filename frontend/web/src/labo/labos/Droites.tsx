@@ -89,18 +89,12 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
             </marker>
           </defs>
           {[-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].map((k) => (
-            <g key={k} stroke="var(--filet)" strokeWidth="1">
+            <g key={k} stroke="var(--ligne)" strokeWidth="0.75">
               <path d={`M${px(k)} 10V310`} />
               <path d={`M10 ${py(k)}H310`} />
             </g>
           ))}
           <path d="M10 160H310M160 10V310" stroke="var(--crayon)" strokeWidth="1.5" />
-          {[-4, -2, 2, 4].map((k) => (
-            <g key={`g${k}`} className="labo__legende">
-              <text x={px(k)} y="176" textAnchor="middle">{k}</text>
-              <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
-            </g>
-          ))}
           {trace ? <path d={trace} clipPath={`url(#${repere})`} fill="none" stroke="var(--violette)" strokeWidth="3" strokeLinecap="round" /> : null}
           {/* Le pas de la pente : ce qu'on avance, puis ce qu'on monte. */}
           {!seul && v.x !== 0 && v.y !== 0 ? (
@@ -121,28 +115,49 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
               markerEnd={`url(#${fleche})`}
             />
           )}
+          {[-4, -2, 2, 4].map((k) => (
+            <g key={`g${k}`} className="labo__legende">
+              <text x={px(k)} y="176" textAnchor="middle">{k}</text>
+              <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
+            </g>
+          ))}
           {seul ? null : <circle cx={px(m.x)} cy={py(m.y)} r="4" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2" />}
           {(
             [
               ['a', 'A', etat.ax, etat.ay, 'var(--surligneur)'],
               ['b', 'B', etat.bx, etat.by, 'var(--vert)'],
             ] as const
-          ).map(([cle, nom, x, y, teinte]) => (
-            <g key={cle}>
-              <circle cx={px(x)} cy={py(y)} r="9" fill={teinte} stroke="var(--encre)" strokeWidth="2" />
-              <text x={px(x) + 12} y={py(y) - 10} className="labo__legende labo__legende--point">{nom}</text>
-              {/* La poignée : plus large que le point, pour le doigt. */}
-              <circle
-                className="labo__poignee"
-                cx={px(x)}
-                cy={py(y)}
-                r="24"
-                fill="transparent"
-                onPointerDown={saisir}
-                onPointerMove={glisser(cle)}
-              />
-            </g>
-          ))}
+          ).map(([cle, nom, x, y, teinte]) => {
+            // Le nom se pose du côté opposé à l'autre point (24/12) : à droite
+            // et au-dessus, il tombait sur le vecteur et sur le milieu.
+            const autre = cle === 'a' ? { x: etat.bx, y: etat.by } : { x: etat.ax, y: etat.ay }
+            const aGauche = x < autre.x || (x === autre.x && cle === 'a')
+            const enBas = y < autre.y || (y === autre.y && cle === 'a')
+            return (
+              <g key={cle}>
+                <circle cx={px(x)} cy={py(y)} r="9" fill={teinte} stroke="var(--encre)" strokeWidth="2" />
+                <text
+                  x={px(x) + (aGauche ? -13 : 13)}
+                  y={py(y) + (enBas ? 22 : -12)}
+                  textAnchor={aGauche ? 'end' : 'start'}
+                  className="labo__legende labo__legende--point"
+                >
+                  {nom}
+                </text>
+                {/* La poignée : plus large que le point, pour le doigt. */}
+                <circle
+                  className="labo__poignee"
+                  aria-hidden="true"
+                  cx={px(x)}
+                  cy={py(y)}
+                  r="30"
+                  fill="transparent"
+                  onPointerDown={saisir}
+                  onPointerMove={glisser(cle)}
+                />
+              </g>
+            )
+          })}
         </svg>
       </div>
       <div className="labo__panneau">

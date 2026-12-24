@@ -77,7 +77,7 @@ export function LaboGenetique({ c, jour }: { c: Commun; jour: string }) {
           </g>
           {/* Le quadrillage : deux colonnes, deux lignes. */}
           <rect x={GAUCHE} y={HAUT} width={LARGE * 2} height={HAUTE * 2} rx="10" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2" />
-          <path d={`M${GAUCHE + LARGE} ${HAUT}V${HAUT + HAUTE * 2}M${GAUCHE} ${HAUT + HAUTE}H${GAUCHE + LARGE * 2}`} stroke="var(--filet)" strokeWidth="2" />
+          <path d={`M${GAUCHE + LARGE} ${HAUT}V${HAUT + HAUTE * 2}M${GAUCHE} ${HAUT + HAUTE}H${GAUCHE + LARGE * 2}`} stroke="var(--ligne)" strokeWidth="1.5" />
           {COLONNES.map((i) => (
             <g key={`c${i}`}>{gamete(GAUCHE + LARGE * (i + 0.5), 28, enColonnes[i]!)}</g>
           ))}
@@ -98,7 +98,7 @@ export function LaboGenetique({ c, jour }: { c: Commun; jour: string }) {
                       <text x={x} y={y + 77} textAnchor="middle" className="labo__repere">{k.phenotypes[g].un}</text>
                     </>
                   ) : (
-                    <circle cx={x} cy={y + 42} r="17" fill="none" stroke="var(--filet)" strokeWidth="2" strokeDasharray="4 4" />
+                    <circle cx={x} cy={y + 42} r="17" fill="none" stroke="var(--ligne)" strokeWidth="2" strokeDasharray="4 4" />
                   )}
                 </g>
               )

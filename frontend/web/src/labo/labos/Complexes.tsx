@@ -88,22 +88,12 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
             </marker>
           </defs>
           {GRADUATIONS.map((k) => (
-            <g key={k} stroke="var(--filet)" strokeWidth="1">
+            <g key={k} stroke="var(--ligne)" strokeWidth="0.75">
               <path d={`M${px(k)} ${py(-6.5)}V${py(6.5)}`} />
               <path d={`M${px(-6.5)} ${py(k)}H${px(6.5)}`} />
             </g>
           ))}
           <path d={`M${px(-6.8)} 160H${px(6.8)}M160 ${py(-6.8)}V${py(6.8)}`} stroke="var(--crayon)" strokeWidth="1.5" />
-          <g className="labo__legende">
-            <text x={px(6.8)} y="150" textAnchor="end">Re</text>
-            <text x="168" y={py(6.8) + 8}>Im</text>
-            {[-4, -2, 2, 4].map((k) => (
-              <g key={k}>
-                <text x={px(k)} y="176" textAnchor="middle">{signe(k)}</text>
-                <text x="152" y={py(k) + 4} textAnchor="end">{signe(k)}i</text>
-              </g>
-            ))}
-          </g>
           {nul ? null : (
             <>
               {/* Tous les points de même module que z. */}
@@ -123,6 +113,17 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
               <path d={`M160 160L${px(etat.a)} ${py(etat.b)}`} stroke="var(--violette)" strokeWidth="3" markerEnd={`url(#${fleche})`} />
             </>
           )}
+          {/* Les graduations, après le cercle et le vecteur : leur liseré masque le trait qui passe dessous. */}
+          <g className="labo__legende">
+            <text x={px(6.8)} y="150" textAnchor="end">Re</text>
+            <text x="168" y={py(6.8) + 8}>Im</text>
+            {[-4, -2, 2, 4].map((k) => (
+              <g key={k}>
+                <text x={px(k)} y="176" textAnchor="middle">{signe(k)}</text>
+                <text x="152" y={py(k) + 4} textAnchor="end">{signe(k)}i</text>
+              </g>
+            ))}
+          </g>
           {/* Le conjugué, en creux : le reflet de z dans l'axe des réels. */}
           {etat.b !== 0 ? (
             <g>
@@ -133,7 +134,7 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
           <circle cx={px(etat.a)} cy={py(etat.b)} r="9" fill="var(--vert)" stroke="var(--encre)" strokeWidth="2" />
           <text x={px(etat.a) + 12} y={py(etat.b) + (etat.b >= 0 ? -10 : 20)} className="labo__legende labo__legende--point">z</text>
           {/* La poignée : plus large que le point, pour le doigt. */}
-          <circle className="labo__poignee" cx={px(etat.a)} cy={py(etat.b)} r="24" fill="transparent" onPointerDown={saisir} onPointerMove={glisser} />
+          <circle className="labo__poignee" aria-hidden="true" cx={px(etat.a)} cy={py(etat.b)} r="30" fill="transparent" onPointerDown={saisir} onPointerMove={glisser} />
         </svg>
       </div>
       <div className="labo__panneau">

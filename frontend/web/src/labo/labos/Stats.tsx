@@ -93,6 +93,7 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
       </div>
       <div className="labo__panneau">
         <Lecture
+          doublon
           titre="Moyenne de la classe"
           valeur={m === null ? '—' : nombre(m, 2)}
           detail={

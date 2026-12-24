@@ -61,6 +61,7 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
   }
 
   const tirer = () => {
+    if (enVol) return
     cancelAnimationFrame(anim.current)
     setEtat({ ...etat, arrivee: false })
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -103,11 +104,12 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
           role="img"
           aria-label={`Un tir à ${etat.angle}° et ${etat.vitesse} m/s. ${etat.arrivee ? `Le projectile est retombé à ${nombre(r, 1)} m.` : 'Le projectile n’est pas encore tiré.'}`}
         >
-          <rect x="0" y={SOL} width="360" height="30" fill="var(--crayon)" opacity="0.3" />
+          <rect x="0" y={SOL} width="360" height="30" fill="var(--violette-pale)" />
+          <path d={`M0 ${SOL}H360`} stroke="var(--ligne)" strokeWidth="2" />
           {[0, 20, 40, 60, 80, 100].map((m) => (
             <g key={m}>
               <path d={`M${sx(m)} ${SOL}v6`} stroke="var(--crayon)" strokeWidth="2" />
-              <text x={sx(m)} y={SOL + 20} textAnchor="middle" className="labo__legende">{m} m</text>
+              <text x={sx(m)} y={SOL + 20} textAnchor="middle" className="labo__legende labo__legende--nue">{m} m</text>
             </g>
           ))}
           {[20, 40].map((m) => (
@@ -144,6 +146,8 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
       </div>
       <div className="labo__panneau">
         <Lecture
+          doublon
+          muet={enVol}
           titre="Portée"
           valeur={etat.arrivee ? `${nombre(r, 1)} m` : enVol ? `${nombre(ici.x, 1)} m` : '—'}
           detail={
@@ -160,7 +164,7 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
           ecrire={(v) => `${v} m/s`}
           onChange={(vitesse) => regler({ vitesse })}
         />
-        <button type="button" className="btn btn--primary" onClick={tirer} disabled={enVol}>
+        <button type="button" className="btn btn--primary" onClick={tirer} aria-disabled={enVol}>
           {enVol ? 'Le projectile vole…' : 'Tirer le projectile'}
         </button>
         <p className="labo__formule">Sans air, et sur Terre : g = 9,8 m/s².</p>

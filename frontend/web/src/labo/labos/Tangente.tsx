@@ -78,18 +78,12 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
             </clipPath>
           </defs>
           {[-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].map((k) => (
-            <g key={k} stroke="var(--filet)" strokeWidth="1">
+            <g key={k} stroke="var(--ligne)" strokeWidth="0.75">
               <path d={`M${px(k)} 10V310`} />
               <path d={`M10 ${py(k)}H310`} />
             </g>
           ))}
           <path d="M10 160H310M160 10V310" stroke="var(--crayon)" strokeWidth="1.5" />
-          {[-4, -2, 2, 4].map((k) => (
-            <g key={`g${k}`} className="labo__legende">
-              <text x={px(k)} y="176" textAnchor="middle">{k}</text>
-              <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
-            </g>
-          ))}
           <g clipPath={`url(#${repere})`}>
             <path d={courbe} fill="none" stroke="var(--violette)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             {/* La tangente : y = m x + p, d'un bord à l'autre. */}
@@ -111,6 +105,12 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
               />
             ) : null}
           </g>
+          {[-4, -2, 2, 4].map((k) => (
+            <g key={`g${k}`} className="labo__legende">
+              <text x={px(k)} y="176" textAnchor="middle">{k}</text>
+              <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
+            </g>
+          ))}
           <circle cx={px(etat.x0)} cy={py(y0)} r="8" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
         </svg>
       </div>

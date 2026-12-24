@@ -89,9 +89,11 @@ describe('les laboratoires dans le produit', () => {
     expect(phrase).toContain("useVerifier('phrase', defis, etat, c)")
     expect(phrase).toContain('<ConsigneDuDefi laboId="phrase" defis={defis} c={c} enCours={enCours} horsDefi={HORS_DEFI} />')
     expect(phrase).toContain('onChoisir={(d) => charger(d.cible)}')
-    // Les morceaux sont de vrais boutons, et la langue de la phrase est dite au lecteur d'écran.
-    expect(phrase.match(/lang=\{point\.langue\}/g)?.length).toBe(2)
-    expect(phrase).toContain('aria-label={`Retirer : ${phrase.morceaux[rang]}`}')
+    // Les morceaux sont de vrais boutons. La langue est posée sur chaque morceau
+    // et sur la phrase finie, pas sur les groupes : leur nom est en français.
+    expect(phrase.match(/lang=\{point\.langue\}/g)?.length).toBe(3)
+    expect(phrase).toContain('<div className="labo__morceaux" role="group" aria-label="Morceaux à poser">')
+    expect(phrase).toMatch(/<span className="sr-only">Retirer : <\/span>\s+<span lang=\{point\.langue\}>\{phrase\.morceaux\[rang\]\}<\/span>/)
     // Sur un téléphone, la scène ne colle pas : ses boutons doivent pouvoir défiler.
     expect(lire('styles/app.css')).toMatch(/\.labo__scene--phrase \{\s*position: static;/)
   })

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import {
   ConsigneDuDefi,
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useFocusApres,
   useVerifier,
   type Commun,
 } from '../communs'
@@ -50,7 +51,7 @@ function Plateau({ centre, boites, poids, seul }: { centre: number; boites: numb
         return (
           <g key={`x${k}`}>
             <rect x={x} y={PLATEAU - BOITE - 2} width={BOITE} height={BOITE} rx="5" fill={seul ? 'var(--vert)' : 'var(--violette-pale)'} stroke="var(--encre)" strokeWidth="2" />
-            <text x={x + BOITE / 2} y={PLATEAU - BOITE / 2 + 3} textAnchor="middle" className="labo__legende labo__legende--point">x</text>
+            <text x={x + BOITE / 2} y={PLATEAU - BOITE / 2 + 3} textAnchor="middle" className={`labo__legende labo__legende--point labo__legende--nue${seul ? ' labo__legende--claire' : ''}`}>x</text>
           </g>
         )
       })}
@@ -80,14 +81,28 @@ export function LaboBalance({ c, jour }: { c: Commun; jour: string }) {
   const suivant = defis.find((d) => d.cible !== etat.equation && !c.faits.has(`balance:${d.id}`))
   const auDepart = etat.a === equation.a && etat.b === equation.b && etat.c === equation.c && etat.d === equation.d
 
+  /*
+   * Le focus (24/12). Résoudre l'équation retire les trois gestes ; passer à
+   * la suivante retire le bouton qu'on vient de toucher. Sans rien faire, le
+   * focus retombait en haut de la page.
+   */
+  const panneau = useRef<HTMLDivElement>(null)
+  const focusApres = useFocusApres()
+  const dans = (motif: string) => panneau.current?.querySelector<HTMLElement>(motif)
+
   const charger = (id: string | undefined) => {
     if (!id) return
+    // Une équation neuve : le focus va au premier geste.
+    focusApres(() => dans('.labo__geste'))
     setEtat(depart(id))
     setMot(null)
   }
   const geste = (g: Geste) => {
+    const suite = faire(etat, g)
+    // Résolue : les gestes s'effacent, le focus passe à la suite, ou à défaut au bouton qui reprend.
+    if (resolue(suite) && !finie) focusApres(() => dans('[data-suite]') ?? dans('[data-reprendre]'))
     setMot(refus(etat, g))
-    setEtat(faire(etat, g))
+    setEtat(suite)
   }
 
   return (
@@ -112,8 +127,9 @@ export function LaboBalance({ c, jour }: { c: Commun; jour: string }) {
           <Plateau centre={268} boites={etat.c} poids={etat.d} seul={finie} />
         </svg>
       </div>
-      <div className="labo__panneau">
+      <div className="labo__panneau" ref={panneau}>
         <Lecture
+          doublon
           titre="Équation"
           valeur={finie ? `x = ${valeurLue(etat)}` : ecrire(etat)}
           detail={
@@ -126,7 +142,7 @@ export function LaboBalance({ c, jour }: { c: Commun; jour: string }) {
         />
         {finie ? (
           suivant ? (
-            <button type="button" className="btn btn--primary" onClick={() => charger(suivant.cible)}>
+            <button type="button" className="btn btn--primary" data-suite onClick={() => charger(suivant.cible)}>
               Passer à l’équation suivante
             </button>
           ) : null
@@ -149,7 +165,7 @@ export function LaboBalance({ c, jour }: { c: Commun; jour: string }) {
           </p>
         )}
         {auDepart ? null : (
-          <button type="button" className="btn btn--quiet" onClick={() => charger(etat.equation)}>
+          <button type="button" className="btn btn--quiet" data-reprendre onClick={() => charger(etat.equation)}>
             Reprendre l’équation du départ
           </button>
         )}
@@ -160,6 +176,7 @@ export function LaboBalance({ c, jour }: { c: Commun; jour: string }) {
           onChoisir={(d) => charger(d.cible)}
           enCours={enCours}
           horsDefi={HORS_DEFI}
+          suivantAuBouton={Boolean(suivant)}
         />
       </div>
     </div>

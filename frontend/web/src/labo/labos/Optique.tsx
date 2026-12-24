@@ -83,15 +83,6 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           <path d={`M4 ${AXE}H356`} stroke="var(--crayon)" strokeWidth="1.5" />
           {/* La lentille : un trait fin, deux pointes vers l'extérieur. */}
           <path d={`M${CENTRE} 14V206M${CENTRE - 7} 24L${CENTRE} 14L${CENTRE + 7} 24M${CENTRE - 7} 196L${CENTRE} 206L${CENTRE + 7} 196`} fill="none" stroke="var(--encre)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          {[
-            [-etat.f, 'F'],
-            [etat.f, 'F′'],
-          ].map(([cm, nom]) => (
-            <g key={nom as string}>
-              <circle cx={x(cm as number)} cy={AXE} r="3.5" fill="var(--encre)" />
-              <text x={x(cm as number)} y={AXE + 18} textAnchor="middle" className="labo__legende">{nom}</text>
-            </g>
-          ))}
           <g clipPath={`url(#${cadre})`} fill="none" strokeLinecap="round">
             {/* Les deux rayons, de la pointe de l'objet jusqu'au bord. */}
             <path d={`M${xo} ${yo}H${CENTRE}L${bord} ${yo + penteFoyer * (bord - CENTRE)}`} stroke="var(--violette)" strokeWidth="2" />
@@ -113,6 +104,16 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           </g>
           {/* L'objet : une flèche droite, posée sur l'axe. */}
           <path d={`M${xo} ${AXE}V${yo}m-6 9l6 -9l6 9`} fill="none" stroke="var(--encre)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Les deux foyers, en dernier (24/12) : un rayon ou la flèche de l'image passait sur « F′ ». */}
+          {[
+            [-etat.f, 'F'],
+            [etat.f, 'F′'],
+          ].map(([cm, nom]) => (
+            <g key={nom as string}>
+              <circle cx={x(cm as number)} cy={AXE} r="3.5" fill="var(--encre)" />
+              <text x={x(cm as number)} y={AXE + 18} textAnchor="middle" className="labo__legende">{nom}</text>
+            </g>
+          ))}
         </svg>
       </div>
       <div className="labo__panneau">

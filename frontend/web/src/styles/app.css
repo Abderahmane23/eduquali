@@ -382,7 +382,10 @@
   width: 100%;
 }
 
-.btn:disabled {
+/* `aria-disabled` (24/12) : un bouton occupé un instant (« Le projectile
+   vole… ») reste en place et garde le focus, ce que `disabled` lui retire. */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   /*
    * Une palette, et non une opacite.
    *
@@ -11213,6 +11216,8 @@ main:has(> .auth) {
 
 /* Les pastilles se serrent sur un téléphone : cinq hauteurs sur une rangée. */
 .labo__pastille {
+  /* Une pastille de deux lettres (« LL », « rr ») garde la largeur d'un doigt. */
+  min-width: var(--cible);
   padding: 0 var(--espace-3);
 }
 
@@ -11250,6 +11255,8 @@ main:has(> .auth) {
   border: var(--trait-fin) solid var(--filet);
   border-radius: var(--rayon-carte);
   background: var(--feuille);
+  /* Le fond sous les textes du dessin : leur liseré le reprend. */
+  --labo-fond: var(--feuille);
 }
 
 /* Le grand dessin d'un labo : l'enfant direct de la scène. Les molécules
@@ -11295,13 +11302,11 @@ main:has(> .auth) {
     padding: var(--espace-4);
   }
 
+  /* Borné par la hauteur de l'écran (24/12) : à 1366 × 768, un dessin carré
+     de 520 px passait sous le bas de l'écran, avec ses points A et C. Les
+     400 px sont la barre, le titre, les deux menus et la consigne. */
   .labo__scene > svg {
-    max-height: none;
-  }
-
-  /* La liste des défis est à côté de la scène : la consigne s'y lit déjà. */
-  .labo__consigne {
-    display: none;
+    max-height: max(260px, min(520px, calc(100dvh - 400px)));
   }
 }
 
@@ -11311,10 +11316,12 @@ main:has(> .auth) {
 
 .labo__scene--terre {
   background: var(--violette-pale);
+  --labo-fond: var(--violette-pale);
 }
 
 .labo__scene--lune {
   background: var(--ardoise);
+  --labo-fond: var(--ardoise);
 }
 
 .labo__scene--lune .labo__legende {
@@ -11328,12 +11335,35 @@ main:has(> .auth) {
 
 .labo__scene--mars {
   background: var(--sol-de-mars);
+  --labo-fond: var(--sol-de-mars);
+}
+
+/*
+ * Un texte posé dans un dessin. Deux réglages du 24/12 :
+ *   - 14 px et non 12 : sur un téléphone le dessin est réduit par son cadre,
+ *     et ces mots portent le sens du schéma ;
+ *   - un liseré de la couleur du fond, peint sous les lettres : une droite,
+ *     un cercle ou une trajectoire qui passe sur une étiquette ne la barre
+ *     plus.
+ */
+.labo__legende,
+.labo__repere {
+  stroke: var(--labo-fond);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
 }
 
 .labo__legende {
   fill: var(--crayon);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
+}
+
+/* Un texte posé SUR une forme colorée (le « x » d'une boîte, un ion dans
+   son bécher) : sans liseré, qui dessinerait un halo clair autour de lui. */
+.labo__legende--nue {
+  stroke: none;
 }
 
 /* Les charges qui défilent : plus le courant est fort, plus elles vont vite. */
@@ -11397,6 +11427,20 @@ main:has(> .auth) {
   color: var(--crayon);
 }
 
+/* La scène écrit déjà cette valeur (24/12) : sur un téléphone, où elle reste
+   collée en haut, le titre et le grand chiffre s'effacent. Le détail reste. */
+.labo__lecture--doublon > .labo__titre,
+.labo__lecture--doublon > .labo__chiffre {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .labo__lecture--doublon > .labo__titre,
+  .labo__lecture--doublon > .labo__chiffre {
+    display: block;
+  }
+}
+
 .labo__reglage {
   display: flex;
   flex-wrap: wrap;
@@ -11440,6 +11484,16 @@ main:has(> .auth) {
   width: 100%;
   min-height: var(--cible);
   accent-color: var(--violette);
+}
+
+/* La glissière entre « − » et « + » (24/12) : elle prend la place qui reste. */
+.labo__glissiere {
+  gap: var(--espace-2);
+}
+
+.labo__glissiere input {
+  flex: 1;
+  min-width: 0;
 }
 
 /*
@@ -11675,8 +11729,9 @@ main:has(> .auth) {
   font-variant-numeric: tabular-nums;
 }
 
-.labo__stepper button:disabled {
-  color: var(--crayon);
+/* À la borne : le bouton reste en place et garde le focus (`aria-disabled`). */
+.labo__stepper button[aria-disabled='true'] {
+  color: var(--ligne);
   cursor: not-allowed;
 }
 
@@ -11711,7 +11766,12 @@ main:has(> .auth) {
 /* Le nom d'un point ou une mesure posée dans la scène : à l'encre. */
 .labo__legende--point {
   fill: var(--encre);
-  font-size: 14px;
+  font-size: 15px;
+}
+
+/* Sur une forme sombre (la boîte verte d'une équation résolue) : clair. */
+.labo__legende--claire {
+  fill: var(--feuille);
 }
 
 /* Un afficheur posé dans une scène (pH-mètre, voltmètre) : clair sur l'encre. */
@@ -11733,7 +11793,7 @@ main:has(> .auth) {
 /* Un repère de la vie courante sur une échelle : plus discret qu'une légende. */
 .labo__repere {
   fill: var(--crayon);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 /* L'aiguille d'une échelle : elle glisse, elle ne saute pas. */
@@ -12003,10 +12063,54 @@ main:has(> .auth) {
   font-weight: 800;
 }
 
-.labo__defi--fait .labo__defi-rang {
+.labo__defi--fait .labo__defi-rang,
+.labo__defi-rang--fait {
   border-color: var(--vert);
   background: var(--vert-pale);
   color: var(--vert);
+}
+
+.labo__defi-rang--courant {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+/*
+ * Les cinq ronds des défis (24/12) : où l'on en est, sur une ligne. La liste
+ * des consignes redisait celle de la scène et ajoutait un écran de
+ * défilement ; elle se déplie d'un toucher.
+ */
+.labo__ronds {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.labo__ronds:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.labo__ronds-rang {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
+/* La flèche pointe vers le bas quand la liste est dépliée. */
+.labo__ronds[aria-expanded='true'] svg {
+  transform: rotate(90deg);
 }
 
 .labo__defi-points {
