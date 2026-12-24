@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { equipe, serveurDisponible, type TableauDeLEquipe } from '../api/server'
 import { PageHead } from '../components/kit'
 import { Banner, Button, Card, Skeleton } from '../components/ui'
+import { pluriel } from '../lib/ecole'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -138,7 +139,8 @@ function Inscriptions({ semaines }: { semaines: TableauDeLEquipe['inscriptions']
         <ol className="colonnes">
           {semaines.map((semaine, index) => {
             const bord = index === 0 || index === semaines.length - 1
-            const detail = `${semaine.eleves} élèves, ${semaine.professeurs} professeurs, ${semaine.ecoles} établissements`
+            // Accordé : « 1 élève », et non « 1 élèves ».
+            const detail = `${pluriel(semaine.eleves, 'élève', 'élèves')}, ${pluriel(semaine.professeurs, 'professeur', 'professeurs')}, ${pluriel(semaine.ecoles, 'établissement', 'établissements')}`
             return (
               <li
                 className="colonnes__col"

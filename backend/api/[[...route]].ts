@@ -65,6 +65,7 @@ import {
   type Piece,
 } from './_lib/dossiers'
 import {
+  clesDesPieces,
   estUnRoleCreable,
   motifRecevable as motifDeCompteRecevable,
   MOTIF_MIN as MOTIF_DE_COMPTE_MIN,
@@ -373,6 +374,9 @@ app.use('*', async (c, next) => {
   return next()
 })
 
+/** Les méthodes qui portent un corps à journaliser : toutes celles qui écrivent. */
+const METHODES_AVEC_CORPS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
 /*
  * Audit (§5). Le journal observe ce qui s'est passe et ne peut pas empecher
  * une requete d'aboutir : l'ecriture part sans etre attendue.
@@ -380,17 +384,19 @@ app.use('*', async (c, next) => {
 app.use('*', async (c, next) => {
   const startedAt = Date.now()
   // Le corps est lu ici parce qu'il n'est plus lisible apres le handler.
-  const payload =
-    c.req.method === 'POST' || c.req.method === 'PATCH'
-      ? await c.req.raw.clone().json().catch(() => undefined)
-      : undefined
+  // Toute méthode qui écrit (24/12) : `PUT /supervision/comptes/:id` change le
+  // numéro d'un compte avec un motif, et ni l'un ni l'autre n'arrivait au
+  // journal, qui ne lisait que POST et PATCH.
+  const payload = METHODES_AVEC_CORPS.has(c.req.method)
+    ? await c.req.raw.clone().json().catch(() => undefined)
+    : undefined
 
   await next()
 
   const path = c.req.path.replace('/api/v1', '') || '/'
   if (!isAuditable(c.req.method, path)) return
 
-  void writeEvent(
+  const ecriture = writeEvent(
     async (row: AuditRow) => {
       const { error } = await asService().from('audit_events').insert(row)
       if (error) throw error
@@ -406,6 +412,17 @@ app.use('*', async (c, next) => {
       payload,
     },
   )
+  /*
+   * `waitUntil` (24/12) : sur Workers, une promesse que personne n'attend
+   * peut être coupée dès que la réponse est rendue. La requête n'attend
+   * toujours pas le journal, mais le journal est tenu jusqu'au bout. Hors de
+   * Workers (les épreuves), il n'y a pas de contexte : on laisse partir.
+   */
+  try {
+    c.executionCtx.waitUntil(ecriture)
+  } catch {
+    void ecriture
+  }
 })
 
 app.onError((error, c) => {
@@ -16038,9 +16055,13 @@ app.post('/operations/ecoles/:id/decision', async (c) => {
   // La trace de la décision et la notification : jamais au prix de la
   // décision elle-même, qui est écrite.
   try {
-    await service
+    // `decided_by` (24/12, migration 0109) : qui a décidé est écrit ici aussi,
+    // plus seulement dans le journal d'audit. Et l'échec se lit : supabase-js
+    // ne lève pas, le `catch` plus bas ne voyait donc jamais une trace perdue.
+    const { error: trace } = await service
       .from('institution_verifications')
-      .insert({ institution_id: id, decision, motif })
+      .insert({ institution_id: id, decision, motif, decided_by: operateur })
+    if (trace) console.error('[ecoles] trace de la decision non ecrite', id, trace.message)
     if (ecole.owner_id) {
       const message = messagePourLEcole(decision, String(ecole.name ?? ''), motif, retrait)
       await service.from('notifications').insert({
@@ -20986,38 +21007,85 @@ app.post('/supervision/comptes/:id/suppression', async (c) => {
    * Elles ne sont retirées qu'APRÈS : si la suppression du compte échoue, il
    * garde son établissement et ses pièces.
    */
-  const [{ data: ecoles }, { data: profs }] = await Promise.all([
+  const illisible = () =>
+    c.json(
+      { error: 'Ce qui est attaché à ce compte n’a pas pu être lu : rien n’est supprimé. Réessayez dans un instant.' },
+      503,
+    )
+  const [lectureEcoles, lectureProfs] = await Promise.all([
     service.from('institutions').select('id').eq('owner_id', id).limit(20),
     service.from('teachers').select('id').eq('user_id', id).limit(20),
   ])
-  const idsEcoles = (ecoles ?? []).map((ligne) => ligne.id as string)
-  const idsProfs = (profs ?? []).map((ligne) => ligne.id as string)
-  const { data: pieces } = idsProfs.length > 0
+  // Une lecture qui échoue rendait une liste vide (24/12) : le compte partait,
+  // et ses pièces restaient dans le dépôt sans plus aucune ligne pour les nommer.
+  if (lectureEcoles.error || lectureProfs.error) {
+    console.error('[comptes] attaches illisibles', lectureEcoles.error?.message ?? lectureProfs.error?.message)
+    return illisible()
+  }
+  const idsEcoles = (lectureEcoles.data ?? []).map((ligne) => ligne.id as string)
+  const idsProfs = (lectureProfs.data ?? []).map((ligne) => ligne.id as string)
+  const lecturePieces = idsProfs.length > 0
     ? await service.from('teacher_documents').select('storage_path').in('teacher_id', idsProfs)
-    : { data: [] as { storage_path: string | null }[] }
-  const cles = (pieces ?? [])
-    .map((piece) => (piece.storage_path as string | null) ?? '')
-    .filter((cle) => cle !== '')
+    : { data: [] as { storage_path: string | null }[], error: null }
+  if (lecturePieces.error) {
+    console.error('[comptes] pieces illisibles', lecturePieces.error.message)
+    return illisible()
+  }
+  const cles = clesDesPieces(lecturePieces.data ?? [])
+
+  /*
+   * Les pièces à retirer sont NOTÉES avant de supprimer le compte (24/12,
+   * migration 0110). Leurs lignes (`teacher_documents`) partent avec lui :
+   * après, plus rien ne nomme un fichier dont le retrait aurait échoué.
+   * Sans dépôt joignable, on ne supprime pas : les fichiers resteraient.
+   */
+  if (cles.length > 0) {
+    if (!documents) {
+      return c.json(
+        { error: 'Le dépôt des pièces n’est pas joignable : rien n’est supprimé. Réessayez dans un instant.' },
+        503,
+      )
+    }
+    const { error: note } = await service
+      .from('depot_a_purger')
+      .upsert(cles.map((cle) => ({ cle, motif: 'compte supprime' })), { onConflict: 'cle' })
+    if (note) {
+      console.error('[comptes] pieces non notees', note.message)
+      return illisible()
+    }
+  }
 
   const { error } = await service.auth.admin.deleteUser(id)
   if (error) {
     console.error('[comptes] suppression impossible', error.message)
+    // Le compte reste : ses pièces ne sont plus à purger.
+    if (cles.length > 0) await service.from('depot_a_purger').delete().in('cle', cles)
     return c.json({ error: 'Ce compte est encore lié à d’autres données. Suspendez-le.' }, 409)
   }
 
-  // Le compte n'existe plus : ce qui suit ne peut plus l'empêcher, et un
-  // échec se lit dans le journal du serveur.
+  // Le compte n'existe plus : ce qui suit ne peut plus l'empêcher. Ce qui
+  // échoue se lit, avec de quoi le retrouver : un identifiant, une clé.
+  let etablissementsRestants = 0
   if (idsEcoles.length > 0) {
     const { error: erreurEcole } = await service.from('institutions').delete().in('id', idsEcoles)
-    if (erreurEcole) console.error('[comptes] etablissement non supprime', erreurEcole.message)
+    if (erreurEcole) {
+      etablissementsRestants = idsEcoles.length
+      console.error('[comptes] etablissement non supprime', idsEcoles.join(', '), erreurEcole.message)
+    }
   }
+  let piecesRestantes = 0
   if (documents) {
     for (const cle of cles) {
-      if (!(await documents.remove(cle))) console.error('[comptes] piece non retiree du depot')
+      if (await documents.remove(cle)) {
+        await service.from('depot_a_purger').delete().eq('cle', cle)
+      } else {
+        piecesRestantes += 1
+        console.error('[comptes] piece non retiree du depot, gardee dans depot_a_purger', cle)
+      }
     }
   }
 
-  return c.json({ id, supprime: true })
+  return c.json({ id, supprime: true, restes: { etablissements: etablissementsRestants, pieces: piecesRestantes } })
 })
 
 /**

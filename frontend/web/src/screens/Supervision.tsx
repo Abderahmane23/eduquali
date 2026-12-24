@@ -293,6 +293,7 @@ function ChercherUnCompte() {
   const [occupe, setOccupe] = useState(false)
   const [ouvert, setOuvert] = useState<string>()
   const [supprime, setSupprime] = useState<string>()
+  const [restes, setRestes] = useState(false)
 
   const chercher = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -346,6 +347,12 @@ function ChercherUnCompte() {
         {erreur ? <Banner tone="attente">{erreur}</Banner> : null}
 
         {supprime ? <Banner tone="violette">{supprime} est supprimé.</Banner> : null}
+        {/* Le compte est parti, pas tout ce qui lui était attaché (24/12) : on le dit, et à qui le dire. */}
+        {supprime && restes ? (
+          <Banner tone="attente">
+            Une partie de ses fichiers n’a pas pu être retirée. Elle est notée pour être purgée : prévenez l’équipe technique.
+          </Banner>
+        ) : null}
 
         {resultats?.length === 0 && !supprime ? (
           <Banner tone="neutre">
@@ -386,10 +393,11 @@ function ChercherUnCompte() {
                     liste?.map((ligne) => (ligne.id === compte.id ? { ...ligne, nom, phone } : ligne)),
                   )
                 }
-                onSupprime={() => {
+                onSupprime={(desRestes) => {
                   setResultats((liste) => liste?.filter((ligne) => ligne.id !== compte.id))
                   setOuvert(undefined)
                   setSupprime(compte.nom || compte.phone || 'Le compte')
+                  setRestes(desRestes)
                 }}
               />
             ) : null}
@@ -408,7 +416,7 @@ function Fiche({
 }: {
   id: string
   onModifie: (nom: string, phone: string) => void
-  onSupprime: () => void
+  onSupprime: (desRestes: boolean) => void
 }) {
   const [fiche, setFiche] = useState<FicheDeCompte>()
   const [erreur, setErreur] = useState<string>()
@@ -799,7 +807,7 @@ function ModifierLeCompte({
  * formulaire, et le serveur le refuse de toute façon. Le numéro se retape :
  * une ligne voisine ne se supprime pas d'un clic.
  */
-function SupprimerLeCompte({ compte, onSupprime }: { compte: FicheDeCompte; onSupprime: () => void }) {
+function SupprimerLeCompte({ compte, onSupprime }: { compte: FicheDeCompte; onSupprime: (desRestes: boolean) => void }) {
   const [ouvert, setOuvert] = useState(false)
   const [confirmation, setConfirmation] = useState('')
   const [motif, setMotif] = useState('')
@@ -821,8 +829,8 @@ function SupprimerLeCompte({ compte, onSupprime }: { compte: FicheDeCompte; onSu
     setOccupe(true)
     setErreur(undefined)
     try {
-      await supervision.supprimer(compte.id, { confirmation, motif: motif.trim() })
-      onSupprime()
+      const rendu = await supervision.supprimer(compte.id, { confirmation, motif: motif.trim() })
+      onSupprime((rendu.restes?.pieces ?? 0) + (rendu.restes?.etablissements ?? 0) > 0)
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'Le compte n’a pas pu être supprimé.')
       setOccupe(false)
@@ -919,7 +927,7 @@ function MotDePasseProvisoire({ id }: { id: string }) {
       setErreur(
         cause instanceof Error
           ? cause.message
-          : 'Le mot de passe n’a pas pu être posé. Réessayez.',
+          : 'Le mot de passe n’a pas pu être créé. Réessayez.',
       )
     } finally {
       setOccupe(false)

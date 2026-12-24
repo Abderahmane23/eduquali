@@ -109,6 +109,20 @@ export function porteDeLArgent(attaches: Attaches): boolean {
 }
 
 /**
+ * Les clés du dépôt à retirer avec un compte : celles de ses pièces
+ * d'identité. Sans doublon, et sans les lignes dont le fichier n'a jamais
+ * été déposé (24/12).
+ */
+export function clesDesPieces(pieces: readonly { storage_path?: unknown }[]): string[] {
+  const cles = new Set<string>()
+  for (const piece of pieces) {
+    const cle = typeof piece.storage_path === 'string' ? piece.storage_path.trim() : ''
+    if (cle !== '') cles.add(cle)
+  }
+  return [...cles]
+}
+
+/**
  * Pourquoi ce compte ne se supprime pas, ou nul s'il peut l'être.
  *
  * `confirmation` : le numéro du compte, retapé par l'opérateur. Une ligne

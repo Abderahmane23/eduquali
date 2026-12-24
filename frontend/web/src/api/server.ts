@@ -978,7 +978,9 @@ export const supervision = {
    * des paiements, un compte de l'équipe, et le sien.
    */
   supprimer: (id: string, corps: { confirmation: string; motif: string }) =>
-    appel<{ id: string; supprime: boolean }>(
+    // `restes` (24/12) : ce qui n'a pas pu être retiré après la suppression du
+    // compte. Les pièces restées sont notées côté serveur pour être purgées.
+    appel<{ id: string; supprime: boolean; restes?: { etablissements: number; pieces: number } }>(
       `/supervision/comptes/${encodeURIComponent(id)}/suppression`,
       { method: 'POST', body: corps },
     ),

@@ -125,6 +125,20 @@ function demanderEnSecret(question) {
   })
 }
 
+/**
+ * Un mot de passe tapé deux fois, sans écho. `rien` : ce qu'on dit quand la
+ * saisie ne convient pas (« Rien n'a été créé. », « Rien n'a été changé. »).
+ */
+async function choisirUnMotDePasse(rien) {
+  const motDePasse = await demanderEnSecret(`Mot de passe (${MOT_DE_PASSE_MIN} caractères au moins, il ne s’affiche pas) : `)
+  if (motDePasse.length < MOT_DE_PASSE_MIN) {
+    finir(`Le mot de passe doit faire au moins ${MOT_DE_PASSE_MIN} caractères. ${rien}`)
+  }
+  const encore = await demanderEnSecret('Le même, une seconde fois : ')
+  if (encore !== motDePasse) finir(`Les deux saisies diffèrent. ${rien}`)
+  return motDePasse
+}
+
 const ouSeConnecter = () =>
   console.log(
     `\nConnectez-vous sur ${PANNEAU} avec le numéro ${numero}.\n`
@@ -146,16 +160,29 @@ if (existant) {
   }
   const nom = [existant.first_name, existant.last_name].filter(Boolean).join(' ') || 'sans nom'
   console.log(`Le ${numero} a déjà un compte : ${nom}, ${ROLES[existant.role] ?? existant.role}.`)
-  console.log('Le passer dans l’équipe garde son mot de passe. Il n’ouvrira plus que le panneau.')
+  console.log('Le passer dans l’équipe lui donne un nouveau mot de passe. Il n’ouvrira plus que le panneau.')
   const reponse = await demander('Tapez « oui » pour le passer dans l’équipe : ')
   if (reponse.toLowerCase() !== 'oui') finir('Rien n’a été changé.', 0)
+
+  /*
+   * Un nouveau mot de passe, AVANT le changement de rôle (24/12). Un compte
+   * d'élève ou de professeur promu gardait le sien, choisi sans l'exigence
+   * des douze caractères : qui le connaissait ouvrait le panneau.
+   */
+  const motDePasse = await choisirUnMotDePasse('Rien n’a été changé.')
+  const { error: erreurMotDePasse } = await service.auth.admin.updateUserById(existant.id, { password: motDePasse })
+  if (erreurMotDePasse) {
+    finir(`Le mot de passe n’a pas pu être changé, et rien d’autre n’a été fait : ${erreurMotDePasse.message}`)
+  }
 
   const { error } = await service
     .from('profiles')
     .update({ role: 'ADMIN', updated_at: new Date().toISOString() })
     .eq('id', existant.id)
-  if (error) finir(`Le compte n’a pas pu être passé dans l’équipe : ${error.message}`)
-  console.log(`\nFait : ${nom} est dans l’équipe.`)
+  if (error) finir(`Le mot de passe est changé, mais le compte n’a pas pu être passé dans l’équipe : ${error.message}`)
+  console.log(`\nFait : ${nom} est dans l’équipe, avec son nouveau mot de passe.`)
+  // Ce script ne peut pas fermer les sessions d'un autre : on le dit.
+  console.log('Une session déjà ouverte sur un autre appareil le reste jusqu’à son expiration : demandez-lui de se déconnecter partout.')
   ouSeConnecter()
   process.exit(0)
 }
@@ -165,12 +192,7 @@ const prenom = await demander('Prénom : ')
 const nom = await demander('Nom : ')
 if (!prenom || !nom) finir('Il faut un prénom et un nom. Rien n’a été créé.')
 
-const motDePasse = await demanderEnSecret(`Mot de passe (${MOT_DE_PASSE_MIN} caractères au moins, il ne s’affiche pas) : `)
-if (motDePasse.length < MOT_DE_PASSE_MIN) {
-  finir(`Le mot de passe doit faire au moins ${MOT_DE_PASSE_MIN} caractères. Rien n’a été créé.`)
-}
-const encore = await demanderEnSecret('Le même, une seconde fois : ')
-if (encore !== motDePasse) finir('Les deux saisies diffèrent. Rien n’a été créé.')
+const motDePasse = await choisirUnMotDePasse('Rien n’a été créé.')
 
 const { data: compte, error: erreurCompte } = await service.auth.admin.createUser({
   // L'identité du numéro : la connexion ne connaît que lui.

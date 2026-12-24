@@ -84,7 +84,7 @@ export function Ecoles() {
           }
           description={
             etat === 'PENDING'
-              ? 'Un établissement qui s’inscrit arrive ici, les plus anciens d’abord.'
+              ? 'Les établissements qui s’inscrivent arrivent ici, les plus anciens d’abord.'
               : 'Les décisions de l’équipe se retrouvent ici.'
           }
           action={
@@ -227,10 +227,10 @@ function FenetreDeDecision({
       await equipe.deciderEcole(ecole.id, { decision, motif: motif.trim() })
       onTranchee(
         verifier
-          ? `${ecole.nom} est vérifié. Son responsable est prévenu.`
+          ? `L’établissement ${ecole.nom} est vérifié. Son responsable est prévenu.`
           : retrait
-            ? `${ecole.nom} n’est plus vérifié. Son responsable est prévenu, avec votre motif.`
-            : `${ecole.nom} est refusé. Son responsable est prévenu, avec votre motif.`,
+            ? `L’établissement ${ecole.nom} n’est plus vérifié. Son responsable est prévenu, avec votre motif.`
+            : `L’établissement ${ecole.nom} est refusé. Son responsable est prévenu, avec votre motif.`,
       )
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'La décision n’a pas pu être enregistrée. Réessayez.')

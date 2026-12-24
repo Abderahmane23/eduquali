@@ -388,7 +388,7 @@ function FenetreDeLaPiece({
       })
       const suite =
         decision === 'REJECTED'
-          ? `${dossier.nom} est prévenu, avec votre motif.`
+          ? 'Le professeur est prévenu, avec votre motif.'
           : rendu.identite === 'VERIFIED' && rendu.diplome === 'VERIFIED'
             ? `Le dossier de ${dossier.nom} est vérifié : ses cours en direct sont ouverts.`
             : `Il reste des pièces à vérifier pour ${dossier.nom}.`
@@ -499,7 +499,7 @@ function FenetreDeRetrait({
     try {
       await dossiersAVerifier.retirer(dossier.teacherId, { groupe, motif: motif.trim() })
       onRetiree(
-        `La vérification ${DU_GROUPE[groupe]} de ${dossier.nom} est retirée. Il est prévenu, avec votre motif.`,
+        `La vérification ${DU_GROUPE[groupe]} de ${dossier.nom} est retirée. Le professeur est prévenu, avec votre motif.`,
       )
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'Le retrait n’a pas pu être enregistré. Réessayez.')
