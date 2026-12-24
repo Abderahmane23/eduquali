@@ -126,7 +126,8 @@ describe('les laboratoires dans le produit', () => {
   it('DEUX CENTS POINTS PAR JOUR : AU PLAFOND, LA CHOUETTE LE DIT ET LES « +10 » S’EFFACENT', () => {
     const communs = lire('labo/communs.tsx')
     expect(communs).toContain('export const POINTS_DU_JOUR = 200')
-    expect(communs).toContain('Vous avez gagné vos ${POINTS_DU_JOUR} points de labo aujourd’hui : les défis restent ouverts.')
+    // « Vous avez gagné vos 200 points » se lisait comme un gain qui vient d'arriver (revue du 24/12).
+    expect(communs).toContain('Vous avez déjà vos ${POINTS_DU_JOUR} points de labo du jour : les défis suivants se jouent sans points.')
     expect(communs).toContain("c.mode === 'compte' && !fait && !c.plafond ?")
     // Le même plafond que le serveur.
     const serveur = lire('../../../backend/api/_lib/labo.ts')

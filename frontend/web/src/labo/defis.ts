@@ -234,8 +234,8 @@ function candidatsFonctions(): Candidat<EtatFonction>[] {
     for (const b of [-4, -2, -1, 0, 1, 2, 3, 5]) {
       liste.push({
         genre: 'pente',
-        consigne: `Tracez la droite de pente ${ecrireNombre(a)} qui coupe l’axe des ordonnées en ${ecrireNombre(b)}.`,
-        indice: 'Dans y = ax + b, la pente est a ; l’ordonnée à l’origine est b.',
+        consigne: `Tracez la droite de coefficient directeur ${ecrireNombre(a)} qui coupe l’axe des ordonnées en ${ecrireNombre(b)}.`,
+        indice: 'Dans y = ax + b, le coefficient directeur est a ; l’ordonnée à l’origine est b.',
         reussi: (e) => e.forme === 'affine' && e.a === a && e.b === b,
       })
     }

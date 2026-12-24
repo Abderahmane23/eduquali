@@ -38,7 +38,7 @@ import {
  * Pas de grand titre (24/12) : la consigne en tête de scène dit déjà la
  * langue et le point de grammaire. La règle s'écrit une fois la phrase juste.
  */
-const HORS_DEFI = 'Touchez un défi du jour pour charger sa phrase.'
+const HORS_DEFI = 'Touchez un défi du jour pour ouvrir sa phrase.'
 
 /**
  * La règle, avec ses mots anglais dits en anglais : « always », « does ».

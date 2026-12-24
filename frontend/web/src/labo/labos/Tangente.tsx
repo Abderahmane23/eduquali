@@ -37,8 +37,8 @@ const py = (y: number) => 160 - (y / ECHELLE) * 150
 const ecrire = (v: number) => nombre(v, 2).replace('-', '−')
 
 const PHRASES = {
-  monte: 'La pente est positive : la fonction monte.',
-  descend: 'La pente est négative : la fonction descend.',
+  monte: 'Le coefficient directeur est positif : la fonction monte.',
+  descend: 'Le coefficient directeur est négatif : la fonction descend.',
   maximum: 'La tangente est horizontale : la fonction passe par un maximum.',
   minimum: 'La tangente est horizontale : la fonction passe par un minimum.',
   palier: 'La tangente est horizontale.',

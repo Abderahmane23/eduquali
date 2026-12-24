@@ -192,15 +192,15 @@ export function candidatsGenetique(): Candidat<EtatCroisement>[] {
     // Trois quarts, un quart : deux hétérozygotes.
     { genre: 'trois-un', consigne: 'Pois : obtenez trois quarts de graines lisses et un quart de ridées.', indice: RECESSIF, reussi: (e) => croisement(e, 'pois', 'Aa', 'Aa') },
     { genre: 'trois-un', consigne: 'Souris : obtenez trois quarts de souris grises et un quart de blanches.', indice: RECESSIF, reussi: (e) => croisement(e, 'souris', 'Aa', 'Aa') },
-    { genre: 'trois-un', consigne: 'Belle-de-nuit : obtenez un quart de fleurs rouges, la moitié de roses et un quart de blanches.', indice: 'Sans dominance, l’hétérozygote a sa propre couleur : croisez deux fleurs roses.', reussi: (e) => croisement(e, 'belle', 'Aa', 'Aa') },
+    { genre: 'trois-un', consigne: 'Belle-de-nuit : obtenez un quart de fleurs rouges, la moitié de roses et un quart de blanches.', indice: 'Sans dominance, l’hétérozygote a sa propre couleur, le rose.', reussi: (e) => croisement(e, 'belle', 'Aa', 'Aa') },
     // Moitié, moitié.
     { genre: 'moitie', consigne: 'Pois : obtenez autant de graines lisses que de ridées.', indice: RECESSIF, reussi: (e) => croisement(e, 'pois', 'Aa', 'aa') },
     { genre: 'moitie', consigne: 'Souris : obtenez autant de souris grises que de blanches.', indice: RECESSIF, reussi: (e) => croisement(e, 'souris', 'Aa', 'aa') },
     { genre: 'moitie', consigne: 'Belle-de-nuit : obtenez autant de fleurs roses que de blanches.', indice: ECHIQUIER, reussi: (e) => croisement(e, 'belle', 'Aa', 'aa') },
     { genre: 'moitie', consigne: 'Belle-de-nuit : obtenez autant de fleurs rouges que de roses.', indice: ECHIQUIER, reussi: (e) => croisement(e, 'belle', 'AA', 'Aa') },
     // Toute la descendance hétérozygote.
-    { genre: 'hybride', consigne: 'Pois : obtenez une descendance entièrement hétérozygote.', indice: 'Croisez deux lignées pures différentes.', reussi: (e) => croisement(e, 'pois', 'AA', 'aa') },
-    { genre: 'hybride', consigne: 'Souris : obtenez une descendance entièrement hétérozygote.', indice: 'Croisez deux lignées pures différentes.', reussi: (e) => croisement(e, 'souris', 'AA', 'aa') },
+    { genre: 'hybride', consigne: 'Pois : obtenez une descendance entièrement hétérozygote.', indice: 'Chaque descendant doit recevoir un allèle différent de chaque parent.', reussi: (e) => croisement(e, 'pois', 'AA', 'aa') },
+    { genre: 'hybride', consigne: 'Souris : obtenez une descendance entièrement hétérozygote.', indice: 'Chaque descendant doit recevoir un allèle différent de chaque parent.', reussi: (e) => croisement(e, 'souris', 'AA', 'aa') },
     { genre: 'hybride', consigne: 'Belle-de-nuit : obtenez uniquement des fleurs roses.', indice: 'Le rose est la couleur de l’hétérozygote : chaque parent ne doit donner qu’un allèle, et pas le même.', reussi: (e) => croisement(e, 'belle', 'AA', 'aa') },
     // Une lignée pure.
     { genre: 'pur', consigne: 'Pois : obtenez uniquement des graines ridées.', indice: RECESSIF, reussi: (e) => croisement(e, 'pois', 'aa', 'aa') },

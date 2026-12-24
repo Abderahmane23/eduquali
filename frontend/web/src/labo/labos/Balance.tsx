@@ -35,7 +35,7 @@ import {
  *
  * Comme en chimie, toucher un défi charge son équation.
  */
-const HORS_DEFI = 'Touchez un défi du jour pour charger son équation.'
+const HORS_DEFI = 'Touchez un défi du jour pour ouvrir son équation.'
 const PLATEAU = 170
 const BOITE = 24
 const PAR_RANGEE = 5

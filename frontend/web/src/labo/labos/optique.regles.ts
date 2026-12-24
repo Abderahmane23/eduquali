@@ -154,14 +154,14 @@ export function candidatsOptique(): Candidat<EtatOptique>[] {
       genre: 'nature',
       seul: true,
       consigne: 'Formez une image réelle, renversée et plus petite que l’objet.',
-      indice: 'Éloignez l’objet au-delà de deux fois la distance focale.',
+      indice: 'L’image rétrécit quand l’objet s’éloigne : à d = 2f, elle a la taille de l’objet.',
       reussi: (e) => Math.abs(reelle(e)?.grandissement ?? NaN) < 1 - 1e-6,
     },
     {
       genre: 'nature',
       seul: true,
       consigne: 'Formez une image réelle, renversée et plus grande que l’objet.',
-      indice: 'Placez l’objet entre une fois et deux fois la distance focale.',
+      indice: 'L’image grandit quand l’objet s’approche du foyer : à d = 2f, elle a la taille de l’objet.',
       reussi: (e) => Math.abs(reelle(e)?.grandissement ?? NaN) > 1 + 1e-6,
     },
   )

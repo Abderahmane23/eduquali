@@ -175,7 +175,7 @@ export function candidatsComplexes(): Candidat<EtatComplexe>[] {
     liste.push({
       genre: 'argument',
       consigne: `Placez un point z d’argument ${EXACTS[k]}, de module supérieur à 3.`,
-      indice: 'L’argument est l’angle entre l’axe des réels et [Oz]. Sur une diagonale du repère, il vaut π/4 à un quart de tour près.',
+      indice: 'L’argument est l’angle entre l’axe des réels et la demi-droite qui va de O au point. Sur une diagonale du repère, il vaut π/4, 3π/4, −π/4 ou −3π/4.',
       reussi: (e) => huitiemes(e) === k && carreDuModule(e) > 9,
     })
   }
@@ -192,7 +192,7 @@ export function candidatsComplexes(): Candidat<EtatComplexe>[] {
     liste.push({
       genre: 'conjugue',
       consigne: `Placez le conjugué de ${ecrireZ(a, b)}.`,
-      indice: 'Le conjugué garde la partie réelle et change le signe de la partie imaginaire : le point se reflète dans l’axe des réels.',
+      indice: 'Le conjugué garde la partie réelle et change le signe de la partie imaginaire. Son point est le symétrique par rapport à l’axe des réels.',
       reussi: (e) => est(e, [a, -b]),
     })
   }

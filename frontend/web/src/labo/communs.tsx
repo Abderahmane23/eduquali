@@ -213,13 +213,13 @@ export function PanneauDefis<E>({
           ? `Défi réussi : +${juste.points} points.${suite}`
           : juste.plafond
             ? // Le plafond du jour : on le dit, sinon « réussi » sans points se lit comme une panne.
-              `Défi réussi. Vous avez gagné vos ${POINTS_DU_JOUR} points de labo aujourd’hui : les défis restent ouverts.`
+              `Défi réussi. Vous avez déjà vos ${POINTS_DU_JOUR} points de labo du jour : les défis suivants se jouent sans points.`
             : juste.attente
               ? 'Défi réussi. Vos points seront ajoutés dès que le réseau revient.'
               : `Défi réussi.${suite}`
         : 'Défi réussi. Créez votre compte pour garder vos points.'
   } else if (!aFaire) {
-    mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`
+    mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. De nouveaux défis vous attendent demain.`
   } else {
     // L'indice parle de ce qui est à l'écran : jamais d'une autre réaction.
     mot = courant ? `Indice : ${courant.indice}` : (horsDefi ?? `Indice : ${aFaire.indice}`)

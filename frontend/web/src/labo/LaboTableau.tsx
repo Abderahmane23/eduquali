@@ -569,7 +569,7 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
           defis={defis}
           c={c}
           enCours={enCours}
-          horsDefi="Touchez un défi du jour pour charger sa réaction."
+          horsDefi="Touchez un défi du jour pour ouvrir sa réaction."
         />
         {/* Les réactifs, la flèche, les produits (22/12) : deux rangées sur
             un téléphone, où les espèces s'empilaient sur trois écrans. */}
@@ -629,7 +629,7 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
             if (suite) setEtat({ reaction: suite.id, coefs: suite.solution.map(() => 1) })
           }}
           enCours={enCours}
-          horsDefi="Touchez un défi du jour pour charger sa réaction."
+          horsDefi="Touchez un défi du jour pour ouvrir sa réaction."
         />
       </div>
     </div>

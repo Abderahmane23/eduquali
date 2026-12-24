@@ -105,15 +105,15 @@ export function candidatsTangente(): Candidat<EtatTangente>[] {
     for (const m of pentes) {
       liste.push({
         genre: 'pente',
-        consigne: `${sur}, trouvez un point où la tangente a pour pente ${ecrire(m)}.`,
-        indice: `La pente de la tangente est le nombre dérivé : f′(x) = ${f.derivee}.`,
+        consigne: `${sur}, trouvez un point où la tangente a pour coefficient directeur ${ecrire(m)}.`,
+        indice: `Le coefficient directeur de la tangente est le nombre dérivé : f′(x) = ${f.derivee}.`,
         reussi: (e) => e.fonction === f.id && proche(nombreDerive(e), m, 1e-9),
       })
       // Une droite de même pente, passant ailleurs : on ne cherche que la pente.
       liste.push({
         genre: 'parallele',
         consigne: `${sur}, trouvez un point où la tangente est parallèle à la droite y = ${proche(m, 1, 1e-9) ? '' : proche(m, -1, 1e-9) ? '−' : ecrire(m)}x + 5.`,
-        indice: 'Deux droites parallèles ont la même pente : cherchez x tel que f′(x) soit cette pente.',
+        indice: 'Deux droites parallèles ont le même coefficient directeur : cherchez x tel que f′(x) ait cette valeur.',
         reussi: (e) => e.fonction === f.id && proche(nombreDerive(e), m, 1e-9),
       })
     }

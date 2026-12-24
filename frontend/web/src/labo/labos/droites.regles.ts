@@ -187,7 +187,7 @@ export function candidatsDroites(): Candidat<EtatDroites>[] {
       genre: 'longueur',
       seul: true,
       consigne: `Placez A et B à ${cible} unités l’un de l’autre, sur une droite ni horizontale ni verticale.`,
-      indice: 'AB = √(Δx² + Δy²) : pensez au triangle de côtés 3, 4 et 5.',
+      indice: 'AB² = (x de B − x de A)² + (y de B − y de A)² : cherchez deux carrés dont la somme convient.',
       reussi: (e) => vecteur(e).x !== 0 && vecteur(e).y !== 0 && proche(longueur(e), cible, 1e-9),
     })
   }
