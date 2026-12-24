@@ -504,3 +504,76 @@ describe('l’écran d’un quiz', () => {
     ).toBe(false)
   })
 })
+
+/*
+ * Fermer un quiz, et relire son résultat (24/12, demande du propriétaire).
+ *
+ * Trois choses : une croix pendant le passage, une fenêtre sur un quiz déjà
+ * fait (« Voir le résultat » ou « Refaire le quiz »), et l'écran du résultat.
+ */
+describe('fermer un quiz, et relire son résultat', () => {
+  const fenetre = readFileSync('src/components/QuizDejaFait.tsx', 'utf-8')
+
+  it('LA CROIX EST DANS LA BANDE QUI RESTE EN HAUT, ET RAMÈNE À LA LISTE', () => {
+    const bande = ecran.slice(ecran.indexOf('className="quizclock__tete"'))
+    const croix = bande.slice(0, bande.indexOf('<progress'))
+    expect(croix).toContain('aria-label="Fermer le quiz"')
+    // L'essai du professeur revient à son quiz, l'élève à la liste.
+    expect(croix).toContain("to={essai ? `/quiz/${quizId}/gerer` : '/quiz'}")
+    // Une cible entière, pas une petite croix : la classe des croix de page.
+    expect(croix).toContain('className="fermer-page quizclock__fermer"')
+  })
+
+  it('UN QUIZ DÉJÀ FAIT DEMANDE CE QU’ON VIENT Y CHERCHER', () => {
+    // À faire : il s'ouvre d'un toucher, comme avant.
+    expect(fenetre).toMatch(/if \(!quiz\.passe\) \{\s+return \(\s+<Link className=\{className\} to=\{`\/quiz\/\$\{quiz\.id\}`\}>/)
+    // Fait : un bouton qui annonce sa fenêtre, et deux sorties.
+    expect(fenetre).toContain('aria-haspopup="dialog"')
+    expect(fenetre).toContain('<Dialogue titre={quiz.title} onFermer={onFermer}>')
+    expect(fenetre).toMatch(/<Link className="btn btn--primary" to=\{`\/quiz\/\$\{quiz\.id\}\/mon-resultat`\}>\s+Voir le résultat\s+<\/Link>/)
+    expect(fenetre).toMatch(/<Link className="btn btn--ghost" to=\{`\/quiz\/\$\{quiz\.id\}`\}>\s+Refaire le quiz\s+<\/Link>/)
+    // Une seule action principale dans la fenêtre.
+    expect(fenetre.match(/btn--primary/g)?.length).toBe(1)
+    // On dit ce que refaire change, et ce que cela ne change pas.
+    expect(fenetre).toContain('c’est votre première')
+  })
+
+  it('LA LISTE DES QUIZ ET L’ACCUEIL OUVRENT UN QUIZ PAR LA MÊME PIÈCE', () => {
+    expect(ecran).toContain('<OuvrirUnQuiz key={q.id} quiz={q} className="card card-link quiz-carte">')
+    const accueil = readFileSync('src/screens/Famille.tsx', 'utf-8')
+    expect(accueil).toContain('<OuvrirUnQuiz quiz={quiz} className="card card-link">')
+    // L'accueil dit « Fait » avec le même score que la liste.
+    expect(accueil).toContain('Fait · {quiz.passe.justes} sur {quiz.etapes}')
+  })
+
+  it('LE RÉSULTAT SE LIT SUR LE SERVEUR, ET NE RECORRIGE RIEN', () => {
+    const debut = ecran.indexOf('export function MonResultatDeQuiz()')
+    const resultat = ecran.slice(debut, ecran.indexOf('function InvitationAuxQuiz()'))
+    expect(debut).toBeGreaterThan(0)
+    expect(resultat).toContain('quizApi.monResultat(quizId)')
+    expect(resultat).not.toContain('corriger(')
+    expect(serveur).toContain('appel<ResultatDeMonQuiz>(`/quiz/${encodeURIComponent(quizId)}/mon-resultat`)')
+    // La croix du résultat, et de quoi refaire le quiz.
+    expect(resultat).toContain('aria-label="Fermer le résultat"')
+    expect(resultat).toMatch(/<Link className="btn btn--ghost" to=\{`\/quiz\/\$\{quizId\}`\}>\s+Refaire le quiz\s+<\/Link>/)
+    // Une impasse en moins : sans résultat, on propose de passer le quiz.
+    expect(resultat).toContain('Passer ce quiz')
+  })
+
+  it('UNE QUESTION SANS RÉPONSE NE MONTRE PAS SA CORRECTION', () => {
+    const debut = ecran.indexOf('function QuestionDuResultat(')
+    const question = ecran.slice(debut, ecran.indexOf('export function MonResultatDeQuiz()'))
+    expect(debut).toBeGreaterThan(0)
+    expect(question).toMatch(/\{correctes \? \(\s+<RowItem icon="check" title="Bonne réponse"/)
+    expect(question).toContain('Refaites le quiz pour y répondre')
+    // « Votre réponse » : seulement sur une erreur, et quand l'écran la connaît.
+    expect(question).toContain("statut === 'fausse' && choisies ?")
+  })
+
+  it('L’ADRESSE DU RÉSULTAT PASSE AVANT CELLE DU QUIZ', () => {
+    const app = readFileSync('src/App.tsx', 'utf-8')
+    const resultat = app.indexOf('path="/quiz/:quizId/mon-resultat"')
+    expect(resultat).toBeGreaterThan(0)
+    expect(resultat).toBeLessThan(app.indexOf('<Route path="/quiz/:quizId" element={<PasserQuiz />} />'))
+  })
+})

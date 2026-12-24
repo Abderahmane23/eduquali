@@ -608,3 +608,56 @@ describe('retirer ou supprimer un quiz', () => {
     }
   })
 })
+
+/*
+ * Le résultat d'un quiz déjà passé (24/12, migration 0107).
+ *
+ * C'est le second chemin par lequel la correction sort du serveur. Le premier
+ * (`repondre_etape`) la rend au moment de la réponse ; celui-ci la rend plus
+ * tard, donc il doit garder la même condition : seulement pour une étape que
+ * CET élève a déjà répondue.
+ */
+describe('le resultat d’un quiz deja passe', () => {
+  const migration0107 = readFileSync(
+    new URL('../../supabase/migrations/0107_mon_resultat_du_quiz.sql', import.meta.url),
+    'utf-8',
+  )
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^[ \t]*--.*$/gm, '')
+
+  it('LA BONNE REPONSE NE SORT QUE POUR UNE ETAPE DEJA REPONDUE', () => {
+    // La tentative de cet élève, et de lui seul, jointe à chaque étape.
+    assert.match(migration0107, /left join quiz_attempts t\s+on t\.step_id = s\.id and t\.user_id = p_user/)
+    // Sans tentative : aucune correction, quel que soit le type du quiz.
+    const correctes = migration0107.slice(migration0107.indexOf("'correctes', case"))
+    assert.match(correctes, /^'correctes', case\s+when t\.step_id is null then null/)
+  })
+
+  it('SANS AUCUNE REPONSE DE L’ELEVE, RIEN NE SORT', () => {
+    // Pas même les questions : ce chemin n'est pas une seconde lecture du quiz.
+    assert.match(
+      migration0107,
+      /where q\.id = p_quiz\s+and exists \(\s+select 1 from quiz_attempts t\s+where t\.quiz_id = q\.id and t\.user_id = p_user\s+\)/,
+    )
+    assert.match(routes, /if \(!data\) return c\.json\(\{ error: 'Vous n’avez pas encore passé ce quiz\.' \}, 404\)/)
+  })
+
+  it('ON NE LIT QUE SON PROPRE RESULTAT, ET PAR LA CLE DE SERVICE SEULEMENT', () => {
+    const route = routes.slice(routes.indexOf("app.get('/quiz/:id/mon-resultat'"))
+    assert.ok(route.length > 0 && routes.includes("app.get('/quiz/:id/mon-resultat'"), 'la route a disparu')
+    // L'élève vient du jeton, jamais de l'adresse ni du corps.
+    assert.match(route.slice(0, 600), /rpc\('mon_resultat_du_quiz', \{\s+p_quiz: c\.req\.param\('id'\),\s+p_user: userId,\s+\}\)/)
+    for (const role of ['public', 'anon', 'authenticated']) {
+      assert.ok(
+        migration0107.includes(`revoke all on function mon_resultat_du_quiz(text, uuid) from ${role};`),
+        `la fonction reste ouverte à ${role}`,
+      )
+    }
+  })
+
+  it('LE SCORE VIENT DES TENTATIVES INSCRITES, PAS D’UN NOUVEAU CALCUL', () => {
+    // La première réponse compte (0087) : le résultat relit `juste`, il ne recorrige rien.
+    assert.match(migration0107, /'juste', t\.juste/)
+    assert.ok(!migration0107.includes('corriger_etape'), 'le résultat recorrige une étape')
+  })
+})

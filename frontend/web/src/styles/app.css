@@ -2629,6 +2629,16 @@ a:focus-visible,
   text-decoration: none;
 }
 
+/* Une carte qui ouvre une fenêtre au lieu d'une page (24/12) : un bouton,
+   qui garde l'allure de la carte. */
+.carte-bouton {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .card-link:focus-visible {
   border-radius: 14px;
   outline: 2px solid var(--violette);
@@ -5077,9 +5087,21 @@ h3,
 }
 
 .quizclock__n {
+  /* Le chrono et la croix se rangent à droite, le rang de la question à gauche. */
+  margin-inline-start: auto;
   font-family: var(--font-titre);
   font-size: var(--t-titre-carte);
   font-variant-numeric: tabular-nums;
+}
+
+/* Fermer le quiz (24/12) : dans la bande qui reste en haut, donc toujours à
+   portée. Une cible entière, tirée vers le bord pour que la croix s'aligne
+   sur la gouttière. */
+.quizclock__fermer {
+  flex: none;
+  align-self: center;
+  margin-block: calc(var(--espace-2) * -1);
+  margin-inline-end: calc(var(--espace-3) * -1);
 }
 
 .quizclock progress {

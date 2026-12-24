@@ -2546,6 +2546,17 @@ export interface QuizDuProfesseur {
   etapes: number
 }
 
+/** Ce que rend `GET /quiz/:id/mon-resultat` : le score inscrit, puis chaque question. */
+export interface ResultatDeMonQuiz {
+  id: string
+  title: string
+  kind: string
+  etapes: number
+  repondues: number
+  justes: number
+  steps: { position: number; question: string; juste: boolean | null; correctes: string[] | null }[]
+}
+
 export interface QuizDuCatalogue {
   id: string
   title: string
@@ -2697,6 +2708,14 @@ export const quiz = {
 
   /** Le catalogue : les quiz publiés et publics. */
   catalogue: () => appel<{ quizzes: QuizDuCatalogue[] }>('/quiz'),
+
+  /**
+   * Le résultat de l'élève connecté sur un quiz qu'il a déjà passé (24/12).
+   * La bonne réponse n'y figure que pour une question déjà répondue ; sans
+   * aucune réponse, le serveur répond 404.
+   */
+  monResultat: (quizId: string) =>
+    appel<ResultatDeMonQuiz>(`/quiz/${encodeURIComponent(quizId)}/mon-resultat`),
 
   /**
    * Dépose l'image d'une étape, et rend la **clé** à poser sur l'étape.

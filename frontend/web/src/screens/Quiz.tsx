@@ -11,11 +11,14 @@ import {
   type EtapeAPasser,
   type QuizAPasser,
   type ReponseSaisie,
+  type ResultatDeMonQuiz,
 } from '../api/server'
 import { PageHead, RowItem, Statut, Steps } from '../components/kit'
 import { EnteteQuizEleve } from '../components/EnteteEleve'
 import { FiltreMatiere, Sections, useMatiereChoisie, useMatieres } from '../components/Rangement'
 import { compteDe, ranger } from '../lib/rangement'
+import { compterResultat, LIBELLE_DU_STATUT, statutDe, type StatutDeQuestion } from '../lib/quizResultat'
+import { OuvrirUnQuiz } from '../components/QuizDejaFait'
 import { MomentDeReussite, celebrer, vibrer } from '../components/Reussite'
 import {
   Banner,
@@ -781,6 +784,131 @@ type Passage = {
  * nouveau. On lui dit donc ce qu'il faut, et on le ramène ici après la
  * connexion.
  */
+/**
+ * Une question du résultat : son verdict, puis ce qu'il fallait répondre.
+ *
+ * « Votre réponse » ne paraît que sur une erreur, et seulement à la fin d'un
+ * passage : le serveur ne garde pas les cases cochées. Une question sans
+ * réponse ne montre pas sa correction : elle ne sort qu'après la réponse.
+ */
+function QuestionDuResultat({
+  rang,
+  question,
+  statut,
+  correctes,
+  choisies,
+}: {
+  rang: number
+  question: string
+  statut: StatutDeQuestion
+  correctes: string[] | null
+  choisies?: string[]
+}) {
+  return (
+    <Card>
+      <div className="stack stack--tight">
+        <div className="row row--between">
+          <strong>
+            {rang}. {question}
+          </strong>
+          <Statut
+            ton={statut === 'juste' ? 'ok' : statut === 'fausse' ? 'ko' : 'attente'}
+            icon={statut === 'juste' ? 'check' : statut === 'manquee' ? 'clock' : undefined}
+          >
+            {LIBELLE_DU_STATUT[statut]}
+          </Statut>
+        </div>
+
+        {correctes ? (
+          <RowItem icon="check" title="Bonne réponse" sub={correctes.join(' · ') || '—'} />
+        ) : (
+          <p className="muted">Refaites le quiz pour y répondre : sa correction s’affichera ici.</p>
+        )}
+
+        {statut === 'fausse' && choisies ? (
+          <RowItem title="Votre réponse" sub={choisies.join(' · ') || '—'} />
+        ) : null}
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * Le résultat d'un quiz déjà fait (24/12) : `/quiz/:quizId/mon-resultat`.
+ *
+ * On y arrive par « Voir le résultat », en touchant un quiz « Fait ». Le
+ * score est celui que le serveur a inscrit, et la croix ramène à la liste.
+ */
+export function MonResultatDeQuiz() {
+  const { quizId = '' } = useParams()
+  const { session } = useSession()
+  const charger = useCallback(() => quizApi.monResultat(quizId), [quizId])
+  const resultat = useAsync<ResultatDeMonQuiz>(charger)
+
+  if (!session) return <InvitationAuxQuiz />
+  if (resultat.loading) return <Skeleton />
+  if (resultat.error || !resultat.data) {
+    // Le serveur dit pourquoi (« Vous n'avez pas encore passé ce quiz. ») : on offre de le passer.
+    return (
+      <div className="screen screen--narrow stack">
+        <MotDeChouette
+          pose="oups"
+          action={
+            <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+              <Link className="btn btn--primary" to={`/quiz/${quizId}`}>Passer ce quiz</Link>
+              <Link className="btn btn--ghost" to="/quiz">Voir les quiz</Link>
+            </div>
+          }
+        >
+          {resultat.error ?? 'Ce résultat n’a pas pu être chargé.'}
+        </MotDeChouette>
+      </div>
+    )
+  }
+
+  const { title, etapes, steps } = resultat.data
+  const compte = compterResultat(steps)
+  return (
+    <div className="screen screen--narrow stack stack--loose">
+      <header className="quiz-tete">
+        <h1 className="pagehead__title">{title}</h1>
+        <Link className="fermer-page" to="/quiz" aria-label="Fermer le résultat">
+          <Icon name="close" size={22} />
+        </Link>
+      </header>
+
+      <Card>
+        <div className="stack">
+          <p className="quizscore">
+            {compte.justes} sur {etapes}
+          </p>
+          <div className="rows">
+            <RowItem title="Justes" end={`${compte.justes}`} />
+            <RowItem title="Fausses" end={`${compte.fausses}`} />
+            {compte.sans > 0 && <RowItem title="Sans réponse" end={`${compte.sans}`} />}
+          </div>
+        </div>
+      </Card>
+
+      <div className="stack stack--tight">
+        {steps.map((etape) => (
+          <QuestionDuResultat
+            key={etape.position}
+            rang={etape.position}
+            question={etape.question}
+            statut={statutDe(etape)}
+            correctes={etape.correctes}
+          />
+        ))}
+      </div>
+
+      <Link className="btn btn--ghost" to={`/quiz/${quizId}`}>
+        Refaire le quiz
+      </Link>
+    </div>
+  )
+}
+
 function InvitationAuxQuiz() {
   const ici = useLocation()
   return (
@@ -1161,50 +1289,14 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         */}
         <div className="stack stack--tight">
           {parcours.map((passage, rang) => (
-            <Card key={`${rang}-${passage.question}`}>
-              <div className="stack stack--tight">
-                <div className="row row--between">
-                  <strong>
-                    {rang + 1}. {passage.question}
-                  </strong>
-                  <Statut
-                    ton={
-                      passage.statut === 'juste'
-                        ? 'ok'
-                        : passage.statut === 'fausse'
-                          ? 'ko'
-                          : 'attente'
-                    }
-                    icon={
-                      passage.statut === 'juste'
-                        ? 'check'
-                        : passage.statut === 'manquee'
-                          ? 'clock'
-                          : undefined
-                    }
-                  >
-                    {passage.statut === 'juste'
-                      ? 'Juste'
-                      : passage.statut === 'fausse'
-                        ? 'Faux'
-                        : 'Temps écoulé'}
-                  </Statut>
-                </div>
-
-                <RowItem
-                  icon="check"
-                  title="Bonne réponse"
-                  sub={passage.correctes.join(' · ') || '—'}
-                />
-
-                {passage.statut === 'fausse' && (
-                  <RowItem
-                    title="Votre réponse"
-                    sub={passage.choisies.join(' · ') || '—'}
-                  />
-                )}
-              </div>
-            </Card>
+            <QuestionDuResultat
+              key={`${rang}-${passage.question}`}
+              rang={rang + 1}
+              question={passage.question}
+              statut={passage.statut}
+              correctes={passage.correctes}
+              choisies={passage.choisies}
+            />
           ))}
         </div>
 
@@ -1286,6 +1378,11 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
             Question {index + 1} sur {total}
           </span>
           <span className="quizclock__n">{corrige ? '—' : `${restant} s`}</span>
+          {/* Fermer le quiz (24/12) : retour à la liste. Les réponses déjà
+              données sont inscrites ; la carte du quiz ouvre leur résultat. */}
+          <Link className="fermer-page quizclock__fermer" to={essai ? `/quiz/${quizId}/gerer` : '/quiz'} aria-label="Fermer le quiz">
+            <Icon name="close" size={22} />
+          </Link>
         </div>
         <progress value={corrige ? 0 : restant} max={etape.secondes} aria-label="Temps restant" />
       </div>
@@ -2073,7 +2170,7 @@ export function QuizGratuits() {
             className="quiz-cartes"
           >
             {(q) => (
-              <Link key={q.id} className="card card-link quiz-carte" to={`/quiz/${q.id}`}>
+              <OuvrirUnQuiz key={q.id} quiz={q} className="card card-link quiz-carte">
                 {q.passe ? (
                   <span className="quiz-carte__fait">
                     <Icon name="check" size={16} /> Fait · {q.passe.justes} sur {q.etapes}
@@ -2086,7 +2183,7 @@ export function QuizGratuits() {
                   {q.etapes} {q.etapes === 1 ? 'question' : 'questions'}
                   {q.secondes > 0 ? ` · ${duree(q.secondes)}` : ''}
                 </span>
-              </Link>
+              </OuvrirUnQuiz>
             )}
           </Sections>
         </div>

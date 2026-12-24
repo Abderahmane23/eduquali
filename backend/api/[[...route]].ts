@@ -22049,6 +22049,35 @@ app.get('/quiz/:id/resultats', async (c) => {
 })
 
 /**
+ * Le résultat d'un élève sur un quiz qu'il a déjà passé (24/12).
+ *
+ * Toucher un quiz « Fait » propose « Voir le résultat » : le score, puis
+ * chaque question avec son verdict et la bonne réponse. La fonction ne rend
+ * la bonne réponse que pour une étape déjà répondue par cet élève, et rien
+ * du tout s'il n'a jamais répondu à ce quiz (0107).
+ *
+ * `p_user` est celui du jeton, jamais un paramètre de l'adresse : on ne lit
+ * que son propre résultat.
+ */
+app.get('/quiz/:id/mon-resultat', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const { data, error } = await asService().rpc('mon_resultat_du_quiz', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+
+  if (error) {
+    console.error('[quiz] resultat illisible', error.message)
+    return c.json({ error: 'Ce résultat n’a pas pu être lu. Réessayez dans un instant.' }, 503)
+  }
+  if (!data) return c.json({ error: 'Vous n’avez pas encore passé ce quiz.' }, 404)
+
+  return c.json(data)
+})
+
+/**
  * Le catalogue : les quiz publiés et publics.
  *
  * C'est la section « Quiz gratuits » demandée, et c'est la même liste qui

@@ -34,6 +34,7 @@ import { EnteteDirectEleve } from '../components/EnteteEleve'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
+import { OuvrirUnQuiz } from '../components/QuizDejaFait'
 import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
@@ -745,16 +746,23 @@ function MesCoursAchetes() {
  */
 function CarteQuiz({ quiz }: { quiz: QuizDuCatalogue }) {
   return (
-    <Link className="card card-link" to={`/quiz/${quiz.id}`}>
+    <OuvrirUnQuiz quiz={quiz} className="card card-link">
       <div className="stack stack--tight">
-        <Chip>Quiz</Chip>
+        {/* Fait : le même mot et le même score que sur la liste des quiz (24/12). */}
+        {quiz.passe ? (
+          <Chip tone="ok">
+            Fait · {quiz.passe.justes} sur {quiz.etapes}
+          </Chip>
+        ) : (
+          <Chip>Quiz</Chip>
+        )}
         <strong>{quiz.title}</strong>
         <span className="faint micro">
           {quiz.etapes} {quiz.etapes === 1 ? 'question' : 'questions'}
           {quiz.secondes > 0 ? ` · ${quiz.secondes} s` : null}
         </span>
       </div>
-    </Link>
+    </OuvrirUnQuiz>
   )
 }
 

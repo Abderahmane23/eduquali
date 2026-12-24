@@ -346,6 +346,9 @@ const GererQuiz = lazy(() =>
 const QuizGratuits = lazy(() =>
   import('./screens/Quiz').then((m) => ({ default: m.QuizGratuits })),
 )
+const MonResultatDeQuiz = lazy(() =>
+  import('./screens/Quiz').then((m) => ({ default: m.MonResultatDeQuiz })),
+)
 const ResultatsQuiz = lazy(() =>
   import('./screens/Quiz').then((m) => ({ default: m.ResultatsQuiz })),
 )
@@ -887,6 +890,9 @@ export default function App() {
                 path="/quiz/:quizId/resultats"
                 element={<Guard><ResultatsQuiz /></Guard>}
               />
+              {/* Le résultat de l'élève sur un quiz déjà fait (24/12). Sans
+                  garde, comme `/quiz/:quizId` : un visiteur y lit l'invitation. */}
+              <Route path="/quiz/:quizId/mon-resultat" element={<MonResultatDeQuiz />} />
               <Route path="/quiz/:quizId" element={<PasserQuiz />} />
 
               <Route path="*" element={<NotFound />} />

@@ -129,7 +129,8 @@ describe('un visiteur sur un quiz', () => {
     const quiz = lire('screens/Quiz.tsx')
     // Le serveur ne rend un quiz qu'à un compte : sans session, pas d'appel
     // qui échoue ni de « Réessayer » qui échoue de nouveau.
-    expect(quiz.match(/if \(!session\) return <InvitationAuxQuiz \/>/g)?.length).toBe(2)
+    // Trois écrans depuis le 24/12 : passer un quiz, la liste, et le résultat d'un quiz déjà fait.
+    expect(quiz.match(/if \(!session\) return <InvitationAuxQuiz \/>/g)?.length).toBe(3)
     expect(quiz).toContain('Les quiz se passent avec un compte. Il est gratuit, et il garde vos points.')
     expect(quiz).toContain('to="/inscription/eleve"')
     // Après la connexion, on revient au quiz.
