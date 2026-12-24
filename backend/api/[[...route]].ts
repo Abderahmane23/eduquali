@@ -21083,6 +21083,22 @@ app.post('/supervision/comptes/:id/suppression', async (c) => {
         console.error('[comptes] piece non retiree du depot, gardee dans depot_a_purger', cle)
       }
     }
+    /*
+     * Ce qui était resté d'une suppression précédente : on retente, vingt
+     * fichiers au plus, les plus anciens d'abord. Sans cela la liste ne
+     * ferait que grandir, et personne ne la viderait. Un échec ici ne change
+     * rien à la suppression qui vient d'aboutir.
+     */
+    const { data: anciens } = await service
+      .from('depot_a_purger')
+      .select('cle')
+      .order('created_at', { ascending: true })
+      .limit(20)
+    for (const ligne of anciens ?? []) {
+      const cle = String(ligne.cle)
+      if (cles.includes(cle)) continue
+      if (await documents.remove(cle)) await service.from('depot_a_purger').delete().eq('cle', cle)
+    }
   }
 
   return c.json({ id, supprime: true, restes: { etablissements: etablissementsRestants, pieces: piecesRestantes } })

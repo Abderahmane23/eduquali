@@ -94,6 +94,15 @@ describe('les pièces d’un compte supprimé', () => {
     assert.match(route, /if \(cles\.length > 0\) await service\.from\('depot_a_purger'\)\.delete\(\)\.in\('cle', cles\)/)
   })
 
+  it('CE QUI ÉTAIT RESTÉ SE RETENTE À LA SUPPRESSION SUIVANTE', () => {
+    // La migration le promet : sans cette reprise, la liste ne ferait que grandir.
+    const reprise = route.indexOf(".from('depot_a_purger')\n      .select('cle')")
+    assert.ok(reprise > route.indexOf('service.auth.admin.deleteUser(id)'), 'la reprise a disparu, ou passe avant la suppression')
+    assert.match(route.slice(reprise, reprise + 500), /\.order\('created_at', \{ ascending: true \}\)\s+\.limit\(20\)/)
+    // Les pièces du compte qu'on vient de traiter ne sont pas retentées une seconde fois.
+    assert.match(route.slice(reprise, reprise + 500), /if \(cles\.includes\(cle\)\) continue/)
+  })
+
   it('LA LISTE À PURGER N’EST LISIBLE QUE PAR LE SERVEUR', () => {
     assert.match(migration, /create table if not exists depot_a_purger/)
     assert.match(migration, /cle\s+text primary key/)
