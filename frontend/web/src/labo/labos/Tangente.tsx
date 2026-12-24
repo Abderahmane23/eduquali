@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 
 import { nombre } from '../calculs'
+import { ouverture } from '../defis'
 import {
   Choix,
   ConsigneDuDefi,
@@ -16,7 +17,9 @@ import {
   ecrireTangente,
   fonctionDe,
   FONCTIONS,
+  local,
   nombreDerive,
+  ouverturesTangente,
   sens,
   tangente,
   type EtatTangente,
@@ -43,7 +46,7 @@ const PHRASES = {
 
 export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
   const defis = useDefisDuLabo('tangente', jour, candidatsTangente)
-  const [etat, setEtat] = useState<EtatTangente>({ fonction: 'carre', x0: 1 })
+  const [etat, setEtat] = useState<EtatTangente>(() => ouverture(defis, ouverturesTangente()))
   useVerifier('tangente', defis, etat, c)
   const repere = useId()
   const f = fonctionDe(etat)
@@ -115,7 +118,7 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
         <Lecture
           titre="Nombre dérivé"
           valeur={`f′(${ecrire(etat.x0)}) = ${ecrire(nombreDerive(etat))}`}
-          detail={`Tangente : ${ecrireTangente(etat)}. ${PHRASES[etatDuPoint]}`}
+          detail={`Tangente : ${ecrireTangente(etat)}. ${PHRASES[etatDuPoint].replace(/(maximum|minimum)\.$/, local(etat) ? '$1 local.' : '$1.')}`}
         />
         <Choix
           libelle="Fonction"

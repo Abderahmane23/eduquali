@@ -74,6 +74,29 @@ export function sens(e: EtatTangente): 'monte' | 'descend' | 'maximum' | 'minimu
   return courbure < 0 ? 'maximum' : courbure > 0 ? 'minimum' : 'palier'
 }
 
+/**
+ * Les ouvertures possibles : la parabole en x = 1 d'abord, puis tous les
+ * autres points. Chaque point réussit au moins une consigne : le labo prend
+ * le premier qui ne réussit aucun défi du jour (`ouverture`).
+ */
+export const ouverturesTangente = (): EtatTangente[] => [
+  { fonction: 'carre', x0: 1 },
+  ...FONCTIONS.flatMap((f) => ABSCISSES.map((x0) => ({ fonction: f.id, x0 }))),
+]
+
+/**
+ * Cet extremum est-il seulement local ? Sur x³ ÷ 3 − x, la tangente est
+ * horizontale en x = −1 alors que la courbe monte plus haut en x = 3 : dire
+ * « le maximum de la courbe » envoyait l'élève au mauvais point (24/12).
+ */
+export function local(e: EtatTangente): boolean {
+  const s = sens(e)
+  if (s !== 'maximum' && s !== 'minimum') return false
+  const f = fonctionDe(e).f
+  const ici = f(e.x0)
+  return ABSCISSES.some((x) => (s === 'maximum' ? f(x) > ici + 1e-9 : f(x) < ici - 1e-9))
+}
+
 export function candidatsTangente(): Candidat<EtatTangente>[] {
   const liste: Candidat<EtatTangente>[] = []
   for (const f of FONCTIONS) {
@@ -113,20 +136,22 @@ export function candidatsTangente(): Candidat<EtatTangente>[] {
       reussi: (e) => e.fonction === f.id && proche(nombreDerive(e), 0, 1e-9),
     })
     const etats = ABSCISSES.map((x) => ({ fonction: f.id, x0: x }))
-    if (etats.some((e) => sens(e) === 'maximum')) {
+    const haut = etats.find((e) => sens(e) === 'maximum')
+    if (haut) {
       liste.push({
         genre: 'extremum',
         seul: true,
-        consigne: `${sur}, placez-vous au maximum de la courbe.`,
+        consigne: `${sur}, placez-vous au maximum ${local(haut) ? 'local ' : ''}de la courbe.`,
         indice: 'Au maximum, la dérivée s’annule : la fonction monte avant, et descend après.',
         reussi: (e) => e.fonction === f.id && sens(e) === 'maximum',
       })
     }
-    if (etats.some((e) => sens(e) === 'minimum')) {
+    const bas = etats.find((e) => sens(e) === 'minimum')
+    if (bas) {
       liste.push({
         genre: 'extremum',
         seul: true,
-        consigne: `${sur}, placez-vous au minimum de la courbe.`,
+        consigne: `${sur}, placez-vous au minimum ${local(bas) ? 'local ' : ''}de la courbe.`,
         indice: 'Au minimum, la dérivée s’annule : la fonction descend avant, et monte après.',
         reussi: (e) => e.fonction === f.id && sens(e) === 'minimum',
       })

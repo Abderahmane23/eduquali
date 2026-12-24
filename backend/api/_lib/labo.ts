@@ -56,7 +56,8 @@ const DEFI_DU_JOUR = /^(\d{4}-\d{2}-\d{2})-([0-4])$/
 export const LABO = 'labo:'
 
 export function defiConnu(labo: unknown, defi: unknown, maintenant = new Date()): boolean {
-  if (typeof labo !== 'string' || typeof defi !== 'string' || !(labo in DEFIS_DU_LABO)) return false
+  // `hasOwnProperty`, et non `in` : « constructor » et « __proto__ » ne sont pas des labos.
+  if (typeof labo !== 'string' || typeof defi !== 'string' || !Object.prototype.hasOwnProperty.call(DEFIS_DU_LABO, labo)) return false
   if ((DEFIS_DU_LABO[labo] ?? []).includes(defi)) return true
   const m = DEFI_DU_JOUR.exec(defi)
   if (!m) return false
@@ -66,24 +67,12 @@ export function defiConnu(labo: unknown, defi: unknown, maintenant = new Date())
   return Math.abs(jour - Date.parse(`${maintenant.toISOString().slice(0, 10)}T12:00:00Z`)) <= 86_400_000
 }
 
-/** Le jour d'un défi du jour, « AAAA-MM-JJ » ; nul pour un défi fixe d'avant. */
-export function jourDuDefi(defi: string): string | null {
-  return DEFI_DU_JOUR.exec(defi)?.[1] ?? null
-}
-
-/**
- * Le motif `LIKE` des lignes du grand livre pour les défis d'un jour, tous
- * labos confondus : « labo:%:AAAA-MM-JJ-_:<compte> ». Le nom d'un labo ne
- * porte ni `%` ni `_` : seuls nos deux jokers en sont.
+/*
+ * Le plafond lui-même est tenu par la base (24/12, migration 0108) : compter
+ * puis créditer depuis la route laissait passer des requêtes simultanées, et
+ * comptait sur le jour écrit par le téléphone. `crediter_defi_de_labo` fait
+ * les deux sous un verrou par compte, sur le jour du serveur.
  */
-export function motifDuJour(jour: string, userId: string): string {
-  return `${LABO}%:${jour}-_:${userId}`
-}
-
-/** Ce défi rapporte-t-il encore des points, vu ce qui est déjà crédité ce jour-là ? */
-export function rapporte(dejaCredites: number): boolean {
-  return dejaCredites < PLAFOND_PAR_JOUR
-}
 
 export function referenceDuDefi(labo: string, defi: string, userId: string): string {
   return `${LABO}${labo}:${defi}:${userId}`

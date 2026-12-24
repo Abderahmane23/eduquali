@@ -44,11 +44,9 @@ import {
 import {
   defiConnu,
   defiDeLaReference,
-  jourDuDefi,
   LABO,
-  motifDuJour,
+  PLAFOND_PAR_JOUR,
   POINTS_PAR_DEFI,
-  rapporte,
   referenceDuDefi,
 } from './_lib/labo'
 import {
@@ -22897,38 +22895,24 @@ app.post('/labo/defis', async (c) => {
   if (!defiConnu(corps.labo, corps.defi)) return c.json({ error: 'Défi inconnu.' }, 400)
   const reference = referenceDuDefi(corps.labo as string, corps.defi as string, userId)
 
-  const service = asService()
-  const { data: deja } = await service
-    .from('point_ledger')
-    .select('id')
-    .eq('owner_id', userId)
-    .eq('reference', reference)
-    .maybeSingle()
-  if (deja) return c.json({ points: 0, deja: true })
-
-  // Le plafond du jour (23/12) : au-delà, le défi est réussi, sans points.
-  // Un comptage illisible ne prive pas l'élève de ses points.
-  const jour = jourDuDefi(corps.defi as string)
-  if (jour) {
-    const { count } = await service
-      .from('point_ledger')
-      .select('id', { count: 'exact', head: true })
-      .eq('owner_id', userId)
-      .like('reference', motifDuJour(jour, userId))
-    if (!rapporte(count ?? 0)) return c.json({ points: 0, deja: false, plafond: true })
-  }
-
-  const { error } = await service.rpc('crediter_points', {
-    beneficiaire: userId,
-    montant: POINTS_PAR_DEFI,
-    motif: 'Défi du labo réussi',
-    cle: reference,
+  /*
+   * « Déjà crédité ? », le plafond du jour et le crédit : dans une seule
+   * fonction, sous un verrou par compte (24/12, migration 0108). Les trois
+   * étaient trois requêtes d'ici : lancées ensemble, quatre-vingts demandes
+   * lisaient toutes un compte sous le plafond. Le plafond se compte sur le
+   * jour du serveur, pas sur celui qu'écrit le téléphone dans l'identifiant.
+   */
+  const { data, error } = await asService().rpc('crediter_defi_de_labo', {
+    p_user: userId,
+    p_reference: reference,
+    p_points: POINTS_PAR_DEFI,
+    p_plafond: PLAFOND_PAR_JOUR,
   })
   if (error) {
     console.error('[labo] points', error.message)
     return c.json({ error: 'Les points n’ont pas pu être crédités. Réessayez.' }, 503)
   }
-  return c.json({ points: POINTS_PAR_DEFI, deja: false })
+  return c.json(data)
 })
 
 app.get('/eleve/apres-seance', async (c) => {

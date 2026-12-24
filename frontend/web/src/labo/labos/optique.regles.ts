@@ -59,6 +59,13 @@ export function tousLesReglages(): EtatOptique[] {
 
 const cm = (x: number) => `${nombre(x, 1)} cm`
 
+/**
+ * Les ouvertures possibles : la lentille de 10 cm, et l'objet là où l'image
+ * est réelle. Aucune distance n'est neutre pour toutes les consignes : le
+ * labo prend la première qui ne réussit aucun défi du jour (`ouverture`).
+ */
+export const OUVERTURES: readonly EtatOptique[] = [30, 25, 35, 40, 22, 45, 28, 50, 18, 55, 16, 33].map((d) => ({ f: 10, d }))
+
 export function candidatsOptique(): Candidat<EtatOptique>[] {
   const liste: Candidat<EtatOptique>[] = []
   const FORMULE = '1 ÷ f = 1 ÷ d + 1 ÷ d′ : plus l’objet s’approche du foyer, plus l’image s’éloigne.'
@@ -93,7 +100,7 @@ export function candidatsOptique(): Candidat<EtatOptique>[] {
     const cible = Math.round(i.distance)
     liste.push({
       genre: 'distance',
-      consigne: `Avec la lentille de ${e.f} cm de focale, formez l’image à ${cible} cm de la lentille.`,
+      consigne: `Avec la lentille de ${e.f} cm de focale, formez une image réelle à ${cible} cm de la lentille.`,
       indice: FORMULE,
       reussi: (etat) => etat.f === e.f && proche(reelle(etat)?.distance ?? NaN, cible, 1e-6),
     })

@@ -53,6 +53,31 @@ export type IdDeLabo =
   | 'genetique'
   | 'phrase'
 
+/**
+ * Le réglage sur lequel un labo s'ouvre (24/12) : le premier de la liste qui
+ * ne réussit aucun défi du jour.
+ *
+ * La pile zinc-cuivre donne 1,10 V, et « Montez une pile de 1,10 V » est un
+ * défi : le labo s'ouvrait sur un défi déjà gagné, dix points sans un geste.
+ * Quand aucun réglage n'est neutre pour toutes les consignes (la tangente, le
+ * pH), on choisit selon les cinq défis du jour.
+ */
+export function ouverture<E>(defis: { reussi: (etat: E) => boolean }[], essais: readonly E[]): E {
+  return essais.find((e) => !defis.some((defi) => defi.reussi(e))) ?? essais[0]!
+}
+
+/** Les ouvertures du labo des fonctions, de la plus attendue à la moins attendue. */
+export const OUVERTURES_FONCTIONS: readonly EtatFonction[] = [
+  { forme: 'affine', a: 1, b: 1, c: 0 },
+  { forme: 'affine', a: 1, b: 0, c: 0 },
+  { forme: 'affine', a: 2, b: 1, c: 0 },
+  { forme: 'affine', a: 0.5, b: 2, c: 0 },
+  { forme: 'affine', a: -1, b: 1, c: 0 },
+  { forme: 'affine', a: 1.5, b: -1, c: 0 },
+  { forme: 'affine', a: -0.5, b: 3, c: 0 },
+  { forme: 'affine', a: 2.5, b: -2, c: 0 },
+]
+
 export interface Defi<E> {
   id: string
   consigne: string
@@ -259,7 +284,7 @@ function candidatsFonctions(): Candidat<EtatFonction>[] {
         liste.push({
           genre: 'sommet',
           consigne: `Tracez une parabole tournée vers le ${sens > 0 ? 'haut' : 'bas'} de sommet (${ecrireNombre(h)} ; ${ecrireNombre(k)}).`,
-          indice: 'Le sommet est en x = −b ÷ 2a ; sa hauteur est f de ce x.',
+          indice: 'Le sommet est en x = −b ÷ (2a) ; sa hauteur est f de ce x.',
           reussi: (e) => {
             const s = sommet(e)
             return e.forme === 'second-degre' && signe(e.a) === sens && s !== null

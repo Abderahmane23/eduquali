@@ -45,6 +45,13 @@ export interface EtatPile {
   pont: boolean
 }
 
+/**
+ * La pile à l'ouverture : deux lames de cuivre, aucune tension. La pile
+ * zinc-cuivre, plus attendue, réussissait huit défis avant le premier geste
+ * (épreuve du lot 2).
+ */
+export const DEPART: EtatPile = { gauche: 'cu', droite: 'cu', pont: true }
+
 export const metal = (id: IdDeMetal) => METAUX.find((m) => m.id === id)!
 
 /** La tension aux bornes, en volts : zéro sans pont, ou avec deux fois le même métal. */

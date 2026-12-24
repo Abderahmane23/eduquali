@@ -45,7 +45,7 @@ export const POINTS: readonly Point[] = [
     id: 'fr-question',
     langue: 'fr',
     nom: 'L’interrogation',
-    regle: 'Mot interrogatif, puis le sujet, puis le verbe repris par un pronom ; ou « est-ce que », puis le sujet et le verbe.',
+    regle: 'Mot interrogatif, puis le sujet, puis le verbe et le pronom qui reprend le sujet. Ou « est-ce que », puis le sujet et le verbe.',
   },
   {
     id: 'fr-relative',

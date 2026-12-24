@@ -27,7 +27,7 @@ export function portee(e: EtatProjectile): number {
   return (e.vitesse * e.vitesse * Math.sin(2 * radians(e.angle))) / G
 }
 
-/** La hauteur atteinte : H = v² sin²θ ÷ 2g. */
+/** La hauteur atteinte : H = v² sin²θ ÷ (2g). */
 export function fleche(e: EtatProjectile): number {
   const vy = e.vitesse * Math.sin(radians(e.angle))
   return (vy * vy) / (2 * G)
@@ -104,7 +104,7 @@ export function candidatsProjectile(): Candidat<EtatProjectile>[] {
     liste.push({
       genre: 'hauteur',
       consigne: `Faites monter le projectile à plus de ${seuil} m.`,
-      indice: 'H = v² × sin²θ ÷ 2g : tirez plus vite, ou plus vers le haut.',
+      indice: 'H = v² × sin²θ ÷ (2g) : tirez plus vite, ou plus vers le haut.',
       reussi: (e) => e.arrivee && fleche(e) > seuil,
     })
   }
@@ -113,7 +113,7 @@ export function candidatsProjectile(): Candidat<EtatProjectile>[] {
     liste.push({
       genre: 'duree',
       consigne: `Faites durer le vol plus de ${seuil} secondes.`,
-      indice: 'T = 2 v × sinθ ÷ g : la durée ne dépend que de la vitesse vers le haut.',
+      indice: 'T = 2 × v × sin θ ÷ g : la durée ne dépend que de la vitesse vers le haut.',
       reussi: (e) => e.arrivee && dureeDuVol(e) > seuil,
     })
   }

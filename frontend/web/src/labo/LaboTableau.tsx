@@ -7,6 +7,7 @@ import { Function as IconeFonction } from '@phosphor-icons/react/dist/csr/Functi
 import { Translate } from '@phosphor-icons/react/dist/csr/Translate'
 
 import { celebrer, vibrer } from '../components/Reussite'
+import { useSession } from '../app/session'
 import { Skeleton } from '../components/ui'
 import {
   ASTRES,
@@ -52,6 +53,8 @@ import {
   jourLocal,
   LABOS,
   matieresOuvertes,
+  ouverture,
+  OUVERTURES_FONCTIONS,
   type Defi,
   type EtatChimie,
   type EtatChute,
@@ -98,7 +101,9 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   const [parametres, setParametres] = useSearchParams()
   const labo = LABOS.find((l) => l.id === parametres.get('labo')) ?? LABOS[0]!
   const choisi = labo.id
-  const { faits, marquer } = useDefisFaits(mode)
+  // Le compte : la liste des défis gardée dans le téléphone est la sienne (24/12).
+  const { session } = useSession()
+  const { faits, marquer } = useDefisFaits(mode, session?.userId ?? null)
   const [dernier, setDernier] = useState<Dernier | null>(null)
   // Une fois le plafond du jour atteint, les « +10 » s'effacent des défis.
   const [plafond, setPlafond] = useState(false)
@@ -336,7 +341,7 @@ function ecrireFonction(e: EtatFonction): string {
 }
 
 function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] }) {
-  const [etat, setEtat] = useState<EtatFonction>({ forme: 'affine', a: 1, b: 1, c: 0 })
+  const [etat, setEtat] = useState<EtatFonction>(() => ouverture(defis, OUVERTURES_FONCTIONS))
   useVerifier('fonctions', defis, etat, c)
   const px = (x: number) => 160 + (x / ECHELLE) * 150
   const py = (y: number) => 160 - (y / ECHELLE) * 150
@@ -432,7 +437,9 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
           detail={
             etat.forme === 'affine'
               ? etat.a === 0
-                ? 'Une droite horizontale : elle ne coupe pas l’axe des abscisses, sauf si b = 0.'
+                ? etat.b === 0
+                  ? 'Une droite horizontale, confondue avec l’axe des abscisses.'
+                  : 'Une droite horizontale : elle ne coupe pas l’axe des abscisses.'
                 : `Elle ${etat.a > 0 ? 'monte' : 'descend'}, et coupe l’axe des abscisses en x = ${nombre(-etat.b / etat.a, 2)}.`
               : etat.a === 0
                 ? 'Avec a = 0, ce n’est plus une parabole.'

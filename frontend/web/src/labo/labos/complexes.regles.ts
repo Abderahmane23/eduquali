@@ -55,7 +55,10 @@ export function ecrireRacine(n: number): string {
 /** L'argument principal, en degrés, dans ]−180 ; 180]. Nul pour z = 0. */
 export function argument(e: EtatComplexe): number | null {
   if (e.a === 0 && e.b === 0) return null
-  return (Math.atan2(e.b, e.a) * 180) / Math.PI
+  const degres = (Math.atan2(e.b, e.a) * 180) / Math.PI
+  // Un zéro négatif (un point glissé sur l'axe depuis le bas) donnait −180° :
+  // hors de l'intervalle, et « argument undefined » à l'écran (revue du 24/12).
+  return degres === -180 ? 180 : degres
 }
 
 const EXACTS: Record<number, string> = {
@@ -124,7 +127,7 @@ export const PRODUITS: { texte: string; facteurs: readonly [Paire, Paire] }[] = 
 export const EQUATIONS: { texte: string; p: number; q: number; r: number; s: number; indice: string }[] = (() => {
   const CARRE = 'i² = −1 : le carré d’un imaginaire pur est un réel négatif.'
   const DOUBLE = '(a + ib)² = a² − b² + 2abi : cherchez a² = b².'
-  const DELTA = 'Δ est négatif : les deux solutions sont conjuguées, z = (−b ± i√(−Δ)) ÷ 2a.'
+  const DELTA = 'Δ est négatif : les deux solutions sont conjuguées, z = (−b ± i√(−Δ)) ÷ (2a).'
   return [
     { texte: 'z² = −4', p: 0, q: 0, r: -4, s: 0, indice: CARRE },
     { texte: 'z² = −9', p: 0, q: 0, r: -9, s: 0, indice: CARRE },
@@ -243,14 +246,14 @@ export function candidatsComplexes(): Candidat<EtatComplexe>[] {
       genre: 'axe',
       seul: true,
       consigne: 'Placez un imaginaire pur de module 4.',
-      indice: 'Un imaginaire pur n’a pas de partie réelle : il est sur l’axe vertical.',
+      indice: 'La partie réelle d’un imaginaire pur est nulle : il est sur l’axe vertical.',
       reussi: (e) => e.a === 0 && Math.abs(e.b) === 4,
     },
     {
       genre: 'axe',
       seul: true,
       consigne: 'Placez un réel négatif de module 3.',
-      indice: 'Un réel n’a pas de partie imaginaire : il est sur l’axe horizontal.',
+      indice: 'La partie imaginaire d’un réel est nulle : il est sur l’axe horizontal.',
       reussi: (e) => e.b === 0 && e.a === -3,
     },
     {

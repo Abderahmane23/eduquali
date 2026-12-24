@@ -38,7 +38,8 @@ import {
 const ECHELLE = 7
 const px = (x: number) => 160 + (x / ECHELLE) * 150
 const py = (y: number) => 160 - (y / ECHELLE) * 150
-const borner = (v: number) => Math.max(-BORNE, Math.min(BORNE, v))
+// « + 0 » : `Math.round(-0.3)` rend un zéro négatif, qui s'écrirait « −0 ».
+const borner = (v: number) => Math.max(-BORNE, Math.min(BORNE, v)) + 0
 const GRADUATIONS = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]
 /** Le vrai signe moins, et non le trait d'union du clavier. */
 const signe = (n: number) => String(n).replace('-', '−')

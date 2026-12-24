@@ -121,7 +121,7 @@ export function candidatsStats(): Candidat<EtatStats>[] {
   for (const [m, med] of [[12, 10], [12, 14], [11, 12], [13, 12], [11, 10], [13, 14], [10, 8], [14, 16]] as const) {
     liste.push({
       genre: 'ecart',
-      consigne: `Composez une classe dont la moyenne est ${m} et la médiane ${med}.`,
+      consigne: `Composez une classe d’au moins ${CLASSE} élèves dont la moyenne est ${m} et la médiane ${med}.`,
       indice: 'Quelques notes éloignées déplacent la moyenne sans déplacer la médiane.',
       reussi: (e) => assez(e) && egal(moyenne(e), m) && egal(mediane(e), med),
     })
@@ -134,7 +134,7 @@ export function candidatsStats(): Candidat<EtatStats>[] {
       if (note === m || Math.abs(note - m) > 4) continue
       liste.push({
         genre: 'mode',
-        consigne: `Faites de ${note} la note la plus fréquente, dans une classe dont la moyenne est ${m}.`,
+        consigne: `Faites de ${note} la note la plus fréquente, dans une classe d’au moins ${CLASSE} élèves dont la moyenne est ${m}.`,
         indice: 'Le mode est la note qui revient le plus souvent : il peut être loin de la moyenne.',
         reussi: (e) => assez(e) && mode(e) === note && egal(moyenne(e), m),
       })

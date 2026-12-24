@@ -98,7 +98,7 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
           detail={
             m === null || med === null || ecart === null
               ? 'Ajoutez des élèves : une classe vide n’a pas de moyenne.'
-              : `${n} élève${n > 1 ? 's' : ''} · médiane ${nombre(med, 1)} · ${frequent === null ? 'pas de mode, deux notes sont à égalité' : `mode ${frequent}`} · étendue ${ecart}`
+              : `${n} élève${n > 1 ? 's' : ''} · médiane ${nombre(med, 1)} · ${frequent === null ? 'plusieurs modes : des notes sont à égalité' : `mode ${frequent}`} · étendue ${ecart}`
           }
         />
         <div className="labo__crans">

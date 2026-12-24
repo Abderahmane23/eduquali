@@ -13,6 +13,7 @@ import {
   borneNegative,
   candidatsPile,
   demiEquations,
+  DEPART,
   metal,
   METAUX,
   tension,
@@ -31,7 +32,7 @@ const FIL = 'M100 84V40H260V84'
 
 export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
   const defis = useDefisDuLabo('pile', jour, candidatsPile)
-  const [etat, setEtat] = useState<EtatPile>({ gauche: 'zn', droite: 'cu', pont: true })
+  const [etat, setEtat] = useState<EtatPile>(DEPART)
   useVerifier('pile', defis, etat, c)
 
   const u = tension(etat)

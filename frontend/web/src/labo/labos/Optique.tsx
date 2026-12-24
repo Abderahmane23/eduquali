@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 
 import { nombre } from '../calculs'
+import { ouverture } from '../defis'
 import {
   Choix,
   ConsigneDuDefi,
@@ -18,6 +19,7 @@ import {
   ecrireDistance,
   FOCALES,
   image,
+  OUVERTURES,
   PAS,
   taille,
   type EtatOptique,
@@ -41,7 +43,7 @@ const x = (cm: number) => CENTRE + cm * PAR_CM
 
 export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
   const defis = useDefisDuLabo('optique', jour, candidatsOptique)
-  const [etat, setEtat] = useState<EtatOptique>({ f: 10, d: 30 })
+  const [etat, setEtat] = useState<EtatOptique>(() => ouverture(defis, OUVERTURES))
   useVerifier('optique', defis, etat, c)
   const cadre = useId()
 

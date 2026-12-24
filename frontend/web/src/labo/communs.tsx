@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ApiError } from '../api/client'
 import { labo as laboApi } from '../api/server'
 import { MotDeChouette } from '../components/Chouette'
-import { DEFIS_PAR_JOUR, tirer, type Candidat, type Defi, type IdDeLabo } from './defis'
+import { DEFIS_PAR_JOUR, jourLocal, tirer, type Candidat, type Defi, type IdDeLabo } from './defis'
+import { aEnvoyer, cleDuCompte, CLE_VISITEUR, recentes, separer } from './faits'
 
 /**
  * Ce que tous les laboratoires partagent (23/12) : les défis faits, leur
@@ -28,6 +30,8 @@ export interface Dernier {
   defi: string
   points: number
   plafond?: boolean
+  /** Réussi sans réseau : les points partiront au serveur à son retour. */
+  attente?: boolean
 }
 
 /* --- Les défis : faits, à faire, et la chouette qui les dit ------------- */
@@ -41,61 +45,120 @@ export interface Commun {
   onReussi: (labo: IdDeLabo, defi: string) => Promise<void>
 }
 
-export function useDefisFaits(mode: ModeDuLabo) {
-  const [faits, setFaits] = useState<ReadonlySet<string>>(() => new Set(lireLocal()))
+/**
+ * Les défis réussis : ceux du serveur, et ceux que ce téléphone garde.
+ *
+ * `compte` (24/12) : la liste du téléphone est rangée par compte. À
+ * l'ouverture, ce que le téléphone a réussi et que le serveur ne connaît pas
+ * lui repart : un défi réussi hors réseau, ou les défis du visiteur qui vient
+ * de créer son compte. Les règles sont dans `faits.ts`.
+ */
+export function useDefisFaits(mode: ModeDuLabo, compte: string | null = null) {
+  const liste = cleDuCompte(mode === 'compte' ? compte : null)
+  const [faits, setFaits] = useState<ReadonlySet<string>>(() => new Set(lire(liste)))
   useEffect(() => {
     if (mode !== 'compte') return
     let vivant = true
-    laboApi
-      .faits()
-      .then((r) => {
-        if (vivant) setFaits(new Set([...lireLocal(), ...r.faits]))
-      })
-      .catch(() => undefined)
+    const synchroniser = async () => {
+      let serveur: string[]
+      try {
+        serveur = (await laboApi.faits()).faits
+      } catch {
+        // Sans réseau : on garde ce que le téléphone sait, et on réessaiera.
+        return
+      }
+      const aujourdHui = jourLocal(new Date())
+      // Les défis du visiteur passent au compte qui vient de se connecter.
+      const duVisiteur = liste === CLE_VISITEUR ? [] : lire(CLE_VISITEUR)
+      const local = [...lire(liste), ...duVisiteur]
+      const refuses = new Set<string>()
+      for (const manquant of aEnvoyer(local, serveur, aujourdHui)) {
+        const cible = separer(manquant)
+        if (!cible) continue
+        try {
+          await laboApi.reussir(cible.labo, cible.defi)
+        } catch (cause) {
+          // Refusé pour de bon (un défi trop ancien) : il ne repartira plus.
+          // Tout autre échec est le réseau : on s'arrête, la suite attendra.
+          if (cause instanceof ApiError && cause.status === 400) refuses.add(manquant)
+          else break
+        }
+      }
+      const gardes = recentes(local, aujourdHui).filter((cle) => !refuses.has(cle))
+      ecrire(liste, gardes)
+      if (duVisiteur.length > 0) effacer(CLE_VISITEUR)
+      if (vivant) setFaits(new Set([...gardes, ...serveur]))
+    }
+    void synchroniser()
+    // Le réseau revient pendant que le labo est ouvert : on renvoie tout de suite.
+    const auRetour = () => void synchroniser()
+    window.addEventListener('online', auRetour)
     return () => {
       vivant = false
+      window.removeEventListener('online', auRetour)
     }
-  }, [mode])
+  }, [mode, liste])
 
   const marquer = useCallback(
-    async (laboId: IdDeLabo, defi: string): Promise<{ points: number; plafond: boolean }> => {
+    async (laboId: IdDeLabo, defi: string): Promise<{ points: number; plafond: boolean; attente?: boolean }> => {
       const cle = `${laboId}:${defi}`
       setFaits((avant) => new Set(avant).add(cle))
-      ecrireLocal(cle)
+      ecrire(liste, [...lire(liste), cle])
       if (mode !== 'compte') return { points: 0, plafond: false }
       try {
         const r = await laboApi.reussir(laboId, defi)
         return { points: r.points, plafond: r.plafond === true }
-      } catch {
-        return { points: 0, plafond: false }
+      } catch (cause) {
+        // Le défi reste dans le téléphone : il repartira au serveur au retour
+        // du réseau. On le dit, sinon « réussi » sans points se lit comme une panne.
+        const refuse = cause instanceof ApiError && cause.status === 400
+        return { points: 0, plafond: false, attente: !refuse }
       }
     },
-    [mode],
+    [mode, liste],
   )
   return { faits, marquer }
 }
 
-function lireLocal(): string[] {
+function lire(liste: string): string[] {
   try {
-    return JSON.parse(window.localStorage.getItem('labo-defis') ?? '[]') as string[]
+    const lu: unknown = JSON.parse(window.localStorage.getItem(liste) ?? '[]')
+    return Array.isArray(lu) ? lu.filter((cle): cle is string => typeof cle === 'string') : []
   } catch {
     return []
   }
 }
 
-function ecrireLocal(cle: string) {
+function ecrire(liste: string, cles: string[]) {
   try {
-    const liste = new Set(lireLocal()).add(cle)
-    window.localStorage.setItem('labo-defis', JSON.stringify([...liste]))
+    window.localStorage.setItem(liste, JSON.stringify([...new Set(cles)]))
   } catch {
     // Sans stockage, le défi reste réussi le temps de la page.
+  }
+}
+
+function effacer(liste: string) {
+  try {
+    window.localStorage.removeItem(liste)
+  } catch {
+    // Rien à effacer.
   }
 }
 
 /** Chaque changement d'état : les défis pas encore faits sont vérifiés. */
 export function useVerifier<E>(laboId: IdDeLabo, defis: Defi<E>[], etat: E, c: Commun) {
   const enCours = useRef(new Set<string>())
+  /*
+   * Rien n'est vérifié avant le premier geste (24/12) : un défi se gagne en
+   * agissant. Le réglage de l'ouverture réussissait parfois un défi du jour,
+   * et dix points tombaient en ouvrant le labo. Chaque labo s'ouvre aussi sur
+   * un réglage neutre (`ouverture`, `DEPART`) : ceci est la seconde barrière.
+   */
+  const ouverture = useRef(etat)
+  const touche = useRef(false)
   useEffect(() => {
+    if (etat !== ouverture.current) touche.current = true
+    if (!touche.current) return
     for (const d of defis) {
       const cle = `${laboId}:${d.id}`
       if (c.faits.has(cle) || enCours.current.has(cle) || !d.reussi(etat)) continue
@@ -136,7 +199,9 @@ export function PanneauDefis<E>({
           : juste.plafond
             ? // Le plafond du jour : on le dit, sinon « réussi » sans points se lit comme une panne.
               `Défi réussi. Vous avez gagné vos ${POINTS_DU_JOUR} points de labo aujourd’hui : les défis restent ouverts.`
-            : `Défi réussi.${suite}`
+            : juste.attente
+              ? 'Défi réussi. Vos points seront ajoutés dès que le réseau revient.'
+              : `Défi réussi.${suite}`
         : 'Défi réussi. Créez votre compte pour garder vos points.'
   } else if (!aFaire) {
     mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. Cinq nouveaux défis vous attendent demain.`

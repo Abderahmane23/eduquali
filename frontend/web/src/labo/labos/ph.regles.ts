@@ -130,6 +130,13 @@ export function tousLesReglages(): EtatPh[] {
 
 const FOIS = ['', 'dix', 'cent', 'mille', 'dix mille', 'cent mille']
 
+/**
+ * Les ouvertures possibles : l'acide non dilué d'abord, puis tous les autres
+ * réglages. Aucun n'est neutre pour toutes les consignes : le labo prend le
+ * premier qui ne réussit aucun défi du jour (`ouverture`).
+ */
+export const ouverturesPh = (): EtatPh[] => [{ solution: 'acide', dilutions: 0, indicateur: 'bbt' }, ...tousLesReglages()]
+
 export function candidatsPh(): Candidat<EtatPh>[] {
   const liste: Candidat<EtatPh>[] = []
   const REGLE = 'Diluer dix fois un acide fort fait monter son pH de 1 ; pour une base forte, il descend de 1.'

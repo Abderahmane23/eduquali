@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { ouverture } from '../defis'
 import {
   Choix,
   ConsigneDuDefi,
@@ -18,6 +19,7 @@ import {
   indicateurDe,
   INDICATEURS,
   nature,
+  ouverturesPh,
   ph,
   REPERES,
   SOLUTIONS,
@@ -42,7 +44,7 @@ const NATURES = { acide: 'acide', neutre: 'neutre', basique: 'basique' } as cons
 
 export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
   const defis = useDefisDuLabo('ph', jour, candidatsPh)
-  const [etat, setEtat] = useState<EtatPh>({ solution: 'acide', dilutions: 0, indicateur: 'bbt' })
+  const [etat, setEtat] = useState<EtatPh>(() => ouverture(defis, ouverturesPh()))
   useVerifier('ph', defis, etat, c)
 
   const valeur = ph(etat)

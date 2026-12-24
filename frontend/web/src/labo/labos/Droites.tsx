@@ -15,6 +15,7 @@ import {
   BORNE,
   candidatsDroites,
   confondus,
+  DEPART,
   equation,
   fraction,
   longueur,
@@ -33,12 +34,13 @@ import {
 const ECHELLE = 6
 const px = (x: number) => 160 + (x / ECHELLE) * 150
 const py = (y: number) => 160 - (y / ECHELLE) * 150
-const borner = (v: number) => Math.max(-BORNE, Math.min(BORNE, v))
+// « + 0 » : `Math.round(-0.3)` rend un zéro négatif, qui s'écrirait « −0 ».
+const borner = (v: number) => Math.max(-BORNE, Math.min(BORNE, v)) + 0
 const ecrire = (v: number) => nombre(v, 2).replace('-', '−')
 
 export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
   const defis = useDefisDuLabo('droites', jour, candidatsDroites)
-  const [etat, setEtat] = useState<EtatDroites>({ ax: -2, ay: -1, bx: 2, by: 1 })
+  const [etat, setEtat] = useState<EtatDroites>(DEPART)
   useVerifier('droites', defis, etat, c)
   const dessin = useRef<SVGSVGElement>(null)
   const repere = useId()

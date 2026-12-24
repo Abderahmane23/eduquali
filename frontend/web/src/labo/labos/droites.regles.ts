@@ -18,6 +18,9 @@ export interface EtatDroites {
   by: number
 }
 
+/** Les deux points à l'ouverture : ils ne réussissent aucun défi (épreuve du lot 1). */
+export const DEPART: EtatDroites = { ax: -4, ay: -1, bx: 3, by: 2 }
+
 export const confondus = (e: EtatDroites) => e.ax === e.bx && e.ay === e.by
 
 /** Les coordonnées du vecteur AB. */
