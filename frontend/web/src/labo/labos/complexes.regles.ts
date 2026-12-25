@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { type Candidat } from '../defis'
+import type { Explication, Reglage } from '../explications'
 
 /**
  * Le plan complexe (23/12, lot 4). Programme de Terminale : « Nombres
@@ -273,4 +274,54 @@ export function candidatsComplexes(): Candidat<EtatComplexe>[] {
   )
 
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_COMPLEXES = {
+  a: { libelle: 'Partie réelle', lettre: 'a', sens: 'La position du point, de gauche à droite.' },
+  b: { libelle: 'Partie imaginaire', lettre: 'b', sens: 'La position du point, de bas en haut.' },
+} satisfies Record<keyof EtatComplexe, Reglage>
+
+/** Sous les trois boutons qui transforment z. */
+export const SENS_DES_TRANSFORMATIONS = 'Multiplier par i fait tourner z d’un quart de tour autour de O, sans changer son module.'
+
+/** La phrase sous le grand chiffre. */
+export function decrireZ(e: EtatComplexe): string {
+  return e.a === 0 && e.b === 0
+    ? 'z est à l’origine : son module est nul, et il n’a pas d’argument.'
+    : 'Un point du plan : sa partie réelle se lit à l’horizontale, sa partie imaginaire à la verticale.'
+}
+
+export function expliquerComplexes(e: EtatComplexe): Explication {
+  const formule = {
+    mots: 'Module au carré = partie réelle au carré + partie imaginaire au carré.',
+    lettres: '|z|² = a² + b²',
+  }
+  const degres = argument(e)
+  if (degres === null) return { valeurs: [], formule }
+  const r = module(e)
+  return {
+    valeurs: [
+      {
+        nom: 'Module',
+        lettre: '|z|',
+        valeur: `${ecrireRacine(carreDuModule(e))}${Number.isInteger(r) ? '' : ` ≈ ${nombre(r, 2)}`}`,
+        sens: 'La distance du point à l’origine O.',
+      },
+      {
+        nom: 'Argument',
+        lettre: 'arg z',
+        valeur: `${ecrireArgument(e)}${huitiemes(e) !== null ? ` (${entier(Math.round(degres))}°)` : ''}`,
+        sens: 'L’angle entre l’axe horizontal et la flèche qui va de O au point.',
+      },
+      {
+        nom: 'Conjugué',
+        lettre: 'z̄',
+        valeur: ecrireZ(e.a, conjugue(e).b),
+        sens: 'Le symétrique de z par rapport à l’axe des réels, l’axe horizontal.',
+      },
+    ],
+    formule,
+  }
 }

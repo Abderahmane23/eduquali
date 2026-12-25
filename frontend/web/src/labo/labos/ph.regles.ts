@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { type Candidat } from '../defis'
+import type { Explication, Reglage, Valeur } from '../explications'
 
 /**
  * Acide ou base : le pH (23/12, lot 2). Programme de 10e année : « Solutions
@@ -234,4 +235,37 @@ export function candidatsPh(): Candidat<EtatPh>[] {
   }
 
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_PH = {
+  solution: { libelle: 'Solution' },
+  dilutions: { libelle: 'Dilutions par dix', sens: 'À chaque dilution : un volume de solution pour neuf volumes d’eau.' },
+  indicateur: { libelle: 'Indicateur', sens: 'Un produit qui change de couleur selon le pH.' },
+} satisfies Record<keyof EtatPh, Reglage>
+
+/** La phrase sous le grand chiffre. */
+export const SENS_DU_PH = 'Le pH dit si une solution est acide (moins de 7), neutre (7) ou basique (plus de 7).'
+
+export function expliquerPh(e: EtatPh): Explication {
+  const c = concentration(e)
+  const valeurs: Valeur[] = []
+  if (c !== null) {
+    valeurs.push({
+      nom: 'Concentration',
+      lettre: 'C',
+      valeur: ecrireConcentration(c),
+      sens: `La quantité ${e.solution === 'acide' ? 'd’acide' : 'de soude'} dissoute dans un litre de solution.`,
+    })
+  }
+  valeurs.push({
+    nom: 'Couleur de la solution',
+    valeur: teinte(e).mot,
+    sens: `Celle que lui donne l’indicateur choisi : ${indicateurDe(e).nom.toLowerCase()}.`,
+  })
+  return {
+    valeurs,
+    formule: { mots: c === null ? 'Diluer de l’eau pure ne change rien : son pH reste 7.' : 'Dix fois plus dilué : le pH se rapproche de 7 d’une unité.' },
+  }
 }

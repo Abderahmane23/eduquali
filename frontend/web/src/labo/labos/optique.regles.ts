@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { proche, type Candidat } from '../defis'
+import type { Explication, Reglage } from '../explications'
 
 /**
  * La lentille convergente (23/12, lot 2). Programme de 10e année : « Optique
@@ -171,3 +172,29 @@ export function candidatsOptique(): Candidat<EtatOptique>[] {
 
 /** « à 30 cm », pour les phrases de l'écran. */
 export const ecrireDistance = cm
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_OPTIQUE = {
+  f: { libelle: 'Distance focale', lettre: 'f', sens: 'De la lentille à son foyer F. Plus elle est courte, plus la lentille dévie les rayons.' },
+  d: { libelle: 'Distance de l’objet', lettre: 'd', sens: 'De l’objet à la lentille.' },
+} satisfies Record<keyof EtatOptique, Reglage>
+
+export function expliquerOptique(e: EtatOptique): Explication {
+  const i = image(e)
+  const formule = {
+    mots: '1 ÷ distance focale = 1 ÷ distance de l’objet + 1 ÷ distance de l’image.',
+    lettres: '1 ÷ f = 1 ÷ d + 1 ÷ d′',
+  }
+  if (i.genre === 'infini') return { valeurs: [], formule }
+  return {
+    valeurs: [
+      {
+        nom: 'Grandissement',
+        valeur: nombre(i.grandissement, 2).replace('-', '−'),
+        sens: 'La taille de l’image, divisée par celle de l’objet. Un nombre négatif : l’image est renversée.',
+      },
+    ],
+    formule,
+  }
+}

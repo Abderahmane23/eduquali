@@ -8,18 +8,18 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
-  calcul,
   candidatsStats,
   DEPART,
   EFFECTIF_MAX,
-  etendue,
+  expliquerStats,
   mediane,
-  mode,
   moyenne,
   NOTES,
+  SENS_DE_LA_MOYENNE,
   total,
   type EtatStats,
 } from './stats.regles'
@@ -46,8 +46,6 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
   const n = total(etat)
   const m = moyenne(etat)
   const med = mediane(etat)
-  const frequent = mode(etat)
-  const ecart = etendue(etat)
   const regler = (i: number, valeur: number) => setEtat({ effectifs: etat.effectifs.map((v, k) => (k === i ? valeur : v)) })
 
   return (
@@ -96,18 +94,14 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
           doublon
           titre="Moyenne de la classe"
           valeur={m === null ? '—' : nombre(m, 2)}
-          detail={
-            m === null || med === null || ecart === null
-              ? 'Ajoutez des élèves : une classe vide n’a pas de moyenne.'
-              : `${n} élève${n > 1 ? 's' : ''} · médiane ${nombre(med, 1)} · ${frequent === null ? 'plusieurs modes : des notes sont à égalité' : `mode ${frequent}`} · étendue ${ecart}`
-          }
+          detail={m === null ? 'Ajoutez des élèves : une classe vide n’a pas de moyenne.' : SENS_DE_LA_MOYENNE}
         />
         <div className="labo__crans">
           {NOTES.map((note, i) => (
             <Cran key={note} libelle={`Élèves à ${note}`} valeur={etat.effectifs[i] ?? 0} min={0} max={EFFECTIF_MAX} onChange={(v) => regler(i, v)} />
           ))}
         </div>
-        <p className="labo__formule">{calcul(etat) ?? 'Moyenne = somme des notes ÷ nombre d’élèves'}</p>
+        <Valeurs {...expliquerStats(etat)} />
         <PanneauDefis laboId="stats" defis={defis} c={c} />
       </div>
     </div>

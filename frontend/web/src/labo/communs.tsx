@@ -6,6 +6,7 @@ import { labo as laboApi } from '../api/server'
 import { MotDeChouette } from '../components/Chouette'
 import { Icon } from '../components/ui'
 import { DEFIS_PAR_JOUR, jourLocal, tirer, type Candidat, type Defi, type IdDeLabo } from './defis'
+import type { Explication } from './explications'
 import { aEnvoyer, cleDuCompte, CLE_VISITEUR, recentes, separer } from './faits'
 
 /**
@@ -345,12 +346,18 @@ export function ConsigneDuDefi<E>({
 /** Un choix parmi quelques valeurs, en pastilles. */
 export function Choix<T extends string | number>({
   libelle,
+  lettre,
+  sens,
   valeurs,
   valeur,
   ecrire,
   onChange,
 }: {
   libelle: string
+  /** La lettre du cours, après le nom (25/12) : jamais dans le nom annoncé. */
+  lettre?: string
+  /** Ce que ce réglage veut dire, en mots de tous les jours (25/12). */
+  sens?: string
   valeurs: readonly T[]
   valeur: T
   ecrire: (v: T) => string
@@ -358,7 +365,10 @@ export function Choix<T extends string | number>({
 }) {
   return (
     <div className="labo__reglage" role="group" aria-label={libelle}>
-      <span className="labo__libelle">{libelle}</span>
+      <span className="labo__libelle">
+        {libelle}
+        <Lettre lettre={lettre} />
+      </span>
       <div className="labo__pastilles">
         {valeurs.map((v) => (
           <button key={String(v)} type="button" className="labo__pastille" aria-pressed={v === valeur} onClick={() => onChange(v)}>
@@ -366,6 +376,7 @@ export function Choix<T extends string | number>({
           </button>
         ))}
       </div>
+      {sens ? <span className="labo__sens">{sens}</span> : null}
     </div>
   )
 }
@@ -381,12 +392,15 @@ export function Choix<T extends string | number>({
  */
 export function Lecture({
   titre,
+  lettre,
   valeur,
   detail,
   doublon,
   muet,
 }: {
   titre: string
+  /** La lettre du cours (« I », « f′(2) ») : après le nom, entre parenthèses. */
+  lettre?: string
   valeur: string
   detail?: ReactNode
   doublon?: boolean
@@ -394,9 +408,55 @@ export function Lecture({
 }) {
   return (
     <div className={`labo__lecture${doublon ? ' labo__lecture--doublon' : ''}`} aria-live={muet ? 'off' : 'polite'}>
-      <span className="labo__titre">{titre}</span>
+      <span className="labo__titre">
+        {titre}
+        <Lettre lettre={lettre} />
+      </span>
       <strong className="labo__chiffre">{valeur}</strong>
       {detail ? <span className="labo__detail">{detail}</span> : null}
+    </div>
+  )
+}
+
+/** La lettre du cours, entre parenthèses, après un nom dit en mots. */
+function Lettre({ lettre }: { lettre?: string }) {
+  return lettre ? <span className="labo__lettre"> ({lettre})</span> : null
+}
+
+/**
+ * Ce que le labo calcule, expliqué avant d'être mis en formule (25/12).
+ *
+ * Chaque valeur a sa ligne : son nom en mots, sa lettre entre parenthèses pour
+ * qui l'a vue en classe, ce qu'elle vaut, et une phrase qui dit ce qu'elle
+ * veut dire. La formule vient APRÈS, et d'abord en mots : celle du cahier, en
+ * lettres, n'est que sa seconde ligne. Les textes viennent des règles de
+ * chaque labo (`explications.ts`).
+ */
+export function Valeurs({ valeurs, formule }: Explication) {
+  if (valeurs.length === 0 && !formule) return null
+  return (
+    <div className="labo__valeurs">
+      {valeurs.length > 0 ? (
+        <dl className="labo__valeurs-liste">
+          {valeurs.map((v) => (
+            <div key={v.nom} className="labo__valeur">
+              <dt>
+                {v.nom}
+                <Lettre lettre={v.lettre} />
+              </dt>
+              <dd className="labo__valeur-chiffre">{v.valeur}</dd>
+              <dd className="labo__sens">{v.sens}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {formule ? (
+        <p className="labo__formule">
+          {formule.mots}
+          {formule.lettres ? <span className="labo__formule-lettres">En lettres : {formule.lettres}</span> : null}
+          {formule.ici ? <span className="labo__formule-lettres">Ici : {formule.ici}</span> : null}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -419,6 +479,8 @@ export function useDefisDuLabo<E>(id: IdDeLabo, jour: string, candidats: () => C
  */
 export function Curseur({
   libelle,
+  lettre,
+  sens,
   valeur,
   min,
   max,
@@ -427,6 +489,8 @@ export function Curseur({
   onChange,
 }: {
   libelle: string
+  lettre?: string
+  sens?: string
   valeur: number
   min: number
   max: number
@@ -442,8 +506,10 @@ export function Curseur({
   return (
     <div className="labo__curseur" role="group" aria-label={libelle}>
       <span className="labo__libelle" aria-hidden="true">
-        {libelle} = <strong>{ecrire(valeur)}</strong>
+        {libelle}
+        <Lettre lettre={lettre} /> = <strong>{ecrire(valeur)}</strong>
       </span>
+      {sens ? <span className="labo__sens">{sens}</span> : null}
       <div className="labo__stepper labo__glissiere">
         <button type="button" aria-label={`${libelle} : un cran de moins`} aria-disabled={valeur <= min} onClick={() => vers(-1)}>
           −
@@ -472,12 +538,16 @@ export function Curseur({
  */
 export function Cran({
   libelle,
+  lettre,
+  sens,
   valeur,
   min,
   max,
   onChange,
 }: {
   libelle: string
+  lettre?: string
+  sens?: string
   valeur: number
   min: number
   max: number
@@ -485,7 +555,11 @@ export function Cran({
 }) {
   return (
     <div className="labo__cran" role="group" aria-label={libelle}>
-      <span className="labo__libelle">{libelle}</span>
+      <span className="labo__libelle">
+        {libelle}
+        <Lettre lettre={lettre} />
+      </span>
+      {sens ? <span className="labo__sens">{sens}</span> : null}
       <div className="labo__stepper">
         {/* `aria-disabled`, et non `disabled` (24/12) : à la borne, un bouton
             désactivé perdait le focus, qui retombait en haut de la page. */}

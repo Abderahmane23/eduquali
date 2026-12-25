@@ -68,7 +68,8 @@ describe('lot 3 : le portable, et des dessins qui se lisent', () => {
     expect(curseur).toContain('aria-label={libelle}')
     expect(curseur).not.toContain('<label')
     // Le labo des fonctions passe par la même pièce.
-    expect(lire('labo/LaboTableau.tsx')).toContain('<Curseur libelle={cle}')
+    // Chaque coefficient y porte désormais son nom en mots (25/12).
+    expect(lire('labo/LaboTableau.tsx')).toContain('<Curseur {...reglages[cle]}')
     expect(lire('labo/LaboTableau.tsx')).not.toContain('type="range"')
   })
 

@@ -10,17 +10,21 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   candidatsTangente,
   ecrireTangente,
+  expliquerTangente,
   fonctionDe,
   FONCTIONS,
   local,
   nombreDerive,
   ouverturesTangente,
+  REGLAGES_TANGENTE,
   sens,
+  SENS_DU_NOMBRE_DERIVE,
   tangente,
   type EtatTangente,
 } from './tangente.regles'
@@ -117,18 +121,19 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
       <div className="labo__panneau">
         <Lecture
           titre="Nombre dérivé"
-          valeur={`f′(${ecrire(etat.x0)}) = ${ecrire(nombreDerive(etat))}`}
-          detail={`Tangente : ${ecrireTangente(etat)}. ${PHRASES[etatDuPoint].replace(/(maximum|minimum)\.$/, local(etat) ? '$1 local.' : '$1.')}`}
+          lettre={`f′(${ecrire(etat.x0)})`}
+          valeur={ecrire(nombreDerive(etat))}
+          detail={`${SENS_DU_NOMBRE_DERIVE} ${PHRASES[etatDuPoint].replace(/(maximum|minimum)\.$/, local(etat) ? '$1 local.' : '$1.')}`}
         />
         <Choix
-          libelle="Fonction"
+          {...REGLAGES_TANGENTE.fonction}
           valeurs={FONCTIONS.map((x) => x.id)}
           valeur={etat.fonction}
           ecrire={(id) => FONCTIONS.find((x) => x.id === id)!.ecriture}
           onChange={(fonction) => setEtat({ ...etat, fonction })}
         />
-        <Curseur libelle="x" valeur={etat.x0} min={-3} max={3} pas={0.5} ecrire={ecrire} onChange={(x0) => setEtat({ ...etat, x0 })} />
-        <p className="labo__formule">f′(x) = {f.derivee}</p>
+        <Curseur {...REGLAGES_TANGENTE.x0} valeur={etat.x0} min={-3} max={3} pas={0.5} ecrire={ecrire} onChange={(x0) => setEtat({ ...etat, x0 })} />
+        <Valeurs {...expliquerTangente(etat)} />
         <PanneauDefis laboId="tangente" defis={defis} c={c} />
       </div>
     </div>

@@ -11427,6 +11427,74 @@ main:has(> .auth) {
   color: var(--crayon);
 }
 
+/*
+ * Les valeurs d'un labo, dites en mots (25/12). Une ligne par valeur : son nom
+ * et sa lettre à gauche, ce qu'elle vaut à droite, et dessous la phrase qui
+ * dit ce qu'elle veut dire. La formule ne vient qu'après la liste.
+ */
+.labo__valeurs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.labo__valeurs-liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.labo__valeur {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--espace-3);
+  padding-block: var(--espace-2);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.labo__valeur:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.labo__valeur dt {
+  font-weight: 600;
+}
+
+/* La lettre du cours : pour qui l'a déjà vue. Elle ne passe jamais devant le nom. */
+.labo__lettre {
+  color: var(--crayon);
+  font-weight: 400;
+}
+
+.labo__valeur-chiffre {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* Ce qu'une valeur ou un réglage veut dire : une phrase, sous son nom. */
+.labo__sens {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.labo__valeur .labo__sens {
+  grid-column: 1 / -1;
+}
+
+/* Sous un choix en pastilles : la phrase prend toute la largeur. */
+.labo__reglage .labo__sens {
+  flex: 1 0 100%;
+}
+
+/* La formule du cours, en lettres : la seconde ligne, après les mots. */
+.labo__formule-lettres {
+  display: block;
+}
+
 /* La scène écrit déjà cette valeur (24/12) : sur un téléphone, où elle reste
    collée en haut, le titre et le grand chiffre s'effacent. Le détail reste. */
 .labo__lecture--doublon > .labo__titre,
@@ -11751,6 +11819,12 @@ main:has(> .auth) {
 
 .labo__cran .labo__libelle {
   min-width: 0;
+}
+
+/* Deux crans côte à côte (25/12) : la phrase de l'un passe à la ligne, pas
+   celle de l'autre. Les boutons se posent en bas, et restent alignés. */
+.labo__cran .labo__stepper {
+  margin-top: auto;
 }
 
 /* Un point qu'on glisse : la page ne défile pas sous le doigt qui le tient. */

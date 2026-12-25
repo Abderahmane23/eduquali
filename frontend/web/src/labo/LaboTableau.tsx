@@ -12,7 +12,6 @@ import { Skeleton } from '../components/ui'
 import {
   ASTRES,
   bilan,
-  discriminant,
   distanceParcourue,
   dureeDeChute,
   eclat,
@@ -29,8 +28,6 @@ import {
   R2,
   sommet,
   TENSIONS,
-  tensionR1,
-  vitesseFinale,
   type EtatFonction,
   type EtatOhm,
 } from './calculs'
@@ -43,10 +40,22 @@ import {
   PanneauDefis,
   useDefisFaits,
   useVerifier,
+  Valeurs,
   type Commun,
   type Dernier,
   type ModeDuLabo,
 } from './communs'
+import {
+  decrireFonction,
+  expliquerChute,
+  expliquerFonction,
+  expliquerOhm,
+  REGLAGES_CHUTE,
+  REGLAGES_OHM,
+  reglagesFonction,
+  SENS_DE_L_INTENSITE,
+  SENS_DE_LA_DUREE,
+} from './explications'
 import { BalancesDesAtomes, DefsDesAtomes, FlecheDeReaction, Molecule } from './Molecule'
 import { modeleDe, MOT_DE_L_ETAT } from './molecules'
 import {
@@ -308,16 +317,17 @@ function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
       <div className="labo__panneau">
         <Lecture
           titre="Intensité"
+          lettre="I"
           valeur={`${nombre(i)} mA`}
-          detail={etat.ferme ? `U₁ = R₁ × I = ${nombre(tensionR1(etat), 2)} V` : 'Le circuit est ouvert : aucun courant ne passe.'}
+          detail={etat.ferme ? SENS_DE_L_INTENSITE : 'Le circuit est ouvert : aucun courant ne passe.'}
         />
-        <Choix libelle="Tension U" valeurs={TENSIONS} valeur={etat.tension as (typeof TENSIONS)[number]} ecrire={(v) => `${nombre(v)} V`} onChange={(v) => setEtat({ ...etat, tension: v })} />
-        <Choix libelle="Résistance R₁" valeurs={RESISTANCES_R1} valeur={etat.r1 as (typeof RESISTANCES_R1)[number]} ecrire={(v) => `${v} Ω`} onChange={(v) => setEtat({ ...etat, r1: v })} />
+        <Choix {...REGLAGES_OHM.tension} valeurs={TENSIONS} valeur={etat.tension as (typeof TENSIONS)[number]} ecrire={(v) => `${nombre(v)} V`} onChange={(v) => setEtat({ ...etat, tension: v })} />
+        <Choix {...REGLAGES_OHM.r1} valeurs={RESISTANCES_R1} valeur={etat.r1 as (typeof RESISTANCES_R1)[number]} ecrire={(v) => `${v} Ω`} onChange={(v) => setEtat({ ...etat, r1: v })} />
         <button type="button" className="labo__interrupteur" aria-pressed={etat.ferme} onClick={() => setEtat({ ...etat, ferme: !etat.ferme })}>
           <span className="labo__voyant" aria-hidden="true" />
           Interrupteur · {etat.ferme ? 'Fermé' : 'Ouvert'}
         </button>
-        <p className="labo__formule">I = U ÷ (R₁ + R₂)</p>
+        <Valeurs {...expliquerOhm(etat)} />
         <PanneauDefis laboId="ohm" defis={defis} c={c} />
       </div>
     </div>
@@ -383,8 +393,10 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
   const zeros = racines(etat).filter((x) => Math.abs(x) <= ECHELLE)
   const s = sommet(etat)
   const graduations = [-6, -4, -2, 2, 4, 6]
+  // Chaque coefficient porte son nom et ce qu'il fait à la courbe (25/12) : « a », « b », « c » ne disaient rien.
+  const reglages = reglagesFonction(etat.forme)
   const curseur = (cle: 'a' | 'b' | 'c', min: number, max: number, pas: number) => (
-    <Curseur libelle={cle} valeur={etat[cle]} min={min} max={max} pas={pas} ecrire={(v) => nombre(v, 2)} onChange={(v) => setEtat({ ...etat, [cle]: v })} />
+    <Curseur {...reglages[cle]} valeur={etat[cle]} min={min} max={max} pas={pas} ecrire={(v) => nombre(v, 2)} onChange={(v) => setEtat({ ...etat, [cle]: v })} />
   )
   return (
     <div className="labo__banc">
@@ -423,19 +435,7 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
         <Lecture
           titre={etat.forme === 'affine' ? 'Fonction affine' : 'Second degré'}
           valeur={ecrireFonction(etat)}
-          detail={
-            etat.forme === 'affine'
-              ? etat.a === 0
-                ? etat.b === 0
-                  ? 'Une droite horizontale, confondue avec l’axe des abscisses.'
-                  : 'Une droite horizontale : elle ne coupe pas l’axe des abscisses.'
-                : `Elle ${etat.a > 0 ? 'monte' : 'descend'}, et coupe l’axe des abscisses en x = ${nombre(-etat.b / etat.a, 2)}.`
-              : etat.a === 0
-                ? 'Avec a = 0, ce n’est plus une parabole.'
-                : `Δ = b² − 4ac = ${nombre(discriminant(etat), 2)} : ${
-                    discriminant(etat) < 0 ? 'aucune racine' : discriminant(etat) === 0 ? 'une racine double' : 'deux racines'
-                  }${s ? `, sommet en (${nombre(s.x, 2)} ; ${nombre(s.y, 2)})` : ''}.`
-          }
+          detail={decrireFonction(etat)}
         />
         <Choix
           libelle="Forme"
@@ -447,6 +447,7 @@ function LaboFonctions({ c, defis }: { c: Commun; defis: Defi<EtatFonction>[] })
         {curseur('a', -3, 3, 0.5)}
         {curseur('b', -6, 6, 1)}
         {etat.forme === 'second-degre' ? curseur('c', -6, 6, 1) : null}
+        <Valeurs {...expliquerFonction(etat)} />
         <PanneauDefis laboId="fonctions" defis={defis} c={c} />
       </div>
     </div>
@@ -725,7 +726,6 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
 
   const parcouru = Math.min(etat.hauteur, distanceParcourue(t, g))
   const y = 34 + (parcouru / etat.hauteur) * 250
-  const v = vitesseFinale(etat.hauteur, g)
   return (
     <div className="labo__banc">
       <div className={`labo__scene labo__scene--chute labo__scene--${etat.astre}`}>
@@ -755,16 +755,13 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
         <Lecture
           muet={enChute}
           titre="Durée de la chute"
+          lettre="t"
           valeur={`${nombre(enChute || etat.arrivee ? t : 0, 2)} s`}
-          detail={
-            etat.arrivee
-              ? `Arrivée en ${nombre(total, 2)} s, à ${nombre(v)} m/s, soit ${nombre(v * 3.6, 0)} km/h.`
-              : `Prévue : t = √(2h ÷ g) = ${nombre(total, 2)} s, avec g = ${nombre(g)} m/s².`
-          }
+          detail={SENS_DE_LA_DUREE}
         />
-        <Choix libelle="Hauteur" valeurs={HAUTEURS} valeur={etat.hauteur as (typeof HAUTEURS)[number]} ecrire={(v) => `${v} m`} onChange={(v) => regler({ hauteur: v })} />
+        <Choix {...REGLAGES_CHUTE.hauteur} valeurs={HAUTEURS} valeur={etat.hauteur as (typeof HAUTEURS)[number]} ecrire={(v) => `${v} m`} onChange={(v) => regler({ hauteur: v })} />
         <Choix
-          libelle="Astre"
+          {...REGLAGES_CHUTE.astre}
           valeurs={ASTRES.map((a) => a.id)}
           valeur={etat.astre}
           ecrire={(id) => ASTRES.find((a) => a.id === id)!.nom}
@@ -773,6 +770,7 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
         <button type="button" className="btn btn--primary" onClick={lacher} aria-disabled={enChute}>
           {enChute ? 'La bille tombe…' : 'Lâcher la bille'}
         </button>
+        <Valeurs {...expliquerChute(etat)} />
         <p className="labo__formule">Sans air, la masse ne change rien : une plume et une bille arrivent ensemble.</p>
         <PanneauDefis laboId="chute" defis={defis} c={c} />
       </div>

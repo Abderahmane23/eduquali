@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { proche, type Candidat } from '../defis'
+import type { Explication, Reglage, Valeur } from '../explications'
 
 /**
  * Droites et vecteurs (23/12, lot 1). Programme de 10e année : « Droites »,
@@ -193,4 +194,64 @@ export function candidatsDroites(): Candidat<EtatDroites>[] {
   }
 
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_DROITES = {
+  ax: { libelle: 'Abscisse de A' },
+  ay: { libelle: 'Ordonnée de A' },
+  bx: { libelle: 'Abscisse de B' },
+  by: { libelle: 'Ordonnée de B' },
+} satisfies Record<keyof EtatDroites, Reglage>
+
+/** Une phrase pour les quatre crans : elle dit le geste, puis les deux mots. */
+export const SENS_DES_COORDONNEES =
+  'Glissez A et B sur le quadrillage, ou réglez-les ici. L’abscisse (x) place un point de gauche à droite ; l’ordonnée (y), de bas en haut.'
+
+/** La phrase sous l'équation. */
+export function decrireDroite(e: EtatDroites): string {
+  if (confondus(e)) return 'Écartez A et B : il faut deux points distincts pour tracer une droite.'
+  const v = vecteur(e)
+  if (v.x === 0) return 'Une droite verticale : tous ses points ont la même abscisse.'
+  if (v.y === 0) return 'Une droite horizontale : tous ses points ont la même ordonnée.'
+  return 'L’équation donne le y de chaque point de la droite à partir de son x.'
+}
+
+const deplacement = (n: number, plus: string, moins: string) => (n === 0 ? [] : [`${Math.abs(n)} vers ${n > 0 ? plus : moins}`])
+
+export function expliquerDroites(e: EtatDroites): Explication {
+  if (confondus(e)) return { valeurs: [] }
+  const v = vecteur(e)
+  const m = milieu(e)
+  const chemin = [...deplacement(v.x, 'la droite', 'la gauche'), ...deplacement(v.y, 'le haut', 'le bas')].join(' et ')
+  const valeurs: Valeur[] = [{ nom: 'Vecteur AB', valeur: `(${ecrire(v.x)} ; ${ecrire(v.y)})`, sens: `Pour aller de A à B : ${chemin}.` }]
+  if (v.x === 0) {
+    valeurs.push({ nom: 'Coefficient directeur', lettre: 'a', valeur: 'aucun', sens: 'Une droite verticale n’en a pas.' })
+  } else {
+    valeurs.push(
+      {
+        nom: 'Coefficient directeur',
+        lettre: 'a',
+        valeur: fraction(v.y, v.x),
+        sens:
+          v.y === 0
+            ? 'Nul : la droite ne monte pas et ne descend pas.'
+            : `Quand on avance de 1 vers la droite, la droite ${v.y * v.x > 0 ? 'monte' : 'descend'} de ${fraction(Math.abs(v.y), Math.abs(v.x))}.`,
+      },
+      {
+        nom: 'Ordonnée à l’origine',
+        lettre: 'b',
+        valeur: fraction(e.ay * v.x - e.ax * v.y, v.x),
+        sens: 'La hauteur où la droite coupe l’axe vertical.',
+      },
+    )
+  }
+  valeurs.push(
+    { nom: 'Longueur AB', valeur: nombre(longueur(e), 2), sens: 'La distance de A à B, en carreaux.' },
+    { nom: 'Milieu de [AB]', valeur: `(${ecrire(m.x)} ; ${ecrire(m.y)})`, sens: 'Le point blanc, à égale distance de A et de B.' },
+  )
+  return v.x === 0
+    ? { valeurs }
+    : { valeurs, formule: { mots: 'y = coefficient directeur × x + ordonnée à l’origine.', lettres: 'y = ax + b' } }
 }

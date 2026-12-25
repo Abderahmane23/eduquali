@@ -1,4 +1,6 @@
+import { nombre } from '../calculs'
 import { unique, type Candidat } from '../defis'
+import type { Explication, Reglage } from '../explications'
 
 /**
  * Le tir d'un projectile (23/12, lot 1). Mécanique du lycée ; sa place exacte
@@ -133,4 +135,34 @@ export function candidatsProjectile(): Candidat<EtatProjectile>[] {
 
   // Par construction chaque consigne a son réglage ; on ne garde que celles-là.
   return liste.filter((c) => reglages.some((r) => c.reussi(r)))
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_PROJECTILE = {
+  angle: { libelle: 'Angle du tir', lettre: 'θ', sens: 'L’inclinaison du lancer, au-dessus du sol.' },
+  vitesse: { libelle: 'Vitesse au départ', lettre: 'v', sens: 'Plus elle est grande, plus le projectile va loin.' },
+} satisfies Record<string, Reglage>
+
+/** La phrase sous le grand chiffre. */
+export const SENS_DE_LA_PORTEE = 'La portée est la distance entre le départ et le point de chute.'
+
+export function expliquerProjectile(e: EtatProjectile): Explication {
+  return {
+    valeurs: [
+      { nom: 'Portée prévue', lettre: 'R', valeur: `${nombre(portee(e), 1)} m`, sens: 'Ce que donne le calcul, avant de tirer.' },
+      { nom: 'Hauteur atteinte', lettre: 'H', valeur: `${nombre(fleche(e), 1)} m`, sens: 'Le point le plus haut du vol.' },
+      { nom: 'Durée du vol', lettre: 'T', valeur: `${nombre(dureeDuVol(e), 2)} s`, sens: 'Le temps passé en l’air.' },
+      {
+        nom: 'Pesanteur',
+        lettre: 'g',
+        valeur: `${nombre(G)} m/s²`,
+        sens: 'L’attraction de la Terre, qui ramène le projectile au sol. Le calcul se fait sans air.',
+      },
+    ],
+    formule: {
+      mots: 'Portée = vitesse au carré × sinus du double de l’angle ÷ pesanteur.',
+      lettres: 'R = v² × sin(2θ) ÷ g',
+    },
+  }
 }

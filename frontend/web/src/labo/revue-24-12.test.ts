@@ -61,10 +61,12 @@ describe('ce qu’un élève verrait de faux', () => {
     expect(consignes.some((c) => c.startsWith('Composez une classe dont'))).toBe(false)
     // À quatre élèves, plus aucune consigne ne se valide, et aucune ne le laisse croire.
     expect(candidatsStats().some((c) => c.reussi(quatre))).toBe(false)
-    // Deux notes à égalité : la série a plusieurs modes, pas aucun.
-    const vue = readFileSync('src/labo/labos/Stats.tsx', 'utf-8')
-    expect(vue).toContain('plusieurs modes : des notes sont à égalité')
-    expect(vue).not.toContain('pas de mode')
+    // Deux notes à égalité : la série a plusieurs modes, pas aucun. La phrase
+    // vit dans les règles depuis le 25/12 (une ligne par valeur).
+    const regles = readFileSync('src/labo/labos/stats.regles.ts', 'utf-8')
+    expect(regles).toContain('La note la plus fréquente. Ici, plusieurs notes sont à égalité.')
+    expect(regles).not.toContain('pas de mode')
+    expect(readFileSync('src/labo/labos/Stats.tsx', 'utf-8')).not.toContain('pas de mode')
   })
 
   it('LENTILLE : « UNE IMAGE RÉELLE À 15 CM », PUISQUE L’IMAGE VIRTUELLE À 15 CM EST REFUSÉE', () => {
@@ -109,6 +111,7 @@ describe('ce qu’un élève verrait de faux', () => {
     expect(indices).toContain('La partie imaginaire d’un réel est nulle : il est sur l’axe horizontal.')
     expect(indices.some((i) => /n’a pas de partie/.test(i))).toBe(false)
     // Avec a = 0 et b = 0, la droite est l'axe lui-même.
-    expect(readFileSync('src/labo/LaboTableau.tsx', 'utf-8')).toContain('Une droite horizontale, confondue avec l’axe des abscisses.')
+    // La phrase vit avec les autres mots du labo depuis le 25/12.
+    expect(readFileSync('src/labo/explications.ts', 'utf-8')).toContain('Une droite horizontale, confondue avec l’axe des abscisses.')
   })
 })

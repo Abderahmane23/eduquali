@@ -9,21 +9,21 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   angle,
   candidatsTriangle,
-  cosinus,
   COTE_MAX,
   COTE_MIN,
   DEPART,
   ecrireHypotenuse,
-  ecrireRapport,
   entiere,
+  expliquerTriangle,
   hypotenuse,
-  sinus,
-  tangente,
+  REGLAGES_TRIANGLE,
+  SENS_DE_L_ANGLE,
   type EtatTriangle,
 } from './triangle.regles'
 
@@ -125,16 +125,12 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
         </svg>
       </div>
       <div className="labo__panneau">
-        <Lecture
-          titre="Angle A"
-          valeur={`${nombre(degres, 1)}°`}
-          detail={`Hypoténuse AB = ${ecrireHypotenuse(etat)} · sin A = ${ecrireRapport(b, juste, sinus(etat))} · cos A = ${ecrireRapport(a, juste, cosinus(etat))} · tan A = ${ecrireRapport(b, a, tangente(etat))}`}
-        />
+        <Lecture titre="Angle A" valeur={`${nombre(degres, 1)}°`} detail={SENS_DE_L_ANGLE} />
         <div className="labo__crans">
-          <Cran libelle="Côté adjacent AC" valeur={a} min={COTE_MIN} max={COTE_MAX} onChange={(adjacent) => setEtat({ ...etat, adjacent })} />
-          <Cran libelle="Côté opposé BC" valeur={b} min={COTE_MIN} max={COTE_MAX} onChange={(oppose) => setEtat({ ...etat, oppose })} />
+          <Cran {...REGLAGES_TRIANGLE.adjacent} valeur={a} min={COTE_MIN} max={COTE_MAX} onChange={(adjacent) => setEtat({ ...etat, adjacent })} />
+          <Cran {...REGLAGES_TRIANGLE.oppose} valeur={b} min={COTE_MIN} max={COTE_MAX} onChange={(oppose) => setEtat({ ...etat, oppose })} />
         </div>
-        <p className="labo__formule">sin = opposé ÷ hypoténuse · cos = adjacent ÷ hypoténuse · tan = opposé ÷ adjacent</p>
+        <Valeurs {...expliquerTriangle(etat)} />
         <PanneauDefis laboId="triangle" defis={defis} c={c} />
       </div>
     </div>

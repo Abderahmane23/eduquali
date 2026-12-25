@@ -1,4 +1,5 @@
 import { type Candidat } from '../defis'
+import type { Explication, Reglage } from '../explications'
 import { fraction } from './droites.regles'
 
 /**
@@ -225,4 +226,31 @@ export function candidatsGenetique(): Candidat<EtatCroisement>[] {
     { genre: 'parent', consigne: 'Belle-de-nuit : le parent 2 est blanc. Obtenez uniquement des fleurs roses.', indice: 'Le parent 1 ne doit donner que l’allèle R.', reussi: (e) => parents(e, 'belle', 'AA', 'aa') },
   ]
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_GENETIQUE = {
+  caractere: { libelle: 'Caractère', sens: 'Ce qu’on observe chez la plante ou l’animal.' },
+  p1: { libelle: 'Parent 1' },
+  p2: { libelle: 'Parent 2', sens: 'Les deux lettres d’un parent sont ses deux allèles. Il n’en donne qu’un à chaque descendant.' },
+} satisfies Record<keyof EtatCroisement, Reglage>
+
+/** La phrase sous le grand chiffre : ce que le croisement montre. */
+export const decrireDescendance = (e: EtatCroisement) => lecon(e) ?? 'Choisissez les deux parents : l’échiquier se remplit.'
+
+export function expliquerGenetique(e: EtatCroisement): Explication {
+  const formule = { mots: caractere(e.caractere).legende }
+  const repartition = ecrireGenotypes(e)
+  if (!repartition) return { valeurs: [], formule }
+  return {
+    valeurs: [
+      {
+        nom: 'Génotypes',
+        valeur: repartition,
+        sens: 'Les deux allèles de chaque descendant, un reçu de chaque parent. Ce qui se voit s’appelle le phénotype.',
+      },
+    ],
+    formule,
+  }
 }

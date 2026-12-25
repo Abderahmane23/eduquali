@@ -7,20 +7,22 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   candidatsGenetique,
   caractere,
   CARACTERES,
+  decrireDescendance,
   DEPART,
   echiquier,
   ecrireDescendance,
   ecrireGenotype,
-  ecrireGenotypes,
+  expliquerGenetique,
   gametes,
   GENOTYPES,
-  lecon,
+  REGLAGES_GENETIQUE,
   type EtatCroisement,
   type Genotype,
   type IdDeCaractere,
@@ -110,14 +112,10 @@ export function LaboGenetique({ c, jour }: { c: Commun; jour: string }) {
         <Lecture
           titre="Descendance"
           valeur={descendance ?? '—'}
-          detail={
-            descendance
-              ? `Génotypes : ${ecrireGenotypes(etat)}. ${lecon(etat)}`
-              : 'Choisissez les deux parents : l’échiquier se remplit.'
-          }
+          detail={decrireDescendance(etat)}
         />
         <Choix
-          libelle="Caractère"
+          {...REGLAGES_GENETIQUE.caractere}
           valeurs={CARACTERES.map((x) => x.id)}
           valeur={etat.caractere}
           ecrire={(id: IdDeCaractere) => caractere(id).nom}
@@ -125,20 +123,20 @@ export function LaboGenetique({ c, jour }: { c: Commun; jour: string }) {
           onChange={(id) => setEtat({ caractere: id, p1: null, p2: null })}
         />
         <Choix
-          libelle="Parent 1"
+          {...REGLAGES_GENETIQUE.p1}
           valeurs={GENOTYPES}
           valeur={choisi(etat.p1)}
           ecrire={(g: Genotype) => ecrireGenotype(k, g)}
           onChange={(p1) => setEtat({ ...etat, p1 })}
         />
         <Choix
-          libelle="Parent 2"
+          {...REGLAGES_GENETIQUE.p2}
           valeurs={GENOTYPES}
           valeur={choisi(etat.p2)}
           ecrire={(g: Genotype) => ecrireGenotype(k, g)}
           onChange={(p2) => setEtat({ ...etat, p2 })}
         />
-        <p className="labo__formule">{k.legende}</p>
+        <Valeurs {...expliquerGenetique(etat)} />
         <PanneauDefis laboId="genetique" defis={defis} c={c} />
       </div>
     </div>

@@ -10,6 +10,7 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
@@ -17,10 +18,12 @@ import {
   DISTANCE_MAX,
   DISTANCE_MIN,
   ecrireDistance,
+  expliquerOptique,
   FOCALES,
   image,
   OUVERTURES,
   PAS,
+  REGLAGES_OPTIQUE,
   taille,
   type EtatOptique,
 } from './optique.regles'
@@ -118,7 +121,8 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
       </div>
       <div className="labo__panneau">
         <Lecture
-          titre="Image"
+          titre="Distance de l’image"
+          lettre="d′"
           valeur={i.genre === 'infini' ? 'à l’infini' : `à ${ecrireDistance(i.distance)}`}
           detail={
             i.genre === 'infini'
@@ -129,14 +133,14 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           }
         />
         <Choix
-          libelle="Distance focale f"
+          {...REGLAGES_OPTIQUE.f}
           valeurs={FOCALES}
           valeur={etat.f as (typeof FOCALES)[number]}
           ecrire={(v) => `${v} cm`}
           onChange={(f) => setEtat({ ...etat, f })}
         />
         <Curseur
-          libelle="Distance de l’objet d"
+          {...REGLAGES_OPTIQUE.d}
           valeur={etat.d}
           min={DISTANCE_MIN}
           max={DISTANCE_MAX}
@@ -144,7 +148,7 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           ecrire={(v) => `${nombre(v, 1)} cm`}
           onChange={(d) => setEtat({ ...etat, d })}
         />
-        <p className="labo__formule">1 ÷ f = 1 ÷ d + 1 ÷ d′</p>
+        <Valeurs {...expliquerOptique(etat)} />
         <PanneauDefis laboId="optique" defis={defis} c={c} />
       </div>
     </div>

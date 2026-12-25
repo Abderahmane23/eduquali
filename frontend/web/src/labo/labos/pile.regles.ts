@@ -1,4 +1,5 @@
 import { proche, type Candidat } from '../defis'
+import type { Explication } from '../explications'
 
 /**
  * La pile électrochimique (23/12, lot 2). Programme de 10e année : « Pile
@@ -192,4 +193,29 @@ export function candidatsPile(): Candidat<EtatPile>[] {
   }
 
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+/** La phrase sous le grand chiffre : ce qui manque, ou ce qu'est la tension. */
+export function decrirePile(e: EtatPile): string {
+  if (!e.pont) return 'Sans pont salin, le circuit est ouvert : aucune tension.'
+  if (tension(e) === 0) return 'Deux lames du même métal ne donnent aucune tension.'
+  return 'La tension naît de la différence entre les deux métaux.'
+}
+
+export function expliquerPile(e: EtatPile): Explication {
+  const formule = { mots: 'Valeurs théoriques, pour des solutions à 1 mol/L. Une vraie pile donne un peu moins.' }
+  const cote = borneNegative(e)
+  const equations = demiEquations(e)
+  if (!cote || !equations) return { valeurs: [], formule }
+  const negatif = metal(cote === 'gauche' ? e.gauche : e.droite)
+  const positif = metal(cote === 'gauche' ? e.droite : e.gauche)
+  return {
+    valeurs: [
+      { nom: 'Borne négative', valeur: negatif.nom, sens: `Ce métal cède des électrons, il s’oxyde : ${equations.oxydation}.` },
+      { nom: 'Borne positive', valeur: positif.nom, sens: `Ses ions prennent ces électrons, ils se réduisent : ${equations.reduction}.` },
+    ],
+    formule,
+  }
 }

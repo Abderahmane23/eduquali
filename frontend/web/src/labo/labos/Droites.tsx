@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from 'react'
 
-import { nombre } from '../calculs'
 import {
   ConsigneDuDefi,
   Cran,
@@ -9,17 +8,20 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   BORNE,
   candidatsDroites,
   confondus,
+  decrireDroite,
   DEPART,
   equation,
-  fraction,
-  longueur,
+  expliquerDroites,
   milieu,
+  REGLAGES_DROITES,
+  SENS_DES_COORDONNEES,
   vecteur,
   type EtatDroites,
 } from './droites.regles'
@@ -36,7 +38,6 @@ const px = (x: number) => 160 + (x / ECHELLE) * 150
 const py = (y: number) => 160 - (y / ECHELLE) * 150
 // « + 0 » : `Math.round(-0.3)` rend un zéro négatif, qui s'écrirait « −0 ».
 const borner = (v: number) => Math.max(-BORNE, Math.min(BORNE, v)) + 0
-const ecrire = (v: number) => nombre(v, 2).replace('-', '−')
 
 export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
   const defis = useDefisDuLabo('droites', jour, candidatsDroites)
@@ -161,22 +162,15 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
         </svg>
       </div>
       <div className="labo__panneau">
-        <Lecture
-          titre="Droite (AB)"
-          valeur={seul ? '—' : equation(etat)}
-          detail={
-            seul
-              ? 'Écartez A et B : il faut deux points distincts pour tracer une droite.'
-              : `Vecteur AB (${ecrire(v.x)} ; ${ecrire(v.y)}) · coefficient directeur ${v.x === 0 ? 'aucun, la droite est verticale' : fraction(v.y, v.x)} · AB = ${nombre(longueur(etat), 2)} · milieu (${ecrire(m.x)} ; ${ecrire(m.y)})`
-          }
-        />
+        <Lecture titre="Équation de la droite (AB)" valeur={seul ? '—' : equation(etat)} detail={decrireDroite(etat)} />
+        <p className="labo__sens">{SENS_DES_COORDONNEES}</p>
         <div className="labo__crans">
-          <Cran libelle="x de A" valeur={etat.ax} min={-BORNE} max={BORNE} onChange={(ax) => setEtat({ ...etat, ax })} />
-          <Cran libelle="y de A" valeur={etat.ay} min={-BORNE} max={BORNE} onChange={(ay) => setEtat({ ...etat, ay })} />
-          <Cran libelle="x de B" valeur={etat.bx} min={-BORNE} max={BORNE} onChange={(bx) => setEtat({ ...etat, bx })} />
-          <Cran libelle="y de B" valeur={etat.by} min={-BORNE} max={BORNE} onChange={(by) => setEtat({ ...etat, by })} />
+          <Cran {...REGLAGES_DROITES.ax} valeur={etat.ax} min={-BORNE} max={BORNE} onChange={(ax) => setEtat({ ...etat, ax })} />
+          <Cran {...REGLAGES_DROITES.ay} valeur={etat.ay} min={-BORNE} max={BORNE} onChange={(ay) => setEtat({ ...etat, ay })} />
+          <Cran {...REGLAGES_DROITES.bx} valeur={etat.bx} min={-BORNE} max={BORNE} onChange={(bx) => setEtat({ ...etat, bx })} />
+          <Cran {...REGLAGES_DROITES.by} valeur={etat.by} min={-BORNE} max={BORNE} onChange={(by) => setEtat({ ...etat, by })} />
         </div>
-        <p className="labo__formule">Glissez A et B sur le quadrillage, ou réglez leurs coordonnées.</p>
+        <Valeurs {...expliquerDroites(etat)} />
         <PanneauDefis laboId="droites" defis={defis} c={c} />
       </div>
     </div>

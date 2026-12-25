@@ -17,6 +17,7 @@ const lire = (chemin: string) => readFileSync(`src/${chemin}`, 'utf-8')
 const SOURCES = [
   ...readdirSync('src/labo/labos').filter((f) => !f.includes('.test.')).map((f) => `labo/labos/${f}`),
   'labo/defis.ts',
+  'labo/explications.ts',
   'labo/communs.tsx',
   'labo/LaboTableau.tsx',
 ]

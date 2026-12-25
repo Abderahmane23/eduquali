@@ -9,19 +9,21 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   candidatsPh,
-  concentration,
   DILUTIONS_MAX,
-  ecrireConcentration,
+  expliquerPh,
   indicateurDe,
   INDICATEURS,
   nature,
   ouverturesPh,
   ph,
+  REGLAGES_PH,
   REPERES,
+  SENS_DU_PH,
   SOLUTIONS,
   teinte,
   type EtatPh,
@@ -51,7 +53,6 @@ export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
   const t = teinte(etat)
   const indicateur = indicateurDe(etat)
   const solution = SOLUTIONS.find((s) => s.id === etat.solution)!
-  const conc = concentration(etat)
   return (
     <div className="labo__banc">
       <div className="labo__scene">
@@ -103,34 +104,30 @@ export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
           doublon
           titre="pH de la solution"
           valeur={`${valeur} · ${NATURES[nature(etat)]}`}
-          detail={
-            etat.solution === 'eau'
-              ? `Avec ${indicateur.nom.toLowerCase()}, la solution est ${t.mot}. Diluer de l’eau pure ne change rien : son pH reste 7.`
-              : `Avec ${indicateur.nom.toLowerCase()}, la solution est ${t.mot}. Concentration : ${ecrireConcentration(conc ?? 0.1)}.`
-          }
+          detail={SENS_DU_PH}
         />
         <Choix
-          libelle="Solution"
+          {...REGLAGES_PH.solution}
           valeurs={SOLUTIONS.map((s) => s.id)}
           valeur={etat.solution}
           ecrire={(id) => SOLUTIONS.find((s) => s.id === id)!.nom}
           onChange={(solution) => setEtat({ ...etat, solution, dilutions: 0 })}
         />
         <Cran
-          libelle="Dilutions par dix"
+          {...REGLAGES_PH.dilutions}
           valeur={etat.dilutions}
           min={0}
           max={DILUTIONS_MAX}
           onChange={(dilutions) => setEtat({ ...etat, dilutions })}
         />
         <Choix
-          libelle="Indicateur"
+          {...REGLAGES_PH.indicateur}
           valeurs={INDICATEURS.map((i) => i.id)}
           valeur={etat.indicateur}
           ecrire={(id) => INDICATEURS.find((i) => i.id === id)!.nom}
           onChange={(indicateur) => setEtat({ ...etat, indicateur })}
         />
-        <p className="labo__formule">Dix fois plus dilué : une unité de pH vers 7.</p>
+        <Valeurs {...expliquerPh(etat)} />
         <PanneauDefis laboId="ph" defis={defis} c={c} />
       </div>
     </div>

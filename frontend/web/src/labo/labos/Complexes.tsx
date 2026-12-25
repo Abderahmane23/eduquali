@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from 'react'
 
-import { nombre } from '../calculs'
 import {
   ConsigneDuDefi,
   Cran,
@@ -9,6 +8,7 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
@@ -17,14 +17,17 @@ import {
   candidatsComplexes,
   carreDuModule,
   conjugue,
+  decrireZ,
   DEPART,
   ecrireArgument,
   ecrireRacine,
   ecrireZ,
+  expliquerComplexes,
   foisI,
-  huitiemes,
   module,
   oppose,
+  REGLAGES_COMPLEXES,
+  SENS_DES_TRANSFORMATIONS,
   type EtatComplexe,
 } from './complexes.regles'
 
@@ -65,9 +68,7 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
   const nul = etat.a === 0 && etat.b === 0
   const r = module(etat)
   const degres = argument(etat)
-  const exact = huitiemes(etat) !== null
   const carre = carreDuModule(etat)
-  const moduleEntier = Number.isInteger(r)
   // L'arc de l'argument : dans le sens direct si l'angle est positif.
   const rayon = Math.min(26, (r / ECHELLE) * 150 * 0.6)
   const theta = ((degres ?? 0) * Math.PI) / 180
@@ -138,18 +139,10 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
         </svg>
       </div>
       <div className="labo__panneau">
-        <Lecture
-          titre="z"
-          valeur={ecrireZ(etat.a, etat.b)}
-          detail={
-            nul
-              ? 'z est à l’origine : son module est nul, et il n’a pas d’argument.'
-              : `Module |z| = ${ecrireRacine(carre)}${moduleEntier ? '' : ` ≈ ${nombre(r, 2)}`} · argument ${ecrireArgument(etat)}${exact ? ` (${signe(Math.round(degres ?? 0))}°)` : ''} · conjugué ${ecrireZ(etat.a, -etat.b)}`
-          }
-        />
+        <Lecture titre="Nombre complexe" lettre="z" valeur={ecrireZ(etat.a, etat.b)} detail={decrireZ(etat)} />
         <div className="labo__crans">
-          <Cran libelle="Partie réelle" valeur={etat.a} min={-BORNE} max={BORNE} onChange={(a) => setEtat({ ...etat, a })} />
-          <Cran libelle="Partie imaginaire" valeur={etat.b} min={-BORNE} max={BORNE} onChange={(b) => setEtat({ ...etat, b })} />
+          <Cran {...REGLAGES_COMPLEXES.a} valeur={etat.a} min={-BORNE} max={BORNE} onChange={(a) => setEtat({ ...etat, a })} />
+          <Cran {...REGLAGES_COMPLEXES.b} valeur={etat.b} min={-BORNE} max={BORNE} onChange={(b) => setEtat({ ...etat, b })} />
         </div>
         {/* Le nom du groupe porte le verbe : trois boutons courts tiennent sur une rangée de téléphone. */}
         <div className="labo__reglage" role="group" aria-label="Transformer z">
@@ -165,8 +158,9 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
               Opposé
             </button>
           </div>
+          <span className="labo__sens">{SENS_DES_TRANSFORMATIONS}</span>
         </div>
-        <p className="labo__formule">Multiplier par i fait tourner z d’un quart de tour autour de O, sans changer son module.</p>
+        <Valeurs {...expliquerComplexes(etat)} />
         <PanneauDefis laboId="complexes" defis={defis} c={c} />
       </div>
     </div>

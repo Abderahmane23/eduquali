@@ -112,13 +112,14 @@ describe('les laboratoires dans le produit', () => {
   it('UN POINT QUI SE GLISSE SE RÈGLE AUSSI AU CLAVIER', () => {
     const droites = lire('labo/labos/Droites.tsx')
     expect(droites).toContain('onPointerMove={glisser(cle)}')
-    expect(droites.match(/<Cran libelle="[xy] de [AB]"/g)?.length).toBe(4)
+    // Les noms des crans vivent dans les règles depuis le 25/12 (« Abscisse de A », et non « x de A »).
+    expect(droites.match(/<Cran \{\.\.\.REGLAGES_DROITES\.[ab][xy]\}/g)?.length).toBe(4)
     const triangle = lire('labo/labos/Triangle.tsx')
     expect(triangle).toContain('onPointerMove={glisser}')
-    expect(triangle.match(/<Cran libelle="Côté (adjacent AC|opposé BC)"/g)?.length).toBe(2)
+    expect(triangle.match(/<Cran \{\.\.\.REGLAGES_TRIANGLE\.(adjacent|oppose)\}/g)?.length).toBe(2)
     const complexes = lire('labo/labos/Complexes.tsx')
     expect(complexes).toContain('onPointerMove={glisser}')
-    expect(complexes.match(/<Cran libelle="Partie (réelle|imaginaire)"/g)?.length).toBe(2)
+    expect(complexes.match(/<Cran \{\.\.\.REGLAGES_COMPLEXES\.[ab]\}/g)?.length).toBe(2)
     // La page ne défile pas sous le doigt qui tient le point.
     expect(lire('styles/app.css')).toMatch(/\.labo__poignee \{\s*cursor: grab;\s*touch-action: none;/)
   })

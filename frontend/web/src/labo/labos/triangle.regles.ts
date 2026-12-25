@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { proche, type Candidat } from '../defis'
+import type { Explication, Reglage } from '../explications'
 import { fraction } from './droites.regles'
 
 /**
@@ -159,4 +160,45 @@ export function candidatsTriangle(): Candidat<EtatTriangle>[] {
   )
 
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_TRIANGLE = {
+  adjacent: { libelle: 'Côté adjacent', lettre: 'AC', sens: 'Il touche l’angle A.' },
+  oppose: { libelle: 'Côté opposé', lettre: 'BC', sens: 'Il est en face de l’angle A.' },
+} satisfies Record<keyof EtatTriangle, Reglage>
+
+/** La phrase sous le grand chiffre. */
+export const SENS_DE_L_ANGLE = 'L’angle au sommet A, entre le côté adjacent et l’hypoténuse.'
+
+export function expliquerTriangle(e: EtatTriangle): Explication {
+  const juste = entiere(e)
+  return {
+    valeurs: [
+      { nom: 'Hypoténuse', lettre: 'AB', valeur: ecrireHypotenuse(e), sens: 'Le plus long côté, en face de l’angle droit.' },
+      {
+        nom: 'Sinus de l’angle A',
+        lettre: 'sin A',
+        valeur: ecrireRapport(e.oppose, juste, sinus(e)),
+        sens: 'Le côté opposé, divisé par l’hypoténuse.',
+      },
+      {
+        nom: 'Cosinus de l’angle A',
+        lettre: 'cos A',
+        valeur: ecrireRapport(e.adjacent, juste, cosinus(e)),
+        sens: 'Le côté adjacent, divisé par l’hypoténuse.',
+      },
+      {
+        nom: 'Tangente de l’angle A',
+        lettre: 'tan A',
+        valeur: ecrireRapport(e.oppose, e.adjacent, tangente(e)),
+        sens: 'Le côté opposé, divisé par le côté adjacent.',
+      },
+    ],
+    formule: {
+      mots: 'Hypoténuse au carré = côté adjacent au carré + côté opposé au carré.',
+      lettres: 'AB² = AC² + BC²',
+    },
+  }
 }

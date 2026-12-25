@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { proche, type Candidat } from '../defis'
+import type { Explication } from '../explications'
 
 /**
  * Les notes de la classe (23/12, lot 3). Programme de 10e année :
@@ -171,4 +172,33 @@ export function candidatsStats(): Candidat<EtatStats>[] {
   }
 
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+/** La phrase sous le grand chiffre. */
+export const SENS_DE_LA_MOYENNE = 'La moyenne est la somme de toutes les notes, divisée par le nombre d’élèves.'
+
+export function expliquerStats(e: EtatStats): Explication {
+  const n = total(e)
+  const med = mediane(e)
+  const ecart = etendue(e)
+  const frequent = mode(e)
+  const pose = calcul(e)
+  const formule = { mots: 'Moyenne = somme des notes ÷ nombre d’élèves.', ...(pose ? { ici: pose } : {}) }
+  if (n === 0 || med === null || ecart === null) return { valeurs: [], formule }
+  return {
+    valeurs: [
+      { nom: 'Effectif', valeur: `${n} élève${n > 1 ? 's' : ''}`, sens: 'Le nombre d’élèves de la classe.' },
+      { nom: 'Médiane', valeur: nombre(med, 1), sens: 'La note du milieu, quand on range les notes de la plus basse à la plus haute.' },
+      {
+        nom: 'Mode',
+        valeur: frequent === null ? 'plusieurs' : String(frequent),
+        // Deux notes à égalité : la série a plusieurs modes, pas aucun (revue du 24/12).
+        sens: frequent === null ? 'La note la plus fréquente. Ici, plusieurs notes sont à égalité.' : 'La note la plus fréquente.',
+      },
+      { nom: 'Étendue', valeur: String(ecart), sens: 'L’écart entre la note la plus haute et la note la plus basse.' },
+    ],
+    formule,
+  }
 }

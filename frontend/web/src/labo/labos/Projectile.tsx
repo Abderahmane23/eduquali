@@ -10,14 +10,17 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   candidatsProjectile,
   dureeDuVol,
-  fleche,
+  expliquerProjectile,
   portee,
   position,
+  REGLAGES_PROJECTILE,
+  SENS_DE_LA_PORTEE,
   VITESSES,
   type EtatProjectile,
 } from './projectile.regles'
@@ -51,7 +54,6 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
 
   const total = dureeDuVol(etat)
   const r = portee(etat)
-  const h = fleche(etat)
 
   const regler = (suite: Partial<EtatProjectile>) => {
     cancelAnimationFrame(anim.current)
@@ -149,16 +151,13 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
           doublon
           muet={enVol}
           titre="Portée"
+          lettre="R"
           valeur={etat.arrivee ? `${nombre(r, 1)} m` : enVol ? `${nombre(ici.x, 1)} m` : '—'}
-          detail={
-            etat.arrivee
-              ? `Retombé après ${nombre(total, 2)} s ; il est monté à ${nombre(h, 1)} m.`
-              : `Prévue : R = v² × sin(2θ) ÷ g = ${nombre(r, 1)} m.`
-          }
+          detail={SENS_DE_LA_PORTEE}
         />
-        <Curseur libelle="Angle θ" valeur={etat.angle} min={15} max={75} pas={5} ecrire={(v) => `${v}°`} onChange={(angle) => regler({ angle })} />
+        <Curseur {...REGLAGES_PROJECTILE.angle} valeur={etat.angle} min={15} max={75} pas={5} ecrire={(v) => `${v}°`} onChange={(angle) => regler({ angle })} />
         <Choix
-          libelle="Vitesse v"
+          {...REGLAGES_PROJECTILE.vitesse}
           valeurs={VITESSES}
           valeur={etat.vitesse as (typeof VITESSES)[number]}
           ecrire={(v) => `${v} m/s`}
@@ -167,7 +166,7 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
         <button type="button" className="btn btn--primary" onClick={tirer} aria-disabled={enVol}>
           {enVol ? 'Le projectile vole…' : 'Tirer le projectile'}
         </button>
-        <p className="labo__formule">Sans air, et sur Terre : g = 9,8 m/s².</p>
+        <Valeurs {...expliquerProjectile(etat)} />
         <PanneauDefis laboId="projectile" defis={defis} c={c} />
       </div>
     </div>

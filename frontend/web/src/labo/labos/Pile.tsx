@@ -7,13 +7,15 @@ import {
   PanneauDefis,
   useDefisDuLabo,
   useVerifier,
+  Valeurs,
   type Commun,
 } from '../communs'
 import {
   borneNegative,
   candidatsPile,
-  demiEquations,
+  decrirePile,
   DEPART,
+  expliquerPile,
   metal,
   METAUX,
   tension,
@@ -37,10 +39,8 @@ export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
 
   const u = tension(etat)
   const moins = borneNegative(etat)
-  const equations = demiEquations(etat)
   const g = metal(etat.gauche)
   const d = metal(etat.droite)
-  const negatif = moins ? metal(moins === 'gauche' ? etat.gauche : etat.droite) : null
 
   const lame = (x: number, m: typeof g, signe: string | null) => (
     <g>
@@ -98,14 +98,9 @@ export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
         <Lecture
           doublon
           titre="Tension de la pile"
+          lettre="U"
           valeur={volts(u)}
-          detail={
-            !etat.pont
-              ? 'Sans pont salin, le circuit est ouvert : aucune tension.'
-              : !equations || !negatif
-                ? 'Deux lames du même métal ne donnent aucune tension.'
-                : `Borne négative : ${negatif.article}. Il s’oxyde : ${equations.oxydation}. À l’autre lame : ${equations.reduction}.`
-          }
+          detail={decrirePile(etat)}
         />
         <Choix
           libelle="Lame de gauche"
@@ -125,7 +120,7 @@ export function LaboPile({ c, jour }: { c: Commun; jour: string }) {
           <span className="labo__voyant" aria-hidden="true" />
           Pont salin · {etat.pont ? 'En place' : 'Retiré'}
         </button>
-        <p className="labo__formule">Valeurs théoriques, pour des solutions à 1 mol/L. Une vraie pile donne un peu moins.</p>
+        <Valeurs {...expliquerPile(etat)} />
         <PanneauDefis laboId="pile" defis={defis} c={c} />
       </div>
     </div>

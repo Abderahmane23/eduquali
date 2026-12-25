@@ -1,5 +1,6 @@
 import { nombre } from '../calculs'
 import { proche, unique, type Candidat } from '../defis'
+import type { Explication, Reglage } from '../explications'
 
 /**
  * Tangente et dérivée (23/12, lot 1). Programme de Terminale : « Analyse »,
@@ -158,4 +159,25 @@ export function candidatsTangente(): Candidat<EtatTangente>[] {
     }
   }
   return liste
+}
+
+/* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
+
+export const REGLAGES_TANGENTE = {
+  fonction: { libelle: 'Fonction' },
+  x0: { libelle: 'Abscisse du point', lettre: 'x', sens: 'Où se trouve le point sur la courbe, de gauche à droite.' },
+} satisfies Record<keyof EtatTangente, Reglage>
+
+/** La phrase sous le grand chiffre : le nombre dérivé, dit sans son nom. */
+export const SENS_DU_NOMBRE_DERIVE = 'De combien la tangente monte quand on avance de 1 : c’est son coefficient directeur.'
+
+export function expliquerTangente(e: EtatTangente): Explication {
+  const f = fonctionDe(e)
+  return {
+    valeurs: [
+      { nom: 'Point choisi', valeur: `(${ecrire(e.x0)} ; ${ecrire(f.f(e.x0))})`, sens: 'Le point de la courbe où passe la tangente.' },
+      { nom: 'Tangente', valeur: ecrireTangente(e), sens: 'La droite qui a la direction de la courbe en ce point.' },
+      { nom: 'Dérivée', lettre: 'f′(x)', valeur: f.derivee, sens: 'La règle qui donne le nombre dérivé en chaque point.' },
+    ],
+  }
 }
