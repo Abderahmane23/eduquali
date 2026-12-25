@@ -69,12 +69,12 @@ export function InvitationOlympiades({
     <Dialogue titre="Les Olympiades EduQuali" onFermer={fermer}>
       {/* La chouette invite (21/12) : la date et l'examen viennent du serveur. */}
       <MotDeChouette pose="salue">
-        La {saison.titre.toLowerCase()} commence le {dateEnMots(saison.debut)} : une épreuve par semaine
-        pour préparer le {examen}, avec votre classe ou votre ville.
+        Votre école vous a choisi pour la {saison.titre.toLowerCase()}, qui commence le {dateEnMots(saison.debut)} :
+        une épreuve par semaine pour préparer le {examen}.
       </MotDeChouette>
       <p className="muted small">
         Votre équipe marque quand 8 élèves sur 10 passent l’épreuve. Chaque semaine gagnée la fait
-        avancer d’une ville, de Conakry à Nzérékoré.
+        avancer d’une ville sur le tour de Guinée.
       </p>
       {erreur && <p className="question-du-jour__verdict" role="alert">{erreur}</p>}
       <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>

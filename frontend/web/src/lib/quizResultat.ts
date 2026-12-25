@@ -5,7 +5,7 @@
  * un quiz déjà fait. Le second ne connaît que ce que le serveur a gardé :
  * juste ou faux par question. Ni les cases cochées, ni le temps écoulé.
  */
-export type StatutDeQuestion = 'juste' | 'fausse' | 'manquee' | 'sans'
+export type StatutDeQuestion = 'juste' | 'fausse' | 'manquee' | 'sans' | 'attente'
 
 /** Une question telle que le serveur la rend pour un quiz déjà passé (`mon_resultat_du_quiz`). */
 export interface EtapeDuResultat {
@@ -15,6 +15,8 @@ export interface EtapeDuResultat {
   juste: boolean | null
   /** Nulle tant que la question n'a pas de réponse : la correction ne sort qu'après. */
   correctes: string[] | null
+  /** L'explication du professeur, pour une question déjà répondue (25/12). */
+  explication?: string | null
 }
 
 export const LIBELLE_DU_STATUT: Record<StatutDeQuestion, string> = {
@@ -22,6 +24,8 @@ export const LIBELLE_DU_STATUT: Record<StatutDeQuestion, string> = {
   fausse: 'Faux',
   manquee: 'Temps écoulé',
   sans: 'Sans réponse',
+  // Gardée sur l'appareil pendant une coupure (25/12) : elle partira au retour du réseau.
+  attente: 'En attente d’envoi',
 }
 
 export const statutDe = (etape: EtapeDuResultat): StatutDeQuestion =>

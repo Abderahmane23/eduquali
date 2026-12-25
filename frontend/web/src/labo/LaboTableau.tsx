@@ -38,6 +38,7 @@ import {
   Curseur,
   Lecture,
   PanneauDefis,
+  Retour,
   useDefisFaits,
   useVerifier,
   Valeurs,
@@ -321,12 +322,14 @@ function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
           valeur={`${nombre(i)} mA`}
           detail={etat.ferme ? SENS_DE_L_INTENSITE : 'Le circuit est ouvert : aucun courant ne passe.'}
         />
-        <Choix {...REGLAGES_OHM.tension} valeurs={TENSIONS} valeur={etat.tension as (typeof TENSIONS)[number]} ecrire={(v) => `${nombre(v)} V`} onChange={(v) => setEtat({ ...etat, tension: v })} />
-        <Choix {...REGLAGES_OHM.r1} valeurs={RESISTANCES_R1} valeur={etat.r1 as (typeof RESISTANCES_R1)[number]} ecrire={(v) => `${v} Ω`} onChange={(v) => setEtat({ ...etat, r1: v })} />
+        {/* Plus haut (25/12) : sans lui, rien ne se passe. Il était sous les
+            réglages, et on cherchait pourquoi l'intensité restait à zéro. */}
         <button type="button" className="labo__interrupteur" aria-pressed={etat.ferme} onClick={() => setEtat({ ...etat, ferme: !etat.ferme })}>
           <span className="labo__voyant" aria-hidden="true" />
           Interrupteur · {etat.ferme ? 'Fermé' : 'Ouvert'}
         </button>
+        <Choix {...REGLAGES_OHM.tension} valeurs={TENSIONS} valeur={etat.tension as (typeof TENSIONS)[number]} ecrire={(v) => `${nombre(v)} V`} onChange={(v) => setEtat({ ...etat, tension: v })} />
+        <Choix {...REGLAGES_OHM.r1} valeurs={RESISTANCES_R1} valeur={etat.r1 as (typeof RESISTANCES_R1)[number]} ecrire={(v) => `${v} Ω`} onChange={(v) => setEtat({ ...etat, r1: v })} />
         <Valeurs {...expliquerOhm(etat)} />
         <PanneauDefis laboId="ohm" defis={defis} c={c} />
       </div>
@@ -584,7 +587,15 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
         <Lecture
           titre={r.nom}
           valeur={ecrireEquation(r, etat.coefs)}
-          detail={ok ? 'Équilibrée : autant de chaque atome des deux côtés.' : egaux ? 'Équilibrée, mais pas en plus petits entiers : divisez.' : 'Pas encore équilibrée.'}
+          detail={
+            <Retour ton={ok ? 'ok' : 'ko'}>
+              {ok
+                ? 'Équilibrée : autant de chaque atome des deux côtés.'
+                : egaux
+                  ? 'Équilibrée, mais pas en plus petits entiers : divisez.'
+                  : 'Pas encore équilibrée : comparez les balances des atomes, puis changez un coefficient.'}
+            </Retour>
+          }
         />
         {/* Une balance par élément ; le tableau reste pour les lecteurs d'écran. */}
         <BalancesDesAtomes symboles={symboles} gauche={gauche} droite={droite} />

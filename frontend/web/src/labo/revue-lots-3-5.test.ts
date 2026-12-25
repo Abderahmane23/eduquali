@@ -111,7 +111,8 @@ describe('lot 4 : sur un téléphone, rien n’est dit deux fois', () => {
   })
 
   it('APRÈS UNE RÉUSSITE, LA CHOUETTE NE CONTREDIT PLUS LE BOUTON', () => {
-    expect(communs).toContain('const suite = aFaire && !suivantAuBouton ?')
+    // Depuis le 25/12, la chouette ne donne plus l'indice suivant : la consigne le porte.
+    expect(communs).toContain('const suite = aFaire && !suivantAuBouton && horsDefi ?')
     for (const vue of ['Balance', 'Phrase']) {
       const source = lire(`labo/labos/${vue}.tsx`)
       expect(source, vue).toContain('suivantAuBouton={Boolean(suivant)}')

@@ -18,6 +18,7 @@ import {
   stockage,
 } from '../lib/souvenir'
 import { lireLaProvenance, oublierLaProvenance } from '../lib/provenance'
+import { garderPourLeCompte, oublierLesEcrans } from '../lib/garde'
 
 /** Session utilisateur, conservee entre deux visites. */
 
@@ -101,7 +102,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // session, et cela ressemble a une deconnexion.
     try {
       const stored = stockage().getItem(STORAGE_KEY)
-      if (stored) setSession(JSON.parse(stored) as Session)
+      if (stored) {
+        const retrouvee = JSON.parse(stored) as Session
+        garderPourLeCompte(retrouvee.userId)
+        setSession(retrouvee)
+      }
     } catch {
       // Un stockage indisponible (navigation privee) ne doit pas empecher
       // l'application de demarrer : on repart d'une session vide.
@@ -144,6 +149,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const persist = useCallback((next: Session | null) => {
+    garderPourLeCompte(next?.userId ?? null)
     setSession(next)
     try {
       if (next) stockage().setItem(STORAGE_KEY, JSON.stringify(next))
@@ -188,6 +194,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       logout: () => {
         oublier()
+        // Les écrans gardés pour le réseau faible partent avec le compte.
+        oublierLesEcrans()
         // On oublie d'abord, on previent ensuite : si le reseau tombe, le
         // compte doit quand meme etre quitte sur cet appareil. Un telephone
         // se prete.

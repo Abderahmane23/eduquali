@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 
 import {
@@ -308,7 +309,10 @@ function CarteDossier({
     <section className="card stack stack--tight" aria-label={`Dossier de ${dossier.nom}`}>
       <div className="dossier__tete">
         <div className="rowitem__body">
-          <strong>{dossier.nom}</strong>
+          {/* La fiche complète (25/12) : on y arrive en touchant le nom. */}
+          <Link className="dossier__nom" to={`/dossiers/${dossier.teacherId}`}>
+            {dossier.nom}
+          </Link>
           {lieu ? <span className="rowitem__sub">{lieu}</span> : null}
         </div>
         {dossier.depuis ? (
@@ -360,7 +364,7 @@ function CarteDossier({
   )
 }
 
-function FenetreDeLaPiece({
+export function FenetreDeLaPiece({
   dossier,
   piece,
   onFermer,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Banner, Button, Field, TextInput } from '../components/ui'
+import { MotDePasse } from '../components/MotDePasse'
 import { numeroEnForme, numeroNational } from '../api/numero'
 import { ApiError } from '../api/client'
 import { compte, motDePasse } from '../api/server'
@@ -358,8 +359,7 @@ export function Login() {
       </Field>
 
       <Field label="Mot de passe" error={error}>
-        <TextInput
-          type="password"
+        <MotDePasse
           name="password"
           id="connexion-mot-de-passe"
           autoComplete="current-password"
@@ -475,8 +475,7 @@ export function Login() {
             />
           </Field>
           <Field label="Votre nouveau mot de passe" hint="Huit caractères au moins.">
-            <TextInput
-              type="password"
+            <MotDePasse
               autoComplete="new-password"
               maxLength={128}
               value={nouveau}

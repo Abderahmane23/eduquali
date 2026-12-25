@@ -408,8 +408,8 @@ function ChercherUnCompte() {
   )
 }
 
-/** La fiche d'un compte, et les gestes qu'on y fait. */
-function Fiche({
+/** La fiche d'un compte, et les gestes qu'on y fait. Partagée avec les fiches du panneau (25/12). */
+export function Fiche({
   id,
   onModifie,
   onSupprime,

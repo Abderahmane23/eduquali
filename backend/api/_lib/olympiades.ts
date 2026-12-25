@@ -36,6 +36,35 @@ export const RELAIS = { sur: 10, au_moins: 8 } as const
 /** En dessous, l'équipe court sans médaille. */
 export const MEMBRES_MINIMUM = 5
 
+/*
+ * --- Conakry d'abord, dix élèves par école (25/12) ----------------------
+ *
+ * Décision du propriétaire : la saison 1 ne couvre que la ville de Conakry,
+ * et chaque établissement inscrit EXACTEMENT dix de ses élèves. Ces dix
+ * forment son équipe. Il n'y a plus d'équipe de ville cette saison : un
+ * élève sans école s'entraîne sur les épreuves, sans marquer.
+ *
+ * La ville d'une école est écrite à la main : « Conakry », ou l'une de ses
+ * treize communes (géographie officielle, `shared/geography/guinea.json`).
+ */
+export const ELEVES_PAR_ECOLE = 10
+
+export const COMMUNES_DE_CONAKRY: readonly string[] = [
+  'Kaloum', 'Matoto', 'Gbéssia', 'Tombolia', 'Ratoma', 'Sonfonia', 'Lambanyi',
+  'Dixinn', 'Matam', 'Kagbelen', 'Sanoyah', 'Manéah', 'Kassa',
+]
+
+/** L'école est-elle à Conakry ? La ville, ou l'une de ses communes, dans le texte. */
+export function aConakry(...lieux: (string | null | undefined)[]): boolean {
+  const cles = new Set(['conakry', ...COMMUNES_DE_CONAKRY.map((c) => cleDeVille(c))])
+  return lieux.some((lieu) => cleDeVille(lieu).split('-').some((mot, i, mots) => cles.has(mot) || cles.has(mots.slice(i).join('-'))))
+}
+
+/** L'équipe d'une école : ses dix élèves, sous son nom. */
+export function equipeDeLEcole(ecoleId: string, ecoleNom: string | null | undefined): Equipe {
+  return { cle: `ecole:${ecoleId}`, nom: (ecoleNom ?? '').trim() || 'Une école', ecoleId, ecoleNom: ecoleNom ?? null }
+}
+
 export const TOUR_DE_GUINEE: readonly string[] = [
   'Conakry', 'Dubréka', 'Coyah', 'Kindia', 'Mamou',
   'Dalaba', 'Pita', 'Labé', 'Tougué', 'Dinguiraye',

@@ -44,7 +44,7 @@ describe('le premier paquet', () => {
       './onboarding/Completer',
       './onboarding/profil',
       './onboarding/spec',
-      './components/Cloche',
+      './components/MenuDuCompte',
       './components/PresenceBanner',
       './components/RelanceEssai',
     ]) {

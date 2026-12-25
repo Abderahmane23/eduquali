@@ -17,9 +17,11 @@ describe('les laboratoires dans le produit', () => {
     expect(lire('screens/Ecole.tsx')).toContain('to="/labo"')
   })
 
-  it('MESSAGES DEVIENT UNE ICÔNE EN HAUT POUR L’ÉLÈVE', () => {
-    expect(lire('App.tsx')).toContain("session.role === 'STUDENT' ? <IconeMessages /> : null")
-    expect(lire('components/Cloche.tsx')).toContain('export function IconeMessages()')
+  it('MESSAGES SE LIT DANS LE MENU DU COMPTE, AVEC SES NON-LUS (25/12)', () => {
+    expect(lire('App.tsx')).toContain('<MenuDuCompte />')
+    const menu = lire('components/MenuDuCompte.tsx')
+    expect(menu).toContain('<Link to="/messages" className="menu-compte__lien">')
+    expect(menu).toContain('n + (g.unread ?? 0)')
   })
 
   /*
@@ -79,7 +81,8 @@ describe('les laboratoires dans le produit', () => {
     expect(balance).not.toMatch(/labo__geste"[^>]*disabled/)
     // Le geste refusé dit sa raison, et le lecteur d'écran l'annonce.
     expect(balance).toContain('setMot(refus(etat, g))')
-    expect(balance).toContain('<p className="labo__formule" aria-live="polite">')
+    // Depuis le 25/12, il se dit comme une erreur : `Retour` porte `aria-live`.
+    expect(balance).toContain("<Retour ton={mot ? 'ko' : 'neutre'}>")
   })
 
   it('LA PHRASE EN MORCEAUX : UN DÉFI CHARGE SA PHRASE, ET L’ANGLAIS S’ANNONCE EN ANGLAIS', () => {

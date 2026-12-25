@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { CheckCircle } from '@phosphor-icons/react/dist/csr/CheckCircle'
+import { Info } from '@phosphor-icons/react/dist/csr/Info'
+import { Lightbulb } from '@phosphor-icons/react/dist/csr/Lightbulb'
+import { WarningCircle } from '@phosphor-icons/react/dist/csr/WarningCircle'
 
 import { ApiError } from '../api/client'
 import { labo as laboApi } from '../api/server'
@@ -190,8 +194,9 @@ export function PanneauDefis<E>({
   horsDefi?: string
   /**
    * Le labo offre un bouton « Passer à la suivante » après une réussite
-   * (24/12) : la chouette ne dit alors pas « Touchez un défi du jour… »,
-   * qui contredisait le bouton posé juste au-dessus d'elle.
+   * (24/12). Depuis le 25/12, la chouette ne donne plus l'indice suivant :
+   * la consigne suivante le porte ; sans bouton, elle dit comment ouvrir
+   * le défi suivant.
    */
   suivantAuBouton?: boolean
 }) {
@@ -205,9 +210,14 @@ export function PanneauDefis<E>({
   const courant = enCours ?? (horsDefi ? undefined : aFaire)
   const juste = c.dernier?.defi.startsWith(`${laboId}:`) ? c.dernier : null
   const reussis = defis.filter((d) => c.faits.has(`${laboId}:${d.id}`)).length
-  let mot: ReactNode
+  /*
+   * La chouette ne parle plus que pour dire une réussite (25/12). L'indice
+   * vit sous la consigne, en tête de scène, à déplier : il était ici, sous
+   * les réglages et les valeurs, deux écrans plus bas que la question.
+   */
+  let mot: ReactNode = null
   if (juste) {
-    const suite = aFaire && !suivantAuBouton ? ` ${horsDefi ?? `Indice pour le suivant : ${aFaire.indice}`}` : ''
+    const suite = aFaire && !suivantAuBouton && horsDefi ? ` ${horsDefi}` : ''
     mot =
       c.mode === 'compte'
         ? juste.points > 0
@@ -221,24 +231,26 @@ export function PanneauDefis<E>({
         : 'Défi réussi. Créez votre compte pour garder vos points.'
   } else if (!aFaire) {
     mot = `Les ${DEFIS_PAR_JOUR} défis du jour sont réussis. De nouveaux défis vous attendent demain.`
-  } else {
-    // L'indice parle de ce qui est à l'écran : jamais d'une autre réaction.
-    mot = courant ? `Indice : ${courant.indice}` : (horsDefi ?? `Indice : ${aFaire.indice}`)
+  } else if (!courant && horsDefi) {
+    // Hors défi (la balance, la phrase, la chimie) : dire comment en ouvrir un.
+    mot = horsDefi
   }
   return (
     <section className="labo__defis" aria-label="Défis">
-      <MotDeChouette
-        pose={juste || !aFaire ? 'bravo' : 'lit'}
-        action={
-          juste && c.mode === 'visiteur' ? (
-            <Link className="btn btn--primary" to="/inscription">
-              Créer mon compte gratuit
-            </Link>
-          ) : undefined
-        }
-      >
-        {mot}
-      </MotDeChouette>
+      {mot ? (
+        <MotDeChouette
+          pose={juste || !aFaire ? 'bravo' : 'lit'}
+          action={
+            juste && c.mode === 'visiteur' ? (
+              <Link className="btn btn--primary" to="/inscription">
+                Créer mon compte gratuit
+              </Link>
+            ) : undefined
+          }
+        >
+          {mot}
+        </MotDeChouette>
+      ) : null}
       <button type="button" className="labo__ronds" aria-expanded={liste} onClick={() => setListe(!liste)}>
         {/* Les ronds disent le compte ; il est écrit pour qui ne les voit pas. */}
         <span className="labo__titre">
@@ -329,7 +341,7 @@ export function ConsigneDuDefi<E>({
     )
   }
   return (
-    <p className="labo__consigne">
+    <div className="labo__consigne">
       {/* On nomme le défi réussi : les réglages peuvent en réussir un autre
           que celui qu'on visait, et « Défi réussi » collé à la consigne
           suivante se lisait comme le résultat de celle-ci. */}
@@ -338,8 +350,51 @@ export function ConsigneDuDefi<E>({
           ? `Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`
           : `Défi ${defis.indexOf(courant) + 1} sur ${defis.length}`}
       </span>
-      {courant.consigne}
-    </p>
+      <span className="labo__consigne-texte">{courant.consigne}</span>
+      {/* Une autre consigne, un indice replié : `key` le referme. */}
+      <Indice key={`${laboId}:${courant.id}`} texte={courant.indice} />
+    </div>
+  )
+}
+
+/**
+ * L'indice, sous la consigne et replié (25/12).
+ *
+ * Demande du propriétaire : « améliorer les erreurs labos (design /
+ * disposition / consigne avec des indices) ». L'indice était dit par la
+ * chouette, en bas du panneau : sur un téléphone, deux écrans sous la
+ * consigne. Il est maintenant là où l'on lit ce qu'il faut faire, et replié :
+ * on cherche d'abord seul, on demande ensuite.
+ */
+function Indice({ texte }: { texte: string }) {
+  const [ouvert, setOuvert] = useState(false)
+  return (
+    <>
+      <button type="button" className="labo__indice-bouton" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
+        <Lightbulb size={18} weight={ouvert ? 'fill' : 'regular'} aria-hidden="true" />
+        {ouvert ? 'Masquer l’indice' : 'Un indice'}
+      </button>
+      {ouvert ? <span className="labo__indice">{texte}</span> : null}
+    </>
+  )
+}
+
+/**
+ * Ce que la scène répond à un geste (25/12) : une erreur se voit comme une
+ * erreur. Le même gris pour « 3 morceaux ne sont pas à leur place » et pour
+ * « 5 morceaux à poser » ne disait pas qu'il fallait corriger.
+ *
+ * Le ton se dit aussi par l'icône, et le texte reste le même message clair :
+ * ce qui ne va pas, puis le geste qui répare.
+ */
+export function Retour({ ton = 'neutre', children }: { ton?: 'ko' | 'neutre' | 'ok'; children: ReactNode }) {
+  const Icone = ton === 'ko' ? WarningCircle : ton === 'ok' ? CheckCircle : Info
+  return (
+    // Un `span` : il se pose aussi dans le détail d'une lecture, qui en est un.
+    <span className={`labo__retour labo__retour--${ton}`} aria-live="polite">
+      <Icone size={20} weight="fill" aria-hidden="true" />
+      <span>{children}</span>
+    </span>
   )
 }
 

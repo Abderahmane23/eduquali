@@ -3,6 +3,7 @@ import { messageConnexion, messageInscription } from './auth-erreurs'
 import { ApiError, type RegisterInput, type VeriprofApi } from './client'
 import { netVente } from '../lib/format'
 import { stockageDeSession } from '../lib/souvenir'
+import { fetchGarde } from '../lib/garde'
 import { scoreMatch } from './matching'
 import { adresseDuCompte, numeroNational } from './numero'
 import {
@@ -765,7 +766,7 @@ export class SupabaseApi implements VeriprofApi {
       throw new ApiError('Connectez-vous pour continuer.', 401)
     }
 
-    const reponse = await fetch(`${base.replace(/\/$/, '')}${chemin}`, {
+    const reponse = await fetchGarde(`${base.replace(/\/$/, '')}${chemin}`, {
       method: options.method,
       headers: {
         'Content-Type': 'application/json',
@@ -2281,6 +2282,8 @@ export function createSupabaseApi(
         // historique ou un lien partage.
         detectSessionInUrl: true,
       },
+      // Les lectures de la base, gardées pour un réseau qui tombe (25/12).
+      global: { fetch: fetchGarde },
     }),
   )
 }

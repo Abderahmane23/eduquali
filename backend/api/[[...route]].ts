@@ -26,6 +26,7 @@ import {
   gabaritIdentifiants,
   gabaritInvitationSms,
 } from './_lib/courriel'
+import { envoyerSms, invitationDEleve } from './_lib/sms'
 import { adresseDuCompte, numeroNational } from './_lib/numero'
 import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
@@ -128,9 +129,12 @@ import {
   relanceDuJour,
 } from './_lib/relances'
 import {
+  ELEVES_PAR_ECOLE,
   RELAIS,
   TOUR_DE_GUINEE,
+  aConakry,
   cleDeVille,
+  equipeDeLEcole,
   dansLaSemaine,
   equipeDe,
   equipeDeVille,
@@ -10243,6 +10247,50 @@ async function prevenirLesInscrits(classeId: string, depuis: string) {
     .then(() => undefined, () => undefined)
 }
 
+/*
+ * Le SMS d'inscription (25/12). Demande du propriétaire : « ajout élèves :
+ * doit envoyer un SMS à son numéro avec un lien d'inscription ».
+ *
+ * Seulement aux élèves qui viennent d'être ajoutés ET qui n'ont pas de
+ * compte : ceux qui en ont un sont prévenus dans l'application
+ * (`prevenirLesInscrits`). Un élève déjà dans la classe est refusé par
+ * `ajouter_eleves` : il ne reçoit donc jamais deux SMS pour la même classe.
+ * Deux cents au plus, la limite de l'import.
+ *
+ * Tant que Nimba n'est pas configuré, rien ne part : la route le dit, et
+ * l'écran propose le lien par WhatsApp.
+ */
+async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ envoyes: number; sansSms: number }> {
+  const service = asService()
+  const { data } = await service
+    .from('institution_class_students')
+    .select('student_name, student_phone, institution_classes ( institutions ( name ) )')
+    .eq('class_id', classeId)
+    .eq('status', 'INVITED')
+    .is('student_user_id', null)
+    .not('student_phone', 'is', null)
+    .gte('created_at', depuis)
+    .limit(200)
+  const lignes = (data ?? []) as unknown as Record<string, unknown>[]
+  if (!lignes.length) return { envoyes: 0, sansSms: 0 }
+  type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+  const ecole = String(one(one(lignes[0].institution_classes as Lie)?.institutions as Lie)?.name ?? 'Votre école')
+  const env = process.env as Record<string, string | undefined>
+  let envoyes = 0
+  for (const l of lignes) {
+    const prenom = String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour'
+    const resultat = await envoyerSms(
+      env,
+      String(l.student_phone),
+      invitationDEleve({ prenom, ecole, lien: `${SITE_PUBLIC}/inscription/eleve` }),
+    )
+    if (resultat.envoye) envoyes += 1
+    // Non configuré : inutile d'essayer les suivants.
+    else if (resultat.raison === 'non-configure') break
+  }
+  return { envoyes, sansSms: lignes.length - envoyes }
+}
+
 app.post('/institution/classes/:id/eleves', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -10281,6 +10329,7 @@ app.post('/institution/classes/:id/eleves', async (c) => {
   }
 
   await prevenirLesInscrits(c.req.param('id'), depuis)
+  const sms = await inviterLesNouveaux(c.req.param('id'), depuis).catch(() => ({ envoyes: 0, sansSms: 0 }))
 
   /*
    * --- La difference est facturée tout de suite (30/10) ----------------
@@ -10316,7 +10365,13 @@ app.post('/institution/classes/:id/eleves', async (c) => {
     console.error('[classes] facturation differee', erreurFacture.message)
   }
 
-  return c.json({ ...(data as Record<string, unknown>), facture: facture ?? null })
+  return c.json({
+    ...(data as Record<string, unknown>),
+    facture: facture ?? null,
+    // Les SMS d'inscription partis, et ceux qui n'ont pas pu partir (25/12).
+    sms,
+    lienDInscription: `${SITE_PUBLIC}/inscription/eleve`,
+  })
 })
 
 /*
@@ -14436,6 +14491,7 @@ app.get('/chat/groups/:id/messages', async (c) => {
     .from('chat_messages')
     .select(
       'id, group_id, author_id, body, created_at, client_id, seq, '
+        + 'piece_cle, piece_type, piece_nom, piece_taille, piece_mime, '
         + 'assignments ( id, title, kind, exercise_kind, max_score )',
     )
     .eq('group_id', groupId)
@@ -14528,10 +14584,30 @@ app.get('/chat/groups/:id/messages', async (c) => {
     }
   }
 
+  /*
+   * La pièce jointe (25/12) : une adresse de lecture signée une heure. La
+   * clé est revérifiée ici, en plus de la contrainte de 0112 : on ne signe
+   * jamais rien hors du dossier du groupe et de l'auteur.
+   */
+  const pieces = new Map<string, Record<string, unknown>>()
+  for (const m of messages) {
+    const cle = typeof m.piece_cle === 'string' ? m.piece_cle : null
+    if (!cle || !documents) continue
+    if (!cle.startsWith(`messages/${groupId}/${String(m.author_id)}/`) || cle.includes('..')) continue
+    pieces.set(String(m.id), {
+      type: m.piece_type,
+      nom: m.piece_nom ?? null,
+      taille: m.piece_taille ?? null,
+      mime: m.piece_mime ?? null,
+      url: await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }),
+    })
+  }
+
   return c.json({
     messages: messages
       .map((m) => ({
         exercise: exerciceDe(m),
+        piece: pieces.get(String(m.id)) ?? null,
         id: m.id,
         /*
          * La sequence, rendue au client.
@@ -14559,6 +14635,65 @@ app.get('/chat/groups/:id/messages', async (c) => {
   })
 })
 
+/**
+ * Déposer une pièce jointe dans une discussion (25/12) : une photo, un
+ * fichier ou un message vocal. Même mécanisme que l'image d'une étape de
+ * quiz : une adresse signée dix minutes, le navigateur envoie directement à
+ * R2. Il faut être membre du groupe (`est_membre_groupe`).
+ */
+const PIECES_DU_CHAT: Record<'IMAGE' | 'AUDIO' | 'FICHIER', { types: Record<string, string>; max: number }> = {
+  IMAGE: { types: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }, max: 5 * 1024 * 1024 },
+  AUDIO: {
+    types: { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' },
+    max: 5 * 1024 * 1024,
+  },
+  FICHIER: {
+    types: {
+      'application/pdf': 'pdf',
+      'application/msword': 'doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+      'application/vnd.ms-excel': 'xls',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+      'application/vnd.ms-powerpoint': 'ppt',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+      'text/plain': 'txt',
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+    },
+    max: 10 * 1024 * 1024,
+  },
+}
+
+app.post('/chat/groups/:id/pieces', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!documents) return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
+
+  const groupId = c.req.param('id')
+  const { data: membre } = await asService().rpc('est_membre_groupe', { groupe: groupId, qui: userId })
+  if (membre !== true) return c.json({ error: 'Vous ne faites plus partie de ce groupe.' }, 403)
+
+  const corps = await c.req
+    .json<{ type?: unknown; contentType?: unknown; sizeBytes?: unknown }>()
+    .catch(() => ({}) as { type?: unknown; contentType?: unknown; sizeBytes?: unknown })
+  const genre = PIECES_DU_CHAT[String(corps.type) as keyof typeof PIECES_DU_CHAT]
+  if (!genre) return c.json({ error: 'Type de pièce inconnu.' }, 422)
+  // Le type sans ses paramètres : « audio/webm;codecs=opus » est un webm.
+  const mime = String(corps.contentType ?? '').split(';')[0]!.trim()
+  const extension = genre.types[mime]
+  if (!extension) {
+    return c.json({ error: 'Ce format n’est pas accepté. Envoyez une photo, un PDF, un document Office ou un message vocal.' }, 422)
+  }
+  const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
+  if (taille <= 0 || taille > genre.max) {
+    return c.json({ error: `Le fichier doit peser moins de ${Math.round(genre.max / 1024 / 1024)} Mo.` }, 422)
+  }
+
+  const cle = `messages/${groupId}/${userId}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${extension}`
+  const url = await documents.presign({ method: 'PUT', key: cle, expiresInSeconds: 600 })
+  return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
 const chatEnvoiSchema = z.object({
   body: z.string().min(1).max(2000),
   // Un exercice joint, facultatif. L'identifiant seul : le contenu vit dans
@@ -14578,6 +14713,20 @@ const chatEnvoiSchema = z.object({
    * appuie encore, et le message partait deux fois.
    */
   clientId: z.string().min(8).max(64).optional(),
+  /*
+   * La pièce jointe (25/12), déjà déposée par `POST /chat/groups/:id/pieces`.
+   * Sa clé doit être dans le dossier du groupe et de l'auteur (revérifié
+   * ci-dessous, et par la contrainte de 0112).
+   */
+  piece: z
+    .object({
+      cle: z.string().min(10).max(300),
+      type: z.enum(['IMAGE', 'AUDIO', 'FICHIER']),
+      nom: z.string().trim().max(200).optional(),
+      taille: z.number().int().min(1).max(10 * 1024 * 1024).optional(),
+      mime: z.string().max(100).optional(),
+    })
+    .optional(),
 })
 
 /**
@@ -14596,6 +14745,11 @@ app.post('/chat/groups/:id/messages', async (c) => {
 
   const db = asUser(tokenOf(c))
   const groupId = c.req.param('id')
+
+  const piece = corps.data.piece
+  if (piece && (!piece.cle.startsWith(`messages/${groupId}/${userId}/`) || piece.cle.includes('..'))) {
+    return c.json({ error: 'Cette pièce jointe n’est pas la vôtre.' }, 403)
+  }
 
   /*
    * L'exercice joint doit etre **le sien**.
@@ -14636,6 +14790,15 @@ app.post('/chat/groups/:id/messages', async (c) => {
       body: corps.data.body.trim(),
       assignment_id: corps.data.assignmentId ?? null,
       client_id: corps.data.clientId ?? null,
+      ...(piece
+        ? {
+            piece_cle: piece.cle,
+            piece_type: piece.type,
+            piece_nom: piece.nom ?? null,
+            piece_taille: piece.taille ?? null,
+            piece_mime: piece.mime ?? null,
+          }
+        : {}),
     })
     .select('id, created_at')
     .maybeSingle()
@@ -15991,6 +16154,553 @@ const decisionDEcoleSchema = z.object({
  * Refuser un établissement VÉRIFIÉ lui retire sa vérification (23/12). Il
  * rejoint les refusés, d'où il se vérifie de nouveau.
  */
+/*
+ * =========================================================================
+ * Les fiches du panneau de l'équipe (25/12)
+ * =========================================================================
+ *
+ * Demandes du propriétaire : une page par professeur (son dossier complet,
+ * lisible et téléchargeable, sa photo, le bloquer, le modifier), la même
+ * pour un établissement (vérifié après lecture de ses documents), une page
+ * des élèves (leurs noms, pas d'identifiant ; modifier, supprimer, changer
+ * le mot de passe), et un onglet des vidéos (la regarder, la valider pour
+ * publication ; les directs enregistrés y sont aussi).
+ *
+ * Toutes réservées à l'équipe (`operateurOf`) et passées au journal d'audit
+ * (`/operations*`). Les gestes sur un COMPTE (modifier, bloquer, mot de
+ * passe, supprimer) restent ceux de `/supervision/comptes/:id`.
+ */
+const nomDe = (p: Record<string, unknown> | null | undefined) =>
+  `${String(p?.first_name ?? '')} ${String(p?.last_name ?? '')}`.trim() || 'Sans nom'
+
+/** Une adresse signée, ou nulle sans dépôt configuré. */
+async function signer(cle: string | null | undefined, secondes = 300): Promise<string | null> {
+  if (!cle || !documents) return null
+  return documents.presign({ method: 'GET', key: cle, expiresInSeconds: secondes })
+}
+
+type LiePanneau = Record<string, unknown> | Record<string, unknown>[] | null
+
+app.get('/operations/professeurs/:teacherId', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+  const teacherId = c.req.param('teacherId')
+  const { data: prof } = await service
+    .from('teachers')
+    .select('id, user_id, headline, city, identity_status, diploma_status, created_at, profiles!teachers_user_id_fkey ( first_name, last_name, phone, photo_path, suspended )')
+    .eq('id', teacherId)
+    .maybeSingle()
+  if (!prof) return c.json({ error: 'Professeur introuvable.' }, 404)
+  const profil = one(prof.profiles as LiePanneau)
+  const [{ data: pieces }, { data: diplomes }, { count: cours }, { count: seances }] = await Promise.all([
+    service.from('teacher_documents').select('id, type, status, size_bytes, motif_refus, storage_path, updated_at').eq('teacher_id', teacherId).neq('status', 'PENDING_UPLOAD').order('updated_at', { ascending: false }),
+    service.from('teacher_diplomas').select('id, diploma_type, institution_name, field, graduation_year, status').eq('teacher_id', teacherId).order('graduation_year', { ascending: false }),
+    service.from('video_courses').select('id', { count: 'exact', head: true }).eq('teacher_id', teacherId),
+    service.from('live_courses').select('id', { count: 'exact', head: true }).eq('teacher_id', teacherId),
+  ])
+  const liste = (pieces ?? []) as Record<string, unknown>[]
+  // La photo : celle du profil, sinon la photo de visage du dossier.
+  const selfie = liste.find((d) => d.type === 'SELFIE' && d.status !== 'REJECTED')
+  const photo = await signer((profil?.photo_path as string | null) ?? (selfie?.storage_path as string | null) ?? null, 3600)
+  return c.json({
+    teacherId,
+    userId: prof.user_id,
+    nom: nomDe(profil),
+    phone: profil?.phone ?? null,
+    titre: prof.headline ?? null,
+    ville: prof.city ?? null,
+    identite: prof.identity_status,
+    diplome: prof.diploma_status,
+    suspendu: Boolean(profil?.suspended),
+    depuis: prof.created_at,
+    photo,
+    pieces: liste.map((d) => ({
+      id: d.id,
+      type: d.type,
+      status: d.status,
+      sizeBytes: d.size_bytes ?? null,
+      motif: d.motif_refus ?? null,
+      recueLe: d.updated_at,
+      genre: String(d.storage_path ?? '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+    })),
+    diplomes: ((diplomes ?? []) as Record<string, unknown>[]).map((d) => ({
+      id: d.id,
+      type: d.diploma_type,
+      etablissement: d.institution_name,
+      domaine: d.field ?? null,
+      annee: d.graduation_year,
+      status: d.status,
+    })),
+    cours: cours ?? 0,
+    directs: seances ?? 0,
+  })
+})
+
+app.get('/operations/ecoles/:id/fiche', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+  const id = c.req.param('id')
+  const { data: ecole } = await service
+    .from('institutions')
+    .select('id, name, type, city, district, address, manager_name, phone, email, website, verification_status, owner_id, logo_path, created_at')
+    .eq('id', id)
+    .maybeSingle()
+  if (!ecole) return c.json({ error: 'Établissement introuvable.' }, 404)
+  const [{ data: docs }, { data: historique }, { data: classes }, { data: proprio }] = await Promise.all([
+    service.from('institution_documents').select('id, type, nom, size_bytes, storage_path, ouvert_le, created_at').eq('institution_id', id).order('created_at', { ascending: false }),
+    service.from('institution_verifications').select('decision, motif, created_at').eq('institution_id', id).order('created_at', { ascending: false }).limit(20),
+    service.from('institution_classes').select('id, name, institution_class_students ( id, status )').eq('institution_id', id),
+    ecole.owner_id
+      ? service.from('profiles').select('first_name, last_name, phone, suspended').eq('id', ecole.owner_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+  const lesClasses = (classes ?? []) as Record<string, unknown>[]
+  const p = proprio as Record<string, unknown> | null
+  return c.json({
+    id: ecole.id,
+    nom: ecole.name,
+    type: ecole.type,
+    ville: ecole.city ?? null,
+    commune: ecole.district ?? null,
+    adresse: ecole.address ?? null,
+    responsable: ecole.manager_name ?? null,
+    phone: ecole.phone ?? null,
+    email: ecole.email ?? null,
+    site: ecole.website ?? null,
+    etat: ecole.verification_status,
+    depuis: ecole.created_at,
+    logo: await signer(ecole.logo_path as string | null, 3600),
+    proprietaire: ecole.owner_id
+      ? { userId: ecole.owner_id, nom: nomDe(p), phone: p?.phone ?? null, suspendu: Boolean(p?.suspended) }
+      : null,
+    classes: lesClasses.length,
+    eleves: lesClasses.reduce(
+      (n, k) => n + ((k.institution_class_students as { status: string }[] | null) ?? []).filter((e) => e.status !== 'ENDED').length,
+      0,
+    ),
+    documents: ((docs ?? []) as Record<string, unknown>[]).map((d) => ({
+      id: d.id,
+      type: d.type,
+      nom: d.nom ?? null,
+      sizeBytes: d.size_bytes ?? null,
+      ouvert: Boolean(d.ouvert_le),
+      recuLe: d.created_at,
+      genre: String(d.storage_path ?? '').toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+    })),
+    historique: ((historique ?? []) as Record<string, unknown>[]).map((h) => ({ decision: h.decision, motif: h.motif, le: h.created_at })),
+  })
+})
+
+/** Ouvrir un document d'établissement : il est noté lu, par qui et quand. */
+app.get('/operations/ecoles/documents/:id/lien', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  if (!documents) return c.json({ error: 'Le dépôt des pièces est indisponible pour le moment.' }, 503)
+  const service = asService()
+  const { data: doc } = await service.from('institution_documents').select('id, storage_path, ouvert_le').eq('id', c.req.param('id')).maybeSingle()
+  if (!doc) return c.json({ error: 'Document introuvable.' }, 404)
+  if (!doc.ouvert_le) {
+    await service.from('institution_documents').update({ ouvert_le: new Date().toISOString(), ouvert_par: operateur }).eq('id', doc.id)
+  }
+  const cle = String(doc.storage_path)
+  return c.json({
+    url: await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 300 }),
+    expiresInSeconds: 300,
+    genre: cle.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+  })
+})
+
+/* --- Les élèves, par leur nom ---------------------------------------------- */
+
+app.get('/operations/eleves', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const q = (c.req.query('q') ?? '').trim().slice(0, 60)
+  const page = Math.max(1, Number(c.req.query('page') ?? 1) || 1)
+  const parPage = 30
+  let requete = asService()
+    .from('profiles')
+    .select('id, first_name, last_name, phone, city, suspended, created_at', { count: 'exact' })
+    .eq('role', 'STUDENT')
+  if (q) {
+    const chiffres = q.replace(/\D/g, '')
+    const motif = q.replace(/[%,()*]/g, ' ').trim()
+    requete = chiffres.length >= 3
+      ? requete.ilike('phone', `%${chiffres}%`)
+      : requete.or(`first_name.ilike.%${motif}%,last_name.ilike.%${motif}%`)
+  }
+  const { data, count, error } = await requete.order('created_at', { ascending: false }).range((page - 1) * parPage, page * parPage - 1)
+  if (error) {
+    console.error('[operations] eleves', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({
+    total: count ?? 0,
+    page,
+    parPage,
+    eleves: ((data ?? []) as Record<string, unknown>[]).map((p) => ({
+      userId: p.id,
+      nom: nomDe(p),
+      phone: p.phone ?? null,
+      ville: p.city ?? null,
+      suspendu: Boolean(p.suspended),
+      depuis: p.created_at,
+    })),
+  })
+})
+
+app.get('/operations/eleves/:userId', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+  const userId = c.req.param('userId')
+  const { data: profil } = await service.from('profiles').select('id, role, first_name, last_name, phone, city, suspended, created_at').eq('id', userId).maybeSingle()
+  if (!profil || profil.role !== 'STUDENT') return c.json({ error: 'Élève introuvable.' }, 404)
+  const [{ data: fiche }, { data: classes }, { count: quiz }, { data: points }] = await Promise.all([
+    service.from('students').select('level_id, school_name, city, district, levels ( name )').eq('user_id', userId).maybeSingle(),
+    service.from('institution_class_students').select('status, institution_classes ( name, institutions ( name ) )').eq('student_user_id', userId).neq('status', 'ENDED'),
+    service.from('quiz_attempts').select('quiz_id', { count: 'exact', head: true }).eq('user_id', userId),
+    service.from('point_ledger').select('delta').eq('user_id', userId).limit(5000),
+  ])
+  return c.json({
+    userId,
+    nom: nomDe(profil),
+    prenom: profil.first_name ?? '',
+    nomDeFamille: profil.last_name ?? '',
+    phone: profil.phone ?? null,
+    ville: (fiche?.city as string | null) ?? profil.city ?? null,
+    commune: (fiche?.district as string | null) ?? null,
+    niveau: (one(fiche?.levels as LiePanneau)?.name as string | undefined) ?? null,
+    niveauId: (fiche?.level_id as string | null) ?? null,
+    ecole: (fiche?.school_name as string | null) ?? null,
+    suspendu: Boolean(profil.suspended),
+    depuis: profil.created_at,
+    classes: ((classes ?? []) as Record<string, unknown>[]).map((k) => {
+      const classe = one(k.institution_classes as LiePanneau)
+      return { classe: String(classe?.name ?? ''), ecole: String(one(classe?.institutions as LiePanneau)?.name ?? ''), inscrit: k.status === 'ACTIVE' }
+    }),
+    reponsesDeQuiz: quiz ?? 0,
+    points: ((points ?? []) as { delta: number }[]).reduce((n, l) => n + Number(l.delta ?? 0), 0),
+  })
+})
+
+const ficheEleveSchema = z.object({
+  niveauId: z.string().trim().max(64).nullable().optional(),
+  ecole: z.string().trim().max(120).nullable().optional(),
+  ville: z.string().trim().max(80).nullable().optional(),
+})
+
+/** Ce que l'élève a déclaré de sa scolarité. Le nom et le numéro passent par `/supervision/comptes/:id`. */
+app.patch('/operations/eleves/:userId', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = ficheEleveSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const changement: Record<string, unknown> = {}
+  if (corps.data.niveauId !== undefined) changement.level_id = corps.data.niveauId || null
+  if (corps.data.ecole !== undefined) changement.school_name = corps.data.ecole || null
+  if (corps.data.ville !== undefined) changement.city = corps.data.ville || null
+  if (Object.keys(changement).length === 0) return c.json({ error: 'Rien à modifier.' }, 400)
+  const { error } = await asService().from('students').update(changement).eq('user_id', c.req.param('userId'))
+  if (error) {
+    console.error('[operations] fiche eleve', error.message)
+    return c.json({ error: 'La modification n’a pas pu être enregistrée.' }, 500)
+  }
+  return c.json({ userId: c.req.param('userId'), ...corps.data })
+})
+
+/* --- Les vidéos, regardées avant d'être publiées --------------------------- */
+
+app.get('/operations/videos', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const etat = c.req.query('etat') ?? 'EN_REVUE'
+  const service = asService()
+  if (etat === 'DIRECTS') {
+    const { data } = await service
+      .from('live_sessions')
+      .select('id, starts_at, duration_minutes, recording_status, live_courses ( title, teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) ) )')
+      .not('recording_status', 'is', null)
+      .order('starts_at', { ascending: false })
+      .limit(100)
+    return c.json({
+      directs: ((data ?? []) as Record<string, unknown>[]).map((d) => {
+        const cours = one(d.live_courses as LiePanneau)
+        return {
+          id: d.id,
+          titre: (cours?.title as string | null) ?? 'Séance en direct',
+          professeur: nomDe(one(one(cours?.teachers as LiePanneau)?.profiles as LiePanneau)),
+          le: d.starts_at,
+          minutes: d.duration_minutes,
+          etat: d.recording_status,
+        }
+      }),
+    })
+  }
+  const { data } = await service
+    .from('video_courses')
+    .select('id, title, status, price, purchase_count, updated_at, teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) )')
+    .eq('status', ['EN_REVUE', 'PUBLISHED', 'HIDDEN', 'DRAFT'].includes(etat) ? etat : 'EN_REVUE')
+    .order('updated_at', { ascending: false })
+    .limit(100)
+  return c.json({
+    videos: ((data ?? []) as Record<string, unknown>[]).map((v) => ({
+      id: v.id,
+      titre: v.title,
+      etat: v.status,
+      prix: v.price,
+      achats: v.purchase_count,
+      le: v.updated_at,
+      professeur: nomDe(one(one(v.teachers as LiePanneau)?.profiles as LiePanneau)),
+    })),
+  })
+})
+
+app.get('/operations/videos/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+  const id = c.req.param('id')
+  const { data: cours } = await service
+    .from('video_courses')
+    .select('id, title, description, status, price, purchase_count, revue_motif, updated_at, teacher_id, teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) )')
+    .eq('id', id)
+    .maybeSingle()
+  if (!cours) return c.json({ error: 'Cours introuvable.' }, 404)
+  const { data: elements } = await service
+    .from('course_items')
+    .select('id, title, kind, position, provider_video_id, provider_status, duration_seconds, course_chapters!inner ( course_id, title, position )')
+    .eq('course_chapters.course_id', id)
+    .order('position')
+  const items = []
+  for (const e of (elements ?? []) as Record<string, unknown>[]) {
+    const chapitre = one(e.course_chapters as LiePanneau)
+    let lecture: string | null = null
+    if (e.kind === 'VIDEO' && e.provider_video_id && video && e.provider_status === 'READY') {
+      lecture = (await video.playbackUrls(String(e.provider_video_id), { ttlSeconds: 3600 }).catch(() => null))?.iframe ?? null
+    }
+    items.push({
+      id: e.id,
+      titre: e.title,
+      genre: e.kind,
+      chapitre: chapitre?.title ?? null,
+      pret: e.provider_status === 'READY',
+      minutes: e.duration_seconds ? Math.round(Number(e.duration_seconds) / 60) : null,
+      lecture,
+    })
+  }
+  return c.json({
+    id: cours.id,
+    titre: cours.title,
+    description: cours.description ?? null,
+    etat: cours.status,
+    prix: cours.price,
+    achats: cours.purchase_count,
+    motif: cours.revue_motif ?? null,
+    le: cours.updated_at,
+    teacherId: cours.teacher_id,
+    professeur: nomDe(one(one(cours.teachers as LiePanneau)?.profiles as LiePanneau)),
+    items,
+  })
+})
+
+const decisionDeVideoSchema = z.object({
+  decision: z.enum(['PUBLISHED', 'HIDDEN', 'DRAFT']),
+  motif: z.string().trim().max(600).optional(),
+})
+
+/** Publier un cours, le masquer, ou le renvoyer au professeur avec un motif. */
+app.post('/operations/videos/:id/decision', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = decisionDeVideoSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Décision illisible.' }, 400)
+  const { decision } = corps.data
+  const motif = corps.data.motif?.trim() ?? ''
+  if (decision !== 'PUBLISHED' && motif.length < 10) {
+    return c.json({ error: 'Écrivez pourquoi, en 10 caractères au moins : le professeur le lira.' }, 400)
+  }
+  const service = asService()
+  const { data: cours } = await service.from('video_courses').select('id, title, teachers ( user_id )').eq('id', c.req.param('id')).maybeSingle()
+  if (!cours) return c.json({ error: 'Cours introuvable.' }, 404)
+  const { error } = await service
+    .from('video_courses')
+    .update({
+      status: decision,
+      revue_motif: decision === 'PUBLISHED' ? null : motif,
+      revu_par: operateur,
+      revu_le: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', cours.id)
+  if (error) {
+    console.error('[operations] decision video', error.message)
+    return c.json({ error: 'La décision n’a pas pu être enregistrée.' }, 500)
+  }
+  const auteur = one(cours.teachers as LiePanneau)?.user_id
+  if (auteur) {
+    await service
+      .from('notifications')
+      .insert({
+        id: crypto.randomUUID(),
+        user_id: String(auteur),
+        kind: 'MESSAGE',
+        title: decision === 'PUBLISHED' ? `« ${cours.title} » est publié` : `« ${cours.title} » vous revient`,
+        body: decision === 'PUBLISHED' ? 'L’équipe a regardé votre cours : il est en ligne.' : motif,
+        route: '/cours/mes-cours',
+      })
+      .then(() => undefined, () => undefined)
+  }
+  return c.json({ id: cours.id, etat: decision })
+})
+
+const modificationDeVideoSchema = z.object({
+  titre: z.string().trim().min(3).max(120),
+  description: z.string().trim().max(4000).nullable().optional(),
+})
+
+app.put('/operations/videos/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = modificationDeVideoSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Un titre de 3 caractères au moins est attendu.' }, 400)
+  const { error } = await asService()
+    .from('video_courses')
+    .update({ title: corps.data.titre, description: corps.data.description ?? null, updated_at: new Date().toISOString() })
+    .eq('id', c.req.param('id'))
+  if (error) return c.json({ error: 'La modification n’a pas pu être enregistrée.' }, 500)
+  return c.json({ id: c.req.param('id'), ...corps.data })
+})
+
+/** Supprimer un cours : refusé s'il a été acheté (on le masque alors). */
+app.delete('/operations/videos/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+  const { data: cours } = await service.from('video_courses').select('id, purchase_count').eq('id', c.req.param('id')).maybeSingle()
+  if (!cours) return c.json({ error: 'Cours introuvable.' }, 404)
+  if (Number(cours.purchase_count ?? 0) > 0) {
+    return c.json({ error: 'Ce cours a été acheté : masquez-le plutôt, les élèves qui l’ont payé le gardent.' }, 409)
+  }
+  const { error } = await service.from('video_courses').delete().eq('id', cours.id)
+  if (error) return c.json({ error: 'La suppression n’a pas abouti.' }, 500)
+  return c.json({ id: cours.id, supprime: true })
+})
+
+/** Un direct enregistré : l'équipe le regarde comme une vidéo. */
+app.get('/operations/directs/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const { data: seance } = await asService()
+    .from('live_sessions')
+    .select('id, starts_at, duration_minutes, recording_status, recording_video_id, live_courses ( title, teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) ) )')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+  if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
+  const cours = one(seance.live_courses as LiePanneau)
+  const lecture = seance.recording_video_id && video
+    ? (await video.playbackUrls(String(seance.recording_video_id), { ttlSeconds: 3600 }).catch(() => null))?.iframe ?? null
+    : null
+  return c.json({
+    id: seance.id,
+    titre: (cours?.title as string | null) ?? 'Séance en direct',
+    professeur: nomDe(one(one(cours?.teachers as LiePanneau)?.profiles as LiePanneau)),
+    le: seance.starts_at,
+    minutes: seance.duration_minutes,
+    etat: seance.recording_status,
+    lecture,
+  })
+})
+
+/* --- Un établissement dépose ses documents (0114) -------------------------- */
+
+const TYPES_DE_DOCUMENT_D_ECOLE = ['AGREMENT', 'REGISTRE', 'IDENTITE_RESPONSABLE', 'AUTRE'] as const
+const FORMATS_DE_DOCUMENT: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+
+app.get('/institution/documents', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const { data } = await asService()
+    .from('institution_documents')
+    .select('id, type, nom, size_bytes, created_at')
+    .eq('institution_id', institutionId)
+    .order('created_at', { ascending: false })
+  return c.json({
+    documents: ((data ?? []) as Record<string, unknown>[]).map((d) => ({
+      id: d.id,
+      type: d.type,
+      nom: d.nom ?? null,
+      sizeBytes: d.size_bytes ?? null,
+      recuLe: d.created_at,
+    })),
+  })
+})
+
+app.post('/institution/documents/depot', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  if (!documents) return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
+  const corps = await c.req
+    .json<{ contentType?: unknown; sizeBytes?: unknown }>()
+    .catch(() => ({}) as { contentType?: unknown; sizeBytes?: unknown })
+  const extension = FORMATS_DE_DOCUMENT[String(corps.contentType ?? '')]
+  if (!extension) return c.json({ error: 'Un PDF ou une photo (JPEG, PNG, WebP) est attendu.' }, 422)
+  const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
+  if (taille <= 0 || taille > 10 * 1024 * 1024) return c.json({ error: 'Le document doit peser moins de 10 Mo.' }, 422)
+  const cle = `ecoles/${institutionId}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${extension}`
+  return c.json({
+    key: cle,
+    uploadUrl: await documents.presign({ method: 'PUT', key: cle, expiresInSeconds: 600 }),
+    expiresInSeconds: 600,
+  })
+})
+
+const documentDEcoleSchema = z.object({
+  cle: z.string().min(10).max(300),
+  type: z.enum(TYPES_DE_DOCUMENT_D_ECOLE),
+  nom: z.string().trim().max(200).optional(),
+  taille: z.number().int().min(1).max(10 * 1024 * 1024).optional(),
+})
+
+app.post('/institution/documents', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const corps = documentDEcoleSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!corps.data.cle.startsWith(`ecoles/${institutionId}/`) || corps.data.cle.includes('..')) {
+    return c.json({ error: 'Ce document n’est pas le vôtre.' }, 403)
+  }
+  const { data, error } = await asService()
+    .from('institution_documents')
+    .insert({
+      institution_id: institutionId,
+      type: corps.data.type,
+      storage_path: corps.data.cle,
+      nom: corps.data.nom ?? null,
+      size_bytes: corps.data.taille ?? null,
+    })
+    .select('id, created_at')
+    .single()
+  if (error) {
+    console.error('[ecole] document', error.message)
+    return c.json({ error: 'Le document n’a pas pu être enregistré. Réessayez.' }, 500)
+  }
+  return c.json({ id: data.id, recuLe: data.created_at })
+})
+
 app.post('/operations/ecoles/:id/decision', async (c) => {
   const operateur = await operateurOf(c.get('userId'))
   if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
@@ -16019,6 +16729,19 @@ app.post('/operations/ecoles/:id/decision', async (c) => {
     .eq('id', id)
     .maybeSingle()
   if (!ecole) return c.json({ error: 'Établissement introuvable.' }, 404)
+
+  // Vérifier, c'est avoir lu (25/12, 0114) : au moins un document, et tous ouverts.
+  if (decision === 'VERIFIED') {
+    const { data: pieces } = await service.from('institution_documents').select('id, ouvert_le').eq('institution_id', id)
+    const liste = (pieces ?? []) as { id: string; ouvert_le: string | null }[]
+    if (liste.length === 0) {
+      return c.json({ error: 'Cet établissement n’a déposé aucun document : il ne peut pas encore être vérifié.' }, 409)
+    }
+    const nonLus = liste.filter((d) => !d.ouvert_le).length
+    if (nonLus > 0) {
+      return c.json({ error: `Ouvrez d’abord ${nonLus > 1 ? `les ${nonLus} documents non lus` : 'le document non lu'} de l’établissement.` }, 409)
+    }
+  }
   const actuel = String(ecole.verification_status)
   if (!decisionPossible(actuel, decision)) {
     return c.json(
@@ -19999,7 +20722,12 @@ app.patch('/courses/:id', async (c) => {
   const modification: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   }
-  if (corps.data.status) modification.status = corps.data.status
+  /*
+   * « Publier » soumet le cours à l'équipe (25/12, 0114) : il passe EN_REVUE,
+   * et c'est l'équipe qui le publie après l'avoir regardé.
+   */
+  if (corps.data.status) modification.status = corps.data.status === 'PUBLISHED' ? 'EN_REVUE' : corps.data.status
+  if (corps.data.status === 'PUBLISHED') modification.revue_motif = null
   if (corps.data.price !== undefined) modification.price = corps.data.price
 
   const { data, error } = await service
@@ -20590,9 +21318,18 @@ app.patch('/supervision/comptes/:id', async (c) => {
     return c.json({ error: 'La modification n’a pas pu être enregistrée.' }, 500)
   }
 
+  /*
+   * Bloquer, vraiment (25/12). `suspended` ne fermait que ce que la base
+   * filtre : un compte suspendu se connectait encore, et appelait les routes
+   * du serveur. Le compte d'authentification est maintenant banni (cent ans),
+   * et débanni à la levée. Un échec ici est noté ; la suspension reste posée.
+   */
+  const { error: ban } = await service.auth.admin.updateUserById(id, { ban_duration: suspendu ? '876000h' : 'none' })
+  if (ban) console.error('[supervision] blocage de la connexion impossible', ban.message)
+
   // L'intergiciel d'audit enregistre l'appel, l'appelant et la charge utile
   // — donc le motif avec. Un second enregistrement ferait deux lignes.
-  return c.json({ id, suspendu })
+  return c.json({ id, suspendu, connexionBloquee: suspendu && !ban })
 })
 
 const motifProvisoireSchema = z.object({
@@ -21675,6 +22412,11 @@ const etapeSchema = z.object({
   // Facultative. Absente, l'écran montre un « ? » à sa place.
   imagePath: z.string().trim().max(400).optional(),
   question: z.string().trim().min(1).max(500),
+  /*
+   * Pourquoi c'est la bonne réponse (25/12), facultatif. Absente : on n'y
+   * touche pas (le téléphone ne l'envoie pas encore). Vide : on l'efface.
+   */
+  explication: z.string().trim().max(600).nullable().optional(),
   reponses: z
     .array(
       z.object({
@@ -21737,6 +22479,20 @@ app.post('/quiz/:id/etapes', async (c) => {
     if (error.code === '42501') return c.json({ error: 'Quiz inaccessible.' }, 403)
     console.error('[quiz] etape impossible', error.message)
     return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
+  }
+
+  // L'explication, par sa propre fonction (0111) : `enregistrer_etape` n'est
+  // pas réécrite. Un échec ici ne défait pas l'étape : on le dit.
+  if (corps.data.explication !== undefined) {
+    const { error: sansExplication } = await asService().rpc('ecrire_explication', {
+      p_etape: data,
+      p_user: userId,
+      p_texte: corps.data.explication ?? '',
+    })
+    if (sansExplication) {
+      console.error('[quiz] explication non enregistree', sansExplication.message)
+      return c.json({ etapeId: data, position: corps.data.position, explication: 'non-enregistree' })
+    }
   }
 
   return c.json({ etapeId: data, position: corps.data.position })
@@ -22075,7 +22831,20 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
       .maybeSingle()
     pointsGagnes = Number(ligne?.delta ?? 0)
   }
-  return c.json({ ...(data as Record<string, unknown>), pointsGagnes })
+  /*
+   * L'explication du professeur (25/12), avec la correction et jamais avant :
+   * la fonction (0111) exige la réponse inscrite de cet élève, ou l'auteur.
+   * Illisible, elle manque, et la correction part quand même.
+   */
+  const { data: explication } = await asService().rpc('explication_de_l_etape', {
+    p_etape: c.req.param('id'),
+    p_user: userId,
+  })
+  return c.json({
+    ...(data as Record<string, unknown>),
+    pointsGagnes,
+    explication: typeof explication === 'string' ? explication : null,
+  })
 })
 
 /**
@@ -22156,7 +22925,17 @@ app.get('/quiz/:id/mon-resultat', async (c) => {
   }
   if (!data) return c.json({ error: 'Vous n’avez pas encore passé ce quiz.' }, 404)
 
-  return c.json(data)
+  // Les explications des étapes déjà répondues (0111), par rang.
+  const { data: explications } = await asService().rpc('explications_du_quiz', {
+    p_quiz: c.req.param('id'),
+    p_user: userId,
+  })
+  const parRang = (explications ?? {}) as Record<string, string>
+  const resultat = data as { steps?: { position: number }[] } & Record<string, unknown>
+  return c.json({
+    ...resultat,
+    steps: (resultat.steps ?? []).map((etape) => ({ ...etape, explication: parRang[String(etape.position)] ?? null })),
+  })
 })
 
 /**
@@ -23343,7 +24122,39 @@ async function equipesDeLaSaison(saisonId: string): Promise<{
   parExamen: Record<Examen, Map<string, { equipe: Equipe; membres: string[] }>>
   equipeDe: Map<string, Equipe>
 }> {
+  /*
+   * Depuis le 25/12 (0113) : une équipe par école de Conakry, faite des dix
+   * élèves qu'elle a choisis. Chacun passe l'épreuve de son examen ; le
+   * relais se compte sur la part de l'équipe qui passe cet examen (8 sur 10,
+   * en proportion). L'ancienne composition (classes, villes) est gardée
+   * dessous, appelée seulement si aucune sélection n'existe encore.
+   */
   const service = asService()
+  const { data: choisis } = await service
+    .from('olympiades_selection')
+    .select('student_user_id, institution_id, institutions ( name ), institution_class_students ( institution_classes ( level_id ) )')
+    .eq('saison_id', saisonId)
+  if ((choisis ?? []).length > 0) {
+    type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+    const lignes = (choisis ?? []) as Record<string, unknown>[]
+    const ids = lignes.map((l) => String(l.student_user_id))
+    const { data: niveaux } = await service.from('students').select('user_id, level_id').in('user_id', ids)
+    const niveauDe = new Map(((niveaux ?? []) as { user_id: string; level_id: string | null }[]).map((n) => [n.user_id, n.level_id]))
+    const parExamen: Record<Examen, Map<string, { equipe: Equipe; membres: string[] }>> = { BEPC: new Map(), BAC: new Map() }
+    const equipeDeLEleve = new Map<string, Equipe>()
+    for (const l of lignes) {
+      const userId = String(l.student_user_id)
+      const classe = one(one(l.institution_class_students as Lie)?.institution_classes as Lie)
+      const examen = examenDuNiveau(niveauDe.get(userId) ?? (classe?.level_id as string | null) ?? null)
+      const equipe = equipeDeLEcole(String(l.institution_id), String(one(l.institutions as Lie)?.name ?? ''))
+      equipeDeLEleve.set(userId, equipe)
+      if (!examen) continue
+      const groupe = parExamen[examen].get(equipe.cle) ?? { equipe, membres: [] }
+      groupe.membres.push(userId)
+      parExamen[examen].set(equipe.cle, groupe)
+    }
+    return { parExamen, equipeDe: equipeDeLEleve }
+  }
   // Seuls les élèves qui ont dit « je participe » courent (0101).
   const participants = new Set(
     (await parPages<{ user_id: string }>((de, a) =>
@@ -23508,13 +24319,43 @@ app.get('/olympiades/moi', async (c) => {
 
   const institutionId = await institutionIdOf(userId)
   if (institutionId) {
-    const { data } = await asService()
-      .from('olympiades_inscriptions')
-      .select('inscrite_le')
-      .eq('saison_id', saison.id)
-      .eq('institution_id', institutionId)
-      .maybeSingle()
-    return c.json({ saison, ecole: { inscrite: Boolean(data) } })
+    const service = asService()
+    const [{ data }, { data: ecole }, { data: choisis }, { data: eleves }] = await Promise.all([
+      service.from('olympiades_inscriptions').select('inscrite_le').eq('saison_id', saison.id).eq('institution_id', institutionId).maybeSingle(),
+      service.from('institutions').select('city, district').eq('id', institutionId).maybeSingle(),
+      service.from('olympiades_selection').select('class_student_id').eq('saison_id', saison.id).eq('institution_id', institutionId),
+      service
+        .from('institution_class_students')
+        .select('id, student_name, student_user_id, institution_classes!inner ( name, level_id, institution_id )')
+        .eq('institution_classes.institution_id', institutionId)
+        .eq('status', 'ACTIVE')
+        .order('student_name')
+        .limit(500),
+    ])
+    type Lie = Record<string, unknown> | Record<string, unknown>[] | null
+    const dejaChoisis = new Set(((choisis ?? []) as { class_student_id: string }[]).map((x) => x.class_student_id))
+    return c.json({
+      saison,
+      ecole: {
+        inscrite: Boolean(data) && dejaChoisis.size > 0,
+        // Conakry d'abord (25/12) : la ville de l'école, ou l'une de ses communes.
+        aConakry: aConakry(ecole?.city as string | null, ecole?.district as string | null),
+        ville: (ecole?.city as string | null) ?? null,
+        aChoisir: ELEVES_PAR_ECOLE,
+        // Les élèves des classes de l'école, avec leur classe ; sans compte, ils ne peuvent pas courir.
+        eleves: ((eleves ?? []) as Record<string, unknown>[]).map((e) => {
+          const classe = one(e.institution_classes as Lie)
+          return {
+            id: String(e.id),
+            nom: String(e.student_name ?? ''),
+            classe: String(classe?.name ?? ''),
+            examen: examenDuNiveau((classe?.level_id as string | null) ?? null),
+            compte: e.student_user_id !== null,
+            choisi: dejaChoisis.has(String(e.id)),
+          }
+        }),
+      },
+    })
   }
 
   const [r, { data: reponse }] = await Promise.all([
@@ -23530,9 +24371,10 @@ app.get('/olympiades/moi', async (c) => {
   const participation = {
     inscrit,
     // Une seule fois : tant qu'il n'a pas répondu, et dans la fenêtre.
-    aDemander: inscrit === null && fenetreDInscription(saison.debut, maintenant),
+    aDemander: inscrit === null && fenetreDInscription(saison.debut, maintenant) && r.equipes.equipeDe.has(userId),
   }
-  const equipe = inscrit ? r.equipes.equipeDe.get(userId) ?? null : null
+  // Choisi par son école (0113) : c'est elle qui l'inscrit, pas un « oui » de sa part.
+  const equipe = r.equipes.equipeDe.get(userId) ?? null
   const fiche = await ficheEleve(userId)
   const examen = examenDuNiveau(fiche?.level_id)
   const epreuve = r.epreuves.find(
@@ -23566,7 +24408,7 @@ app.get('/olympiades/moi', async (c) => {
           ville: villeDuTour(ligne?.etapes ?? 0),
         }
       : null,
-    epreuve: epreuve && inscrit
+    epreuve: epreuve && equipe
       ? { quizId: epreuve.quiz_id, titre: epreuve.titre, faite: maNote !== null, note: maNote }
       : null,
     relais: RELAIS,
@@ -23605,14 +24447,29 @@ app.post('/olympiades/inscription', async (c) => {
   if (!institutionId) return c.json({ error: 'Réservé aux écoles.' }, 403)
   const saison = await saisonCourante(new Date())
   if (!saison) return c.json({ error: 'Aucune saison n’est ouverte.' }, 409)
-  const { error } = await asService()
-    .from('olympiades_inscriptions')
-    .upsert({ saison_id: saison.id, institution_id: institutionId }, { onConflict: 'saison_id,institution_id', ignoreDuplicates: true })
+
+  // Conakry d'abord (25/12) : les autres villes viendront à une prochaine saison.
+  const { data: ecole } = await asService().from('institutions').select('city, district').eq('id', institutionId).maybeSingle()
+  if (!aConakry(ecole?.city as string | null, ecole?.district as string | null)) {
+    return c.json({ error: 'La saison 1 des Olympiades se court à Conakry. Votre école pourra s’inscrire à une prochaine saison.' }, 409)
+  }
+
+  // Dix élèves, choisis par l'école (0113).
+  const corps = z.object({ eleves: z.array(z.string().min(1).max(64)).length(ELEVES_PAR_ECOLE) }).safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: `Choisissez exactement ${ELEVES_PAR_ECOLE} élèves.` }, 400)
+
+  const { error } = await asService().rpc('choisir_les_dix', {
+    p_saison: saison.id,
+    p_institution: institutionId,
+    p_eleves: corps.data.eleves,
+  })
   if (error) {
+    if (error.code === '23505') return c.json({ error: 'Un de ces élèves court déjà pour une autre école.' }, 409)
+    if (error.code === '22023') return c.json({ error: 'Choisissez dix élèves différents, inscrits dans vos classes et qui ont un compte.' }, 400)
     console.error('[olympiades] inscription', error.message)
     return c.json({ error: 'L’inscription n’a pas abouti. Réessayez dans un instant.' }, 503)
   }
-  return c.json({ saison, inscrite: true })
+  return c.json({ saison, inscrite: true, eleves: ELEVES_PAR_ECOLE })
 })
 
 /**

@@ -57,10 +57,8 @@ describe('l’en-tête, sur ordinateur', () => {
     expect(bureau).not.toMatch(/\.topbar__nom \{/)
   })
 
-  it('pose la cloche et le profil sans pastille colorée', () => {
-    expect(bureau).toMatch(
-      /\.topbar \.cloche,\s*\.topbar \.topbar__account--quiet \{[^}]*background: transparent/,
-    )
+  it('pose le menu du compte sans pastille colorée (25/12)', () => {
+    expect(css).toMatch(/\.menu-compte__bouton \{[^}]*background: transparent/)
   })
 
   it('compte sa hauteur, pour ce qui remplit la fenêtre', () => {

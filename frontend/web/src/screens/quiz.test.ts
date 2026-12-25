@@ -346,7 +346,8 @@ describe('le brouillon a un chemin de retour', () => {
  */
 describe('le passage à l’étape suivante', () => {
   it('se fait tout seul quand le temps est écoulé', () => {
-    const effet = ecran.slice(ecran.indexOf('if (!tempsEcoule || !correction) return'))
+    // Corrigée, ou gardée pendant une coupure (25/12) : le temps écoulé passe à la suite.
+    const effet = ecran.slice(ecran.indexOf('if (!tempsEcoule || (!correction && !gardee)) return'))
     expect(
       effet.slice(0, 400),
       'le temps écoulé ne mène plus à l’étape suivante',
@@ -358,7 +359,8 @@ describe('le passage à l’étape suivante', () => {
      * Le délai, nommément. Un `setTimeout` à 0 — ou l'appel direct, sans
      * minuterie — passerait ce test s'il ne cherchait que `setIndex`.
      */
-    const effet = ecran.slice(ecran.indexOf('if (!tempsEcoule || !correction) return'))
+    // Corrigée, ou gardée pendant une coupure (25/12) : le temps écoulé passe à la suite.
+    const effet = ecran.slice(ecran.indexOf('if (!tempsEcoule || (!correction && !gardee)) return'))
     const delai = effet.match(/\}, (\d+)\)/)
     expect(delai, 'le passage automatique n’a plus de délai').not.toBeNull()
     expect(
@@ -564,10 +566,11 @@ describe('fermer un quiz, et relire son résultat', () => {
     const debut = ecran.indexOf('function QuestionDuResultat(')
     const question = ecran.slice(debut, ecran.indexOf('export function MonResultatDeQuiz()'))
     expect(debut).toBeGreaterThan(0)
-    expect(question).toMatch(/\{correctes \? \(\s+<RowItem icon="check" title="Bonne réponse"/)
+    // Une réponse gardée pendant une coupure (25/12) dit qu'elle attend l'envoi.
+    expect(question).toMatch(/\) : correctes \? \(\s+<RowItem icon="check" title="Bonne réponse"/)
     expect(question).toContain('Refaites le quiz pour y répondre')
     // « Votre réponse » : seulement sur une erreur, et quand l'écran la connaît.
-    expect(question).toContain("statut === 'fausse' && choisies ?")
+    expect(question).toContain("(statut === 'fausse' || statut === 'attente') && choisies ?")
   })
 
   it('L’ADRESSE DU RÉSULTAT PASSE AVANT CELLE DU QUIZ', () => {

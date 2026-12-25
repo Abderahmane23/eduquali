@@ -410,10 +410,10 @@ const ECOLES: PageDuSite = {
   ],
   olympiades: {
     rubrique: 'Olympiades EduQuali',
-    titre: 'Vos classes contre celles des autres écoles.',
+    titre: 'Dix de vos élèves contre les autres écoles.',
     texte:
       'Une épreuve par semaine pour préparer le BEPC et le BAC, de janvier à '
-      + 'mai. Une classe marque quand 8 élèves sur 10 la passent.',
+      + 'mai, à Conakry. Votre équipe marque quand 8 élèves sur 10 la passent.',
   },
   final: {
     titre: { avant: 'Créez vos ', surligne: 'classes virtuelles.', apres: '' },
@@ -527,8 +527,8 @@ const ELEVES: PageDuSite = {
     rubrique: 'Olympiades EduQuali',
     titre: 'Préparez le BEPC et le BAC en équipe.',
     texte:
-      'Une épreuve par semaine, avec votre classe ou votre ville. Chaque '
-      + 'semaine gagnée fait avancer votre équipe sur le tour de Guinée.',
+      'Une épreuve par semaine, dans l’équipe de votre école à Conakry. '
+      + 'Chaque semaine gagnée fait avancer votre équipe sur le tour de Guinée.',
   },
   final: {
     titre: { avant: 'Votre place est ', surligne: 'dans la classe.', apres: '' },
@@ -841,10 +841,10 @@ export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
   titreDeLaPage: 'EduQuali — Olympiades : le BEPC et le BAC en équipe',
   hero: {
     surTitre: 'Olympiades EduQuali',
-    titre: { avant: 'Une épreuve par semaine. ', surligne: 'Toute la classe avance.', apres: '' },
+    titre: { avant: 'Une épreuve par semaine. ', surligne: 'Dix élèves par école.', apres: '' },
     texte:
-      'Vingt semaines pour préparer le BEPC et le BAC, classe contre classe. '
-      + 'Votre classe marque quand 8 élèves sur 10 passent l’épreuve.',
+      'Vingt semaines pour préparer le BEPC et le BAC, école contre école, à '
+      + 'Conakry. Votre équipe marque quand 8 élèves sur 10 passent l’épreuve.',
     rassure: 'Saison 1 : du lundi 11 janvier au dimanche 30 mai 2027.',
   },
   regles: {
@@ -857,9 +857,9 @@ export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
           + 'semaine, depuis un téléphone.',
       },
       {
-        titre: 'Le relais de la classe',
+        titre: 'Le relais de l’équipe',
         texte:
-          'Votre classe marque si 8 élèves sur 10 passent l’épreuve. Son score '
+          'Votre équipe marque si 8 élèves sur 10 passent l’épreuve. Son score '
           + 'est la moyenne de leurs notes sur 20.',
       },
       {
@@ -880,14 +880,14 @@ export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
     {
       question: 'Qui peut participer ?',
       reponse:
-        'Les élèves de 10e année et de terminale. Ceux d’une école inscrite '
-        + 'courent avec leur classe, les autres avec leur ville.',
+        'Pour cette première saison, les écoles de Conakry. Chacune inscrit '
+        + 'dix élèves de 10e année ou de terminale, qu’elle choisit.',
     },
     {
       question: 'Combien coûte l’inscription ?',
       reponse:
-        'Rien : l’inscription aux Olympiades est gratuite. Il suffit d’un '
-        + 'compte EduQuali.',
+        'Rien : l’inscription aux Olympiades est gratuite. L’école choisit '
+        + 'ses dix élèves depuis son compte EduQuali.',
     },
     {
       question: 'Les épreuves sont-elles des sujets officiels ?',
@@ -897,10 +897,10 @@ export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
     },
   ],
   final: {
-    titre: { avant: 'Inscrivez ', surligne: 'vos classes.', apres: '' },
+    titre: { avant: 'Choisissez ', surligne: 'vos dix élèves.', apres: '' },
     texte:
-      'Chaque classe de 10e année et de terminale devient une équipe. La '
-      + 'saison commence le lundi 11 janvier.',
+      'Les écoles de Conakry courent la saison 1. Elle commence le lundi 11 '
+      + 'janvier.',
   },
 })
 

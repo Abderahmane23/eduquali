@@ -166,7 +166,8 @@ describe('les formulaires sont derrière leur bouton', () => {
   it('la liste d’élèves s’ouvre aussi derrière un bouton', () => {
     const carte = rendu.slice(rendu.indexOf('function ClasseCard('))
     expect(carte).toContain('Ajouter des élèves')
-    const formulaire = carte.indexOf('Coller la liste des élèves')
+    // Un élève par rangée depuis le 25/12.
+    const formulaire = carte.indexOf('<SaisieDesEleves eleves={saisis} onChange={setSaisis} />')
     expect(formulaire).toBeGreaterThan(carte.indexOf('<Dialogue'))
   })
 })

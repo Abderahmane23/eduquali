@@ -1,5 +1,6 @@
 import { avancement, bornesDeLaPartie } from '../lib/envoi'
 import { ApiError } from './client'
+import { fetchGarde } from '../lib/garde'
 
 /**
  * Les appels au serveur EduQuali, pour ce que PostgREST ne peut pas faire.
@@ -109,7 +110,8 @@ async function appel<T>(
 
   let reponse: Response
   try {
-    reponse = await fetch(`${racine}${chemin}`, {
+    // `fetchGarde` : une lecture réussie est gardée, et rendue si le réseau tombe (25/12).
+    reponse = await fetchGarde(`${racine}${chemin}`, {
       method: options.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -688,6 +690,27 @@ export interface MessageGroupe {
   sentAt: string
   /** Le rang du message : c'est lui qu'on marque comme lu. */
   seq?: number
+  /** Une photo, un fichier ou un message vocal (25/12), avec son adresse signée une heure. */
+  piece?: PieceDeMessage | null
+}
+
+export type TypeDePiece = 'IMAGE' | 'AUDIO' | 'FICHIER'
+
+export interface PieceDeMessage {
+  type: TypeDePiece
+  nom: string | null
+  taille: number | null
+  mime: string | null
+  url: string
+}
+
+/** Ce qui part avec un message, une fois le fichier déposé. */
+export interface PieceEnvoyee {
+  cle: string
+  type: TypeDePiece
+  nom?: string
+  taille?: number
+  mime?: string
 }
 
 export const discussion = {
@@ -709,11 +732,31 @@ export const discussion = {
    * un message que l'écran vient d'écrire. C'est l'écran qui compose la
    * bulle, et c'est pourquoi elle apparaît sans attendre la réponse.
    */
-  envoyer: (id: string, body: string) =>
+  envoyer: (id: string, body: string, options: { piece?: PieceEnvoyee; clientId?: string } = {}) =>
     appel<{ id: string; sentAt: string }>(
       `/chat/groups/${encodeURIComponent(id)}/messages`,
-      { method: 'POST', body: { body } },
+      { method: 'POST', body: { body, ...options } },
     ),
+
+  /**
+   * Dépose une pièce jointe (25/12) : le serveur signe une adresse, les octets
+   * partent directement au stockage, sans notre en-tête (voir `deposerImage`).
+   */
+  deposer: async (id: string, fichier: Blob, type: TypeDePiece, nom?: string): Promise<PieceEnvoyee> => {
+    const mime = fichier.type.split(';')[0]!.trim()
+    const { key, uploadUrl } = await appel<{ key: string; uploadUrl: string }>(
+      `/chat/groups/${encodeURIComponent(id)}/pieces`,
+      { method: 'POST', body: { type, contentType: mime, sizeBytes: fichier.size } },
+    )
+    let envoi: Response
+    try {
+      envoi = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: fichier })
+    } catch {
+      throw new ApiError('Pas de connexion au serveur. Vérifiez votre réseau et réessayez.')
+    }
+    if (!envoi.ok) throw new ApiError('Le fichier n’a pas pu être envoyé. Réessayez.', envoi.status)
+    return { cle: key, type, nom, taille: fichier.size, mime }
+  },
 }
 
 /**
@@ -786,7 +829,8 @@ export interface MonCoursVideo {
   subject: string | null
   levelIds: string[]
   price: number
-  status: 'DRAFT' | 'PUBLISHED' | 'HIDDEN'
+  /** EN_REVUE (25/12) : « Mettre en vente » le soumet à l'équipe, qui le publie après l'avoir regardé. */
+  status: 'DRAFT' | 'EN_REVUE' | 'PUBLISHED' | 'HIDDEN'
   purchaseCount: number
   chapters: number
   items: number
@@ -1944,6 +1988,9 @@ export const ecole = {
       ajoutes: number
       refuses: { nom: string; numero: string; motif: string }[]
       facture: { eleves: number; montantGnf: number; motif: string } | null
+      /** Les SMS d'inscription partis, et ceux qui n'ont pas pu partir (25/12). */
+      sms?: { envoyes: number; sansSms: number }
+      lienDInscription?: string
     }>(`/institution/classes/${classeId}/eleves`, {
       method: 'POST',
       body: { eleves },
@@ -2556,7 +2603,7 @@ export interface ResultatDeMonQuiz {
   etapes: number
   repondues: number
   justes: number
-  steps: { position: number; question: string; juste: boolean | null; correctes: string[] | null }[]
+  steps: { position: number; question: string; juste: boolean | null; correctes: string[] | null; explication?: string | null }[]
 }
 
 export interface QuizDuCatalogue {
@@ -2596,10 +2643,12 @@ export const quiz = {
       secondes: number
       question: string
       imagePath?: string
+      /** Pourquoi c'est la bonne réponse (25/12). Vide : effacée. */
+      explication?: string
       reponses: ReponseSaisie[]
     },
   ) =>
-    appel<{ etapeId: string; position: number }>(
+    appel<{ etapeId: string; position: number; explication?: 'non-enregistree' }>(
       `/quiz/${encodeURIComponent(quizId)}/etapes`,
       { method: 'POST', body: corps },
     ),
@@ -2674,6 +2723,8 @@ export const quiz = {
       correctes: (string | { libelle: string; paire: string })[]
       /** Les points que CETTE réponse vient de faire gagner (fin d'un premier passage). */
       pointsGagnes?: number
+      /** Pourquoi, écrit par le professeur ; rendu seulement avec la correction (25/12). */
+      explication?: string | null
     }>(
       `/quiz/etapes/${encodeURIComponent(etapeId)}/corriger`,
       {
@@ -2899,11 +2950,28 @@ export interface Olympiades {
   ecolesInscrites: number
 }
 
+export interface EleveAChoisir {
+  id: string
+  nom: string
+  classe: string
+  examen: ExamenNational | null
+  /** Sans compte, il ne peut pas passer l'épreuve : il ne se choisit pas. */
+  compte: boolean
+  choisi: boolean
+}
+
 export interface OlympiadesMoi {
   saison: Olympiades['saison']
   semaine?: number | null
   examen?: ExamenNational | null
-  ecole?: { inscrite: boolean }
+  ecole?: {
+    inscrite: boolean
+    /** Conakry d'abord (25/12) : la saison 1 ne se court que là. */
+    aConakry?: boolean
+    ville?: string | null
+    aChoisir?: number
+    eleves?: EleveAChoisir[]
+  }
   equipe?: {
     nom: string
     membres: number
@@ -2924,7 +2992,9 @@ export interface OlympiadesMoi {
 export const olympiades = {
   saison: () => appel<Olympiades>('/olympiades', { public: true }),
   moi: () => appel<OlympiadesMoi>('/olympiades/moi'),
-  inscrire: () => appel<{ inscrite: boolean }>('/olympiades/inscription', { method: 'POST' }),
+  // Les dix élèves choisis par l'école (25/12, 0113) : des identifiants de la classe.
+  inscrire: (eleves: string[]) =>
+    appel<{ inscrite: boolean }>('/olympiades/inscription', { method: 'POST', body: { eleves } }),
   participer: (inscrit: boolean) =>
     appel<{ inscrit: boolean }>('/olympiades/participation', { method: 'POST', body: { inscrit } }),
   programmer: (corps: { semaine: string; examen: ExamenNational; quizId: string }) =>
@@ -3031,4 +3101,176 @@ export const fiches = {
     appel<{ id: string }>('/fiches', { method: 'POST', body: corps }),
   supprimer: (id: string) =>
     appel<{ supprime: boolean }>(`/fiches/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+}
+
+/* ===========================================================================
+ * Les fiches du panneau de l'équipe (25/12)
+ *
+ * Un professeur, un établissement, un élève, un cours vidéo, un direct
+ * enregistré : chacun a sa page. Les gestes sur un compte (modifier,
+ * bloquer, mot de passe, supprimer) restent ceux de `supervision`.
+ * ===========================================================================*/
+
+export interface FicheDeProfesseur {
+  teacherId: string
+  userId: string
+  nom: string
+  phone: string | null
+  titre: string | null
+  ville: string | null
+  identite: string
+  diplome: string
+  suspendu: boolean
+  depuis: string
+  photo: string | null
+  pieces: (PieceDeDossier & { genre: 'image' | 'pdf' })[]
+  diplomes: { id: string; type: string; etablissement: string; domaine: string | null; annee: number; status: string }[]
+  cours: number
+  directs: number
+}
+
+export interface DocumentDEcole {
+  id: string
+  type: 'AGREMENT' | 'REGISTRE' | 'IDENTITE_RESPONSABLE' | 'AUTRE'
+  nom: string | null
+  sizeBytes: number | null
+  ouvert?: boolean
+  recuLe: string
+  genre?: 'image' | 'pdf'
+}
+
+export interface FicheDEcole {
+  id: string
+  nom: string
+  type: string
+  ville: string | null
+  commune: string | null
+  adresse: string | null
+  responsable: string | null
+  phone: string | null
+  email: string | null
+  site: string | null
+  etat: string
+  depuis: string
+  logo: string | null
+  proprietaire: { userId: string; nom: string; phone: string | null; suspendu: boolean } | null
+  classes: number
+  eleves: number
+  documents: DocumentDEcole[]
+  historique: { decision: string; motif: string; le: string }[]
+}
+
+export interface EleveDuPanneau {
+  userId: string
+  nom: string
+  phone: string | null
+  ville: string | null
+  suspendu: boolean
+  depuis: string
+}
+
+export interface FicheDEleve extends EleveDuPanneau {
+  prenom: string
+  nomDeFamille: string
+  commune: string | null
+  niveau: string | null
+  niveauId: string | null
+  ecole: string | null
+  classes: { classe: string; ecole: string; inscrit: boolean }[]
+  reponsesDeQuiz: number
+  points: number
+}
+
+export interface CoursDuPanneau {
+  id: string
+  titre: string
+  etat: 'DRAFT' | 'EN_REVUE' | 'PUBLISHED' | 'HIDDEN'
+  prix: number
+  achats: number
+  le: string
+  professeur: string
+}
+
+export interface FicheDeCours extends CoursDuPanneau {
+  description: string | null
+  motif: string | null
+  teacherId: string
+  items: { id: string; titre: string; genre: string; chapitre: string | null; pret: boolean; minutes: number | null; lecture: string | null }[]
+}
+
+export interface DirectEnregistre {
+  id: string
+  titre: string
+  professeur: string
+  le: string
+  minutes: number
+  etat: string
+  lecture?: string | null
+}
+
+export const panneau = {
+  professeur: (teacherId: string) =>
+    appel<FicheDeProfesseur>(`/operations/professeurs/${encodeURIComponent(teacherId)}`),
+
+  ecole: (id: string) => appel<FicheDEcole>(`/operations/ecoles/${encodeURIComponent(id)}/fiche`),
+
+  /** Ouvrir un document d'établissement le note lu : « vérifié » l'exige. */
+  lienDocumentDEcole: (id: string) =>
+    appel<{ url: string; expiresInSeconds: number; genre: 'image' | 'pdf' }>(
+      `/operations/ecoles/documents/${encodeURIComponent(id)}/lien`,
+    ),
+
+  eleves: (q = '', page = 1) =>
+    appel<{ total: number; page: number; parPage: number; eleves: EleveDuPanneau[] }>(
+      `/operations/eleves?page=${page}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`,
+    ),
+
+  eleve: (userId: string) => appel<FicheDEleve>(`/operations/eleves/${encodeURIComponent(userId)}`),
+
+  modifierEleve: (userId: string, corps: { niveauId?: string | null; ecole?: string | null; ville?: string | null }) =>
+    appel<{ userId: string }>(`/operations/eleves/${encodeURIComponent(userId)}`, { method: 'PATCH', body: corps }),
+
+  videos: (etat: 'EN_REVUE' | 'PUBLISHED' | 'HIDDEN' | 'DRAFT') =>
+    appel<{ videos: CoursDuPanneau[] }>(`/operations/videos?etat=${etat}`),
+
+  directs: () => appel<{ directs: DirectEnregistre[] }>('/operations/videos?etat=DIRECTS'),
+
+  video: (id: string) => appel<FicheDeCours>(`/operations/videos/${encodeURIComponent(id)}`),
+
+  deciderVideo: (id: string, corps: { decision: 'PUBLISHED' | 'HIDDEN' | 'DRAFT'; motif?: string }) =>
+    appel<{ id: string; etat: string }>(`/operations/videos/${encodeURIComponent(id)}/decision`, { method: 'POST', body: corps }),
+
+  modifierVideo: (id: string, corps: { titre: string; description?: string | null }) =>
+    appel<{ id: string }>(`/operations/videos/${encodeURIComponent(id)}`, { method: 'PUT', body: corps }),
+
+  supprimerVideo: (id: string) =>
+    appel<{ id: string; supprime: boolean }>(`/operations/videos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  direct: (id: string) => appel<DirectEnregistre>(`/operations/directs/${encodeURIComponent(id)}`),
+}
+
+/**
+ * Les documents d'un établissement, pour sa vérification (25/12, 0114). Le
+ * fichier part directement au stockage, sans notre en-tête (voir `deposerImage`).
+ */
+export const documentsDeLEcole = {
+  liste: () => appel<{ documents: DocumentDEcole[] }>('/institution/documents'),
+
+  deposer: async (fichier: File, type: DocumentDEcole['type']): Promise<{ id: string }> => {
+    const { key, uploadUrl } = await appel<{ key: string; uploadUrl: string }>('/institution/documents/depot', {
+      method: 'POST',
+      body: { contentType: fichier.type, sizeBytes: fichier.size },
+    })
+    let envoi: Response
+    try {
+      envoi = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': fichier.type }, body: fichier })
+    } catch {
+      throw new ApiError('Pas de connexion au serveur. Vérifiez votre réseau et réessayez.')
+    }
+    if (!envoi.ok) throw new ApiError('Le document n’a pas pu être envoyé. Réessayez.', envoi.status)
+    return appel<{ id: string }>('/institution/documents', {
+      method: 'POST',
+      body: { cle: key, type, nom: fichier.name.slice(0, 200), taille: fichier.size },
+    })
+  },
 }

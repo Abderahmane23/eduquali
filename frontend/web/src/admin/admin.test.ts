@@ -72,20 +72,29 @@ describe('le panneau de l’équipe', () => {
     expect(liste).not.toContain('lien(')
   })
 
-  it('CINQ RUBRIQUES, LE TABLEAU D’ABORD, ET UNE ADRESSE INCONNUE RAMÈNE AU TABLEAU', () => {
+  it('SEPT RUBRIQUES (25/12), LE TABLEAU D’ABORD, ET UNE ADRESSE INCONNUE RAMÈNE AU TABLEAU', () => {
     const panneau = lire('admin/AdminApp.tsx')
     const rubriques = [...panneau.matchAll(/\{ to: '([^']+)', mot: '([^']+)'/g)].map((m) => `${m[1]} ${m[2]}`)
     expect(rubriques).toEqual([
       '/ Tableau',
-      '/dossiers Dossiers',
+      '/dossiers Professeurs',
       '/ecoles Établissements',
+      '/eleves Élèves',
+      '/videos Vidéos',
       '/comptes Comptes',
       '/exploitation Exploitation',
     ])
     for (const [chemin, ecran] of [
       ['/', 'TableauDeBord'],
       ['/dossiers', 'Dossiers'],
+      ['/dossiers/:teacherId', 'FicheProfesseur'],
       ['/ecoles', 'Ecoles'],
+      ['/ecoles/:id', 'FicheEcole'],
+      ['/eleves', 'Eleves'],
+      ['/eleves/:userId', 'FicheEleve'],
+      ['/videos', 'Videos'],
+      ['/videos/:id', 'FicheVideo'],
+      ['/videos/directs/:id', 'FicheDirect'],
       ['/comptes', 'Supervision'],
       ['/exploitation', 'Exploitation'],
     ]) {

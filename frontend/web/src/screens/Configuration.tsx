@@ -26,7 +26,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { lireListeCollee } from '../lib/liste-collee'
+import { aEnvoyer, SaisieDesEleves, type EleveSaisi } from '../components/SaisieDesEleves'
 import { useAsync } from '../lib/useAsync'
 import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
@@ -802,8 +802,9 @@ function NouvelleClasse({
     [],
   )
   const [nouveauProf, setNouveauProf] = useState(false)
-  const [colle, setColle] = useState('')
-  const eleves = lireListeCollee(colle)
+  // Un élève par rangée : Nom, Prénom, Téléphone (25/12).
+  const [saisis, setSaisis] = useState<EleveSaisi[]>([])
+  const eleves = aEnvoyer(saisis)
   const [bilan, setBilan] = useState<{
     ajoutes: number
     refuses: { nom: string; numero: string; motif: string }[]
@@ -835,7 +836,7 @@ function NouvelleClasse({
       const creee = { nom: nom.trim(), eleves: ajoutes }
       setNom('')
       setLignes([])
-      setColle('')
+      setSaisis([])
       onCree(creee)
     } catch (cause) {
       setErreur(
@@ -953,24 +954,9 @@ function NouvelleClasse({
         />
       ) : null}
 
-      <Field
-        label="Les élèves (facultatif)"
-        hint="Une ligne par élève : le nom, puis le numéro. Vous pourrez en ajouter plus tard."
-      >
-        <textarea
-          className="field__input"
-          rows={4}
-          value={colle}
-          onChange={(e) => setColle(e.target.value)}
-          placeholder={'Mamadou Barry, 620 12 12 12\nAïssatou Diallo 621 00 00 00'}
-        />
-      </Field>
-      {eleves.length > 0 ? (
-        <span className="faint micro">
-          {eleves.length} élève{eleves.length > 1 ? 's' : ''} lu
-          {eleves.length > 1 ? 's' : ''}.
-        </span>
-      ) : null}
+      <h3 className="etiquette">Les élèves (facultatif)</h3>
+      <SaisieDesEleves eleves={saisis} onChange={setSaisis} />
+      <p className="faint micro">Chaque élève sans compte reçoit un SMS avec le lien pour s’inscrire.</p>
 
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
@@ -1020,12 +1006,14 @@ function ClasseCard({
   onImport: () => void
 }) {
   const [ouvert, setOuvert] = useState(false)
-  const [colle, setColle] = useState('')
+  const [saisis, setSaisis] = useState<EleveSaisi[]>([])
   const [envoi, setEnvoi] = useState(false)
   const [bilan, setBilan] = useState<{
     ajoutes: number
     refuses: { nom: string; numero: string; motif: string }[]
     montantGnf: number | null
+    sms?: { envoyes: number; sansSms: number }
+    lien?: string
   }>()
 
   /*
@@ -1039,7 +1027,7 @@ function ClasseCard({
    * Sortie du composant, elle est éprouvée sur les cinq séparateurs réels
    * et sur le cas qui décide de la règle : un chiffre dans le nom.
    */
-  const lignes = lireListeCollee(colle)
+  const lignes = aEnvoyer(saisis)
 
   const importer = async () => {
     setEnvoi(true)
@@ -1049,8 +1037,10 @@ function ClasseCard({
         ajoutes: resultat.ajoutes,
         refuses: resultat.refuses ?? [],
         montantGnf: resultat.facture?.montantGnf ?? null,
+        sms: resultat.sms,
+        lien: resultat.lienDInscription,
       })
-      setColle('')
+      setSaisis([])
       onImport()
     } catch (cause) {
       setBilan({
@@ -1097,25 +1087,7 @@ function ClasseCard({
             Voir la fiche de la classe
           </Link>
           <h3 className="etiquette">Ajouter des élèves</h3>
-        <Field
-          label="Coller la liste des élèves"
-          hint="Une ligne par élève : le nom, puis le numéro."
-        >
-          <textarea
-            className="field__input"
-            rows={4}
-            value={colle}
-            onChange={(e) => setColle(e.target.value)}
-            placeholder={'Mamadou Barry, 620 12 12 12\nAïssatou Diallo 621 00 00 00'}
-          />
-        </Field>
-
-        {lignes.length > 0 ? (
-          <span className="faint micro">
-            {lignes.length} ligne{lignes.length > 1 ? 's' : ''} lue
-            {lignes.length > 1 ? 's' : ''}.
-          </span>
-        ) : null}
+        <SaisieDesEleves eleves={saisis} onChange={setSaisis} />
 
         <Button
           variant="ghost"
@@ -1150,6 +1122,27 @@ function ClasseCard({
                 {r.nom || '(sans nom)'} {r.numero} — {r.motif}
               </span>
             ))}
+            {/* Le SMS d'inscription (25/12) : parti, ou le lien à envoyer soi-même. */}
+            {bilan.sms && bilan.sms.envoyes > 0 ? (
+              <span className="small">
+                {bilan.sms.envoyes} SMS d’inscription envoyé{bilan.sms.envoyes > 1 ? 's' : ''}.
+              </span>
+            ) : null}
+            {bilan.sms && bilan.sms.sansSms > 0 && bilan.lien ? (
+              <div className="stack stack--tight">
+                <span className="small">
+                  {bilan.sms.sansSms} élève{bilan.sms.sansSms > 1 ? 's' : ''} sans SMS : envoyez-leur le lien d’inscription.
+                </span>
+                <a
+                  className="btn btn--ghost"
+                  href={`https://wa.me/?text=${encodeURIComponent(`Créez votre compte EduQuali avec votre numéro : ${bilan.lien}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Envoyer le lien par WhatsApp
+                </a>
+              </div>
+            ) : null}
           </div>
         ) : null}
         </Dialogue>

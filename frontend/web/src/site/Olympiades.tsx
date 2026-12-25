@@ -102,7 +102,7 @@ export function PageOlympiades() {
             <p className="site-hero__promesse">{page.hero.texte}</p>
             <div className="site-gestes">
               <Link className="btn btn--primary" to={ecoles.inscription}>
-                Inscrire mes classes
+                Inscrire mon école
               </Link>
               <p className="site-lien">
                 <Link to={eleves.inscription}>Je suis élève : créer mon compte</Link>
@@ -147,7 +147,7 @@ export function PageOlympiades() {
           <TableauDesMedailles
             titre="Le tableau des équipes"
             lignes={saison.data?.tableau ?? []}
-            vide="Classes et équipes de ville s’y affichent dès la première épreuve terminée."
+            vide="Les équipes des écoles s’y affichent dès la première épreuve terminée."
           />
         </div>
       </Section>
@@ -176,7 +176,7 @@ export function PageOlympiades() {
           <p>{page.final.texte}</p>
           <div className="site-gestes">
             <Link className="btn btn--inverse" to={ecoles.inscription}>
-              Inscrire mes classes
+              Inscrire mon école
             </Link>
           </div>
         </div>

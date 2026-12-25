@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import { ressourcesDeCours, video } from '../api/server'
@@ -16,6 +16,7 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { clock } from '../lib/format'
 import { ouvrirDansUnOnglet } from '../lib/onglet'
+import { adresseQuiReprend, chargerStream, ecrirePosition, oublierPosition, positionDe, suivreLaLecture } from '../lib/position-video'
 import {
   coursVerrouille,
   finDAbonnement,
@@ -235,6 +236,29 @@ function OuJenSuis({
 /** Le lecteur, et ce qu'il dit quand la vidéo n'est pas prête. */
 function Lecteur({ item }: { item: CourseItemPreview }) {
   const adresse = useAsync(() => video.adresse(item.id), [item.id])
+  /*
+   * La reprise à la seconde (25/12) : lue une fois à l'ouverture de la
+   * vidéo. Relue à chaque position gardée, l'adresse du cadre changerait, et
+   * le lecteur repartirait toutes les cinq secondes.
+   */
+  const [depart, setDepart] = useState(() => positionDe(item.id))
+  const cadre = useRef<HTMLIFrameElement>(null)
+  const pret = Boolean(adresse.data?.iframe)
+
+  useEffect(() => {
+    const element = cadre.current
+    if (!pret || !element) return
+    let arreter: (() => void) | undefined
+    let vivant = true
+    void chargerStream().then((Stream) => {
+      if (!vivant || !Stream || !cadre.current) return
+      arreter = suivreLaLecture(item.id, Stream(cadre.current))
+    })
+    return () => {
+      vivant = false
+      arreter?.()
+    }
+  }, [pret, item.id, depart])
 
   if (adresse.loading) return <Skeleton height={220} count={1} />
 
@@ -269,14 +293,31 @@ function Lecteur({ item }: { item: CourseItemPreview }) {
     <div className="stack stack--tight">
       <div className="replay">
         <iframe
+          // Une autre adresse, un autre cadre : « Depuis le début » le recharge.
+          key={depart}
+          ref={cadre}
           className="replay__cadre"
-          src={adresse.data.iframe}
+          src={adresseQuiReprend(adresse.data.iframe, depart)}
           title={item.title}
           allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
           allowFullScreen
         />
       </div>
       <strong>{item.title}</strong>
+      {depart > 0 ? (
+        <p className="row row--between muted small">
+          <span>Reprise à {ecrirePosition(depart)}, là où vous vous étiez arrêté.</span>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              oublierPosition(item.id)
+              setDepart(0)
+            }}
+          >
+            Depuis le début
+          </Button>
+        </p>
+      ) : null}
     </div>
   )
 }

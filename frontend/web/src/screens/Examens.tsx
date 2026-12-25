@@ -16,7 +16,7 @@ import { MotDeChouette } from '../components/Chouette'
 import { MomentDeReussite } from '../components/Reussite'
 import { PageHead, RowItem, SegmentedToggle, Statut } from '../components/kit'
 import { FiltreMatiere, Sections, useMatiereChoisie, useMatieres } from '../components/Rangement'
-import { Banner, Button, Card, EmptyState, Field, Select, Skeleton, TextInput } from '../components/ui'
+import { Banner, Button, Card, EmptyState, Field, Icon, Select, Skeleton, TextInput } from '../components/ui'
 import { deLaMatiere } from '../lib/format'
 import { compteDe, ranger } from '../lib/rangement'
 import { useAsync } from '../lib/useAsync'
@@ -290,6 +290,12 @@ export function PasserExamen() {
   return (
     <div className="screen screen--narrow stack stack--loose">
       <div className="examen-entete">
+        {/* La sortie (25/12) : la barre et le menu sont masqués pendant
+            l'examen. Le chronomètre est celui du serveur, il continue ; la
+            carte « En cours » de la liste fait reprendre. */}
+        <Link className="fermer-page" to="/examens" aria-label="Quitter l’examen : le chronomètre continue">
+          <Icon name="close" size={22} />
+        </Link>
         <p className="examen-entete__titre">{data.titre}</p>
         <p
           className={`examen-chrono${(restant ?? 0) < 300 ? ' examen-chrono--fin' : ''}${(restant ?? 0) < 60 ? ' examen-chrono--urgent' : ''}`}

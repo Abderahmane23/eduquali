@@ -554,6 +554,42 @@
 }
 
 /* L'invite est une aide, pas une valeur : elle se distingue du texte saisi. */
+/* Le mot de passe et son œil (25/12) : l'œil est dans le champ, à droite. */
+.mot-de-passe {
+  position: relative;
+  display: block;
+}
+
+.mot-de-passe__champ {
+  width: 100%;
+  padding-inline-end: calc(var(--cible) + var(--espace-1));
+}
+
+.mot-de-passe__oeil {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  border: 0;
+  background: none;
+  color: var(--crayon);
+  cursor: pointer;
+}
+
+.mot-de-passe__oeil:hover,
+.mot-de-passe__oeil[aria-pressed='true'] {
+  color: var(--violette);
+}
+
+.mot-de-passe__oeil:focus-visible {
+  outline: 2px solid var(--violette);
+  outline-offset: -4px;
+  border-radius: var(--rayon-champ);
+}
+
 .field__input::placeholder {
   color: var(--crayon);
   opacity: 1;
@@ -1068,6 +1104,112 @@
 
 .topbar__compte .topbar__account {
   margin: 0;
+}
+
+/*
+ * Le menu du compte (25/12) : un bouton ☰ en haut à droite, et son volet.
+ * Le point surligné dit qu'il y a du non-lu sans ouvrir le menu.
+ */
+.menu-compte {
+  position: relative;
+}
+
+.menu-compte__bouton {
+  position: relative;
+  width: var(--cible);
+  height: var(--cible);
+  background: transparent;
+  color: var(--encre);
+}
+
+.menu-compte__point {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--feuille);
+  border-radius: 50%;
+  background: var(--rouge);
+}
+
+.menu-compte__volet {
+  position: absolute;
+  top: calc(100% + var(--espace-2));
+  inset-inline-end: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  width: min(300px, calc(100vw - 2 * var(--gouttiere)));
+  max-height: calc(100dvh - 96px);
+  padding: var(--espace-3);
+  overflow-y: auto;
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-survol);
+}
+
+.menu-compte__volet[hidden] {
+  display: none;
+}
+
+.menu-compte__nom {
+  margin: 0;
+  padding: var(--espace-1) var(--espace-2) var(--espace-2);
+  border-bottom: var(--trait-fin) solid var(--filet);
+  font-weight: 700;
+}
+
+.menu-compte__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-compte__lien {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0 var(--espace-2);
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: none;
+  color: var(--encre);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-compte__lien:hover {
+  background: var(--violette-pale);
+}
+
+.menu-compte__lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.menu-compte__compte {
+  margin-inline-start: auto;
+  padding: 0 var(--espace-2);
+  border-radius: 999px;
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-size: var(--t-etiquette);
+  font-weight: 800;
+}
+
+.menu-compte__sortie {
+  margin-top: var(--espace-1);
+  border-top: var(--trait-fin) solid var(--filet);
+  border-radius: 0 0 var(--rayon-champ) var(--rayon-champ);
+  color: var(--rouge-fonce);
 }
 
 .cloche {
@@ -2103,6 +2245,408 @@ a:focus-visible,
 /* La regle vit dans `tokens.css` : elle ne pose que des couleurs, et
    `charte.test.ts` interdit d’en ecrire une seule ici. */
 
+/*
+ * Ajouter des élèves, un par rangée (25/12) : Nom, Prénom, Téléphone, et la
+ * croix pour retirer la rangée. Sur un téléphone, les trois champs passent
+ * l'un sous l'autre, la croix reste en haut à droite.
+ */
+.saisie-eleves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.saisie-eleves__tete {
+  display: none;
+}
+
+.saisie-eleves__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saisie-eleves__rangee {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cible);
+  gap: var(--espace-2);
+  padding-bottom: var(--espace-3);
+  border-bottom: var(--trait-fin) solid var(--filet);
+}
+
+.saisie-eleves__rangee > input {
+  grid-column: 1;
+}
+
+.saisie-eleves__retirer {
+  grid-column: 2;
+  grid-row: 1;
+  width: var(--cible);
+  height: var(--cible);
+}
+
+.saisie-eleves__erreur {
+  grid-column: 1 / -1;
+}
+
+.saisie-eleves__compte {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 600px) {
+  .saisie-eleves__tete {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--cible);
+    gap: var(--espace-2);
+    color: var(--crayon);
+    font-size: var(--t-etiquette);
+    font-weight: 700;
+  }
+
+  .saisie-eleves__liste {
+    gap: var(--espace-2);
+  }
+
+  .saisie-eleves__rangee {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--cible);
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .saisie-eleves__rangee > input,
+  .saisie-eleves__retirer {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/*
+ * --- La messagerie, refaite le 25/12 ------------------------------------
+ *
+ * Demande du propriétaire : « prendre tout l'espace de la page message,
+ * supprimer les bordures ». La page n'a plus de marges ni de cadre : la
+ * liste et le fil vont d'un bord à l'autre, séparés par un fond, pas par un
+ * trait. La hauteur totale ne change pas : ce que les marges prenaient, le
+ * fil le reprend.
+ */
+.screen.chat {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  /*
+   * La fenêtre, moins la barre du bas ET l'en-tête du haut (61 px, mesuré au
+   * banc le 25/12) : sans l'en-tête, le champ d'envoi passait sous la barre
+   * du bas, sur un téléphone, et l'on ne pouvait plus écrire.
+   */
+  height: calc(100dvh - var(--hauteur-barre) - var(--hauteur-entete-app));
+  --hauteur-entete-app: 61px;
+}
+
+.screen.chat .chat__list {
+  padding: var(--espace-3) var(--gouttiere);
+  background: var(--feuille);
+}
+
+.screen.chat .chat__room {
+  border: 0;
+  border-radius: 0;
+  background: var(--papier);
+}
+
+.screen.chat .chat__head {
+  border-bottom: 0;
+  padding: var(--espace-2) var(--gouttiere);
+  background: var(--feuille);
+}
+
+.screen.chat .chat__thread {
+  padding: var(--espace-4) var(--gouttiere);
+  gap: var(--espace-2);
+}
+
+/* Le jour, entre deux messages : « Aujourd'hui », « Hier », « lundi 23 décembre ». */
+.chat__jour {
+  align-self: center;
+  margin: var(--espace-2) 0;
+  padding: 2px var(--espace-3);
+  border-radius: 999px;
+  background: var(--feuille);
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.chat__jour::first-letter {
+  text-transform: uppercase;
+}
+
+.screen.chat .bubble {
+  background: var(--feuille);
+}
+
+.screen.chat .bubble--mine {
+  background: var(--violette);
+}
+
+.bubble__role {
+  font-weight: 500;
+  color: var(--crayon);
+}
+
+.bubble--mine .bubble__author {
+  color: var(--sur-violette-doux);
+}
+
+.bubble__texte {
+  display: block;
+}
+
+.bubble--mine .bubble__time {
+  text-align: end;
+}
+
+.bubble--echec {
+  outline: 2px solid var(--rouge);
+  outline-offset: 2px;
+}
+
+.bubble__reessayer {
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bubble__photo {
+  display: block;
+  margin: var(--espace-1) 0;
+}
+
+.bubble__photo img {
+  display: block;
+  max-width: min(260px, 100%);
+  max-height: 320px;
+  border-radius: var(--rayon-champ);
+  object-fit: cover;
+}
+
+.bubble__audio {
+  display: block;
+  width: min(260px, 100%);
+  margin: var(--espace-1) 0;
+}
+
+.bubble__fichier {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin: var(--espace-1) 0;
+  padding: var(--espace-2);
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+  color: var(--encre);
+  text-decoration: none;
+}
+
+.bubble__fichier > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Le champ d'envoi, comme sur WhatsApp : emoji, texte, épingle, photo, micro. */
+.chat__compose-zone {
+  flex: none;
+  background: var(--feuille);
+}
+
+.screen.chat .chat__compose {
+  align-items: flex-end;
+  gap: var(--espace-1);
+  padding: var(--espace-2) var(--gouttiere);
+  border-top: 0;
+  background: var(--feuille);
+}
+
+.chat__champ {
+  flex: 1;
+  min-height: var(--cible);
+  max-height: 140px;
+  resize: none;
+  border-radius: 24px;
+}
+
+.chat__outil,
+.chat__principal {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible);
+  height: var(--cible);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--crayon);
+  cursor: pointer;
+}
+
+.chat__outil:hover,
+.chat__outil[aria-pressed='true'] {
+  color: var(--violette);
+  background: var(--violette-pale);
+}
+
+.chat__principal {
+  background: var(--violette);
+  color: var(--sur-violette);
+}
+
+.chat__outil:focus-visible,
+.chat__principal:focus-visible,
+.chat__emoji:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.chat__emojis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--cible), 1fr));
+  max-height: 168px;
+  padding: var(--espace-2) var(--gouttiere) 0;
+  overflow-y: auto;
+}
+
+.chat__emoji {
+  height: var(--cible);
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.chat__emoji:hover {
+  background: var(--violette-pale);
+}
+
+.chat__compose-erreur {
+  margin: 0;
+  padding: var(--espace-2) var(--gouttiere) 0;
+}
+
+.chat__compose--micro {
+  align-items: center;
+}
+
+.chat__enregistre {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat__voyant {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rouge);
+}
+
+@media (min-width: 840px) {
+  .screen.chat {
+    gap: 0;
+    /* Sur un ordinateur, `--hauteur-barre` compte déjà l'en-tête (64 px). */
+    --hauteur-entete-app: 0px;
+  }
+}
+
+/* Les dix élèves d'une école aux Olympiades (25/12) : une liste à cocher. */
+.olympiades-compte {
+  margin: 0;
+}
+
+.olympiades-choix,
+.olympiades-dix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.olympiades-eleve {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  padding: 0 var(--espace-2);
+  border-radius: var(--rayon-champ);
+  cursor: pointer;
+}
+
+.olympiades-eleve:hover {
+  background: var(--violette-pale);
+}
+
+.olympiades-eleve input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--violette);
+}
+
+.olympiades-eleve--sans-compte {
+  color: var(--crayon);
+  cursor: not-allowed;
+}
+
+/* Les fiches du panneau de l'équipe (25/12) : la photo, puis ce qu'on sait. */
+.fiche-panneau__tete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-4);
+}
+
+.fiche-panneau__photo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--rayon-carte);
+  background: var(--papier);
+  object-fit: cover;
+}
+
+.fiche-panneau__document {
+  display: block;
+  width: 100%;
+  min-height: 60vh;
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+  object-fit: contain;
+}
+
+.dossier__nom {
+  color: var(--encre);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* --- Etat hors ligne -------------------------------------------------- */
 
 .offline-bar {
@@ -2115,6 +2659,23 @@ a:focus-visible,
   font-size: var(--t-secondaire);
   font-weight: 600;
   text-align: center;
+}
+
+/* Le réseau est revenu (25/12) : le bandeau passe au vert et propose d'actualiser. */
+.offline-bar--retour {
+  background: var(--vert-pale);
+  color: var(--encre);
+}
+
+.offline-bar__action {
+  min-height: var(--cible);
+  padding: 0 var(--espace-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* --- Illustrations --------------------------------------------------- */
@@ -5123,6 +5684,15 @@ h3,
 
 .quiz-verdict:empty {
   display: none;
+}
+
+/* L'explication du professeur (25/12) : le pourquoi, sous la bonne réponse. */
+.quiz-explication {
+  margin: 0;
+  padding: var(--espace-3) var(--espace-4);
+  border-inline-start: 3px solid var(--violette);
+  background: var(--violette-pale);
+  color: var(--encre);
 }
 
 /* « Valider » puis « Suivant » : au bas de l'écran, sur toute la largeur.
@@ -9517,6 +10087,7 @@ main:has(> .auth) {
 }
 
 .examen-entete__titre {
+  flex: 1;
   margin: 0;
   font-family: var(--font-titre);
   font-size: var(--t-titre-carte);
@@ -11288,6 +11859,86 @@ main:has(> .auth) {
   text-transform: uppercase;
 }
 
+/*
+ * L'indice, sous la consigne (25/12) : un bouton discret, et la phrase qui
+ * se déplie juste dessous. On cherche d'abord seul.
+ */
+.labo__indice-bouton {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  min-height: var(--cible);
+  margin-top: var(--espace-1);
+  padding: 0 var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-bouton);
+  background: var(--feuille);
+  color: var(--violette);
+  font: inherit;
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.labo__indice-bouton[aria-expanded='true'] {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+}
+
+.labo__indice-bouton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.labo__indice {
+  display: block;
+  padding: var(--espace-2) var(--espace-3);
+  border-inline-start: 3px solid var(--violette);
+  background: var(--violette-pale);
+  color: var(--encre);
+  font-weight: 500;
+}
+
+/*
+ * Ce que la scène répond (25/12) : une erreur en rouge, une réussite en vert,
+ * le reste en neutre. Toujours avec son icône et sa phrase : la couleur seule
+ * ne dit rien à qui ne la voit pas.
+ */
+.labo__retour {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-champ);
+  font-weight: 600;
+}
+
+.labo__retour > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.labo__retour--neutre {
+  background: var(--papier);
+  color: var(--crayon);
+}
+
+.labo__retour--ko {
+  background: var(--rouge-pale);
+  color: var(--rouge-fonce);
+}
+
+.labo__retour--ok {
+  background: var(--vert-pale);
+  color: var(--encre);
+}
+
+.labo__retour--ok > svg {
+  color: var(--vert);
+}
+
 @media (min-width: 840px) {
   .labo__banc {
     display: grid;
@@ -11527,19 +12178,53 @@ main:has(> .auth) {
   gap: var(--espace-2);
 }
 
+/*
+ * L'interrupteur (25/12) : un vrai bouton à bascule, bordé d'encre. Le voyant
+ * gris pâle de 22 px sur un fond blanc ne se voyait pas, et c'est le geste
+ * sans lequel le circuit ne fait rien. Ouvert : piste gris foncé, pastille à
+ * gauche. Fermé : piste verte, pastille à droite. Le mot le dit aussi.
+ */
 .labo__interrupteur {
   justify-content: flex-start;
+  border: 2px solid var(--encre);
+  font-weight: 700;
 }
 
 .labo__voyant {
-  width: 22px;
-  height: 12px;
-  border-radius: 6px;
-  background: var(--filet);
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--crayon);
+  transition: background-color var(--duree-courte) var(--courbe-sortie);
+}
+
+.labo__voyant::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--feuille);
+  transition: transform var(--duree-courte) var(--courbe-sortie);
 }
 
 .labo__interrupteur[aria-pressed='true'] .labo__voyant {
   background: var(--vert);
+}
+
+.labo__interrupteur[aria-pressed='true'] .labo__voyant::after {
+  transform: translateX(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .labo__voyant,
+  .labo__voyant::after {
+    transition: none;
+  }
 }
 
 .labo__curseur {

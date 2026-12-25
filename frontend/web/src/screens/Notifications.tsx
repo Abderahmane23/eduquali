@@ -11,6 +11,7 @@ import { AppBar, Banner, Button, Card, Chip, EmptyState, Skeleton } from '../com
 import { useSession } from '../app/session'
 import { relative } from '../lib/format'
 import { actionDe } from '../lib/notifications'
+import { geste } from '../lib/optimiste'
 import { useAsync } from '../lib/useAsync'
 import { RemplirSelonLeRole } from '../components/ActionVide'
 
@@ -36,24 +37,24 @@ export function Notifications() {
         : Promise.resolve({ nonLues: 0, notifications: [] }),
     [],
   )
-  const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string>()
 
-  const toutLire = async () => {
-    setOccupe(true)
+  /*
+   * « Tout marquer comme lu » se voit tout de suite (25/12) : les pastilles
+   * « Nouveau » s'éteignent au toucher, l'appel part ensuite, et elles se
+   * rallument si l'enregistrement échoue.
+   */
+  const toutLire = () => {
+    const avant = lecture.data
+    if (!avant) return
     setErreur(undefined)
-    try {
-      await notifications.marquerLues()
-      lecture.reload()
-    } catch (cause) {
-      setErreur(
-        cause instanceof Error
-          ? cause.message
-          : 'La modification n’a pas été enregistrée. Réessayez.',
-      )
-    } finally {
-      setOccupe(false)
-    }
+    void geste({
+      avant,
+      apres: { ...avant, nonLues: 0, notifications: avant.notifications.map((n) => ({ ...n, lue: true })) },
+      poser: (valeur) => lecture.modifier(() => valeur),
+      appel: () => notifications.marquerLues(),
+      echec: setErreur,
+    })
   }
 
   const ouvrir = (ligne: NotificationRecue, chemin: string) => {
@@ -84,7 +85,7 @@ export function Notifications() {
 
         {lecture.data && lecture.data.nonLues > 0 ? (
           <div>
-            <Button variant="ghost" occupe={occupe} libelleOccupe="Un instant…" onClick={toutLire}>
+            <Button variant="ghost" onClick={toutLire}>
               Tout marquer comme lu
             </Button>
           </div>

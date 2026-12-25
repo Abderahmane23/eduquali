@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { secours, serveurDisponible, type EtatDuSecours } from '../api/server'
 import { useAsync } from '../lib/useAsync'
 import { Banner, Button, Card, Dialogue, Field, TextInput } from './ui'
+import { MotDePasse } from './MotDePasse'
 
 /**
  * L'adresse de secours : celle où part le code quand on oublie son mot de
@@ -172,8 +173,7 @@ export function FormulaireSecours({
           hint="Pour vérifier que c’est bien vous."
           error={erreur}
         >
-          <TextInput
-            type="password"
+          <MotDePasse
             autoComplete="current-password"
             maxLength={128}
             value={motDePasse}

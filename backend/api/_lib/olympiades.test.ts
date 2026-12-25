@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
 import {
@@ -114,5 +115,36 @@ describe('les Olympiades EduQuali (20/12)', () => {
     assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-03T23:00:00Z')), false)
     assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-17T23:00:00Z')), true)
     assert.equal(fenetreDInscription('2027-01-11', new Date('2027-01-18T00:00:00Z')), false)
+  })
+})
+
+describe('saison 1 : Conakry d’abord, dix élèves par école (25/12)', () => {
+  it('UNE ÉCOLE DE CONAKRY, OU DE L’UNE DE SES COMMUNES', async () => {
+    const { aConakry } = await import('./olympiades.ts')
+    for (const lieu of ['Conakry', 'conakry', 'Ratoma', 'Kaloum, Conakry', 'Matoto', 'Gbessia', 'Lambanyi']) {
+      assert.equal(aConakry(lieu), true, lieu)
+    }
+    for (const lieu of ['Kindia', 'Labé', 'Nzérékoré', '', null]) assert.equal(aConakry(lieu), false, String(lieu))
+    // La commune peut être dans le second champ (district).
+    assert.equal(aConakry('', 'Dixinn'), true)
+  })
+
+  it('L’ÉQUIPE D’UNE ÉCOLE PORTE SON NOM, ET SA CLÉ', async () => {
+    const { equipeDeLEcole, ELEVES_PAR_ECOLE } = await import('./olympiades.ts')
+    assert.deepEqual(equipeDeLEcole('e1', 'Lycée Donka'), { cle: 'ecole:e1', nom: 'Lycée Donka', ecoleId: 'e1', ecoleNom: 'Lycée Donka' })
+    assert.equal(ELEVES_PAR_ECOLE, 10)
+  })
+
+  it('LA ROUTE D’INSCRIPTION EXIGE CONAKRY ET DIX ÉLÈVES, PAR LA FONCTION DE 0113', () => {
+    const routes = readFileSync(new URL('../[[...route]].ts', import.meta.url), 'utf-8')
+    const i = routes.indexOf("app.post('/olympiades/inscription'")
+    const route = routes.slice(i, routes.indexOf('\n})\n', i))
+    assert.ok(route.includes('if (!aConakry('))
+    assert.ok(route.includes('.length(ELEVES_PAR_ECOLE)'))
+    assert.ok(route.includes("rpc('choisir_les_dix'"))
+    const sql = readFileSync(new URL('../../supabase/migrations/0113_les_dix_eleves_de_l_ecole.sql', import.meta.url), 'utf-8')
+    assert.match(sql, /array_length\(p_eleves, 1\) is distinct from 10/)
+    assert.match(sql, /s\.student_user_id is not null/)
+    assert.match(sql, /c\.institution_id = p_institution/)
   })
 })

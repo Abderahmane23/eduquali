@@ -4,6 +4,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { numeroEnForme } from '../api/numero'
 import { useSession } from '../app/session'
 import { Banner, Button, Field, Skeleton, TextInput } from '../components/ui'
+import { MotDePasse } from '../components/MotDePasse'
 
 /**
  * Le panneau de l'équipe (22/12), sur `admin.eduquali.com`.
@@ -38,6 +39,14 @@ const Exploitation = lazy(() =>
 const Supervision = lazy(() =>
   import('../screens/Supervision').then((m) => ({ default: m.Supervision })),
 )
+// Les fiches (25/12) : un professeur, un établissement, un élève, une vidéo, un direct.
+const FicheProfesseur = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheProfesseur })))
+const FicheEcole = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheEcole })))
+const Eleves = lazy(() => import('./Fiches').then((m) => ({ default: m.Eleves })))
+const FicheEleve = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheEleve })))
+const Videos = lazy(() => import('./Fiches').then((m) => ({ default: m.Videos })))
+const FicheVideo = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheVideo })))
+const FicheDirect = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheDirect })))
 
 /*
  * L'ordre du travail (23/12) : les chiffres d'abord, puis ce qui se vérifie
@@ -47,8 +56,11 @@ const Supervision = lazy(() =>
  */
 const RUBRIQUES = [
   { to: '/', mot: 'Tableau', fin: true },
-  { to: '/dossiers', mot: 'Dossiers', fin: false },
+  // « Professeurs » (25/12) : c'est là qu'on touche la carte d'un professeur pour ouvrir sa fiche.
+  { to: '/dossiers', mot: 'Professeurs', fin: false },
   { to: '/ecoles', mot: 'Établissements', fin: false },
+  { to: '/eleves', mot: 'Élèves', fin: false },
+  { to: '/videos', mot: 'Vidéos', fin: false },
   { to: '/comptes', mot: 'Comptes', fin: false },
   { to: '/exploitation', mot: 'Exploitation', fin: false },
 ]
@@ -112,7 +124,14 @@ export default function AdminApp() {
           <Routes>
             <Route path="/" element={<TableauDeBord />} />
             <Route path="/dossiers" element={<Dossiers />} />
+            <Route path="/dossiers/:teacherId" element={<FicheProfesseur />} />
             <Route path="/ecoles" element={<Ecoles />} />
+            <Route path="/ecoles/:id" element={<FicheEcole />} />
+            <Route path="/eleves" element={<Eleves />} />
+            <Route path="/eleves/:userId" element={<FicheEleve />} />
+            <Route path="/videos" element={<Videos />} />
+            <Route path="/videos/directs/:id" element={<FicheDirect />} />
+            <Route path="/videos/:id" element={<FicheVideo />} />
             <Route path="/comptes" element={<Supervision />} />
             <Route path="/exploitation" element={<Exploitation />} />
             {/* Une adresse du site collée ici ramène à la file, pas à une page vide. */}
@@ -183,8 +202,7 @@ function ConnexionDeLEquipe({ refuse, onEssai }: { refuse: boolean; onEssai: () 
           </Field>
 
           <Field label="Mot de passe" error={erreur}>
-            <TextInput
-              type="password"
+            <MotDePasse
               name="password"
               autoComplete="current-password"
               maxLength={128}

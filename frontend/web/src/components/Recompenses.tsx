@@ -30,15 +30,15 @@ const BAREME_PAR_DEFAUT: ClassementDesEleves['bareme'] = {
 }
 
 /**
- * Le classement des élèves : un podium, puis les rangs 4 à 20.
+ * Le classement des élèves : le podium, et rien d'autre (25/12).
  *
- * L'élève se voit toujours : surligné dans la liste, ou ajouté dessous avec
- * son rang quand il n'est pas dans les vingt premiers.
+ * Demande du propriétaire : « classement top 3 ». Les rangs 4 à 20 faisaient
+ * une liste de dix-sept noms sous le podium. L'élève se voit toujours :
+ * sur le podium, ou sur une ligne dessous avec son rang.
  */
 export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
   const podium = donnees.top.slice(0, 3)
-  const suite = donnees.top.slice(3, 20)
-  const dedans = donnees.top.some((l) => l.moi)
+  const dedans = podium.some((l) => l.moi)
   const meilleur = Math.max(1, ...podium.map((p) => p.points))
   const cible = cibleSuivante(donnees)
 
@@ -93,21 +93,6 @@ export function Classement({ donnees }: { donnees: ClassementDesEleves }) {
               </li>
             ))}
           </ol>
-
-          {suite.length > 0 ? (
-            <ol className="classement__liste" start={4}>
-              {suite.map((ligne) => (
-                <li
-                  key={ligne.rang + ligne.nom}
-                  className={`classement__ligne${ligne.moi ? ' classement__ligne--moi' : ''}`}
-                >
-                  <span className="classement__rang">{ligne.rang}</span>
-                  <span className="classement__nom">{ligne.moi ? 'Vous' : ligne.nom}</span>
-                  <span className="classement__points">{ligne.points} pts</span>
-                </li>
-              ))}
-            </ol>
-          ) : null}
 
           {/* La cible suivante (21/12, micro-action 7) : un but chiffré,
               jamais un reproche. */}

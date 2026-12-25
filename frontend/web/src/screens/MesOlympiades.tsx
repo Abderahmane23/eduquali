@@ -83,6 +83,14 @@ function PourLEleve({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
         </Banner>
       )}
 
+      {/* Pas dans les dix de son école (25/12) : il s'entraîne, sans marquer. */}
+      {!equipe && moi.examen ? (
+        <Banner>
+          Pour la saison 1, chaque école de Conakry inscrit dix élèves. Si la vôtre vous choisit, votre équipe
+          s’affichera ici ; en attendant, les épreuves de la semaine restent ouvertes pour vous entraîner.
+        </Banner>
+      ) : null}
+
       {equipe && (
         <Card>
           <div className="stack">
@@ -138,27 +146,64 @@ function PourLEleve({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
   )
 }
 
+/**
+ * L'école choisit ses dix élèves (25/12, 0113).
+ *
+ * Décision du propriétaire : la saison 1 ne couvre que Conakry, et chaque
+ * établissement précise les dix élèves qu'il inscrit. La liste montre les
+ * élèves de ses classes ; ceux qui n'ont pas encore de compte ne se cochent
+ * pas : sans compte, on ne passe pas l'épreuve, et le relais serait perdu.
+ */
 function PourLEcole({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades }) {
-  const [inscrite, setInscrite] = useState(Boolean(moi.ecole?.inscrite))
+  const ecole = moi.ecole
+  const aChoisir = ecole?.aChoisir ?? 10
+  const [inscrite, setInscrite] = useState(Boolean(ecole?.inscrite))
+  const [choix, setChoix] = useState<Set<string>>(() => new Set((ecole?.eleves ?? []).filter((e) => e.choisi).map((e) => e.id)))
+  const [modifier, setModifier] = useState(!ecole?.inscrite)
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const eleves = ecole?.eleves ?? []
 
-  // L'effet immédiat (20/12) : inscrite au toucher, et la fête ; refusée,
-  // le bouton revient avec la raison.
+  const basculer = (id: string) =>
+    setChoix((avant) => {
+      const apres = new Set(avant)
+      if (apres.has(id)) apres.delete(id)
+      else if (apres.size < aChoisir) apres.add(id)
+      return apres
+    })
+
   async function inscrire() {
     setOccupe(true)
     setErreur(null)
-    setInscrite(true)
-    void celebrer()
     try {
-      await olympiadesApi.inscrire()
+      await olympiadesApi.inscrire([...choix])
+      if (!inscrite) void celebrer()
+      setInscrite(true)
+      setModifier(false)
     } catch (cause) {
-      setInscrite(false)
       setErreur(cause instanceof Error ? cause.message : 'L’inscription n’a pas abouti.')
     } finally {
       setOccupe(false)
     }
   }
+
+  // Hors de Conakry : la saison 1 ne se court pas encore chez elle.
+  if (ecole && ecole.aConakry === false) {
+    return (
+      <>
+        <Calendrier saison={saison} />
+        <Card>
+          <p>
+            La saison 1 des Olympiades se court à Conakry. Votre école{ecole.ville ? `, à ${ecole.ville},` : ''} pourra
+            s’inscrire à une prochaine saison.
+          </p>
+        </Card>
+        <TableauDesMedailles titre="Le tableau des écoles" lignes={saison.ecoles} vide="Les médailles tombent à la fin de la première semaine." />
+      </>
+    )
+  }
+
+  const choisis = eleves.filter((e) => choix.has(e.id))
 
   return (
     <>
@@ -166,15 +211,62 @@ function PourLEcole({ moi, saison }: { moi: OlympiadesMoi; saison: Olympiades })
       <Card>
         <div className="stack">
           <p>
-            Chaque classe de 10e année et de terminale devient une équipe. Elle marque si
-            {' '}{saison.relais.au_moins} élèves sur {saison.relais.sur} passent l’épreuve de la semaine.
+            Votre école court avec dix élèves de 10e année ou de terminale, que vous choisissez. L’équipe marque si
+            {' '}{saison.relais.au_moins} sur {saison.relais.sur} passent l’épreuve de la semaine.
           </p>
-          {inscrite ? (
-            <Statut ton="ok" icon="check">Votre école est inscrite</Statut>
+          {inscrite && !modifier ? (
+            <>
+              <Statut ton="ok" icon="check">Votre école est inscrite avec ses dix élèves</Statut>
+              <ul className="olympiades-dix">
+                {choisis.map((e) => (
+                  <li key={e.id}>
+                    <strong>{e.nom}</strong> <span className="muted small">{e.classe}</span>
+                  </li>
+                ))}
+              </ul>
+              <div>
+                <Button variant="ghost" onClick={() => setModifier(true)}>Changer les élèves</Button>
+              </div>
+            </>
+          ) : eleves.length === 0 ? (
+            <p className="muted">
+              Aucun élève dans vos classes pour l’instant. Ajoutez-les depuis « Classes », puis revenez les choisir.
+            </p>
           ) : (
-            <Button onClick={() => void inscrire()} occupe={occupe} libelleOccupe="Inscription…">
-              Inscrire mes classes
-            </Button>
+            <>
+              <p className="olympiades-compte" aria-live="polite">
+                <strong>{choix.size} sur {aChoisir}</strong> élèves choisis
+              </p>
+              <ul className="olympiades-choix">
+                {eleves.map((e) => (
+                  <li key={e.id}>
+                    <label className={`olympiades-eleve${e.compte ? '' : ' olympiades-eleve--sans-compte'}`}>
+                      <input
+                        type="checkbox"
+                        checked={choix.has(e.id)}
+                        disabled={!e.compte || (!choix.has(e.id) && choix.size >= aChoisir)}
+                        onChange={() => basculer(e.id)}
+                      />
+                      <span>
+                        <strong>{e.nom}</strong>
+                        <span className="muted small">
+                          {' '}{e.classe}
+                          {e.compte ? '' : ' · pas encore de compte'}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <Button
+                onClick={() => void inscrire()}
+                disabled={choix.size !== aChoisir}
+                occupe={occupe}
+                libelleOccupe="Inscription…"
+              >
+                {choix.size === aChoisir ? 'Inscrire ces dix élèves' : `Choisissez encore ${aChoisir - choix.size} élève${aChoisir - choix.size > 1 ? 's' : ''}`}
+              </Button>
+            </>
           )}
           {erreur && <Banner tone="ko">{erreur}</Banner>}
         </div>

@@ -17,6 +17,14 @@ export interface AsyncState<T> {
    */
   details: Record<string, unknown> | undefined
   reload: () => void
+  /**
+   * Change la valeur affichée sans attendre le serveur (25/12).
+   *
+   * Pour un geste optimiste : l'écran change tout de suite, l'appel part
+   * ensuite, et l'écran revient en arrière si l'appel échoue. Voir
+   * `geste()` dans `lib/optimiste.ts`.
+   */
+  modifier: (f: (avant: T | undefined) => T | undefined) => void
 }
 
 /**
@@ -64,6 +72,7 @@ export function useAsync<T>(
   }, [...deps, tick])
 
   const reload = useCallback(() => setTick((t) => t + 1), [])
+  const modifier = useCallback((f: (avant: T | undefined) => T | undefined) => setData(f), [])
 
-  return { data, loading, error, details, reload }
+  return { data, loading, error, details, reload, modifier }
 }

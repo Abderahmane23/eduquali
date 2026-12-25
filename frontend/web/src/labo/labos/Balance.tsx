@@ -4,6 +4,7 @@ import {
   ConsigneDuDefi,
   Lecture,
   PanneauDefis,
+  Retour,
   useDefisDuLabo,
   useFocusApres,
   useVerifier,
@@ -160,9 +161,7 @@ export function LaboBalance({ c, jour }: { c: Commun; jour: string }) {
           </div>
         )}
         {finie ? null : (
-          <p className="labo__formule" aria-live="polite">
-            {mot ?? 'Le même geste des deux côtés garde l’équilibre.'}
-          </p>
+          <Retour ton={mot ? 'ko' : 'neutre'}>{mot ?? 'Le même geste des deux côtés garde l’équilibre.'}</Retour>
         )}
         {auDepart ? null : (
           <button type="button" className="btn btn--quiet" data-reprendre onClick={() => charger(etat.equation)}>

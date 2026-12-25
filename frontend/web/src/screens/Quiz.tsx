@@ -34,6 +34,16 @@ import {
 import { useSession } from '../app/session'
 import { MotDeChouette } from '../components/Chouette'
 import { oublierQuizAFaire } from '../lib/quizAFaire'
+import {
+  envoyerLesReponses,
+  enMots,
+  estUneCoupure,
+  garderPassage,
+  lirePassage,
+  oublierPassage,
+  type Passage,
+  type ReponseEnAttente,
+} from '../lib/passage-quiz'
 import { useAsync } from '../lib/useAsync'
 import { Actions, AllerA, PreparerAvecLAssistant, SEntrainerAvecLAssistant } from '../components/ActionVide'
 
@@ -235,6 +245,8 @@ export function NouveauQuiz() {
 
   const [secondes, setSecondes] = useState('10')
   const [question, setQuestion] = useState('')
+  // Pourquoi c'est la bonne réponse (25/12) : l'élève la lit après avoir répondu.
+  const [explication, setExplication] = useState('')
   const forme = formeDe(type)
   const [reponses, setReponses] = useState<LigneReponse[]>(() =>
     reponsesDeDepart(type),
@@ -349,6 +361,7 @@ export function NouveauQuiz() {
         secondes: Number(secondes),
         question: question.trim(),
         imagePath: cle,
+        explication: explication.trim(),
         reponses: reponses
           .filter((r) => r.libelle.trim() !== '')
           .map<ReponseSaisie>((r) => ({
@@ -381,6 +394,7 @@ export function NouveauQuiz() {
     // Une étape neuve, pas la précédente réécrite : vider les champs est ce
     // qui distingue « j'en ajoute une » de « je corrige celle-là ».
     setQuestion('')
+    setExplication('')
     setSecondes('10')
     setImage(null)
     setImageCle(null)
@@ -639,6 +653,19 @@ export function NouveauQuiz() {
           )}
         </Field>
 
+        <Field
+          label="Explication (facultatif)"
+          hint="Une ou deux phrases : pourquoi c’est la bonne réponse. L’élève la lit après avoir répondu."
+        >
+          <textarea
+            className="field__input quizarea"
+            rows={2}
+            maxLength={600}
+            value={explication}
+            onChange={(e) => setExplication(e.target.value)}
+          />
+        </Field>
+
         {erreur && <Banner tone="ko">{erreur}</Banner>}
         {!erreur && manque && <p className="muted">{manque}</p>}
 
@@ -768,12 +795,8 @@ export function LancerQuiz() {
  * absences disent que le temps est trop court ; dix erreurs disent que la
  * question est mal comprise. Les confondre efface la difference.
  */
-type Passage = {
-  question: string
-  statut: 'juste' | 'fausse' | 'manquee'
-  choisies: string[]
-  correctes: string[]
-}
+// Le type `Passage` vit dans `lib/passage-quiz.ts` depuis le 25/12 : il se
+// garde sur l'appareil, et gagne le statut « attente ».
 
 /**
  * Un visiteur sur un quiz (22/12).
@@ -797,12 +820,15 @@ function QuestionDuResultat({
   statut,
   correctes,
   choisies,
+  explication,
 }: {
   rang: number
   question: string
   statut: StatutDeQuestion
   correctes: string[] | null
   choisies?: string[]
+  /** Pourquoi, écrit par le professeur (lot 3, 25/12). */
+  explication?: string | null
 }) {
   return (
     <Card>
@@ -819,15 +845,19 @@ function QuestionDuResultat({
           </Statut>
         </div>
 
-        {correctes ? (
+        {statut === 'attente' ? (
+          <p className="muted">Votre réponse est gardée sur cet appareil. Sa correction s’affichera dès qu’elle sera envoyée.</p>
+        ) : correctes ? (
           <RowItem icon="check" title="Bonne réponse" sub={correctes.join(' · ') || '—'} />
         ) : (
           <p className="muted">Refaites le quiz pour y répondre : sa correction s’affichera ici.</p>
         )}
 
-        {statut === 'fausse' && choisies ? (
+        {(statut === 'fausse' || statut === 'attente') && choisies ? (
           <RowItem title="Votre réponse" sub={choisies.join(' · ') || '—'} />
         ) : null}
+
+        {explication && statut !== 'attente' ? <p className="quiz-explication">{explication}</p> : null}
       </div>
     </Card>
   )
@@ -898,6 +928,7 @@ export function MonResultatDeQuiz() {
             question={etape.question}
             statut={statutDe(etape)}
             correctes={etape.correctes}
+            explication={etape.explication}
           />
         ))}
       </div>
@@ -987,8 +1018,106 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
    * « bonne reponse » n-apprend rien.
    */
   const [parcours, setParcours] = useState<Passage[]>([])
+  /*
+   * Une coupure en plein quiz (lot 2, 25/12) : la réponse est gardée sur
+   * l'appareil (`attente`), l'élève passe à la suite (`gardee`), et tout
+   * part au retour du réseau. Voir `lib/passage-quiz.ts`.
+   */
+  const [attente, setAttente] = useState<ReponseEnAttente[]>([])
+  const [gardee, setGardee] = useState(false)
+  // La question où le passage a repris, pour le dire une fois.
+  const [reprise, setReprise] = useState<number | null>(null)
+  const [restaure, setRestaure] = useState(false)
+  // L'explication du professeur, rendue avec la correction (lot 3).
+  const [explication, setExplication] = useState<string | null>(null)
+  const compte = session?.userId ?? ''
+  // Un passage réel se garde ; l'essai du professeur, jamais.
+  const seGarde = !essai && compte !== ''
 
   const etape: EtapeAPasser | undefined = quiz.data?.steps[index]
+
+  /*
+   * Le quiz entier à l'ouverture (25/12) : les questions sont déjà là, les
+   * images se chargent toutes maintenant. Une coupure à la question 6 ne
+   * laisse pas un cadre vide.
+   */
+  useEffect(() => {
+    for (const e of quiz.data?.steps ?? []) {
+      if (e.imageUrl) new Image().src = e.imageUrl
+    }
+  }, [quiz.data])
+
+  // La reprise : la question en cours, ce qui a été répondu, ce qui attend.
+  useEffect(() => {
+    if (!quiz.data || restaure) return
+    setRestaure(true)
+    if (!seGarde) return
+    const garde = lirePassage(compte, quizId)
+    if (!garde) return
+    const total = quiz.data.steps.length
+    setParcours(garde.parcours)
+    setAttente(garde.attente)
+    setPointsGagnes(garde.points)
+    if (garde.index >= total || garde.parcours.length >= total) {
+      setFini(true)
+    } else {
+      setIndex(garde.index)
+      if (garde.parcours.length > 0) setReprise(garde.index)
+    }
+  }, [quiz.data, restaure, seGarde, compte, quizId])
+
+  // Gardé à chaque pas ; oublié quand tout est envoyé et le résultat lu.
+  useEffect(() => {
+    if (!restaure || !seGarde || !quiz.data) return
+    if (fini && attente.length === 0) {
+      oublierPassage(compte, quizId)
+      return
+    }
+    if (parcours.length === 0 && attente.length === 0) return
+    garderPassage(compte, quizId, { index: gardee || correction ? index + 1 : index, parcours, attente, points: pointsGagnes })
+  }, [restaure, seGarde, quiz.data, fini, attente, parcours, index, gardee, correction, pointsGagnes, compte, quizId])
+
+  /*
+   * L'envoi des réponses gardées : au retour du réseau, toutes les vingt
+   * secondes, et une fois tout de suite. Une seule tournée à la fois.
+   */
+  const attenteRef = useRef(attente)
+  attenteRef.current = attente
+  const tournee = useRef(false)
+  const synchroniser = useCallback(async () => {
+    if (tournee.current || attenteRef.current.length === 0) return
+    tournee.current = true
+    try {
+      const bilan = await envoyerLesReponses(attenteRef.current, (r) =>
+        quizApi.corriger(r.etapeId, r.envoi, { essai: false, expire: r.expire }),
+      )
+      if (bilan.corrigees.length > 0) {
+        setParcours((actuel) =>
+          actuel.map((p, rang) => {
+            const c = bilan.corrigees.find((x) => x.rang === rang)
+            return c ? { ...p, statut: c.statut, correctes: c.correctes, explication: c.explication ?? null } : p
+          }),
+        )
+        oublierQuizAFaire()
+      }
+      if (bilan.points) setPointsGagnes(bilan.points)
+      setAttente(bilan.restent)
+    } finally {
+      tournee.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (attente.length === 0) return
+    void synchroniser()
+    const auRetour = () => void synchroniser()
+    window.addEventListener('online', auRetour)
+    const minuterie = window.setInterval(auRetour, 20_000)
+    return () => {
+      window.removeEventListener('online', auRetour)
+      window.clearInterval(minuterie)
+    }
+  }, [attente.length, synchroniser])
 
   /*
    * La validation dans une ref, et appelée par l'horloge.
@@ -1030,7 +1159,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 
   const valider = useCallback(
     async (parLeTemps: boolean) => {
-      if (!etape || correction || envoi) return
+      if (!etape || correction || gardee || envoi) return
       setEnvoi(true)
       setTempsEcoule(parLeTemps)
       try {
@@ -1045,7 +1174,10 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
           expire: parLeTemps && !aRepondu,
         })
         setCorrection(resultat)
+        setExplication(resultat.explication ?? null)
         if (resultat.pointsGagnes) setPointsGagnes(resultat.pointsGagnes)
+        // Le serveur répond de nouveau : ce qui attendait part maintenant.
+        if (attenteRef.current.length > 0) void synchroniser()
         // Le compteur des quiz à faire se relit au prochain passage.
         oublierQuizAFaire()
         // Le retour au doigt (20/12) : une vibration brève sur une bonne réponse.
@@ -1086,9 +1218,33 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                   : 'fausse',
             choisies,
             correctes: libelles(resultat.correctes),
+            explication: resultat.explication ?? null,
           },
         ])
       } catch (cause) {
+        /*
+         * Une coupure, pendant un vrai passage (25/12) : la réponse est
+         * gardée sur l'appareil, et l'élève continue. Elle partira au retour
+         * du réseau ; sa correction s'affichera alors dans le résultat.
+         */
+        if (seGarde && estUneCoupure(cause)) {
+          const noms = Object.fromEntries(etape.answers.map((r) => [r.id, r.libelle]))
+          const choisies =
+            forme === 'MATCH'
+              ? etape.answers.map((r) => `${r.libelle} → ${couples[r.id] ?? '—'}`)
+              : enMots(forme === 'ORDER' ? ordre : cochees, noms)
+          const rang = parcours.length
+          setParcours((liste) => [
+            ...liste,
+            { question: etape.question, statut: 'attente', choisies, correctes: [] },
+          ])
+          setAttente((liste) => [
+            ...liste,
+            { etapeId: etape.id, rang, envoi: aEnvoyer, expire: parLeTemps && !aRepondu, noms },
+          ])
+          setGardee(true)
+          return
+        }
         /*
          * On ne compte rien quand la correction n'aboutit pas : compter faux
          * donnerait une note qui dépend du réseau.
@@ -1102,7 +1258,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         setEnvoi(false)
       }
     },
-    [aEnvoyer, aRepondu, cochees, correction, couples, envoi, etape, forme, ordre],
+    [aEnvoyer, aRepondu, cochees, correction, couples, envoi, etape, forme, ordre, gardee, parcours.length, seGarde, synchroniser],
   )
 
   validerRef.current = (parLeTemps) => void valider(parLeTemps)
@@ -1120,6 +1276,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
     setOrdre(etape.answers.map((reponse) => reponse.id))
     setCouples({})
     setCorrection(null)
+    setGardee(false)
+    setExplication(null)
     setTempsEcoule(false)
 
     const horloge = window.setInterval(() => {
@@ -1181,7 +1339,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
    * main garde son bouton : on choisit alors quand on a fini de lire.
    */
   useEffect(() => {
-    if (!tempsEcoule || !correction) return
+    if (!tempsEcoule || (!correction && !gardee)) return
 
     const suite = window.setTimeout(() => {
       if (index + 1 >= total) setFini(true)
@@ -1189,7 +1347,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
     }, 2500)
 
     return () => window.clearTimeout(suite)
-  }, [tempsEcoule, correction, index, total])
+  }, [tempsEcoule, correction, gardee, index, total])
 
   if (!session) return <InvitationAuxQuiz />
   if (quiz.loading) return <Skeleton />
@@ -1231,6 +1389,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
      * l'écran ne promet pas des points qu'un second passage ne donne pas.
      */
     const justes = compte('juste')
+    const enAttente = compte('attente')
     return (
       <div className="screen screen--narrow stack stack--loose">
         {/* Fermer le résultat (21/12) : retour à la liste des quiz, où la
@@ -1273,8 +1432,19 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
             {compte('manquee') > 0 && (
               <RowItem title="Temps écoulé" end={`${compte('manquee')}`} />
             )}
+            {enAttente > 0 && <RowItem title="En attente d’envoi" end={`${enAttente}`} />}
           </div>
         </Card>
+
+        {/* Des réponses gardées pendant une coupure (25/12) : elles partent
+            toutes seules au retour du réseau, et leur correction s'affiche ici. */}
+        {enAttente > 0 ? (
+          <Banner tone="attente">
+            {enAttente > 1 ? `${enAttente} réponses attendent` : 'Une réponse attend'} le réseau. Elles
+            partiront toutes seules, même si vous fermez cette page : rouvrez le quiz plus tard pour
+            voir leur correction.
+          </Banner>
+        ) : null}
 
         {/*
           Chaque etape, dans l-ordre ou elle a ete passee.
@@ -1296,6 +1466,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
               statut={passage.statut}
               correctes={passage.correctes}
               choisies={passage.choisies}
+              explication={passage.explication}
             />
           ))}
         </div>
@@ -1314,6 +1485,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
   }
 
   const corrige = correction !== null
+  // Corrigée, ou gardée pendant une coupure : l'étape est close, on passe à la suite.
+  const ferme = corrige || gardee
 
   /*
    * Les bonnes réponses, en toutes lettres.
@@ -1371,21 +1544,28 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
       */}
       <div
         className="quizclock"
-        data-urgent={!corrige && restant <= Math.min(10, Math.max(3, Math.floor(etape.secondes / 3)))}
+        data-urgent={!ferme && restant <= Math.min(10, Math.max(3, Math.floor(etape.secondes / 3)))}
       >
         <div className="quizclock__tete">
           <span className="quizclock__rang" aria-hidden="true">
             Question {index + 1} sur {total}
           </span>
-          <span className="quizclock__n">{corrige ? '—' : `${restant} s`}</span>
+          <span className="quizclock__n">{ferme ? '—' : `${restant} s`}</span>
           {/* Fermer le quiz (24/12) : retour à la liste. Les réponses déjà
               données sont inscrites ; la carte du quiz ouvre leur résultat. */}
           <Link className="fermer-page quizclock__fermer" to={essai ? `/quiz/${quizId}/gerer` : '/quiz'} aria-label="Fermer le quiz">
             <Icon name="close" size={22} />
           </Link>
         </div>
-        <progress value={corrige ? 0 : restant} max={etape.secondes} aria-label="Temps restant" />
+        <progress value={ferme ? 0 : restant} max={etape.secondes} aria-label="Temps restant" />
       </div>
+
+      {/* La reprise (25/12) : dite une fois, à la question où l'on revient. */}
+      {reprise === index && !ferme ? (
+        <Banner tone="violette">
+          Reprise à la question {index + 1} sur {total}. Vos réponses précédentes sont gardées.
+        </Banner>
+      ) : null}
 
       {/* Sans image, pas de cadre : la question seule (19/12). */}
       {etape.imageUrl ? (
@@ -1424,7 +1604,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                 type="button"
                 className="quizrep__geste"
                 aria-label={`Monter « ${nomDe(id)} »`}
-                disabled={corrige || envoi || i === 0}
+                disabled={ferme || envoi || i === 0}
                 onClick={() =>
                   setOrdre((liste) => {
                     const copie = [...liste]
@@ -1440,7 +1620,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                 type="button"
                 className="quizrep__geste"
                 aria-label={`Descendre « ${nomDe(id)} »`}
-                disabled={corrige || envoi || i === ordre.length - 1}
+                disabled={ferme || envoi || i === ordre.length - 1}
                 onClick={() =>
                   setOrdre((liste) => {
                     const copie = [...liste]
@@ -1480,7 +1660,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
                         key={mot}
                         className="tag"
                         aria-pressed={couples[reponse.id] === mot}
-                        disabled={corrige || envoi}
+                        disabled={ferme || envoi}
                         onClick={() =>
                           setCouples((avant) => {
                             const apres = { ...avant }
@@ -1527,7 +1707,7 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
               className="quizans"
               data-etat={etat}
               aria-pressed={choisie}
-              disabled={corrige || envoi}
+              disabled={ferme || envoi}
               onClick={() =>
                 setCochees((liste) =>
                   /*
@@ -1595,13 +1775,23 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
         </Banner>
       )}
 
-      {erreur && !corrige && <Banner tone="ko">{erreur}</Banner>}
+      {/* L'explication du professeur (lot 3, 25/12) : le pourquoi, sous le verdict. */}
+      {corrige && explication ? <p className="quiz-explication">{explication}</p> : null}
+
+      {gardee ? (
+        <Banner tone="attente">
+          Pas de réseau : votre réponse est gardée sur cet appareil. Sa correction
+          s’affichera dès que le réseau revient. Vous pouvez continuer.
+        </Banner>
+      ) : null}
+
+      {erreur && !ferme && <Banner tone="ko">{erreur}</Banner>}
       </div>
 
       {/* Le bouton reste au bas de l'écran (22/12) : sur un quiz plus haut
           que le téléphone, « Valider » était à trois écrans de la question. */}
       <div className="row-actions quiz-actions">
-        {corrige ? (
+        {ferme ? (
           <Button
             onClick={() =>
               index + 1 >= total ? setFini(true) : setIndex((n) => n + 1)

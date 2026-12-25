@@ -1,3 +1,4 @@
+import { fetchGarde } from '../lib/garde'
 import type {
   Application,
   CourseChapterPreview,
@@ -428,7 +429,7 @@ export class HttpApi implements VeriprofApi {
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
     let response: Response
     try {
-      response = await fetch(`${this.baseUrl}${path}`, {
+      response = await fetchGarde(`${this.baseUrl}${path}`, {
         ...init,
         headers: {
           'Content-Type': 'application/json',

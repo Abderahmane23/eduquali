@@ -47,7 +47,8 @@ describe('créer une classe avec ses professeurs et ses élèves (20/12)', () =>
     const formulaire = ecran.slice(debut, ecran.indexOf('function ClasseCard', debut))
     expect(formulaire).toContain('ecole.ajouterEleves(classeId, eleves)')
     expect(formulaire).toContain('<AjouterProfesseur')
-    expect(formulaire).toContain('lireListeCollee(colle)')
+    // Depuis le 25/12 : un élève par rangée (Nom, Prénom, Téléphone) ; coller une liste remplit les rangées.
+    expect(formulaire).toContain('<SaisieDesEleves eleves={saisis} onChange={setSaisis} />')
   })
 })
 

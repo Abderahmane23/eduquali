@@ -21,6 +21,18 @@ const PanneauDeLEquipe = lazy(() => import('./admin/AdminApp'))
 // panneau de l'équipe : personne ne s'y inscrit.
 if (!admin) noterLaProvenance()
 
+/*
+ * La coquille hors ligne (25/12) : rouvrir le site sans réseau montre les
+ * écrans déjà vus, au lieu de la page d'erreur du navigateur. Voir
+ * `public/sw.js`. Pas en développement (Vite sert ses fichiers autrement),
+ * ni sur le panneau de l'équipe, qu'on n'ouvre qu'en ligne.
+ */
+if (import.meta.env.PROD && !admin && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  })
+}
+
 const container = document.getElementById('root')
 if (!container) throw new Error('Element racine introuvable')
 

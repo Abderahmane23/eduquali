@@ -33,6 +33,7 @@ import {
 } from '../lib/ecole'
 import { useAsync } from '../lib/useAsync'
 import { Demarrage } from '../components/Demarrage'
+import { DocumentsDeLEcole } from '../components/DocumentsDeLEcole'
 import { AvisDeLEcole, LienDInscription } from '../components/CroissanceEcole'
 import { AllerA } from '../components/ActionVide'
 import { MotDeChouette } from '../components/Chouette'
@@ -139,11 +140,14 @@ export function TableauEcole() {
 
       <CarteSecours />
 
+      {/* Les documents de vérification (25/12) : l'équipe les lit avant de vérifier. */}
+      <DocumentsDeLEcole />
+
       {/* Les Olympiades EduQuali (20/12) : vos classes contre les autres. */}
       <Card>
         <RowItem
           title="Olympiades EduQuali"
-          end={<Link className="btn btn--ghost" to="/olympiades/equipe">Inscrire mes classes</Link>}
+          end={<Link className="btn btn--ghost" to="/olympiades/equipe">Choisir nos dix élèves</Link>}
         />
       </Card>
 

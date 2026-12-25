@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import {
   ConsigneDuDefi,
   PanneauDefis,
+  Retour,
   useDefisDuLabo,
   useFocusApres,
   useVerifier,
@@ -136,13 +137,13 @@ export function LaboPhrase({ c, jour }: { c: Commun; jour: string }) {
         )}
         {/* Le retour est dans la scène (24/12) : sous la phrase, là où l'on regarde. */}
         {finie ? null : (
-          <p className="labo__formule" aria-live="polite">
+          <Retour ton={fautes > 0 ? 'ko' : 'neutre'}>
             {fautes > 0
-              ? `${fautes} morceaux ne sont pas à leur place. Touchez-en un pour le reprendre.`
+              ? `${fautes > 1 ? `${fautes} morceaux ne sont pas à leur place` : 'Un morceau n’est pas à sa place'}. Touchez-en un pour le reprendre.`
               : etat.poses.length === 0
                 ? `${phrase.morceaux.length} morceaux à poser.`
                 : `${etat.poses.length} morceau${etat.poses.length > 1 ? 'x' : ''} sur ${phrase.morceaux.length}. Touchez un morceau posé pour le reprendre.`}
-          </p>
+          </Retour>
         )}
       </div>
       <div className="labo__panneau" ref={panneau}>

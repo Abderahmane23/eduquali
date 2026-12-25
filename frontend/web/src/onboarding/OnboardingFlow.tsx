@@ -9,10 +9,10 @@ import {
   Icon,
   Progress,
   Skeleton,
-  TextInput,
   type IconName,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { MotDePasse } from '../components/MotDePasse'
 import { matchesSearch } from '../lib/textSearch'
 import {
   canContinue,
@@ -1325,7 +1325,6 @@ function PasswordField({
   identifiant?: string
   onChange: (value: string) => void
 }) {
-  const [visible, setVisible] = useState(false)
   const minimum = field.minLength ?? 8
   const manque = value !== '' && value.length < minimum
 
@@ -1375,26 +1374,16 @@ function PasswordField({
         hint={manque ? undefined : field.hint}
         error={manque ? `Encore ${minimum - value.length} caractère(s).` : undefined}
       >
-        <div className="row" style={{ gap: 'var(--espace-2)' }}>
-          <TextInput
-            type={visible ? 'text' : 'password'}
-            // `new-password` dit au gestionnaire du navigateur d'en proposer un
-            // plutot que de recopier un mot de passe existant.
-            autoComplete="new-password"
-            autoFocus={field.autofocus}
-            maxLength={128}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <button
-            type="button"
-            className="btn btn--ghost"
-            aria-pressed={visible}
-            onClick={() => setVisible((v) => !v)}
-          >
-            {visible ? 'Masquer' : 'Afficher'}
-          </button>
-        </div>
+        {/* L'œil dans le champ (25/12), comme à la connexion. */}
+        <MotDePasse
+          // `new-password` dit au gestionnaire du navigateur d'en proposer un
+          // plutot que de recopier un mot de passe existant.
+          autoComplete="new-password"
+          autoFocus={field.autofocus}
+          maxLength={128}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
       </Field>
     </form>
   )

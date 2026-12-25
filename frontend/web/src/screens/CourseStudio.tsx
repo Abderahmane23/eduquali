@@ -25,7 +25,6 @@ import { useAsync } from '../lib/useAsync'
 import { useSession } from '../app/session'
 import { AllerA } from '../components/ActionVide'
 import { ChiffreDActivite } from '../components/Activite'
-import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 
 /**
@@ -63,6 +62,8 @@ const ETATS: Record<
   { texte: string; ton?: 'ok' | 'attente' }
 > = {
   DRAFT: { texte: 'brouillon', ton: 'attente' },
+  // L'équipe regarde le cours avant de le publier (25/12).
+  EN_REVUE: { texte: 'en attente de validation', ton: 'attente' },
   PUBLISHED: { texte: 'en vente', ton: 'ok' },
   HIDDEN: { texte: 'retiré' },
 }
@@ -760,7 +761,6 @@ export function ContenuCours() {
         cours.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED',
       )
       setVientDEtreMisEnVente(cours.status !== 'PUBLISHED')
-      if (cours.status !== 'PUBLISHED') void celebrer()
       contenu.reload()
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'Le cours n’a pas été publié. Réessayez.')
@@ -846,6 +846,13 @@ export function ContenuCours() {
           </Banner>
         ) : pretes > 0 ? (
           <>
+            {/* Soumis à l'équipe (25/12) : elle le regarde, puis le publie. */}
+            {cours.status === 'EN_REVUE' ? (
+              <MotDeChouette pose="reflechit">
+                L’équipe EduQuali regarde votre cours avant de le mettre en vente. Vous recevrez une notification dès
+                qu’il est publié, ou ce qu’il faut corriger.
+              </MotDeChouette>
+            ) : null}
             {vientDEtreMisEnVente && cours.status === 'PUBLISHED' ? (
               <MotDeChouette pose="bravo">
                 {cours.price === 0
@@ -853,13 +860,15 @@ export function ContenuCours() {
                   : `Votre cours est en vente. Chaque vente vous rapporte ${gnf(netVente(cours.price))}.`}
               </MotDeChouette>
             ) : null}
-            <Button block onClick={publier} disabled={publication || fiche.loading}>
-              {publication
-                ? 'Enregistrement…'
-                : cours.status === 'PUBLISHED'
-                  ? 'Retirer de la vente'
-                  : 'Mettre en vente'}
-            </Button>
+            {cours.status === 'EN_REVUE' ? null : (
+              <Button block onClick={publier} disabled={publication || fiche.loading}>
+                {publication
+                  ? 'Enregistrement…'
+                  : cours.status === 'PUBLISHED'
+                    ? 'Retirer de la vente'
+                    : 'Envoyer à la validation'}
+              </Button>
+            )}
           </>
         ) : envoi !== undefined ? null : enPreparation > 0 ? (
           // La page ne se relit pas seule : « revenez », pas « patientez ».

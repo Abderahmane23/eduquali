@@ -103,11 +103,12 @@ describe('une notification mène quelque part', () => {
     expect(pastille(42)).toBe('9+')
   })
 
-  it('la cloche est sur chaque écran connecté, et dit son compte', () => {
-    expect(app).toContain('<Cloche />')
-    const cloche = readFileSync('src/components/Cloche.tsx', 'utf-8')
-    expect(cloche).toContain('className="sr-only"')
+  it('les notifications sont dans le menu de chaque écran connecté, avec leur compte (25/12)', () => {
+    expect(app).toContain('<MenuDuCompte />')
+    const menu = readFileSync('src/components/MenuDuCompte.tsx', 'utf-8')
+    expect(menu).toContain('<Link to="/notifications" className="menu-compte__lien">')
+    expect(menu).toContain('<span className="sr-only"> non lues</span>')
     // Un onglet oublié n'interroge pas le serveur toute la nuit.
-    expect(cloche).toContain("document.visibilityState !== 'visible'")
+    expect(menu).toContain("document.visibilityState !== 'visible'")
   })
 })

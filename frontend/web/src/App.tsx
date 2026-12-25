@@ -27,6 +27,8 @@ import { EleveOuParent } from './site/EleveOuParent'
 import { Tarifs } from './site/Tarifs'
 import { LiensDuSite } from './site/LiensDuSite'
 import { MenuDuSite } from './site/MenuDuSite'
+import { BandeauHorsLigne } from './components/BandeauHorsLigne'
+import { SidebarSimple } from '@phosphor-icons/react/dist/csr/SidebarSimple'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
 
@@ -55,11 +57,10 @@ const Essentiel = lazy(() =>
 const PopUpCompte = lazy(() =>
   import('./onboarding/Completer').then((m) => ({ default: m.PopUpCompte })),
 )
-const Cloche = lazy(() =>
-  import('./components/Cloche').then((m) => ({ default: m.Cloche })),
-)
-const IconeMessages = lazy(() =>
-  import('./components/Cloche').then((m) => ({ default: m.IconeMessages })),
+// Le menu du compte (25/12) : il lit les non-lus au serveur, donc il arrive
+// à la demande, comme la cloche qu'il remplace.
+const MenuDuCompte = lazy(() =>
+  import('./components/MenuDuCompte').then((m) => ({ default: m.MenuDuCompte })),
 )
 const PresenceBanner = lazy(() =>
   import('./components/PresenceBanner').then((m) => ({ default: m.PresenceBanner })),
@@ -364,9 +365,16 @@ export default function App() {
   // en-tete ne doivent distraire de la question posee.
   // L'adresse de secours est la derniere question de l'inscription : la
   // barre de navigation y ferait croire qu'on est deja arrive.
+  /*
+   * L'accueil d'un compte neuf (25/12, demande du propriétaire : « lors de
+   * l'onboarding, cacher le bouton Nav et les autres actions Menu ») : les
+   * écrans essentiels, « votre compte est prêt » et « compléter mon profil »
+   * passent eux aussi en plein écran. Chacun porte sa sortie (« Plus tard »,
+   * « Continuer », le retour à l'accueil).
+   */
   const isFlow =
     location.pathname.startsWith('/inscription')
-    || location.pathname === '/profil/secours'
+    || ['/profil/secours', '/profil/essentiel', '/profil/compte-pret', '/profil/completer'].includes(location.pathname)
 
   /*
    * Les ecrans de lecture passent en plein ecran sur un ordinateur (08/11).
@@ -389,7 +397,20 @@ export default function App() {
    * l'ait voulu, et `plein-ecran.test.ts` verifie que les trois routes de
    * lecture sont bien celles-ci.
    */
-  const isFocus = ['/salle', '/rediffusion', '/lecture'].some((fin) =>
+  /*
+   * Un quiz ou un examen blanc en cours (lot 3, 25/12) : ni barre ni menu.
+   * Un chronomètre tourne, et un toucher sur un onglet faisait quitter le
+   * quiz sans le vouloir. Les deux écrans portent leur sortie : la croix du
+   * quiz, et « Quitter » sur l'examen. Pour un compte seulement : un
+   * visiteur sur `/quiz/:id` lit une invitation, et garde son en-tête.
+   */
+  const enPassage =
+    Boolean(session)
+    && (/^\/quiz\/[^/]+(\/essai)?$/.test(location.pathname)
+      && !['/quiz/types', '/quiz/nouveau', '/quiz/mes-quiz'].includes(location.pathname)
+      || (/^\/examens\/[^/]+$/.test(location.pathname) && location.pathname !== '/examens/nouveau'))
+
+  const isFocus = enPassage || ['/salle', '/rediffusion', '/lecture'].some((fin) =>
     location.pathname.endsWith(fin),
   )
 
@@ -493,6 +514,9 @@ export default function App() {
         reelles — avec des offres inventees — sans qu'un mot dise que ce sont
         des donnees de demonstration.
       */}
+      {/* Hors ligne : ce que l'écran montre, et de quand cela date (25/12). */}
+      {visiteur ? null : <BandeauHorsLigne />}
+
       {isMockBackend ? (
         <p className="demo-note" role="status">
           Données de démonstration : aucun serveur n’est connecté. Les
@@ -1720,10 +1744,13 @@ function TopBar({
           className="topbar__plier"
           onClick={onPlier}
           aria-expanded={!repliee}
-          aria-label={repliee ? 'Ouvrir le menu' : 'Fermer le menu'}
-          title={repliee ? 'Ouvrir le menu' : 'Fermer le menu'}
+          // « La barre » et non plus « le menu » (25/12) : le menu du compte,
+          // à droite, a pris le signe ☰. Deux boutons pareils ouvraient deux
+          // choses différentes.
+          aria-label={repliee ? 'Déplier la barre de navigation' : 'Replier la barre de navigation'}
+          title={repliee ? 'Déplier la barre de navigation' : 'Replier la barre de navigation'}
         >
-          <span aria-hidden="true">{repliee ? '☰' : '✕'}</span>
+          <SidebarSimple size={22} aria-hidden="true" />
         </button>
         {/*
           Le signe seul, et non le signe suivi du mot.
@@ -1802,16 +1829,12 @@ function TopBar({
 
         {session ? (
           <div className="topbar__compte">
+            {/* Le menu du compte (25/12) : les notifications, les messages,
+                le profil, ce qui n'a pas d'onglet, et la déconnexion. Il
+                remplace la cloche et l'icône du profil. */}
             <Suspense fallback={null}>
-              {/* Messages, en icône pour l'élève (21/12) : son onglet est
-                  devenu le Labo. */}
-              {session.role === 'STUDENT' ? <IconeMessages /> : null}
-              <Cloche />
+              <MenuDuCompte />
             </Suspense>
-            <Link to="/profil" className="topbar__account topbar__account--quiet">
-              <Icon name="user" size={18} />
-              <span className="sr-only">Mon profil</span>
-            </Link>
           </div>
         ) : (
           <Link to="/connexion" className="topbar__account">

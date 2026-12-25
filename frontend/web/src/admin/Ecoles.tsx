@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 
 import { equipe, serveurDisponible, type EcoleAVerifier } from '../api/server'
@@ -137,7 +138,10 @@ function CarteEcole({
     <section className="card stack stack--tight" aria-label={ecole.nom}>
       <div className="dossier__tete">
         <div className="rowitem__body">
-          <strong>{ecole.nom}</strong>
+          {/* La fiche (25/12) : ses documents, à lire avant de vérifier. */}
+          <Link className="dossier__nom" to={`/ecoles/${ecole.id}`}>
+            {ecole.nom}
+          </Link>
           <span className="rowitem__sub">
             {genre} · {ecole.ville}
           </span>
@@ -202,7 +206,7 @@ function CarteEcole({
   )
 }
 
-function FenetreDeDecision({
+export function FenetreDeDecision({
   ecole,
   decision,
   onFermer,
