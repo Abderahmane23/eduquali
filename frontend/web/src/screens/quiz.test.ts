@@ -491,19 +491,18 @@ describe('l’écran d’un quiz', () => {
     expect(gerer).toContain('quizApi.retirer')
   })
 
-  it('demande une confirmation avant de supprimer', () => {
+  it('une main qui glisse ne détruit rien : « Annuler » cinq secondes (lot 6)', () => {
     /*
-     * Deux gestes, et le titre du quiz dans le libellé du second. Un
-     * `supprimer` câblé directement sur le premier clic détruirait un quiz
-     * sur une main qui glisse — et le serveur ne protège que les quiz déjà
-     * passés, pas les brouillons.
+     * Le serveur ne protège que les quiz déjà passés, pas les brouillons.
+     * La confirmation sur place (26/10) a laissé la place à « Annuler » :
+     * le premier clic ne détruit rien, la suppression part au bout de cinq
+     * secondes, et le titre du quiz est dit dans la barre.
      */
-    expect(gerer).toContain('confirme')
-    const avantConfirmation = gerer.slice(0, gerer.indexOf('confirme ? ('))
-    expect(
-      avantConfirmation.includes("agir('supprimer')"),
-      'la suppression part au premier clic',
-    ).toBe(false)
+    expect(gerer).toContain('differer({')
+    expect(gerer).toContain('texte: `Quiz « ${quiz.title} » supprimé.`')
+    // `supprimer` n'est appelé que par le geste différé.
+    expect(gerer.match(/quizApi\.supprimer\(/g)?.length).toBe(1)
+    expect(gerer).toContain('faire: () => quizApi.supprimer(quizId)')
   })
 })
 

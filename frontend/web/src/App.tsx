@@ -28,6 +28,7 @@ import { Tarifs } from './site/Tarifs'
 import { LiensDuSite } from './site/LiensDuSite'
 import { MenuDuSite } from './site/MenuDuSite'
 import { BandeauHorsLigne } from './components/BandeauHorsLigne'
+import { BarreAnnuler } from './components/BarreAnnuler'
 import { SidebarSimple } from '@phosphor-icons/react/dist/csr/SidebarSimple'
 import type { Session } from './api/types'
 import type { Role } from './onboarding/spec'
@@ -516,6 +517,8 @@ export default function App() {
       */}
       {/* Hors ligne : ce que l'écran montre, et de quand cela date (25/12). */}
       {visiteur ? null : <BandeauHorsLigne />}
+      {/* « Annuler » pendant cinq secondes après un geste qui détruit (lot 6). */}
+      {visiteur ? null : <BarreAnnuler />}
 
       {isMockBackend ? (
         <p className="demo-note" role="status">

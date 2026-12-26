@@ -25,6 +25,7 @@ import {
   TextInput,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { differer, useEnAttente } from '../lib/annuler'
 
 /**
  * Le dossier : les pièces qui font passer les pastilles au vert.
@@ -456,14 +457,15 @@ function Experiences({
     }
   }
 
-  const retirer = async (id: string) => {
-    try {
-      await dossierComplet.retirerExperience(id)
-      onChange()
-    } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
-    }
-  }
+  // Retirer : « Annuler » cinq secondes avant que le retrait parte (lot 6).
+  const enAttente = useEnAttente()
+  const retirer = (id: string) =>
+    differer({
+      cle: `experience:${id}`,
+      texte: 'Expérience retirée du dossier.',
+      faire: () => dossierComplet.retirerExperience(id),
+      apres: onChange,
+    })
 
   return (
     <section className="card stack stack--tight">
@@ -473,7 +475,7 @@ function Experiences({
           Les établissements regardent où vous avez enseigné. Ajoutez vos postes.
         </p>
       ) : (
-        liste.map((x) => (
+        liste.filter((x) => !enAttente(`experience:${x.id}`)).map((x) => (
           <div className="row row--between small" key={x.id}>
             <span>
               <strong>{x.position}</strong> · {x.institutionName}

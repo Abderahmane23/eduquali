@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { ecole, serveurDisponible } from '../api/server'
 import { PageHead, RowItem } from '../components/kit'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { differer, useEnAttente } from '../lib/annuler'
 import { AllerA } from '../components/ActionVide'
 
 /**
@@ -20,23 +20,19 @@ export function ClasseEcole() {
     () => (serveurDisponible ? ecole.classe(id) : Promise.resolve(undefined)),
     [id],
   )
-  const [aRetirer, setARetirer] = useState<string>()
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState<string>()
-
-  const retirer = async (eleveId: string) => {
-    setEnvoi(true)
-    setErreur(undefined)
-    try {
-      await ecole.retirerEleve(id, eleveId)
-      setARetirer(undefined)
-      fiche.reload()
-    } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
-    } finally {
-      setEnvoi(false)
-    }
-  }
+  /*
+   * Retirer : l'élève disparaît tout de suite, et « Annuler » reste cinq
+   * secondes (lot 6) avant que le retrait parte. Il remplace « Confirmer /
+   * Garder » : un clic de moins, et l'erreur se rattrape.
+   */
+  const enAttente = useEnAttente()
+  const retirer = (eleve: { id: string; nom: string }) =>
+    differer({
+      cle: `eleve:${id}:${eleve.id}`,
+      texte: `${eleve.nom} ne fait plus partie de la classe.`,
+      faire: () => ecole.retirerEleve(id, eleve.id),
+      apres: () => fiche.reload(),
+    })
 
   if (fiche.loading) {
     return (
@@ -67,7 +63,6 @@ export function ClasseEcole() {
           .filter(Boolean)
           .join(' · ')}
       </p>
-      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
       <section className="stack stack--tight">
         <h2 className="section-title">Matières</h2>
@@ -95,7 +90,7 @@ export function ClasseEcole() {
             action={<AllerA vers="/configuration">Ajouter des élèves</AllerA>}
           />
         ) : (
-          classe.eleves.map((e) => (
+          classe.eleves.filter((e) => !enAttente(`eleve:${id}:${e.id}`)).map((e) => (
             <Card key={e.id}>
               <div className="row row--between">
                 <span className="stack stack--tight" style={{ gap: 0 }}>
@@ -106,20 +101,9 @@ export function ClasseEcole() {
                   <Chip tone={e.inscrit ? 'ok' : 'attente'}>
                     {e.inscrit ? 'Inscrit' : 'Invité'}
                   </Chip>
-                  {aRetirer === e.id ? (
-                    <>
-                      <Button variant="ghost" occupe={envoi} libelleOccupe="Retrait…" onClick={() => retirer(e.id)}>
-                        Confirmer
-                      </Button>
-                      <Button variant="quiet" onClick={() => setARetirer(undefined)}>
-                        Garder
-                      </Button>
-                    </>
-                  ) : (
-                    <Button variant="quiet" onClick={() => setARetirer(e.id)}>
-                      Retirer
-                    </Button>
-                  )}
+                  <Button variant="quiet" onClick={() => retirer(e)}>
+                    Retirer
+                  </Button>
                 </span>
               </div>
             </Card>

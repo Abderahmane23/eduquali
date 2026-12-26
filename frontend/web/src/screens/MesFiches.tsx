@@ -13,6 +13,7 @@ import { fichesDuFichier } from '../fiches/envoi'
 import { relative } from '../lib/format'
 import { ranger } from '../lib/rangement'
 import { useAsync } from '../lib/useAsync'
+import { differer, useEnAttente } from '../lib/annuler'
 
 /**
  * « Mes fiches » (21/12, lot 3) : une photo de cahier, un PDF ou un texte
@@ -25,9 +26,12 @@ export function MesFiches() {
   const navigate = useNavigate()
   const liste = useAsync(() => fichesApi.liste(), [])
   const { matieres, charge } = useMatieres()
+  // Des fiches qu'on vient de supprimer n'apparaissent plus, même pendant « Annuler » (lot 6).
+  const enAttente = useEnAttente()
+  const restantes = (liste.data?.fiches ?? []).filter((f) => !enAttente(`fiche:${f.id}`))
   // Rangées par matière (23/12), les plus récentes d'abord dans chacune.
   const groupes = ranger(
-    liste.data?.fiches ?? [],
+    restantes,
     (f) => ({ titre: f.titre, matiere: f.matiere, etat: 'afaire' }),
     matieres,
     (a, b) => Date.parse(b.creeLe) - Date.parse(a.creeLe),
@@ -99,7 +103,7 @@ export function MesFiches() {
       </section>
 
       {liste.loading || charge ? <Skeleton height={64} count={2} /> : null}
-      {!charge && liste.data && liste.data.fiches.length > 0 ? (
+      {!charge && liste.data && restantes.length > 0 ? (
         <section className="stack">
           <h2 className="carte-titre">Vos fiches</h2>
           <FiltreMatiere groupes={groupes} matiere={matiere} onChoisir={choisir} />
@@ -128,7 +132,6 @@ export function FichesRangees() {
   const { id = '' } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const lecture = useAsync(() => fichesApi.lire(id), [id])
-  const [suppression, setSuppression] = useState(false)
   return (
     <>
       <AppBar title="Mes fiches" onBack />
@@ -139,16 +142,17 @@ export function FichesRangees() {
           <>
             <FichesDuCours contenu={lecture.data.contenu} />
             <div>
+              {/* Supprimer : retour à « Mes fiches » tout de suite, et « Annuler »
+                  cinq secondes avant que la suppression parte (lot 6). */}
               <Button
                 variant="quiet"
-                occupe={suppression}
-                libelleOccupe="Suppression…"
                 onClick={() => {
-                  setSuppression(true)
-                  void fichesApi
-                    .supprimer(id)
-                    .then(() => navigate('/fiches'))
-                    .catch(() => setSuppression(false))
+                  differer({
+                    cle: `fiche:${id}`,
+                    texte: 'Fiches supprimées.',
+                    faire: () => fichesApi.supprimer(id),
+                  })
+                  navigate('/fiches')
                 }}
               >
                 Supprimer ces fiches

@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { prof, type SeanceProf } from '../api/server'
 import { EnteteMesCours } from '../components/EnteteMesCours'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { differer, useEnAttente } from '../lib/annuler'
 import { AllerA } from '../components/ActionVide'
 import { MotDeChouette } from '../components/Chouette'
 
@@ -85,27 +85,26 @@ function CarteSeance({
   onChange: () => void
 }) {
   const navigate = useNavigate()
-  const [confirmer, setConfirmer] = useState(false)
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState<string>()
+  const enAttente = useEnAttente()
   const debut = Date.parse(seance.startsAt)
   const maintenant = Date.now()
   const salleOuverte =
     aVenir && maintenant >= debut - 15 * 60_000 && seance.status !== 'DONE'
 
-  const annuler = async () => {
-    setEnvoi(true)
-    setErreur(undefined)
-    try {
-      await prof.annuler(seance.id)
-      onChange()
-    } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'L’annulation n’a pas abouti.')
-    } finally {
-      setEnvoi(false)
-      setConfirmer(false)
-    }
-  }
+  /*
+   * Annuler la séance : elle quitte la liste tout de suite, et « Annuler »
+   * reste cinq secondes (lot 6) avant que l'annulation parte et que les
+   * inscrits soient prévenus. Un refus du serveur (une place payée) se lit
+   * dans la barre, et la séance revient.
+   */
+  const annuler = () =>
+    differer({
+      cle: `seance:${seance.id}`,
+      texte: 'Séance annulée. Les inscrits seront prévenus.',
+      faire: () => prof.annuler(seance.id),
+      apres: onChange,
+    })
+  if (enAttente(`seance:${seance.id}`)) return null
 
   return (
     <Card>
@@ -126,7 +125,6 @@ function CarteSeance({
           })}
           {seance.subject && seance.title ? ` · ${seance.subject}` : ''}
         </span>
-        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
           {salleOuverte ? (
             <Button onClick={() => navigate(`/direct/${seance.id}/salle`)}>
@@ -142,26 +140,16 @@ function CarteSeance({
             </Link>
           ) : null}
           {aVenir && !salleOuverte ? (
-            confirmer ? (
-              <>
-                <Button variant="ghost" occupe={envoi} libelleOccupe="Annulation…" onClick={annuler}>
-                  Confirmer l’annulation
-                </Button>
-                <Button variant="quiet" onClick={() => setConfirmer(false)}>
-                  Garder la séance
-                </Button>
-              </>
-            ) : (
-              <Button variant="quiet" onClick={() => setConfirmer(true)}>
-                Annuler la séance
-              </Button>
-            )
+            <Button variant="quiet" onClick={annuler}>
+              Annuler la séance
+            </Button>
           ) : null}
         </div>
-        {confirmer ? (
+        {/* Dit avant le geste, et non après : le serveur refuse d'annuler une place payée. */}
+        {aVenir && !salleOuverte && seance.seatsTaken > 0 ? (
           <p className="faint micro">
-            Les inscrits seront prévenus. Une séance dont une place est payée ne
-            s’annule pas ici : le remboursement passe par contact@eduquali.com.
+            Une séance dont une place est payée ne s’annule pas ici : le
+            remboursement passe par contact@eduquali.com.
           </p>
         ) : null}
       </div>

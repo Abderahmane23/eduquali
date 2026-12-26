@@ -141,6 +141,7 @@ describe('les trois sous-onglets se rangent de la même façon', () => {
   it('LES SECTIONS ATTENDENT LE RÉFÉRENTIEL : LA LISTE NE SE RANGE PAS SOUS LES YEUX', () => {
     expect(lireEcran('screens/Examens.tsx')).toContain('{charge ? null : (')
     expect(lireEcran('screens/Quiz.tsx')).toContain('if (liste.loading || charge) return <Skeleton />')
-    expect(lireEcran('screens/MesFiches.tsx')).toContain('{!charge && liste.data && liste.data.fiches.length > 0 ? (')
+    // `restantes` : les fiches, moins celles qu'on vient de supprimer (lot 6).
+    expect(lireEcran('screens/MesFiches.tsx')).toContain('{!charge && liste.data && restantes.length > 0 ? (')
   })
 })

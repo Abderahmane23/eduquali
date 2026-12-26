@@ -183,9 +183,10 @@ describe('ce qui manquait sur le web (17/12)', () => {
   it('l’école : clôture, score, fiche de classe, professeurs, factures, profil', () => {
     expect(lire('src/screens/Offers.tsx')).toContain('ecole.cloturerOffre(job.id)')
     expect(lire('src/screens/Recrutement.tsx')).toContain('% de correspondance')
-    expect(lire('src/screens/ClasseEcole.tsx')).toContain('ecole.retirerEleve(id, eleveId)')
+    // Le retrait part au bout des cinq secondes d'« Annuler » (lot 6).
+    expect(lire('src/screens/ClasseEcole.tsx')).toContain('faire: () => ecole.retirerEleve(id, eleve.id)')
     const config = lire('src/screens/Configuration.tsx')
-    expect(config).toContain('ecole.retirerProfesseur(id)')
+    expect(config).toContain('faire: () => ecole.retirerProfesseur(p.id)')
     expect(config).toContain('Factures émises')
     expect(lire('src/screens/Profile.tsx')).toContain('ecole.modifierProfil(valeurs)')
   })

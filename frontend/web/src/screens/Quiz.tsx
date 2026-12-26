@@ -45,6 +45,7 @@ import {
   type ReponseEnAttente,
 } from '../lib/passage-quiz'
 import { useAsync } from '../lib/useAsync'
+import { differer, useEnAttente } from '../lib/annuler'
 import { Actions, AllerA, PreparerAvecLAssistant, SEntrainerAvecLAssistant } from '../components/ActionVide'
 
 /**
@@ -1829,6 +1830,8 @@ export function PasserQuiz({ essai = false }: { essai?: boolean }) {
 export function MesQuiz() {
   const navigate = useNavigate()
   const liste = useAsync(() => quizApi.miens())
+  // Un quiz qu'on vient de supprimer n'apparaît plus, même pendant les cinq secondes d'« Annuler » (lot 6).
+  const enAttente = useEnAttente()
 
   if (liste.loading) return <Skeleton />
   if (liste.error) {
@@ -1841,7 +1844,7 @@ export function MesQuiz() {
     )
   }
 
-  const quizzes = liste.data?.quizzes ?? []
+  const quizzes = (liste.data?.quizzes ?? []).filter((q) => !enAttente(`quiz:${q.id}`))
 
   return (
     <div className="screen">
@@ -1961,30 +1964,16 @@ export function GererQuiz() {
 
   const [envoi, setEnvoi] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
-  /*
-   * La suppression se confirme sur place, et non dans un `confirm()`.
-   *
-   * Une fenetre du navigateur se clique sans la lire. Le bouton qui change
-   * de mot oblige a viser deux fois le meme endroit, et la phrase dit ce
-   * qui part.
-   */
-  const [confirme, setConfirme] = useState(false)
 
   const quiz = liste.data?.quizzes.find((q) => q.id === quizId)
 
-  const agir = async (quoi: "publier" | "retirer" | "supprimer") => {
+  const agir = async (quoi: "publier" | "retirer") => {
     setEnvoi(quoi)
     setErreur(null)
     try {
       if (quoi === 'publier') await quizApi.publier(quizId)
-      else if (quoi === 'retirer') await quizApi.retirer(quizId)
-      else {
-        await quizApi.supprimer(quizId)
-        navigate('/quiz/mes-quiz', { replace: true })
-        return
-      }
+      else await quizApi.retirer(quizId)
       liste.reload()
-      setConfirme(false)
     } catch (cause) {
       setErreur(
         cause instanceof Error
@@ -2094,37 +2083,24 @@ export function GererQuiz() {
         retrait — on n’essaie donc pas de le devenir ici, ou ce compte
         vivrait a deux endroits.
       */}
+      {/* Supprimer : le quiz quitte « Mes quiz » tout de suite, et « Annuler »
+          reste cinq secondes avant que la suppression parte (lot 6). Le
+          refus du serveur (un élève l'a passé) se lit dans la barre. */}
       <div className="row-actions">
-        {/*
-          Le bouton de confirmation reste `primary` : le jeu ne compte que
-          primary, ghost et quiet, et inventer une variante « danger » pour
-          un seul bouton donnerait une couleur qui ne vit nulle part
-          ailleurs. Ce qui porte le poids ici, c’est le second geste et le
-          titre du quiz ecrit dans le libelle.
-        */}
-        {confirme ? (
-          <>
-            <Button
-              variant="ghost"
-              disabled={envoi !== null}
-              onClick={() => setConfirme(false)}
-            >
-              Annuler
-            </Button>
-            <Button
-              disabled={envoi !== null}
-              onClick={() => void agir('supprimer')}
-            >
-              {envoi === 'supprimer'
-                ? 'Suppression…'
-                : `Supprimer « ${quiz.title} »`}
-            </Button>
-          </>
-        ) : (
-          <Button variant="ghost" onClick={() => setConfirme(true)}>
-            Supprimer
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          disabled={envoi !== null}
+          onClick={() => {
+            differer({
+              cle: `quiz:${quizId}`,
+              texte: `Quiz « ${quiz.title} » supprimé.`,
+              faire: () => quizApi.supprimer(quizId),
+            })
+            navigate('/quiz/mes-quiz', { replace: true })
+          }}
+        >
+          Supprimer
+        </Button>
       </div>
     </div>
   )

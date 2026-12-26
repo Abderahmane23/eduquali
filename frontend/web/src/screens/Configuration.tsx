@@ -28,6 +28,7 @@ import {
 } from '../components/ui'
 import { aEnvoyer, SaisieDesEleves, type EleveSaisi } from '../components/SaisieDesEleves'
 import { useAsync } from '../lib/useAsync'
+import { differer, useEnAttente } from '../lib/annuler'
 import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
@@ -1161,51 +1162,32 @@ function VosProfesseurs() {
     () => (serveurDisponible ? classeApi.professeurs() : Promise.resolve(undefined)),
     [],
   )
-  const [aRetirer, setARetirer] = useState<string>()
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState<string>()
+  const enAttente = useEnAttente()
   const liste = profs.data?.teachers ?? []
   if (liste.length === 0) return null
 
-  const retirer = async (id: string) => {
-    setEnvoi(true)
-    setErreur(undefined)
-    try {
-      await ecole.retirerProfesseur(id)
-      setARetirer(undefined)
-      profs.reload()
-    } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Réessayez.')
-    } finally {
-      setEnvoi(false)
-    }
-  }
+  // Retirer : « Annuler » cinq secondes avant que le retrait parte (lot 6).
+  const retirer = (p: { id: string; firstName: string; lastName: string }) =>
+    differer({
+      cle: `professeur:${p.id}`,
+      texte: `${`${p.firstName} ${p.lastName}`.trim() || 'Ce professeur'} ne fait plus partie de l’établissement.`,
+      faire: () => ecole.retirerProfesseur(p.id),
+      apres: () => profs.reload(),
+    })
 
   return (
     <Card>
       <div className="stack stack--tight">
         <h2 className="etiquette">Vos professeurs</h2>
-        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
-        {liste.map((p) => (
+        {liste.filter((p) => !enAttente(`professeur:${p.id}`)).map((p) => (
           <div className="row row--between small" key={p.id}>
             <span>
               <strong>{`${p.firstName} ${p.lastName}`.trim() || 'Professeur'}</strong>
               {p.headline ? ` · ${p.headline}` : ''}
             </span>
-            {aRetirer === p.id ? (
-              <span className="row" style={{ gap: 'var(--espace-2)' }}>
-                <Button variant="ghost" occupe={envoi} libelleOccupe="Retrait…" onClick={() => retirer(p.id)}>
-                  Confirmer
-                </Button>
-                <Button variant="quiet" onClick={() => setARetirer(undefined)}>
-                  Garder
-                </Button>
-              </span>
-            ) : (
-              <Button variant="quiet" onClick={() => setARetirer(p.id)}>
-                Retirer
-              </Button>
-            )}
+            <Button variant="quiet" onClick={() => retirer(p)}>
+              Retirer
+            </Button>
           </div>
         ))}
       </div>

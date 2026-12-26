@@ -26,6 +26,7 @@ import { useSession } from '../app/session'
 import { AllerA } from '../components/ActionVide'
 import { ChiffreDActivite } from '../components/Activite'
 import { MotDeChouette } from '../components/Chouette'
+import { differer, useEnAttente } from '../lib/annuler'
 
 /**
  * La création d'un cours vidéo.
@@ -71,6 +72,8 @@ const ETATS: Record<
 export function MesCours() {
   const navigate = useNavigate()
   const mes = useAsync(() => prof.mesCoursVideo(), [])
+  // Un cours qu'on vient de supprimer quitte la liste tout de suite (lot 6).
+  const enAttente = useEnAttente()
 
   if (!serveurDisponible) {
     return (
@@ -83,7 +86,7 @@ export function MesCours() {
     )
   }
 
-  const liste = mes.data?.courses ?? []
+  const liste = (mes.data?.courses ?? []).filter((c) => !enAttente(`cours:${c.id}`))
   const vendus = liste.reduce((total, cours) => total + cours.purchaseCount, 0)
 
   return (
@@ -179,7 +182,7 @@ function ActionsCours({
   cours: MonCoursVideo
   onChange: () => void
 }) {
-  const [mode, setMode] = useState<'repos' | 'titre' | 'confirme'>('repos')
+  const [mode, setMode] = useState<'repos' | 'titre'>('repos')
   const [titre, setTitre] = useState(cours.title)
   const [occupe, setOccupe] = useState(false)
   const [souci, setSouci] = useState<string>()
@@ -205,29 +208,20 @@ function ActionsCours({
     }
   }
 
-  const supprimer = async () => {
-    setOccupe(true)
-    setSouci(undefined)
-    try {
-      await studio.supprimer(cours.id)
-      onChange()
-    } catch (cause) {
-      /*
-       * Le refus du serveur, mot pour mot.
-       *
-       * Il nomme le nombre d'achats et propose de masquer. Le remplacer par
-       * « suppression impossible » laisserait chercher pourquoi, et la
-       * reponse — « des familles ont paye » — est precisement celle qui fait
-       * accepter le refus.
-       */
-      setSouci(
-        cause instanceof Error ? cause.message : 'Le cours n’a pas été supprimé. Réessayez.',
-      )
-      setMode('repos')
-    } finally {
-      setOccupe(false)
-    }
-  }
+  /*
+   * Supprimer : le cours quitte la liste tout de suite, et « Annuler »
+   * reste cinq secondes avant que la suppression parte (lot 6). Le refus du
+   * serveur se lit dans la barre, mot pour mot : il nomme le nombre
+   * d'achats et propose de masquer (« des familles ont payé » est
+   * précisément la réponse qui fait accepter le refus), et le cours revient.
+   */
+  const supprimer = () =>
+    differer({
+      cle: `cours:${cours.id}`,
+      texte: `Cours « ${cours.title} » supprimé.`,
+      faire: () => studio.supprimer(cours.id),
+      apres: onChange,
+    })
 
   if (mode === 'titre') {
     return (
@@ -264,17 +258,8 @@ function ActionsCours({
         <Button variant="quiet" onClick={() => setMode('titre')}>
           Renommer
         </Button>
-        {/*
-          La confirmation se fait sur place, en changeant le libelle.
-          Une fenetre modale se ferme d'un geste reflexe — exactement le
-          geste qu'on veut empecher avant un acte irreversible.
-        */}
-        <Button
-          variant="quiet"
-          disabled={occupe}
-          onClick={() => (mode === 'confirme' ? supprimer() : setMode('confirme'))}
-        >
-          {mode === 'confirme' ? 'Confirmer la suppression' : 'Supprimer'}
+        <Button variant="quiet" disabled={occupe} onClick={supprimer}>
+          Supprimer
         </Button>
       </span>
       {souci ? <Banner tone="attente">{souci}</Banner> : null}
