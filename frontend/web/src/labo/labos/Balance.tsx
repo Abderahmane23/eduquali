@@ -51,7 +51,7 @@ function Plateau({ centre, boites, poids, seul }: { centre: number; boites: numb
         const x = centre - largeur / 2 + k * (BOITE + 4)
         return (
           <g key={`x${k}`}>
-            <rect x={x} y={PLATEAU - BOITE - 2} width={BOITE} height={BOITE} rx="5" fill={seul ? 'var(--vert)' : 'var(--violette-pale)'} stroke="var(--encre)" strokeWidth="2" />
+            <rect className="labo__carre" x={x} y={PLATEAU - BOITE - 2} width={BOITE} height={BOITE} rx="5" fill={seul ? 'var(--vert)' : 'var(--violette-pale)'} stroke="var(--encre)" strokeWidth="2" />
             <text x={x + BOITE / 2} y={PLATEAU - BOITE / 2 + 3} textAnchor="middle" className={`labo__legende labo__legende--point labo__legende--nue${seul ? ' labo__legende--claire' : ''}`}>x</text>
           </g>
         )
@@ -60,7 +60,7 @@ function Plateau({ centre, boites, poids, seul }: { centre: number; boites: numb
         const rang = Math.floor(k / PAR_RANGEE)
         const dansLaRangee = Math.min(PAR_RANGEE, poids - rang * PAR_RANGEE)
         const x = centre - ((dansLaRangee - 1) * 15) / 2 + (k % PAR_RANGEE) * 15
-        return <circle key={`p${k}`} cx={x} cy={socle - 6 - rang * 15} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="1.5" />
+        return <circle key={`p${k}`} className="labo__carre" cx={x} cy={socle - 6 - rang * 15} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="1.5" />
       })}
     </g>
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { nombre } from '../calculs'
 import {
@@ -7,6 +7,7 @@ import {
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useEtatDoux,
   useVerifier,
   Valeurs,
   type Commun,
@@ -46,6 +47,9 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
   const n = total(etat)
   const m = moyenne(etat)
   const med = mediane(etat)
+  // La moyenne et la médiane glissent d'une valeur à l'autre (lot 3.8) ; les carrés, eux, tombent en place.
+  const reperes = useMemo(() => ({ m: m ?? 0, med: med ?? 0 }), [m, med])
+  const glisse = useEtatDoux(reperes)
   const regler = (i: number, valeur: number) => setEtat({ effectifs: etat.effectifs.map((v, k) => (k === i ? valeur : v)) })
 
   return (
@@ -66,7 +70,7 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
             <g key={note}>
               {/* Un carré par élève. */}
               {Array.from({ length: etat.effectifs[i] ?? 0 }, (_, k) => (
-                <rect key={k} x={colonne(i) - 20} y={SOL - (k + 1) * HAUT + 1} width="40" height={HAUT - 3} rx="4" fill="var(--violette-pale)" stroke="var(--violette)" strokeWidth="1.5" />
+                <rect key={k} className="labo__carre" x={colonne(i) - 20} y={SOL - (k + 1) * HAUT + 1} width="40" height={HAUT - 3} rx="4" fill="var(--violette-pale)" stroke="var(--violette)" strokeWidth="1.5" />
               ))}
               <text x={colonne(i)} y={SOL + 31} textAnchor="middle" className="labo__legende labo__legende--point">{note}</text>
             </g>
@@ -74,8 +78,8 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
           {/* La médiane : la note du milieu, en pointillé. */}
           {med !== null ? (
             <g>
-              <path d={`M${surLAxe(med)} 20V${SOL}`} stroke="var(--vert)" strokeWidth="2.5" strokeDasharray="5 5" strokeLinecap="round" />
-              <text x={dans(surLAxe(med))} y="13" textAnchor="middle" className="labo__legende labo__legende--point">médiane {nombre(med, 1)}</text>
+              <path d={`M${surLAxe(glisse.med)} 20V${SOL}`} stroke="var(--vert)" strokeWidth="2.5" strokeDasharray="5 5" strokeLinecap="round" />
+              <text x={dans(surLAxe(glisse.med))} y="13" textAnchor="middle" className="labo__legende labo__legende--point">médiane {nombre(med, 1)}</text>
             </g>
           ) : null}
           {/* La moyenne : le point d'équilibre de la classe, un pied sous l'axe.
@@ -83,8 +87,8 @@ export function LaboStats({ c, jour }: { c: Commun; jour: string }) {
               deux se rejoignent. Son nom est en bas, celui de la médiane en haut. */}
           {m !== null ? (
             <g>
-              <path d={`M${surLAxe(m)} ${SOL + 2}l-8 13h16Z`} fill="var(--encre)" />
-              <text x={dans(surLAxe(m))} y={SOL + 48} textAnchor="middle" className="labo__legende labo__legende--point">moyenne {nombre(m, 2)}</text>
+              <path d={`M${surLAxe(glisse.m)} ${SOL + 2}l-8 13h16Z`} fill="var(--encre)" />
+              <text x={dans(surLAxe(glisse.m))} y={SOL + 48} textAnchor="middle" className="labo__legende labo__legende--point">moyenne {nombre(m, 2)}</text>
             </g>
           ) : null}
         </svg>

@@ -8,6 +8,7 @@ import {
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useEtatDoux,
   useVerifier,
   Valeurs,
   type Commun,
@@ -64,10 +65,15 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
   const b = etat.oppose
   const ab = hypotenuse(etat)
   const degres = angle(etat)
-  const theta = (degres * Math.PI) / 180
-  // L'arc de l'angle A : il rétrécit avec un petit côté adjacent, pour rester dans le triangle.
-  const rayon = Math.min(30, a * PAS * 0.6)
   const juste = entiere(etat)
+  // Le dessin glisse vers les nouveaux réglages (lot 3.8) ; les phrases et la poignée lisent l'état exact.
+  const vu = useEtatDoux(etat)
+  const ga = vu.adjacent
+  const gb = vu.oppose
+  const gab = hypotenuse(vu)
+  const gtheta = (angle(vu) * Math.PI) / 180
+  // L'arc de l'angle A : il rétrécit avec un petit côté adjacent, pour rester dans le triangle.
+  const grayon = Math.min(30, ga * PAS * 0.6)
 
   return (
     <div className="labo__banc">
@@ -85,22 +91,22 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
               <path d={`M${px(0)} ${py(k)}H${px(COTE_MAX)}`} />
             </g>
           ))}
-          <path d={`M${px(0)} ${py(0)}H${px(a)}V${py(b)}Z`} fill="var(--violette-pale)" stroke="var(--encre)" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d={`M${px(0)} ${py(0)}H${px(ga)}V${py(gb)}Z`} fill="var(--violette-pale)" stroke="var(--encre)" strokeWidth="2.5" strokeLinejoin="round" />
           {/* L'hypoténuse, par-dessus : le côté qu'on cherche le plus souvent. */}
-          <path d={`M${px(0)} ${py(0)}L${px(a)} ${py(b)}`} stroke="var(--violette)" strokeWidth="3.5" strokeLinecap="round" />
+          <path d={`M${px(0)} ${py(0)}L${px(ga)} ${py(gb)}`} stroke="var(--violette)" strokeWidth="3.5" strokeLinecap="round" />
           {/* L'angle droit, en C. */}
-          <path d={`M${px(a) - 10} ${py(0)}V${py(0) - 10}H${px(a)}`} fill="none" stroke="var(--encre)" strokeWidth="1.5" />
+          <path d={`M${px(ga) - 10} ${py(0)}V${py(0) - 10}H${px(ga)}`} fill="none" stroke="var(--encre)" strokeWidth="1.5" />
           {/* L'angle A. */}
           <path
-            d={`M${px(0) + rayon} ${py(0)}A${rayon} ${rayon} 0 0 0 ${px(0) + rayon * Math.cos(theta)} ${py(0) - rayon * Math.sin(theta)}`}
+            d={`M${px(0) + grayon} ${py(0)}A${grayon} ${grayon} 0 0 0 ${px(0) + grayon * Math.cos(gtheta)} ${py(0) - grayon * Math.sin(gtheta)}`}
             fill="none"
             stroke="var(--encre)"
             strokeWidth="2"
           />
-          {a >= 4 ? (
+          {ga >= 4 ? (
             <text
-              x={px(0) + (rayon + 8) * Math.cos(theta / 2)}
-              y={py(0) - (rayon + 8) * Math.sin(theta / 2) + 4}
+              x={px(0) + (grayon + 8) * Math.cos(gtheta / 2)}
+              y={py(0) - (grayon + 8) * Math.sin(gtheta / 2) + 4}
               className="labo__legende labo__legende--point labo__legende--nue"
             >
               {nombre(degres, 1)}°
@@ -108,18 +114,18 @@ export function LaboTriangle({ c, jour }: { c: Commun; jour: string }) {
           ) : null}
           <g className="labo__legende labo__legende--point">
             <text x={px(0) - 8} y={py(0) + 16} textAnchor="end">A</text>
-            <text x={px(a) + 8} y={py(0) + 16}>C</text>
-            <text x={px(a) + 12} y={py(b) - 10}>B</text>
+            <text x={px(ga) + 8} y={py(0) + 16}>C</text>
+            <text x={px(ga) + 12} y={py(gb) - 10}>B</text>
           </g>
           {/* Les trois longueurs, chacune à côté de son côté. */}
           <g className="labo__legende">
-            <text x={px(a / 2)} y={py(0) + 16} textAnchor="middle">{a}</text>
-            <text x={px(a) + 8} y={py(b / 2) + 4}>{b}</text>
-            <text x={px(a / 2) - (12 * b) / ab} y={py(b / 2) - (12 * a) / ab} textAnchor="end">
+            <text x={px(ga / 2)} y={py(0) + 16} textAnchor="middle">{a}</text>
+            <text x={px(ga) + 8} y={py(gb / 2) + 4}>{b}</text>
+            <text x={px(ga / 2) - (12 * gb) / gab} y={py(gb / 2) - (12 * ga) / gab} textAnchor="end">
               {juste ?? nombre(ab, 2)}
             </text>
           </g>
-          <circle cx={px(a)} cy={py(b)} r="9" fill="var(--vert)" stroke="var(--encre)" strokeWidth="2" />
+          <circle cx={px(ga)} cy={py(gb)} r="9" fill="var(--vert)" stroke="var(--encre)" strokeWidth="2" />
           {/* La poignée : plus large que le point, pour le doigt. */}
           <circle className="labo__poignee" aria-hidden="true" cx={px(a)} cy={py(b)} r="30" fill="transparent" onPointerDown={saisir} onPointerMove={glisser} />
         </svg>

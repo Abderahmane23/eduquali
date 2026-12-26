@@ -9,6 +9,7 @@ import {
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useEtatDoux,
   useVerifier,
   Valeurs,
   type Commun,
@@ -64,8 +65,10 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
     return points.join('')
   }, [f])
 
-  const y0 = f.f(etat.x0)
-  const { m, p } = tangente(etat)
+  // Le dessin glisse vers les nouveaux réglages (lot 3.8) ; les phrases lisent l'état exact.
+  const vu = useEtatDoux(etat)
+  const y0 = f.f(vu.x0)
+  const { m, p } = tangente(vu)
   const etatDuPoint = sens(etat)
   return (
     <div className="labo__banc">
@@ -101,7 +104,7 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
             {/* Un pas vers la droite, et ce dont la tangente monte : sa pente. */}
             {etatDuPoint === 'monte' || etatDuPoint === 'descend' ? (
               <path
-                d={`M${px(etat.x0)} ${py(y0)}H${px(etat.x0 + 1)}V${py(y0 + m)}`}
+                d={`M${px(vu.x0)} ${py(y0)}H${px(vu.x0 + 1)}V${py(y0 + m)}`}
                 fill="none"
                 stroke="var(--crayon)"
                 strokeWidth="1.5"
@@ -115,7 +118,7 @@ export function LaboTangente({ c, jour }: { c: Commun; jour: string }) {
               <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
             </g>
           ))}
-          <circle cx={px(etat.x0)} cy={py(y0)} r="8" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
+          <circle cx={px(vu.x0)} cy={py(y0)} r="8" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
         </svg>
       </div>
       <div className="labo__panneau">

@@ -56,6 +56,41 @@ describe('les laboratoires dans le produit', () => {
     expect(lire('labo/labos/Optique.tsx')).toContain("autre={{ min: 2, max: 30, unite: 'cm' }}")
   })
 
+  it('« AUTRE » SUR CHAQUE CURSEUR (LOT 3.8) : LA VALEUR EXACTE, ENTRE LES MÊMES BORNES', () => {
+    const communs = lire('labo/communs.tsx')
+    const curseur = communs.slice(communs.indexOf('export function Curseur('), communs.indexOf('export function Cran('))
+    expect(curseur).toContain('aria-label={`${libelle} : écrire une valeur exacte`}')
+    expect(curseur).toContain('autre={{ min, max, unite }}')
+    // La saisie remplace la glissière le temps d'écrire.
+    expect(curseur).toContain('{saisie !== null ? (')
+    // Un coefficient négatif s'écrit aussi avec le « − » du clavier typographique.
+    expect(communs).toContain(".replace('−', '-')")
+    expect(lire('labo/labos/Projectile.tsx')).toContain('unite="°"')
+    expect(lire('labo/labos/Optique.tsx')).toContain('unite="cm"')
+    // La zone de toucher du lien fait 44 px sans grandir la ligne.
+    expect(lire('styles/app.css')).toMatch(/\.labo__autre-lien \{[^}]*margin-block: -12px;[^}]*padding: 12px/)
+  })
+
+  it('LE DESSIN GLISSE VERS LES NOUVEAUX RÉGLAGES (LOT 3.8), LES PHRASES RESTENT EXACTES', async () => {
+    const { melangerEtats } = await import('./communs')
+    const de = { d: 10, f: 5, liste: [0, 4], nom: 'a' }
+    const vers = { d: 20, f: 5, liste: [2, 0], nom: 'b' }
+    expect(melangerEtats(de, vers, 0.5)).toEqual({ d: 15, f: 5, liste: [1, 2], nom: 'b' })
+    expect(melangerEtats(de, vers, 1)).toBe(vers)
+    const communs = lire('labo/communs.tsx')
+    // Les gestes en rafale (un point glissé au doigt) sont suivis sans délai, et le mouvement réduit coupe tout.
+    expect(communs).toContain('const rafale = maintenant - dernier.current < 150')
+    expect(communs).toMatch(/if \(reduit \|\| rafale \|\| de === etat\)/)
+    for (const labo of ['Optique', 'Complexes', 'Droites', 'Triangle', 'Tangente', 'Stats']) {
+      expect(lire(`labo/labos/${labo}.tsx`), labo).toMatch(/= useEtatDoux\(/)
+    }
+    // Les statistiques passent un objet stable : un objet neuf à chaque rendu relancerait le glissement sans fin.
+    expect(lire('labo/labos/Stats.tsx')).toContain('const reperes = useMemo(() => ({ m: m ?? 0, med: med ?? 0 }), [m, med])')
+    // La lumière avance le long des rayons ; immobile, elle disparaît.
+    expect(lire('labo/labos/Optique.tsx')).toContain('className="labo__courant labo__lumiere"')
+    expect(lire('styles/app.css')).toMatch(/\.labo__lumiere \{\s+display: none;/)
+  })
+
   it('LE BOUTON D’ACTION SOUS LE GRAND CHIFFRE, À SA TAILLE', () => {
     for (const [source, mot] of [['labo/LaboTableau.tsx', 'Lâcher la bille'], ['labo/labos/Projectile.tsx', 'Tirer le projectile']]) {
       const tout = lire(source)

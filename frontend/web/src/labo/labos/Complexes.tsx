@@ -7,6 +7,7 @@ import {
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useEtatDoux,
   useVerifier,
   Valeurs,
   type Commun,
@@ -66,12 +67,13 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
   const saisir = (ev: PointerEvent<SVGCircleElement>) => ev.currentTarget.setPointerCapture(ev.pointerId)
 
   const nul = etat.a === 0 && etat.b === 0
-  const r = module(etat)
-  const degres = argument(etat)
   const carre = carreDuModule(etat)
+  // Le dessin glisse vers les nouveaux réglages (lot 3.8) ; les phrases et la poignée lisent l'état exact.
+  const z = useEtatDoux(etat)
+  const argZ = argument(z)
   // L'arc de l'argument : dans le sens direct si l'angle est positif.
-  const rayon = Math.min(26, (r / ECHELLE) * 150 * 0.6)
-  const theta = ((degres ?? 0) * Math.PI) / 180
+  const rayonZ = Math.min(26, (module(z) / ECHELLE) * 150 * 0.6)
+  const thetaZ = ((argZ ?? 0) * Math.PI) / 180
 
   return (
     <div className="labo__banc">
@@ -98,20 +100,20 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
           {nul ? null : (
             <>
               {/* Tous les points de même module que z. */}
-              <circle cx="160" cy="160" r={(r / ECHELLE) * 150} fill="none" stroke="var(--crayon)" strokeWidth="1.5" strokeDasharray="4 5" />
+              <circle cx="160" cy="160" r={(module(z) / ECHELLE) * 150} fill="none" stroke="var(--crayon)" strokeWidth="1.5" strokeDasharray="4 5" />
               {/* Ce que z a de réel, et ce qu'il a d'imaginaire. */}
-              {etat.a !== 0 && etat.b !== 0 ? (
-                <path d={`M${px(etat.a)} 160V${py(etat.b)}H160`} fill="none" stroke="var(--crayon)" strokeWidth="1.5" strokeDasharray="2 4" />
+              {z.a !== 0 && z.b !== 0 ? (
+                <path d={`M${px(z.a)} 160V${py(z.b)}H160`} fill="none" stroke="var(--crayon)" strokeWidth="1.5" strokeDasharray="2 4" />
               ) : null}
-              {degres !== 0 ? (
+              {argZ !== 0 ? (
                 <path
-                  d={`M${160 + rayon} 160A${rayon} ${rayon} 0 0 ${(degres ?? 0) > 0 ? 0 : 1} ${160 + rayon * Math.cos(theta)} ${160 - rayon * Math.sin(theta)}`}
+                  d={`M${160 + rayonZ} 160A${rayonZ} ${rayonZ} 0 0 ${(argZ ?? 0) > 0 ? 0 : 1} ${160 + rayonZ * Math.cos(thetaZ)} ${160 - rayonZ * Math.sin(thetaZ)}`}
                   fill="none"
                   stroke="var(--encre)"
                   strokeWidth="2"
                 />
               ) : null}
-              <path d={`M160 160L${px(etat.a)} ${py(etat.b)}`} stroke="var(--violette)" strokeWidth="3" markerEnd={`url(#${fleche})`} />
+              <path d={`M160 160L${px(z.a)} ${py(z.b)}`} stroke="var(--violette)" strokeWidth="3" markerEnd={`url(#${fleche})`} />
             </>
           )}
           {/* Les graduations, après le cercle et le vecteur : leur liseré masque le trait qui passe dessous. */}
@@ -126,14 +128,14 @@ export function LaboComplexes({ c, jour }: { c: Commun; jour: string }) {
             ))}
           </g>
           {/* Le conjugué, en creux : le reflet de z dans l'axe des réels. */}
-          {etat.b !== 0 ? (
+          {z.b !== 0 ? (
             <g>
-              <circle cx={px(etat.a)} cy={py(-etat.b)} r="6" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2" />
-              <text x={px(etat.a) + 10} y={py(-etat.b) + (etat.b > 0 ? 16 : -8)} className="labo__legende">z̄</text>
+              <circle cx={px(z.a)} cy={py(-z.b)} r="6" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2" />
+              <text x={px(z.a) + 10} y={py(-z.b) + (z.b > 0 ? 16 : -8)} className="labo__legende">z̄</text>
             </g>
           ) : null}
-          <circle cx={px(etat.a)} cy={py(etat.b)} r="9" fill="var(--vert)" stroke="var(--encre)" strokeWidth="2" />
-          <text x={px(etat.a) + 12} y={py(etat.b) + (etat.b >= 0 ? -10 : 20)} className="labo__legende labo__legende--point">z</text>
+          <circle cx={px(z.a)} cy={py(z.b)} r="9" fill="var(--vert)" stroke="var(--encre)" strokeWidth="2" />
+          <text x={px(z.a) + 12} y={py(z.b) + (z.b >= 0 ? -10 : 20)} className="labo__legende labo__legende--point">z</text>
           {/* La poignée : plus large que le point, pour le doigt. */}
           <circle className="labo__poignee" aria-hidden="true" cx={px(etat.a)} cy={py(etat.b)} r="30" fill="transparent" onPointerDown={saisir} onPointerMove={glisser} />
         </svg>

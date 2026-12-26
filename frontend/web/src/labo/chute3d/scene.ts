@@ -1,11 +1,9 @@
 import {
-  ACESFilmicToneMapping,
   AdditiveBlending,
   AmbientLight,
   BackSide,
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -17,29 +15,23 @@ import {
   HemisphereLight,
   IcosahedronGeometry,
   InstancedMesh,
-  Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  PerspectiveCamera,
   PlaneGeometry,
   Points,
   PointsMaterial,
-  Quaternion,
   Raycaster,
   Scene,
   SphereGeometry,
-  Sprite,
-  SpriteMaterial,
-  SRGBColorSpace,
-  Texture,
   Vector2,
   Vector3,
-  WebGLRenderer,
 } from 'three'
 
+import { creerMoteur } from '../monde3d/moteur'
+import { ciel, easeInOut, easeOut, etiquette, instances, jeter, lisser, meler, placesAuHasard, rvb, tache, type RVB } from '../monde3d/pieces'
 import { fbm } from './bruit'
 
 /**
@@ -64,17 +56,6 @@ import { fbm } from './bruit'
  *   * three.js n'est téléchargé que par ce labo, à son ouverture.
  */
 export type IdDAstre = 'terre' | 'lune' | 'mars'
-
-type RVB = [number, number, number]
-const rvb = (h: number): RVB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255]
-const meler = (a: RVB, b: RVB, t: number): RVB => {
-  const k = Math.max(0, Math.min(1, t))
-  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
-}
-const lisser = (a: number, b: number, x: number) => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
 
 /* --- Les astres, vus de l'espace ------------------------------------------ */
 
@@ -189,20 +170,6 @@ const DECORS: Record<IdDAstre, Decor> = {
   mars: { ciel: [0xb9774a, 0xe9c49b], sol: [0x9c4226, 0xcf7a45], brouillard: 0xe2b28a, soleil: 0xffe1bd, ambiance: [0xf2caa2, 0x5a2a1a], relief: 6, bille: 0x3a2fc9 },
 }
 
-function ciel(haut: number, horizon: number): Mesh {
-  const geo = new SphereGeometry(420, 32, 16)
-  const position = geo.getAttribute('position')
-  const couleurs: number[] = []
-  const a = rvb(haut), b = rvb(horizon)
-  for (let i = 0; i < position.count; i++) {
-    const y = position.getY(i) / 420
-    const [r, v, bl] = meler(b, a, Math.pow(Math.max(0, y), 0.6))
-    couleurs.push(r, v, bl)
-  }
-  geo.setAttribute('color', new Float32BufferAttribute(couleurs, 3))
-  return new Mesh(geo, new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false }))
-}
-
 function sol(id: IdDAstre, decor: Decor): Mesh {
   const geo = new PlaneGeometry(260, 260, 80, 80)
   geo.rotateX(-Math.PI / 2)
@@ -233,30 +200,6 @@ function sol(id: IdDAstre, decor: Decor): Mesh {
   return new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, flatShading: true }))
 }
 
-function instances(geo: BufferGeometry, matiere: Material, places: { x: number; z: number; s: number; r: number }[], y: (s: number) => number): InstancedMesh {
-  const groupe = new InstancedMesh(geo, matiere, places.length)
-  const m = new Matrix4(), q = new Quaternion(), e = new Vector3(), p = new Vector3()
-  places.forEach((pl, i) => {
-    q.setFromAxisAngle(new Vector3(0, 1, 0), pl.r)
-    m.compose(p.set(pl.x, y(pl.s), pl.z), q, e.set(pl.s, pl.s, pl.s))
-    groupe.setMatrixAt(i, m)
-  })
-  return groupe
-}
-
-function placesAuHasard(nombre: number, min: number, max: number, graine: number) {
-  let s = graine
-  const h = () => {
-    s = (s * 16807) % 2147483647
-    return s / 2147483647
-  }
-  return Array.from({ length: nombre }, () => {
-    const angle = h() * Math.PI * 2
-    const d = min + h() * (max - min)
-    return { x: Math.cos(angle) * d, z: Math.sin(angle) * d, s: 0.7 + h() * 0.9, r: h() * Math.PI }
-  })
-}
-
 function decorDe(id: IdDAstre): Object3D {
   const groupe = new Group()
   if (id === 'terre') {
@@ -277,48 +220,6 @@ function decorDe(id: IdDAstre): Object3D {
 
 /* --- La tour, ses graduations, la bille ------------------------------------ */
 
-function etiquette(texte: string): Sprite {
-  const toile = document.createElement('canvas')
-  toile.width = 256
-  toile.height = 96
-  const c = toile.getContext('2d')!
-  // Un ovale à la main : `roundRect` manque aux Android d'avant 2022.
-  c.fillStyle = 'rgba(31, 27, 58, 0.82)'
-  c.beginPath()
-  c.moveTo(40, 16)
-  c.arcTo(248, 16, 248, 80, 32)
-  c.arcTo(248, 80, 8, 80, 32)
-  c.arcTo(8, 80, 8, 16, 32)
-  c.arcTo(8, 16, 248, 16, 32)
-  c.closePath()
-  c.fill()
-  c.fillStyle = '#ffffff'
-  c.font = '700 40px system-ui, sans-serif'
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  c.fillText(texte, 128, 50)
-  const texture = new CanvasTexture(toile)
-  texture.colorSpace = SRGBColorSpace
-  const sprite = new Sprite(new SpriteMaterial({ map: texture, depthTest: false, transparent: true }))
-  sprite.renderOrder = 10
-  return sprite
-}
-
-function tache(): Mesh {
-  const toile = document.createElement('canvas')
-  toile.width = toile.height = 64
-  const c = toile.getContext('2d')!
-  const degrade = c.createRadialGradient(32, 32, 2, 32, 32, 32)
-  degrade.addColorStop(0, 'rgba(0,0,0,0.55)')
-  degrade.addColorStop(1, 'rgba(0,0,0,0)')
-  c.fillStyle = degrade
-  c.fillRect(0, 0, 64, 64)
-  const plan = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: new CanvasTexture(toile), transparent: true, depthWrite: false }))
-  plan.rotation.x = -Math.PI / 2
-  plan.position.y = 0.03
-  return plan
-}
-
 /* --- La scène ------------------------------------------------------------ */
 
 export interface OptionsDeScene {
@@ -338,16 +239,15 @@ export interface SceneDeChute {
   detruire(): void
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
-
 export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): SceneDeChute {
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-  const rendu = new WebGLRenderer({ canvas: toile, antialias: dpr <= 1, powerPreference: 'default' })
-  rendu.setPixelRatio(dpr)
-  rendu.outputColorSpace = SRGBColorSpace
-  rendu.toneMapping = ACESFilmicToneMapping
-  const camera = new PerspectiveCamera(45, 1, 0.1, 1200)
+  const moteur = creerMoteur(toile, {
+    tic,
+    // Sur un téléphone en hauteur, les trois astres doivent tenir : on recule.
+    onTaille: () => {
+      if (phase === 'espace' && !tween) placerDansLEspace()
+    },
+  })
+  const camera = moteur.camera
 
   /* L'espace : trois astres sur un champ d'étoiles. */
   const espace = new Scene()
@@ -378,10 +278,8 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
   let poussiereFin = 0
   let gPoussiere = 9.8
 
-  let scene: Scene = espace
+  moteur.scene = espace
   let phase: 'espace' | 'zoom' | 'surface' = 'espace'
-  let sale = true
-  let visible = true
   let tween: { de: Vector3; vers: Vector3; viseDe: Vector3; viseVers: Vector3; debut: number; duree: number; ease: (t: number) => number; fin: () => void } | null = null
   const vise = new Vector3()
 
@@ -464,17 +362,11 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
     ombre.position.set(0, 0.03, 0)
     ombre.scale.setScalar(r * (2.2 + (1 - proche) * 2))
     ;(ombre.material as MeshBasicMaterial).opacity = 0.25 + proche * 0.7
-    sale = true
+    moteur.salir()
   }
 
   /* Le dessin : seulement quand il le faut. */
-  let image = 0
-  let dernier = performance.now()
-  function boucle(maintenant: number) {
-    image = 0
-    if (!visible) return
-    const dt = Math.min(0.05, (maintenant - dernier) / 1000)
-    dernier = maintenant
+  function tic(dt: number, maintenant: number): boolean {
     let anime = false
     if (phase === 'espace' && !options.reduit) {
       for (const [id, a] of astres) a.rotation.y += dt * (id === 'lune' ? 0.05 : 0.12)
@@ -507,45 +399,11 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
     } else if (grains.length) {
       grains = []
       poussiere.visible = false
-      sale = true
+      moteur.salir()
     }
-    if (anime || sale) {
-      rendu.render(scene, camera)
-      sale = false
-    }
-    if (anime) image = requestAnimationFrame(boucle)
+    return anime
   }
-  const reveiller = () => {
-    sale = true
-    if (!image && visible) {
-      dernier = performance.now()
-      image = requestAnimationFrame(boucle)
-    }
-  }
-
-  /* La taille suit le cadre ; hors de l'écran ou onglet caché, on ne dessine rien. */
-  const cadre = toile.parentElement ?? toile
-  const taille = new ResizeObserver(() => {
-    const w = Math.max(1, cadre.clientWidth)
-    const h = Math.max(1, cadre.clientHeight)
-    rendu.setSize(w, h, false)
-    camera.aspect = w / h
-    // Sur un téléphone en hauteur, les trois astres doivent tenir : on recule.
-    if (phase === 'espace' && !tween) placerDansLEspace()
-    camera.updateProjectionMatrix()
-    reveiller()
-  })
-  taille.observe(cadre)
-  const ecran = new IntersectionObserver(([e]) => {
-    visible = Boolean(e?.isIntersecting) && document.visibilityState === 'visible'
-    if (visible) reveiller()
-  })
-  ecran.observe(toile)
-  const onglet = () => {
-    visible = document.visibilityState === 'visible'
-    if (visible) reveiller()
-  }
-  document.addEventListener('visibilitychange', onglet)
+  const reveiller = () => moteur.reveiller()
 
   function placerDansLEspace() {
     // Les trois astres tiennent en largeur (≈ 8,6 unités) : on recule sur un cadre étroit.
@@ -579,20 +437,6 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
   toile.addEventListener('pointermove', survol)
   toile.addEventListener('pointerup', toucher)
 
-  function jeter(objet: Object3D, garder: Object3D[] = []) {
-    objet.traverse((o) => {
-      if (garder.includes(o)) return
-      const m = o as Mesh
-      m.geometry?.dispose()
-      const matieres = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []
-      for (const mat of matieres) {
-        const carte = (mat as MeshBasicMaterial).map as Texture | null | undefined
-        carte?.dispose()
-        mat.dispose()
-      }
-    })
-  }
-
   placerDansLEspace()
   reveiller()
 
@@ -600,7 +444,7 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
     espace() {
       tween = null
       phase = 'espace'
-      scene = espace
+      moteur.scene = espace
       toile.style.cursor = 'default'
       placerDansLEspace()
       camera.updateProjectionMatrix()
@@ -616,7 +460,7 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
             construireTour(hauteur)
             poserLaBille(0)
           }
-          scene = surface!
+          moteur.scene = surface!
           phase = 'surface'
           toile.style.cursor = 'default'
           const { camera: arrivee, vise: cible } = cadrage()
@@ -707,25 +551,14 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
     },
 
     detruire() {
-      cancelAnimationFrame(image)
-      taille.disconnect()
-      ecran.disconnect()
-      document.removeEventListener('visibilitychange', onglet)
+      moteur.detruire()
       toile.removeEventListener('pointermove', survol)
       toile.removeEventListener('pointerup', toucher)
       jeter(espace)
       if (surface) jeter(surface)
-      rendu.dispose()
     },
   }
 }
 
-/** Le navigateur sait-il dessiner en 3D ? Sans WebGL, le labo garde son dessin à plat. */
-export function sait3D(): boolean {
-  try {
-    const toile = document.createElement('canvas')
-    return Boolean(toile.getContext('webgl2') ?? toile.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
+/** Le navigateur sait-il dessiner en 3D ? (la page le demande à cette scène) */
+export { sait3D } from '../monde3d/pieces'

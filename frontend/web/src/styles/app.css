@@ -2833,15 +2833,8 @@ a:focus-visible,
   font-size: var(--t-etiquette);
 }
 
-/* La consigne : le rang et l'indice sur une ligne, puis le texte. */
-.labo__consigne {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--espace-2);
-  row-gap: 2px;
-}
-
+/* La consigne : le rang et l'indice sur une ligne, puis le texte (la
+   grille est posée avec la consigne, plus bas : elle seule fait foi). */
 .labo__consigne > .labo__consigne-rang {
   grid-column: 1;
   grid-row: 1;
@@ -2850,6 +2843,7 @@ a:focus-visible,
 .labo__consigne > .labo__indice-bouton {
   grid-column: 2;
   grid-row: 1;
+  align-self: center;
   margin-top: 0;
   min-height: 44px;
   padding: 0 var(--espace-2);
@@ -2890,6 +2884,35 @@ a:focus-visible,
   flex-basis: 100%;
   color: var(--rouge-fonce);
   font-size: var(--t-etiquette);
+}
+
+/* « Autre » sur un curseur (lot 3.8) : au bout du libellé, discret. La zone
+   de toucher fait 44 px sans grandir la ligne (marges négatives). */
+.labo__curseur-tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.labo__autre-lien {
+  flex: none;
+  margin-block: -12px;
+  padding: 12px var(--espace-2);
+  border: 0;
+  background: none;
+  color: var(--violette);
+  font: inherit;
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.labo__autre-lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 @media (min-width: 840px) {
@@ -12095,12 +12118,16 @@ main:has(> .auth) {
   overflow: visible;
 }
 
-/* La consigne du défi en cours, en tête de la scène. */
+/* La consigne du défi en cours, en tête de la scène. Le rang et l'indice
+   sur une ligne, le texte dessous (lot 3.7) : une ligne de moins avant
+   l'exercice, sur un téléphone. */
 .labo__consigne {
   align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--espace-2);
+  row-gap: 2px;
   margin: 0;
   font-weight: 600;
   line-height: 1.3;
@@ -12275,6 +12302,33 @@ main:has(> .auth) {
 /* Les charges qui défilent : plus le courant est fort, plus elles vont vite. */
 .labo__courant {
   animation: labo-courant linear infinite;
+}
+
+/* La lumière le long des rayons de la lentille (lot 3.8) : un pas régulier. */
+.labo__lumiere {
+  animation-duration: 1.1s;
+}
+
+/*
+ * Les labos à plat bougent (lot 3.8) : ce qui apparaît (un élève de plus,
+ * une boîte sur le plateau, un descendant dans l'échiquier) tombe à sa place,
+ * et la teinte d'une solution change en douceur. Les points, les barres et
+ * les rayons glissent par `useEtatDoux` (communs.tsx).
+ */
+.labo__carre {
+  transform-box: fill-box;
+  animation: labo-tombe var(--duree-moyenne) var(--courbe-sortie);
+}
+
+@keyframes labo-tombe {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.labo__solution {
+  transition: fill var(--duree-moyenne) var(--courbe-sortie);
 }
 
 @keyframes labo-courant {
@@ -12488,7 +12542,7 @@ main:has(> .auth) {
   gap: var(--espace-1);
 }
 
-.labo__curseur input {
+.labo__curseur input[type='range'] {
   width: 100%;
   min-height: var(--cible);
   accent-color: var(--violette);
@@ -12499,7 +12553,7 @@ main:has(> .auth) {
   gap: var(--espace-2);
 }
 
-.labo__glissiere input {
+.labo__glissiere input[type='range'] {
   flex: 1;
   min-width: 0;
 }
@@ -13135,6 +13189,15 @@ main:has(> .auth) {
 
 @media (prefers-reduced-motion: reduce) {
   .labo__courant {
+    animation: none;
+  }
+
+  /* Immobiles, les points de lumière ne seraient qu'un pointillé de plus. */
+  .labo__lumiere {
+    display: none;
+  }
+
+  .labo__carre {
     animation: none;
   }
 

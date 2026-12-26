@@ -7,6 +7,7 @@ import {
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useEtatDoux,
   useVerifier,
   Valeurs,
   type Commun,
@@ -61,15 +62,18 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
   }
   const saisir = (ev: PointerEvent<SVGCircleElement>) => ev.currentTarget.setPointerCapture(ev.pointerId)
 
-  const v = vecteur(etat)
   const seul = confondus(etat)
-  const m = milieu(etat)
+  // Le dessin glisse vers les nouveaux réglages (lot 3.8) ; les phrases lisent l'état exact. La
+  // poignée glisse aussi : pendant qu'on la tient, elle a capturé le pointeur.
+  const vu = useEtatDoux(etat)
+  const vv = vecteur(vu)
+  const mv = milieu(vu)
   // La droite déborde du repère, qui la rogne : elle n'a ni début ni fin.
   const trace = seul
     ? null
-    : v.x === 0
-      ? `M${px(etat.ax)} ${py(-9)}V${py(9)}`
-      : `M${px(-9)} ${py(etat.ay + (v.y / v.x) * (-9 - etat.ax))}L${px(9)} ${py(etat.ay + (v.y / v.x) * (9 - etat.ax))}`
+    : Math.abs(vv.x) < 1e-6
+      ? `M${px(vu.ax)} ${py(-9)}V${py(9)}`
+      : `M${px(-9)} ${py(vu.ay + (vv.y / vv.x) * (-9 - vu.ax))}L${px(9)} ${py(vu.ay + (vv.y / vv.x) * (9 - vu.ax))}`
 
   return (
     <div className="labo__banc">
@@ -98,9 +102,9 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
           <path d="M10 160H310M160 10V310" stroke="var(--crayon)" strokeWidth="1.5" />
           {trace ? <path d={trace} clipPath={`url(#${repere})`} fill="none" stroke="var(--violette)" strokeWidth="3" strokeLinecap="round" /> : null}
           {/* Le pas de la pente : ce qu'on avance, puis ce qu'on monte. */}
-          {!seul && v.x !== 0 && v.y !== 0 ? (
+          {!seul && vv.x !== 0 && vv.y !== 0 ? (
             <path
-              d={`M${px(etat.ax)} ${py(etat.ay)}H${px(etat.bx)}V${py(etat.by)}`}
+              d={`M${px(vu.ax)} ${py(vu.ay)}H${px(vu.bx)}V${py(vu.by)}`}
               fill="none"
               stroke="var(--crayon)"
               strokeWidth="1.5"
@@ -110,7 +114,7 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
           {/* Le vecteur AB, par-dessus la droite. */}
           {seul ? null : (
             <path
-              d={`M${px(etat.ax)} ${py(etat.ay)}L${px(etat.bx)} ${py(etat.by)}`}
+              d={`M${px(vu.ax)} ${py(vu.ay)}L${px(vu.bx)} ${py(vu.by)}`}
               stroke="var(--encre)"
               strokeWidth="3"
               markerEnd={`url(#${fleche})`}
@@ -122,16 +126,16 @@ export function LaboDroites({ c, jour }: { c: Commun; jour: string }) {
               <text x="152" y={py(k) + 4} textAnchor="end">{k}</text>
             </g>
           ))}
-          {seul ? null : <circle cx={px(m.x)} cy={py(m.y)} r="4" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2" />}
+          {seul ? null : <circle cx={px(mv.x)} cy={py(mv.y)} r="4" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2" />}
           {(
             [
-              ['a', 'A', etat.ax, etat.ay, 'var(--surligneur)'],
-              ['b', 'B', etat.bx, etat.by, 'var(--vert)'],
+              ['a', 'A', vu.ax, vu.ay, 'var(--surligneur)'],
+              ['b', 'B', vu.bx, vu.by, 'var(--vert)'],
             ] as const
           ).map(([cle, nom, x, y, teinte]) => {
             // Le nom se pose du côté opposé à l'autre point (24/12) : à droite
             // et au-dessus, il tombait sur le vecteur et sur le milieu.
-            const autre = cle === 'a' ? { x: etat.bx, y: etat.by } : { x: etat.ax, y: etat.ay }
+            const autre = cle === 'a' ? { x: vu.bx, y: vu.by } : { x: vu.ax, y: vu.ay }
             const aGauche = x < autre.x || (x === autre.x && cle === 'a')
             const enBas = y < autre.y || (y === autre.y && cle === 'a')
             return (

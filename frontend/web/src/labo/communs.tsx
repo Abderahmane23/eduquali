@@ -495,7 +495,11 @@ function SaisieLibre({
   onSaisie: (s: string | null) => void
   onValide: (n: number) => void
 }) {
-  const nombre = Number(saisie.replace(',', '.').replace(/\s/g, ''))
+  const nombre = Number(saisie.replace(',', '.').replace('−', '-').replace(/\s/g, ''))
+  const borne = (n: number) => String(n).replace('.', ',').replace('-', '−')
+  const enUnite = autre.unite ? ` en ${autre.unite}` : ''
+  // « 75° » se colle au nombre ; « 30 cm » prend une espace.
+  const apres = !autre.unite ? '' : autre.unite === '°' ? '°' : ` ${autre.unite}`
   const juste = saisie.trim() !== '' && Number.isFinite(nombre) && nombre >= autre.min && nombre <= autre.max
   const valider = () => {
     if (juste) onValide(Math.round(nombre * 100) / 100)
@@ -506,7 +510,7 @@ function SaisieLibre({
         className="field__input labo__autre-champ"
         inputMode="decimal"
         autoFocus
-        aria-label={`${libelle}, votre valeur en ${autre.unite}, de ${autre.min} à ${autre.max}`}
+        aria-label={`${libelle}, votre valeur${enUnite}, de ${borne(autre.min)} à ${borne(autre.max)}`}
         aria-invalid={saisie.trim() !== '' && !juste ? true : undefined}
         value={saisie}
         onChange={(e) => onSaisie(e.target.value)}
@@ -518,13 +522,13 @@ function SaisieLibre({
           if (e.key === 'Escape') onSaisie(null)
         }}
       />
-      <span className="labo__autre-unite">{autre.unite}</span>
+      {autre.unite ? <span className="labo__autre-unite">{autre.unite}</span> : null}
       <button type="button" className="labo__pastille" aria-disabled={!juste} onClick={valider}>
         OK
       </button>
       {saisie.trim() !== '' && !juste ? (
         <span className="labo__autre-borne" role="alert">
-          De {String(autre.min).replace('.', ',')} à {String(autre.max).replace('.', ',')} {autre.unite}.
+          De {borne(autre.min)} à {borne(autre.max)}{apres}.
         </span>
       ) : null}
     </span>
@@ -612,6 +616,62 @@ export function Valeurs({ valeurs, formule }: Explication) {
 }
 
 /**
+ * Le dessin glisse vers les nouveaux réglages (lot 3.8, 26/12) : un point,
+ * une barre, un rayon ne sautent plus d'une valeur à l'autre. Le crochet
+ * rend une copie de l'état dont les nombres (et les listes de nombres)
+ * rejoignent leur nouvelle valeur en 320 ms, la `--duree-moyenne` de la
+ * charte ; le reste change tout de suite.
+ *
+ * Seul le dessin s'en sert : les chiffres écrits, les phrases et les défis
+ * lisent l'état exact. Des changements en rafale (un point qu'on glisse au
+ * doigt) sont suivis sans délai : le point ne traîne pas derrière le doigt.
+ * Le mouvement réduit coupe le glissement.
+ */
+export function useEtatDoux<E extends object>(etat: E): E {
+  const [vu, setVu] = useState(etat)
+  const actuel = useRef(etat)
+  const dernier = useRef(0)
+  useEffect(() => {
+    const maintenant = performance.now()
+    const rafale = maintenant - dernier.current < 150
+    dernier.current = maintenant
+    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    const de = actuel.current
+    if (reduit || rafale || de === etat) {
+      actuel.current = etat
+      setVu(etat)
+      return
+    }
+    let image = 0
+    const pas = (t: number) => {
+      const k = Math.min(1, (t - maintenant) / 320)
+      const suite = melangerEtats(de, etat, 1 - Math.pow(1 - k, 3))
+      actuel.current = suite
+      setVu(suite)
+      if (k < 1) image = requestAnimationFrame(pas)
+    }
+    image = requestAnimationFrame(pas)
+    return () => cancelAnimationFrame(image)
+  }, [etat])
+  return vu
+}
+
+/** Entre deux états : les nombres au prorata `k`, le reste à l'arrivée. */
+export function melangerEtats<E extends object>(de: E, vers: E, k: number): E {
+  if (k >= 1) return vers
+  const suite = { ...vers } as Record<string, unknown>
+  const a = de as Record<string, unknown>
+  for (const [cle, b] of Object.entries(vers)) {
+    const x = a[cle]
+    if (typeof b === 'number' && typeof x === 'number') suite[cle] = x + (b - x) * k
+    else if (Array.isArray(b) && Array.isArray(x) && b.length === x.length && b.every((n) => typeof n === 'number')) {
+      suite[cle] = b.map((n: number, i) => (x[i] as number) + (n - (x[i] as number)) * k)
+    }
+  }
+  return suite as E
+}
+
+/**
  * Les cinq défis du jour d'un labo du 23/12, tirés de ses propres consignes.
  * `candidats` est une fonction du module du labo : sa référence ne change pas.
  */
@@ -635,6 +695,7 @@ export function Curseur({
   min,
   max,
   pas,
+  unite = '',
   ecrire,
   onChange,
 }: {
@@ -645,9 +706,16 @@ export function Curseur({
   min: number
   max: number
   pas: number
+  /** L'unité de la valeur exacte qu'on écrit après « Autre » (« ° », « cm ») ; aucune pour un coefficient. */
+  unite?: string
   ecrire: (v: number) => string
   onChange: (v: number) => void
 }) {
+  /*
+   * « Autre » (lot 3.8, 26/12) : la glissière va de cran en cran ; on peut
+   * aussi écrire la valeur exacte (37°, 12,5 cm), entre les mêmes bornes.
+   */
+  const [saisie, setSaisie] = useState<string | null>(null)
   // Six décimales : 0,1 + 0,2 ne fait pas 0,3 dans une machine.
   const vers = (sens: 1 | -1) => {
     const suite = Math.min(max, Math.max(min, Number((valeur + sens * pas).toFixed(6))))
@@ -655,29 +723,49 @@ export function Curseur({
   }
   return (
     <div className="labo__curseur" role="group" aria-label={libelle}>
-      <span className="labo__libelle" aria-hidden="true">
-        {libelle}
-        <Lettre lettre={lettre} /> = <strong>{ecrire(valeur)}</strong>
+      <span className="labo__curseur-tete">
+        <span className="labo__libelle" aria-hidden="true">
+          {libelle}
+          <Lettre lettre={lettre} /> = <strong>{ecrire(valeur)}</strong>
+        </span>
+        {saisie === null ? (
+          <button type="button" className="labo__autre-lien" aria-label={`${libelle} : écrire une valeur exacte`} onClick={() => setSaisie('')}>
+            Autre
+          </button>
+        ) : null}
       </span>
       {sens ? <span className="labo__sens">{sens}</span> : null}
-      <div className="labo__stepper labo__glissiere">
-        <button type="button" aria-label={`${libelle} : un cran de moins`} aria-disabled={valeur <= min} onClick={() => vers(-1)}>
-          −
-        </button>
-        <input
-          type="range"
-          aria-label={libelle}
-          aria-valuetext={ecrire(valeur)}
-          min={min}
-          max={max}
-          step={pas}
-          value={valeur}
-          onChange={(ev) => onChange(Number(ev.target.value))}
+      {saisie !== null ? (
+        <SaisieLibre
+          libelle={libelle}
+          autre={{ min, max, unite }}
+          saisie={saisie}
+          onSaisie={setSaisie}
+          onValide={(n) => {
+            setSaisie(null)
+            if (n !== valeur) onChange(n)
+          }}
         />
-        <button type="button" aria-label={`${libelle} : un cran de plus`} aria-disabled={valeur >= max} onClick={() => vers(1)}>
-          +
-        </button>
-      </div>
+      ) : (
+        <div className="labo__stepper labo__glissiere">
+          <button type="button" aria-label={`${libelle} : un cran de moins`} aria-disabled={valeur <= min} onClick={() => vers(-1)}>
+            −
+          </button>
+          <input
+            type="range"
+            aria-label={libelle}
+            aria-valuetext={ecrire(valeur)}
+            min={min}
+            max={max}
+            step={pas}
+            value={valeur}
+            onChange={(ev) => onChange(Number(ev.target.value))}
+          />
+          <button type="button" aria-label={`${libelle} : un cran de plus`} aria-disabled={valeur >= max} onClick={() => vers(1)}>
+            +
+          </button>
+        </div>
+      )}
     </div>
   )
 }

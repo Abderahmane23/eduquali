@@ -9,6 +9,7 @@ import {
   Lecture,
   PanneauDefis,
   useDefisDuLabo,
+  useEtatDoux,
   useVerifier,
   Valeurs,
   type Commun,
@@ -51,19 +52,23 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
   const cadre = useId()
 
   const i = image(etat)
-  const xo = x(-etat.d)
+  // Le dessin glisse vers les nouveaux réglages (lot 3.8) ; les phrases lisent l'état exact.
+  const vu = useEtatDoux(etat)
+  const iVu = image(vu)
+  const xo = x(-vu.d)
   const yo = AXE - HAUTEUR
   // Après la lentille : le rayon parallèle à l'axe passe par le foyer image,
   // celui qui vise le centre continue tout droit.
-  const penteFoyer = HAUTEUR / (etat.f * PAR_CM)
-  const penteCentre = HAUTEUR / (etat.d * PAR_CM)
+  const penteFoyer = HAUTEUR / (vu.f * PAR_CM)
+  const penteCentre = HAUTEUR / (vu.d * PAR_CM)
   const bord = 360
   const pointe =
-    i.genre === 'reelle'
-      ? { x: x(i.distance), y: AXE + Math.abs(i.grandissement) * HAUTEUR }
-      : i.genre === 'virtuelle'
-        ? { x: x(-i.distance), y: AXE - i.grandissement * HAUTEUR }
+    iVu.genre === 'reelle'
+      ? { x: x(iVu.distance), y: AXE + Math.abs(iVu.grandissement) * HAUTEUR }
+      : iVu.genre === 'virtuelle'
+        ? { x: x(-iVu.distance), y: AXE - iVu.grandissement * HAUTEUR }
         : null
+  const rayons = [`M${xo} ${yo}H${CENTRE}L${bord} ${yo + penteFoyer * (bord - CENTRE)}`, `M${xo} ${yo}L${bord} ${yo + penteCentre * (bord - xo)}`]
 
   return (
     <div className="labo__banc">
@@ -88,10 +93,15 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           <path d={`M${CENTRE} 14V206M${CENTRE - 7} 24L${CENTRE} 14L${CENTRE + 7} 24M${CENTRE - 7} 196L${CENTRE} 206L${CENTRE + 7} 196`} fill="none" stroke="var(--encre)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           <g clipPath={`url(#${cadre})`} fill="none" strokeLinecap="round">
             {/* Les deux rayons, de la pointe de l'objet jusqu'au bord. */}
-            <path d={`M${xo} ${yo}H${CENTRE}L${bord} ${yo + penteFoyer * (bord - CENTRE)}`} stroke="var(--violette)" strokeWidth="2" />
-            <path d={`M${xo} ${yo}L${bord} ${yo + penteCentre * (bord - xo)}`} stroke="var(--violette)" strokeWidth="2" />
+            {rayons.map((d, k) => (
+              <path key={`r${k}`} d={d} stroke="var(--violette)" strokeWidth="2" />
+            ))}
+            {/* La lumière avance le long des rayons, de l'objet vers l'image (lot 3.8). */}
+            {rayons.map((d, k) => (
+              <path key={`l${k}`} className="labo__courant labo__lumiere" d={d} stroke="var(--surligneur)" strokeWidth="2.5" strokeDasharray="3 11" />
+            ))}
             {/* La loupe : les prolongements, en pointillé, se croisent derrière l'objet. */}
-            {i.genre === 'virtuelle' && pointe ? (
+            {iVu.genre === 'virtuelle' && pointe ? (
               <path d={`M${CENTRE} ${yo}L${pointe.x} ${pointe.y}M${xo} ${yo}L${pointe.x} ${pointe.y}`} stroke="var(--violette)" strokeWidth="1.5" strokeDasharray="4 5" />
             ) : null}
             {/* L'image : pleine si elle est réelle, en pointillé si elle est virtuelle. */}
@@ -101,7 +111,7 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
                 stroke="var(--vert)"
                 strokeWidth="3.5"
                 strokeLinejoin="round"
-                strokeDasharray={i.genre === 'virtuelle' ? '5 5' : undefined}
+                strokeDasharray={iVu.genre === 'virtuelle' ? '5 5' : undefined}
               />
             ) : null}
           </g>
@@ -109,8 +119,8 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           <path d={`M${xo} ${AXE}V${yo}m-6 9l6 -9l6 9`} fill="none" stroke="var(--encre)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
           {/* Les deux foyers, en dernier (24/12) : un rayon ou la flèche de l'image passait sur « F′ ». */}
           {[
-            [-etat.f, 'F'],
-            [etat.f, 'F′'],
+            [-vu.f, 'F'],
+            [vu.f, 'F′'],
           ].map(([cm, nom]) => (
             <g key={nom as string}>
               <circle cx={x(cm as number)} cy={AXE} r="3.5" fill="var(--encre)" />
@@ -146,6 +156,7 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
           min={DISTANCE_MIN}
           max={DISTANCE_MAX}
           pas={PAS}
+          unite="cm"
           ecrire={(v) => `${nombre(v, 1)} cm`}
           onChange={(d) => setEtat({ ...etat, d })}
         />

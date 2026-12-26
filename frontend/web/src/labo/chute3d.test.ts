@@ -21,14 +21,19 @@ describe('la chute libre immersive', () => {
   })
 
   it('LE DESSIN RESTE LÉGER : PIXELS PLAFONNÉS, RIEN HORS DE L’ÉCRAN, AUCUNE IMAGE', () => {
-    const scene = lire('chute3d/scene.ts')
-    expect(scene).toContain('Math.min(window.devicePixelRatio || 1, 1.5)')
-    expect(scene).toContain('new IntersectionObserver(')
-    expect(scene).toContain("document.addEventListener('visibilitychange', onglet)")
+    // Le moteur commun (lot 3.8) porte ces règles pour tous les labos en 3D.
+    const moteur = lire('monde3d/moteur.ts')
+    expect(moteur).toContain('Math.min(window.devicePixelRatio || 1, 1.5)')
+    expect(moteur).toContain('new IntersectionObserver(')
+    expect(moteur).toContain("document.addEventListener('visibilitychange', onglet)")
     // On ne redessine que si quelque chose bouge.
-    expect(scene).toContain('if (anime || sale) {')
-    expect(scene).not.toMatch(/TextureLoader|\.jpg|\.png|\.webp/)
-    expect(scene).toContain('rendu.dispose()')
+    expect(moteur).toContain('if (anime || sale) {')
+    expect(moteur).toContain('rendu.dispose()')
+    for (const scene of ['chute3d/scene.ts', 'tir3d/scene.ts']) {
+      expect(lire(scene)).toContain('creerMoteur(toile, {')
+      expect(lire(scene)).not.toMatch(/new WebGLRenderer|TextureLoader|\.jpg|\.png|\.webp/)
+      expect(lire(scene)).toContain('moteur.detruire()')
+    }
   })
 
   it('LE MOUVEMENT RÉDUIT COUPE LA ROTATION, LE ZOOM ET LA POUSSIÈRE', () => {
@@ -54,5 +59,36 @@ describe('la chute libre immersive', () => {
       // Un pas minuscule change à peine la valeur.
       expect(Math.abs(bruit(x, y, z) - bruit(x + 1e-4, y, z))).toBeLessThan(0.01)
     }
+  })
+})
+
+describe('le tir du projectile immersif (lot 3.8)', () => {
+  it('LE STADE N’ARRIVE QU’AVEC CE LABO, LE DESSIN À PLAT RESTE EN REPLI', () => {
+    const enveloppe = lire('tir3d/TirImmersif.tsx')
+    expect(enveloppe).toContain("void import('./scene')")
+    expect(enveloppe).not.toMatch(/^import .* from 'three'/m)
+    expect(enveloppe).toContain("if (etat === 'repli') return <>{repli}</>")
+    const labo = lire('labos/Projectile.tsx')
+    expect(labo).not.toMatch(/from 'three'/)
+    expect(labo).toContain('<TirImmersif')
+    expect(labo).toContain('<svg viewBox="0 0 360 200" role="img" aria-label={description}>')
+  })
+
+  it('LA SCÈNE MONTRE LA PHYSIQUE DU LABO, ELLE NE LA REFAIT PAS', () => {
+    const scene = lire('tir3d/scene.ts')
+    expect(scene).toContain("import { dureeDuVol, G, position, type EtatProjectile } from '../labos/projectile.regles'")
+    expect(scene).not.toMatch(/9\.8|9,8/)
+  })
+
+  it('LE MOUVEMENT RÉDUIT : UNE SEULE VUE, NI SUIVI NI REBOND', () => {
+    const scene = lire('tir3d/scene.ts')
+    expect(scene).toContain("let plan: 'tireur' | 'large' = options.reduit ? 'large' : 'tireur'")
+    expect(scene).toContain('if (!options.reduit) {')
+    expect(lire('tir3d/TirImmersif.tsx')).toContain("matchMedia?.('(prefers-reduced-motion: reduce)')")
+  })
+
+  it('LES ÉTIQUETTES GARDENT LEUR TAILLE À L’ÉCRAN, ET THREE.JS GARDE SON NOM', () => {
+    expect(lire('tir3d/scene.ts')).toContain('sizeAttenuation = false')
+    expect(readFileSync('vite.config.ts', 'utf-8')).toContain("id.includes('/node_modules/three/') ? 'three' : undefined")
   })
 })

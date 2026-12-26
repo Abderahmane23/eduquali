@@ -17,6 +17,7 @@ import {
   candidatsProjectile,
   dureeDuVol,
   expliquerProjectile,
+  fleche,
   portee,
   position,
   REGLAGES_PROJECTILE,
@@ -24,6 +25,7 @@ import {
   VITESSES,
   type EtatProjectile,
 } from './projectile.regles'
+import { TirImmersif } from '../tir3d/TirImmersif'
 
 /**
  * Le labo « Projectile » (23/12, lot 1).
@@ -97,54 +99,64 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
   }
   const ici = position(etat, vu)
   const radians = (etat.angle * Math.PI) / 180
+  const description = `Un tir à ${etat.angle}° et ${etat.vitesse} m/s. ${etat.arrivee ? `Le projectile est retombé à ${nombre(r, 1)} m.` : 'Le projectile n’est pas encore tiré.'}`
   return (
     <div className="labo__banc">
       <div className="labo__scene">
         <ConsigneDuDefi laboId="projectile" defis={defis} c={c} />
-        <svg
-          viewBox="0 0 360 200"
-          role="img"
-          aria-label={`Un tir à ${etat.angle}° et ${etat.vitesse} m/s. ${etat.arrivee ? `Le projectile est retombé à ${nombre(r, 1)} m.` : 'Le projectile n’est pas encore tiré.'}`}
-        >
-          <rect x="0" y={SOL} width="360" height="30" fill="var(--violette-pale)" />
-          <path d={`M0 ${SOL}H360`} stroke="var(--ligne)" strokeWidth="2" />
-          {[0, 20, 40, 60, 80, 100].map((m) => (
-            <g key={m}>
-              <path d={`M${sx(m)} ${SOL}v6`} stroke="var(--crayon)" strokeWidth="2" />
-              <text x={sx(m)} y={SOL + 20} textAnchor="middle" className="labo__legende labo__legende--nue">{m} m</text>
-            </g>
-          ))}
-          {[20, 40].map((m) => (
-            <g key={`h${m}`}>
-              <path d={`M${DEPART} ${sy(m)}H352`} stroke="var(--filet)" strokeWidth="1" strokeDasharray="3 5" />
-              <text x={DEPART - 3} y={sy(m) + 4} textAnchor="end" className="labo__legende">{m}</text>
-            </g>
-          ))}
-          {/* Le lanceur : il montre l'angle réglé. */}
-          <path
-            d={`M${DEPART} ${SOL}l${(26 * Math.cos(radians)).toFixed(1)} ${(-26 * Math.sin(radians)).toFixed(1)}`}
-            stroke="var(--encre)"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <path d={trace.join('')} fill="none" stroke="var(--violette)" strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />
-          {etat.arrivee ? (
-            <g>
-              <path d={`M${sx(r)} ${SOL}v-22`} stroke="var(--vert)" strokeWidth="2.5" />
-              {/* À côté du point de chute, sous l'arc : au-dessus, la mesure
-                  chevauchait la trajectoire. À droite tant qu'il y a la place. */}
-              <text
-                x={r < 80 ? sx(r) + 12 : sx(r) - 12}
-                y={SOL - 8}
-                textAnchor={r < 80 ? 'start' : 'end'}
-                className="labo__legende labo__legende--point"
-              >
-                {nombre(r, 1)} m
-              </text>
-            </g>
-          ) : null}
-          <circle cx={sx(ici.x)} cy={sy(ici.y) - 6} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
-        </svg>
+        {/* Le stade en 3D (lot 3.8) ; sans WebGL, le dessin à plat d'avant. */}
+        <TirImmersif
+          angle={etat.angle}
+          vitesse={etat.vitesse}
+          t={vu}
+          enVol={enVol}
+          arrivee={etat.arrivee}
+          portee={r}
+          fleche={fleche(etat)}
+          description={description}
+          repli={
+            <svg viewBox="0 0 360 200" role="img" aria-label={description}>
+              <rect x="0" y={SOL} width="360" height="30" fill="var(--violette-pale)" />
+              <path d={`M0 ${SOL}H360`} stroke="var(--ligne)" strokeWidth="2" />
+              {[0, 20, 40, 60, 80, 100].map((m) => (
+                <g key={m}>
+                  <path d={`M${sx(m)} ${SOL}v6`} stroke="var(--crayon)" strokeWidth="2" />
+                  <text x={sx(m)} y={SOL + 20} textAnchor="middle" className="labo__legende labo__legende--nue">{m} m</text>
+                </g>
+              ))}
+              {[20, 40].map((m) => (
+                <g key={`h${m}`}>
+                  <path d={`M${DEPART} ${sy(m)}H352`} stroke="var(--filet)" strokeWidth="1" strokeDasharray="3 5" />
+                  <text x={DEPART - 3} y={sy(m) + 4} textAnchor="end" className="labo__legende">{m}</text>
+                </g>
+              ))}
+              {/* Le lanceur : il montre l'angle réglé. */}
+              <path
+                d={`M${DEPART} ${SOL}l${(26 * Math.cos(radians)).toFixed(1)} ${(-26 * Math.sin(radians)).toFixed(1)}`}
+                stroke="var(--encre)"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              <path d={trace.join('')} fill="none" stroke="var(--violette)" strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />
+              {etat.arrivee ? (
+                <g>
+                  <path d={`M${sx(r)} ${SOL}v-22`} stroke="var(--vert)" strokeWidth="2.5" />
+                  {/* À côté du point de chute, sous l'arc : au-dessus, la mesure
+                      chevauchait la trajectoire. À droite tant qu'il y a la place. */}
+                  <text
+                    x={r < 80 ? sx(r) + 12 : sx(r) - 12}
+                    y={SOL - 8}
+                    textAnchor={r < 80 ? 'start' : 'end'}
+                    className="labo__legende labo__legende--point"
+                  >
+                    {nombre(r, 1)} m
+                  </text>
+                </g>
+              ) : null}
+              <circle cx={sx(ici.x)} cy={sy(ici.y) - 6} r="6" fill="var(--surligneur)" stroke="var(--encre)" strokeWidth="2" />
+            </svg>
+          }
+        />
       </div>
       <div className="labo__panneau">
         <Lecture
@@ -159,7 +171,7 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
         <button type="button" className="btn btn--primary labo__action" onClick={tirer} aria-disabled={enVol}>
           {enVol ? 'Le projectile vole…' : 'Tirer le projectile'}
         </button>
-        <Curseur {...REGLAGES_PROJECTILE.angle} valeur={etat.angle} min={15} max={75} pas={5} ecrire={(v) => `${v}°`} onChange={(angle) => regler({ angle })} />
+        <Curseur {...REGLAGES_PROJECTILE.angle} valeur={etat.angle} min={15} max={75} pas={5} unite="°" ecrire={(v) => `${nombre(v, 1)}°`} onChange={(angle) => regler({ angle })} />
         <Choix
           {...REGLAGES_PROJECTILE.vitesse}
           // Au-delà de 32 m/s, la portée sortirait du dessin (100 m).

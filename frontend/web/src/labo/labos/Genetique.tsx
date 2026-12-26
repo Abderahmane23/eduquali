@@ -95,7 +95,7 @@ export function LaboGenetique({ c, jour }: { c: Commun; jour: string }) {
                 <g key={`${j}${i}`}>
                   {g ? (
                     <>
-                      <circle cx={x} cy={y + 28} r="17" fill={k.phenotypes[g].couleur} stroke="var(--encre)" strokeWidth="2" />
+                      <circle className="labo__carre" cx={x} cy={y + 28} r="17" fill={k.phenotypes[g].couleur} stroke="var(--encre)" strokeWidth="2" />
                       <text x={x} y={y + 63} textAnchor="middle" className="labo__legende labo__legende--point">{ecrireGenotype(k, g)}</text>
                       <text x={x} y={y + 77} textAnchor="middle" className="labo__repere">{k.phenotypes[g].un}</text>
                     </>

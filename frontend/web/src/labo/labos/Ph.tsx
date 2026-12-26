@@ -65,7 +65,7 @@ export function LaboPh({ c, jour }: { c: Commun; jour: string }) {
           {/* Le bécher, et sa solution teintée par l'indicateur. */}
           <path d="M112 34V150a14 14 0 0 0 14 14H234a14 14 0 0 0 14-14V34" fill="var(--feuille)" stroke="var(--encre)" strokeWidth="2.5" strokeLinejoin="round" />
           {/* Un contour (24/12) : une solution jaune pâle ou incolore ne se détachait pas du verre. */}
-          <path d="M114 70V150a12 12 0 0 0 12 12H234a12 12 0 0 0 12-12V70Z" fill={t.couleur} opacity="0.9" stroke="var(--ligne)" strokeWidth="1.5" />
+          <path className="labo__solution" d="M114 70V150a12 12 0 0 0 12 12H234a12 12 0 0 0 12-12V70Z" fill={t.couleur} opacity="0.9" stroke="var(--ligne)" strokeWidth="1.5" />
           <path d="M104 34h16M240 34h16" stroke="var(--encre)" strokeWidth="2.5" strokeLinecap="round" />
           {[90, 110, 130].map((y) => (
             <path key={y} d={`M114 ${y}h10`} stroke="var(--encre)" strokeWidth="1.5" opacity="0.5" />
