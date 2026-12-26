@@ -897,7 +897,6 @@ class _LigneElement extends StatelessWidget {
           onPressed: onRetirer,
           icon: const Icon(Icons.close, size: 18),
           tooltip: 'Retirer',
-          visualDensity: VisualDensity.compact,
         ),
       ],
     );

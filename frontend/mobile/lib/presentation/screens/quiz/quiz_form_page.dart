@@ -876,7 +876,6 @@ class _LigneCouple extends StatelessWidget {
                   icon: const Icon(Icons.close, size: 20),
                   color: AppColors.textTertiary,
                   tooltip: 'Retirer ce couple',
-                  visualDensity: VisualDensity.compact,
                 ),
             ],
           ),

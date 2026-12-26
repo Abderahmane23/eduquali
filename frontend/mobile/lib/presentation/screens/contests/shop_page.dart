@@ -392,7 +392,6 @@ class _CoeurState extends ConsumerState<_Coeur> {
 
     return IconButton(
       tooltip: actif ? 'Retirer de mes favoris' : 'Mettre de côté',
-      visualDensity: VisualDensity.compact,
       onPressed: () async {
         final vise = !actif;
         // Pris avant l'attente : après, `context` peut avoir disparu.

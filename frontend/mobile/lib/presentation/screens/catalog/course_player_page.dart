@@ -949,6 +949,28 @@ class _Video extends StatelessWidget {
                     onTap: () =>
                         valeur.isPlaying ? lecteur.pause() : lecteur.play(),
                   ),
+                  // Dix secondes en arrière, dix en avant (lot 6, 26/12) :
+                  // le geste qu'on fait quand une phrase n'est pas passée.
+                  // La rediffusion les avait déjà ; le cours payé, non.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Commande(
+                        icon: Icons.replay_10,
+                        tooltip: 'Reculer de 10 secondes',
+                        onTap: () => lecteur.seekTo(
+                          valeur.position - const Duration(seconds: 10),
+                        ),
+                      ),
+                      _Commande(
+                        icon: Icons.forward_10,
+                        tooltip: 'Avancer de 10 secondes',
+                        onTap: () => lecteur.seekTo(
+                          valeur.position + const Duration(seconds: 10),
+                        ),
+                      ),
+                    ],
+                  ),
                   _Commande(
                     icon: fullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
                     tooltip: fullscreen
