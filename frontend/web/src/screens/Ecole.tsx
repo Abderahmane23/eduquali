@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
   ecole,
@@ -126,6 +126,34 @@ export function TableauEcole() {
         onDetail={() => navigate('/presence')}
       />
 
+      {/* La santé de l'école, en tête (lot 4) : la présence est l'anneau du bandeau ;
+          ici les séances tenues et les quiz terminés, chacun mène à son
+          détail. Les séances à venir sont listées plus bas (« Prochaines »). */}
+      {tableau ? (
+        <div className="ecole-chiffres">
+          <Indicateur
+            valeur={tableau.seances.tenues}
+            libelle={tableau.seances.tenues > 1 ? 'séances tenues' : 'séance tenue'}
+            vers="/presence?vue=seances"
+          />
+          <Indicateur
+            valeur={tableau.quiz?.termines ?? null}
+            libelle={(tableau.quiz?.termines ?? 0) > 1 ? 'quiz terminés par vos élèves' : 'quiz terminé par vos élèves'}
+            vers="/presence"
+          />
+          <Indicateur
+            valeur={tableau.ecole.elevesInscrits}
+            libelle={tableau.ecole.elevesInscrits > 1 ? 'élèves inscrits' : 'élève inscrit'}
+            vers="/configuration"
+          />
+          <Indicateur
+            valeur={tableau.ecole.professeurs}
+            libelle={tableau.ecole.professeurs > 1 ? 'professeurs' : 'professeur'}
+            vers="/configuration"
+          />
+        </div>
+      ) : null}
+
       {tableau && demarrageFini && inscritsEnPlus > 0 ? (
         <MotDeChouette pose="bravo">
           {inscritsEnPlus > 1
@@ -196,24 +224,6 @@ export function TableauEcole() {
               carte de la page qui demande un geste. */}
           <ATraiter tableau={tableau} />
 
-          <div className="ecole-chiffres">
-            <Indicateur
-              valeur={tableau.ecole.elevesInscrits}
-              libelle={tableau.ecole.elevesInscrits > 1 ? 'élèves inscrits' : 'élève inscrit'}
-            />
-            <Indicateur
-              valeur={tableau.ecole.professeurs}
-              libelle={tableau.ecole.professeurs > 1 ? 'professeurs' : 'professeur'}
-            />
-            <Indicateur
-              valeur={tableau.seances.tenues}
-              libelle={tableau.seances.tenues > 1 ? 'séances tenues' : 'séance tenue'}
-            />
-            <Indicateur
-              valeur={tableau.seances.aVenir}
-              libelle={tableau.seances.aVenir > 1 ? 'séances à venir' : 'séance à venir'}
-            />
-          </div>
 
           <ParClasse tableau={tableau} />
           <ParSemaine tableau={tableau} />
@@ -323,19 +333,30 @@ function Indicateur({
   valeur,
   libelle,
   sous,
+  vers,
 }: {
-  valeur: number
+  /** Nul : la lecture a échoué, on écrit « — » plutôt qu'un zéro qui mentirait. */
+  valeur: number | null
   libelle: string
   sous?: string
+  /** Le détail de ce chiffre (lot 4) : la carte entière y mène. */
+  vers?: string
 }) {
-  return (
-    <div className="indicateur">
+  const contenu = (
+    <>
       <span className="indicateur__valeur">
-        {valeur.toLocaleString('fr-FR')}
+        {valeur === null ? '—' : valeur.toLocaleString('fr-FR')}
       </span>
       <span className="indicateur__libelle">{libelle}</span>
       {sous ? <span className="indicateur__sous">{sous}</span> : null}
-    </div>
+    </>
+  )
+  return vers ? (
+    <Link className="indicateur indicateur--lien" to={vers}>
+      {contenu}
+    </Link>
+  ) : (
+    <div className="indicateur">{contenu}</div>
   )
 }
 
@@ -539,7 +560,9 @@ function Visibilite({ tableau }: { tableau: Tableau }) {
 export function PresenceEcole() {
   const navigate = useNavigate()
   const [choix, setChoix] = useState(1)
-  const [vue, setVue] = useState(0)
+  // « Séances tenues », au tableau, ouvre la vue par séance (lot 4).
+  const [parametres] = useSearchParams()
+  const [vue, setVue] = useState(parametres.get('vue') === 'seances' ? 1 : 0)
   const [classe, setClasse] = useState('')
   const jours = FENETRES[choix]
   const lecture = useAsync(() => ecole.presence(jours), [jours])
@@ -670,7 +693,12 @@ function LigneEleve({
           lettre. */}
       <strong>{eleve.nom}</strong>
       <span className="muted small">
-        {[avecClasse ? eleve.classe : '', presenceEnMots(eleve)]
+        {[
+          avecClasse ? eleve.classe : '',
+          presenceEnMots(eleve),
+          // Ses quiz terminés sur la période (lot 4), quand il y en a.
+          eleve.quizTermines ? `${eleve.quizTermines} quiz terminé${eleve.quizTermines > 1 ? 's' : ''}` : '',
+        ]
           .filter(Boolean)
           .join(' · ')}
       </span>

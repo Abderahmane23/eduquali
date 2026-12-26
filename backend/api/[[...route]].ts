@@ -12790,6 +12790,130 @@ app.post('/live/sessions/:id/notify', async (c) => {
 })
 
 /**
+ * Ce qui attend le professeur (lot 4, 26/12) : « À corriger » et « Élèves à
+ * relancer », en tête de son accueil, en chiffres réels.
+ *
+ * À corriger : les retours de l'équipe (une vidéo refusée à la revue, une
+ * pièce du dossier refusée, chacune avec son motif) et les questions que ses
+ * élèves ratent le plus (`questions_a_revoir`, 0115). Aucun devoir ne se rend
+ * dans le produit : les quiz se corrigent seuls.
+ *
+ * À relancer : les élèves dont la dernière séance avec lui, sur quatorze
+ * jours, a été manquée, d'après la présence comptée par le serveur
+ * (`eleves_a_relancer`, 0115).
+ *
+ * Une lecture qui échoue n'éteint pas les autres : la carte montre ce qui a
+ * été lu, et le dit (`partiel`).
+ */
+app.get('/prof/a-faire', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const service = asService()
+  const [videos, pieces, questions, eleves] = await Promise.all([
+    service
+      .from('video_courses')
+      .select('id, title, revue_motif')
+      .eq('teacher_id', teacherId)
+      .not('revue_motif', 'is', null)
+      .neq('status', 'PUBLISHED')
+      .order('updated_at', { ascending: false })
+      .limit(5),
+    service
+      .from('teacher_documents')
+      .select('id, type, motif_refus')
+      .eq('teacher_id', teacherId)
+      .eq('status', 'REJECTED')
+      .limit(5),
+    service.rpc('questions_a_revoir', { p_user: userId }),
+    service.rpc('eleves_a_relancer', { p_user: userId }),
+  ])
+  for (const [nom, lecture] of [['videos', videos], ['pieces', pieces], ['questions', questions], ['eleves', eleves]] as const) {
+    if (lecture.error) console.error(`[a-faire] ${nom} illisible`, lecture.error.message)
+  }
+
+  return c.json({
+    aCorriger: {
+      videos: (videos.data ?? []).map((v) => ({ id: v.id as string, titre: v.title as string, motif: (v.revue_motif as string | null) ?? null })),
+      pieces: (pieces.data ?? []).map((p) => ({ id: p.id as string, type: p.type as string, motif: (p.motif_refus as string | null) ?? null })),
+      questions: Array.isArray(questions.data) ? questions.data : [],
+    },
+    aRelancer: Array.isArray(eleves.data) ? eleves.data : [],
+    partiel: Boolean(videos.error || pieces.error || questions.error || eleves.error),
+  })
+})
+
+/**
+ * Relancer un élève (lot 4, 26/12) : une notification, rien d'autre.
+ *
+ * Seulement les élèves que `eleves_a_relancer` rend pour ce professeur : la
+ * route ne prévient pas n'importe quel compte dont on connaîtrait
+ * l'identifiant. Une relance par jour, par professeur et par élève :
+ * l'identifiant se déduit (comme les relances automatiques), et la base
+ * ignore le doublon.
+ *
+ * **Pas de SMS**, pour la même raison que `/live/sessions/:id/notify` : un
+ * message coûte, et le professeur qui relance quinze élèves y laisserait
+ * son bénéfice.
+ *
+ * Le texte ne reproche rien : il dit qui attend l'élève, et comment
+ * rattraper la séance manquée.
+ */
+const relancerSchema = z.object({
+  studentIds: z.array(z.string().min(1)).min(1).max(20),
+})
+
+app.post('/prof/relancer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const corps = relancerSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const service = asService()
+  const { data: liste, error } = await service.rpc('eleves_a_relancer', { p_user: userId })
+  if (error) {
+    console.error('[relancer] liste illisible', error.message)
+    return c.json({ error: 'La relance n’a pas abouti. Réessayez dans un instant.' }, 503)
+  }
+  const permis = new Set(((Array.isArray(liste) ? liste : []) as { studentId?: string }[]).map((e) => e.studentId))
+  const choisis = corps.data.studentIds.filter((id) => permis.has(id))
+  if (choisis.length === 0) return c.json({ error: 'Personne à relancer.' }, 400)
+
+  const [{ data: eleves }, { data: fiche }] = await Promise.all([
+    service.from('students').select('id, user_id').in('id', choisis),
+    service.from('teachers').select('profiles!teachers_user_id_fkey ( first_name, last_name )').eq('id', teacherId).maybeSingle(),
+  ])
+  const profil = (fiche as { profiles?: unknown } | null)?.profiles
+  const p = (Array.isArray(profil) ? profil[0] : profil) as { first_name?: string | null; last_name?: string | null } | undefined
+  const nom = [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim() || 'Votre professeur'
+
+  const maintenant = new Date().toISOString()
+  const jour = maintenant.slice(0, 10)
+  const lignes = (eleves ?? []).map((e) => ({
+    id: `relance-prof:${teacherId}:${e.user_id as string}:${jour}`,
+    user_id: e.user_id as string,
+    kind: 'RELANCE',
+    title: `${nom} vous attend`,
+    body: 'À sa prochaine séance en direct. La dernière se rattrape sur l’enregistrement.',
+    route: '/direct',
+    updated_at: maintenant,
+  }))
+  const { error: refus } = await service.from('notifications').upsert(lignes, { onConflict: 'id', ignoreDuplicates: true })
+  if (refus) {
+    console.error('[relancer] ecriture impossible', refus.message)
+    return c.json({ error: 'La relance n’a pas abouti. Réessayez dans un instant.' }, 500)
+  }
+  return c.json({ relances: lignes.length })
+})
+
+/**
  * Le repertoire du professeur — **derive, jamais stocke**.
  *
  * --- Pourquoi pas une table de contacts ---------------------------------
@@ -13294,7 +13418,7 @@ app.get('/institution/tableau', async (c) => {
     return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
-  const [{ data, error }, { data: fiche }] = await Promise.all([
+  const [{ data, error }, { data: fiche }, quiz] = await Promise.all([
     asService().rpc('tableau_de_lecole', {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
@@ -13302,15 +13426,24 @@ app.get('/institution/tableau', async (c) => {
     // Le nom de l'établissement, en tête du tableau (20/12). L'en-tête lisait
     // le nom du compte, c'est-à-dire celui du responsable.
     asService().from('institutions').select('name').eq('id', institutionId).maybeSingle(),
+    // Les quiz terminés par ses élèves (lot 4, 0115) : le troisième chiffre de santé.
+    asService().rpc('quiz_de_lecole', {
+      p_institution: institutionId,
+      p_jours: fenetreDe(c.req.query('jours')),
+    }),
   ])
+  if (quiz.error) console.error('[tableau] quiz illisibles', quiz.error.message)
   if (error || !data) {
     console.error('[tableau] ecole illisible', error?.message)
     return c.json({ error: 'Le tableau de bord est indisponible.' }, 503)
   }
   const tableau = data as { ecole?: Record<string, unknown> }
+  const termines = (quiz.data as { termines?: number } | null)?.termines
   return c.json({
     ...tableau,
     ecole: { ...(tableau.ecole ?? {}), nom: (fiche?.name as string | null | undefined) ?? null },
+    // Nul si la lecture a échoué : l'écran écrit « — », pas un zéro qui mentirait.
+    quiz: { termines: typeof termines === 'number' ? termines : null },
   })
 })
 
@@ -13323,15 +13456,28 @@ app.get('/institution/presence', async (c) => {
     return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
-  const { data, error } = await asService().rpc('presence_de_lecole', {
-    p_institution: institutionId,
-    p_jours: fenetreDe(c.req.query('jours')),
-  })
+  const [{ data, error }, quiz] = await Promise.all([
+    asService().rpc('presence_de_lecole', {
+      p_institution: institutionId,
+      p_jours: fenetreDe(c.req.query('jours')),
+    }),
+    asService().rpc('quiz_de_lecole', {
+      p_institution: institutionId,
+      p_jours: fenetreDe(c.req.query('jours')),
+    }),
+  ])
   if (error || !data) {
     console.error('[presence] ecole illisible', error?.message)
     return c.json({ error: 'La présence est indisponible.' }, 503)
   }
-  return c.json(data)
+  if (quiz.error) console.error('[presence] quiz illisibles', quiz.error.message)
+  // Les quiz terminés de chaque élève (lot 4), sur la même ligne que sa présence.
+  const parEleve = ((quiz.data as { parEleve?: Record<string, number> } | null)?.parEleve ?? null)
+  const presence = data as { eleves?: { id: string }[] }
+  return c.json({
+    ...presence,
+    eleves: (presence.eleves ?? []).map((e) => ({ ...e, quizTermines: parEleve ? (parEleve[e.id] ?? 0) : null })),
+  })
 })
 
 /**

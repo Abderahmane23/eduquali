@@ -1749,6 +1749,81 @@
   }
 }
 
+/*
+ * Ce qui attend le professeur (lot 4, 26/12) : deux cartes en tête du
+ * tableau, côte à côte sur un ordinateur. Le chiffre d'abord, puis une ligne
+ * par chose à faire, le geste à droite.
+ */
+.afaire {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-3);
+}
+
+@media (min-width: 840px) {
+  .afaire {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.afaire__carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.afaire__titre {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-2);
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+}
+
+.afaire__nombre {
+  font-size: var(--t-titre-ecran);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.afaire__liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.afaire__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  padding-block: var(--espace-2);
+  border-top: 1px solid var(--filet);
+}
+
+.afaire__quoi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Le geste d'une ligne : à sa taille, 44 px de haut, pas un bouton de page. */
+.afaire__ligne > .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--espace-3);
+  font-size: var(--t-secondaire);
+}
+
+.afaire__partiel {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 /* Le bas du tableau : la prochaine seance et les premieres etapes. */
 .tableau-bas {
   display: grid;
@@ -7366,6 +7441,28 @@ html {
   color: var(--crayon);
 }
 
+/* Un chiffre qui mène à son détail (lot 4) : la carte entière se touche. */
+.indicateur--lien {
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow var(--duree-courte) var(--courbe-sortie);
+}
+
+.indicateur--lien:hover {
+  box-shadow: var(--ombre-survol);
+}
+
+.indicateur--lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.indicateur--lien .indicateur__libelle {
+  text-decoration: underline;
+  text-decoration-color: var(--filet);
+  text-underline-offset: 4px;
+}
+
 /* Le titre d'une carte : une phrase qu'on lit, pas un sur-titre. */
 .carte-titre {
   font-family: var(--font-titre);
@@ -10165,29 +10262,6 @@ main:has(> .auth) {
   .flow__body .stack:has(> .choice:nth-child(4)) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* --- Le tableau de l'école, plus court -------------------------------- */
-/*
- * « À traiter » et les quatre chiffres partagent la première rangée : la
- * page perd une rangée entière, et rien ne change d'ordre — la grille lit
- * dans l'ordre du document, carte après carte. Sans rien à traiter, les
- * chiffres reprennent toute la rangée.
- */
-@media (min-width: 840px) {
-  .ecole-grille > .card:first-child {
-    grid-column: auto;
-  }
-
-  .ecole-grille > .ecole-chiffres {
-    grid-column: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ecole-grille > .ecole-chiffres:first-child {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

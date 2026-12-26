@@ -837,6 +837,22 @@ export interface MonCoursVideo {
   createdAt: string
 }
 
+/** Ce qui attend le professeur (lot 4, 26/12). */
+export interface AFaireDuProf {
+  aCorriger: {
+    /** Refusées à la revue de l'équipe, avec le motif. */
+    videos: { id: string; titre: string; motif: string | null }[]
+    /** Pièces du dossier refusées : SELFIE, ID_FRONT, ID_BACK, DIPLOMA, OTHER. */
+    pieces: { id: string; type: string; motif: string | null }[]
+    /** Les questions que ses élèves ratent le plus (au moins 5 réponses, moins de la moitié justes). */
+    questions: { quizId: string; quiz: string; rang: number; question: string; essais: number; justes: number }[]
+  }
+  /** Les élèves dont la dernière séance avec lui, sur 14 jours, a été manquée. */
+  aRelancer: { studentId: string; nom: string | null; derniere: string; manquees: number; relanceAujourdhui: boolean }[]
+  /** Une lecture a échoué : la carte montre ce qui a été lu. */
+  partiel: boolean
+}
+
 export const prof = {
   seances: () => appel<{ sessions: SeanceProf[] }>('/live/teacher/sessions'),
 
@@ -867,6 +883,13 @@ export const prof = {
     appel<{ contacts: { studentId: string; name: string; sources: string[] }[] }>(
       '/live/teacher/contacts',
     ),
+
+  /** Ce qui l'attend (lot 4, 26/12) : « À corriger » et « Élèves à relancer », en tête de l'accueil. */
+  aFaire: () => appel<AFaireDuProf>('/prof/a-faire'),
+
+  /** Une notification à chaque élève choisi, une par jour au plus ; pas de SMS. */
+  relancer: (studentIds: string[]) =>
+    appel<{ relances: number }>('/prof/relancer', { method: 'POST', body: { studentIds } }),
 
   mesCoursVideo: () => appel<{ courses: MonCoursVideo[] }>('/courses/mine'),
 }
@@ -1609,6 +1632,8 @@ export interface TableauEcole {
   }[]
   parSemaine: { semaine: string; places: number; presences: number }[]
   recrutement: { offresEnLigne: number; candidaturesATraiter: number }
+  /** Les quiz terminés par ses élèves sur la période (lot 4) ; nul si la lecture a échoué. */
+  quiz?: { termines: number | null }
   visibilite: {
     vuesDeLaFiche: number
     misesEnAvant: number
@@ -1628,6 +1653,8 @@ export interface PresenceDUnEleve {
   minutesDues: number
   minutesSuivies: number
   dernierePresence: string | null
+  /** Ses quiz terminés sur la période (lot 4) ; nul si la lecture a échoué. */
+  quizTermines?: number | null
 }
 
 export interface PresenceDUneSeance {

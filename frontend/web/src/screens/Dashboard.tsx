@@ -134,6 +134,9 @@ export function Dashboard() {
           l'école sur son tableau ; pas de « Bonjour ». */}
       <PageHead marque sur={session?.displayName} title="Tableau de bord" />
 
+      {/* Ce qui l'attend, avant tout chiffre (lot 4) : à corriger, à relancer. */}
+      <AFaire />
+
       {/* Les places d'abord ; les cours vidéo quand aucune place ne s'est
           vendue. Jamais les deux. */}
       {argent.data && placesEnPlus > 0 ? (
@@ -467,6 +470,148 @@ const origine = (source: string): string =>
  * l'action, quand il y en a une, est un second bouton dessous. Deux gestes
  * côte à côte, jamais l'un dans l'autre.
  */
+/** Les pièces du dossier, nommées comme sur la page « Mon dossier ». */
+const PIECES: Record<string, string> = {
+  SELFIE: 'Votre photo',
+  ID_FRONT: 'Pièce d’identité, recto',
+  ID_BACK: 'Pièce d’identité, verso',
+  DIPLOMA: 'Diplôme',
+  OTHER: 'Autre pièce',
+}
+
+const leJour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+
+/**
+ * Ce qui attend le professeur (lot 4, 26/12) : deux cartes, en tête.
+ *
+ * « À corriger » : ce que l'équipe a refusé (une vidéo, une pièce du
+ * dossier), avec son motif, et les questions que ses élèves ratent le plus.
+ * Chaque ligne mène à l'écran qui répare. « Élèves à relancer » : ceux qui
+ * ont manqué leur dernière séance avec lui ; une notification par élève, une
+ * par jour au plus, sans SMS.
+ *
+ * Les deux cartes restent à zéro plutôt que de disparaître : « rien à
+ * reprendre » est une réponse, pas un vide.
+ */
+function AFaire() {
+  const lecture = useAsync(() => prof.aFaire(), [])
+  const [faits, setFaits] = useState<ReadonlySet<string>>(new Set())
+  const [envoi, setEnvoi] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  // Illisible : le reste du tableau tient sans ces deux cartes.
+  if (lecture.error) return null
+  const a = lecture.data
+  if (!a) {
+    return (
+      <section className="afaire" aria-label="À faire" aria-busy="true">
+        <Skeleton count={2} />
+      </section>
+    )
+  }
+
+  const { videos, pieces, questions } = a.aCorriger
+  const nCorriger = videos.length + pieces.length + questions.length
+  const eleves = a.aRelancer
+
+  const relancer = async (studentId: string) => {
+    setEnvoi(studentId)
+    setErreur(null)
+    try {
+      await prof.relancer([studentId])
+      setFaits((avant) => new Set([...avant, studentId]))
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'La relance n’a pas abouti. Réessayez dans un instant.')
+    } finally {
+      setEnvoi(null)
+    }
+  }
+
+  return (
+    <section className="afaire" aria-label="À faire">
+      <div className="card afaire__carte">
+        <h2 className="afaire__titre">
+          <span className="afaire__nombre">{nCorriger}</span> À corriger
+        </h2>
+        {nCorriger === 0 ? (
+          <p className="muted small">Rien à reprendre : aucun refus de l’équipe, aucune question que vos élèves ratent.</p>
+        ) : (
+          <ul className="afaire__liste">
+            {videos.map((v) => (
+              <li key={`v${v.id}`} className="afaire__ligne">
+                <span className="afaire__quoi">
+                  <strong>Vidéo « {v.titre} »</strong>
+                  <span className="muted small">{v.motif ? `Refusée : ${v.motif}` : 'Refusée à la revue.'}</span>
+                </span>
+                <Link className="btn btn--ghost" to={`/cours/${v.id}/contenu`}>Corriger</Link>
+              </li>
+            ))}
+            {pieces.map((piece) => (
+              <li key={`p${piece.id}`} className="afaire__ligne">
+                <span className="afaire__quoi">
+                  <strong>{PIECES[piece.type] ?? 'Pièce du dossier'}</strong>
+                  <span className="muted small">{piece.motif ? `Refusée : ${piece.motif}` : 'Refusée par l’équipe.'}</span>
+                </span>
+                <Link className="btn btn--ghost" to="/profil/dossier">Redéposer</Link>
+              </li>
+            ))}
+            {questions.map((q) => (
+              <li key={`q${q.quizId}-${q.rang}`} className="afaire__ligne">
+                <span className="afaire__quoi">
+                  <strong>Question {q.rang} · « {q.quiz} »</strong>
+                  <span className="muted small">
+                    {q.justes} réponse{q.justes > 1 ? 's' : ''} juste{q.justes > 1 ? 's' : ''} sur {q.essais}
+                  </span>
+                </span>
+                <Link className="btn btn--ghost" to={`/quiz/${q.quizId}/saisie`}>Revoir</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="card afaire__carte">
+        <h2 className="afaire__titre">
+          <span className="afaire__nombre">{eleves.length}</span> {eleves.length > 1 ? 'Élèves à relancer' : 'Élève à relancer'}
+        </h2>
+        {eleves.length === 0 ? (
+          <p className="muted small">Aucune séance manquée ces quatorze derniers jours.</p>
+        ) : (
+          <ul className="afaire__liste">
+            {eleves.map((e) => {
+              const nom = e.nom ?? 'Élève'
+              const fait = e.relanceAujourdhui || faits.has(e.studentId)
+              return (
+                <li key={e.studentId} className="afaire__ligne">
+                  <span className="afaire__quoi">
+                    <strong>{nom}</strong>
+                    <span className="muted small">
+                      Dernière séance manquée le {leJour(e.derniere)}
+                      {e.manquees > 1 ? ` · ${e.manquees} en quatorze jours` : ''}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    aria-disabled={fait || envoi !== null}
+                    aria-label={fait ? `${nom} : relance envoyée aujourd’hui` : `Relancer ${nom}`}
+                    onClick={() => (fait || envoi !== null ? undefined : void relancer(e.studentId))}
+                  >
+                    {fait ? 'Relance envoyée' : envoi === e.studentId ? 'Envoi…' : 'Relancer'}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+        {eleves.length > 0 ? <span className="faint micro">Une notification dans l’application, sans SMS.</span> : null}
+      </div>
+      {a.partiel ? <p className="faint micro afaire__partiel">Une partie n’a pas pu être lue. Rechargez la page dans un instant.</p> : null}
+    </section>
+  )
+}
+
 function CarteChiffre({
   icone,
   libelle,
