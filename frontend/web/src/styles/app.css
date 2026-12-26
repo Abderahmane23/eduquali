@@ -2647,6 +2647,261 @@ a:focus-visible,
   text-underline-offset: 3px;
 }
 
+/*
+ * La chute libre immersive (lot 3.6, 25/12) : l'espace, le zoom, la surface.
+ * Le dessin remplit le cadre ; les boutons des astres sont posés dessus, en
+ * verre sombre, pour rester lisibles sur le champ d'étoiles.
+ */
+.labo3d {
+  position: relative;
+  width: 100%;
+  /* Sur un téléphone, la scène reste collée en haut : elle laisse la moitié
+     de l'écran aux réglages et au bouton « Lâcher la bille ». */
+  height: clamp(200px, 30vh, 280px);
+  overflow: hidden;
+  border-radius: var(--rayon-carte);
+  background: var(--encre);
+}
+
+@media (min-width: 840px) {
+  .labo3d {
+    height: clamp(340px, 58vh, 540px);
+  }
+}
+
+.labo3d__toile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+.labo3d__fondu {
+  position: absolute;
+  inset: 0;
+  background: var(--encre);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duree-moyenne) var(--courbe-sortie);
+}
+
+.labo3d__fondu--visible {
+  opacity: 1;
+}
+
+.labo3d__attente {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--sur-violette);
+  font-weight: 600;
+}
+
+.labo3d__choix {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  /* Un aplat translucide, pas un dégradé : la charte n'en veut aucun. */
+  background: color-mix(in srgb, var(--encre) 62%, transparent);
+}
+
+.labo3d__titre {
+  margin: 0;
+  color: var(--sur-violette);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  text-align: center;
+}
+
+.labo3d__astres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+
+.labo3d__astre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--cible);
+  padding: var(--espace-2);
+  border: var(--trait-fin) solid color-mix(in srgb, var(--sur-violette) 35%, transparent);
+  border-radius: var(--rayon-champ);
+  background: color-mix(in srgb, var(--encre) 55%, transparent);
+  color: var(--sur-violette);
+  font: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.labo3d__astre span {
+  font-size: var(--t-etiquette);
+  opacity: 0.85;
+}
+
+.labo3d__astre:hover {
+  border-color: var(--surligneur);
+}
+
+.labo3d__astre:focus-visible,
+.labo3d__retour:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.labo3d__retour {
+  position: absolute;
+  top: var(--espace-2);
+  inset-inline-end: var(--espace-2);
+  min-height: var(--cible);
+  padding: 0 var(--espace-3);
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--encre) 70%, transparent);
+  color: var(--sur-violette);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .labo3d__fondu {
+    transition: none;
+  }
+}
+
+/*
+ * --- Les labos laissent la place à l'exercice (lot 3.7, 25/12) -----------
+ *
+ * Une rangée de navigation (la matière, l'exercice) au lieu de deux étages ;
+ * l'indice sur la ligne du « Défi 1 sur 5 » ; le bouton d'action sous le
+ * grand chiffre, à sa taille, et non plus en bas, sur toute la largeur.
+ */
+.labo__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  flex-wrap: wrap;
+}
+
+.labo__selecteur {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: 44px;
+  padding: 0 var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: 999px;
+  background: var(--feuille);
+  color: var(--violette);
+}
+
+.labo__selecteur:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.labo__selecteur select {
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--encre);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.labo__selecteur select:focus {
+  outline: none;
+}
+
+/* Sur un téléphone, les exercices sont dans la seconde liste. */
+.labo__nav .labo__labos {
+  display: none;
+}
+
+.labo__programme {
+  font-size: var(--t-etiquette);
+}
+
+/* La consigne : le rang et l'indice sur une ligne, puis le texte. */
+.labo__consigne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--espace-2);
+  row-gap: 2px;
+}
+
+.labo__consigne > .labo__consigne-rang {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.labo__consigne > .labo__indice-bouton {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: 0;
+  min-height: 44px;
+  padding: 0 var(--espace-2);
+  font-size: var(--t-etiquette);
+}
+
+.labo__consigne > .labo__consigne-texte,
+.labo__consigne > .labo__indice {
+  grid-column: 1 / -1;
+}
+
+/* Le bouton d'action : à sa taille, sous le grand chiffre. */
+.labo__action {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 var(--espace-5);
+}
+
+/* « Autre » : la valeur libre, et son unité. */
+.labo__autre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
+.labo__autre-champ {
+  width: 6.5em;
+  min-height: 44px;
+}
+
+.labo__autre-unite {
+  color: var(--crayon);
+  font-weight: 600;
+}
+
+.labo__autre-borne {
+  flex-basis: 100%;
+  color: var(--rouge-fonce);
+  font-size: var(--t-etiquette);
+}
+
+@media (min-width: 840px) {
+  .labo__nav .labo__labos {
+    display: flex;
+  }
+
+  .labo__selecteur--exercice {
+    display: none;
+  }
+}
+
 /* --- Etat hors ligne -------------------------------------------------- */
 
 .offline-bar {

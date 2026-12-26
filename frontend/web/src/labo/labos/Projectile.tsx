@@ -155,17 +155,20 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
           valeur={etat.arrivee ? `${nombre(r, 1)} m` : enVol ? `${nombre(ici.x, 1)} m` : '—'}
           detail={SENS_DE_LA_PORTEE}
         />
+        {/* L'action d'abord (lot 3.7) : sous le chiffre, sans défiler. */}
+        <button type="button" className="btn btn--primary labo__action" onClick={tirer} aria-disabled={enVol}>
+          {enVol ? 'Le projectile vole…' : 'Tirer le projectile'}
+        </button>
         <Curseur {...REGLAGES_PROJECTILE.angle} valeur={etat.angle} min={15} max={75} pas={5} ecrire={(v) => `${v}°`} onChange={(angle) => regler({ angle })} />
         <Choix
           {...REGLAGES_PROJECTILE.vitesse}
+          // Au-delà de 32 m/s, la portée sortirait du dessin (100 m).
+          autre={{ min: 1, max: 32, unite: 'm/s' }}
           valeurs={VITESSES}
           valeur={etat.vitesse as (typeof VITESSES)[number]}
           ecrire={(v) => `${v} m/s`}
           onChange={(vitesse) => regler({ vitesse })}
         />
-        <button type="button" className="btn btn--primary" onClick={tirer} aria-disabled={enVol}>
-          {enVol ? 'Le projectile vole…' : 'Tirer le projectile'}
-        </button>
         <Valeurs {...expliquerProjectile(etat)} />
         <PanneauDefis laboId="projectile" defis={defis} c={c} />
       </div>

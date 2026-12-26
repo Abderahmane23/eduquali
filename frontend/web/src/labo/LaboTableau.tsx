@@ -32,6 +32,7 @@ import {
   type EtatOhm,
 } from './calculs'
 import { dureeDeLaPoussiere, dureeDuTour, useGsap, type Gsap } from './animations'
+import { ChuteImmersive } from './chute3d/ChuteImmersive'
 import {
   Choix,
   ConsigneDuDefi,
@@ -108,6 +109,12 @@ const LaboComplexes = lazy(() => import('./labos/Complexes').then((m) => ({ defa
 const LaboGenetique = lazy(() => import('./labos/Genetique').then((m) => ({ default: m.LaboGenetique })))
 const LaboPhrase = lazy(() => import('./labos/Phrase').then((m) => ({ default: m.LaboPhrase })))
 
+/** L'icône de la matière, devant sa liste (lot 3.7). */
+function MatiereIcone({ matiere }: { matiere: IdDeMatiere }) {
+  const Icone = ICONES[matiere]
+  return <Icone size={20} weight="duotone" aria-hidden="true" />
+}
+
 export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   const [parametres, setParametres] = useSearchParams()
   const labo = LABOS.find((l) => l.id === parametres.get('labo')) ?? LABOS[0]!
@@ -145,44 +152,58 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   return (
     <div className="labo">
       {/*
-        Le menu, sur deux étages (23/12) : la matière, puis ses laboratoires.
-        Toucher une matière ouvre son premier labo ; une matière qui n'en a
-        qu'un n'a pas de second étage.
+        La navigation sur UNE rangée (lot 3.7, 25/12). Demande du propriétaire :
+        « les matières et leurs exercices doivent prendre moins de place, pour
+        laisser l'exercice prendre la plus grande part de l'écran ».
+
+        Deux listes, la matière puis l'exercice : sur un téléphone, le
+        sélecteur du système (grand, lisible, au pouce). Sur un ordinateur,
+        les exercices de la matière restent en pastilles, à côté. Les deux
+        étages d'avant prenaient 250 px d'un téléphone avant la scène.
       */}
-      <div className="labo__choix" role="group" aria-label="Choisir une matière">
-        {matieresOuvertes().map((m) => {
-          const Icone = ICONES[m.id]
-          return (
-            <button
-              key={m.id}
-              type="button"
-              className="labo__onglet"
-              aria-pressed={m.id === labo.matiere}
-              onClick={() => {
-                if (m.id !== labo.matiere) choisir(LABOS.find((l) => l.matiere === m.id)!.id)
-              }}
-            >
-              <Icone size={20} weight="duotone" aria-hidden="true" />
-              {m.nom}
-            </button>
-          )
-        })}
-      </div>
-      {deLaMatiere.length > 1 ? (
-        <div className="labo__labos" role="group" aria-label="Choisir un laboratoire">
-          {deLaMatiere.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              className="labo__pastille"
-              aria-pressed={l.id === choisi}
-              onClick={() => choisir(l.id)}
-            >
-              {l.court}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <nav className="labo__nav" aria-label="Laboratoires">
+        <label className="labo__selecteur">
+          <MatiereIcone matiere={labo.matiere} />
+          <span className="sr-only">Matière</span>
+          <select
+            value={labo.matiere}
+            onChange={(e) => choisir(LABOS.find((l) => l.matiere === e.target.value)!.id)}
+          >
+            {matieresOuvertes().map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        {deLaMatiere.length > 1 ? (
+          <>
+            <label className="labo__selecteur labo__selecteur--exercice">
+              <span className="sr-only">Exercice</span>
+              <select value={choisi} onChange={(e) => choisir(e.target.value as IdDeLabo)}>
+                {deLaMatiere.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.court}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="labo__labos" role="group" aria-label="Choisir un exercice">
+              {deLaMatiere.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  className="labo__pastille"
+                  aria-pressed={l.id === choisi}
+                  onClick={() => choisir(l.id)}
+                >
+                  {l.court}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </nav>
       <p className="labo__programme">
         <strong>{labo.sujet}</strong> · {labo.programme}
       </p>
@@ -328,8 +349,8 @@ function LaboOhm({ c, defis }: { c: Commun; defis: Defi<EtatOhm>[] }) {
           <span className="labo__voyant" aria-hidden="true" />
           Interrupteur · {etat.ferme ? 'Fermé' : 'Ouvert'}
         </button>
-        <Choix {...REGLAGES_OHM.tension} valeurs={TENSIONS} valeur={etat.tension as (typeof TENSIONS)[number]} ecrire={(v) => `${nombre(v)} V`} onChange={(v) => setEtat({ ...etat, tension: v })} />
-        <Choix {...REGLAGES_OHM.r1} valeurs={RESISTANCES_R1} valeur={etat.r1 as (typeof RESISTANCES_R1)[number]} ecrire={(v) => `${v} Ω`} onChange={(v) => setEtat({ ...etat, r1: v })} />
+        <Choix {...REGLAGES_OHM.tension} valeurs={TENSIONS} valeur={etat.tension as (typeof TENSIONS)[number]} ecrire={(v) => `${nombre(v)} V`} onChange={(v) => setEtat({ ...etat, tension: v })} autre={{ min: 1, max: 24, unite: 'V' }} />
+        <Choix {...REGLAGES_OHM.r1} valeurs={RESISTANCES_R1} valeur={etat.r1 as (typeof RESISTANCES_R1)[number]} ecrire={(v) => `${nombre(v)} Ω`} onChange={(v) => setEtat({ ...etat, r1: v })} autre={{ min: 10, max: 1000, unite: 'Ω' }} />
         <Valeurs {...expliquerOhm(etat)} />
         <PanneauDefis laboId="ohm" defis={defis} c={c} />
       </div>
@@ -741,26 +762,40 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
     <div className="labo__banc">
       <div className={`labo__scene labo__scene--chute labo__scene--${etat.astre}`}>
         <ConsigneDuDefi laboId="chute" defis={defis} c={c} />
-        <svg viewBox="0 0 220 320" role="img" aria-label={`Une bille lâchée de ${etat.hauteur} m sur ${ASTRES.find((a) => a.id === etat.astre)!.nom}.`}>
-          <path d="M40 34V290" stroke="var(--crayon)" strokeWidth="2" />
-          {[0, 0.25, 0.5, 0.75, 1].map((k) => (
-            <g key={k}>
-              <path d={`M34 ${34 + k * 256}H46`} stroke="var(--crayon)" strokeWidth="2" />
-              <text x="30" y={38 + k * 256} textAnchor="end" className="labo__legende">{nombre(etat.hauteur * (1 - k))} m</text>
-            </g>
-          ))}
-          <rect x="0" y="290" width="220" height="30" fill="var(--crayon)" opacity="0.35" />
-          {/* La poussière de l'impact : elle part du pied de la bille. */}
-          <g ref={poussiere} className="labo__poussiere">
-            {Array.from({ length: 8 }, (_, k) => (
-              <circle key={k} cx="130" cy="289" r="2.6" opacity="0" />
-            ))}
-          </g>
-          <g ref={bille}>
-            <circle cx="130" cy={y} r="14" fill="var(--violette)" stroke="var(--encre)" strokeWidth="2" />
-            <circle cx="125" cy={y - 5} r="4" fill="#fff" opacity="0.7" />
-          </g>
-        </svg>
+        {/* L'espace, le zoom, puis la surface en 3D (lot 3.6, 25/12). Sans
+            WebGL, ou si three.js ne se charge pas, le dessin à plat reste. */}
+        <ChuteImmersive
+          astre={etat.astre as 'terre' | 'lune' | 'mars'}
+          hauteur={etat.hauteur}
+          parcouru={parcouru}
+          arrivee={etat.arrivee}
+          g={g}
+          dureePoussiere={dureeDeLaPoussiere(g)}
+          description={`Une bille lâchée de ${etat.hauteur} m sur ${ASTRES.find((a) => a.id === etat.astre)!.nom}${etat.arrivee ? ` : arrivée en ${nombre(total, 2)} s.` : '.'}`}
+          onAstre={(id) => regler({ astre: id })}
+          repli={
+            <svg viewBox="0 0 220 320" role="img" aria-label={`Une bille lâchée de ${etat.hauteur} m sur ${ASTRES.find((a) => a.id === etat.astre)!.nom}.`}>
+              <path d="M40 34V290" stroke="var(--crayon)" strokeWidth="2" />
+              {[0, 0.25, 0.5, 0.75, 1].map((k) => (
+                <g key={k}>
+                  <path d={`M34 ${34 + k * 256}H46`} stroke="var(--crayon)" strokeWidth="2" />
+                  <text x="30" y={38 + k * 256} textAnchor="end" className="labo__legende">{nombre(etat.hauteur * (1 - k))} m</text>
+                </g>
+              ))}
+              <rect x="0" y="290" width="220" height="30" fill="var(--crayon)" opacity="0.35" />
+              {/* La poussière de l'impact : elle part du pied de la bille. */}
+              <g ref={poussiere} className="labo__poussiere">
+                {Array.from({ length: 8 }, (_, k) => (
+                  <circle key={k} cx="130" cy="289" r="2.6" opacity="0" />
+                ))}
+              </g>
+              <g ref={bille}>
+                <circle cx="130" cy={y} r="14" fill="var(--violette)" stroke="var(--encre)" strokeWidth="2" />
+                <circle cx="125" cy={y - 5} r="4" fill="#fff" opacity="0.7" />
+              </g>
+            </svg>
+          }
+        />
       </div>
       <div className="labo__panneau">
         <Lecture
@@ -770,7 +805,11 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
           valeur={`${nombre(enChute || etat.arrivee ? t : 0, 2)} s`}
           detail={SENS_DE_LA_DUREE}
         />
-        <Choix {...REGLAGES_CHUTE.hauteur} valeurs={HAUTEURS} valeur={etat.hauteur as (typeof HAUTEURS)[number]} ecrire={(v) => `${v} m`} onChange={(v) => regler({ hauteur: v })} />
+        {/* L'action d'abord (lot 3.7) : sous le chiffre, sans défiler. */}
+        <button type="button" className="btn btn--primary labo__action" onClick={lacher} aria-disabled={enChute}>
+          {enChute ? 'La bille tombe…' : 'Lâcher la bille'}
+        </button>
+        <Choix {...REGLAGES_CHUTE.hauteur} valeurs={HAUTEURS} valeur={etat.hauteur as (typeof HAUTEURS)[number]} ecrire={(v) => `${nombre(v)} m`} onChange={(v) => regler({ hauteur: v })} autre={{ min: 1, max: 200, unite: 'm' }} />
         <Choix
           {...REGLAGES_CHUTE.astre}
           valeurs={ASTRES.map((a) => a.id)}
@@ -778,9 +817,6 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
           ecrire={(id) => ASTRES.find((a) => a.id === id)!.nom}
           onChange={(id) => regler({ astre: id })}
         />
-        <button type="button" className="btn btn--primary" onClick={lacher} aria-disabled={enChute}>
-          {enChute ? 'La bille tombe…' : 'Lâcher la bille'}
-        </button>
         <Valeurs {...expliquerChute(etat)} />
         <p className="labo__formule">Sans air, la masse ne change rien : une plume et une bille arrivent ensemble.</p>
         <PanneauDefis laboId="chute" defis={defis} c={c} />

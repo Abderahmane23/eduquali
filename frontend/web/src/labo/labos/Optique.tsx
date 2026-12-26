@@ -134,6 +134,7 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
         />
         <Choix
           {...REGLAGES_OPTIQUE.f}
+          autre={{ min: 2, max: 30, unite: 'cm' }}
           valeurs={FOCALES}
           valeur={etat.f as (typeof FOCALES)[number]}
           ecrire={(v) => `${v} cm`}

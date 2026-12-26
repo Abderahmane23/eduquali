@@ -336,7 +336,7 @@ export function ConsigneDuDefi<E>({
     return aFaire ? null : (
       <p className="labo__consigne">
         <span className="labo__consigne-rang">Défis du jour</span>
-        Les {defis.length} défis sont réussis.
+        <span className="labo__consigne-texte">Les {defis.length} défis sont réussis.</span>
       </p>
     )
   }
@@ -407,6 +407,7 @@ export function Choix<T extends string | number>({
   valeur,
   ecrire,
   onChange,
+  autre,
 }: {
   libelle: string
   /** La lettre du cours, après le nom (25/12) : jamais dans le nom annoncé. */
@@ -417,7 +418,14 @@ export function Choix<T extends string | number>({
   valeur: T
   ecrire: (v: T) => string
   onChange: (v: T) => void
+  /**
+   * « Autre » : sa propre valeur, dans des bornes (lot 3.7, 25/12). Seulement
+   * pour un réglage chiffré : la physique du labo accepte toute valeur.
+   */
+  autre?: T extends number ? AutreValeur : never
 }) {
+  const libre = autre !== undefined && !valeurs.includes(valeur)
+  const [saisie, setSaisie] = useState<string | null>(null)
   return (
     <div className="labo__reglage" role="group" aria-label={libelle}>
       <span className="labo__libelle">
@@ -426,13 +434,100 @@ export function Choix<T extends string | number>({
       </span>
       <div className="labo__pastilles">
         {valeurs.map((v) => (
-          <button key={String(v)} type="button" className="labo__pastille" aria-pressed={v === valeur} onClick={() => onChange(v)}>
+          <button key={String(v)} type="button" className="labo__pastille" aria-pressed={v === valeur && saisie === null} onClick={() => {
+            setSaisie(null)
+            onChange(v)
+          }}>
             {ecrire(v)}
           </button>
         ))}
+        {autre ? (
+          saisie === null ? (
+            <button
+              type="button"
+              className="labo__pastille"
+              aria-pressed={libre}
+              onClick={() => setSaisie(libre ? String(valeur).replace('.', ',') : '')}
+            >
+              {libre ? ecrire(valeur) : 'Autre'}
+            </button>
+          ) : (
+            <SaisieLibre
+              libelle={libelle}
+              autre={autre}
+              saisie={saisie}
+              onSaisie={setSaisie}
+              onValide={(n) => {
+                setSaisie(null)
+                onChange(n as T)
+              }}
+            />
+          )
+        ) : null}
       </div>
       {sens ? <span className="labo__sens">{sens}</span> : null}
     </div>
+  )
+}
+
+/** Les bornes d'une valeur libre : la physique du labo, et ce qui reste lisible à l'écran. */
+export interface AutreValeur {
+  min: number
+  max: number
+  /** « m », « m/s », « V » : écrit à côté du champ. */
+  unite: string
+}
+
+/**
+ * Le champ d'une valeur libre : un nombre, sa borne dite si on en sort.
+ * Entrée ou « OK » valide ; Échap revient aux pastilles.
+ */
+function SaisieLibre({
+  libelle,
+  autre,
+  saisie,
+  onSaisie,
+  onValide,
+}: {
+  libelle: string
+  autre: AutreValeur
+  saisie: string
+  onSaisie: (s: string | null) => void
+  onValide: (n: number) => void
+}) {
+  const nombre = Number(saisie.replace(',', '.').replace(/\s/g, ''))
+  const juste = saisie.trim() !== '' && Number.isFinite(nombre) && nombre >= autre.min && nombre <= autre.max
+  const valider = () => {
+    if (juste) onValide(Math.round(nombre * 100) / 100)
+  }
+  return (
+    <span className="labo__autre">
+      <input
+        className="field__input labo__autre-champ"
+        inputMode="decimal"
+        autoFocus
+        aria-label={`${libelle}, votre valeur en ${autre.unite}, de ${autre.min} à ${autre.max}`}
+        aria-invalid={saisie.trim() !== '' && !juste ? true : undefined}
+        value={saisie}
+        onChange={(e) => onSaisie(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            valider()
+          }
+          if (e.key === 'Escape') onSaisie(null)
+        }}
+      />
+      <span className="labo__autre-unite">{autre.unite}</span>
+      <button type="button" className="labo__pastille" aria-disabled={!juste} onClick={valider}>
+        OK
+      </button>
+      {saisie.trim() !== '' && !juste ? (
+        <span className="labo__autre-borne" role="alert">
+          De {String(autre.min).replace('.', ',')} à {String(autre.max).replace('.', ',')} {autre.unite}.
+        </span>
+      ) : null}
+    </span>
   )
 }
 

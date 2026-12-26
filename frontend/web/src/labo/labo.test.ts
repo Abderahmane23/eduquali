@@ -28,15 +28,42 @@ describe('les laboratoires dans le produit', () => {
    * Le 23/12 : douze labos de plus, par lots de trois. Le menu passe à deux
    * étages, chaque labo a son fichier, et les points gardent leur plafond.
    */
-  it('LE MENU A DEUX ÉTAGES : LA MATIÈRE, PUIS SES LABORATOIRES', () => {
+  it('LA NAVIGATION SUR UNE RANGÉE (25/12) : LA MATIÈRE, PUIS SON EXERCICE', () => {
     const tableau = lire('labo/LaboTableau.tsx')
-    expect(tableau).toContain('aria-label="Choisir une matière"')
-    expect(tableau).toContain('aria-label="Choisir un laboratoire"')
-    // Une matière qui n'a qu'un labo n'a pas de second étage.
+    expect(tableau).toContain('<nav className="labo__nav" aria-label="Laboratoires">')
+    expect(tableau).toContain('<span className="sr-only">Matière</span>')
+    expect(tableau).toContain('<span className="sr-only">Exercice</span>')
+    expect(tableau).toContain('aria-label="Choisir un exercice"')
+    // Une matière qui n'a qu'un labo n'a pas de seconde liste.
     expect(tableau).toContain('{deLaMatiere.length > 1 ? (')
-    // Toucher une matière ouvre son premier labo, et l'adresse le garde.
-    expect(tableau).toContain('choisir(LABOS.find((l) => l.matiere === m.id)!.id)')
+    // Choisir une matière ouvre son premier labo, et l'adresse le garde.
+    expect(tableau).toContain('choisir(LABOS.find((l) => l.matiere === e.target.value)!.id)')
     expect(tableau).toContain("suite.set('labo', id)")
+    // Sur un téléphone, la liste du système ; sur un ordinateur, les pastilles.
+    const css = lire('styles/app.css')
+    expect(css).toMatch(/\.labo__nav \.labo__labos \{\s+display: none;/)
+    expect(css).toMatch(/@media \(min-width: 840px\) \{\s+\.labo__nav \.labo__labos \{\s+display: flex;/)
+  })
+
+  it('« AUTRE » : SA PROPRE VALEUR, DANS DES BORNES, SUR LES RÉGLAGES CHIFFRÉS', () => {
+    const communs = lire('labo/communs.tsx')
+    expect(communs).toContain("{libre ? ecrire(valeur) : 'Autre'}")
+    expect(communs).toContain('nombre >= autre.min && nombre <= autre.max')
+    const tableau = lire('labo/LaboTableau.tsx')
+    expect(tableau).toContain("autre={{ min: 1, max: 200, unite: 'm' }}")
+    expect(tableau).toContain("autre={{ min: 1, max: 24, unite: 'V' }}")
+    expect(lire('labo/labos/Projectile.tsx')).toContain("autre={{ min: 1, max: 32, unite: 'm/s' }}")
+    expect(lire('labo/labos/Optique.tsx')).toContain("autre={{ min: 2, max: 30, unite: 'cm' }}")
+  })
+
+  it('LE BOUTON D’ACTION SOUS LE GRAND CHIFFRE, À SA TAILLE', () => {
+    for (const [source, mot] of [['labo/LaboTableau.tsx', 'Lâcher la bille'], ['labo/labos/Projectile.tsx', 'Tirer le projectile']]) {
+      const tout = lire(source)
+      // Dans le tableau, quatre labos : on lit celui de la chute.
+      const code = tout.includes('function LaboChute(') ? tout.slice(tout.indexOf('function LaboChute(')) : tout
+      expect(code, source).toContain('className="btn btn--primary labo__action"')
+      expect(code.indexOf(mot), source).toBeLessThan(code.indexOf('<Valeurs '))
+    }
   })
 
   it('CHAQUE LABO A SA MATIÈRE, SA PASTILLE ET SA PLACE DANS LE PROGRAMME, ET LE SERVEUR LE CONNAÎT', async () => {
