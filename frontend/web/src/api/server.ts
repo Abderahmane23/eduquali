@@ -837,6 +837,32 @@ export interface MonCoursVideo {
   createdAt: string
 }
 
+/** Des minutes suivies sur des minutes dues : plafonnées à la durée de chaque séance. */
+export interface Minutes {
+  suivies: number
+  dues: number
+}
+
+/** Les minutes suivies par les élèves d'un professeur (27/12). */
+export interface MinutesDuProf {
+  jours: number
+  total: Minutes & { seances: number }
+  parCours: (Minutes & { coursId: string; titre: string; seances: number })[]
+  parSeance: Record<string, Minutes & { presents: number; inscrits: number }>
+}
+
+/** La fiche d'un élève, pour son école (27/12). */
+export interface FicheEleveEcole {
+  jours: number
+  eleve: { id: string; nom: string; numero: string | null; classeId: string; classe: string; statut: 'INVITED' | 'ACTIVE' | string; ajouteLe: string }
+  /** Nul tant que l'élève n'a pas ouvert son compte et accepté sa classe. */
+  compte: { prenom: string | null; nom: string | null; ville: string | null; derniereConnexion: string | null; creeLe: string } | null
+  total: Minutes & { places: number; presences: number }
+  cours: (Minutes & { id: string; titre: string; professeur: string; places: number; presences: number; derniere: string | null })[]
+  seances: (Minutes & { id: string; titre: string; debut: string })[]
+  quiz: { termines: number; derniers: { titre: string; le: string }[] }
+}
+
 /** Ce qui attend le professeur (lot 4, 26/12). */
 export interface AFaireDuProf {
   aCorriger: {
@@ -883,6 +909,9 @@ export const prof = {
     appel<{ contacts: { studentId: string; name: string; sources: string[] }[] }>(
       '/live/teacher/contacts',
     ),
+
+  /** Les minutes suivies par ses élèves (27/12) : le total, par cours et par séance tenue. */
+  minutes: (jours: 7 | 30 | 90 = 30) => appel<MinutesDuProf>(`/prof/minutes?jours=${jours}`),
 
   /** Ce qui l'attend (lot 4, 26/12) : « À corriger » et « Élèves à relancer », en tête de l'accueil. */
   aFaire: () => appel<AFaireDuProf>('/prof/a-faire'),
@@ -1629,11 +1658,16 @@ export interface TableauEcole {
     inscrits: number
     places: number
     presences: number
+    /** Les minutes suivies par la classe (27/12) ; nul si la lecture a échoué. */
+    minutesSuivies?: number | null
+    minutesDues?: number | null
   }[]
   parSemaine: { semaine: string; places: number; presences: number }[]
   recrutement: { offresEnLigne: number; candidaturesATraiter: number }
   /** Les quiz terminés par ses élèves sur la période (lot 4) ; nul si la lecture a échoué. */
   quiz?: { termines: number | null }
+  /** Les minutes suivies (27/12) : le total et par cours ; nul si la lecture a échoué. */
+  minutes?: (Minutes & { parCours: (Minutes & { coursId: string; titre: string; professeur: string; seances: number })[] }) | null
   visibilite: {
     vuesDeLaFiche: number
     misesEnAvant: number
@@ -1665,6 +1699,9 @@ export interface PresenceDUneSeance {
   professeur: string
   inscrits: number
   presents: number
+  /** Les minutes suivies pendant la séance (27/12) ; nul si la lecture a échoué. */
+  minutesSuivies?: number | null
+  minutesDues?: number | null
 }
 
 export interface PresenceEcole {
@@ -1861,6 +1898,9 @@ export const ecole = {
   /** La fiche d'une classe : matières, professeurs, élèves (17/12). */
   classe: (id: string) =>
     appel<FicheClasse>(`/institution/classes/${encodeURIComponent(id)}`),
+
+  /** La fiche d'un élève (27/12) : ses cours suivis, ses heures et ses minutes, ses quiz. */
+  eleve: (id: string) => appel<FicheEleveEcole>(`/institution/eleves/${encodeURIComponent(id)}`),
 
   /** Retirer un élève parti : il quitte la classe et n'est plus facturé. */
   retirerEleve: (classeId: string, eleveId: string) =>

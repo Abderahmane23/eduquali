@@ -9,7 +9,6 @@ import {
   type TableauEcole as Tableau,
 } from '../api/server'
 import { CarteSecours } from '../components/AdresseDeSecours'
-import { Anneau } from '../components/Anneau'
 import { PageHead, RowItem, SegmentedToggle } from '../components/kit'
 import {
   Banner,
@@ -39,6 +38,8 @@ import { AllerA } from '../components/ActionVide'
 import { MotDeChouette } from '../components/Chouette'
 import { useSession } from '../app/session'
 import { useGainDepuis } from '../lib/gainDepuis'
+import { dureeEnMots } from '../lib/format'
+import { Etat, Kpi, Kpis } from '../components/Kpi'
 
 /*
  * L'espace d'une école : son tableau de bord, et la présence de ses élèves.
@@ -87,7 +88,6 @@ function SansServeur({ titre }: { titre: string }) {
  * ===========================================================================*/
 
 export function TableauEcole() {
-  const navigate = useNavigate()
   const [choix, setChoix] = useState(1)
   const jours = FENETRES[choix]
   const lecture = useAsync(() => ecole.tableau(jours), [jours])
@@ -114,44 +114,66 @@ export function TableauEcole() {
   const tableau = lecture.data
   const ouverte = tableau !== undefined
 
-  return (
-    <div className="screen stack stack--loose">
-      <Arrivee
-        // Le nom de l'établissement (20/12), et non celui du compte : l'en-tête
-        // affichait le nom du responsable.
-        ecole={tableau?.ecole.nom ?? undefined}
-        tableau={tableau}
-        choix={choix}
-        onChoix={setChoix}
-        onDetail={() => navigate('/presence')}
-      />
+  // Les quatre chiffres (27/12) : le temps suivi d'abord, puis la présence, les séances, les quiz.
+  const places = tableau?.presence.places ?? 0
+  const presences = tableau?.presence.presences ?? 0
+  const suivies = tableau?.minutes?.suivies ?? tableau?.presence.minutesSuivies ?? 0
+  const dues = tableau?.minutes?.dues ?? tableau?.presence.minutesDues ?? 0
 
-      {/* La santé de l'école, en tête (lot 4) : la présence est l'anneau du bandeau ;
-          ici les séances tenues et les quiz terminés, chacun mène à son
-          détail. Les séances à venir sont listées plus bas (« Prochaines »). */}
+  return (
+    <div className="screen stack">
+      {/*
+        L'en-tête, fin (27/12) : le grand bandeau violet prenait la moitié de
+        l'écran pour un anneau souvent vide. Le nom de l'établissement, le
+        titre, et la période à droite.
+      */}
+      <header className="tdb-tete">
+        <div>
+          {tableau?.ecole.nom ? <p className="tdb-tete__sur">{tableau.ecole.nom}</p> : null}
+          <h1 className="tdb-tete__titre">Tableau de bord</h1>
+        </div>
+        {tableau ? (
+          <SegmentedToggle label="Période" labels={MOTS_DES_FENETRES} selected={choix} onSelect={setChoix} />
+        ) : null}
+      </header>
+
+      {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
+      {!tableau && lecture.loading ? <Skeleton count={3} /> : null}
+
+      {/*
+        --- Au premier coup d'œil (27/12) -------------------------------------
+
+        Le temps suivi par les élèves (obligatoire), la présence, les séances
+        tenues, les quiz terminés. Chaque tuile mène à son détail : la
+        présence par élève, ou par séance.
+      */}
       {tableau ? (
-        <div className="ecole-chiffres">
-          <Indicateur
-            valeur={tableau.seances.tenues}
-            libelle={tableau.seances.tenues > 1 ? 'séances tenues' : 'séance tenue'}
-            vers="/presence?vue=seances"
-          />
-          <Indicateur
-            valeur={tableau.quiz?.termines ?? null}
-            libelle={(tableau.quiz?.termines ?? 0) > 1 ? 'quiz terminés par vos élèves' : 'quiz terminé par vos élèves'}
+        <Kpis libelle="La santé de l’école">
+          <Kpi
+            libelle="Heures suivies"
+            valeur={dureeEnMots(suivies)}
+            sous={dues > 0 ? `sur ${dureeEnMots(dues)} dues` : periodeEnMots(tableau.jours)}
             vers="/presence"
           />
-          <Indicateur
-            valeur={tableau.ecole.elevesInscrits}
-            libelle={tableau.ecole.elevesInscrits > 1 ? 'élèves inscrits' : 'élève inscrit'}
-            vers="/configuration"
+          <Kpi
+            libelle="Présence"
+            valeur={places > 0 ? `${Math.round(part(presences, places) * 100)} %` : '—'}
+            sous={places > 0 ? `${presences} présences sur ${places} places` : 'Aucune séance tenue'}
+            vers="/presence"
           />
-          <Indicateur
-            valeur={tableau.ecole.professeurs}
-            libelle={tableau.ecole.professeurs > 1 ? 'professeurs' : 'professeur'}
-            vers="/configuration"
+          <Kpi
+            libelle="Séances tenues"
+            valeur={String(tableau.seances.tenues)}
+            sous={`${tableau.seances.aVenir} à venir`}
+            vers="/presence?vue=seances"
           />
-        </div>
+          <Kpi
+            libelle="Quiz terminés"
+            valeur={typeof tableau.quiz?.termines === 'number' ? String(tableau.quiz.termines) : '—'}
+            sous="par vos élèves"
+            vers="/presence"
+          />
+        </Kpis>
       ) : null}
 
       {tableau && demarrageFini && inscritsEnPlus > 0 ? (
@@ -165,31 +187,6 @@ export function TableauEcole() {
             : ''}
         </MotDeChouette>
       ) : null}
-
-      <CarteSecours />
-
-      {/* Les documents de vérification (25/12) : l'équipe les lit avant de vérifier. */}
-      <DocumentsDeLEcole />
-
-      {/* Les Olympiades EduQuali (20/12) : vos classes contre les autres. */}
-      <Card>
-        <RowItem
-          title="Olympiades EduQuali"
-          end={<Link className="btn btn--ghost" to="/olympiades/equipe">Choisir nos dix élèves</Link>}
-        />
-      </Card>
-
-      {/* Les laboratoires (21/12) : ce que vos élèves et vos professeurs y font. */}
-      <Card>
-        <RowItem
-          title="Laboratoires"
-          end={<Link className="btn btn--ghost" to="/labo">Voir les labos</Link>}
-        />
-      </Card>
-
-      {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
-
-      {!tableau && lecture.loading ? <Skeleton count={4} /> : null}
 
       {tableau ? (
         <Demarrage
@@ -220,185 +217,128 @@ export function TableauEcole() {
 
       {ouverte ? (
         <div className="ecole-grille">
-          {/* Ce qui attend une réponse, avant tout chiffre : c'est la seule
-              carte de la page qui demande un geste. */}
+          {/* L'état de chaque classe, tout de suite (27/12) ; une classe mène à ses élèves. */}
+          <EtatDesClasses tableau={tableau} />
+          {/* Les heures suivies, cours par cours (27/12). */}
+          <HeuresParCours tableau={tableau} />
+          {/* Ce qui attend une réponse. */}
           <ATraiter tableau={tableau} />
-
-
-          <ParClasse tableau={tableau} />
-          <ParSemaine tableau={tableau} />
           <Prochaines tableau={tableau} />
+          <ParSemaine tableau={tableau} />
           <Visibilite tableau={tableau} />
           {/* Le lien d'inscription, le rapport et l'avis (19/12). */}
           <LienDInscription />
           <AvisDeLEcole />
         </div>
       ) : null}
+
+      {/* Les documents de vérification (25/12) : l'équipe les lit avant de vérifier. */}
+      <DocumentsDeLEcole />
+
+      {/* Les Olympiades EduQuali (20/12) : vos classes contre les autres. */}
+      <Card>
+        <RowItem
+          title="Olympiades EduQuali"
+          end={<Link className="btn btn--ghost" to="/olympiades/equipe">Choisir nos dix élèves</Link>}
+        />
+      </Card>
+
+      {/* Les laboratoires (21/12) : ce que vos élèves et vos professeurs y font. */}
+      <Card>
+        <RowItem
+          title="Laboratoires"
+          end={<Link className="btn btn--ghost" to="/labo">Voir les labos</Link>}
+        />
+      </Card>
+
+      <CarteSecours />
     </div>
   )
 }
 
 /**
- * Le bandeau d'arrivée : à qui est l'écran, la période, et LA mesure.
- *
- * « Mes classes tournent-elles ? » est la question qu'un directeur se pose en
- * ouvrant. La réponse est dans le bandeau, en grand : l'anneau montre la part
- * de places suivies, et le compte est écrit dedans. Elle vivait dans une
- * carte sous un bandeau qui ne portait qu'un titre.
- *
- * Sans séance tenue, l'anneau reste vide et la phrase le dit — « 0 sur 0 »
- * se lirait comme une classe absente.
+ * L'état des classes (27/12) : « les écoles doivent voir tout de suite
+ * l'état des classes ». Une ligne par classe, le badge dit l'état en un mot
+ * (et en couleur), le détail dit les inscrits, le temps suivi et la présence ;
+ * la ligne mène à la classe et à ses élèves.
  */
-function Arrivee({
-  ecole: nom,
-  tableau,
-  choix,
-  onChoix,
-  onDetail,
-}: {
-  ecole?: string
-  tableau?: Tableau
-  choix: number
-  onChoix: (index: number) => void
-  onDetail: () => void
-}) {
-  const places = tableau?.presence.places ?? 0
-  const presences = tableau?.presence.presences ?? 0
-  const minutes = tableau?.presence.minutesSuivies ?? 0
-
+function EtatDesClasses({ tableau }: { tableau: Tableau }) {
   return (
-    <header className="arrivee">
-      <div className="stack stack--tight">
-        {nom ? <p className="pagehead__sur">{nom}</p> : null}
-        <h1 className="pagehead__title">Tableau de bord</h1>
-        {tableau ? (
-          <SegmentedToggle
-            label="Période"
-            labels={MOTS_DES_FENETRES}
-            selected={choix}
-            onSelect={onChoix}
-          />
-        ) : null}
+    <section className="tdb-carte ecole-grille__large" aria-label="État des classes">
+      <div className="tdb-carte__tete">
+        <h2 className="tdb-carte__titre">État des classes</h2>
+        <Link className="small" to="/configuration">Gérer les classes</Link>
       </div>
-
-      {tableau ? (
-        <div className="arrivee__corps">
-          <Anneau
-            valeur={part(presences, places)}
-            description={
-              places === 0
-                ? 'Aucune séance tenue sur la période'
-                : `${presences} présences sur ${places} places`
-            }
-          >
-            <span className="anneau__nombre">{places === 0 ? '—' : presences}</span>
-            <span className="anneau__sur">
-              {places === 0 ? 'séance' : `sur ${places}`}
-            </span>
-          </Anneau>
-          <div className="arrivee__texte">
-            <p className="arrivee__fait">
-              {places === 0 ? 'Aucune séance tenue' : 'Présence de vos élèves'}
-            </p>
-            <p className="arrivee__note">
-              {places === 0
-                ? periodeEnMots(tableau.jours)
-                : `${minutes.toLocaleString('fr-FR')} minutes suivies`}
-            </p>
-            <div>
-              <button
-                type="button"
-                className="btn btn--inverse"
-                onClick={onDetail}
-              >
-                Voir par élève
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </header>
+      {tableau.parClasse.length === 0 ? (
+        <p className="muted small">
+          Aucune classe pour l’instant. <Link to="/configuration">Créer votre première classe</Link>
+        </p>
+      ) : (
+        <ul className="tdb-lignes">
+          {tableau.parClasse.map((classe) => {
+            const p = part(classe.presences, classe.places)
+            const etat = etatDeLaClasse(classe.places, p)
+            return (
+              <li key={classe.id}>
+                <Link className="tdb-ligne" to={`/classes/${classe.id}`}>
+                  <span className="tdb-ligne__nom">{classe.nom}</span>
+                  <Etat ton={etat.ton}>{etat.mot}</Etat>
+                  <span className="tdb-ligne__detail">
+                    {[
+                      `${classe.inscrits} inscrit${classe.inscrits > 1 ? 's' : ''} sur ${classe.eleves}`,
+                      typeof classe.minutesSuivies === 'number' ? `${dureeEnMots(classe.minutesSuivies)} suivies` : '',
+                      classe.places > 0 ? `${classe.presences} présences sur ${classe.places}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <Progress value={p} label={`Présence, ${classe.nom}`} />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
   )
+}
+
+/** L'état d'une classe en un mot : la présence décide, sans séance on le dit. */
+export function etatDeLaClasse(places: number, presence: number): { ton: 'ok' | 'attention' | 'ko' | 'neutre'; mot: string } {
+  if (places === 0) return { ton: 'neutre', mot: 'Aucune séance' }
+  if (presence >= 0.75) return { ton: 'ok', mot: 'Bonne présence' }
+  if (presence >= 0.5) return { ton: 'attention', mot: 'À surveiller' }
+  return { ton: 'ko', mot: 'Présence faible' }
 }
 
 /**
- * Les trois premiers gestes d'une école qui arrive.
- *
- * Un tableau de zéros ne dit pas « rien ne va », il dit « rien n'est fait ».
- * On le dit donc autrement : par ce qu'il reste à faire, dans l'ordre où le
- * serveur l'accepte — une classe ne peut pas désigner un professeur qui n'est
- * pas encore dans l'établissement.
+ * Les heures suivies, cours par cours (27/12) : le cours, son professeur, le
+ * temps suivi par les élèves de l'école sur le temps dû.
  */
-function Indicateur({
-  valeur,
-  libelle,
-  sous,
-  vers,
-}: {
-  /** Nul : la lecture a échoué, on écrit « — » plutôt qu'un zéro qui mentirait. */
-  valeur: number | null
-  libelle: string
-  sous?: string
-  /** Le détail de ce chiffre (lot 4) : la carte entière y mène. */
-  vers?: string
-}) {
-  const contenu = (
-    <>
-      <span className="indicateur__valeur">
-        {valeur === null ? '—' : valeur.toLocaleString('fr-FR')}
-      </span>
-      <span className="indicateur__libelle">{libelle}</span>
-      {sous ? <span className="indicateur__sous">{sous}</span> : null}
-    </>
-  )
-  return vers ? (
-    <Link className="indicateur indicateur--lien" to={vers}>
-      {contenu}
-    </Link>
-  ) : (
-    <div className="indicateur">{contenu}</div>
-  )
-}
-
-/** Une barre par classe : une seule teinte, et le compte écrit à droite. */
-function ParClasse({ tableau }: { tableau: Tableau }) {
+function HeuresParCours({ tableau }: { tableau: Tableau }) {
+  const cours = tableau.minutes?.parCours
+  if (!cours) return null
   return (
-    <Card>
-      <div className="stack">
-        <h2 className="etiquette">Présence par classe</h2>
-        <ul className="barres">
-          {tableau.parClasse.length === 0 ? (
-            <li className="barres__ligne">
-              <div className="barres__tete">
-                <strong>Aucune classe pour l’instant</strong>
-                <span>—</span>
-              </div>
-              <Progress value={0} label="Aucune classe" />
-              <span className="small">Chaque classe créée s’affiche ici, avec sa présence.</span>
-            </li>
-          ) : null}
-          {tableau.parClasse.map((classe) => (
-            <li className="barres__ligne" key={classe.id}>
-              <div className="barres__tete">
-                <strong>{classe.nom}</strong>
-                <span>
-                  {classe.places > 0
-                    ? surCombien(classe.presences, classe.places)
-                    : 'Aucune séance'}
-                </span>
-              </div>
-              <Progress value={part(classe.presences, classe.places)} label={`Présence, ${classe.nom}`} />
-              <span className="small">
-                {pluriel(classe.inscrits, 'élève inscrit', 'élèves inscrits')}
-                {classe.eleves > classe.inscrits
-                  ? ` · ${pluriel(classe.eleves - classe.inscrits, 'invité', 'invités')}`
-                  : ''}
+    <section className="tdb-carte" aria-label="Heures suivies par cours">
+      <div className="tdb-carte__tete">
+        <h2 className="tdb-carte__titre">Heures suivies par cours</h2>
+      </div>
+      {cours.length === 0 ? (
+        <p className="muted small">Aucune séance tenue sur la période. Le temps suivi par vos élèves s’affichera ici, cours par cours.</p>
+      ) : (
+        <ul className="tdb-lignes">
+          {cours.map((c) => (
+            <li key={c.coursId} className="tdb-ligne">
+              <span className="tdb-ligne__nom">{c.titre}</span>
+              <strong className="small">{dureeEnMots(c.suivies)}</strong>
+              <span className="tdb-ligne__detail">
+                {[c.professeur, `${c.seances} séance${c.seances > 1 ? 's' : ''}`, c.dues > 0 ? `sur ${dureeEnMots(c.dues)} dues` : 'sans inscrit'].filter(Boolean).join(' · ')}
               </span>
             </li>
           ))}
         </ul>
-      </div>
-    </Card>
+      )}
+    </section>
   )
 }
 
@@ -635,7 +575,7 @@ export function PresenceEcole() {
             eleves.length === 0 ? (
               <EmptyState icon="user" title="Aucun élève dans cette classe" action={<AllerA vers="/configuration">Ajouter des élèves</AllerA>} />
             ) : (
-              <ul className="presence-liste">
+              <ul className="tdb-lignes tdb-carte">
                 {eleves.map((eleve) => (
                   <LigneEleve
                     key={eleve.id}
@@ -652,24 +592,26 @@ export function PresenceEcole() {
               action={<AllerA vers="/configuration">Voir mes classes</AllerA>}
             />
           ) : (
-            <div className="stack stack--tight">
+            <ul className="tdb-lignes tdb-carte">
               {donnees.seances.map((seance) => (
-                <Card key={seance.id}>
-                  <RowItem
-                    icon="clock"
-                    title={seance.titre}
-                    sub={[quandEnMots(seance.debut), seance.professeur]
+                <li key={seance.id} className="tdb-ligne">
+                  <span className="tdb-ligne__nom">{seance.titre}</span>
+                  <strong className="small">{surCombien(seance.presents, seance.inscrits)}</strong>
+                  <span className="tdb-ligne__detail">
+                    {[
+                      quandEnMots(seance.debut),
+                      seance.professeur,
+                      // Le temps suivi pendant la séance (27/12), compté par le serveur.
+                      typeof seance.minutesSuivies === 'number'
+                        ? `${dureeEnMots(seance.minutesSuivies)} suivies sur ${dureeEnMots(seance.minutesDues ?? 0)}`
+                        : '',
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
-                    end={
-                      <strong>
-                        {surCombien(seance.presents, seance.inscrits)}
-                      </strong>
-                    }
-                  />
-                </Card>
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </>
       ) : null}
@@ -685,26 +627,30 @@ function LigneEleve({
   avecClasse: boolean
 }) {
   const compte = eleve.statut === 'ACTIVE' && eleve.places > 0
+  const etat = eleve.statut !== 'ACTIVE' ? { ton: 'attention' as const, mot: 'Invité' } : etatDeLaClasse(eleve.places, part(eleve.presences, eleve.places))
 
   return (
-    <li className="presence-ligne">
-      {/* La classe sous le nom, et non en pastille à côté : « 11e année
-          Sciences mathématiques » écrasait le nom en une colonne d'une
-          lettre. */}
-      <strong>{eleve.nom}</strong>
-      <span className="muted small">
-        {[
-          avecClasse ? eleve.classe : '',
-          presenceEnMots(eleve),
-          // Ses quiz terminés sur la période (lot 4), quand il y en a.
-          eleve.quizTermines ? `${eleve.quizTermines} quiz terminé${eleve.quizTermines > 1 ? 's' : ''}` : '',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-      {compte ? (
-        <Progress value={part(eleve.presences, eleve.places)} label={`Présence de ${eleve.nom}`} />
-      ) : null}
+    <li>
+      {/* Une ligne par élève (27/12) : elle mène à sa fiche — ses cours, son
+          temps suivi, ses quiz. La classe sous le nom, et non à côté : un nom
+          de classe long écrasait le nom de l'élève. */}
+      <Link className="tdb-ligne" to={`/presence/eleves/${eleve.id}`}>
+        <span className="tdb-ligne__nom">{eleve.nom}</span>
+        <Etat ton={etat.ton}>{etat.mot}</Etat>
+        <span className="tdb-ligne__detail">
+          {[
+            avecClasse ? eleve.classe : '',
+            presenceEnMots(eleve),
+            // Son temps suivi (27/12), compté à la minute par le serveur.
+            compte ? `${dureeEnMots(eleve.minutesSuivies)} suivies sur ${dureeEnMots(eleve.minutesDues)}` : '',
+            // Ses quiz terminés sur la période (lot 4), quand il y en a.
+            eleve.quizTermines ? `${eleve.quizTermines} quiz terminé${eleve.quizTermines > 1 ? 's' : ''}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+        {compte ? <Progress value={part(eleve.presences, eleve.places)} label={`Présence de ${eleve.nom}`} /> : null}
+      </Link>
     </li>
   )
 }

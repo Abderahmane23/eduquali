@@ -219,8 +219,8 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
       tableau,
       'le tableau de bord ne mène plus à /revenus : l’historique des '
         + 'retraits devient introuvable',
-      // Une ligne de carte depuis le 15/12, et plus un lien de texte.
-    ).toContain("navigate('/revenus')")
+      // Une tuile en tête depuis le 27/12 (« Revenus disponibles »), et la carte des revenus.
+    ).toMatch(/vers="\/revenus"|to="\/revenus"|navigate\('\/revenus'\)/)
   })
 
   it('et le profil annonce la somme dans son bouton', () => {
@@ -677,9 +677,11 @@ describe('chaque profil voit ce qui le concerne', () => {
     // Les offres, par « Pour bien commencer » depuis le 19/12.
     expect(prof).toContain("vers: '/offres'")
     const ecole = lireSrc('screens/Ecole.tsx')
-    for (const page of ['/mises-en-avant', '/offres', '/presence']) {
+    for (const page of ['/mises-en-avant', '/offres']) {
       expect(ecole, page).toContain(`navigate('${page}')`)
     }
+    // La présence : par les chiffres en tête depuis le 27/12.
+    expect(ecole).toContain('vers="/presence"')
   })
 
   it('LE MENU DE L’ÉCOLE NE RÉPÈTE PAS LES ONGLETS DU RECRUTEMENT', () => {
@@ -706,13 +708,15 @@ describe('chaque profil voit ce qui le concerne', () => {
     }
   })
 
-  it('le bandeau violet ne s’ouvre que sur les écrans d’arrivée', () => {
+  it('le bandeau violet est parti, même des écrans d’arrivée (27/12)', () => {
     // Partout, il ne désignait plus rien : vingt pages ouvraient sur un aplat
-    // qui ne portait qu'un titre.
+    // qui ne portait qu'un titre. Le 27/12, le propriétaire l'a retiré aussi
+    // des deux tableaux de bord : un en-tête fin, puis l'essentiel.
     const porteurs = readdirSync('src/screens').filter(
       (f) => f.endsWith('.tsx') && /<PageHead\s+marque/.test(lireSrc(`screens/${f}`)),
     )
-    expect(porteurs).toEqual(['Dashboard.tsx'])
-    expect(lireSrc('screens/Ecole.tsx')).toContain('className="arrivee"')
+    expect(porteurs).toEqual([])
+    expect(lireSrc('screens/Ecole.tsx')).not.toContain('className="arrivee"')
+    expect(lireSrc('screens/Dashboard.tsx')).toContain('<header className="tdb-tete">')
   })
 })

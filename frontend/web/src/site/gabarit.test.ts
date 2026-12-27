@@ -73,10 +73,11 @@ describe('la grille', () => {
     expect(regle('.telephone img')).not.toMatch(/object-fit|aspect-ratio/)
     expect(regle('  .site-hero')).toMatch(/padding-block: clamp\([^;]*vh/)
     const airs = [...css.matchAll(/--site-section: ([^;]+);/g)].map((m) => m[1])
-    for (const air of airs.slice(2)) expect(air).toMatch(/^clamp\(var\(--espace-9\), \d+vh,/)
+    // Sur ordinateur, 32 à 64 px selon la hauteur depuis le 27/12 : « on défile trop ».
+    for (const air of airs.slice(2)) expect(air).toMatch(/^clamp\(var\(--espace-7\), \d+vh, var\(--espace-9\)\)$/)
   })
 
-  it('l’air grandit avec l’écran, et ne repasse jamais sous 64 px', () => {
+  it('l’air ne dépasse jamais 64 px sur ordinateur, et en garde 64 sur téléphone', () => {
     const airs = [...css.matchAll(/--site-section: ([^;]+);/g)].map((m) => m[1])
     expect(airs).toHaveLength(4)
     expect(airs[0]).toBe('var(--espace-9)')

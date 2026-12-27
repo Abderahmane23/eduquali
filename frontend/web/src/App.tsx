@@ -265,6 +265,10 @@ const MesSalons = lazy(() =>
 const ClasseEcole = lazy(() =>
   import('./screens/ClasseEcole').then((m) => ({ default: m.ClasseEcole })),
 )
+// La fiche d'un élève pour son école (27/12) : ses cours, son temps suivi, ses quiz.
+const FicheEleve = lazy(() =>
+  import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
+)
 const MesSeancesProf = lazy(() =>
   import('./screens/MesSeancesProf').then((m) => ({ default: m.MesSeancesProf })),
 )
@@ -736,6 +740,10 @@ export default function App() {
               <Route
                 path="/classes/:id"
                 element={<Guard><ClasseEcole /></Guard>}
+              />
+              <Route
+                path="/presence/eleves/:id"
+                element={<Guard><FicheEleve /></Guard>}
               />
               <Route
                 path="/direct/mes-seances"

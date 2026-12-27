@@ -38,14 +38,15 @@ describe('la santé de l’école', () => {
   const ecole = lire('screens/Ecole.tsx')
 
   it('SÉANCES TENUES ET QUIZ TERMINÉS MÈNENT À LEUR DÉTAIL', () => {
+    // Des tuiles en tête depuis le 27/12 (components/Kpi.tsx).
     expect(ecole).toContain('vers="/presence?vue=seances"')
-    expect(ecole).toContain("valeur={tableau.quiz?.termines ?? null}")
-    expect(ecole).toContain('<Link className="indicateur indicateur--lien" to={vers}>')
+    expect(ecole).toContain('libelle="Quiz terminés"')
+    expect(lire('components/Kpi.tsx')).toContain('<Link className="kpi kpi--lien" to={vers}>')
     // La présence s'ouvre sur la vue par séance quand on vient de « séances tenues ».
     expect(ecole).toContain("useState(parametres.get('vue') === 'seances' ? 1 : 0)")
   })
 
   it('UNE LECTURE ÉCHOUÉE S’ÉCRIT « — », PAS ZÉRO', () => {
-    expect(ecole).toContain("{valeur === null ? '—' : valeur.toLocaleString('fr-FR')}")
+    expect(ecole).toContain("valeur={typeof tableau.quiz?.termines === 'number' ? String(tableau.quiz.termines) : '—'}")
   })
 })

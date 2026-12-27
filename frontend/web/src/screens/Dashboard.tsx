@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { demandes, parrainage, prof, quiz as quizApi, revenus, serveurDisponible } from '../api/server'
+import { demandes, parrainage, prof, quiz as quizApi, revenus, serveurDisponible, type MinutesDuProf } from '../api/server'
 import { Partager } from '../components/Partager'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
-import { BigButton, Money, PageHead, Quinze, StatStrip, gnfCourt } from '../components/kit'
+import { BigButton, Money, Quinze, StatStrip, gnfCourt } from '../components/kit'
 import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
 import {
@@ -15,10 +15,13 @@ import {
   Chip,
   Dialogue,
   Icon,
+  Progress,
   Skeleton,
   type IconName,
 } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { dureeEnMots } from '../lib/format'
+import { Etat, Kpi, Kpis } from '../components/Kpi'
 import { longDayLabel, loadSlots, timeLabel } from '../lib/slots'
 import { Demarrage } from '../components/Demarrage'
 import { MotDeChouette } from '../components/Chouette'
@@ -54,6 +57,8 @@ export function Dashboard() {
   const cours = useAsync(() => prof.mesCoursVideo(), [])
   const eleves = useAsync(() => prof.contacts(), [])
   const quiz = useAsync(() => quizApi.miens(), [])
+  // Les minutes suivies par ses élèves (27/12) : obligatoires, au premier coup d'œil.
+  const minutes = useAsync(() => prof.minutes(30), [])
   const fiche = useAsync(
     () => (session?.teacherId ? api.teacher(session.teacherId) : Promise.resolve(null)),
     [session?.teacherId],
@@ -130,12 +135,17 @@ export function Dashboard() {
 
   return (
     <div className="screen stack stack--loose">
-      {/* Le nom du professeur au-dessus du titre (20/12), comme celui de
-          l'école sur son tableau ; pas de « Bonjour ». */}
-      <PageHead marque sur={session?.displayName} title="Tableau de bord" />
-
-      {/* Ce qui l'attend, avant tout chiffre (lot 4) : à corriger, à relancer. */}
-      <AFaire />
+      {/*
+        L'en-tête, fin (27/12) : la carte bleue est partie, elle prenait le
+        haut de l'écran pour dire « Tableau de bord ». Le nom au-dessus du
+        titre, pas de « Bonjour ».
+      */}
+      <header className="tdb-tete">
+        <div>
+          {session?.displayName ? <p className="tdb-tete__sur">{session.displayName}</p> : null}
+          <h1 className="tdb-tete__titre">Tableau de bord</h1>
+        </div>
+      </header>
 
       {/* Les places d'abord ; les cours vidéo quand aucune place ne s'est
           vendue. Jamais les deux. */}
@@ -155,81 +165,53 @@ export function Dashboard() {
         </MotDeChouette>
       ) : null}
 
-      {/*
-        --- Les chiffres, chacun avec son geste (19/12) --------------------
-
-        Un chiffre qui ne mène nulle part se lit et s'oublie. Chaque carte
-        dit une chose qui concerne le professeur, et ce qu'il peut en faire.
-      */}
-      <section className="chiffres" aria-label="Vos chiffres">
-        <CarteChiffre
-          icone="play"
-          libelle="Cours en ligne"
-          valeur={cours.data ? String(enLigne) : '—'}
-          precision={brouillons > 0 ? pluriel(brouillons, 'brouillon', 'brouillons') : undefined}
-          voir={() => navigate('/cours/mes-cours')}
-          action={
-            <Button variant="ghost" onClick={() => navigate('/cours/nouveau')}>
-              <Icon name="plus" size={18} />
-              Ajouter un cours
-            </Button>
-          }
-        />
-        <CarteChiffre
-          icone="user"
-          libelle="Élèves"
-          valeur={eleves.data ? String(contacts.length) : '—'}
-          precision="Voir la liste"
-          voir={() => setListeOuverte(true)}
-        />
-        <CarteChiffre
-          icone="clock"
-          libelle="Séances à venir"
-          valeur={seances.data ? String(aVenir.length) : '—'}
-          voir={() => navigate('/direct/mes-seances')}
-          action={
-            <Button variant="ghost" onClick={() => navigate('/direct/nouveau')}>
-              <Icon name="plus" size={18} />
-              Programmer
-            </Button>
-          }
-        />
-        <CarteChiffre
-          icone="clipboard"
-          libelle="Quiz publiés"
-          valeur={quiz.data ? String(quizPublies) : '—'}
-          voir={() => navigate('/quiz/mes-quiz')}
-          action={
-            <Button variant="ghost" onClick={() => navigate('/quiz/nouveau')}>
-              <Icon name="plus" size={18} />
-              Créer un quiz
-            </Button>
-          }
-        />
-        <CarteChiffre
-          icone="wallet"
-          libelle="Revenus disponibles"
-          valeur={argent.data ? gnfCourt(argent.data.available) : '—'}
-          precision="GNF · détail et retraits"
-          voir={() => navigate('/revenus')}
-        />
-        <CarteChiffre
-          icone="diploma"
-          libelle="Mon dossier"
-          valeur={fiche.data ? `${fiche.data.completionRate} %` : '—'}
-          precision={
-            fiche.data ? `Complété à ${fiche.data.completionRate} %` : undefined
-          }
-          voir={() => navigate('/profil/dossier')}
-        />
-      </section>
-
       {/* La séance ouverte maintenant : le seul gros bouton de la page. */}
       {ouvrable ? (
         <BigButton icon="play" onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}>
           Entrer dans la salle
         </BigButton>
       ) : null}
+
+      {/*
+        --- Au premier coup d'œil (27/12) -------------------------------------
+
+        Sur le modèle des tableaux de bord mobiles les plus utilisés : quatre
+        chiffres, deux par rangée sur un téléphone. Le temps suivi par ses
+        élèves d'abord (obligatoire), puis ses élèves, ses séances à venir et
+        ce qu'il peut retirer. Chaque tuile mène à son détail.
+      */}
+      <Kpis libelle="Vos chiffres">
+        <Kpi
+          libelle="Temps suivi"
+          valeur={minutes.data ? dureeEnMots(minutes.data.total.suivies) : '—'}
+          sous={minutes.data ? `${minutes.data.total.suivies.toLocaleString('fr-FR')} min · 30 jours` : 'par vos élèves'}
+          vers="/direct/mes-seances"
+        />
+        <Kpi
+          libelle="Élèves"
+          valeur={eleves.data ? String(contacts.length) : '—'}
+          sous="Voir la liste"
+          onClick={() => setListeOuverte(true)}
+        />
+        <Kpi
+          libelle="Séances à venir"
+          valeur={seances.data ? String(aVenir.length) : '—'}
+          sous={prochaine ? `Prochaine : ${new Date(prochaine.startsAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Aucune programmée'}
+          vers="/direct/mes-seances"
+        />
+        <Kpi
+          libelle="Revenus disponibles"
+          valeur={argent.data ? gnfCourt(argent.data.available) : '—'}
+          sous="GNF · détail et retraits"
+          vers="/revenus"
+        />
+      </Kpis>
+
+      {/* Ce qui l'attend (lot 4) : à corriger, à relancer. */}
+      <AFaire />
+
+      {/* Les minutes suivies, cours par cours (27/12). */}
+      <MinutesParCours lecture={minutes} />
 
       {/*
         Ce que les élèves attendent (20/12) : une alerte, pas une carte de
@@ -350,6 +332,61 @@ export function Dashboard() {
             />
           ) : null}
       </div>
+
+      {/*
+        --- Les chiffres, chacun avec son geste (19/12) --------------------
+
+        Un chiffre qui ne mène nulle part se lit et s'oublie. Chaque carte
+        dit une chose qui concerne le professeur, et ce qu'il peut en faire.
+      */}
+      <section className="chiffres" aria-label="Vos contenus">
+        <CarteChiffre
+          icone="play"
+          libelle="Cours en ligne"
+          valeur={cours.data ? String(enLigne) : '—'}
+          precision={brouillons > 0 ? pluriel(brouillons, 'brouillon', 'brouillons') : undefined}
+          voir={() => navigate('/cours/mes-cours')}
+          action={
+            <Button variant="ghost" onClick={() => navigate('/cours/nouveau')}>
+              <Icon name="plus" size={18} />
+              Ajouter un cours
+            </Button>
+          }
+        />
+        <CarteChiffre
+          icone="clock"
+          libelle="Séances à venir"
+          valeur={seances.data ? String(aVenir.length) : '—'}
+          voir={() => navigate('/direct/mes-seances')}
+          action={
+            <Button variant="ghost" onClick={() => navigate('/direct/nouveau')}>
+              <Icon name="plus" size={18} />
+              Programmer
+            </Button>
+          }
+        />
+        <CarteChiffre
+          icone="clipboard"
+          libelle="Quiz publiés"
+          valeur={quiz.data ? String(quizPublies) : '—'}
+          voir={() => navigate('/quiz/mes-quiz')}
+          action={
+            <Button variant="ghost" onClick={() => navigate('/quiz/nouveau')}>
+              <Icon name="plus" size={18} />
+              Créer un quiz
+            </Button>
+          }
+        />
+        <CarteChiffre
+          icone="diploma"
+          libelle="Mon dossier"
+          valeur={fiche.data ? `${fiche.data.completionRate} %` : '—'}
+          precision={
+            fiche.data ? `Complété à ${fiche.data.completionRate} %` : undefined
+          }
+          voir={() => navigate('/profil/dossier')}
+        />
+      </section>
 
       {/*
         Le catalogue et les offres (21/12) : leurs onglets sont partis pour le
@@ -608,6 +645,53 @@ function AFaire() {
         {eleves.length > 0 ? <span className="faint micro">Une notification dans l’application, sans SMS.</span> : null}
       </div>
       {a.partiel ? <p className="faint micro afaire__partiel">Une partie n’a pas pu être lue. Rechargez la page dans un instant.</p> : null}
+    </section>
+  )
+}
+
+/**
+ * Les minutes suivies, cours par cours (27/12).
+ *
+ * « Le suivi des minutes et l'affichage de la valeur sont obligatoires, chez
+ * le professeur avec le cours concerné. » Une ligne par cours : le temps suivi
+ * par ses élèves, sur le temps dû (chaque place doit la durée de la séance),
+ * et la part, en barre et en mots. Les minutes sont comptées par le serveur,
+ * plafonnées à la durée de chaque séance.
+ */
+function MinutesParCours({ lecture }: { lecture: { data?: MinutesDuProf; error?: string; loading: boolean } }) {
+  if (lecture.error) return null
+  const m = lecture.data
+  return (
+    <section className="tdb-carte" aria-label="Minutes suivies par cours">
+      <div className="tdb-carte__tete">
+        <h2 className="tdb-carte__titre">Minutes suivies par cours</h2>
+        <span className="muted small">30 derniers jours</span>
+      </div>
+      {!m ? (
+        <Skeleton height={44} count={2} />
+      ) : m.parCours.length === 0 ? (
+        <p className="muted small">
+          Aucune séance terminée ces 30 derniers jours. Le temps suivi par vos élèves s’affichera ici, cours par cours.
+        </p>
+      ) : (
+        <ul className="tdb-lignes">
+          {m.parCours.map((c) => {
+            const part = c.dues > 0 ? c.suivies / c.dues : 0
+            return (
+              <li key={c.coursId} className="tdb-ligne">
+                <span className="tdb-ligne__nom">{c.titre}</span>
+                <Etat ton={c.dues === 0 ? 'neutre' : part >= 0.75 ? 'ok' : part >= 0.5 ? 'attention' : 'ko'}>
+                  {c.dues === 0 ? 'Sans inscrit' : `${Math.round(part * 100)} % suivi`}
+                </Etat>
+                <span className="tdb-ligne__detail">
+                  {dureeEnMots(c.suivies)} suivies sur {dureeEnMots(c.dues)} · {pluriel(c.seances, 'séance', 'séances')}
+                </span>
+                <Progress value={part} label={`Temps suivi, ${c.titre}`} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

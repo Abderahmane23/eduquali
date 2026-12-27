@@ -7020,6 +7020,8 @@ h3,
     --entete-ecart: clamp(var(--espace-3), 1.5vw, var(--espace-5));
     flex-wrap: nowrap;
     gap: var(--entete-ecart);
+    /* Une barre plus fine (27/12) : 8 px autour des boutons de 44 px. */
+    padding-block: var(--espace-2);
   }
 
   .entete__menu {
@@ -9419,8 +9421,10 @@ html:has(.shell--public) {
     /* L'air suit aussi la hauteur de l'écran (17/12) : un portable de
        1 366 × 768 zoomé à 125 % n'a que 520 px, et chaque bande y prenait
        un écran entier. 64 px au moins, jamais plus qu'avant. */
-    --site-section: clamp(var(--espace-9), 10vh, calc(var(--espace-9) + var(--espace-6)));
-    --site-titre: clamp(var(--espace-7), 5vh, var(--espace-8));
+    /* 32 à 64 px depuis le 27/12 (« on défile trop ») : l'écart suit la
+       hauteur de l'écran, et un portable zoomé garde ses blocs en vue. */
+    --site-section: clamp(var(--espace-7), 7vh, var(--espace-9));
+    --site-titre: clamp(var(--espace-6), 4vh, var(--espace-7));
   }
 
   .shell--public .screen:not(.screen--bleed) {
@@ -9442,7 +9446,7 @@ html:has(.shell--public) {
 
   /* Le bouton d'essai tient dans le premier écran, même à 520 px de haut. */
   .site-hero {
-    padding-block: clamp(var(--espace-7), 7vh, var(--espace-9)) var(--site-section);
+    padding-block: clamp(var(--espace-6), 5vh, var(--espace-8)) var(--site-section);
   }
 
   .site-hero::after {
@@ -9602,7 +9606,7 @@ html:has(.shell--public) {
     /* 96 et 48 px, et non 128 et 64 (16/12) : la page faisait dix écrans
        de haut à 1 440 px, et le propriétaire y défilait plus qu'il ne
        lisait. L'air reste au-dessus de celui du téléphone. */
-    --site-section: clamp(var(--espace-9), 10vh, calc(var(--espace-9) + var(--espace-7)));
+    --site-section: clamp(var(--espace-7), 7vh, var(--espace-9));
   }
 
   .entete__lecteurs {
@@ -9965,22 +9969,38 @@ html:has(.shell--public) {
 
 /* --- Des tailles d'ordinateur ----------------------------------------- */
 /*
- * Le corps passe à 15 px et les titres d'un cran plus bas. Une page vue à
- * 60 cm n'a pas besoin des tailles d'un écran tenu à 30 cm, et chaque
- * cran gagné est une rangée de plus sans défiler.
+ * Une page vue à 60 cm n'a pas besoin des tailles d'un écran tenu à 30 cm,
+ * et chaque cran gagné est une rangée de plus sans défiler.
+ *
+ * Le 27/12, le propriétaire : « sur ordinateur, les tailles sont beaucoup
+ * trop grandes, on défile trop ; les onglets aussi ». La base passe à 14 px
+ * (en pourcentage : le réglage de taille du navigateur reste respecté), et
+ * tout ce qui est écrit en `rem` suit — le site public, les labos, les
+ * espaces connectés. Les espacements et les cibles sont en pixels : ils ne
+ * bougent pas, et un bouton garde ses 44 px.
+ *
+ * Avec cette base : corps 14 px, précisions 13 px, titre de carte 17 px,
+ * titres de page 21 à 25 px, grand titre du site 35 px, chiffres 32 px.
  */
 @media (min-width: 840px) {
+  html {
+    font-size: 87.5%;
+  }
+
   :root {
+    --t-affiche: 2.5rem;
     --t-titre-bureau: 1.75rem;
     --t-titre-ecran: 1.5rem;
-    --t-titre-carte: 1.125rem;
-    --t-chiffre: 2.75rem;
+    --t-titre-carte: 1.1875rem;
+    --t-chiffre: 2.25rem;
     --t-prix: 1.5rem;
-    --t-corps: 0.9375rem;
-    --t-corps-fort: 0.9375rem;
-    --t-bouton: 0.9375rem;
-    --t-donnee: 0.875rem;
-    --t-secondaire: 0.8125rem;
+    --t-annotation: 1.25rem;
+    --t-corps: 1rem;
+    --t-corps-fort: 1rem;
+    --t-bouton: 1rem;
+    --t-donnee: 0.9375rem;
+    --t-secondaire: 0.9375rem;
+    --t-etiquette: 0.875rem;
   }
 
   .btn {
@@ -13735,5 +13755,304 @@ main:has(> .auth) {
 @media (prefers-reduced-motion: reduce) {
   .annuler {
     animation: none;
+  }
+}
+
+/*
+ * --- Les tableaux de bord, plus denses (27/12) ------------------------------
+ *
+ * Sur le modèle des tableaux de bord mobiles les plus utilisés : un en-tête
+ * fin, quatre chiffres en tuiles, puis des listes en lignes. Le texte est plus
+ * petit que sur le site public : 15 px pour lire, 13 px pour situer.
+ */
+.tdb-tete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  flex-wrap: wrap;
+}
+
+.tdb-tete__sur {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.tdb-tete__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  line-height: var(--lh-titre);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+@media (min-width: 840px) {
+  .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.kpi--lien {
+  cursor: pointer;
+  transition: box-shadow var(--duree-courte) var(--courbe-sortie), border-color var(--duree-courte) var(--courbe-sortie);
+}
+
+.kpi--lien:hover {
+  border-color: var(--ligne);
+  box-shadow: var(--ombre-repos);
+}
+
+.kpi--lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.kpi__libelle {
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.kpi__valeur {
+  font-family: var(--font-titre);
+  font-size: var(--t-prix);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.kpi__sous {
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+}
+
+/* Une carte de lignes : un titre court, une ligne par élément, l'état à droite. */
+.tdb-carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.tdb-carte__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.tdb-carte__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-corps-fort);
+  font-weight: 700;
+}
+
+.tdb-lignes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tdb-ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--espace-3);
+  padding-block: var(--espace-2);
+  border-top: 1px solid var(--filet);
+  color: inherit;
+  font-size: var(--t-secondaire);
+  text-decoration: none;
+}
+
+a.tdb-ligne:hover .tdb-ligne__nom {
+  text-decoration: underline;
+}
+
+a.tdb-ligne:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tdb-ligne__nom {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--t-donnee);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tdb-ligne__detail {
+  grid-column: 1 / -1;
+  color: var(--crayon);
+}
+
+.tdb-ligne .progress {
+  grid-column: 1 / -1;
+}
+
+/* L'état : un mot dans une pastille, et sa couleur ; jamais la couleur seule. */
+.etat {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--espace-2);
+  border-radius: 999px;
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.etat--ok {
+  background: var(--vert-pale);
+  color: var(--vert);
+}
+
+.etat--attention {
+  background: var(--surligneur-pale);
+  color: var(--sur-surligneur);
+}
+
+.etat--ko {
+  background: var(--rouge-pale);
+  color: var(--rouge-fonce);
+}
+
+.etat--neutre {
+  background: var(--papier);
+  color: var(--crayon);
+}
+
+/* L'état des classes prend toute la largeur de la grille de l'école (27/12). */
+.ecole-grille > .ecole-grille__large {
+  grid-column: 1 / -1;
+}
+
+/* La fiche d'un élève (27/12) : les cours suivis en large, puis deux colonnes. */
+.fiche-eleve {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-3);
+  align-items: start;
+}
+
+@media (min-width: 840px) {
+  .fiche-eleve {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fiche-eleve__large {
+    grid-column: 1 / -1;
+  }
+}
+
+.fiche-eleve__infos {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--espace-1) var(--espace-3);
+  margin: 0;
+  font-size: var(--t-secondaire);
+}
+
+.fiche-eleve__infos dt {
+  color: var(--crayon);
+}
+
+.fiche-eleve__infos dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Une liste de lignes posée directement en carte (la présence, 27/12). */
+ul.tdb-carte {
+  margin: 0;
+  list-style: none;
+}
+
+ul.tdb-carte > li:first-child > .tdb-ligne,
+ul.tdb-carte > li.tdb-ligne:first-child {
+  border-top: 0;
+}
+
+/*
+ * Moins d'air vertical sur ordinateur (27/12) : « on défile trop ». Les
+ * écrans connectés gardent leurs marges de côté ; le haut, le bas et l'écart
+ * entre les cartes se resserrent d'un cran.
+ */
+@media (min-width: 840px) {
+  .screen {
+    padding-top: var(--espace-4);
+    padding-bottom: var(--espace-8);
+  }
+
+  .stack--loose {
+    gap: var(--espace-5);
+  }
+
+  .card {
+    padding: var(--espace-4);
+  }
+}
+
+/*
+ * Les labos, plus serrés sur ordinateur (27/12) : les pastilles et les
+ * onglets à la largeur de leur mot, l'interrupteur à la sienne. La hauteur
+ * reste la cible de la charte (44 px à la souris) : rien ne devient plus
+ * difficile à toucher.
+ */
+@media (min-width: 840px) {
+  .labo__pastille,
+  .labo__labos .labo__pastille {
+    padding: 0 var(--espace-3);
+  }
+
+  .labo__pastilles,
+  .labo__labos {
+    gap: var(--espace-2);
+  }
+
+  .labo__interrupteur {
+    align-self: flex-start;
+    width: auto;
+    padding-inline: var(--espace-3) var(--espace-4);
+  }
+
+  .labo__action {
+    padding: 0 var(--espace-4);
+  }
+
+  .labo__panneau {
+    gap: var(--espace-3);
   }
 }

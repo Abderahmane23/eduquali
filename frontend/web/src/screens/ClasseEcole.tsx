@@ -94,7 +94,10 @@ export function ClasseEcole() {
             <Card key={e.id}>
               <div className="row row--between">
                 <span className="stack stack--tight" style={{ gap: 0 }}>
-                  <strong className="small">{e.nom}</strong>
+                  {/* Le nom mène à sa fiche (27/12) : ses cours, son temps suivi. */}
+                  <Link className="small" to={`/presence/eleves/${e.id}`}>
+                    <strong>{e.nom}</strong>
+                  </Link>
                   <span className="faint micro">{e.numero ?? ''}</span>
                 </span>
                 <span className="row" style={{ gap: 'var(--espace-2)' }}>

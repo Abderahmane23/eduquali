@@ -226,3 +226,18 @@ export const institutionTypeLabel = (code: string): string =>
     TRAINING_CENTER: 'Centre de formation',
     OTHER: 'Établissement',
   })[code] ?? code
+
+/**
+ * Une durée en heures et minutes (27/12) : « 45 min », « 12 h 05 », « 3 h ».
+ *
+ * Les minutes suivies sont comptées par le serveur, à la minute ; on les dit
+ * en heures dès qu'il y en a une, parce qu'« 1 240 min » ne se lit pas d'un
+ * coup d'œil et « 20 h 40 » si.
+ */
+export function dureeEnMots(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes))
+  if (total < 60) return `${total} min`
+  const heures = Math.floor(total / 60)
+  const reste = total % 60
+  return reste === 0 ? `${heures} h` : `${heures} h ${String(reste).padStart(2, '0')}`
+}

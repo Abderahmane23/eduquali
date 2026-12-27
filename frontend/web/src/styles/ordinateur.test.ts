@@ -87,9 +87,18 @@ describe('le portable zoomé à 125 % (1 093 px)', () => {
 })
 
 describe('les tailles, sur ordinateur', () => {
-  it('le corps passe à 15 px, les titres d’un cran', () => {
-    expect(bureau).toContain('--t-corps: 0.9375rem')
+  it('la base passe à 14 px, et tout ce qui est en rem suit (27/12)', () => {
+    // « Sur ordinateur, les tailles sont beaucoup trop grandes. » Une base en
+    // pourcentage : le réglage de taille du navigateur reste respecté.
+    expect(bureau).toMatch(/html \{\s+font-size: 87\.5%;/)
+    expect(bureau).toContain('--t-corps: 1rem')
     expect(bureau).toContain('--t-titre-bureau: 1.75rem')
+    expect(bureau).toContain('--t-affiche: 2.5rem')
+  })
+
+  it('moins d’air vertical, sans toucher aux cibles', () => {
+    expect(bureau).toContain('--site-section: clamp(var(--espace-7), 7vh, var(--espace-9));')
+    expect(bureau).toMatch(/\.labo__interrupteur \{[^}]*width: auto/)
   })
 
   it('les cibles ne rapetissent qu’à la souris, et jamais sous 44 px', () => {

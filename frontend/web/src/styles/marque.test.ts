@@ -99,7 +99,7 @@ describe('le bandeau de page', () => {
     'src/screens/Live.tsx',
     'src/screens/Courses.tsx',
     'src/screens/Famille.tsx',
-    'src/screens/Dashboard.tsx',
+    // Le tableau du professeur a son en-tête fin depuis le 27/12 : la carte bleue est partie.
     'src/screens/Revenue.tsx',
   ]
 

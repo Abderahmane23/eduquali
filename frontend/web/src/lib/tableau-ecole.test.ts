@@ -30,9 +30,10 @@ describe('le tableau de bord de l’école, même sans donnée (20/12)', () => {
 
   it('TOUTES LES CARTES S’AFFICHENT, ET LE NOM EST CELUI DE L’ÉTABLISSEMENT', () => {
     const ecran = lire('../screens/Ecole.tsx')
-    const tableau = ecran.slice(ecran.indexOf('export function TableauEcole'), ecran.indexOf('function Arrivee'))
+    const tableau = ecran.slice(ecran.indexOf('export function TableauEcole'), ecran.indexOf('function EtatDesClasses'))
     expect(tableau).not.toContain('estVide(')
-    expect(tableau).toContain('ecole={tableau?.ecole.nom')
+    // Le nom de l'établissement au-dessus du titre, dans l'en-tête fin (27/12).
+    expect(tableau).toContain('{tableau?.ecole.nom ? <p className="tdb-tete__sur">{tableau.ecole.nom}</p> : null}')
     expect(tableau).not.toContain('session?.displayName')
     // Aucune carte ne se retire quand sa liste est vide.
     expect(ecran).not.toMatch(/if \((liste|prochaines)\.length === 0\) return null/)
@@ -61,8 +62,8 @@ describe('le professeur et l’élève, même sans donnée (20/12)', () => {
     expect(tableau.match(/<Quinze/g)?.length).toBeGreaterThanOrEqual(2)
     expect(tableau).toContain('Programmer une séance')
     expect(tableau).not.toContain('<EmptyState')
-    // Le nom du professeur au-dessus du titre, sans « Bonjour ».
-    expect(tableau).toContain('<PageHead marque sur={session?.displayName} title="Tableau de bord" />')
+    // Le nom du professeur au-dessus du titre, sans « Bonjour », et sans la carte bleue (27/12).
+    expect(tableau).toContain('{session?.displayName ? <p className="tdb-tete__sur">{session.displayName}</p> : null}')
   })
 
   it('L’ACCUEIL DE L’ÉLÈVE N’A PLUS DE RENDU À PART QUAND IL N’A AUCUNE SÉANCE', () => {

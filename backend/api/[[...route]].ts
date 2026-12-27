@@ -12847,6 +12847,31 @@ app.get('/prof/a-faire', async (c) => {
 })
 
 /**
+ * Les minutes suivies par les élèves d'un professeur (27/12) : le total, par
+ * cours et par séance tenue (`minutes_du_professeur`, 0116). Obligatoire,
+ * dit le propriétaire : le professeur voit ce que ses élèves ont suivi, cours
+ * par cours, et non plus seulement « en salle depuis 12 min » pendant le
+ * direct. Une des trois périodes de l'école (7, 30, 90 jours).
+ */
+app.get('/prof/minutes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const { data, error } = await asService().rpc('minutes_du_professeur', {
+    p_user: userId,
+    p_jours: fenetreDe(c.req.query('jours')),
+  })
+  if (error || !data) {
+    console.error('[minutes] professeur illisible', error?.message)
+    return c.json({ error: 'Les minutes sont indisponibles. Réessayez dans un instant.' }, 503)
+  }
+  return c.json(data)
+})
+
+/**
  * Relancer un élève (lot 4, 26/12) : une notification, rien d'autre.
  *
  * Seulement les élèves que `eleves_a_relancer` rend pour ce professeur : la
@@ -13418,7 +13443,7 @@ app.get('/institution/tableau', async (c) => {
     return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
-  const [{ data, error }, { data: fiche }, quiz] = await Promise.all([
+  const [{ data, error }, { data: fiche }, quiz, minutes] = await Promise.all([
     asService().rpc('tableau_de_lecole', {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
@@ -13431,19 +13456,38 @@ app.get('/institution/tableau', async (c) => {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
     }),
+    // Les minutes suivies, par classe et par cours (27/12, 0116).
+    asService().rpc('minutes_de_lecole', {
+      p_institution: institutionId,
+      p_jours: fenetreDe(c.req.query('jours')),
+    }),
   ])
   if (quiz.error) console.error('[tableau] quiz illisibles', quiz.error.message)
+  if (minutes.error) console.error('[tableau] minutes illisibles', minutes.error.message)
   if (error || !data) {
     console.error('[tableau] ecole illisible', error?.message)
     return c.json({ error: 'Le tableau de bord est indisponible.' }, 503)
   }
   const tableau = data as { ecole?: Record<string, unknown> }
   const termines = (quiz.data as { termines?: number } | null)?.termines
+  const lues = minutes.data as {
+    total?: { suivies: number; dues: number }
+    parClasse?: Record<string, { suivies: number; dues: number }>
+    parCours?: unknown[]
+  } | null
+  const parClasse = (tableau as { parClasse?: { id: string }[] }).parClasse ?? []
   return c.json({
     ...tableau,
     ecole: { ...(tableau.ecole ?? {}), nom: (fiche?.name as string | null | undefined) ?? null },
     // Nul si la lecture a échoué : l'écran écrit « — », pas un zéro qui mentirait.
     quiz: { termines: typeof termines === 'number' ? termines : null },
+    // Les minutes de chaque classe, sur sa ligne (27/12).
+    parClasse: parClasse.map((k) => ({
+      ...k,
+      minutesSuivies: lues ? (lues.parClasse?.[k.id]?.suivies ?? 0) : null,
+      minutesDues: lues ? (lues.parClasse?.[k.id]?.dues ?? 0) : null,
+    })),
+    minutes: lues ? { suivies: lues.total?.suivies ?? 0, dues: lues.total?.dues ?? 0, parCours: lues.parCours ?? [] } : null,
   })
 })
 
@@ -13456,12 +13500,16 @@ app.get('/institution/presence', async (c) => {
     return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
-  const [{ data, error }, quiz] = await Promise.all([
+  const [{ data, error }, quiz, minutes] = await Promise.all([
     asService().rpc('presence_de_lecole', {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
     }),
     asService().rpc('quiz_de_lecole', {
+      p_institution: institutionId,
+      p_jours: fenetreDe(c.req.query('jours')),
+    }),
+    asService().rpc('minutes_de_lecole', {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
     }),
@@ -13473,11 +13521,46 @@ app.get('/institution/presence', async (c) => {
   if (quiz.error) console.error('[presence] quiz illisibles', quiz.error.message)
   // Les quiz terminés de chaque élève (lot 4), sur la même ligne que sa présence.
   const parEleve = ((quiz.data as { parEleve?: Record<string, number> } | null)?.parEleve ?? null)
-  const presence = data as { eleves?: { id: string }[] }
+  const presence = data as { eleves?: { id: string }[]; seances?: { id: string }[] }
+  if (minutes.error) console.error('[presence] minutes illisibles', minutes.error.message)
+  const parSeance = (minutes.data as { parSeance?: Record<string, { suivies: number; dues: number }> } | null)?.parSeance ?? null
   return c.json({
     ...presence,
     eleves: (presence.eleves ?? []).map((e) => ({ ...e, quizTermines: parEleve ? (parEleve[e.id] ?? 0) : null })),
+    // Les minutes suivies de chaque séance (27/12), sur sa ligne.
+    seances: (presence.seances ?? []).map((s) => ({
+      ...s,
+      minutesSuivies: parSeance ? (parSeance[s.id]?.suivies ?? 0) : null,
+      minutesDues: parSeance ? (parSeance[s.id]?.dues ?? 0) : null,
+    })),
   })
+})
+
+/**
+ * La fiche d'un élève, pour son école (27/12, `fiche_eleve_de_lecole`, 0117) :
+ * sa ligne de classe, son compte s'il l'a ouvert, les cours qu'il suit chez
+ * les professeurs de l'école avec ses heures et ses minutes, ses dernières
+ * séances et ses quiz terminés. L'identifiant est celui de sa ligne de
+ * classe ; l'école vient du jeton, et une ligne d'une autre école rend 404.
+ */
+app.get('/institution/eleves/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const { data, error } = await asService().rpc('fiche_eleve_de_lecole', {
+    p_institution: institutionId,
+    p_eleve: c.req.param('id'),
+    p_jours: fenetreDe(c.req.query('jours') ?? '90'),
+  })
+  if (error) {
+    console.error('[fiche eleve] illisible', error.message)
+    return c.json({ error: 'La fiche est indisponible. Réessayez dans un instant.' }, 503)
+  }
+  if (!data) return c.json({ error: 'Cet élève n’est pas dans vos classes.' }, 404)
+  return c.json(data)
 })
 
 /**

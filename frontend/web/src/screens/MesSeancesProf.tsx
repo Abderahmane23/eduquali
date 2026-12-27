@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
 
-import { prof, type SeanceProf } from '../api/server'
+import { prof, type MinutesDuProf, type SeanceProf } from '../api/server'
 import { EnteteMesCours } from '../components/EnteteMesCours'
 import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
+import { dureeEnMots } from '../lib/format'
 import { differer, useEnAttente } from '../lib/annuler'
 import { AllerA } from '../components/ActionVide'
 import { MotDeChouette } from '../components/Chouette'
@@ -19,6 +20,8 @@ import { MotDeChouette } from '../components/Chouette'
  */
 export function MesSeancesProf() {
   const lecture = useAsync(() => prof.toutesMesSeances(), [])
+  // Le temps suivi par les élèves de chaque séance passée (27/12) : 90 jours, au-delà des 60 de la liste.
+  const minutes = useAsync(() => prof.minutes(90), [])
   const maintenant = Date.now()
   const liste = lecture.data?.sessions ?? []
   const fin = (s: SeanceProf) => Date.parse(s.startsAt) + s.durationMinutes * 60_000
@@ -67,7 +70,7 @@ export function MesSeancesProf() {
         <section className="stack stack--tight">
           <h2 className="section-title">Passées</h2>
           {passees.map((s) => (
-            <CarteSeance key={s.id} seance={s} aVenir={false} onChange={lecture.reload} />
+            <CarteSeance key={s.id} seance={s} aVenir={false} onChange={lecture.reload} minutes={minutes.data?.parSeance[s.id]} />
           ))}
         </section>
       ) : null}
@@ -79,10 +82,13 @@ function CarteSeance({
   seance,
   aVenir,
   onChange,
+  minutes,
 }: {
   seance: SeanceProf
   aVenir: boolean
   onChange: () => void
+  /** Le temps suivi pendant la séance, une fois terminée (27/12). */
+  minutes?: MinutesDuProf['parSeance'][string]
 }) {
   const navigate = useNavigate()
   const enAttente = useEnAttente()
@@ -125,6 +131,13 @@ function CarteSeance({
           })}
           {seance.subject && seance.title ? ` · ${seance.subject}` : ''}
         </span>
+        {/* Le temps suivi par les élèves, compté par le serveur (27/12). */}
+        {!aVenir && minutes ? (
+          <span className="small">
+            <strong>{dureeEnMots(minutes.suivies)}</strong> suivies sur {dureeEnMots(minutes.dues)}
+            {` · ${minutes.presents} présent${minutes.presents > 1 ? 's' : ''} sur ${minutes.inscrits}`}
+          </span>
+        ) : null}
         <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
           {salleOuverte ? (
             <Button onClick={() => navigate(`/direct/${seance.id}/salle`)}>
