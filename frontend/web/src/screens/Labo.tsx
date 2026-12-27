@@ -1,4 +1,3 @@
-import { PageHead } from '../components/kit'
 import { LaboTableau } from '../labo/LaboTableau'
 
 /**
@@ -9,7 +8,7 @@ import { LaboTableau } from '../labo/LaboTableau'
 export function Labo() {
   return (
     <div className="screen stack">
-      <PageHead title="Laboratoires" />
+      {/* Le titre « Labo » et la pastille « Changer d'exercice » sont dans le labo (27/12). */}
       <LaboTableau mode="compte" />
     </div>
   )

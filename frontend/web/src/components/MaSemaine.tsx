@@ -38,7 +38,7 @@ export function MaSemaine() {
   const [ouvert, setOuvert] = useState<Badge | null>(null)
 
   return (
-    <section className="ma-semaine card" aria-labelledby="ma-semaine-titre" aria-busy={etat.loading}>
+    <section id="ma-semaine" className="ma-semaine card" aria-labelledby="ma-semaine-titre" aria-busy={etat.loading}>
       <h2 id="ma-semaine-titre" className="ma-semaine__titre">Votre semaine</h2>
       {nouveau && <p className="ma-semaine__nouveau" role="status">{nouveau}</p>}
 
@@ -181,13 +181,13 @@ function FenetreDuBadge({ badge, onFermer }: { badge: Badge; onFermer: () => voi
 }
 
 /** Le niveau d'un badge ; un serveur d'avant le 20/12 n'en a qu'un. */
-function niveauDe(b: Badge): NiveauDeBadge | null {
+export function niveauDe(b: Badge): NiveauDeBadge | null {
   if (b.niveau !== undefined) return b.niveau
   return b.obtenu ? 'bronze' : null
 }
 
 /** Le nombre de la pastille : le seuil atteint, ou le premier à atteindre. */
-function nombreDe(b: Badge): number | undefined {
+export function nombreDe(b: Badge): number | undefined {
   const seuils = b.seuils
   if (!seuils || seuils.length === 0) return undefined
   const rang = ['bronze', 'argent', 'or', 'platine'].indexOf(niveauDe(b) ?? '')

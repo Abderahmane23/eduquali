@@ -16,7 +16,6 @@ import { Classement, InviterUnAmi } from '../components/Recompenses'
 import { QuestionDuJour } from '../components/QuestionDuJour'
 import { ApresLaSeance } from '../components/ApresLaSeance'
 import { InvitationOlympiades } from '../components/InvitationOlympiades'
-import { Reprendre } from '../components/Reprendre'
 import { ChouetteDeLAccueil, type VoixDeLAccueil } from '../components/ChouetteDeLAccueil'
 import { MaSemaine } from '../components/MaSemaine'
 import type { LiveSession, MySession, VideoCourse } from '../api/types'
@@ -38,6 +37,7 @@ import { OuvrirUnQuiz } from '../components/QuizDejaFait'
 import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
+import { CarteDeLEleve } from '../components/CarteDeLEleve'
 import { ChouetteDejaLa, EnrolForm } from './Live'
 import { SEntrainerAvecLAssistant } from '../components/ActionVide'
 import { Demarrage } from '../components/Demarrage'
@@ -205,6 +205,10 @@ export function AccueilFamille() {
         : Promise.resolve({ levelId: null }),
     [session?.userId],
   )
+
+  // La classe en mots (27/12) : « 10e année », sur la carte de l'élève.
+  const niveaux = useAsync(() => (session?.role === 'STUDENT' ? api.levels() : Promise.resolve([])), [session?.role])
+  const classe = niveaux.data?.find((n) => n.id === maClasse.data?.levelId)?.name ?? null
 
   // Le lien de parrainage de l'élève (19/12), pour « Inviter un ami ».
   const invitation = useAsync(
@@ -428,6 +432,9 @@ export function AccueilFamille() {
   const bareme = classement.data?.bareme
   const podium = classement.data ? <Classement donnees={classement.data} /> : null
 
+  // L'adresse de secours (une seule carte) : en tête pour un parent, plus bas pour l'élève (27/12).
+  const secours = <CarteSecours eleve />
+
   // La session porte un nom d'affichage, pas un prenom : on prend le
   // premier mot. « Bonjour Mariama Diallo. » sonne comme un guichet.
   const prenom = (session?.displayName ?? '').trim().split(/\s+/)[0] ?? ''
@@ -443,10 +450,14 @@ export function AccueilFamille() {
     // commencer ») : une place payée ici se confirme par un bandeau.
     <ChouetteDejaLa.Provider value={CHOUETTE_DE_L_ACCUEIL}>
     <div className="screen stack stack--loose">
-      <PageHead
-        title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
-        stats={chiffres}
-      />
+      {/* L'élève : sa carte remplace « Bonjour », les points et le rang (27/12,
+          le croquis). Les anciens comptes de parents gardent leur en-tête. */}
+      {eleve ? null : (
+        <PageHead
+          title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
+          stats={chiffres}
+        />
+      )}
 
       {/*
         Deux colonnes à partir d'un écran large, une seule sur téléphone.
@@ -476,8 +487,9 @@ export function AccueilFamille() {
               onVoix={setVoix}
             />
           )}
-          <InvitationsEcole role="STUDENT" />
-          <CarteSecours eleve />
+          {/* Les anciens comptes de parents : l'invitation et l'adresse de secours en tête. */}
+          {eleve ? null : <InvitationsEcole role="STUDENT" />}
+          {eleve ? null : secours}
           {/*
             L'ordre de l'accueil (20/12), du plus urgent au moins urgent :
             reprendre ce qui est commencé, la semaine, la question du jour,
@@ -487,8 +499,55 @@ export function AccueilFamille() {
           */}
           {/* L'épreuve de la semaine dite par la chouette, « Reprendre » passe
               à la suite ; tant qu'elle n'a pas choisi, la carte attend. */}
+          {/*
+            Le croquis du 27/12 : la carte de l'élève (nom, classe, badges,
+            « Reprendre »), puis les cours disponibles, puis « Je me prépare ».
+            Le reste vient ensuite.
+          */}
           {session?.role === 'STUDENT' && (
-            <Reprendre moi={moi} epreuveDite={voix === undefined ? undefined : voix === 'epreuve'} />
+            <CarteDeLEleve
+              nom={session.displayName}
+              classe={classe}
+              moi={moi}
+              epreuveDite={voix === undefined ? undefined : voix === 'epreuve'}
+            />
+          )}
+          {/* L'invitation d'une école, juste sous la carte : elle demande une réponse. */}
+          {eleve ? <InvitationsEcole role="STUDENT" /> : null}
+          {session?.role === 'STUDENT' && enDirect.length > 0 ? (
+            <section className="stack stack--tight">
+              <h2 className="section-title">En direct</h2>
+              <div className="scroller">
+                {enDirect.map((seance) => (
+                  <CarteDirect key={seance.id} seance={seance} maintenant={maintenant} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {session?.role === 'STUDENT' && (
+            <section className="stack stack--tight" aria-label="Cours disponibles">
+              <h2 className="section-title">Cours disponibles</h2>
+              {populaires.length > 0 ? (
+                // Petites vignettes (27/12, le croquis) : la durée dessus, le titre dessous.
+                <div className="scroller scroller--compact">
+                  {populaires.map((cours) => (
+                    <CarteCours key={cours.id} cours={cours} />
+                  ))}
+                </div>
+              ) : (
+                <p className="muted small">Aucun cours en ligne pour l’instant. <Link to="/cours">Ouvrir la biblio</Link></p>
+              )}
+            </section>
+          )}
+          {session?.role === 'STUDENT' && (
+            <section className="stack stack--tight" aria-label="Je me prépare">
+              <h2 className="section-title">Je me prépare</h2>
+              <div className="je-me-prepare">
+                <Link className="btn btn--ghost" to="/quiz">Quiz</Link>
+                <Link className="btn btn--ghost" to="/examens">Exos</Link>
+                <Link className="btn btn--ghost" to="/labo">Labos</Link>
+              </div>
+            </section>
           )}
           {session?.role === 'STUDENT' && <MaSemaine />}
           {/*
@@ -499,6 +558,8 @@ export function AccueilFamille() {
           {session?.role === 'STUDENT' && <InvitationOlympiades moi={moi} onFermee={finOlympiades} />}
           {session?.role === 'STUDENT' && olympiadesVues && <QuestionDuJour />}
           {session?.role === 'STUDENT' && <ApresLaSeance />}
+          {/* L'adresse de secours, plus bas pour l'élève (27/12) : utile, pas urgente. */}
+          {eleve ? secours : null}
           {demarrage}
 
           {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
@@ -507,7 +568,7 @@ export function AccueilFamille() {
             Ce qui se passe maintenant, en premier : c'est perissable. Un direct
             commence dans huit minutes, ou il est passe.
           */}
-          {enDirect.length > 0 ? (
+          {!eleve && enDirect.length > 0 ? (
             <section className="stack stack--tight">
               <h2 className="section-title">En direct</h2>
               <div className="scroller">
@@ -659,7 +720,8 @@ export function AccueilFamille() {
               ))}
           </section>
 
-          {podium}
+          {/* Le classement est parti de l'accueil de l'élève (27/12). */}
+          {eleve ? null : podium}
           <MesCoursAchetes />
         </aside>
       </div>

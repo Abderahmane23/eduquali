@@ -128,7 +128,6 @@ export function ExamensBlancs() {
           // Une seule chouette par vue : celle de l'examen en cours passe devant.
           chouette={enCours ? undefined : 'dort'}
           title={`Aucun examen blanc du ${examen} pour l’instant`}
-          description="Les professeurs n’en ont pas encore publié. En attendant, l’assistant vous pose des questions et corrige vos réponses."
           action={
             <Actions>
               <SEntrainerAvecLAssistant sujet={`préparation au ${examen}`} />

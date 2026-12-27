@@ -36,3 +36,27 @@ describe('la revue du 27/12', () => {
     expect(css).toMatch(/\.entete__volet-connexion \{[^}]*position: sticky;[^}]*bottom: 0/)
   })
 })
+
+describe('le croquis du 27/12', () => {
+  it('L’ACCUEIL DE L’ÉLÈVE : SA CARTE, LES COURS, « JE ME PRÉPARE » ; NI BONJOUR, NI POINTS, NI CLASSEMENT', () => {
+    const accueil = lire('screens/Famille.tsx')
+    expect(accueil).toContain('<CarteDeLEleve')
+    expect(accueil).toContain('<Link className="btn btn--ghost" to="/quiz">Quiz</Link>')
+    expect(accueil).toContain('<Link className="btn btn--ghost" to="/examens">Exos</Link>')
+    expect(accueil).toContain('<Link className="btn btn--ghost" to="/labo">Labos</Link>')
+    expect(accueil).toContain('<div className="scroller scroller--compact">')
+    // « Bonjour » et les points restent pour les anciens comptes de parents seulement.
+    expect(accueil).toContain('{eleve ? null : (\n        <PageHead')
+    const carte = lire('components/CarteDeLEleve.tsx')
+    expect(carte).toContain('<span className="carte-eleve__libelle">Mes badges</span>')
+  })
+
+  it('LA CHOUETTE PLUS PETITE, ET PLUS DE SOUS-TEXTE SOUS « AUCUN EXAMEN BLANC »', () => {
+    expect(lire('components/ui.tsx')).toContain('<Chouette pose={chouette} taille={56} />')
+    expect(lire('components/Chouette.tsx')).toContain('<Chouette pose={pose} taille={48} />')
+    const examens = lire('screens/Examens.tsx')
+    const vide = examens.slice(examens.indexOf('Aucun examen blanc du'), examens.indexOf('Aucun examen blanc du') + 200)
+    expect(vide).not.toContain('description=')
+  })
+})
+

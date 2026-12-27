@@ -339,7 +339,7 @@ export function MotDeChouette({
 }) {
   return (
     <div className="mot-chouette" role="status">
-      <Chouette pose={pose} taille={72} />
+      <Chouette pose={pose} taille={48} />
       <div className="mot-chouette__bulle">
         {/* Les espaces insécables : une bulle étroite coupait après « et avant « : ». */}
         <p>{Children.map(children, (enfant) => (typeof enfant === 'string' ? typographie(enfant) : enfant))}</p>

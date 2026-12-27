@@ -28,21 +28,20 @@ describe('les laboratoires dans le produit', () => {
    * Le 23/12 : douze labos de plus, par lots de trois. Le menu passe à deux
    * étages, chaque labo a son fichier, et les points gardent leur plafond.
    */
-  it('LA NAVIGATION SUR UNE RANGÉE (25/12) : LA MATIÈRE, PUIS SON EXERCICE', () => {
+  it('LE CROQUIS DU 27/12 : « LAB », UNE PASTILLE « CHANGER D’EXERCICE », L’EXERCICE DANS SA CARTE', () => {
     const tableau = lire('labo/LaboTableau.tsx')
-    expect(tableau).toContain('<nav className="labo__nav" aria-label="Laboratoires">')
-    expect(tableau).toContain('<span className="sr-only">Matière</span>')
-    expect(tableau).toContain('<span className="sr-only">Exercice</span>')
-    expect(tableau).toContain('aria-label="Choisir un exercice"')
-    // Une matière qui n'a qu'un labo n'a pas de seconde liste.
-    expect(tableau).toContain('{deLaMatiere.length > 1 ? (')
-    // Choisir une matière ouvre son premier labo, et l'adresse le garde.
-    expect(tableau).toContain('choisir(LABOS.find((l) => l.matiere === e.target.value)!.id)')
+    expect(tableau).toContain('<h1 className="labo__titre-page">Labo</h1>')
+    expect(tableau).toContain('<span className="sr-only">Changer d’exercice</span>')
+    // Une seule liste, groupée par matière ; l'adresse garde l'exercice.
+    expect(tableau).toContain('<optgroup key={m.id} label={m.nom}>')
     expect(tableau).toContain("suite.set('labo', id)")
-    // Sur un téléphone, la liste du système ; sur un ordinateur, les pastilles.
+    // Ni le sujet ni le programme avant l'exercice.
+    expect(tableau).not.toContain('className="labo__programme"')
+    // L'explication se replie ; les phrases d'aide des réglages y sont.
+    expect(lire('labo/communs.tsx')).toContain('<summary className="labo__pli-titre">Explication</summary>')
     const css = lire('styles/app.css')
-    expect(css).toMatch(/\.labo__nav \.labo__labos \{\s+display: none;/)
-    expect(css).toMatch(/@media \(min-width: 840px\) \{\s+\.labo__nav \.labo__labos \{\s+display: flex;/)
+    expect(css).toMatch(/\.labo__panneau \.labo__sens \{\s+display: none;/)
+    expect(css).toMatch(/\.labo__banc \{\s+padding: var\(--espace-3\);\s+border: var\(--trait-fin\) solid var\(--filet\);/)
   })
 
   it('« AUTRE » : SA PROPRE VALEUR, DANS DES BORNES, SUR LES RÉGLAGES CHIFFRÉS', () => {

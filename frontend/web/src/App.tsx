@@ -1035,7 +1035,7 @@ function NotFound() {
   return (
     <div className="screen stack stack--loose">
       {/* La chouette cherche, elle aussi (21/12). */}
-      <Chouette pose="cherche" taille={120} />
+      <Chouette pose="cherche" taille={80} />
       <h1 className="page-title">Cette page n’existe pas</h1>
       <p className="page-lede">
         Le lien est peut-être ancien. Les offres en cours sont toujours

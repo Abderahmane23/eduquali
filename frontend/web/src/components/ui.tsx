@@ -365,7 +365,8 @@ export function EmptyState({
   return (
     <div className="empty stack">
       {chouette ? (
-        <Chouette pose={chouette} taille={96} />
+        // Plus petite (27/12) : « réduire la taille de la chouette dans Exam et autres ».
+        <Chouette pose={chouette} taille={56} />
       ) : (
         <div className="empty__icon" aria-hidden>
           {icon ? <Icon name={icon} size={28} /> : '—'}

@@ -151,7 +151,7 @@ export function MomentDeReussite({
     <section className={`reussite${fete ? ' reussite--fete' : ''}`} aria-live="polite">
       {/* La chouette (21/12) : elle saute à une réussite, fait un clin
           d'œil sous la moyenne. Jamais de reproche. */}
-      <Chouette pose={grand ? 'fete' : fete ? 'bravo' : 'courage'} taille={96} />
+      <Chouette pose={grand ? 'fete' : fete ? 'bravo' : 'courage'} taille={72} />
       <p className="reussite__titre">{titre}</p>
       <p className="reussite__chiffre">
         {typeof chiffre === 'string' ? chiffre : <ChiffreQuiMonte valeur={chiffre.valeur} ecrire={chiffre.ecrire} />}

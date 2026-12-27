@@ -47,12 +47,17 @@ interface Suite {
 export function Reprendre({
   moi,
   epreuveDite,
+  enLigne = false,
 }: {
   moi: OlympiadesMoi | null | undefined
   epreuveDite: boolean | undefined
+  /** Une ligne dans la carte de l'élève (27/12, le croquis) : « Reprendre · … » ou « Aucun ». */
+  enLigne?: boolean
 }) {
   const etat = useAsync(() => examens.liste().catch(() => null), [])
-  if (etat.loading || moi === undefined || epreuveDite === undefined) return null
+  if (etat.loading || moi === undefined || epreuveDite === undefined) {
+    return enLigne ? <p className="reprendre-ligne"><span className="reprendre-ligne__libelle">Reprendre</span> <span className="muted">…</span></p> : null
+  }
 
   // Ce qui peut se reprendre, dans l'ordre de l'urgence.
   const enCours = etat.data?.examens.find((e) => e.commence && !e.termine)
@@ -73,6 +78,18 @@ export function Reprendre({
       : cours
         ? { verbe: 'Reprendre le cours', quoi: cours.titre, vers: `/cours/${encodeURIComponent(cours.id)}/lecture` }
         : null
+  if (enLigne) {
+    return (
+      <p className="reprendre-ligne">
+        <span className="reprendre-ligne__libelle">Reprendre</span>{' '}
+        {suite ? (
+          <Link to={suite.vers} aria-label={`${suite.verbe} : ${suite.quoi}`}>{suite.quoi}</Link>
+        ) : (
+          <span className="muted">Aucun</span>
+        )}
+      </p>
+    )
+  }
   if (!suite) return null
   return (
     <section className="reprendre card" aria-label="Reprendre">

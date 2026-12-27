@@ -21,14 +21,17 @@ describe('les réussites et l’accueil de l’élève (20/12)', () => {
 
   it('L’ACCUEIL, DU PLUS URGENT AU MOINS URGENT', () => {
     const a = lire('src/screens/Famille.tsx')
-    const ordre = ['<Reprendre moi={moi}', '<MaSemaine />', '<QuestionDuJour />', '<ApresLaSeance />', '<h2 className="section-title">En direct']
+    // Le croquis du 27/12 : la carte de l'élève (avec « Reprendre »), les cours, « Je me prépare », puis la semaine.
+    const ordre = ['<CarteDeLEleve', 'aria-label="Cours disponibles"', 'aria-label="Je me prépare"', '<MaSemaine />', '<QuestionDuJour />', '<ApresLaSeance />']
     const places = ordre.map((m) => a.indexOf(m))
     places.forEach((p, i) => expect(p, ordre[i]).toBeGreaterThan(-1))
     expect([...places].sort((x, y) => x - y)).toEqual(places)
     expect(a).not.toContain('ParQuoiCommencer')
-    // Quiz, prochaine séance, cours à découvrir et dernière séance : hors du
-    // compte de l'élève (20/12).
+    // Prochaine séance et dernière séance : hors du compte de l'élève (20/12) ;
+    // les cours reviennent sous « Cours disponibles » (27/12), sans classement.
     expect(a).toContain("{session?.role !== 'STUDENT' && (")
+    expect(a).toContain('{eleve ? null : podium}')
+    expect(lire('src/components/CarteDeLEleve.tsx')).toContain('<Reprendre moi={moi} epreuveDite={epreuveDite} enLigne />')
   })
 
   it('le bouton « + » garde sa place sous le contenu', () => {

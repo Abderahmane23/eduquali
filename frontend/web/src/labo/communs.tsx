@@ -589,6 +589,10 @@ function Lettre({ lettre }: { lettre?: string }) {
 export function Valeurs({ valeurs, formule }: Explication) {
   if (valeurs.length === 0 && !formule) return null
   return (
+    // Repliée (27/12, le croquis) : l'exercice d'abord ; ce que dit chaque
+    // valeur, et la formule, à un toucher.
+    <details className="labo__pli">
+      <summary className="labo__pli-titre">Explication</summary>
     <div className="labo__valeurs">
       {valeurs.length > 0 ? (
         <dl className="labo__valeurs-liste">
@@ -612,6 +616,7 @@ export function Valeurs({ valeurs, formule }: Explication) {
         </p>
       ) : null}
     </div>
+    </details>
   )
 }
 

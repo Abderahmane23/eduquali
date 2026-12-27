@@ -80,7 +80,7 @@ export function QuestionDuJour() {
     <Dialogue titre={`Question du jour · ${index + 1} sur ${questions.length}`} onFermer={() => setOuvert(false)}>
       {/* La chouette réfléchit avec l'élève, puis applaudit ou encourage (21/12). */}
       <div className="question-du-jour__tete">
-        <Chouette pose={!reponse ? 'reflechit' : reponse.juste ? 'bravo' : 'courage'} taille={64} />
+        <Chouette pose={!reponse ? 'reflechit' : reponse.juste ? 'bravo' : 'courage'} taille={48} />
         <p className="question-du-jour__question">{q.question}</p>
       </div>
       <div className="question-du-jour__reponses">

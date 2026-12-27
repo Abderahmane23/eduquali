@@ -148,65 +148,32 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   }
 
   const commun: Commun = { faits, dernier, plafond, mode, onReussi: reussir }
-  const deLaMatiere = LABOS.filter((l) => l.matiere === labo.matiere)
   return (
     <div className="labo">
       {/*
-        La navigation sur UNE rangée (lot 3.7, 25/12). Demande du propriétaire :
-        « les matières et leurs exercices doivent prendre moins de place, pour
-        laisser l'exercice prendre la plus grande part de l'écran ».
-
-        Deux listes, la matière puis l'exercice : sur un téléphone, le
-        sélecteur du système (grand, lisible, au pouce). Sur un ordinateur,
-        les exercices de la matière restent en pastilles, à côté. Les deux
-        étages d'avant prenaient 250 px d'un téléphone avant la scène.
+        L'en-tête du croquis (27/12) : « Lab », et une seule pastille
+        « Changer d'exercice » — une liste groupée par matière, à la place de
+        la matière, de la liste des exercices et des pastilles. Rien d'autre
+        avant l'exercice : son sujet et son programme sont partis.
       */}
-      <nav className="labo__nav" aria-label="Laboratoires">
-        <label className="labo__selecteur">
+      <div className="labo__tete">
+        {mode === 'compte' ? <h1 className="labo__titre-page">Labo</h1> : <span />}
+        <label className="labo__selecteur labo__changer">
           <MatiereIcone matiere={labo.matiere} />
-          <span className="sr-only">Matière</span>
-          <select
-            value={labo.matiere}
-            onChange={(e) => choisir(LABOS.find((l) => l.matiere === e.target.value)!.id)}
-          >
+          <span className="sr-only">Changer d’exercice</span>
+          <select value={choisi} onChange={(e) => choisir(e.target.value as IdDeLabo)}>
             {matieresOuvertes().map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nom}
-              </option>
-            ))}
-          </select>
-        </label>
-        {deLaMatiere.length > 1 ? (
-          <>
-            <label className="labo__selecteur labo__selecteur--exercice">
-              <span className="sr-only">Exercice</span>
-              <select value={choisi} onChange={(e) => choisir(e.target.value as IdDeLabo)}>
-                {deLaMatiere.map((l) => (
+              <optgroup key={m.id} label={m.nom}>
+                {LABOS.filter((l) => l.matiere === m.id).map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.court}
                   </option>
                 ))}
-              </select>
-            </label>
-            <div className="labo__labos" role="group" aria-label="Choisir un exercice">
-              {deLaMatiere.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  className="labo__pastille"
-                  aria-pressed={l.id === choisi}
-                  onClick={() => choisir(l.id)}
-                >
-                  {l.court}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
-      </nav>
-      <p className="labo__programme">
-        <strong>{labo.sujet}</strong> · {labo.programme}
-      </p>
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      </div>
       {choisi === 'ohm' && <LaboOhm c={commun} defis={defis.ohm} />}
       {choisi === 'fonctions' && <LaboFonctions c={commun} defis={defis.fonctions} />}
       {choisi === 'chimie' && <LaboChimie c={commun} defis={defis.chimie} />}

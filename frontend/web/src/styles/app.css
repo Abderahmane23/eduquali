@@ -14279,3 +14279,219 @@ ul.tdb-carte > li.tdb-ligne:first-child {
   margin-top: auto;
   background: var(--feuille);
 }
+
+/*
+ * --- Le labo du croquis (27/12) -----------------------------------------------
+ *
+ * « Retirer tout sauf l'exercice, en entier dans sa carte. » L'en-tête :
+ * « Labo » et une pastille « Changer d'exercice ». Puis une seule carte : la
+ * consigne, le dessin, le chiffre, le bouton, les réglages ; au bas, deux
+ * lignes qui se déplient — les défis du jour, l'explication. Les phrases qui
+ * disaient chaque réglage sont dans l'explication.
+ */
+.labo__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.labo__titre-page {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  line-height: var(--lh-titre);
+}
+
+.labo__changer select {
+  max-width: 60vw;
+}
+
+.labo__banc {
+  padding: var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+/* Dans la carte, la scène n'est plus une carte à son tour : elle garde son
+   fond, pour couvrir ce qui défile dessous quand elle colle en haut. */
+.labo__banc > .labo__scene {
+  padding: 0 0 var(--espace-2);
+  border: 0;
+  border-radius: 0;
+}
+
+.labo__panneau .labo__sens {
+  display: none;
+}
+
+.labo__panneau .labo__valeurs .labo__sens {
+  display: block;
+}
+
+/* Les deux lignes qui se déplient, au bas de la carte. */
+.labo__pli,
+.labo__defis {
+  padding-top: var(--espace-2);
+  border-top: var(--trait-fin) solid var(--filet);
+}
+
+.labo__pli-titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--cible);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.labo__pli-titre::-webkit-details-marker {
+  display: none;
+}
+
+.labo__pli-titre::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--espace-2);
+  border-right: 2px solid var(--crayon);
+  border-bottom: 2px solid var(--crayon);
+  transform: rotate(45deg);
+}
+
+.labo__pli[open] > .labo__pli-titre::after {
+  transform: rotate(-135deg);
+}
+
+.labo__pli-titre:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (min-width: 840px) {
+  .labo__banc {
+    padding: var(--espace-4);
+  }
+
+  .labo__changer select {
+    max-width: none;
+  }
+}
+
+/*
+ * --- L'accueil de l'élève du croquis (27/12) ----------------------------------
+ *
+ * Une carte : « Nom · classe », « Mes badges », un pointillé, « Reprendre ».
+ * Puis « Cours disponibles » et « Je me prépare » (Quiz, Exos, Labos).
+ */
+.carte-eleve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-3) var(--espace-4);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.carte-eleve__nom {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  line-height: var(--lh-titre);
+}
+
+.carte-eleve__classe {
+  color: var(--crayon);
+  font-weight: 600;
+}
+
+.carte-eleve__badges {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  border-bottom: 1px dashed var(--ligne);
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte-eleve__badges:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.carte-eleve__libelle {
+  flex: none;
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.carte-eleve__rangee {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--espace-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.carte-eleve__chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: var(--espace-1);
+  border-top: 2px solid var(--crayon);
+  border-right: 2px solid var(--crayon);
+  transform: rotate(45deg);
+}
+
+.reprendre-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  margin: 0;
+  font-size: var(--t-secondaire);
+}
+
+.reprendre-ligne__libelle {
+  flex: none;
+  font-weight: 600;
+}
+
+.reprendre-ligne a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.je-me-prepare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+
+/* Les cours disponibles de l'accueil (27/12) : de petites vignettes, la durée
+   dessus, le titre dessous ; ni l'auteur ni le détail. */
+.scroller--compact .carte-video {
+  flex: 0 0 150px;
+  gap: var(--espace-2);
+}
+
+.scroller--compact .carte-video__avatar,
+.scroller--compact .carte-video__texte > :not(.carte-video__titre) {
+  display: none;
+}
+
+.scroller--compact .carte-video__titre {
+  font-size: var(--t-secondaire);
+}
+
+@media (min-width: 840px) {
+  .scroller--compact .carte-video {
+    flex-basis: 200px;
+  }
+}

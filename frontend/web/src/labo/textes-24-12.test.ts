@@ -88,6 +88,7 @@ describe('les textes des labos', () => {
   it('AUCUNE PROMESSE NON MESURÉE SUR L’ÉCRAN VIDE DES EXAMENS', () => {
     const examens = lire('screens/Examens.tsx')
     expect(examens).not.toContain('chaque semaine')
-    expect(examens).toContain('Les professeurs n’en ont pas encore publié.')
+    // Le sous-texte sous « Aucun examen blanc » est parti (27/12, le croquis).
+    expect(examens).not.toContain('Les professeurs n’en ont pas encore publié.')
   })
 })
