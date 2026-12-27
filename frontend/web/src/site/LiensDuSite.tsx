@@ -66,6 +66,9 @@ export function LiensDuSite({
   const { pathname } = useLocation()
   return (
     <nav className={className} aria-label="Pages du site">
+      {/* Dans le menu d'un téléphone, les trois profils sous un petit titre (27/12),
+          comme les rubriques groupées des applications qu'on connaît. */}
+      {aPlat ? <p className="etiquette site-pages__titre">Pour qui</p> : null}
       {MENU_DU_SITE.map((entree) =>
         'liens' in entree ? (
           aPlat ? (

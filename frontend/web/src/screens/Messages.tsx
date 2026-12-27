@@ -209,7 +209,7 @@ function GroupeLigne({
   return (
     <button
       type="button"
-      className="rowitem"
+      className="rowitem rowitem--fil"
       onClick={onOpen}
       aria-current={actif ? 'true' : undefined}
       style={{

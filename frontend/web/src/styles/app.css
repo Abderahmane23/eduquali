@@ -1143,8 +1143,9 @@
   gap: var(--espace-1);
   width: min(300px, calc(100vw - 2 * var(--gouttiere)));
   max-height: calc(100dvh - 96px);
-  padding: var(--espace-3);
-  overflow-y: auto;
+  padding: var(--espace-2);
+  /* Seule la liste défile (27/12) : « Se déconnecter » reste visible en bas. */
+  overflow: hidden;
   border: var(--trait-fin) solid var(--filet);
   border-radius: var(--rayon-carte);
   background: var(--feuille);
@@ -1155,11 +1156,33 @@
   display: none;
 }
 
+.menu-compte__tete {
+  padding: var(--espace-2) var(--espace-2) var(--espace-3);
+  border-bottom: var(--trait-fin) solid var(--filet);
+}
+
 .menu-compte__nom {
   margin: 0;
-  padding: var(--espace-1) var(--espace-2) var(--espace-2);
-  border-bottom: var(--trait-fin) solid var(--filet);
   font-weight: 700;
+}
+
+.menu-compte__role {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.menu-compte__nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Un filet entre deux groupes de rubriques. */
+.menu-compte__liste--groupe {
+  margin-top: var(--espace-1);
+  padding-top: var(--espace-1);
+  border-top: var(--trait-fin) solid var(--filet);
 }
 
 .menu-compte__liste {
@@ -1206,6 +1229,7 @@
 }
 
 .menu-compte__sortie {
+  flex: none;
   margin-top: var(--espace-1);
   border-top: var(--trait-fin) solid var(--filet);
   border-radius: 0 0 var(--rayon-champ) var(--rayon-champ);
@@ -10168,6 +10192,109 @@ html:has(.shell--public) {
   }
 }
 
+/*
+ * --- La colonne de gauche, sur grand écran (27/12) -------------------------
+ *
+ * Sur le modèle des tableaux de bord les plus lisibles (Hostinger, Stripe) :
+ * à partir de 1 200 px, la navigation repasse dans une colonne de 256 px,
+ * icônes et libellés, la page courante surlignée, le compte en bas. Entre
+ * 840 et 1 200 px — le portable zoomé du propriétaire —, la rangée du haut
+ * reste. Les règles ci-dessous annulent exactement celles de la rangée.
+ */
+@media (min-width: 1200px) {
+  :root {
+    --hauteur-barre: 0px;
+  }
+
+  .shell,
+  .shell--repliee {
+    padding-left: var(--largeur-barre-laterale);
+    --largeur-nav: var(--largeur-barre-laterale);
+  }
+
+  .shell--plein,
+  .shell:not(:has(> .topbar)) {
+    padding-left: 0;
+    --largeur-nav: 0px;
+  }
+
+  .topbar,
+  .topbar.topbar--repliee {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--largeur-barre-laterale);
+    border-bottom: none;
+    border-right: var(--trait-fin) solid var(--filet);
+  }
+
+  .topbar .topbar__inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--espace-4);
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: var(--espace-4) var(--espace-3);
+  }
+
+  .topbar .topbar__brand {
+    align-self: flex-start;
+    padding: 0 var(--espace-2);
+  }
+
+  .topbar .navlinks {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    overflow-x: visible;
+    overflow-y: auto;
+    mask-image: none;
+  }
+
+  .topbar .navlinks__item {
+    justify-content: flex-start;
+    gap: var(--espace-3);
+    padding: 0 var(--espace-3);
+    border-radius: var(--rayon-champ);
+  }
+
+  .topbar .navlinks__item svg {
+    display: block;
+    flex: none;
+  }
+
+  .topbar .navlinks__item[aria-current='page'],
+  .topbar .navlinks__item:has([aria-current]) {
+    background: var(--violette-pale);
+    color: var(--violette);
+  }
+
+  .topbar .navlinks__item:has([aria-current])::after {
+    content: none;
+  }
+
+  .topbar .topbar__compte,
+  .topbar.topbar--repliee .topbar__compte {
+    flex-direction: row;
+    align-self: stretch;
+    margin: auto 0 0;
+  }
+
+  /* En pied de colonne, le menu du compte s'ouvre vers le haut. */
+  .topbar .menu-compte__volet {
+    top: auto;
+    bottom: calc(100% + var(--espace-2));
+    inset-inline: 0 auto;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+  .topbar .navlinks__item:hover {
+    background: var(--papier);
+    color: var(--encre);
+  }
+}
+
 /* --- La connexion tient dans l'écran ---------------------------------- */
 /*
  * La carte se centre dans la hauteur qui reste sous l'en-tête, et tout ce
@@ -14055,4 +14182,100 @@ ul.tdb-carte > li.tdb-ligne:first-child {
   .labo__panneau {
     gap: var(--espace-3);
   }
+}
+
+/*
+ * Les messages, plus denses (27/12) : une ligne par groupe dans la liste —
+ * vignette, nom et aperçu sur une ligne chacun, l'heure en petit à droite —
+ * et des bulles plus serrées. Le nom se coupait lettre par lettre : le titre
+ * pouvait se couper n'importe où dans une colonne trop étroite.
+ */
+.rowitem--fil {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+}
+
+.rowitem--fil .tile {
+  width: 36px;
+  height: 36px;
+}
+
+.rowitem--fil .rowitem__title,
+.rowitem--fil .rowitem__sub {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowitem--fil .rowitem__end {
+  align-self: start;
+  font-size: var(--t-etiquette);
+  white-space: nowrap;
+}
+
+.bubble {
+  padding: var(--espace-2) var(--espace-3);
+}
+
+.bubble__author,
+.bubble__time {
+  font-size: var(--t-etiquette);
+}
+
+.bubble__time {
+  text-align: end;
+}
+
+/* L'état vide, plus près de ce qui l'annonce sur ordinateur (27/12) : il
+   tombait 300 px sous le titre de la page. */
+@media (min-width: 840px) {
+  .empty {
+    padding: var(--espace-6) var(--espace-5);
+  }
+
+  .empty__icon {
+    font-size: 1.5rem;
+  }
+}
+
+/*
+ * Le menu du site sur un téléphone (27/12), sur le modèle des menus mobiles
+ * les plus lisibles : des groupes sous un petit titre, un filet entre eux, un
+ * chevron sur chaque lien, et « Se connecter » fixé en bas du volet.
+ */
+.entete__volet-lien {
+  justify-content: space-between;
+  font-weight: 500;
+}
+
+.entete__volet-lien::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-inline-end: var(--espace-1);
+  border-top: 2px solid var(--crayon);
+  border-right: 2px solid var(--crayon);
+  transform: rotate(45deg);
+}
+
+.entete__volet .site-pages {
+  margin-top: var(--espace-2);
+  padding-top: var(--espace-3);
+  border-top: 1px solid var(--filet);
+}
+
+.entete__volet-liens > .site-pages__titre {
+  margin: var(--espace-1) 0 0;
+  color: var(--crayon);
+}
+
+.entete__volet-connexion {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--feuille);
 }

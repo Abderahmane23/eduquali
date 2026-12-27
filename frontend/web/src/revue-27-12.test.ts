@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const lire = (chemin: string) => readFileSync(new URL(`./${chemin}`, import.meta.url), 'utf-8')
+const css = lire('styles/app.css')
+
+/**
+ * La revue du 27/12 : des écrans plus professionnels, inspirés des
+ * références du propriétaire (Hostinger, DataCamp).
+ */
+describe('la revue du 27/12', () => {
+  it('LA COLONNE DE GAUCHE À PARTIR DE 1 200 PX, LA RANGÉE DU HAUT EN DESSOUS', () => {
+    const large = css.slice(css.indexOf('--- La colonne de gauche, sur grand écran (27/12)'))
+    expect(large).toMatch(/@media \(min-width: 1200px\) \{[\s\S]*?\.topbar,\s+\.topbar\.topbar--repliee \{[^}]*position: fixed;[^}]*width: var\(--largeur-barre-laterale\)/)
+    // En pied de colonne, le menu du compte s'ouvre vers le haut.
+    expect(large).toMatch(/\.topbar \.menu-compte__volet \{[^}]*bottom: calc\(100% \+ var\(--espace-2\)\)/)
+  })
+
+  it('LE MENU DU COMPTE : LE RÔLE SOUS LE NOM, ET « SE DÉCONNECTER » TOUJOURS VISIBLE', () => {
+    const menu = lire('components/MenuDuCompte.tsx')
+    expect(menu).toContain('<p className="menu-compte__role">{ROLE_EN_MOTS[session.role]}</p>')
+    expect(menu).toContain('className="menu-compte__liste menu-compte__liste--groupe"')
+    // Seule la liste défile : le volet ne défile plus en entier.
+    expect(css).toMatch(/\.menu-compte__nav \{[^}]*overflow-y: auto/)
+    expect(css).toMatch(/\.menu-compte__volet \{[^}]*overflow: hidden;/)
+  })
+
+  it('LES MESSAGES : UN NOM SUR UNE LIGNE, DES BULLES PLUS SERRÉES', () => {
+    expect(lire('screens/Messages.tsx')).toContain('className="rowitem rowitem--fil"')
+    expect(css).toMatch(/\.rowitem--fil \.rowitem__title,\s+\.rowitem--fil \.rowitem__sub \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap/)
+  })
+
+  it('LE MENU DU SITE SUR UN TÉLÉPHONE : DES GROUPES, DES CHEVRONS, LA CONNEXION EN BAS', () => {
+    expect(lire('site/LiensDuSite.tsx')).toContain('{aPlat ? <p className="etiquette site-pages__titre">Pour qui</p> : null}')
+    expect(css).toMatch(/\.entete__volet-lien::after \{[^}]*transform: rotate\(45deg\)/)
+    expect(css).toMatch(/\.entete__volet-connexion \{[^}]*position: sticky;[^}]*bottom: 0/)
+  })
+})

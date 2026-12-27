@@ -69,6 +69,8 @@ describe('lot 3.5', () => {
   it('LES MESSAGES : QUI, QUAND, QUOI, SUR TOUTE LA PAGE', () => {
     const fil = lire('components/FilDeDiscussion.tsx')
     expect(fil).toContain("{mien ? 'Vous' : message.authorName}")
+    // « Vous » reste dit au lecteur d'écran, caché à l'œil dans ses propres bulles (27/12).
+    expect(fil).toContain("className={mien ? 'bubble__author sr-only' : 'bubble__author'}")
     expect(fil).toContain('heure(message.sentAt)')
     expect(fil).toContain("`${TYPES[message.piece.type]} · `")
     expect(jourDe(new Date().toISOString())).toBe('Aujourd’hui')

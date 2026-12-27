@@ -63,6 +63,15 @@ export function entreesDuCompte(role: Session['role']): Entree[] {
   }
 }
 
+/** Le rôle, en mots, sous le nom (27/12) : on sait d'un coup d'œil dans quel compte on est. */
+const ROLE_EN_MOTS: Record<string, string> = {
+  STUDENT: 'Élève',
+  TEACHER: 'Professeur',
+  INSTITUTION: 'Établissement',
+  PARENT: 'Parent',
+  ADMIN: 'Équipe EduQuali',
+}
+
 export function MenuDuCompte() {
   const { session, logout } = useSession()
   const navigate = useNavigate()
@@ -117,27 +126,34 @@ export function MenuDuCompte() {
         {aLire > 0 && !ouvert ? <span className="menu-compte__point" aria-hidden="true" /> : null}
       </button>
       <div className="menu-compte__volet" id={id} hidden={!ouvert}>
-        <p className="menu-compte__nom">{session.displayName}</p>
-        <nav aria-label="Mon compte">
+        {/* Le nom et le rôle en tête ; les rubriques par groupes ; « Se
+            déconnecter » toujours visible en bas : seule la liste défile (27/12). */}
+        <div className="menu-compte__tete">
+          <p className="menu-compte__nom">{session.displayName}</p>
+          {ROLE_EN_MOTS[session.role] ? <p className="menu-compte__role">{ROLE_EN_MOTS[session.role]}</p> : null}
+        </div>
+        <nav aria-label="Mon compte" className="menu-compte__nav">
           <ul className="menu-compte__liste">
             <li>
               <Link to="/notifications" className="menu-compte__lien">
-                <Icon name="bell" size={20} />
+                <Icon name="bell" size={18} />
                 <span>Notifications</span>
                 {nonLues > 0 ? <span className="menu-compte__compte">{compte(nonLues)}<span className="sr-only"> non lues</span></span> : null}
               </Link>
             </li>
             <li>
               <Link to="/messages" className="menu-compte__lien">
-                <Icon name="chat" size={20} />
+                <Icon name="chat" size={18} />
                 <span>Messages</span>
                 {nonLus > 0 ? <span className="menu-compte__compte">{compte(nonLus)}<span className="sr-only"> non lus</span></span> : null}
               </Link>
             </li>
+          </ul>
+          <ul className="menu-compte__liste menu-compte__liste--groupe">
             {entreesDuCompte(session.role).map((e) => (
               <li key={e.vers}>
                 <Link to={e.vers} className="menu-compte__lien">
-                  <Icon name={e.icone} size={20} />
+                  <Icon name={e.icone} size={18} />
                   <span>{e.mot}</span>
                 </Link>
               </li>
@@ -153,7 +169,7 @@ export function MenuDuCompte() {
             logout()
           }}
         >
-          <Icon name="logout" size={20} />
+          <Icon name="logout" size={18} />
           <span>Se déconnecter</span>
         </button>
       </div>

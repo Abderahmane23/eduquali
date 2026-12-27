@@ -197,8 +197,10 @@ export function FilDeDiscussion({
             return (
               <FragmentDeBulle key={message.id} separateur={separateur}>
                 <div className={`bubble${mien ? ' bubble--mine' : ''}${message.etat === 'echec' ? ' bubble--echec' : ''}`}>
-                  {/* Qui, toujours : « Vous » pour les siens, le nom et le rôle pour les autres. */}
-                  <span className="bubble__author">
+                  {/* Qui, toujours : le nom et le rôle pour les autres ; « Vous » pour
+                      les siens, dit au lecteur d'écran mais caché à l'œil (27/12) — la
+                      bulle violette à droite le dit déjà, comme sur WhatsApp. */}
+                  <span className={mien ? 'bubble__author sr-only' : 'bubble__author'}>
                     {mien ? 'Vous' : message.authorName}
                     {mien ? null : <span className="bubble__role"> · {ROLES[message.authorRole] ?? ''}</span>}
                   </span>
