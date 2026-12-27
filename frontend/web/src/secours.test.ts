@@ -29,11 +29,12 @@ describe('les trois portes', () => {
     expect(suite).toMatch(/essentiels > 0 \? '\/profil\/essentiel' : '\/profil\/compte-pret'/)
   })
 
-  it('sur l’accueil des trois profils', () => {
+  // 27/12, soir : l'élève et le professeur la trouvent dans leur Profil (la
+  // garde suivante) ; l'école la garde sur son tableau, où elle est obligatoire.
+  it('sur le tableau de l’école, et plus sur ceux de l’élève et du professeur', () => {
     expect(lire('screens/Ecole.tsx')).toContain('<CarteSecours />')
-    expect(lire('screens/Dashboard.tsx')).toContain('<CarteSecours />')
-    // Un seul accueil, avec ou sans séance (20/12).
-    expect(lire('screens/Famille.tsx').match(/<CarteSecours eleve \/>/g)).toHaveLength(1)
+    expect(lire('screens/Dashboard.tsx')).not.toContain('<CarteSecours')
+    expect(lire('screens/Famille.tsx')).not.toContain('<CarteSecours')
   })
 
   it('dans chaque profil, à côté du mot de passe', () => {

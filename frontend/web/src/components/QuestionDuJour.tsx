@@ -56,7 +56,35 @@ export function QuestionDuJour() {
     return () => window.clearTimeout(t)
   }, [ouvert, derniere, reponse])
 
-  if (!ouvert || !q) return null
+  if (!q) return null
+
+  /*
+   * Fermée avant la fin (27/12, soir) : une petite carte reste dans la
+   * colonne de l'accueil, avec ce qu'il reste et de quoi reprendre. Sans
+   * elle, les questions ne revenaient qu'à la prochaine ouverture.
+   */
+  if (!ouvert) {
+    const restantes = questions.filter((x) => !x.repondue && !reponses[x.id])
+    if (restantes.length === 0) return null
+    return (
+      <section className="card question-du-jour-carte" aria-label="Questions du jour">
+        <span className="question-du-jour-carte__etiquette">Questions du jour · 1 min</span>
+        <p className="question-du-jour-carte__reste">
+          {restantes.length} question{restantes.length > 1 ? 's' : ''} sur {questions.length}
+          {restantes.length > 1 ? ' attendent' : ' attend'} votre réponse.
+        </p>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setIndex(questions.indexOf(restantes[0]))
+            setOuvert(true)
+          }}
+        >
+          Répondre
+        </Button>
+      </section>
+    )
+  }
 
   async function repondre(id: string) {
     if (!q || reponse || envoi) return

@@ -98,7 +98,7 @@ describe('le bandeau de page', () => {
     'src/screens/Teachers.tsx',
     'src/screens/Live.tsx',
     'src/screens/Courses.tsx',
-    'src/screens/Famille.tsx',
+    // L'accueil de l'élève ouvre sur sa carte depuis le 27/12 (le croquis).
     // Le tableau du professeur a son en-tête fin depuis le 27/12 : la carte bleue est partie.
     'src/screens/Revenue.tsx',
   ]

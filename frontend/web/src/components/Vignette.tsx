@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { adresseDeLaVignette } from '../api/server'
-import { Icon } from './ui'
+import { MotifDeMatiere } from './Motif'
 
 /** « 1:05:12 », « 12:04 » : la durée comme sous une vidéo. */
 export function dureeDeVideo(secondes: number): string {
@@ -50,9 +50,10 @@ export function VignetteDeCours({
           onError={() => setRatee(true)}
         />
       ) : (
+        // La matière dessinée (27/12) plutôt qu'une tuile violette : trois
+        // cours sans miniature ne font plus trois rectangles identiques.
         <span className="vignette__defaut" aria-hidden="true">
-          <Icon name="play" size={petite ? 18 : 28} />
-          {!petite && sujet ? <span className="vignette__sujet">{sujet}</span> : null}
+          <MotifDeMatiere sujet={sujet} className="vignette__motif" />
         </span>
       )}
       {secondes && secondes > 0 && !petite ? (

@@ -166,11 +166,14 @@ describe('les sept écrans ouverts le 11/10 sont atteignables', () => {
     // vérifiée plus bas, au tableau du professeur.
   ]
 
-  it('/offres ET LE CATALOGUE ONT LEUR PORTE AU TABLEAU DU PROFESSEUR (21/12)', () => {
-    const bord = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
+  // 21/12 : leurs onglets partent pour le Labo, leurs portes vont au tableau
+  // de bord. 27/12, soir : la carte quitte le tableau, les portes passent au
+  // menu du compte.
+  it('/offres ET LE CATALOGUE ONT LEUR PORTE DANS LE MENU DU PROFESSEUR', () => {
+    const menu = readFileSync('src/components/MenuDuCompte.tsx', 'utf-8')
     for (const chemin of ['/offres', '/cours']) {
       expect(routes.has(chemin), `route ${chemin} absente`).toBe(true)
-      expect(bord, `plus aucune porte vers ${chemin}`).toContain(`to="${chemin}"`)
+      expect(menu, `plus aucune porte vers ${chemin}`).toContain(`vers: '${chemin}'`)
     }
   })
 
@@ -600,13 +603,13 @@ describe('les routes atteignables', () => {
  * les deux « Cours » dans la même interface rendrait le mot inutile.
  */
 describe('les cours, vus d’un compte professeur', () => {
-  it('le catalogue a sa porte au tableau de bord (21/12)', () => {
+  it('le catalogue a sa porte dans le menu du compte (27/12)', () => {
     // Il a quitté la barre pour le Labo ; on y va toujours en un geste.
     expect(
-      readFileSync('src/screens/Dashboard.tsx', 'utf-8'),
+      readFileSync('src/components/MenuDuCompte.tsx', 'utf-8'),
       'un professeur ne peut pas voir ce que la plateforme propose, ni à '
         + 'quoi son cours est comparé quand quelqu’un choisit',
-    ).toContain('to="/cours"')
+    ).toContain("vers: '/cours'")
   })
 
   it('et « Mes cours » est atteignable depuis le tableau de bord', () => {
@@ -614,7 +617,7 @@ describe('les cours, vus d’un compte professeur', () => {
     expect(
       bord,
       'plus aucun chemin vers ses cours déposés : il faut connaître l’adresse',
-    ).toContain("navigate('/cours/mes-cours')")
+    ).toContain('to="/cours/mes-cours"')
   })
 })
 
@@ -670,10 +673,13 @@ describe('chaque profil voit ce qui le concerne', () => {
     // L'assistant n'a plus d'onglet : son bouton flottant, dans Messages,
     // mène aussi à sa page entière.
     expect(lireSrc('components/AssistantFlottant.tsx')).toContain('to="/assistant"')
+    // 27/12, soir : ses cours vidéo depuis leur carte, ses quiz par leur
+    // onglet, son dossier par « Pour bien commencer » et le menu du compte.
     const prof = lireSrc('screens/Dashboard.tsx')
-    for (const page of ['/cours/mes-cours', '/quiz/mes-quiz', '/profil/dossier']) {
-      expect(prof, page).toContain(`navigate('${page}')`)
-    }
+    expect(prof).toContain('to="/cours/mes-cours"')
+    expect(prof).toContain("vers: '/profil/dossier'")
+    expect(lireSrc('App.tsx')).toContain("{ to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const }")
+    expect(lireSrc('components/MenuDuCompte.tsx')).toContain("vers: '/profil/dossier'")
     // Les offres, par « Pour bien commencer » depuis le 19/12.
     expect(prof).toContain("vers: '/offres'")
     const ecole = lireSrc('screens/Ecole.tsx')

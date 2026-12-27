@@ -40,6 +40,10 @@ export function entreesDuCompte(role: Session['role']): Entree[] {
         { vers: '/profil/dossier', mot: 'Mon dossier', icone: 'file' },
         { vers: '/revenus', mot: 'Mes revenus', icone: 'wallet' },
         { vers: '/cours/mes-cours', mot: 'Mes cours vidéo', icone: 'play' },
+        // Le catalogue et les offres d'emploi (27/12, soir) : leur carte a quitté
+        // le tableau de bord, leurs portes sont ici.
+        { vers: '/cours', mot: 'Le catalogue des cours', icone: 'search' },
+        { vers: '/offres', mot: 'Offres d’emploi', icone: 'briefcase' },
         { vers: '/recrutement', mot: 'Offres des écoles', icone: 'diploma' },
         { vers: '/guide', mot: 'Le guide du professeur', icone: 'sparkle' },
       ]

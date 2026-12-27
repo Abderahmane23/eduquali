@@ -19,7 +19,7 @@ export function noterDernierCours(id: string, titre: string) {
   }
 }
 
-function dernierCours(): { id: string; titre: string } | null {
+export function dernierCours(): { id: string; titre: string } | null {
   try {
     const brut = window.localStorage.getItem('dernier-cours')
     const v = brut ? (JSON.parse(brut) as { id?: unknown; titre?: unknown }) : null

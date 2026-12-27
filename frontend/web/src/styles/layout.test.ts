@@ -156,7 +156,10 @@ describe('les pages à deux colonnes sont équilibrées', () => {
 
   it('le tableau du professeur range son bas en grille souple', () => {
     const source = readFileSync('src/screens/Dashboard.tsx', 'utf-8')
-    expect(source).toContain('className="tableau-bas"')
+    // 27/12, soir : la grille des tableaux, deux tiers et un tiers.
+    for (const classe of ['className="tb-grille"', 'className="tb-principale"', 'className="tb-cote"']) {
+      expect(source).toContain(classe)
+    }
     expect(source).not.toContain('className="pagegrid__aside"')
   })
 

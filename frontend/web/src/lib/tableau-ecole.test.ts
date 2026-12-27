@@ -57,9 +57,12 @@ describe('le professeur et l’élève, même sans donnée (20/12)', () => {
   it('LE TABLEAU DU PROFESSEUR PORTE LES VISUELS DU GUIDE : REVENUS ET QUINZE PLACES', () => {
     const tableau = lire('../screens/Dashboard.tsx')
     expect(tableau).toContain('D’où vient votre argent')
-    expect(tableau).toContain('Disponible maintenant')
+    // 27/12, soir : ce qu'il peut retirer est dans les chiffres du haut.
+    expect(tableau).toContain('libelle="Disponible"')
+    expect(tableau).toContain('gnfCourt(argent.data.available)')
     // Les quinze places, sur la prochaine séance comme sur sa carte vide.
-    expect(tableau.match(/<Quinze/g)?.length).toBeGreaterThanOrEqual(2)
+    // Les quinze places sur chaque séance de l'agenda.
+    expect(tableau.match(/<Quinze/g)?.length).toBeGreaterThanOrEqual(1)
     expect(tableau).toContain('Programmer une séance')
     expect(tableau).not.toContain('<EmptyState')
     // Le nom du professeur au-dessus du titre, sans « Bonjour », et sans la carte bleue (27/12).
@@ -69,9 +72,11 @@ describe('le professeur et l’élève, même sans donnée (20/12)', () => {
   it('L’ACCUEIL DE L’ÉLÈVE N’A PLUS DE RENDU À PART QUAND IL N’A AUCUNE SÉANCE', () => {
     const accueil = lire('../screens/Famille.tsx')
     expect(accueil).not.toContain('if (seances.length === 0)')
-    expect(accueil).toContain('<DerniereSeanceVide />')
-    expect(accueil).toContain('Rien à rattraper.')
-    expect(accueil).toContain('Aucun quiz en ligne pour l’instant.')
+    // 27/12, soir : chaque carte reste, vide, avec ce qui la remplira.
+    expect(accueil).toContain('Aucune séance réservée')
+    expect(accueil).toContain('Rien à reprendre pour l’instant.')
+    expect(accueil).toContain("'Bientôt en ligne'")
+    expect(accueil).toContain('Aucun cours en ligne pour l’instant.')
     // Le podium dessiné à vide.
     expect(lire('../components/Recompenses.tsx')).toContain('Podium, encore vide')
   })

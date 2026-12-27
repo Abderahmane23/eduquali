@@ -1,6 +1,35 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { Icon, type IconName } from './ui'
+
+export type TonDeTuile = 'violette' | 'jaune' | 'vert' | 'rouge'
+
+/** Une icône dans sa pastille teintée : le repère d'une tuile ou d'une ligne. */
+export function TuileIcone({ icone, ton = 'violette' }: { icone: IconName; ton?: TonDeTuile }) {
+  return (
+    <span className={`tuile-icone tuile-icone--${ton}`} aria-hidden="true">
+      <Icon name={icone} size={18} />
+    </span>
+  )
+}
+
+/**
+ * Le petit dessin d'une tuile : une barre par valeur, la plus grande à pleine
+ * hauteur. Rien sous deux valeurs — une barre seule ne dessine rien.
+ */
+export function MiniBarres({ valeurs }: { valeurs: number[] }) {
+  const max = Math.max(0, ...valeurs)
+  if (valeurs.length < 2 || max === 0) return null
+  return (
+    <span className="mini-barres" aria-hidden="true">
+      {valeurs.map((v, i) => (
+        <i key={i} style={{ height: `${Math.max(8, Math.round((v / max) * 100))}%` }} />
+      ))}
+    </span>
+  )
+}
+
 /**
  * Les chiffres en tête d'un tableau de bord (27/12).
  *
@@ -17,24 +46,46 @@ export function Kpis({ libelle, children }: { libelle: string; children: ReactNo
   )
 }
 
+/**
+ * Une tuile de chiffre.
+ *
+ * Le 27/12 (soir), les tuiles grandissent : une icône dans une pastille
+ * teintée devant l'étiquette, le chiffre en grand, et en bas la ligne qui le
+ * situe avec, quand il y en a un, un petit dessin des données (`extra`) —
+ * les minutes de chaque séance, les initiales des premiers élèves.
+ */
 export function Kpi({
   libelle,
   valeur,
   sous,
   vers,
   onClick,
+  icone,
+  ton = 'violette',
+  extra,
 }: {
   libelle: string
   valeur: string
   sous?: string
   vers?: string
   onClick?: () => void
+  icone?: IconName
+  ton?: TonDeTuile
+  extra?: ReactNode
 }) {
   const contenu = (
     <>
-      <span className="kpi__libelle">{libelle}</span>
+      <span className="kpi__libelle">
+        {icone ? <TuileIcone icone={icone} ton={ton} /> : null}
+        {libelle}
+      </span>
       <span className="kpi__valeur">{valeur}</span>
-      {sous ? <span className="kpi__sous">{sous}</span> : null}
+      {sous || extra ? (
+        <span className="kpi__bas">
+          {sous ? <span className="kpi__sous">{sous}</span> : <span />}
+          {extra}
+        </span>
+      ) : null}
     </>
   )
   if (vers) {

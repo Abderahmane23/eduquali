@@ -41,14 +41,17 @@ describe('le croquis du 27/12', () => {
   it('L’ACCUEIL DE L’ÉLÈVE : SA CARTE, LES COURS, « JE ME PRÉPARE » ; NI BONJOUR, NI POINTS, NI CLASSEMENT', () => {
     const accueil = lire('screens/Famille.tsx')
     expect(accueil).toContain('<CarteDeLEleve')
-    expect(accueil).toContain('<Link className="btn btn--ghost" to="/quiz">Quiz</Link>')
-    expect(accueil).toContain('<Link className="btn btn--ghost" to="/examens">Exos</Link>')
-    expect(accueil).toContain('<Link className="btn btn--ghost" to="/labo">Labos</Link>')
-    expect(accueil).toContain('<div className="scroller scroller--compact">')
+    // 27/12, soir : « Je me prépare » devient trois grandes tuiles, chacune
+    // avec son état ; les cours ont leur image.
+    for (const vers of ["vers: '/quiz'", "vers: '/examens'", "vers: '/labo'"]) expect(accueil).toContain(vers)
+    expect(accueil).toContain('<PourVotreClasse')
+    expect(accueil).not.toContain('<PageHead')
+    expect(accueil).not.toContain('<Classement')
     // « Bonjour » et les points restent pour les anciens comptes de parents seulement.
-    expect(accueil).toContain('{eleve ? null : (\n        <PageHead')
     const carte = lire('components/CarteDeLEleve.tsx')
-    expect(carte).toContain('<span className="carte-eleve__libelle">Mes badges</span>')
+    expect(carte).toContain("'Mes badges'")
+    expect(carte).toContain('<MaSemaine />')
+    expect(carte).not.toMatch(/progression\??\.(points|rang)/)
   })
 
   it('LA CHOUETTE PLUS PETITE, ET PLUS DE SOUS-TEXTE SOUS « AUCUN EXAMEN BLANC »', () => {
@@ -83,3 +86,48 @@ describe('le modèle du croquis, sur toutes les pages (27/12)', () => {
   })
 })
 
+
+describe('les tableaux de bord du 27/12 au soir', () => {
+  const eleve = lire('screens/Famille.tsx')
+  const prof = lire('screens/Dashboard.tsx')
+  const ecole = lire('screens/Ecole.tsx')
+  const carte = lire('components/CarteDeLEleve.tsx')
+
+  it('LES TROIS TABLEAUX ONT LA MÊME GRILLE', () => {
+    for (const source of [eleve, prof, ecole]) {
+      for (const classe of ['className="screen tb"', 'className="tb-grille"', 'className="tb-principale"', 'className="tb-cote"']) {
+        expect(source).toContain(classe)
+      }
+    }
+  })
+
+  it('UNE SECTION VIDE A SA PHRASE ET SON BOUTON', () => {
+    // Le propriétaire : « add a small text and an action button, don't leave empty ».
+    expect((eleve.match(/className="vide-court"/g) ?? []).length).toBeGreaterThanOrEqual(4)
+    expect((prof.match(/className="vide-court"/g) ?? []).length).toBeGreaterThanOrEqual(4)
+    expect((ecole.match(/className="vide-court"/g) ?? []).length).toBeGreaterThanOrEqual(5)
+    for (const source of [eleve, prof, ecole]) {
+      const blocs = source.split('className="vide-court"').slice(1)
+      for (const bloc of blocs) expect(bloc.slice(0, 600)).toMatch(/<AllerA /)
+    }
+  })
+
+  it('« MON LIEN » EST EN HAUT, SOUS « PROGRAMMER UNE SÉANCE », ET RIEN D’AUTRE', () => {
+    expect(prof.indexOf('<MonLien')).toBeGreaterThan(prof.indexOf('Programmer une séance'))
+    expect(prof.indexOf('<MonLien')).toBeLessThan(prof.indexOf('<Kpis libelle="Vos chiffres">'))
+    expect(prof).not.toContain('<Partager')
+    expect(prof).not.toContain('Faites connaître vos cours')
+  })
+
+  it('LA CARTE DE L’ÉLÈVE : LA CLASSE PUIS L’ÉCOLE SUR UNE LIGNE, RIEN SOUS « SÉRIE »', () => {
+    expect(carte).toContain("[classe, ecole].filter(Boolean).join(' · ')")
+    const serie = carte.slice(carte.indexOf('<dt>Série</dt>'), carte.indexOf('<dt>Objectif</dt>'))
+    expect(serie).not.toContain('trois-chiffres__sous')
+    expect(lire('api/server.ts')).toContain("appel<{ levelId: string | null; ecole?: string | null }>('/eleve/classe')")
+  })
+
+  it('CE QUI EST VU D’UN COURS VIDÉO EST NOTÉ SUR LE SERVEUR', () => {
+    expect(lire('screens/CoursePlayer.tsx')).toContain('coursVideo.vue(id, choisi.id)')
+    expect(eleve).toContain('coursVideo.avancement()')
+  })
+})

@@ -201,7 +201,8 @@ export const mesCours = {
 
 /** La classe de l'élève, après ses questions essentielles (16/12). */
 export const eleveFiche = {
-  lire: () => appel<{ levelId: string | null }>('/eleve/classe'),
+  /** Sa classe, et son école quand il y est inscrit (27/12, soir). */
+  lire: () => appel<{ levelId: string | null; ecole?: string | null }>('/eleve/classe'),
   classe: (levelId: string) =>
     appel<{ levelId: string }>('/eleve/classe', {
       method: 'POST',
@@ -2918,6 +2919,36 @@ export interface Progression {
 
 export const progression = {
   lire: () => appel<Progression>('/eleve/progression'),
+}
+
+/**
+ * Ce qu'un élève a vu de chaque cours vidéo (27/12, migration 0118).
+ *
+ * Le lecteur notait les vidéos ouvertes dans le navigateur seulement :
+ * l'accueil ne pouvait pas dire « 3 vidéos sur 8 », et un autre appareil
+ * repartait de zéro. Une vidéo ouverte est maintenant notée aussi sur le
+ * serveur ; il rend, par cours, les vidéos vues sur les vidéos du cours, le
+ * plus récent d'abord.
+ */
+export interface AvancementDUnCours {
+  coursId: string
+  titre: string
+  sujet: string | null
+  vues: number
+  total: number
+  /** Les identifiants des vidéos vues, pour reprendre sur un autre appareil. */
+  videos: string[]
+  derniere: string
+}
+
+export const coursVideo = {
+  avancement: () => appel<{ cours: AvancementDUnCours[] }>('/eleve/cours/avancement'),
+  /** Une vidéo ouverte : rien n'est compté deux fois, l'heure est mise à jour. */
+  vue: (coursId: string, itemId: string) =>
+    appel<{ ok: true }>(`/courses/${encodeURIComponent(coursId)}/avancement`, {
+      method: 'POST',
+      body: { itemId },
+    }),
 }
 
 export interface ExamenBlanc {

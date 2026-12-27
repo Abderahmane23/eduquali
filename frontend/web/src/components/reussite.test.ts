@@ -22,16 +22,21 @@ describe('les réussites et l’accueil de l’élève (20/12)', () => {
   it('L’ACCUEIL, DU PLUS URGENT AU MOINS URGENT', () => {
     const a = lire('src/screens/Famille.tsx')
     // Le croquis du 27/12 : la carte de l'élève (avec « Reprendre »), les cours, « Je me prépare », puis la semaine.
-    const ordre = ['<CarteDeLEleve', 'aria-label="Cours disponibles"', 'aria-label="Je me prépare"', '<MaSemaine />', '<QuestionDuJour />', '<ApresLaSeance />']
+    // 27/12, soir : la carte, « Maintenant », l'après-séance, « Je me prépare »,
+    // « Continuer », les cours ; puis la colonne : les séances, la question du
+    // jour, mes cours. Sur un téléphone, `order` les intercale.
+    const ordre = ['<CarteDeLEleve', '<Maintenant', '<ApresLaSeance />', '<JeMePrepare', '<Continuer', '<PourVotreClasse', '<AgendaEleve', '<QuestionDuJour />', '<MesCoursAchetes']
     const places = ordre.map((m) => a.indexOf(m))
     places.forEach((p, i) => expect(p, ordre[i]).toBeGreaterThan(-1))
     expect([...places].sort((x, y) => x - y)).toEqual(places)
     expect(a).not.toContain('ParQuoiCommencer')
     // Prochaine séance et dernière séance : hors du compte de l'élève (20/12) ;
     // les cours reviennent sous « Cours disponibles » (27/12), sans classement.
-    expect(a).toContain("{session?.role !== 'STUDENT' && (")
-    expect(a).toContain('{eleve ? null : podium}')
-    expect(lire('src/components/CarteDeLEleve.tsx')).toContain('<Reprendre moi={moi} epreuveDite={epreuveDite} enLigne />')
+    // Il n'existe plus de compte de parent : l'accueil est celui de l'élève,
+    // sans podium. « Reprendre » est devenu « Continuer ».
+    expect(a).not.toContain('podium')
+    expect(a).toContain("action: 'Reprendre l’examen'")
+    expect(a).toContain("action: 'Reprendre le cours'")
   })
 
   it('le bouton « + » garde sa place sous le contenu', () => {

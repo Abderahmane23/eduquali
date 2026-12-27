@@ -10,9 +10,16 @@ const lire = (chemin: string) => readFileSync(new URL(`./${chemin}`, import.meta
 describe('ce qui attend le professeur', () => {
   const tableau = lire('screens/Dashboard.tsx')
 
-  it('LES DEUX CARTES SONT EN TÊTE, AVANT LES CHIFFRES', () => {
-    expect(tableau.indexOf('<AFaire />')).toBeGreaterThan(tableau.indexOf('<PageHead marque'))
-    expect(tableau.indexOf('<AFaire />')).toBeLessThan(tableau.indexOf('<section className="chiffres"'))
+  // 27/12, soir : les deux cartes et « Vos élèves attendent » ne font plus
+  // qu'une liste, filtrée, en tête de la colonne d'action.
+  it('« À FAIRE » EST UNE SEULE CARTE, EN TÊTE DE LA COLONNE D’ACTION', () => {
+    const cote = tableau.indexOf('<aside className="tb-cote">')
+    expect(cote).toBeGreaterThan(-1)
+    expect(tableau.indexOf('<AFaire attentes={attentes.data} />')).toBeGreaterThan(cote)
+    expect(tableau.indexOf('<AFaire attentes={attentes.data} />')).toBeLessThan(tableau.indexOf('<DOuVientVotreArgent'))
+    for (const filtre of ["['corriger', 'Corriger', nCorriger]", "['relancer', 'Relancer', eleves.length]", "['demandes', 'Demandes', lignesDemandes.length]"]) {
+      expect(tableau).toContain(filtre)
+    }
     expect(lire('api/server.ts')).toContain("aFaire: () => appel<AFaireDuProf>('/prof/a-faire')")
   })
 

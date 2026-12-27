@@ -4482,6 +4482,133 @@ app.post('/courses/:id/view', async (c) => {
   return c.json({ comptee: true })
 })
 
+// --- Ce que l'eleve a vu d'un cours (27/12, soir, migration 0118) ---------
+//
+// Le lecteur notait les videos ouvertes dans le navigateur seulement :
+// l'accueil ne pouvait pas dire « 3 videos sur 8 », et un autre appareil
+// repartait de zero. Ouvrir une video la note ici aussi. Ce n'est pas une vue
+// payee : celles-la restent dans `course_views`, trente secondes au moins.
+//
+// L'element doit appartenir au cours nomme dans l'adresse : sans ce controle,
+// n'importe quel identifiant remplirait la table.
+app.post('/courses/:id/avancement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const corps = await c.req
+    .json<{ itemId?: unknown }>()
+    .catch(() => ({}) as { itemId?: unknown })
+  const itemId = typeof corps.itemId === 'string' ? corps.itemId.trim() : ''
+  if (!itemId || itemId.length > 200) {
+    return c.json({ error: 'La vidéo manque.' }, 400)
+  }
+
+  const coursId = c.req.param('id')
+  const service = asService()
+  const { data: element } = await service
+    .from('course_items')
+    .select('id, course_chapters!inner ( course_id )')
+    .eq('id', itemId)
+    .maybeSingle()
+  const chapitre = element?.course_chapters as
+    | { course_id: string }
+    | { course_id: string }[]
+    | null
+    | undefined
+  const duCours = Array.isArray(chapitre) ? chapitre[0]?.course_id : chapitre?.course_id
+  if (!element || duCours !== coursId) {
+    return c.json({ error: 'Cette vidéo n’est pas dans ce cours.' }, 404)
+  }
+
+  const { error } = await service.from('course_item_seen').upsert(
+    { viewer_id: userId, item_id: itemId, course_id: coursId, seen_at: new Date().toISOString() },
+    { onConflict: 'viewer_id,item_id' },
+  )
+  if (error) {
+    console.error('[avancement] ecriture', error.message)
+    return c.json({ error: 'La vidéo n’a pas pu être notée.' }, 500)
+  }
+  return c.json({ ok: true })
+})
+
+/**
+ * Ce que l'eleve a vu de chaque cours : les videos vues sur les videos du
+ * cours, le plus recent d'abord. Cinquante cours au plus ; un document ouvert
+ * ne compte pas, seules les videos font le « sur 8 ».
+ */
+app.get('/eleve/cours/avancement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const service = asService()
+  const { data: vues, error } = await service
+    .from('course_item_seen')
+    .select('item_id, course_id, seen_at')
+    .eq('viewer_id', userId)
+    .order('seen_at', { ascending: false })
+    .limit(2000)
+  if (error) {
+    console.error('[avancement] lecture', error.message)
+    return c.json({ error: 'Lecture impossible pour le moment.' }, 500)
+  }
+
+  // L'ordre de la lecture est celui du plus recent : le premier vu de chaque
+  // cours porte sa derniere ouverture.
+  const parCours = new Map<string, { vues: string[]; derniere: string }>()
+  for (const v of vues ?? []) {
+    const cle = v.course_id as string
+    const entree = parCours.get(cle) ?? { vues: [], derniere: v.seen_at as string }
+    entree.vues.push(v.item_id as string)
+    parCours.set(cle, entree)
+  }
+  const ids = [...parCours.keys()].slice(0, 50)
+  if (ids.length === 0) return c.json({ cours: [] })
+
+  const [{ data: fiches }, { data: chapitres }] = await Promise.all([
+    service.from('video_courses').select('id, title, subjects ( name )').in('id', ids),
+    service.from('course_chapters').select('id, course_id').in('course_id', ids),
+  ])
+  const coursDuChapitre = new Map(
+    (chapitres ?? []).map((ch) => [ch.id as string, ch.course_id as string]),
+  )
+  const { data: elements } = coursDuChapitre.size
+    ? await service
+        .from('course_items')
+        .select('id, chapter_id')
+        .eq('kind', 'VIDEO')
+        .in('chapter_id', [...coursDuChapitre.keys()])
+    : { data: [] as { id: string; chapter_id: string }[] }
+  const videosDuCours = new Map<string, Set<string>>()
+  for (const e of elements ?? []) {
+    const cours = coursDuChapitre.get(e.chapter_id as string)
+    if (!cours) continue
+    const ensemble = videosDuCours.get(cours) ?? new Set<string>()
+    ensemble.add(e.id as string)
+    videosDuCours.set(cours, ensemble)
+  }
+
+  const cours = ids.flatMap((id) => {
+    const fiche = (fiches ?? []).find((f) => f.id === id)
+    const entree = parCours.get(id)
+    if (!fiche || !entree) return []
+    const toutes = videosDuCours.get(id) ?? new Set<string>()
+    const videos = entree.vues.filter((v) => toutes.has(v))
+    const sujet = fiche.subjects as { name: string } | { name: string }[] | null
+    return [
+      {
+        coursId: id,
+        titre: fiche.title as string,
+        sujet: (Array.isArray(sujet) ? sujet[0]?.name : sujet?.name) ?? null,
+        vues: videos.length,
+        total: toutes.size,
+        videos,
+        derniere: entree.derniere,
+      },
+    ]
+  })
+  return c.json({ cours })
+})
+
 /**
  * Les compteurs de plusieurs cours, et leurs extraits, en un appel.
  *
@@ -8315,12 +8442,25 @@ app.get('/account/telechargement', async (c) => {
 app.get('/eleve/classe', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
-  const { data } = await asService()
-    .from('students')
-    .select('level_id')
-    .eq('user_id', userId)
-    .maybeSingle()
-  return c.json({ levelId: (data?.level_id as string | null) ?? null })
+  const service = asService()
+  // L'ecole de l'eleve (27/12, soir), pour sa carte : « 10e annee · Groupe
+  // scolaire X ». Seule une place ACTIVE compte — une invitation pas encore
+  // acceptee n'est pas une inscription. La plus recente, s'il en a plusieurs.
+  const [{ data }, { data: inscription }] = await Promise.all([
+    service.from('students').select('level_id').eq('user_id', userId).maybeSingle(),
+    service
+      .from('institution_class_students')
+      .select('institution_classes!inner ( institutions!inner ( name ) )')
+      .eq('student_user_id', userId)
+      .eq('status', 'ACTIVE')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  const premier = <T,>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : (x ?? undefined))
+  const classe = premier(inscription?.institution_classes as { institutions: { name: string } | { name: string }[] } | undefined)
+  const ecole = premier(classe?.institutions)?.name ?? null
+  return c.json({ levelId: (data?.level_id as string | null) ?? null, ecole })
 })
 
 app.post('/eleve/classe', async (c) => {

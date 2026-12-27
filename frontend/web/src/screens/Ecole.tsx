@@ -13,8 +13,8 @@ import { PageHead, RowItem, SegmentedToggle } from '../components/kit'
 import {
   Banner,
   Button,
-  Card,
   EmptyState,
+  Icon,
   Progress,
   Select,
   Skeleton,
@@ -39,7 +39,10 @@ import { MotDeChouette } from '../components/Chouette'
 import { useSession } from '../app/session'
 import { useGainDepuis } from '../lib/gainDepuis'
 import { dureeEnMots } from '../lib/format'
-import { Etat, Kpi, Kpis } from '../components/Kpi'
+import { Etat, Kpi, Kpis, TuileIcone } from '../components/Kpi'
+import { Creneau, SeptJours, jourCourt } from '../components/Agenda'
+import { MotifDeMatiere } from '../components/Motif'
+import { timeLabel } from '../lib/slots'
 
 /*
  * L'espace d'une école : son tableau de bord, et la présence de ses élèves.
@@ -121,7 +124,7 @@ export function TableauEcole() {
   const dues = tableau?.minutes?.dues ?? tableau?.presence.minutesDues ?? 0
 
   return (
-    <div className="screen stack">
+    <div className="screen tb">
       {/*
         L'en-tête, fin (27/12) : le grand bandeau violet prenait la moitié de
         l'écran pour un anneau souvent vide. Le nom de l'établissement, le
@@ -151,24 +154,30 @@ export function TableauEcole() {
         <Kpis libelle="La santé de l’école">
           <Kpi
             libelle="Heures suivies"
+            icone="clock"
             valeur={dureeEnMots(suivies)}
             sous={dues > 0 ? `sur ${dureeEnMots(dues)} dues` : periodeEnMots(tableau.jours)}
             vers="/presence"
           />
           <Kpi
             libelle="Présence"
+            icone="check"
+            ton="vert"
             valeur={places > 0 ? `${Math.round(part(presences, places) * 100)} %` : '—'}
             sous={places > 0 ? `${presences} présences sur ${places} places` : 'Aucune séance tenue'}
             vers="/presence"
           />
           <Kpi
             libelle="Séances tenues"
+            icone="play"
+            ton="jaune"
             valeur={String(tableau.seances.tenues)}
             sous={`${tableau.seances.aVenir} à venir`}
             vers="/presence?vue=seances"
           />
           <Kpi
             libelle="Quiz terminés"
+            icone="clipboard"
             valeur={typeof tableau.quiz?.termines === 'number' ? String(tableau.quiz.termines) : '—'}
             sous="par vos élèves"
             vers="/presence"
@@ -215,41 +224,38 @@ export function TableauEcole() {
         />
       ) : null}
 
+      {/*
+        La grille des tableaux (27/12, soir), la même que chez le professeur et
+        l'élève : ce qu'on parcourt à gauche, ce sur quoi on agit à droite. Sur
+        un téléphone, une colonne, dans l'ordre de l'urgence : les classes, ce
+        qui attend une réponse, les prochaines séances, les heures par cours.
+      */}
       {ouverte ? (
-        <div className="ecole-grille">
-          {/* L'état de chaque classe, tout de suite (27/12) ; une classe mène à ses élèves. */}
-          <EtatDesClasses tableau={tableau} />
-          {/* Les heures suivies, cours par cours (27/12). */}
-          <HeuresParCours tableau={tableau} />
-          {/* Ce qui attend une réponse. */}
-          <ATraiter tableau={tableau} />
-          <Prochaines tableau={tableau} />
-          <ParSemaine tableau={tableau} />
-          <Visibilite tableau={tableau} />
-          {/* Le lien d'inscription, le rapport et l'avis (19/12). */}
-          <LienDInscription />
-          <AvisDeLEcole />
+        <div className="tb-grille">
+          <div className="tb-principale">
+            {/* L'état de chaque classe, tout de suite (27/12) ; une classe mène à ses élèves. */}
+            <EtatDesClasses tableau={tableau} />
+            {/* Les heures suivies, cours par cours (27/12). */}
+            <HeuresParCours tableau={tableau} />
+            <ParSemaine tableau={tableau} />
+          </div>
+          <aside className="tb-cote">
+            {/* Ce qui attend une réponse. */}
+            <ATraiter tableau={tableau} />
+            <Prochaines tableau={tableau} />
+            <div className="tb-pile tb-o8">
+              <Visibilite tableau={tableau} />
+              {/* Le lien d'inscription, le rapport et l'avis (19/12). */}
+              <LienDInscription />
+              <AvisDeLEcole />
+              <PourVosEleves />
+            </div>
+          </aside>
         </div>
       ) : null}
 
       {/* Les documents de vérification (25/12) : l'équipe les lit avant de vérifier. */}
       <DocumentsDeLEcole />
-
-      {/* Les Olympiades EduQuali (20/12) : vos classes contre les autres. */}
-      <Card>
-        <RowItem
-          title="Olympiades EduQuali"
-          end={<Link className="btn btn--ghost" to="/olympiades/equipe">Choisir nos dix élèves</Link>}
-        />
-      </Card>
-
-      {/* Les laboratoires (21/12) : ce que vos élèves et vos professeurs y font. */}
-      <Card>
-        <RowItem
-          title="Laboratoires"
-          end={<Link className="btn btn--ghost" to="/labo">Voir les labos</Link>}
-        />
-      </Card>
 
       <CarteSecours />
     </div>
@@ -264,15 +270,16 @@ export function TableauEcole() {
  */
 function EtatDesClasses({ tableau }: { tableau: Tableau }) {
   return (
-    <section className="tdb-carte ecole-grille__large" aria-label="État des classes">
-      <div className="tdb-carte__tete">
-        <h2 className="tdb-carte__titre">État des classes</h2>
+    <section className="card tb-carte tb-o1" aria-labelledby="etat-des-classes">
+      <div className="tb-carte__tete">
+        <h2 id="etat-des-classes" className="tb-carte__titre">État des classes</h2>
         <Link className="small" to="/configuration">Gérer les classes</Link>
       </div>
       {tableau.parClasse.length === 0 ? (
-        <p className="muted small">
-          Aucune classe pour l’instant. <Link to="/configuration">Créer votre première classe</Link>
-        </p>
+        <div className="vide-court">
+          <p className="muted small">Aucune classe pour l’instant. Chaque classe affichera ici ses inscrits et sa présence.</p>
+          <AllerA vers="/configuration" second>Créer une classe</AllerA>
+        </div>
       ) : (
         <ul className="tdb-lignes">
           {tableau.parClasse.map((classe) => {
@@ -319,23 +326,38 @@ function HeuresParCours({ tableau }: { tableau: Tableau }) {
   const cours = tableau.minutes?.parCours
   if (!cours) return null
   return (
-    <section className="tdb-carte" aria-label="Heures suivies par cours">
-      <div className="tdb-carte__tete">
-        <h2 className="tdb-carte__titre">Heures suivies par cours</h2>
+    <section className="card tb-carte tb-o4" aria-labelledby="heures-par-cours">
+      <div className="tb-carte__tete">
+        <h2 id="heures-par-cours" className="tb-carte__titre">Heures suivies par cours</h2>
+        <span className="muted small">{periodeEnMots(tableau.jours)}</span>
       </div>
       {cours.length === 0 ? (
-        <p className="muted small">Aucune séance tenue sur la période. Le temps suivi par vos élèves s’affichera ici, cours par cours.</p>
+        <div className="vide-court">
+          <p className="muted small">Aucune séance tenue sur la période. Le temps suivi par vos élèves s’affichera ici, cours par cours.</p>
+          <AllerA vers="/configuration" second>Gérer les professeurs</AllerA>
+        </div>
       ) : (
-        <ul className="tdb-lignes">
-          {cours.map((c) => (
-            <li key={c.coursId} className="tdb-ligne">
-              <span className="tdb-ligne__nom">{c.titre}</span>
-              <strong className="small">{dureeEnMots(c.suivies)}</strong>
-              <span className="tdb-ligne__detail">
-                {[c.professeur, `${c.seances} séance${c.seances > 1 ? 's' : ''}`, c.dues > 0 ? `sur ${dureeEnMots(c.dues)} dues` : 'sans inscrit'].filter(Boolean).join(' · ')}
-              </span>
-            </li>
-          ))}
+        <ul className="tb-lignes">
+          {cours.map((c) => {
+            const p = c.dues > 0 ? c.suivies / c.dues : 0
+            return (
+              <li key={c.coursId} className="minutes-cours">
+                <span className="minutes-cours__image">
+                  <MotifDeMatiere sujet={c.titre} className="minutes-cours__motif" />
+                </span>
+                <span className="minutes-cours__haut">
+                  <strong>{c.titre}</strong>
+                  <Etat ton={c.dues === 0 ? 'neutre' : p >= 0.75 ? 'ok' : p >= 0.5 ? 'attention' : 'ko'}>
+                    {c.dues === 0 ? 'Sans inscrit' : p >= 0.75 ? 'Bien suivi' : p >= 0.5 ? 'À surveiller' : 'Peu suivi'}
+                  </Etat>
+                </span>
+                <span className="minutes-cours__detail">
+                  {[c.professeur, `${dureeEnMots(c.suivies)} suivies${c.dues > 0 ? ` sur ${dureeEnMots(c.dues)}` : ''}`, `${c.seances} séance${c.seances > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}
+                </span>
+                <Progress value={p} label={`Temps suivi, ${c.titre}`} />
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
@@ -357,10 +379,18 @@ function ParSemaine({ tableau }: { tableau: Tableau }) {
   const vide = semaines.every((s) => s.places === 0)
 
   return (
-    <Card>
+    <section className="card tb-carte tb-o6" aria-labelledby="presence-par-semaine">
       <div className="stack">
-        <h2 className="etiquette">Présence par semaine</h2>
-        {vide ? <p className="small">Aucune séance tenue sur la période.</p> : null}
+        <div className="tb-carte__tete">
+          <h2 id="presence-par-semaine" className="tb-carte__titre">Présence par semaine</h2>
+          <Link className="small" to="/presence">Détail par élève</Link>
+        </div>
+        {vide ? (
+          <div className="vide-court">
+            <p className="muted small">Aucune séance tenue sur la période. Chaque semaine aura sa colonne.</p>
+            <AllerA vers="/presence?vue=seances" second>Voir les séances</AllerA>
+          </div>
+        ) : null}
         <ol className="colonnes">
           {semaines.map((semaine, index) => {
             const bord = index === 0 || index === semaines.length - 1
@@ -390,7 +420,7 @@ function ParSemaine({ tableau }: { tableau: Tableau }) {
           })}
         </ol>
       </div>
-    </Card>
+    </section>
   )
 }
 
@@ -400,50 +430,68 @@ function ATraiter({ tableau }: { tableau: Tableau }) {
   const liste = aFaire(tableau)
 
   return (
-    <Card>
-      <div className="stack">
-        <h2 className="etiquette">À traiter</h2>
-        {liste.length === 0 ? <p className="small">Rien à traiter pour l’instant.</p> : null}
-        <div className="lignes">
-          {liste.map((chose) => (
-            <RowItem
-              key={chose.cle}
-              icon="bell"
-              tone="attente"
-              title={chose.titre}
-              onClick={() => navigate(chose.vers)}
-            />
-          ))}
-        </div>
+    <section className="card tb-carte tb-o2" aria-labelledby="a-traiter">
+      <div className="tb-carte__tete">
+        <h2 id="a-traiter" className="tb-carte__titre">À traiter</h2>
       </div>
-    </Card>
+      {liste.length === 0 ? (
+        <div className="vide-court">
+          <p className="muted small">Rien à traiter pour l’instant : aucune candidature ni invitation en attente.</p>
+          <AllerA vers="/presence" second>Voir la présence</AllerA>
+        </div>
+      ) : (
+        <ul className="tb-lignes">
+          {liste.map((chose) => (
+            <li key={chose.cle}>
+              <button type="button" className="tb-ligne" onClick={() => navigate(chose.vers)}>
+                <TuileIcone icone="bell" ton="jaune" />
+                <span className="tb-ligne__corps">
+                  <span className="tb-ligne__titre">{chose.titre}</span>
+                </span>
+                <Icon name="chevron" size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
 function Prochaines({ tableau }: { tableau: Tableau }) {
   const prochaines = tableau.seances.prochaines
+  const maintenant = Date.now()
 
+  // L'agenda des tableaux (27/12, soir) : la bande des sept jours, puis les séances.
   return (
-    <Card>
-      <div className="stack">
-        <h2 className="etiquette">Prochaines séances</h2>
-        {prochaines.length === 0 ? (
-          <p className="small">Aucune séance programmée par vos professeurs.</p>
-        ) : null}
-        <div className="lignes">
-          {prochaines.map((seance) => (
-            <RowItem
-              key={seance.id}
-              icon="clock"
-              title={seance.titre}
-              sub={[quandEnMots(seance.debut), seance.professeur]
-                .filter(Boolean)
-                .join(' · ')}
-            />
-          ))}
-        </div>
+    <section className="card tb-carte tb-o3" aria-labelledby="prochaines-seances">
+      <div className="tb-carte__tete">
+        <h2 id="prochaines-seances" className="tb-carte__titre">Prochaines séances</h2>
+        <Link className="small" to="/presence?vue=seances">Toutes</Link>
       </div>
-    </Card>
+      <SeptJours instants={prochaines.map((s) => Date.parse(s.debut))} maintenant={maintenant} />
+      {prochaines.length === 0 ? (
+        <div className="vide-court">
+          <p className="muted small">Aucune séance programmée par vos professeurs.</p>
+          <AllerA vers="/configuration" second>Gérer les professeurs</AllerA>
+        </div>
+      ) : (
+        <ul className="agenda">
+          {prochaines.slice(0, 4).map((seance) => (
+            <Creneau
+              key={seance.id}
+              jour={jourCourt(seance.debut, maintenant)}
+              heure={timeLabel(new Date(seance.debut))}
+            >
+              <strong>{seance.titre}</strong>
+              <span className="agenda-ligne__detail">
+                {seance.professeur ?? 'Professeur à confirmer'}
+              </span>
+            </Creneau>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -458,9 +506,9 @@ function Visibilite({ tableau }: { tableau: Tableau }) {
   const { recrutement, visibilite } = tableau
 
   return (
-    <Card>
+    <section className="card tb-carte" aria-labelledby="ce-que-vous-publiez">
       <div className="stack">
-        <h2 className="etiquette">Ce que vous publiez</h2>
+        <h2 id="ce-que-vous-publiez" className="tb-carte__titre">Ce que vous publiez</h2>
         <div className="lignes">
           <RowItem
             icon="briefcase"
@@ -479,7 +527,41 @@ function Visibilite({ tableau }: { tableau: Tableau }) {
           />
         </div>
       </div>
-    </Card>
+    </section>
+  )
+}
+
+/**
+ * Pour vos élèves (27/12, soir) : les Olympiades et les laboratoires, deux
+ * cartes d'une ligne qui n'en font plus qu'une, avec une ligne par porte.
+ */
+function PourVosEleves() {
+  return (
+    <section className="card tb-carte" aria-labelledby="pour-vos-eleves">
+      <h2 id="pour-vos-eleves" className="tb-carte__titre">Pour vos élèves</h2>
+      <ul className="tb-lignes">
+        <li>
+          <Link className="tb-ligne" to="/olympiades/equipe">
+            <TuileIcone icone="gift" ton="jaune" />
+            <span className="tb-ligne__corps">
+              <span className="tb-ligne__titre">Olympiades EduQuali</span>
+              <span className="tb-ligne__sous">Choisir nos dix élèves</span>
+            </span>
+            <Icon name="chevron" size={18} />
+          </Link>
+        </li>
+        <li>
+          <Link className="tb-ligne" to="/labo">
+            <TuileIcone icone="flask" ton="vert" />
+            <span className="tb-ligne__corps">
+              <span className="tb-ligne__titre">Laboratoires</span>
+              <span className="tb-ligne__sous">Ce que vos élèves et vos professeurs y font</span>
+            </span>
+            <Icon name="chevron" size={18} />
+          </Link>
+        </li>
+      </ul>
+    </section>
   )
 }
 

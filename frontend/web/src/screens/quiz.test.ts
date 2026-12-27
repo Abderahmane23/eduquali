@@ -301,11 +301,13 @@ describe('le brouillon a un chemin de retour', () => {
     expect(ajout).toContain("to: '/quiz/nouveau'")
     const quiz = readFileSync('src/screens/Quiz.tsx', 'utf-8')
     expect(quiz).toContain("navigate('/quiz/types')")
+    // 27/12, soir : la carte « Quiz publiés » est partie du tableau ; « Mes
+    // quiz » est l'onglet « Quiz » du professeur.
     expect(
-      bord,
+      readFileSync('src/App.tsx', 'utf-8'),
       'plus aucun chemin vers les brouillons : les enregistrer ne sert plus '
         + 'à rien',
-    ).toContain("navigate('/quiz/mes-quiz')")
+    ).toContain("{ to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const }")
   })
 
   it('et une reprise continue à l’étape suivante', () => {
@@ -541,10 +543,11 @@ describe('fermer un quiz, et relire son résultat', () => {
 
   it('LA LISTE DES QUIZ ET L’ACCUEIL OUVRENT UN QUIZ PAR LA MÊME PIÈCE', () => {
     expect(ecran).toContain('<OuvrirUnQuiz key={q.id} quiz={q} className="card card-link quiz-carte">')
+    // 27/12, soir : l'accueil ne liste plus les quiz ; sa tuile « Quiz » mène
+    // à la liste, qui les ouvre tous par la même pièce.
     const accueil = readFileSync('src/screens/Famille.tsx', 'utf-8')
-    expect(accueil).toContain('<OuvrirUnQuiz quiz={quiz} className="card card-link">')
-    // L'accueil dit « Fait » avec le même score que la liste.
-    expect(accueil).toContain('Fait · {quiz.passe.justes} sur {quiz.etapes}')
+    expect(accueil).toContain("vers: '/quiz'")
+    expect(accueil).not.toContain('<OuvrirUnQuiz')
   })
 
   it('LE RÉSULTAT SE LIT SUR LE SERVEUR, ET NE RECORRIGE RIEN', () => {

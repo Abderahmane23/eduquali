@@ -106,8 +106,11 @@ describe('l’élève', () => {
     const accueil = lire('src/screens/Famille.tsx')
     // Le titre porte les points de la séance depuis le 20/12 : il peut passer
     // à la ligne après sa balise.
-    expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<section className="stack stack--tight">\s*<h2 className="section-title">\s*Prochaine séance/)
-    expect(accueil).toMatch(/\) : etat\.error \? null : \(\s*<DerniereSeanceVide \/>/)
+    // 27/12, soir : la carte « Maintenant » et l'agenda se taisent quand la
+    // lecture a échoué ; le bandeau d'erreur parle seul.
+    expect(accueil).toMatch(/\{etat\.error \? null : \(\s*<Maintenant/)
+    expect(accueil).toMatch(/\{etat\.error \? null : \(\s*<AgendaEleve/)
+    expect(accueil).toContain('{etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}')
   })
 
   it('« Mettre de côté » envoie un PUT, comme la route', () => {

@@ -199,16 +199,20 @@ describe('la ligne du temps n’apparaît qu’avec des minutes', () => {
      * montre un composant en panne. C'est la famille des défauts qui coûtent
      * cher ici — ils ressemblent à un état normal.
      */
-    expect(codeFamille).toContain('derniere.minutesAttended != null')
+    // « À rattraper » ne retient qu'une séance dont le serveur a compté les minutes.
+    expect(codeFamille).toContain('s.minutesAttended != null')
     expect(codeFamille).toContain('!aVenir && suivies != null')
   })
 
   it('sans séance, la ligne du temps est dessinée vide, et le dit (20/12)', () => {
     // Demande du propriétaire : les graphiques restent visibles sans donnée.
     // La ligne vide ne compte aucune minute, et dit quand elle se remplira.
-    const vide = bloc(codeFamille, 'function DerniereSeanceVide')
-    expect(vide).toContain('<LigneDuTemps minutesSuivies={0}')
-    expect(vide).toContain('Après votre première séance')
+    // 27/12, soir : la carte de la dernière séance est partie ; « Maintenant »
+    // et « Continuer » disent, vides, ce qu'ils montreront.
+    const maintenant = codeFamille.slice(codeFamille.indexOf('function Maintenant('), codeFamille.indexOf('function TableauNoir('))
+    expect(maintenant).toContain('Aucune séance réservée')
+    expect(maintenant).toContain('Voir les cours en direct')
+    expect(codeFamille).toContain('Rien à reprendre pour l’instant.')
   })
 })
 

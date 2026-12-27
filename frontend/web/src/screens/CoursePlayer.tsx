@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { ressourcesDeCours, video } from '../api/server'
+import { coursVideo, ressourcesDeCours, serveurDisponible, video } from '../api/server'
 import type { CourseChapterPreview, CourseItemPreview } from '../api/types'
 import {
   AppBar,
@@ -83,6 +83,38 @@ export function CoursePlayer() {
     setVues(neuves)
     garderLesVues(id, neuves)
   }, [choisi, vues, id])
+
+  /*
+   * Et sur le serveur (27/12, soir) : l'accueil dit « 3 vidéos sur 8 », et un
+   * autre appareil reprend où l'on en était. À chaque ouverture, pour que le
+   * cours remonte en tête de « Continuer ». Un échec ne gêne pas la lecture.
+   */
+  useEffect(() => {
+    if (!choisi || !serveurDisponible) return
+    coursVideo.vue(id, choisi.id).catch(() => undefined)
+  }, [choisi, id])
+
+  // Les vidéos vues ailleurs rejoignent celles de ce navigateur.
+  useEffect(() => {
+    if (!serveurDisponible) return
+    let vivant = true
+    coursVideo
+      .avancement()
+      .then(({ cours }) => {
+        const ailleurs = cours.find((c) => c.coursId === id)?.videos ?? []
+        if (!vivant || ailleurs.length === 0) return
+        setVues((avant) => {
+          if (ailleurs.every((v) => avant.has(v))) return avant
+          const toutes = new Set([...avant, ...ailleurs])
+          garderLesVues(id, toutes)
+          return toutes
+        })
+      })
+      .catch(() => undefined)
+    return () => {
+      vivant = false
+    }
+  }, [id])
 
   if (cours.loading || sommaire.loading) {
     return (

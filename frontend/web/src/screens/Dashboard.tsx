@@ -1,31 +1,34 @@
-import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { demandes, parrainage, prof, quiz as quizApi, revenus, serveurDisponible, type MinutesDuProf } from '../api/server'
-import { Partager } from '../components/Partager'
+import {
+  demandes,
+  parrainage,
+  prof,
+  quiz as quizApi,
+  revenus,
+  serveurDisponible,
+  type MinutesDuProf,
+  type MonCoursVideo,
+  type Revenus,
+  type SeanceProf,
+} from '../api/server'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
-import { BigButton, Money, Quinze, StatStrip, gnfCourt } from '../components/kit'
-import { CarteSecours } from '../components/AdresseDeSecours'
+import { Money, Quinze, gnf, gnfCourt } from '../components/kit'
 import { InvitationsEcole } from '../components/Invitations'
-import {
-  Banner,
-  Button,
-  Card,
-  Chip,
-  Dialogue,
-  Icon,
-  Progress,
-  Skeleton,
-  type IconName,
-} from '../components/ui'
+import { Banner, Dialogue, Icon, Progress, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { dureeEnMots } from '../lib/format'
-import { Etat, Kpi, Kpis } from '../components/Kpi'
-import { longDayLabel, loadSlots, timeLabel } from '../lib/slots'
+import { Etat, Kpi, Kpis, MiniBarres, TuileIcone } from '../components/Kpi'
+import { timeLabel } from '../lib/slots'
 import { Demarrage } from '../components/Demarrage'
 import { MotDeChouette } from '../components/Chouette'
 import { useGainDepuis } from '../lib/gainDepuis'
+import { AllerA } from '../components/ActionVide'
+import { Creneau, SeptJours, jourCourt } from '../components/Agenda'
+import { VignetteDeCours } from '../components/Vignette'
+import { MotifDeMatiere } from '../components/Motif'
 
 /**
  * Le tableau de bord du professeur.
@@ -36,24 +39,37 @@ import { useGainDepuis } from '../lib/gainDepuis'
  * d'emploi. Il n'avait aucun écran qui lui montre ses propres cours, ni de
  * lien vers sa propre salle : il devait taper `/direct/<id>/salle` de mémoire.
  *
- * --- La forme du 19/12 ----------------------------------------------------
+ * --- La forme du 27/12 au soir --------------------------------------------
  *
- * Demande du propriétaire : plus de « Bonjour », plus de carte « Mon espace ».
- * En haut, ce qui le concerne, chaque chiffre avec son geste : ses cours en
- * ligne et le bouton pour en ajouter un, ses élèves et leur liste en fenêtre,
- * ses séances, ses quiz, ses revenus, son dossier. Puis « Pour bien
- * commencer » et la prochaine séance.
+ * Le propriétaire trouvait le tableau plat : quatre chiffres en haut, puis
+ * les mêmes chiffres une seconde fois en cartes, et beaucoup de cartes de
+ * texte à boutons. Il est refait sur le modèle des tableaux de bord mobiles
+ * les plus utilisés, avec de grandes cartes :
+ *
+ *   * l'en-tête, son nom, et un seul bouton principal : « Programmer une
+ *     séance » (le bouton (+) garde le cours vidéo et le quiz) ;
+ *   * quatre chiffres, chacun avec son icône et, quand il y en a un, un petit
+ *     dessin des données : le temps suivi, les élèves, les places vendues,
+ *     ce qu'il peut retirer ;
+ *   * à gauche, ce qu'il parcourt : l'agenda de la semaine (la séance qui
+ *     commence en violette, avec ses quinze places et son bouton), les
+ *     minutes suivies par cours, ses cours vidéo ;
+ *   * à droite, ce sur quoi il agit : une seule liste « À faire » (à
+ *     corriger, à relancer, ce que ses élèves demandent), d'où vient son
+ *     argent, « Pour bien commencer », et de quoi faire connaître ses cours.
+ *
+ * Partis : la seconde rangée de chiffres, la carte « catalogue et offres »
+ * (dans le menu), le gros bouton isolé (dans la carte de la séance) et
+ * l'adresse de secours (dans le Profil, comme pour l'élève).
  */
 export function Dashboard() {
   const { session } = useSession()
-  const navigate = useNavigate()
   const [listeOuverte, setListeOuverte] = useState(false)
 
   const seances = useAsync(() => prof.seances(), [])
   const argent = useAsync(() => revenus.lire(), [])
   // Ce que les élèves attendent de lui (20/12, migration 0095).
   const attentes = useAsync(() => demandes.miennes().catch(() => null), [])
-  const grille = useAsync(() => loadSlots(), [])
   const cours = useAsync(() => prof.mesCoursVideo(), [])
   const eleves = useAsync(() => prof.contacts(), [])
   const quiz = useAsync(() => quizApi.miens(), [])
@@ -76,9 +92,7 @@ export function Dashboard() {
    * lecture sur cet appareil. Un fait, sans « Bonjour ».
    *
    * Une seule chouette par page : quand celle-ci parle, « Pour bien
-   * commencer » garde son paragraphe (`sansChouette`). Les deux ne se
-   * croisent d'ailleurs pas : la carte ne parle qu'avant le premier cours,
-   * donc avant la première vente.
+   * commencer » garde son paragraphe (`sansChouette`).
    */
   const placesEnPlus = useGainDepuis(
     `places-vendues:${session?.teacherId ?? ''}`,
@@ -124,28 +138,38 @@ export function Dashboard() {
         && Date.parse(s.startsAt) + s.durationMinutes * 60_000 > maintenant,
     )
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
-  const prochaine = aVenir[0]
+  // La séance ouverte d'abord, même un peu après sa fin prévue.
+  const agenda = ouvrable && !aVenir.includes(ouvrable) ? [ouvrable, ...aVenir] : aVenir
 
   const mesCours = cours.data?.courses ?? []
-  const enLigne = mesCours.filter((c) => c.status === 'PUBLISHED').length
-  const brouillons = mesCours.filter((c) => c.status === 'DRAFT').length
   const mesQuiz = quiz.data?.quizzes ?? []
-  const quizPublies = mesQuiz.filter((q) => q.status === 'PUBLISHED').length
   const contacts = eleves.data?.contacts ?? []
+  // Le temps suivi à chaque séance des trente jours, pour le petit dessin.
+  const parSeance = Object.values(minutes.data?.parSeance ?? {}).map((m) => m.suivies)
 
   return (
-    <div className="screen stack stack--loose">
+    <div className="screen tb">
       {/*
         L'en-tête, fin (27/12) : la carte bleue est partie, elle prenait le
         haut de l'écran pour dire « Tableau de bord ». Le nom au-dessus du
-        titre, pas de « Bonjour ».
+        titre, pas de « Bonjour » ; à droite, le seul bouton principal.
       */}
       <header className="tdb-tete">
         <div>
           {session?.displayName ? <p className="tdb-tete__sur">{session.displayName}</p> : null}
           <h1 className="tdb-tete__titre">Tableau de bord</h1>
         </div>
+        <Link className="btn btn--primary" to="/direct/nouveau">
+          <Icon name="plus" size={18} />
+          Programmer une séance
+        </Link>
       </header>
+
+      {/* Mon lien, en haut (27/12, soir, demande du propriétaire) : le titre,
+          le lien, le bouton pour le copier. Rien d'autre. */}
+      {session?.teacherId && lien.data?.code ? (
+        <MonLien lien={`https://eduquali.com/professeurs/${session.teacherId}?ref=${lien.data.code}`} />
+      ) : null}
 
       {/* Les places d'abord ; les cours vidéo quand aucune place ne s'est
           vendue. Jamais les deux. */}
@@ -165,128 +189,70 @@ export function Dashboard() {
         </MotDeChouette>
       ) : null}
 
-      {/* La séance ouverte maintenant : le seul gros bouton de la page. */}
-      {ouvrable ? (
-        <BigButton icon="play" onClick={() => navigate(`/direct/${ouvrable.id}/salle`)}>
-          Entrer dans la salle
-        </BigButton>
-      ) : null}
+      <InvitationsEcole role="TEACHER" />
 
       {/*
         --- Au premier coup d'œil (27/12) -------------------------------------
 
-        Sur le modèle des tableaux de bord mobiles les plus utilisés : quatre
-        chiffres, deux par rangée sur un téléphone. Le temps suivi par ses
-        élèves d'abord (obligatoire), puis ses élèves, ses séances à venir et
-        ce qu'il peut retirer. Chaque tuile mène à son détail.
+        Quatre chiffres, deux par rangée sur un téléphone. Le temps suivi par
+        ses élèves d'abord (obligatoire), puis ses élèves, ses places vendues
+        et ce qu'il peut retirer. Chaque tuile mène à son détail.
       */}
       <Kpis libelle="Vos chiffres">
         <Kpi
           libelle="Temps suivi"
+          icone="clock"
           valeur={minutes.data ? dureeEnMots(minutes.data.total.suivies) : '—'}
-          sous={minutes.data ? `${minutes.data.total.suivies.toLocaleString('fr-FR')} min · 30 jours` : 'par vos élèves'}
+          sous={minutes.data ? 'par vos élèves · 30 jours' : 'par vos élèves'}
+          extra={<MiniBarres valeurs={parSeance} />}
           vers="/direct/mes-seances"
         />
         <Kpi
           libelle="Élèves"
+          icone="users"
+          ton="jaune"
           valeur={eleves.data ? String(contacts.length) : '—'}
           sous="Voir la liste"
+          extra={<Initiales noms={contacts.map((c) => c.name)} />}
           onClick={() => setListeOuverte(true)}
         />
         <Kpi
-          libelle="Séances à venir"
-          valeur={seances.data ? String(aVenir.length) : '—'}
-          sous={prochaine ? `Prochaine : ${new Date(prochaine.startsAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Aucune programmée'}
-          vers="/direct/mes-seances"
+          libelle="Places vendues"
+          icone="place"
+          ton="vert"
+          valeur={argent.data ? String(argent.data.seats) : '—'}
+          sous={argent.data ? `et ${pluriel(argent.data.purchases, 'cours vidéo acheté', 'cours vidéo achetés')}` : undefined}
+          vers="/revenus"
         />
         <Kpi
-          libelle="Revenus disponibles"
+          libelle="Disponible"
+          icone="wallet"
           valeur={argent.data ? gnfCourt(argent.data.available) : '—'}
-          sous="GNF · détail et retraits"
+          sous="GNF · retirer"
           vers="/revenus"
         />
       </Kpis>
 
-      {/* Ce qui l'attend (lot 4) : à corriger, à relancer. */}
-      <AFaire />
-
-      {/* Les minutes suivies, cours par cours (27/12). */}
-      <MinutesParCours lecture={minutes} />
-
-      {/*
-        Ce que les élèves attendent (20/12) : une alerte, pas une carte de
-        chiffres — elle n'existe que s'il y a une demande, et chaque ligne
-        porte le geste qui y répond.
-      */}
-      {attentes.data && attentes.data.quiz + attentes.data.coursVideo + attentes.data.seance > 0 ? (
-        <section className="card stack stack--tight" aria-label="Vos élèves attendent">
-          <h2 className="carte-titre">Vos élèves attendent</h2>
-          {[
-            { n: attentes.data.quiz, quoi: 'un quiz', vers: '/quiz/nouveau', action: 'Créer un quiz' },
-            { n: attentes.data.coursVideo, quoi: 'un cours vidéo', vers: '/cours/nouveau', action: 'Créer un cours' },
-            { n: attentes.data.seance, quoi: 'une séance en direct', vers: '/direct/nouveau', action: 'Programmer' },
-          ]
-            .filter((ligne) => ligne.n > 0)
-            .map((ligne) => (
-              <div className="row row--between" key={ligne.quoi} style={{ flexWrap: 'wrap', gap: 'var(--espace-2)' }}>
-                <span>
-                  <strong>{ligne.n}</strong> élève{ligne.n > 1 ? 's' : ''} attend{ligne.n > 1 ? 'ent' : ''} {ligne.quoi}
-                </span>
-                <Button variant="ghost" onClick={() => navigate(ligne.vers)}>
-                  {ligne.action}
-                </Button>
-              </div>
-            ))}
-          <span className="faint micro">Les demandes des trente derniers jours.</span>
-        </section>
-      ) : null}
-
-      <InvitationsEcole role="TEACHER" />
-      <CarteSecours />
-
-      {/*
-        La prochaine séance et « Pour bien commencer », côte à côte quand la
-        largeur le permet. Une grille souple et non deux colonnes fixes : une
-        fois les étapes faites, la carte disparaît, et la séance reprend
-        toute la place au lieu de laisser une colonne vide.
-      */}
-      <div className="tableau-bas">
-        <div className="stack">
-
-          {seances.loading ? (
-            <Skeleton height={88} count={1} />
-          ) : seances.error ? (
-            <Banner tone="ko">{seances.error}</Banner>
-          ) : !prochaine ? (
-            // La carte, même vide (20/12) : on voit où la séance s'affichera.
-            <section className="stack">
-              <h2 className="section-title">Prochaine séance</h2>
-              <Card>
-                <div className="stack stack--tight">
-                  <strong>Aucune séance programmée</strong>
-                  <Quinze prises={0} label="0 place prise sur 15" mini />
-                  <span className="muted small">
-                    Vos séances en direct s’affichent ici, avec leurs places prises.
-                  </span>
-                  <div>
-                    <Button onClick={() => navigate('/direct/nouveau')}>
-                      Programmer une séance
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            </section>
-          ) : (
-            <ProchaineSeance
-              seance={prochaine}
-              autres={aVenir.length - 1}
-              jours={grille.data?.weekdayLabels}
-              maintenant={maintenant}
-            />
-          )}
+      <div className="tb-grille">
+        <div className="tb-principale">
+          <AgendaProf
+            seances={agenda}
+            ouvrable={ouvrable}
+            maintenant={maintenant}
+            chargement={seances.loading}
+            erreur={seances.error}
+          />
+          {/* Les minutes suivies, cours par cours (27/12). */}
+          <MinutesParCours lecture={minutes} />
+          <MesCoursVideo cours={mesCours} chargement={cours.loading} />
         </div>
 
-        {fiche.data && seances.data ? (
+        <aside className="tb-cote">
+          {/* Ce qui l'attend (lot 4) et ce que ses élèves demandent (20/12) :
+              une seule liste, filtrée. */}
+          <AFaire attentes={attentes.data} />
+          <DOuVientVotreArgent argent={argent.data} />
+          {fiche.data && seances.data ? (
             <Demarrage
               etapes={[
                 { titre: 'Créer votre compte', fait: true },
@@ -300,8 +266,8 @@ export function Dashboard() {
                   precision: [fiche.data.identityStatus, fiche.data.diplomaStatus].every(
                     (s) => s === 'PENDING' || s === 'IN_REVIEW' || s === 'VERIFIED',
                   )
-                    ? 'Vos pièces sont déposées : l’équipe les vérifie.'
-                    : undefined,
+                    ? `Vos pièces sont déposées : l’équipe les vérifie. Complété à ${fiche.data.completionRate} %.`
+                    : `Complété à ${fiche.data.completionRate} %.`,
                 },
                 {
                   titre: 'Publier votre premier cours en direct',
@@ -331,133 +297,8 @@ export function Dashboard() {
               sansChouette={placesEnPlus > 0 || achatsEnPlus > 0}
             />
           ) : null}
+        </aside>
       </div>
-
-      {/*
-        --- Les chiffres, chacun avec son geste (19/12) --------------------
-
-        Un chiffre qui ne mène nulle part se lit et s'oublie. Chaque carte
-        dit une chose qui concerne le professeur, et ce qu'il peut en faire.
-      */}
-      <section className="chiffres" aria-label="Vos contenus">
-        <CarteChiffre
-          icone="play"
-          libelle="Cours en ligne"
-          valeur={cours.data ? String(enLigne) : '—'}
-          precision={brouillons > 0 ? pluriel(brouillons, 'brouillon', 'brouillons') : undefined}
-          voir={() => navigate('/cours/mes-cours')}
-          action={
-            <Button variant="ghost" onClick={() => navigate('/cours/nouveau')}>
-              <Icon name="plus" size={18} />
-              Ajouter un cours
-            </Button>
-          }
-        />
-        <CarteChiffre
-          icone="clock"
-          libelle="Séances à venir"
-          valeur={seances.data ? String(aVenir.length) : '—'}
-          voir={() => navigate('/direct/mes-seances')}
-          action={
-            <Button variant="ghost" onClick={() => navigate('/direct/nouveau')}>
-              <Icon name="plus" size={18} />
-              Programmer
-            </Button>
-          }
-        />
-        <CarteChiffre
-          icone="clipboard"
-          libelle="Quiz publiés"
-          valeur={quiz.data ? String(quizPublies) : '—'}
-          voir={() => navigate('/quiz/mes-quiz')}
-          action={
-            <Button variant="ghost" onClick={() => navigate('/quiz/nouveau')}>
-              <Icon name="plus" size={18} />
-              Créer un quiz
-            </Button>
-          }
-        />
-        <CarteChiffre
-          icone="diploma"
-          libelle="Mon dossier"
-          valeur={fiche.data ? `${fiche.data.completionRate} %` : '—'}
-          precision={
-            fiche.data ? `Complété à ${fiche.data.completionRate} %` : undefined
-          }
-          voir={() => navigate('/profil/dossier')}
-        />
-      </section>
-
-      {/*
-        Le catalogue et les offres (21/12) : leurs onglets sont partis pour le
-        Labo, leurs portes sont ici.
-      */}
-      <Card>
-        <div className="stack stack--tight">
-          <div className="row row--between">
-            <strong>Le catalogue des cours</strong>
-            <Link className="btn btn--ghost" to="/cours">Voir le catalogue</Link>
-          </div>
-          <div className="row row--between">
-            <strong>Les offres d’emploi des écoles</strong>
-            <Link className="btn btn--ghost" to="/offres">Voir les offres</Link>
-          </div>
-        </div>
-      </Card>
-
-      {/*
-        Vos revenus (20/12) : la répartition de la page « Mes revenus », sur
-        le tableau. Visible à zéro : on voit d'où viendra l'argent.
-      */}
-      <section className="card stack">
-        <div className="row row--between">
-          <h2 className="carte-titre">D’où vient votre argent</h2>
-          <Link className="small" to="/revenus">Détail et retraits</Link>
-        </div>
-        <div className="tableau-revenus__grille">
-          <div className="stack stack--tight">
-            <StatStrip
-              plain
-              stats={[
-                { value: argent.data ? gnfCourt(argent.data.earned.live) : '—', label: 'cours en direct' },
-                { value: argent.data ? gnfCourt(argent.data.earned.videos) : '—', label: 'cours vidéo' },
-                { value: argent.data ? gnfCourt(argent.data.earned.contracts) : '—', label: 'à domicile' },
-              ]}
-            />
-            <span className="muted small">
-              {argent.data
-                ? `${pluriel(argent.data.seats, 'place vendue', 'places vendues')} · ${pluriel(argent.data.purchases, 'cours acheté', 'cours achetés')} · ${gnfCourt(argent.data.paidOut)} GNF déjà versés`
-                : 'Vos ventes s’afficheront ici.'}
-            </span>
-          </div>
-          <div className="stack stack--tight tableau-revenus__dispo">
-            <span className="etiquette">Disponible maintenant</span>
-            <Money amount={argent.data?.available ?? 0} />
-          </div>
-        </div>
-      </section>
-
-      {/*
-        Faire connaître ses cours (19/12, revue marketing) : le profil
-        public, avec le code du professeur, à partager où sont déjà ses
-        élèves — WhatsApp, Facebook, TikTok.
-      */}
-      <section className="card stack stack--tight">
-        <h2 className="carte-titre">Faites connaître vos cours</h2>
-        <p className="muted small">
-          Partagez votre profil là où sont déjà vos élèves. Un ami qui s’inscrit
-          par votre lien vous rapporte des points.
-        </p>
-        {session?.teacherId && lien.data?.code ? (
-          <Partager
-            lien={`https://eduquali.com/professeurs/${session.teacherId}?ref=${lien.data.code}`}
-            texte="Mes cours en direct et en vidéo, sur EduQuali :"
-          />
-        ) : null}
-        <Link className="small" to="/guide">
-          Le guide : publier votre premier cours, attirer vos premiers élèves
-        </Link>
-      </section>
 
       {listeOuverte ? (
         <Dialogue titre="Vos élèves" onFermer={() => setListeOuverte(false)}>
@@ -501,12 +342,161 @@ const origine = (source: string): string =>
   source === 'SESSION' ? 'Cours en direct' : source === 'CONTRACT' ? 'À domicile' : source
 
 /**
- * Un chiffre, et ce qu'on en fait.
- *
- * Le chiffre et son libellé forment un seul bouton, qui mène au détail ;
- * l'action, quand il y en a une, est un second bouton dessous. Deux gestes
- * côte à côte, jamais l'un dans l'autre.
+ * Mon lien (27/12, soir) : le profil public du professeur, avec son code de
+ * parrainage. Il était en bas de la colonne de droite, entre WhatsApp,
+ * Facebook et le guide ; le propriétaire le veut en haut, sous le bouton
+ * principal, réduit au titre, au lien et à « Copier le lien ».
  */
+function MonLien({ lien }: { lien: string }) {
+  const [copie, setCopie] = useState(false)
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(lien)
+      setCopie(true)
+      window.setTimeout(() => setCopie(false), 2500)
+    } catch {
+      // Le presse-papiers refusé : le lien reste lisible, et se sélectionne.
+    }
+  }
+  return (
+    <section className="mon-lien" aria-labelledby="mon-lien">
+      <h2 id="mon-lien" className="mon-lien__titre">Mon lien</h2>
+      <input
+        className="field__input mon-lien__adresse"
+        value={lien}
+        readOnly
+        aria-label="Mon lien"
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <button type="button" className="btn btn--ghost mon-lien__copier" onClick={() => void copier()}>
+        {copie ? 'Lien copié' : 'Copier le lien'}
+      </button>
+    </section>
+  )
+}
+
+/** Les initiales des trois premiers élèves, et combien d'autres. */
+function Initiales({ noms }: { noms: string[] }) {
+  if (noms.length === 0) return null
+  const initiales = (nom: string) =>
+    nom
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((m) => m[0]?.toUpperCase())
+      .join('')
+  return (
+    <span className="pile-initiales" aria-hidden="true">
+      {noms.slice(0, 3).map((nom, i) => (
+        <i key={i}>{initiales(nom)}</i>
+      ))}
+      {noms.length > 3 ? <i>+{noms.length - 3}</i> : null}
+    </span>
+  )
+}
+
+/**
+ * L'agenda du professeur (27/12, soir).
+ *
+ * La bande des sept jours, puis ses prochaines séances, chacune avec ses
+ * quinze places. Celle dont la salle est ouverte est pleine, en violette,
+ * avec « Entrer dans la salle » : c'était le gros bouton isolé du haut de la
+ * page, il est maintenant dans la séance qu'il ouvre.
+ */
+function AgendaProf({
+  seances,
+  ouvrable,
+  maintenant,
+  chargement,
+  erreur,
+}: {
+  seances: SeanceProf[]
+  ouvrable?: SeanceProf
+  maintenant: number
+  chargement: boolean
+  erreur?: string
+}) {
+  return (
+    <section className="card tb-carte tb-o1" aria-labelledby="agenda-prof">
+      <div className="tb-carte__tete">
+        <h2 id="agenda-prof" className="tb-carte__titre">Aujourd’hui et cette semaine</h2>
+        <Link className="small" to="/direct/mes-seances">
+          Mes séances
+        </Link>
+      </div>
+      <SeptJours instants={seances.map((s) => Date.parse(s.startsAt))} maintenant={maintenant} />
+      {chargement ? (
+        <Skeleton height={72} count={2} />
+      ) : erreur ? (
+        <Banner tone="ko">{erreur}</Banner>
+      ) : seances.length === 0 ? (
+        // La carte, même vide (20/12) : on voit où la séance s'affichera.
+        <div className="vide-court">
+          <p className="muted small">
+            Aucune séance programmée. Vos séances s’affichent ici, avec leurs places prises.
+          </p>
+          <AllerA vers="/direct/nouveau" second>Programmer une séance</AllerA>
+        </div>
+      ) : (
+        <ul className="agenda">
+          {seances.slice(0, 4).map((s) => {
+            const ouverte = s.id === ouvrable?.id
+            // « Complet » s'écrit : une couleur seule ne se lit pas.
+            const complet = s.seats > 0 && s.seatsTaken >= s.seats
+            const debut = Date.parse(s.startsAt)
+            const dans = Math.round((debut - maintenant) / 60_000)
+            return (
+              <Creneau
+                key={s.id}
+                jour={jourCourt(s.startsAt, maintenant)}
+                heure={timeLabel(new Date(debut))}
+                maintenant={ouverte}
+              >
+                <span className="agenda-ligne__haut">
+                  <strong>{s.subject ?? s.title ?? 'Cours'}</strong>
+                  {ouverte ? (
+                    <span className="agenda-ligne__quand">{dans > 0 ? `Dans ${dans} min` : 'En cours'}</span>
+                  ) : complet ? (
+                    <Etat ton="ko">Complet</Etat>
+                  ) : null}
+                </span>
+                <span className="agenda-ligne__detail">
+                  {[s.subject && s.title && s.title !== s.subject ? s.title : null, `${s.durationMinutes} min`]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <span className="agenda-ligne__places">
+                  <Quinze
+                    prises={Math.min(15, s.seatsTaken)}
+                    label={`${s.seatsTaken} place${s.seatsTaken > 1 ? 's' : ''} prise${s.seatsTaken > 1 ? 's' : ''} sur ${s.seats}`}
+                    mini
+                  />
+                  {s.seatsTaken} sur {s.seats}
+                </span>
+                {ouverte ? (
+                  <span className="agenda-ligne__actions">
+                    <Link className="btn btn--sur-violette" to={`/direct/${s.id}/salle`}>
+                      <Icon name="play" size={18} />
+                      Entrer dans la salle
+                    </Link>
+                    <Link className="btn btn--voile" to={`/direct/${s.id}/inscrits`}>
+                      Voir les inscrits
+                    </Link>
+                  </span>
+                ) : (
+                  <Link className="small agenda-ligne__lien" to={`/direct/${s.id}/inscrits`}>
+                    Voir les inscrits
+                  </Link>
+                )}
+              </Creneau>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 /** Les pièces du dossier, nommées comme sur la page « Mon dossier ». */
 const PIECES: Record<string, string> = {
   SELFIE: 'Votre photo',
@@ -518,38 +508,49 @@ const PIECES: Record<string, string> = {
 
 const leJour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 
+type Filtre = 'tout' | 'corriger' | 'relancer' | 'demandes'
+
 /**
- * Ce qui attend le professeur (lot 4, 26/12) : deux cartes, en tête.
+ * Ce qui attend le professeur, en une seule liste (27/12, soir).
  *
- * « À corriger » : ce que l'équipe a refusé (une vidéo, une pièce du
- * dossier), avec son motif, et les questions que ses élèves ratent le plus.
- * Chaque ligne mène à l'écran qui répare. « Élèves à relancer » : ceux qui
- * ont manqué leur dernière séance avec lui ; une notification par élève, une
- * par jour au plus, sans SMS.
- *
- * Les deux cartes restent à zéro plutôt que de disparaître : « rien à
- * reprendre » est une réponse, pas un vide.
+ * Trois cartes disaient la même chose sous trois formes : « À corriger » (ce
+ * que l'équipe a refusé, les questions que ses élèves ratent), « Élèves à
+ * relancer » (une séance manquée ces quatorze jours) et « Vos élèves
+ * attendent » (les demandes des trente jours). Elles deviennent une liste,
+ * filtrée par une rangée de pastilles qui portent leur nombre. Chaque ligne
+ * garde le geste qui y répond ; une relance est une notification par élève,
+ * une par jour au plus, sans SMS.
  */
-function AFaire() {
+function AFaire({ attentes }: { attentes: { quiz: number; coursVideo: number; seance: number } | null | undefined }) {
   const lecture = useAsync(() => prof.aFaire(), [])
+  const [filtre, setFiltre] = useState<Filtre>('tout')
   const [faits, setFaits] = useState<ReadonlySet<string>>(new Set())
   const [envoi, setEnvoi] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
 
-  // Illisible : le reste du tableau tient sans ces deux cartes.
-  if (lecture.error) return null
-  const a = lecture.data
-  if (!a) {
+  if (lecture.loading) {
     return (
-      <section className="afaire" aria-label="À faire" aria-busy="true">
-        <Skeleton count={2} />
+      <section className="card tb-carte afaire tb-o2" aria-label="À faire" aria-busy="true">
+        <Skeleton count={3} />
       </section>
     )
   }
 
-  const { videos, pieces, questions } = a.aCorriger
+  // Illisible : les demandes se montrent quand même.
+  const a = lecture.error ? null : lecture.data
+  const videos = a?.aCorriger.videos ?? []
+  const pieces = a?.aCorriger.pieces ?? []
+  const questions = a?.aCorriger.questions ?? []
+  const eleves = a?.aRelancer ?? []
   const nCorriger = videos.length + pieces.length + questions.length
-  const eleves = a.aRelancer
+  const lignesDemandes = attentes
+    ? [
+        { n: attentes.quiz, quoi: 'un quiz', vers: '/quiz/nouveau', action: 'Créer un quiz' },
+        { n: attentes.coursVideo, quoi: 'un cours vidéo', vers: '/cours/nouveau', action: 'Créer un cours' },
+        { n: attentes.seance, quoi: 'une séance en direct', vers: '/direct/nouveau', action: 'Programmer' },
+      ].filter((ligne) => ligne.n > 0)
+    : []
+  const total = nCorriger + eleves.length + lignesDemandes.length
 
   const relancer = async (studentId: string) => {
     setEnvoi(studentId)
@@ -564,129 +565,238 @@ function AFaire() {
     }
   }
 
+  const voir = (f: Filtre) => filtre === 'tout' || filtre === f
+  const filtres: [Filtre, string, number][] = [
+    ['tout', 'Tout', total],
+    ['corriger', 'Corriger', nCorriger],
+    ['relancer', 'Relancer', eleves.length],
+    ['demandes', 'Demandes', lignesDemandes.length],
+  ]
+  // Rien dans le filtre : la phrase qui le dit, et un geste utile (27/12, soir).
+  const vide: { texte: string; vers: string; action: string } | false =
+    filtre === 'tout'
+      ? total === 0 && { texte: 'Rien à faire pour l’instant : aucun refus, aucune séance manquée, aucune demande.', vers: '/quiz/nouveau', action: 'Créer un quiz' }
+      : filtre === 'corriger'
+        ? nCorriger === 0 && { texte: 'Rien à reprendre : aucun refus de l’équipe, aucune question que vos élèves ratent.', vers: '/cours/mes-cours', action: 'Voir mes cours vidéo' }
+        : filtre === 'relancer'
+          ? eleves.length === 0 && { texte: 'Aucune séance manquée ces quatorze derniers jours.', vers: '/direct/mes-seances', action: 'Voir mes séances' }
+          : lignesDemandes.length === 0 && { texte: 'Aucune demande de vos élèves ces trente derniers jours.', vers: '/quiz/nouveau', action: 'Créer un quiz' }
+
   return (
-    <section className="afaire" aria-label="À faire">
-      <div className="card afaire__carte">
-        <h2 className="afaire__titre">
-          <span className="afaire__nombre">{nCorriger}</span> À corriger
-        </h2>
-        {nCorriger === 0 ? (
-          <p className="muted small">Rien à reprendre : aucun refus de l’équipe, aucune question que vos élèves ratent.</p>
-        ) : (
-          <ul className="afaire__liste">
-            {videos.map((v) => (
-              <li key={`v${v.id}`} className="afaire__ligne">
-                <span className="afaire__quoi">
-                  <strong>Vidéo « {v.titre} »</strong>
-                  <span className="muted small">{v.motif ? `Refusée : ${v.motif}` : 'Refusée à la revue.'}</span>
-                </span>
-                <Link className="btn btn--ghost" to={`/cours/${v.id}/contenu`}>Corriger</Link>
-              </li>
-            ))}
-            {pieces.map((piece) => (
-              <li key={`p${piece.id}`} className="afaire__ligne">
-                <span className="afaire__quoi">
-                  <strong>{PIECES[piece.type] ?? 'Pièce du dossier'}</strong>
-                  <span className="muted small">{piece.motif ? `Refusée : ${piece.motif}` : 'Refusée par l’équipe.'}</span>
-                </span>
-                <Link className="btn btn--ghost" to="/profil/dossier">Redéposer</Link>
-              </li>
-            ))}
-            {questions.map((q) => (
-              <li key={`q${q.quizId}-${q.rang}`} className="afaire__ligne">
-                <span className="afaire__quoi">
-                  <strong>Question {q.rang} · « {q.quiz} »</strong>
-                  <span className="muted small">
-                    {q.justes} réponse{q.justes > 1 ? 's' : ''} juste{q.justes > 1 ? 's' : ''} sur {q.essais}
-                  </span>
-                </span>
-                <Link className="btn btn--ghost" to={`/quiz/${q.quizId}/saisie`}>Revoir</Link>
-              </li>
-            ))}
-          </ul>
-        )}
+    <section className="card tb-carte afaire tb-o2" aria-labelledby="a-faire">
+      <div className="tb-carte__tete">
+        <h2 id="a-faire" className="tb-carte__titre">À faire</h2>
+      </div>
+      <div className="filtres-pastilles" role="group" aria-label="Filtrer ce qui est à faire">
+        {filtres.map(([cle, nom, n]) => (
+          <button
+            key={cle}
+            type="button"
+            className="filtre-pastille"
+            aria-pressed={filtre === cle}
+            onClick={() => setFiltre(cle)}
+          >
+            {nom}
+            <b>{n}</b>
+          </button>
+        ))}
       </div>
 
-      <div className="card afaire__carte">
-        <h2 className="afaire__titre">
-          <span className="afaire__nombre">{eleves.length}</span> {eleves.length > 1 ? 'Élèves à relancer' : 'Élève à relancer'}
-        </h2>
-        {eleves.length === 0 ? (
-          <p className="muted small">Aucune séance manquée ces quatorze derniers jours.</p>
-        ) : (
-          <ul className="afaire__liste">
-            {eleves.map((e) => {
-              const nom = e.nom ?? 'Élève'
-              const fait = e.relanceAujourdhui || faits.has(e.studentId)
-              return (
-                <li key={e.studentId} className="afaire__ligne">
+      {vide ? (
+        <div className="vide-court">
+          <p className="muted small">{vide.texte}</p>
+          <AllerA vers={vide.vers} second>{vide.action}</AllerA>
+        </div>
+      ) : (
+        <ul className="afaire__liste">
+          {voir('corriger')
+            ? videos.map((v) => (
+                <li key={`v${v.id}`} className="afaire__ligne">
+                  <TuileIcone icone="play" ton="rouge" />
                   <span className="afaire__quoi">
-                    <strong>{nom}</strong>
+                    <strong>Vidéo « {v.titre} »</strong>
+                    <span className="muted small">{v.motif ? `Refusée : ${v.motif}` : 'Refusée à la revue.'}</span>
+                  </span>
+                  <Link className="btn btn--ghost" to={`/cours/${v.id}/contenu`}>Corriger</Link>
+                </li>
+              ))
+            : null}
+          {voir('corriger')
+            ? pieces.map((piece) => (
+                <li key={`p${piece.id}`} className="afaire__ligne">
+                  <TuileIcone icone="diploma" ton="rouge" />
+                  <span className="afaire__quoi">
+                    <strong>{PIECES[piece.type] ?? 'Pièce du dossier'}</strong>
+                    <span className="muted small">{piece.motif ? `Refusée : ${piece.motif}` : 'Refusée par l’équipe.'}</span>
+                  </span>
+                  <Link className="btn btn--ghost" to="/profil/dossier">Redéposer</Link>
+                </li>
+              ))
+            : null}
+          {voir('corriger')
+            ? questions.map((q) => (
+                <li key={`q${q.quizId}-${q.rang}`} className="afaire__ligne">
+                  <TuileIcone icone="clipboard" ton="rouge" />
+                  <span className="afaire__quoi">
+                    <strong>Question {q.rang} · « {q.quiz} »</strong>
                     <span className="muted small">
-                      Dernière séance manquée le {leJour(e.derniere)}
-                      {e.manquees > 1 ? ` · ${e.manquees} en quatorze jours` : ''}
+                      {q.justes} réponse{q.justes > 1 ? 's' : ''} juste{q.justes > 1 ? 's' : ''} sur {q.essais}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn--ghost"
-                    aria-disabled={fait || envoi !== null}
-                    aria-label={fait ? `${nom} : relance envoyée aujourd’hui` : `Relancer ${nom}`}
-                    onClick={() => (fait || envoi !== null ? undefined : void relancer(e.studentId))}
-                  >
-                    {fait ? 'Relance envoyée' : envoi === e.studentId ? 'Envoi…' : 'Relancer'}
-                  </button>
+                  <Link className="btn btn--ghost" to={`/quiz/${q.quizId}/saisie`}>Revoir</Link>
                 </li>
-              )
-            })}
-          </ul>
-        )}
-        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
-        {eleves.length > 0 ? <span className="faint micro">Une notification dans l’application, sans SMS.</span> : null}
-      </div>
-      {a.partiel ? <p className="faint micro afaire__partiel">Une partie n’a pas pu être lue. Rechargez la page dans un instant.</p> : null}
+              ))
+            : null}
+          {voir('relancer')
+            ? eleves.map((e) => {
+                const nom = e.nom ?? 'Élève'
+                const fait = e.relanceAujourdhui || faits.has(e.studentId)
+                return (
+                  <li key={e.studentId} className="afaire__ligne">
+                    <TuileIcone icone="bell" ton="jaune" />
+                    <span className="afaire__quoi">
+                      <strong>{nom}</strong>
+                      <span className="muted small">
+                        Séance manquée le {leJour(e.derniere)}
+                        {e.manquees > 1 ? ` · ${e.manquees} en quatorze jours` : ''}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn--ghost"
+                      aria-disabled={fait || envoi !== null}
+                      aria-label={fait ? `${nom} : relance envoyée aujourd’hui` : `Relancer ${nom}`}
+                      onClick={() => (fait || envoi !== null ? undefined : void relancer(e.studentId))}
+                    >
+                      {fait ? 'Relance envoyée' : envoi === e.studentId ? 'Envoi…' : 'Relancer'}
+                    </button>
+                  </li>
+                )
+              })
+            : null}
+          {voir('demandes')
+            ? lignesDemandes.map((ligne) => (
+                <li key={ligne.quoi} className="afaire__ligne">
+                  <TuileIcone icone="chat" />
+                  <span className="afaire__quoi">
+                    <strong>
+                      <span className="sr-only">Vos élèves attendent : </span>
+                      {ligne.n} élève{ligne.n > 1 ? 's' : ''} attend{ligne.n > 1 ? 'ent' : ''} {ligne.quoi}
+                    </strong>
+                    <span className="muted small">Demandes des trente derniers jours</span>
+                  </span>
+                  <Link className="btn btn--ghost" to={ligne.vers}>{ligne.action}</Link>
+                </li>
+              ))
+            : null}
+        </ul>
+      )}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      {voir('relancer') && eleves.length > 0 ? (
+        <span className="faint micro">Une notification dans l’application, sans SMS.</span>
+      ) : null}
+      {a?.partiel || lecture.error ? (
+        <p className="faint micro">Une partie n’a pas pu être lue. Rechargez la page dans un instant.</p>
+      ) : null}
     </section>
   )
 }
 
 /**
- * Les minutes suivies, cours par cours (27/12).
- *
- * « Le suivi des minutes et l'affichage de la valeur sont obligatoires, chez
- * le professeur avec le cours concerné. » Une ligne par cours : le temps suivi
- * par ses élèves, sur le temps dû (chaque place doit la durée de la séance),
- * et la part, en barre et en mots. Les minutes sont comptées par le serveur,
- * plafonnées à la durée de chaque séance.
+ * D'où vient son argent (20/12) : la répartition de la page « Mes revenus ».
+ * Depuis le 27/12 au soir, une barre partagée entre ses trois sources, et le
+ * total gagné ; ce qu'il peut retirer est dans les chiffres du haut.
  */
-function MinutesParCours({ lecture }: { lecture: { data?: MinutesDuProf; error?: string; loading: boolean } }) {
-  if (lecture.error) return null
-  const m = lecture.data
+function DOuVientVotreArgent({ argent }: { argent?: Revenus }) {
+  const e = argent?.earned
+  const sources: { cle: string; nom: string; montant: number }[] = [
+    { cle: 'direct', nom: 'Cours en direct', montant: e?.live ?? 0 },
+    { cle: 'video', nom: 'Cours vidéo', montant: e?.videos ?? 0 },
+    { cle: 'domicile', nom: 'À domicile', montant: e?.contracts ?? 0 },
+  ]
+  const somme = sources.reduce((t, s) => t + s.montant, 0)
   return (
-    <section className="tdb-carte" aria-label="Minutes suivies par cours">
-      <div className="tdb-carte__tete">
-        <h2 className="tdb-carte__titre">Minutes suivies par cours</h2>
-        <span className="muted small">30 derniers jours</span>
+    <section className="card tb-carte tb-o3" aria-labelledby="argent">
+      <div className="tb-carte__tete">
+        <h2 id="argent" className="tb-carte__titre">D’où vient votre argent</h2>
+        <Link className="small" to="/revenus">Détail et retraits</Link>
       </div>
-      {!m ? (
-        <Skeleton height={44} count={2} />
-      ) : m.parCours.length === 0 ? (
-        <p className="muted small">
-          Aucune séance terminée ces 30 derniers jours. Le temps suivi par vos élèves s’affichera ici, cours par cours.
-        </p>
+      <span className="muted small">Gagné depuis le début</span>
+      <Money amount={e?.total ?? 0} />
+      {somme > 0 ? (
+        <span className="repartition" aria-hidden="true">
+          {sources
+            .filter((s) => s.montant > 0)
+            .map((s) => (
+              <i key={s.cle} className={`repartition__part repartition__part--${s.cle}`} style={{ flexGrow: s.montant }} />
+            ))}
+        </span>
+      ) : null}
+      <ul className="repartition__legende">
+        {sources.map((s) => (
+          <li key={s.cle}>
+            <span className={`repartition__nom repartition__nom--${s.cle}`}>{s.nom}</span>
+            <b>{gnf(s.montant)}</b>
+          </li>
+        ))}
+      </ul>
+      <span className="muted small">
+        {argent
+          ? `${pluriel(argent.seats, 'place vendue', 'places vendues')} · ${gnfCourt(argent.paidOut)} GNF déjà versés`
+          : 'Vos ventes s’afficheront ici.'}
+      </span>
+    </section>
+  )
+}
+
+/** Le statut d'un cours vidéo, en mot et en couleur. */
+const STATUTS: Record<MonCoursVideo['status'], { mot: string; ton: 'ok' | 'attention' | 'neutre' }> = {
+  PUBLISHED: { mot: 'En ligne', ton: 'ok' },
+  EN_REVUE: { mot: 'En revue', ton: 'attention' },
+  DRAFT: { mot: 'Brouillon', ton: 'neutre' },
+  HIDDEN: { mot: 'Masqué', ton: 'neutre' },
+}
+
+/**
+ * Ses cours vidéo, en liste à miniature (27/12, soir) : le statut, les
+ * achats et le prix, et le bouton qui ouvre le cours. La carte « Cours en
+ * ligne » des chiffres du bas est devenue cette liste.
+ */
+function MesCoursVideo({ cours, chargement }: { cours: MonCoursVideo[]; chargement: boolean }) {
+  return (
+    <section className="card tb-carte tb-o6" aria-labelledby="mes-cours-video">
+      <div className="tb-carte__tete">
+        <h2 id="mes-cours-video" className="tb-carte__titre">Mes cours vidéo</h2>
+        <Link className="small" to="/cours/mes-cours">Tout voir</Link>
+      </div>
+      {chargement ? (
+        <Skeleton height={56} count={2} />
+      ) : cours.length === 0 ? (
+        <div className="vide-court">
+          <p className="muted small">
+            Aucun cours vidéo pour l’instant. Un cours enregistré se vend à chaque achat, sans vous.
+          </p>
+          <AllerA vers="/cours/nouveau" second>Créer un cours</AllerA>
+        </div>
       ) : (
-        <ul className="tdb-lignes">
-          {m.parCours.map((c) => {
-            const part = c.dues > 0 ? c.suivies / c.dues : 0
+        <ul className="tb-lignes">
+          {cours.slice(0, 4).map((c) => {
+            const statut = STATUTS[c.status] ?? STATUTS.DRAFT
             return (
-              <li key={c.coursId} className="tdb-ligne">
-                <span className="tdb-ligne__nom">{c.titre}</span>
-                <Etat ton={c.dues === 0 ? 'neutre' : part >= 0.75 ? 'ok' : part >= 0.5 ? 'attention' : 'ko'}>
-                  {c.dues === 0 ? 'Sans inscrit' : `${Math.round(part * 100)} % suivi`}
-                </Etat>
-                <span className="tdb-ligne__detail">
-                  {dureeEnMots(c.suivies)} suivies sur {dureeEnMots(c.dues)} · {pluriel(c.seances, 'séance', 'séances')}
+              <li key={c.id} className="tb-ligne tb-ligne--cours">
+                <VignetteDeCours coursId={c.id} sujet={c.subject} petite />
+                <span className="tb-ligne__corps">
+                  <span className="tb-ligne__titre">{c.title}</span>
+                  <span className="tb-ligne__sous">
+                    <Etat ton={statut.ton}>{statut.mot}</Etat>{' '}
+                    {c.status === 'PUBLISHED'
+                      ? `${pluriel(c.purchaseCount, 'achat', 'achats')} · ${gnf(c.price)}`
+                      : `${pluriel(c.chapters, 'chapitre', 'chapitres')} · ${gnf(c.price)}`}
+                  </span>
                 </span>
-                <Progress value={part} label={`Temps suivi, ${c.titre}`} />
+                <Link className="btn btn--ghost" to={`/cours/${c.id}/contenu`}>
+                  {c.status === 'DRAFT' ? 'Continuer' : 'Gérer'}
+                </Link>
               </li>
             )
           })}
@@ -696,100 +806,58 @@ function MinutesParCours({ lecture }: { lecture: { data?: MinutesDuProf; error?:
   )
 }
 
-function CarteChiffre({
-  icone,
-  libelle,
-  valeur,
-  precision,
-  voir,
-  action,
-}: {
-  icone: IconName
-  libelle: string
-  valeur: string
-  precision?: string
-  voir: () => void
-  action?: ReactNode
-}) {
+/**
+ * Les minutes suivies, cours par cours (27/12).
+ *
+ * « Le suivi des minutes et l'affichage de la valeur sont obligatoires, chez
+ * le professeur avec le cours concerné. » Une ligne par cours : le dessin de
+ * sa matière, le temps suivi par ses élèves sur le temps dû (chaque place
+ * doit la durée de la séance), la part en barre, et un état en mot — bien
+ * suivi, à surveiller, peu suivi. Les minutes sont comptées par le serveur,
+ * plafonnées à la durée de chaque séance.
+ */
+function MinutesParCours({ lecture }: { lecture: { data?: MinutesDuProf; error?: string; loading: boolean } }) {
+  if (lecture.error) return null
+  const m = lecture.data
   return (
-    <div className="chiffre-carte">
-      <button type="button" className="chiffre-carte__corps" onClick={voir}>
-        <span className="chiffre-carte__libelle">
-          <Icon name={icone} size={18} />
-          {libelle}
-        </span>
-        <span className="chiffre-carte__valeur">{valeur}</span>
-        {precision ? <span className="muted small">{precision}</span> : null}
-      </button>
-      {action ? <div className="chiffre-carte__action">{action}</div> : null}
-    </div>
-  )
-}
-
-/** La prochaine séance, avec son bouton et la liste des inscrits. */
-function ProchaineSeance({
-  seance,
-  autres,
-  jours,
-  maintenant,
-}: {
-  seance: Awaited<ReturnType<typeof prof.seances>>['sessions'][number]
-  autres: number
-  jours?: Record<string, string>
-  maintenant: number
-}) {
-  const debut = new Date(seance.startsAt)
-  const fin = debut.getTime() + seance.durationMinutes * 60_000
-  const entrable =
-    maintenant >= debut.getTime() - 15 * 60_000 && maintenant <= fin + 30 * 60_000
-  // « Complet » s'écrit : une couleur seule ne se lit pas.
-  const complet = seance.seats > 0 && seance.seatsTaken >= seance.seats
-
-  return (
-    <section className="stack">
-      <div className="row row--between">
-        <h2 className="section-title">Prochaine séance</h2>
-        {autres > 0 ? (
-          <Link className="small" to="/direct/mes-seances">
-            Les {autres + 1} séances
-          </Link>
-        ) : null}
+    <section className="card tb-carte tb-o4" aria-labelledby="minutes-par-cours">
+      <div className="tb-carte__tete">
+        <h2 id="minutes-par-cours" className="tb-carte__titre">Minutes suivies par cours</h2>
+        <span className="muted small">30 derniers jours</span>
       </div>
-      <Card>
-        <div className="stack stack--tight">
-          <div className="row row--between">
-            <strong>{seance.subject ?? seance.title ?? 'Cours'}</strong>
-            <Chip tone={complet ? 'ko' : undefined}>
-              {complet ? 'Complet · ' : ''}
-              {seance.seatsTaken} / {seance.seats}
-            </Chip>
-          </div>
-          <span className="muted small">
-            {jours ? longDayLabel(debut, jours) : debut.toLocaleDateString('fr-FR')}
-            {' · '}
-            {timeLabel(debut)}
-          </span>
-          <Quinze
-            prises={seance.seatsTaken}
-            label={`${seance.seatsTaken} place${seance.seatsTaken > 1 ? 's' : ''} prise${seance.seatsTaken > 1 ? 's' : ''} sur ${seance.seats}`}
-            mini
-          />
-          {seance.seatsTaken === 0 ? (
-            <span className="faint micro">Personne d’inscrit pour l’instant.</span>
-          ) : null}
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            {entrable ? (
-              <Link className="btn btn--primary" to={`/direct/${seance.id}/salle`}>
-                Entrer dans la salle
-              </Link>
-            ) : null}
-            <Link className="btn btn--ghost" to={`/direct/${seance.id}/inscrits`}>
-              <Icon name="user" size={18} />
-              Voir les inscrits
-            </Link>
-          </div>
+      {!m ? (
+        <Skeleton height={44} count={2} />
+      ) : m.parCours.length === 0 ? (
+        <div className="vide-court">
+          <p className="muted small">
+            Aucune séance terminée ces 30 derniers jours. Le temps suivi par vos élèves s’affichera ici, cours par cours.
+          </p>
+          <AllerA vers="/direct/nouveau" second>Programmer une séance</AllerA>
         </div>
-      </Card>
+      ) : (
+        <ul className="tb-lignes">
+          {m.parCours.map((c) => {
+            const part = c.dues > 0 ? c.suivies / c.dues : 0
+            return (
+              <li key={c.coursId} className="minutes-cours">
+                <span className="minutes-cours__image">
+                  <MotifDeMatiere sujet={c.titre} className="minutes-cours__motif" />
+                </span>
+                <span className="minutes-cours__haut">
+                  <strong>{c.titre}</strong>
+                  <Etat ton={c.dues === 0 ? 'neutre' : part >= 0.75 ? 'ok' : part >= 0.5 ? 'attention' : 'ko'}>
+                    {c.dues === 0 ? 'Sans inscrit' : part >= 0.75 ? 'Bien suivi' : part >= 0.5 ? 'À surveiller' : 'Peu suivi'}
+                  </Etat>
+                </span>
+                <span className="minutes-cours__detail">
+                  {dureeEnMots(c.suivies)} suivies sur {dureeEnMots(c.dues)} · {pluriel(c.seances, 'séance', 'séances')}
+                </span>
+                <Progress value={part} label={`Temps suivi, ${c.titre}`} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

@@ -14381,73 +14381,11 @@ ul.tdb-carte > li.tdb-ligne:first-child {
 }
 
 /*
- * --- L'accueil de l'élève du croquis (27/12) ----------------------------------
+ * --- « Reprendre », en ligne (27/12) ----------------------------------------
  *
- * Une carte : « Nom · classe », « Mes badges », un pointillé, « Reprendre ».
- * Puis « Cours disponibles » et « Je me prépare » (Quiz, Exos, Labos).
+ * La ligne « Reprendre … » du croquis. Elle n'est plus sur l'accueil depuis le
+ * soir du 27/12 (« Continuer » la remplace) ; le composant la garde.
  */
-.carte-eleve {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-1);
-  padding: var(--espace-3) var(--espace-4);
-  border: var(--trait-fin) solid var(--filet);
-  border-radius: var(--rayon-carte);
-  background: var(--feuille);
-}
-
-.carte-eleve__nom {
-  margin: 0;
-  font-family: var(--font-titre);
-  font-size: var(--t-titre-carte);
-  line-height: var(--lh-titre);
-}
-
-.carte-eleve__classe {
-  color: var(--crayon);
-  font-weight: 600;
-}
-
-.carte-eleve__badges {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-3);
-  min-height: var(--cible);
-  border-bottom: 1px dashed var(--ligne);
-  color: inherit;
-  text-decoration: none;
-}
-
-.carte-eleve__badges:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.carte-eleve__libelle {
-  flex: none;
-  font-size: var(--t-secondaire);
-  font-weight: 600;
-}
-
-.carte-eleve__rangee {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--espace-1);
-  min-width: 0;
-  overflow: hidden;
-}
-
-.carte-eleve__chevron {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-inline-end: var(--espace-1);
-  border-top: 2px solid var(--crayon);
-  border-right: 2px solid var(--crayon);
-  transform: rotate(45deg);
-}
-
 .reprendre-ligne {
   display: flex;
   align-items: center;
@@ -14468,33 +14406,6 @@ ul.tdb-carte > li.tdb-ligne:first-child {
   white-space: nowrap;
 }
 
-.je-me-prepare {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--espace-2);
-}
-
-/* Les cours disponibles de l'accueil (27/12) : de petites vignettes, la durée
-   dessus, le titre dessous ; ni l'auteur ni le détail. */
-.scroller--compact .carte-video {
-  flex: 0 0 150px;
-  gap: var(--espace-2);
-}
-
-.scroller--compact .carte-video__avatar,
-.scroller--compact .carte-video__texte > :not(.carte-video__titre) {
-  display: none;
-}
-
-.scroller--compact .carte-video__titre {
-  font-size: var(--t-secondaire);
-}
-
-@media (min-width: 840px) {
-  .scroller--compact .carte-video {
-    flex-basis: 200px;
-  }
-}
 
 /*
  * --- Le modèle du 27/12, sur toutes les pages (le croquis du propriétaire) ------
@@ -14600,4 +14511,1260 @@ ul.tdb-carte > li.tdb-ligne:first-child {
 
 .repli__corps > .card > .section-title:first-child {
   display: none;
+}
+
+/*
+ * --- Les tableaux de bord du 27/12 au soir --------------------------------------
+ *
+ * Le propriétaire trouvait l'accueil de l'élève et le tableau du professeur
+ * plats et vides. De grandes cartes rangées, sur le modèle des applications
+ * de cours les plus utilisées :
+ *
+ *   * une grille : ce qu'on parcourt à gauche (deux tiers), ce qui est à soi
+ *     à droite (un tiers) à partir de 840 px ; une colonne sur un téléphone,
+ *     où les deux colonnes se fondent (`display: contents`) et où `order`
+ *     intercale les cartes dans l'ordre de l'urgence ;
+ *   * des cartes de 20 à 24 px de marge, titres de carte en 19 px, chiffres
+ *     en 26 à 30 px, une icône dans une pastille teintée devant chaque
+ *     chiffre et chaque ligne à faire ;
+ *   * la séance qui commence en violette pleine, avec le dessin de sa
+ *     matière au tableau ;
+ *   * des images dessinées par matière quand un cours n'a pas de miniature.
+ */
+.tb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+}
+
+.tb-grille {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+}
+
+.tb-principale,
+.tb-cote {
+  display: contents;
+}
+
+.tb-o1 { order: 1; }
+.tb-o2,
+.tb-grille .apres-seance { order: 2; }
+.tb-o3 { order: 3; }
+.tb-o4 { order: 4; }
+.tb-o5 { order: 5; }
+.tb-o6,
+.tb-grille .question-du-jour-carte { order: 6; }
+.tb-o7 { order: 7; }
+.tb-o8 { order: 8; }
+.tb-grille .demarrage { order: 9; }
+
+@media (min-width: 840px) {
+  .tb {
+    gap: var(--espace-6);
+  }
+
+  .tb-grille {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--espace-6);
+    align-items: start;
+  }
+
+  .tb-principale,
+  .tb-cote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-6);
+    min-width: 0;
+  }
+}
+
+/* Une carte de tableau : un titre, son lien à droite, puis le contenu. */
+.tb-carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+  padding: var(--espace-5);
+}
+
+@media (min-width: 840px) {
+  .tb-carte {
+    padding: var(--espace-6);
+  }
+}
+
+.tb-carte__tete,
+.tb-section__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.tb-carte__titre,
+.tb-section__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.tb-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+}
+
+.lien-bouton {
+  min-height: var(--cible-pointeur);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violette);
+  font: inherit;
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lien-bouton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --- La carte de l'élève ---------------------------------------------------- */
+.carte-eleve {
+  display: grid;
+  gap: var(--espace-4);
+  padding: var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.carte-eleve__id {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+
+.carte-eleve__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--rayon-pastille);
+  background: var(--violette-pale);
+  color: var(--violette);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 800;
+}
+
+.carte-eleve__texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.carte-eleve__nom {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+  overflow-wrap: anywhere;
+}
+
+.carte-eleve__classe {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.carte-eleve__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-1) var(--espace-2);
+  margin-top: var(--espace-1);
+}
+
+.trois-chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--espace-3) 0;
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+}
+
+.trois-chiffres > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding-inline: var(--espace-2);
+  text-align: center;
+}
+
+.trois-chiffres > div + div {
+  border-left: 1px solid var(--filet);
+}
+
+.trois-chiffres dt,
+.trois-chiffres__sous {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.trois-chiffres dd {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-1);
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-corps);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trois-chiffres dd.trois-chiffres__sous {
+  font-family: var(--font-texte);
+  font-size: var(--t-etiquette);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.trois-chiffres__flamme {
+  display: inline-flex;
+  color: var(--rouge);
+}
+
+.anneau-objectif {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.anneau-objectif__fond,
+.anneau-objectif__fait {
+  fill: none;
+  stroke-width: 6;
+}
+
+.anneau-objectif__fond {
+  stroke: var(--violette-pale);
+}
+
+.anneau-objectif__fait {
+  stroke: var(--violette);
+  stroke-linecap: round;
+}
+
+@media (min-width: 600px) {
+  .trois-chiffres dd {
+    font-size: var(--t-titre-carte);
+  }
+
+  .anneau-objectif {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (min-width: 840px) {
+  .carte-eleve {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    align-items: center;
+    padding: var(--espace-6);
+  }
+
+  .carte-eleve__avatar {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* --- « Maintenant » : la séance qui vient, en violette --------------------- */
+.maintenant {
+  display: grid;
+  gap: var(--espace-5);
+  min-width: 0;
+  padding: var(--espace-5);
+  overflow: hidden;
+  border-radius: var(--rayon-carte);
+  background: var(--violette);
+  color: var(--sur-violette);
+  box-shadow: var(--ombre-repos);
+}
+
+.maintenant__texte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.maintenant__quand {
+  padding: 2px var(--espace-3);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.maintenant__sur,
+.maintenant__detail,
+.maintenant__note {
+  margin: 0;
+  color: var(--sur-violette-doux);
+  font-size: var(--t-secondaire);
+}
+
+.maintenant__titre {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+  overflow-wrap: anywhere;
+}
+
+.maintenant__sous-titre {
+  font-size: var(--t-titre-carte);
+  font-weight: 700;
+}
+
+.maintenant__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2) var(--espace-4);
+  margin: var(--espace-1) 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sur-violette-doux);
+  font-size: var(--t-secondaire);
+}
+
+.maintenant__meta li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
+.maintenant__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3);
+  margin-top: var(--espace-1);
+}
+
+/* Sur la violette : le bouton blanc, et le second en voile. */
+.btn--sur-violette {
+  background: var(--sur-violette);
+  color: var(--marque-violette);
+  border-color: var(--sur-violette);
+}
+
+.btn--voile {
+  background: var(--voile-sur-violette);
+  color: var(--sur-violette);
+  border-color: var(--ligne-sur-violette);
+}
+
+.maintenant__tableau {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .maintenant {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+    align-items: center;
+    padding: var(--espace-6);
+  }
+
+  .maintenant__titre {
+    font-size: var(--t-titre-bureau);
+  }
+
+  /* Le tableau de la classe : un cadre de bois, le dessin de la matière. */
+  .maintenant__tableau {
+    display: block;
+    position: relative;
+    padding: var(--espace-2);
+    border-radius: var(--rayon-champ);
+    background: var(--bronze);
+  }
+
+  .maintenant__tableau::after {
+    content: '';
+    position: absolute;
+    left: 30%;
+    right: 30%;
+    bottom: calc(-1 * var(--espace-2));
+    height: var(--espace-2);
+    border-radius: 0 0 var(--rayon-place) var(--rayon-place);
+    background: var(--bronze-anneau);
+  }
+
+  .maintenant__motif {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--rayon-place);
+  }
+}
+
+/* --- « Je me prépare » : trois grandes tuiles --------------------------------- */
+.je-me-prepare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.tuile-preparer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  min-width: 0;
+  padding: var(--espace-4) var(--espace-3);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  color: var(--encre);
+  text-decoration: none;
+  box-shadow: var(--ombre-repos);
+}
+
+.tuile-preparer__titre {
+  margin-top: var(--espace-2);
+  font-family: var(--font-titre);
+  font-size: var(--t-corps);
+  font-weight: 700;
+  line-height: var(--lh-titre);
+}
+
+.tuile-preparer__detail {
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  line-height: 1.35;
+}
+
+.tuile-preparer:focus-visible,
+.carte-suivre:focus-visible,
+.carte-cours:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (min-width: 600px) {
+  .tuile-preparer {
+    padding: var(--espace-5);
+  }
+
+  .tuile-preparer__titre {
+    font-size: var(--t-titre-carte);
+  }
+
+  .tuile-preparer__detail {
+    font-size: var(--t-secondaire);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tuile-preparer,
+  .carte-suivre,
+  .carte-cours,
+  .kpi--lien {
+    transition: box-shadow var(--duree-courte) var(--courbe-sortie);
+  }
+
+  .tuile-preparer:hover,
+  .carte-suivre:hover,
+  .carte-cours:hover {
+    box-shadow: var(--ombre-survol);
+  }
+}
+
+/* Une icône dans sa pastille teintée. */
+.tuile-icone {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--rayon-champ);
+}
+
+.tuile-icone--violette {
+  background: var(--violette-pale);
+  color: var(--violette);
+}
+
+.tuile-icone--jaune {
+  background: var(--surligneur-pale);
+  color: var(--encre);
+}
+
+.tuile-icone--vert {
+  background: var(--vert-pale);
+  color: var(--vert);
+}
+
+.tuile-icone--rouge {
+  background: var(--rouge-pale);
+  color: var(--rouge-fonce);
+}
+
+/* --- Les rangées de cartes à image : « Continuer », les cours ----------------- */
+.rangee-cartes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 78%;
+  gap: var(--espace-3);
+  margin-inline: calc(-1 * var(--espace-1));
+  padding: var(--espace-1) var(--espace-1) var(--espace-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.rangee-cartes::-webkit-scrollbar {
+  display: none;
+}
+
+.rangee-cartes > * {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 600px) {
+  .rangee-cartes {
+    grid-auto-columns: 44%;
+  }
+}
+
+@media (min-width: 840px) {
+  .rangee-cartes {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  /* Trois cours par rangée sur un ordinateur : les suivants sont dans la biblio. */
+  .rangee-cartes--catalogue > :nth-child(n + 4) {
+    display: none;
+  }
+}
+
+.carte-suivre,
+.carte-cours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-width: 0;
+  padding: var(--espace-3);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  color: var(--encre);
+  text-decoration: none;
+  box-shadow: var(--ombre-repos);
+}
+
+.carte-suivre__image {
+  position: relative;
+  display: block;
+  margin-bottom: var(--espace-1);
+}
+
+.carte-suivre__image .vignette {
+  border-radius: var(--rayon-champ);
+}
+
+.carte-suivre__etat {
+  position: absolute;
+  top: var(--espace-2);
+  left: var(--espace-2);
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.carte-suivre__genre {
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+}
+
+.carte-suivre__titre {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.carte-suivre__detail {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.carte-suivre__action {
+  margin-top: auto;
+  color: var(--violette);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.carte-cours__prix {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  margin-top: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le dessin d'une matière remplit la miniature qui le porte. */
+.vignette__motif {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* --- L'agenda : sept jours, puis les séances ----------------------------------- */
+.sept-jours {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sept-jours__jour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--espace-2) 0 var(--espace-1);
+  border-radius: var(--rayon-champ);
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+}
+
+.sept-jours__jour b {
+  color: var(--encre);
+  font-family: var(--font-titre);
+  font-size: var(--t-corps);
+  font-variant-numeric: tabular-nums;
+}
+
+.sept-jours__jour i {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--rayon-pastille);
+}
+
+.sept-jours__jour--seance i {
+  background: var(--violette);
+}
+
+.sept-jours__jour[aria-current] {
+  background: var(--violette);
+  color: var(--sur-violette-doux);
+}
+
+.sept-jours__jour[aria-current] b {
+  color: var(--sur-violette);
+}
+
+.sept-jours__jour--seance[aria-current] i {
+  background: var(--surligneur);
+}
+
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda-ligne {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--espace-3);
+  align-items: start;
+}
+
+.agenda-ligne__heure {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--espace-3);
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  line-height: 1.3;
+}
+
+.agenda-ligne__heure b {
+  color: var(--encre);
+  font-family: var(--font-titre);
+  font-size: var(--t-secondaire);
+}
+
+.agenda-ligne__case {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  min-width: 0;
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+}
+
+.agenda-ligne__case--maintenant {
+  background: var(--violette);
+  color: var(--sur-violette);
+}
+
+.agenda-ligne__case--maintenant .muted,
+.agenda-ligne__case--maintenant .agenda-ligne__detail {
+  color: var(--sur-violette-doux);
+}
+
+.agenda-ligne__haut,
+.agenda-ligne__bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.agenda-ligne__quand {
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.agenda-ligne__detail {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.agenda-ligne__places {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-size: var(--t-secondaire);
+  font-variant-numeric: tabular-nums;
+}
+
+.agenda-ligne__case--maintenant .quinze i {
+  border-color: var(--ligne-sur-violette);
+}
+
+.agenda-ligne__case--maintenant .quinze i.prise {
+  background: var(--sur-violette);
+  border-color: var(--sur-violette);
+}
+
+.agenda-ligne__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin-top: var(--espace-1);
+}
+
+.agenda-ligne__lien {
+  align-self: flex-end;
+}
+
+/* --- Les lignes d'une carte : une miniature, un titre, un détail ---------------- */
+.tb-lignes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tb-lignes > li + li {
+  border-top: 1px solid var(--filet);
+}
+
+.tb-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  width: 100%;
+  min-height: var(--cible);
+  padding: var(--espace-3) 0;
+  border: 0;
+  background: none;
+  color: var(--encre);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tb-ligne--cours {
+  cursor: default;
+}
+
+.tb-ligne .vignette--petite {
+  width: 72px;
+}
+
+.tb-ligne:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tb-ligne__corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tb-ligne__titre {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tb-ligne__sous {
+  overflow: hidden;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-ligne > .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--espace-3);
+  font-size: var(--t-secondaire);
+}
+
+/* --- La question du jour, fermée avant la fin ---------------------------------- */
+.question-du-jour-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  background: var(--surligneur-pale);
+}
+
+.question-du-jour-carte__etiquette {
+  padding: 2px var(--espace-2);
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+  color: var(--sur-surligneur);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.question-du-jour-carte__reste {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* --- Le tableau du professeur -------------------------------------------------- */
+.tb .tdb-tete {
+  align-items: center;
+}
+
+.tb .tdb-tete__titre {
+  font-size: var(--t-titre-ecran);
+  font-weight: 800;
+}
+
+@media (min-width: 840px) {
+  .tb .tdb-tete__titre {
+    font-size: var(--t-titre-bureau);
+  }
+}
+
+/* Les chiffres grandissent, partout (professeur et école) : une icône teintée,
+   le chiffre, une ligne et son dessin. */
+.kpi {
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border: 0;
+  box-shadow: var(--ombre-repos);
+}
+
+.kpi--lien:hover {
+  box-shadow: var(--ombre-survol);
+}
+
+.kpi__libelle {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.kpi__libelle .tuile-icone {
+  width: 36px;
+  height: 36px;
+}
+
+.kpi__valeur {
+  font-size: var(--t-prix);
+}
+
+.kpi__bas {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  min-height: 28px;
+}
+
+.mini-barres,
+.pile-initiales {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .kpi {
+    padding: var(--espace-5);
+  }
+
+  .mini-barres {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    gap: 3px;
+    height: 28px;
+  }
+
+  .mini-barres i {
+    width: 5px;
+    border-radius: 2px;
+    background: var(--violette);
+  }
+
+  .pile-initiales {
+    display: flex;
+    flex: none;
+  }
+
+  .pile-initiales i {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-left: calc(-1 * var(--espace-2));
+    border: 2px solid var(--feuille);
+    border-radius: var(--rayon-pastille);
+    background: var(--violette-pale);
+    color: var(--violette);
+    font-size: var(--t-etiquette);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .pile-initiales i:first-child {
+    margin-left: 0;
+  }
+}
+
+/* « À faire » : une seule carte, filtrée par des pastilles qui portent leur nombre. */
+.tb-carte.afaire {
+  display: flex;
+  grid-template-columns: none;
+}
+
+.filtres-pastilles {
+  display: flex;
+  gap: var(--espace-2);
+  margin-inline: calc(-1 * var(--espace-1));
+  padding: var(--espace-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtres-pastilles::-webkit-scrollbar {
+  display: none;
+}
+
+.filtre-pastille {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--espace-1);
+  min-height: 36px;
+  padding: 0 var(--espace-3);
+  border: 0;
+  border-radius: var(--rayon-pastille);
+  background: var(--papier);
+  color: var(--encre);
+  font: inherit;
+  font-size: var(--t-secondaire);
+  cursor: pointer;
+}
+
+/* 36 px à l'œil, 44 au doigt. */
+.filtre-pastille::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.filtre-pastille b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.filtre-pastille[aria-pressed='true'] {
+  background: var(--encre);
+  color: var(--papier);
+}
+
+.filtre-pastille:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Une ligne à faire : l'icône, le texte sur toute la largeur, le geste dessous.
+   Côte à côte, le texte tenait dans un tiers de colonne. */
+.tb-carte.afaire .afaire__ligne {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--espace-1) var(--espace-3);
+  align-items: start;
+}
+
+.tb-carte.afaire .afaire__ligne > .btn {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.tb-carte.afaire .afaire__ligne:first-child {
+  border-top: 0;
+}
+
+.tb-carte.afaire .afaire__quoi {
+  flex: 1;
+}
+
+.tb-carte.afaire .tuile-icone {
+  width: 36px;
+  height: 36px;
+}
+
+/* D'où vient son argent : une barre partagée entre ses sources. */
+.repartition {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--rayon-pastille);
+}
+
+.repartition__part--direct { background: var(--violette); }
+.repartition__part--video { background: var(--surligneur); }
+.repartition__part--domicile { background: var(--vert); }
+
+.repartition__legende {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-secondaire);
+}
+
+.repartition__legende li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.repartition__legende b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.repartition__nom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  color: var(--crayon);
+}
+
+.repartition__nom::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.repartition__nom--direct::before { background: var(--violette); }
+.repartition__nom--video::before { background: var(--surligneur); }
+.repartition__nom--domicile::before { background: var(--vert); }
+
+/* Les minutes suivies par cours : le dessin de la matière, l'état, la barre. */
+.minutes-cours {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--espace-1) var(--espace-3);
+  padding: var(--espace-3) 0;
+}
+
+.minutes-cours__image {
+  grid-row: span 3;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--rayon-champ);
+}
+
+.minutes-cours__motif {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.minutes-cours__haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.minutes-cours__detail {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+/* « Pour bien commencer » dans la colonne étroite : le bouton sous l'étape. */
+@media (min-width: 840px) {
+  .tb-cote .demarrage__etape {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .tb-cote .demarrage__action {
+    grid-column: 2;
+  }
+}
+
+/* Le statut d'un cours vidéo et son prix passent à la ligne plutôt que de se couper. */
+.tb-ligne--cours .tb-ligne__sous {
+  white-space: normal;
+}
+
+/* Mon lien (27/12, soir) : en haut du tableau du professeur, le titre, le
+   lien, le bouton pour le copier. Une ligne sur un ordinateur. */
+.mon-lien {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--espace-2) var(--espace-3);
+  align-items: center;
+  padding: var(--espace-4) var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.mon-lien__titre {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-corps);
+  font-weight: 700;
+}
+
+.mon-lien__adresse {
+  min-width: 0;
+}
+
+.mon-lien__copier {
+  flex: none;
+}
+
+@media (min-width: 840px) {
+  .mon-lien {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .mon-lien__titre {
+    grid-column: auto;
+  }
+}
+
+/* Une section vide d'un tableau (27/12, soir) : une phrase courte, et un bouton
+   qui la remplit. Jamais un trou, jamais un lien noyé dans la phrase. */
+.vide-court {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-3);
+}
+
+.vide-court > p {
+  margin: 0;
+}
+
+/* Des cartes empilées dans une colonne : elles gardent leur rang ensemble sur un téléphone. */
+.tb-pile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  min-width: 0;
+}
+
+@media (min-width: 840px) {
+  .tb-pile {
+    gap: var(--espace-6);
+  }
+}
+
+/* Une ligne-lien d'un tableau ne se souligne pas : elle porte son chevron. */
+a.tb-ligne {
+  text-decoration: none;
 }

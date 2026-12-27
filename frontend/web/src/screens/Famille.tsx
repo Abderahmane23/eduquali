@@ -1,47 +1,57 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import {
+  coursVideo,
   eleveFiche,
+  examens,
+  labo,
   mesCours,
   quiz as quizApi,
   boutique,
   olympiades,
   parrainage,
+  progression,
   serveurDisponible,
+  type AvancementDUnCours,
+  type ExamenBlanc,
   type QuizDuCatalogue,
 } from '../api/server'
 import { AjoutRapide } from '../components/AjoutRapide'
-import { Classement, InviterUnAmi } from '../components/Recompenses'
+import { InviterUnAmi } from '../components/Recompenses'
 import { QuestionDuJour } from '../components/QuestionDuJour'
 import { ApresLaSeance } from '../components/ApresLaSeance'
 import { InvitationOlympiades } from '../components/InvitationOlympiades'
 import { ChouetteDeLAccueil, type VoixDeLAccueil } from '../components/ChouetteDeLAccueil'
-import { MaSemaine } from '../components/MaSemaine'
-import type { LiveSession, MySession, VideoCourse } from '../api/types'
+import type { MySession, VideoCourse } from '../api/types'
 import { useSession } from '../app/session'
-import {
-  BigButton,
-  LigneDuTemps,
-  PageHead,
-  RowItem,
-  Statut,
-  gnf,
-} from '../components/kit'
-import { CarteVideo, VignetteDeCours } from '../components/Vignette'
+import { LigneDuTemps, Statut, gnf } from '../components/kit'
+import { VignetteDeCours } from '../components/Vignette'
+import { MotifDeMatiere } from '../components/Motif'
 import { EnteteDirectEleve } from '../components/EnteteEleve'
-import { CarteSecours } from '../components/AdresseDeSecours'
 import { InvitationsEcole } from '../components/Invitations'
-import { Banner, Button, Card, Chip, EmptyState, Skeleton } from '../components/ui'
-import { OuvrirUnQuiz } from '../components/QuizDejaFait'
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  Dialogue,
+  EmptyState,
+  Icon,
+  Progress,
+  Skeleton,
+  type IconName,
+} from '../components/ui'
 import { classer } from '../lib/classement'
 import { timeLabel } from '../lib/slots'
 import { useAsync } from '../lib/useAsync'
 import { CarteDeLEleve } from '../components/CarteDeLEleve'
 import { ChouetteDejaLa, EnrolForm } from './Live'
-import { SEntrainerAvecLAssistant } from '../components/ActionVide'
 import { Demarrage } from '../components/Demarrage'
 import { AllerA } from '../components/ActionVide'
+import { TuileIcone, type TonDeTuile } from '../components/Kpi'
+import { Creneau, SeptJours, jourCourt, minuitUTC } from '../components/Agenda'
+import { dernierCours } from '../components/Reprendre'
 
 /*
  * L'espace d'une famille.
@@ -134,16 +144,6 @@ const MOIS = [
 ]
 
 /**
- * L'accueil d'une famille.
- *
- * --- Pourquoi la ligne du temps n'est pas toujours là -------------------
- *
- * Elle n'apparaît qu'à partir d'une séance réservée. Une ligne du temps vide
- * ne montre pas « zéro minute suivie » : elle montre un composant en panne.
- * Tant qu'aucune séance n'est prise, l'écran pose la seule question utile —
- * trouver un professeur.
- */
-/**
  * Combien de cours la rangee de l'accueil montre.
  *
  * Nomme parce qu'il sert deux fois : ce qu'on affiche, et le nombre de
@@ -151,8 +151,38 @@ const MOIS = [
  * doivent etre le meme, sinon la fenetre de sept jours reserve des places
  * dans une page qui n'existe pas.
  */
-const PAR_PAGE = 8
+const PAR_PAGE = 6
 
+const JOUR = 86_400_000
+
+/** « Demain à 17 h 00 » : `quand`, avec sa majuscule, pour une pastille. */
+const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
+
+/**
+ * L'accueil de l'élève.
+ *
+ * --- La forme du 27/12 au soir ---------------------------------------------
+ *
+ * Le croquis du matin avait vidé l'accueil ; le soir, le propriétaire le
+ * trouve plat et vide, et demande de grandes cartes rangées, sur le modèle
+ * des applications de cours les plus utilisées. Une seule question par
+ * carte, dans cet ordre sur un téléphone :
+ *
+ *   1. la carte de l'élève — qui il est, et trois chiffres à lui ;
+ *   2. « Maintenant » — la séance qui vient, en violette, avec son seul bouton ;
+ *   3. « Je me prépare » — quiz, examens blancs, labos, chacun avec son état ;
+ *   4. ses séances — la bande des sept jours, puis les suivantes ;
+ *   5. « Continuer » — ce qui est commencé : un examen, un cours, une absence ;
+ *   6. les cours de sa classe, avec leur image ;
+ *   7. ses cours achetés, et « Pour bien commencer » tant qu'il reste une étape.
+ *
+ * Sur un ordinateur, deux colonnes : ce qu'on parcourt à gauche, ce qui est
+ * à lui à droite. Toujours sans « Bonjour », sans points ni classement, et
+ * l'adresse de secours est partie dans le Profil.
+ *
+ * Il n'existe plus de compte de parent (`role` ne connaît que l'élève, le
+ * professeur, l'école et l'équipe) : cet écran est celui de l'élève.
+ */
 export function AccueilFamille() {
   const { session } = useSession()
   // Avant tout retour anticipé : un crochet après un `return` casse l'ordre
@@ -163,30 +193,21 @@ export function AccueilFamille() {
   // qu'elle annonce ne se répète pas dans les cartes d'en dessous.
   // `undefined` tant qu'elle n'a pas choisi, `null` quand elle se tait.
   const [voix, setVoix] = useState<VoixDeLAccueil | undefined>(undefined)
-  const navigate = useNavigate()
   const etat = useAsync(
     () => (session ? api.mySessions() : Promise.resolve([])),
     [session?.userId],
   )
 
   /*
-   * Les directs du jour et le catalogue, lus separement de mes seances.
+   * Ce que l'accueil lit à côté de mes séances, chacun séparément : un échec
+   * de l'un ne vide pas l'écran, et chaque carte décide seule de ce qu'elle
+   * montre quand sa lecture manque.
    *
-   * Ils ne dependent pas du compte : un echec de l'un ne doit pas vider
-   * l'accueil. `useAsync` isole chaque lecture, et chaque section decide
-   * seule de ce qu'elle montre quand la sienne manque.
+   * `serveurDisponible` : quiz, examens, défis et progression ne vivent que
+   * sur le serveur EduQuali, sans version hors ligne.
    */
   const directs = useAsync(() => api.liveSessions({ days: 1 }), [])
   const catalogue = useAsync(() => api.videoCourses(), [])
-  /*
-   * Les quiz publiés, lus à part comme les deux au-dessus.
-   *
-   * `serveurDisponible` : les quiz ne vivent que sur le serveur
-   * EduQuali — il n'en existe aucune version hors ligne, parce que la
-   * correction se fait côté serveur et nulle part ailleurs. Sans ce
-   * garde, une démonstration sans serveur montrerait une section vide
-   * en haut de son accueil.
-   */
   const quizzes = useAsync(
     () =>
       serveurDisponible
@@ -194,10 +215,8 @@ export function AccueilFamille() {
         : Promise.resolve({ quizzes: [] as QuizDuCatalogue[] }),
     [],
   )
-  // La classe de l'élève, pour la pertinence du classement (16/12). On lisait
-  // ici les « enfants », une table supprimée depuis 0064 : deux 404 à chaque
-  // accueil, et aucun cours jamais mis en avant. Son absence n'est pas une
-  // panne : elle vaut « aucune classe privilégiée ».
+  // La classe de l'élève, pour la pertinence du classement (16/12). Son
+  // absence n'est pas une panne : elle vaut « aucune classe privilégiée ».
   const maClasse = useAsync(
     () =>
       session && serveurDisponible
@@ -205,32 +224,22 @@ export function AccueilFamille() {
         : Promise.resolve({ levelId: null }),
     [session?.userId],
   )
-
-  // La classe en mots (27/12) : « 10e année », sur la carte de l'élève.
+  // La classe en mots : « 10e année », sur la carte de l'élève.
   const niveaux = useAsync(() => (session?.role === 'STUDENT' ? api.levels() : Promise.resolve([])), [session?.role])
   const classe = niveaux.data?.find((n) => n.id === maClasse.data?.levelId)?.name ?? null
-
-  // Le lien de parrainage de l'élève (19/12), pour « Inviter un ami ».
+  // Le lien de parrainage (19/12), pour « Inviter un ami ».
   const invitation = useAsync(
-    () =>
-      session && serveurDisponible
-        ? parrainage.lire().catch(() => null)
-        : Promise.resolve(null),
+    () => (session && serveurDisponible ? parrainage.lire().catch(() => null) : Promise.resolve(null)),
     [session?.userId],
   )
-
-  // Le classement et les points (19/12) : un accueil où chaque geste dit ce
-  // qu'il rapporte. Son absence n'empêche rien d'autre de s'afficher.
+  // Le classement ne s'affiche plus ici (27/12) : la chouette le lit pour
+  // dire un rang qui monte, et c'est tout.
   const classement = useAsync(
-    () =>
-      session && serveurDisponible
-        ? boutique.classement().catch(() => null)
-        : Promise.resolve(null),
+    () => (session && serveurDisponible ? boutique.classement().catch(() => null) : Promise.resolve(null)),
     [session?.userId],
   )
-
   // Les Olympiades de l'élève, lues une fois (21/12) pour la fenêtre, pour
-  // « Reprendre » et pour la chouette : chacune les lisait de son côté.
+  // « Continuer » et pour la chouette.
   const eleve = session?.role === 'STUDENT'
   const mesOlympiades = useAsync(
     () =>
@@ -240,6 +249,26 @@ export function AccueilFamille() {
     [session?.userId, eleve],
   )
   const moi = mesOlympiades.loading ? undefined : (mesOlympiades.data ?? null)
+  // Les trois chiffres de la carte (série, objectif, badges).
+  const suivi = useAsync(
+    () => (session && serveurDisponible ? progression.lire().catch(() => null) : Promise.resolve(null)),
+    [session?.userId],
+  )
+  // L'examen commencé, et ce qu'il reste à passer.
+  const lesExamens = useAsync(
+    () => (session && serveurDisponible ? examens.liste().catch(() => null) : Promise.resolve(null)),
+    [session?.userId],
+  )
+  // Les défis du labo réussis, comptés par le serveur.
+  const defis = useAsync(
+    () => (session && serveurDisponible ? labo.faits().catch(() => null) : Promise.resolve(null)),
+    [session?.userId],
+  )
+  // Ce qu'il a vu de chaque cours vidéo (27/12, migration 0118).
+  const avancement = useAsync(
+    () => (session && serveurDisponible ? coursVideo.avancement().catch(() => null) : Promise.resolve(null)),
+    [session?.userId],
+  )
 
   const maintenant = Date.now()
   const seances = useMemo(
@@ -254,44 +283,12 @@ export function AccueilFamille() {
   )
 
   /*
-   * « En direct maintenant » : la seance a commence et n'est pas finie.
-   *
-   * On garde aussi celles qui commencent dans l'heure — un carrousel vide
-   * la plupart du temps ne serait regarde par personne, et « dans 12 min »
-   * est exactement l'information qui fait rester.
-   */
-  const enDirect = useMemo(() => {
-    const liste = directs.data ?? []
-    return liste
-      .filter((seance) => {
-        const debut = new Date(seance.startsAt).getTime()
-        const fin = debut + seance.durationMinutes * 60_000
-        return maintenant < fin && maintenant > debut - 60 * 60_000
-      })
-      .sort(
-        (a, b) =>
-          new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
-      )
-      .slice(0, 8)
-  }, [directs.data, maintenant])
-
-  /*
    * Les cours, dans l'ordre.
    *
-   * C'etait `liste.sort((a, b) => b.sales - a.sales)`. Une ligne, et rien de
-   * faux dedans — tant que les vues ne valaient rien. Le lot 6 paie 10 000 GNF
-   * pour 1 000 vues : a partir de la, un classement par popularite se nourrit
-   * de lui-meme, et un cours neuf entre a zero derriere tout le monde pour
-   * toujours.
-   *
    * La regle vit dans `lib/classement`, avec sa jumelle Dart, et les deux
-   * epreuves lisent `shared/classement/regles.json`.
-   *
-   * La pertinence, ici, c'est la classe des enfants suivis. Elle n'est pas
-   * une colonne : elle depend de qui regarde. Une famille sans enfant
-   * enregistre — un compte eleve, par exemple — donne zero partout, et le
-   * classement retombe sur la popularite et la fenetre. C'est le bon defaut :
-   * on ne sait rien de lui, donc on ne pretend pas savoir.
+   * epreuves lisent `shared/classement/regles.json`. La pertinence, ici,
+   * c'est la classe de l'eleve ; sans elle, le classement retombe sur la
+   * popularite et la fenetre des nouveautes.
    */
   const niveauxSuivis = useMemo(() => {
     const ids = new Set<string>()
@@ -314,15 +311,9 @@ export function AccueilFamille() {
     [catalogue.data, niveauxSuivis],
   )
 
-  /*
-   * Un classement de zeros n'est pas un classement : tant que personne n'a
-   * regarde ni achete, la section annonce ce qu'elle est vraiment.
-   *
-   * Les vues comptent desormais, et les ventes aussi : un cours vu cent fois
-   * sans etre achete est bien « suivi ». L'un ou l'autre suffit.
-   */
-  const classementReel = populaires.some(
-    (cours) => cours.views > 0 || cours.sales > 0,
+  const parCours = useMemo(
+    () => new Map((avancement.data?.cours ?? []).map((a) => [a.coursId, a])),
+    [avancement.data],
   )
 
   if (etat.loading) {
@@ -338,26 +329,20 @@ export function AccueilFamille() {
     .filter((s) => !estAVenir(s, maintenant))
     .reverse()
 
-  const prochaine = aVenir[0]
-  const derniere = passees[0]
-
   /*
    * La salle ouverte (21/12) : la première séance payée qu'on peut rejoindre,
-   * de quinze minutes avant l'heure jusqu'à la fin prévue. La chouette le dit
-   * à ce moment-là seulement : la carte « Prochaine séance » reste retirée de
-   * l'accueil de l'élève.
+   * de quinze minutes avant l'heure jusqu'à la fin prévue. Depuis le 27/12 au
+   * soir, c'est la carte « Maintenant » qui la montre, avec son bouton ; la
+   * chouette n'a plus à le redire.
    */
-  const seanceOuverte =
-    session?.role === 'STUDENT'
-      ? aVenir.find(
-          (s) =>
-            s.enrolmentStatus === 'CONFIRMED' &&
-            s.status !== 'CANCELLED' &&
-            s.status !== 'DONE' &&
-            ouvrable(s, maintenant) &&
-            maintenant <= new Date(s.startsAt).getTime() + s.durationMinutes * 60_000,
-        )
-      : undefined
+  const seanceOuverte = aVenir.find(
+    (s) =>
+      s.enrolmentStatus === 'CONFIRMED' &&
+      s.status !== 'CANCELLED' &&
+      s.status !== 'DONE' &&
+      ouvrable(s, maintenant) &&
+      maintenant <= new Date(s.startsAt).getTime() + s.durationMinutes * 60_000,
+  )
   const salle = seanceOuverte
     ? {
         sessionId: seanceOuverte.sessionId,
@@ -368,6 +353,12 @@ export function AccueilFamille() {
         commencee: seanceOuverte.status === 'LIVE',
       }
     : null
+
+  // La séance de la carte « Maintenant » : celle dont la salle est ouverte,
+  // sinon la prochaine qui n'est pas finie.
+  const vedette =
+    seanceOuverte ??
+    aVenir.find((s) => Date.parse(s.startsAt) + s.durationMinutes * 60_000 > maintenant)
 
   /*
    * À rattraper.
@@ -382,6 +373,99 @@ export function AccueilFamille() {
       s.minutesAttended != null &&
       s.durationMinutes - s.minutesAttended >= 5,
   )
+
+  // Le temps suivi depuis lundi (UTC, comme toute la grille).
+  const lundi = minuitUTC(maintenant) - ((new Date(maintenant).getUTCDay() + 6) % 7) * JOUR
+  const minutesSemaine = etat.data
+    ? seances
+        .filter((s) => Date.parse(s.startsAt) >= lundi && Date.parse(s.startsAt) <= maintenant)
+        .reduce((total, s) => total + (s.minutesAttended ?? 0), 0)
+    : undefined
+
+  /*
+   * « Continuer » : ce qui est commencé, dans l'ordre de l'urgence. Un
+   * examen dont le chronomètre tourne, l'épreuve de la semaine (sauf si la
+   * chouette vient de l'annoncer), le dernier cours vidéo ouvert, puis les
+   * séances à rattraper. Trois cartes au plus.
+   */
+  const examenEnCours = lesExamens.data?.examens.find((e) => e.commence && !e.termine)
+  const epreuve =
+    voix !== undefined && voix !== 'epreuve' && moi?.epreuve && !moi.epreuve.faite ? moi.epreuve : null
+  const local = dernierCours()
+  const recent = avancement.data?.cours[0]
+  const cours = recent
+    ? { id: recent.coursId, titre: recent.titre, sujet: recent.sujet, vues: recent.vues, total: recent.total }
+    : local
+      ? { id: local.id, titre: local.titre, sujet: null, ...vuesDe(parCours.get(local.id)) }
+      : null
+
+  const aSuivre: ASuivre[] = []
+  if (examenEnCours) {
+    const minutes = Math.ceil((examenEnCours.secondesRestantes ?? 0) / 60)
+    aSuivre.push({
+      cle: `examen-${examenEnCours.id}`,
+      genre: 'Examen blanc',
+      etat: 'En cours',
+      titre: examenEnCours.titre,
+      image: <ImageDeMatiere sujet={examenEnCours.titre} />,
+      avance: (
+        <Progress
+          value={examenEnCours.etapes > 0 ? examenEnCours.repondues / examenEnCours.etapes : 0}
+          label={`${examenEnCours.repondues} questions répondues sur ${examenEnCours.etapes}`}
+        />
+      ),
+      detail: `Question ${Math.min(examenEnCours.repondues + 1, examenEnCours.etapes)} sur ${examenEnCours.etapes} · ${minutes} min restantes`,
+      action: 'Reprendre l’examen',
+      vers: `/examens/${encodeURIComponent(examenEnCours.id)}`,
+    })
+  }
+  if (epreuve) {
+    aSuivre.push({
+      cle: `epreuve-${epreuve.quizId}`,
+      genre: 'Épreuve de la semaine',
+      titre: epreuve.titre,
+      image: <ImageDeMatiere sujet={epreuve.titre} />,
+      detail: 'Les Olympiades EduQuali',
+      action: 'Passer l’épreuve',
+      vers: `/quiz/${encodeURIComponent(epreuve.quizId)}`,
+    })
+  }
+  if (cours) {
+    aSuivre.push({
+      cle: `cours-${cours.id}`,
+      genre: 'Cours vidéo',
+      titre: cours.titre,
+      image: <VignetteDeCours coursId={cours.id} sujet={cours.sujet} />,
+      avance:
+        cours.total > 0 ? (
+          <Progress value={cours.vues / cours.total} label={`${cours.vues} vidéos vues sur ${cours.total}`} />
+        ) : undefined,
+      detail:
+        cours.total > 0
+          ? `${cours.vues} vidéo${cours.vues > 1 ? 's' : ''} sur ${cours.total}`
+          : 'Ouvert récemment',
+      action: 'Reprendre le cours',
+      vers: `/cours/${encodeURIComponent(cours.id)}/lecture`,
+    })
+  }
+  for (const seance of aRattraper.slice(0, 2)) {
+    const suivies = seance.minutesAttended ?? 0
+    const manque = seance.durationMinutes - suivies
+    const matiere = seance.subject?.name ?? seance.title ?? 'Cours'
+    aSuivre.push({
+      cle: `rattraper-${seance.enrolmentId}`,
+      genre: 'À rattraper',
+      titre: `${matiere} · ${dateCourte(seance.startsAt)}`,
+      image: <ImageDeMatiere sujet={matiere} />,
+      // Une absence se dit avec le moyen de la rattraper. Une barre simple :
+      // les repères de minutes de la ligne du temps se chevauchaient dans
+      // une carte de 200 px.
+      avance: <Progress value={suivies / seance.durationMinutes} label={`${suivies} minutes suivies sur ${seance.durationMinutes}`} />,
+      detail: `${suivies} minutes sur ${seance.durationMinutes}`,
+      action: `Revoir les ${manque} minutes`,
+      vers: `/direct/${seance.sessionId}/rediffusion`,
+    })
+  }
 
   // Du compte créé à la première présence lue (18/12). Coché par les
   // séances elles-mêmes, jamais par un clic.
@@ -418,342 +502,507 @@ export function AccueilFamille() {
     />
   ) : null
 
-  // Les points et le rang, en tête de l'accueil (19/12).
-  const chiffres = classement.data
-    ? [
-        { value: classement.data.moi.points, label: 'points' },
-        // Le rang toujours (20/12) : « — » tant que l'élève n'est pas classé.
-        {
-          value: classement.data.moi.rang ? `${classement.data.moi.rang}e` : '—',
-          label: 'au classement',
-        },
-      ]
-    : undefined
-  const bareme = classement.data?.bareme
-  const podium = classement.data ? <Classement donnees={classement.data} /> : null
-
-  // L'adresse de secours (une seule carte) : en tête pour un parent, plus bas pour l'élève (27/12).
-  const secours = <CarteSecours eleve />
-
-  // La session porte un nom d'affichage, pas un prenom : on prend le
-  // premier mot. « Bonjour Mariama Diallo. » sonne comme un guichet.
-  const prenom = (session?.displayName ?? '').trim().split(/\s+/)[0] ?? ''
-
-  /*
-   * Un seul accueil, même sans séance (20/12) : chaque carte et le graphique
-   * de la dernière séance restent visibles, vides, avec ce qui les remplira.
-   * Un compte neuf voyait un écran à part, sans quiz, sans cours, sans
-   * présence — il ne savait pas ce que l'accueil lui montrerait.
-   */
   return (
-    // L'accueil a ses chouettes (celle du haut, ou celle de « Pour bien
-    // commencer ») : une place payée ici se confirme par un bandeau.
+    // L'accueil a sa chouette : une place payée ici se confirme par un bandeau.
     <ChouetteDejaLa.Provider value={CHOUETTE_DE_L_ACCUEIL}>
-    <div className="screen stack stack--loose">
-      {/* L'élève : sa carte remplace « Bonjour », les points et le rang (27/12,
-          le croquis). Les anciens comptes de parents gardent leur en-tête. */}
-      {eleve ? null : (
-        <PageHead
-          title={prenom === '' ? 'Bonjour.' : `Bonjour ${prenom}.`}
-          stats={chiffres}
+      <div className="screen tb">
+        <CarteDeLEleve
+          nom={session?.displayName ?? ''}
+          classe={classe}
+          ecole={maClasse.data && 'ecole' in maClasse.data ? (maClasse.data.ecole ?? null) : null}
+          progression={suivi.loading ? undefined : suivi.data}
+          minutesSemaine={minutesSemaine}
         />
-      )}
+        {/* L'invitation d'une école, juste sous la carte : elle demande une réponse. */}
+        <InvitationsEcole role="STUDENT" />
+        {/* La chouette (21/12) : le rang qui monte, l'épreuve de la semaine,
+            le retour — une phrase vraie, ou rien. La salle ouverte est dite
+            par la carte « Maintenant ». */}
+        {eleve && session ? (
+          <ChouetteDeLAccueil
+            compte={session.userId}
+            classement={classement.loading ? undefined : (classement.data ?? null)}
+            moi={moi}
+            salle={null}
+            onVoix={setVoix}
+          />
+        ) : null}
+        {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
 
-      {/*
-        Deux colonnes à partir d'un écran large, une seule sur téléphone.
-
-        À gauche ce qu'on lit — la séance qui vient, celle qui vient d'avoir
-        lieu. À droite ce sur quoi on agit : rattraper, et tout voir. Sans
-        cette structure, la ligne du temps d'une heure de cours s'étirait sur
-        mille quatre cents points de large, et une barre aussi longue ne se
-        lit plus comme une durée.
-
-        La colonne principale est première dans le DOM ici : c'est aussi le
-        bon ordre sur un téléphone — ce qui se passe aujourd'hui avant ce
-        qu'on peut rattraper.
-      */}
-      <div className="pagegrid">
-        <div className="pagegrid__main">
-          {/* La chouette (21/12) : la salle ouverte, le rang qui monte,
-              l'épreuve de la semaine, le retour — une phrase vraie, ou rien.
-              En tête de page : une salle ouverte est une affaire de minutes,
-              et elle passait sous deux cartes sur un téléphone. */}
-          {session?.role === 'STUDENT' && (
-            <ChouetteDeLAccueil
-              compte={session.userId}
-              classement={classement.loading ? undefined : (classement.data ?? null)}
-              moi={moi}
-              salle={salle}
-              onVoix={setVoix}
-            />
-          )}
-          {/* Les anciens comptes de parents : l'invitation et l'adresse de secours en tête. */}
-          {eleve ? null : <InvitationsEcole role="STUDENT" />}
-          {eleve ? null : secours}
-          {/*
-            L'ordre de l'accueil (20/12), du plus urgent au moins urgent :
-            reprendre ce qui est commencé, la semaine, la question du jour,
-            le direct, la prochaine séance, les quiz, les cours. « Par quoi
-            commencer » est parti : ses points sont dans le titre des
-            sections qu'il annonçait.
-          */}
-          {/* L'épreuve de la semaine dite par la chouette, « Reprendre » passe
-              à la suite ; tant qu'elle n'a pas choisi, la carte attend. */}
-          {/*
-            Le croquis du 27/12 : la carte de l'élève (nom, classe, badges,
-            « Reprendre »), puis les cours disponibles, puis « Je me prépare ».
-            Le reste vient ensuite.
-          */}
-          {session?.role === 'STUDENT' && (
-            <CarteDeLEleve
-              nom={session.displayName}
-              classe={classe}
-              moi={moi}
-              epreuveDite={voix === undefined ? undefined : voix === 'epreuve'}
-            />
-          )}
-          {/* L'invitation d'une école, juste sous la carte : elle demande une réponse. */}
-          {eleve ? <InvitationsEcole role="STUDENT" /> : null}
-          {session?.role === 'STUDENT' && enDirect.length > 0 ? (
-            <section className="stack stack--tight">
-              <h2 className="section-title">En direct</h2>
-              <div className="scroller">
-                {enDirect.map((seance) => (
-                  <CarteDirect key={seance.id} seance={seance} maintenant={maintenant} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-          {session?.role === 'STUDENT' && (
-            <section className="stack stack--tight" aria-label="Cours disponibles">
-              <h2 className="section-title">Cours disponibles</h2>
-              {populaires.length > 0 ? (
-                // Petites vignettes (27/12, le croquis) : la durée dessus, le titre dessous.
-                <div className="scroller scroller--compact">
-                  {populaires.map((cours) => (
-                    <CarteCours key={cours.id} cours={cours} />
-                  ))}
-                </div>
-              ) : (
-                <p className="muted small">Aucun cours en ligne pour l’instant. <Link to="/cours">Ouvrir la biblio</Link></p>
-              )}
-            </section>
-          )}
-          {session?.role === 'STUDENT' && (
-            <section className="stack stack--tight" aria-label="Je me prépare">
-              <h2 className="section-title">Je me prépare</h2>
-              <div className="je-me-prepare">
-                <Link className="btn btn--ghost" to="/quiz">Quiz</Link>
-                <Link className="btn btn--ghost" to="/examens">Exos</Link>
-                <Link className="btn btn--ghost" to="/labo">Labos</Link>
-              </div>
-            </section>
-          )}
-          {session?.role === 'STUDENT' && <MaSemaine />}
-          {/*
-            Deux fenêtres, l'une après l'autre (20/12) : la question des
-            Olympiades d'abord, à l'approche de la saison et une seule fois ;
-            puis la question du jour, qui se ferme après une bonne réponse.
-          */}
-          {session?.role === 'STUDENT' && <InvitationOlympiades moi={moi} onFermee={finOlympiades} />}
-          {session?.role === 'STUDENT' && olympiadesVues && <QuestionDuJour />}
-          {session?.role === 'STUDENT' && <ApresLaSeance />}
-          {/* L'adresse de secours, plus bas pour l'élève (27/12) : utile, pas urgente. */}
-          {eleve ? secours : null}
-          {demarrage}
-
-          {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
-
-          {/*
-            Ce qui se passe maintenant, en premier : c'est perissable. Un direct
-            commence dans huit minutes, ou il est passe.
-          */}
-          {!eleve && enDirect.length > 0 ? (
-            <section className="stack stack--tight">
-              <h2 className="section-title">En direct</h2>
-              <div className="scroller">
-                {enDirect.map((seance) => (
-                  <CarteDirect
-                    key={seance.id}
-                    seance={seance}
-                    maintenant={maintenant}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          {/*
-            Retirées du compte de l'élève (20/12, demande du propriétaire) :
-            la prochaine séance, les quiz, les cours à découvrir et la
-            dernière séance. Son accueil garde ce qui le fait agir — reprendre,
-            sa semaine, la question du jour, le direct, ce qu'il a à
-            rattraper. Elles restent pour les anciens comptes de parents.
-          */}
-          {session?.role !== 'STUDENT' && (
-          <>
-          {/* Une lecture ratée n'est pas « aucune séance » (16/12) : on le
-              disait à un élève qui en avait peut-être trois. */}
-          {prochaine ? (
-            <ProchaineSeance seance={prochaine} maintenant={maintenant} />
-          ) : etat.error ? null : (
-            <section className="stack stack--tight">
-              <h2 className="section-title">
-                Prochaine séance
-                {bareme ? <span className="section-title__points"> · {bareme.seance} points par séance suivie</span> : null}
-              </h2>
-              <Card>
-                <div className="stack stack--tight">
-                  <strong>Aucune séance réservée</strong>
-                  <p className="muted small">
-                    Cherchez un cours en direct et réservez une place : elle est
-                    gardée jusqu’à l’heure.
-                  </p>
-                  <div>
-                    <Button onClick={() => navigate('/direct')}>
-                      Voir les cours en direct
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            </section>
-          )}
-
-          {/*
-            Les quiz en premier — demande du 15/11.
-
-            C’est la seule section de cet écran qui se joue en une minute et
-            sans rendez-vous : un direct se regarde à l’heure dite, un cours
-            dure, et un quiz se passe maintenant. Ce qui demande le moins
-            d’engagement est ce qu’on ouvre le plus, et c’est pour cela qu’il
-            passe devant ce qui est périssable.
-
-            Une section absente plutôt que vide : `quiz_catalogue` ne rend que
-            les quiz publiés et publics, donc zéro quiz veut dire qu’aucun
-            professeur n’en a mis en ligne — un titre « Quiz » au-dessus du
-            vide ne dirait rien à l’élève.
-          */}
-          <section className="stack stack--tight">
-            <h2 className="section-title">
-              Quiz{bareme ? <span className="section-title__points"> · {bareme.quiz} points chacun</span> : null}
-            </h2>
-            {(quizzes.data?.quizzes ?? []).length > 0 ? (
-              <div className="scroller">
-                {(quizzes.data?.quizzes ?? []).map((q) => (
-                  <CarteQuiz key={q.id} quiz={q} />
-                ))}
-              </div>
-            ) : (
-              <Card>
-                <p className="muted small">
-                  Aucun quiz en ligne pour l’instant. En attendant,
-                  entraînez-vous avec l’assistant.
-                </p>
-                <SEntrainerAvecLAssistant />
-              </Card>
+        <div className="tb-grille">
+          <div className="tb-principale">
+            {/* Une lecture ratée n'est pas « aucune séance » (16/12) : le
+                bandeau d'erreur parle, la carte se tait. */}
+            {etat.error ? null : (
+              <Maintenant
+                seance={vedette}
+                commencee={Boolean(salle?.commencee)}
+                directsDuJour={(directs.data ?? []).length}
+                maintenant={maintenant}
+              />
             )}
-          </section>
+            <ApresLaSeance />
+            <JeMePrepare
+              quizzes={quizzes.loading ? undefined : (quizzes.data?.quizzes ?? [])}
+              examens={lesExamens.loading ? undefined : (lesExamens.data?.examens ?? null)}
+              defis={defis.loading ? undefined : (defis.data?.faits ?? null)}
+            />
+            <Continuer items={aSuivre} />
+            <PourVotreClasse
+              cours={populaires}
+              titre={maClasse.data?.levelId ? 'Pour votre classe' : 'Cours à découvrir'}
+              maintenant={maintenant}
+            />
+          </div>
 
-          <section className="stack stack--tight">
-            <h2 className="section-title">
-              {classementReel ? 'Les cours les plus suivis' : 'Cours à découvrir'}
-              {bareme ? <span className="section-title__points"> · {bareme.achat} points par cours acheté</span> : null}
-            </h2>
-            {populaires.length > 0 ? (
-              <div className="scroller">
-                {populaires.map((cours) => (
-                  <CarteCours key={cours.id} cours={cours} />
-                ))}
-              </div>
-            ) : (
-              <Card>
-                <p className="muted small">
-                  Les cours vidéo s’afficheront ici dès qu’un professeur en
-                  publie. <Link to="/cours">Ouvrir la biblio</Link>
-                </p>
-              </Card>
+          <aside className="tb-cote">
+            {etat.error ? null : (
+              <AgendaEleve seances={aVenir} vedette={vedette} maintenant={maintenant} />
             )}
-          </section>
-
-          {/*
-            La ligne du temps de la dernière séance.
-
-            Elle répond à la question qu'un parent se pose le soir — « y
-            était-il, et combien de temps ? » — sans qu'il ait à ouvrir quoi
-            que ce soit. Elle n'apparaît que lorsque le serveur a compté des
-            minutes : avant la séance, il n'y a rien à montrer.
-          */}
-          {derniere && derniere.minutesAttended != null ? (
-            <DerniereSeance seance={derniere} />
-          ) : etat.error ? null : (
-            <DerniereSeanceVide />
-          )}
-          </>
-          )}
+            {/*
+              Deux fenêtres, l'une après l'autre (20/12) : la question des
+              Olympiades d'abord, à l'approche de la saison et une seule fois ;
+              puis la question du jour, qui laisse une petite carte ici quand
+              on la ferme avant la fin.
+            */}
+            {eleve ? <InvitationOlympiades moi={moi} onFermee={finOlympiades} /> : null}
+            {eleve && olympiadesVues ? <QuestionDuJour /> : null}
+            <MesCoursAchetes avancement={parCours} />
+            {demarrage}
+          </aside>
         </div>
-
-        <aside className="pagegrid__aside">
-          <section className="stack stack--tight">
-            <h2 className="section-title">À rattraper</h2>
-            {aRattraper.length === 0 ? (
-              <Card>
-                <p className="muted small">Rien à rattraper.</p>
-              </Card>
-            ) : null}
-              {/* Une absence se dit avec le moyen de la rattraper. */}
-              {aRattraper.slice(0, 3).map((seance) => (
-                <RowItem
-                  key={seance.enrolmentId}
-                  title={seance.subject?.name ?? seance.title ?? 'Cours'}
-                  // « 8 minutes sont sur l'enregistrement » se coupait a
-                  // « l'enregistrem… » sur un telephone. La ligne porte deja
-                  // une icone de lecture : la phrase n'a pas a redire ou
-                  // elles sont.
-                  sub={`${
-                    seance.durationMinutes - (seance.minutesAttended ?? 0)
-                  } minutes à rattraper`}
-                  icon="play"
-                  onClick={() =>
-                    navigate(`/direct/${seance.sessionId}/rediffusion`)
-                  }
-                />
-              ))}
-          </section>
-
-          {/* Le classement est parti de l'accueil de l'élève (27/12). */}
-          {eleve ? null : podium}
-          <MesCoursAchetes />
-        </aside>
+        {/* La carte « Réviser et découvrir » est devenue ce bouton (19/12). */}
+        <AjoutRapide role={session?.role} />
       </div>
-      {/* La carte « Réviser et découvrir » est devenue ce bouton (19/12). */}
-      <AjoutRapide role={session?.role} />
-    </div>
     </ChouetteDejaLa.Provider>
   )
 }
 
-/**
- * « Mes cours » : les cours vidéo achetés, comme sur le téléphone (17/12).
- * Rien ne s'affiche tant qu'il n'y en a pas : une section vide ne dirait rien.
- */
-/**
- * Payer une place restée en attente (17/12). Il n'y avait aucun bouton : une
- * place dont le paiement avait échoué ou expiré restait « en attente » sans
- * chemin. Le serveur relance le paiement, ou reprend la place annulée.
- */
-function PayerLaPlace({ seance }: { seance: MySession }) {
-  const [ouvert, setOuvert] = useState(false)
-  if (!ouvert) {
-    return (
-      <Button variant="ghost" onClick={() => setOuvert(true)}>
-        Payer ma place
-      </Button>
-    )
-  }
-  return <EnrolForm seance={{ id: seance.sessionId, price: seance.price }} />
+/** Les vidéos vues d'un cours, ou zéro sur zéro quand le serveur n'en sait rien. */
+function vuesDe(a: AvancementDUnCours | undefined): { vues: number; total: number } {
+  return a ? { vues: a.vues, total: a.total } : { vues: 0, total: 0 }
 }
 
-function MesCoursAchetes() {
+/** « 22 déc. » : la date d'une séance passée, en titre de carte. */
+function dateCourte(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`
+}
+
+/** Le dessin d'une matière, à la place et à la taille d'une miniature. */
+function ImageDeMatiere({ sujet }: { sujet?: string | null }) {
+  return (
+    <span className="vignette">
+      <span className="vignette__defaut" aria-hidden="true">
+        <MotifDeMatiere sujet={sujet} className="vignette__motif" />
+      </span>
+    </span>
+  )
+}
+
+/**
+ * « Maintenant » : la séance qui vient, en grand.
+ *
+ * Elle avait été retirée de l'accueil de l'élève le 20/12, la chouette
+ * annonçant la salle ouverte. Le 27/12 au soir, elle revient en tête, en
+ * violette, avec le dessin de sa matière au tableau : c'est la première
+ * chose qu'on cherche en ouvrant l'application, et la seule qui se joue à la
+ * minute. Un seul bouton : entrer, ou payer la place.
+ */
+function Maintenant({
+  seance,
+  commencee,
+  directsDuJour,
+  maintenant,
+}: {
+  seance?: MySession
+  commencee: boolean
+  directsDuJour: number
+  maintenant: number
+}) {
+  const navigate = useNavigate()
+
+  if (!seance) {
+    return (
+      <section className="maintenant tb-o1" aria-label="Prochaine séance">
+        <div className="maintenant__texte">
+          <p className="maintenant__sur">Cours en direct</p>
+          <h2 className="maintenant__titre">Aucune séance réservée</h2>
+          <p className="maintenant__detail">
+            {directsDuJour > 0
+              ? `${directsDuJour} cours en direct aujourd’hui, quinze élèves au plus.`
+              : 'Quinze élèves au plus, avec un professeur vérifié.'}
+          </p>
+          <div className="maintenant__actions">
+            <Link className="btn btn--sur-violette" to="/direct">
+              Voir les cours en direct
+            </Link>
+          </div>
+        </div>
+        <TableauNoir sujet={null} />
+      </section>
+    )
+  }
+
+  const debut = Date.parse(seance.startsAt)
+  const fin = debut + seance.durationMinutes * 60_000
+  const payee = seance.enrolmentStatus === 'CONFIRMED'
+  const peutEntrer = payee && ouvrable(seance, maintenant)
+  const dans = Math.round((debut - maintenant) / 60_000)
+  const etiquette =
+    commencee || seance.status === 'LIVE'
+      ? 'En direct'
+      : dans > 0 && dans <= 60
+        ? `Dans ${dans} min`
+        : majuscule(quand(seance.startsAt))
+  const matiere = seance.subject?.name ?? seance.title ?? 'Cours'
+
+  return (
+    <section className="maintenant tb-o1" aria-label="Prochaine séance">
+      <div className="maintenant__texte">
+        <span className="maintenant__quand">{etiquette}</span>
+        <p className="maintenant__sur">
+          Séance en direct{seance.level ? ` · ${seance.level.name}` : ''}
+        </p>
+        <h2 className="maintenant__titre">
+          {matiere}
+          {seance.title && seance.title !== matiere ? (
+            <span className="maintenant__sous-titre">{seance.title}</span>
+          ) : null}
+        </h2>
+        <ul className="maintenant__meta">
+          <li>
+            <Icon name="clock" size={18} />
+            {timeLabel(new Date(debut))} – {timeLabel(new Date(fin))}
+          </li>
+          <li>
+            <Icon name={payee ? 'check' : 'wallet'} size={18} />
+            {payee ? 'Place gardée' : 'Paiement en attente'}
+          </li>
+        </ul>
+        <div className="maintenant__actions">
+          {peutEntrer ? (
+            <button
+              type="button"
+              className="btn btn--sur-violette"
+              onClick={() => navigate(`/direct/${seance.sessionId}/salle`)}
+            >
+              <Icon name="play" size={18} />
+              Entrer dans la salle
+            </button>
+          ) : payee ? (
+            <span className="maintenant__note">
+              La salle ouvre à {timeLabel(new Date(debut - 15 * 60_000))}.
+            </span>
+          ) : (
+            <PayerLaPlace seance={seance} surViolette />
+          )}
+        </div>
+      </div>
+      <TableauNoir sujet={seance.subject?.name ?? seance.title} />
+    </section>
+  )
+}
+
+/** Le tableau de la classe, et le dessin de la matière dessus. */
+function TableauNoir({ sujet }: { sujet?: string | null }) {
+  return (
+    <span className="maintenant__tableau" aria-hidden="true">
+      <MotifDeMatiere sujet={sujet} className="maintenant__motif" />
+    </span>
+  )
+}
+
+/**
+ * « Je me prépare » : trois grandes tuiles, chacune avec son état.
+ *
+ * Trois boutons « Quiz · Exos · Labos » ne disaient pas s'il y avait quelque
+ * chose à faire. Chaque tuile dit maintenant ce qui l'attend, compté par le
+ * serveur : les quiz pas encore faits, l'examen commencé et son temps, les
+ * défis du labo réussis.
+ */
+function JeMePrepare({
+  quizzes,
+  examens: liste,
+  defis,
+}: {
+  quizzes?: QuizDuCatalogue[]
+  examens?: ExamenBlanc[] | null
+  defis?: string[] | null
+}) {
+  const aFaire = quizzes?.filter((q) => !q.passe).length ?? 0
+  const enCours = liste?.find((e) => e.commence && !e.termine)
+  const ouverts = liste?.filter((e) => !e.termine).length ?? 0
+  const reussis = defis?.length ?? 0
+
+  const tuiles: { vers: string; titre: string; icone: IconName; ton: TonDeTuile; detail: string }[] = [
+    {
+      vers: '/quiz',
+      titre: 'Quiz',
+      icone: 'clipboard',
+      ton: 'violette',
+      detail:
+        quizzes === undefined
+          ? '…'
+          : quizzes.length === 0
+            ? 'Bientôt en ligne'
+            : aFaire > 0
+              ? `${aFaire} à faire`
+              : 'Tous faits',
+    },
+    {
+      vers: '/examens',
+      titre: 'Examens blancs',
+      icone: 'clock',
+      ton: 'jaune',
+      detail:
+        liste === undefined
+          ? '…'
+          : enCours
+            ? `1 en cours · ${Math.ceil((enCours.secondesRestantes ?? 0) / 60)} min`
+            : ouverts > 0
+              ? `${ouverts} à passer`
+              : 'Bientôt en ligne',
+    },
+    {
+      vers: '/labo',
+      titre: 'Labos',
+      icone: 'flask',
+      ton: 'vert',
+      detail:
+        defis === undefined
+          ? '…'
+          : reussis > 0
+            ? `${reussis} défi${reussis > 1 ? 's' : ''} réussi${reussis > 1 ? 's' : ''}`
+            : 'Des expériences à faire',
+    },
+  ]
+
+  return (
+    <section className="tb-section tb-o3" aria-labelledby="je-me-prepare">
+      <h2 id="je-me-prepare" className="tb-section__titre">Je me prépare</h2>
+      <div className="je-me-prepare">
+        {tuiles.map((t) => (
+          <Link key={t.vers} className="tuile-preparer" to={t.vers}>
+            <TuileIcone icone={t.icone} ton={t.ton} />
+            <strong className="tuile-preparer__titre">{t.titre}</strong>
+            <span className="tuile-preparer__detail">{t.detail}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Une chose commencée, en carte. */
+interface ASuivre {
+  cle: string
+  genre: string
+  etat?: string
+  titre: string
+  image: ReactNode
+  avance?: ReactNode
+  detail: string
+  action: string
+  vers: string
+}
+
+/**
+ * « Continuer » : ce qui est commencé, une carte par chose (27/12, soir).
+ *
+ * Elle remplace « Reprendre », une ligne qui ne montrait qu'une chose, et la
+ * colonne « À rattraper ». Visible même vide : on sait ce qui s'y affichera.
+ */
+function Continuer({ items }: { items: ASuivre[] }) {
+  return (
+    <section className="tb-section tb-o5" aria-labelledby="continuer">
+      <h2 id="continuer" className="tb-section__titre">Continuer</h2>
+      {items.length === 0 ? (
+        <Card>
+          <div className="vide-court">
+            <p className="muted small">
+              Rien à reprendre pour l’instant. Un examen, un cours ou une séance
+              commencés s’afficheront ici.
+            </p>
+            <AllerA vers="/quiz" second>Faire un quiz</AllerA>
+          </div>
+        </Card>
+      ) : (
+        <div className="rangee-cartes">
+          {items.slice(0, 3).map((item) => (
+            <Link key={item.cle} className="carte-suivre" to={item.vers}>
+              <span className="carte-suivre__image">
+                {item.image}
+                {item.etat ? <span className="carte-suivre__etat">{item.etat}</span> : null}
+              </span>
+              <span className="carte-suivre__genre">{item.genre}</span>
+              <strong className="carte-suivre__titre">{item.titre}</strong>
+              {item.avance}
+              <span className="carte-suivre__detail">{item.detail}</span>
+              <span className="carte-suivre__action">{item.action}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Les cours de sa classe, en cartes à image (27/12, soir) : la miniature et
+ * la durée, le titre sur deux lignes, le professeur et les chapitres, le prix
+ * et les achats. Six au plus : trois par rangée sur un ordinateur, une rangée
+ * qui défile sur un téléphone.
+ */
+function PourVotreClasse({
+  cours,
+  titre,
+  maintenant,
+}: {
+  cours: VideoCourse[]
+  titre: string
+  maintenant: number
+}) {
+  return (
+    <section className="tb-section tb-o7" aria-labelledby="pour-votre-classe">
+      <div className="tb-section__tete">
+        <h2 id="pour-votre-classe" className="tb-section__titre">{titre}</h2>
+        <Link className="small" to="/cours">
+          Toute la biblio
+        </Link>
+      </div>
+      {cours.length === 0 ? (
+        <Card>
+          <div className="vide-court">
+            <p className="muted small">Aucun cours en ligne pour l’instant.</p>
+            <AllerA vers="/cours" second>Ouvrir la biblio</AllerA>
+          </div>
+        </Card>
+      ) : (
+        <div className="rangee-cartes rangee-cartes--catalogue">
+          {cours.map((c) => (
+            <CarteCours key={c.id} cours={c} nouveau={maintenant - Date.parse(c.createdAt) < 7 * JOUR} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Un cours enregistré, en carte à image. */
+function CarteCours({ cours, nouveau }: { cours: VideoCourse; nouveau: boolean }) {
+  return (
+    <Link className="carte-cours" to={`/cours/${cours.id}`}>
+      <span className="carte-suivre__image">
+        <VignetteDeCours coursId={cours.id} sujet={cours.subject?.name} secondes={cours.totalSeconds} />
+        {nouveau ? <span className="carte-suivre__etat">Nouveau</span> : null}
+      </span>
+      <strong className="carte-suivre__titre">{cours.title}</strong>
+      <span className="carte-suivre__detail">
+        {[cours.teacherName, cours.chapterCount > 0 ? `${cours.chapterCount} chapitre${cours.chapterCount > 1 ? 's' : ''}` : null]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      <span className="carte-cours__prix">
+        {cours.price > 0 ? gnf(cours.price) : 'Gratuit'}
+        {cours.sales > 0 ? (
+          <span className="muted small">
+            {cours.sales} achat{cours.sales > 1 ? 's' : ''}
+          </span>
+        ) : null}
+      </span>
+    </Link>
+  )
+}
+
+/**
+ * Ses séances : la bande des sept jours, puis les suivantes (27/12, soir).
+ * La séance de la carte « Maintenant » ne s'y répète pas.
+ */
+function AgendaEleve({
+  seances,
+  vedette,
+  maintenant,
+}: {
+  seances: MySession[]
+  vedette?: MySession
+  maintenant: number
+}) {
+  const ensuite = seances.filter((s) => s !== vedette).slice(0, 3)
+  return (
+    <section className="card tb-carte tb-o4" aria-labelledby="mes-seances">
+      <div className="tb-carte__tete">
+        <h2 id="mes-seances" className="tb-carte__titre">Mes séances</h2>
+        <Link className="small" to="/seances">
+          Tout voir
+        </Link>
+      </div>
+      <SeptJours instants={seances.map((s) => Date.parse(s.startsAt))} maintenant={maintenant} />
+      {ensuite.length > 0 ? (
+        <>
+          <p className="etiquette">Ensuite</p>
+          <ul className="agenda">
+            {ensuite.map((s) => {
+              const payee = s.enrolmentStatus === 'CONFIRMED'
+              return (
+                <Creneau key={s.enrolmentId} jour={jourCourt(s.startsAt, maintenant)} heure={timeLabel(new Date(s.startsAt))}>
+                  <strong>{s.subject?.name ?? s.title ?? 'Cours'}</strong>
+                  <span className="muted small">
+                    {[s.level?.name, `${s.durationMinutes} min`].filter(Boolean).join(' · ')}
+                  </span>
+                  <span className="agenda-ligne__bas">
+                    <Statut ton={payee ? 'ok' : 'attente'} icon={payee ? 'check' : 'clock'}>
+                      {payee ? 'Place gardée' : 'Paiement en attente'}
+                    </Statut>
+                    {payee ? null : <PayerLaPlace seance={s} />}
+                  </span>
+                </Creneau>
+              )
+            })}
+          </ul>
+        </>
+      ) : (
+        <div className="vide-court">
+          <p className="muted small">
+            {vedette ? 'Aucune autre séance réservée.' : 'Rien de prévu cette semaine.'}
+          </p>
+          <AllerA vers="/direct" second>Voir les cours en direct</AllerA>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Payer une place restée en attente (17/12). Le serveur relance le paiement,
+ * ou reprend la place annulée. Le montant est dans le bouton, et le
+ * formulaire s'ouvre en fenêtre (27/12) : il cassait la carte qui le portait.
+ */
+function PayerLaPlace({ seance, surViolette = false }: { seance: MySession; surViolette?: boolean }) {
+  const [ouvert, setOuvert] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        className={surViolette ? 'btn btn--sur-violette' : 'btn btn--ghost'}
+        onClick={() => setOuvert(true)}
+      >
+        Payer {gnf(seance.price)}
+      </button>
+      {ouvert ? (
+        <Dialogue titre="Payer votre place" onFermer={() => setOuvert(false)}>
+          <EnrolForm seance={{ id: seance.sessionId, price: seance.price }} />
+        </Dialogue>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * « Mes cours » : les cours vidéo achetés (17/12), et depuis le 27/12 ce qui
+ * en a été vu, compté par le serveur sur tous les appareils.
+ */
+function MesCoursAchetes({ avancement }: { avancement: Map<string, AvancementDUnCours> }) {
   const navigate = useNavigate()
   const achetes = useAsync(
     () => (serveurDisponible ? mesCours.achetes().catch(() => []) : Promise.resolve([])),
@@ -761,252 +1010,46 @@ function MesCoursAchetes() {
   )
   const liste = achetes.data ?? []
   return (
-    <section className="stack stack--tight">
-      <h2 className="section-title">Mes cours</h2>
+    <section className="card tb-carte tb-o8" aria-labelledby="mes-cours">
+      <div className="tb-carte__tete">
+        <h2 id="mes-cours" className="tb-carte__titre">Mes cours</h2>
+      </div>
       {liste.length === 0 ? (
-        <Card>
-          <p className="muted small">
-            Les cours vidéo que vous achetez s’affichent ici.
-          </p>
-        </Card>
-      ) : null}
-      {liste.slice(0, 6).map((cours) => (
-        // La miniature du cours à la place de l'icône (19/12).
-        <button
-          key={cours.id}
-          type="button"
-          className="rowitem"
-          onClick={() => navigate(`/cours/${cours.id}/lecture`)}
-        >
-          <VignetteDeCours coursId={cours.id} petite />
-          <span className="rowitem__body">
-            <span className="rowitem__title">{cours.title}</span>
-            <span className="rowitem__sub">
-              {[cours.subject?.name, cours.teacherName].filter(Boolean).join(' · ')}
-            </span>
-          </span>
-        </button>
-      ))}
+        <div className="vide-court">
+          <p className="muted small">Les cours vidéo que vous achetez s’affichent ici.</p>
+          <AllerA vers="/cours" second>Voir la biblio</AllerA>
+        </div>
+      ) : (
+        <ul className="tb-lignes">
+          {liste.slice(0, 4).map((cours) => {
+            const a = avancement.get(cours.id)
+            return (
+              <li key={cours.id}>
+                <button
+                  type="button"
+                  className="tb-ligne"
+                  onClick={() => navigate(`/cours/${cours.id}/lecture`)}
+                >
+                  <VignetteDeCours coursId={cours.id} sujet={cours.subject?.name} petite />
+                  <span className="tb-ligne__corps">
+                    <span className="tb-ligne__titre">{cours.title}</span>
+                    <span className="tb-ligne__sous">
+                      {a && a.total > 0
+                        ? `${a.vues} vidéo${a.vues > 1 ? 's' : ''} vue${a.vues > 1 ? 's' : ''} sur ${a.total}`
+                        : [cours.subject?.name, cours.teacherName].filter(Boolean).join(' · ')}
+                    </span>
+                    {a && a.total > 0 ? (
+                      <Progress value={a.vues / a.total} label={`${cours.title} : ${a.vues} vidéos vues sur ${a.total}`} />
+                    ) : null}
+                  </span>
+                  <Icon name="chevron" size={18} />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
-  )
-}
-
-
-/**
- * Un professeur qui donne cours en ce moment.
- *
- * La carte dit l'etat avant le titre : « en direct » ou « dans 12 min » est
- * ce qui decide si on clique, et le sujet vient apres.
- */
-/**
- * Un quiz du catalogue, dans le carrousel de l'accueil.
- *
- * Le nombre de questions et le temps total, parce que ce sont les deux
- * choses qui décident si on le commence tout de suite. « 8 questions ·
- * 80 s » se lit en un coup d’œil ; « quiz de culture générale » ne dit
- * pas si on a le temps.
- */
-function CarteQuiz({ quiz }: { quiz: QuizDuCatalogue }) {
-  return (
-    <OuvrirUnQuiz quiz={quiz} className="card card-link">
-      <div className="stack stack--tight">
-        {/* Fait : le même mot et le même score que sur la liste des quiz (24/12). */}
-        {quiz.passe ? (
-          <Chip tone="ok">
-            Fait · {quiz.passe.justes} sur {quiz.etapes}
-          </Chip>
-        ) : (
-          <Chip>Quiz</Chip>
-        )}
-        <strong>{quiz.title}</strong>
-        <span className="faint micro">
-          {quiz.etapes} {quiz.etapes === 1 ? 'question' : 'questions'}
-          {quiz.secondes > 0 ? ` · ${quiz.secondes} s` : null}
-        </span>
-      </div>
-    </OuvrirUnQuiz>
-  )
-}
-
-function CarteDirect({
-  seance,
-  maintenant,
-}: {
-  seance: LiveSession
-  maintenant: number
-}) {
-  const debut = new Date(seance.startsAt).getTime()
-  const commence = maintenant >= debut
-  const minutes = Math.max(0, Math.round((debut - maintenant) / 60_000))
-
-  return (
-    // `/direct/:id` n'existe pas (16/12) : la carte menait à « Cette page
-    // n'existe pas ». La grille des directs est la bonne porte.
-    <Link className="card card-link" to="/direct">
-      <div className="stack stack--tight">
-        <div className="row row--between">
-          <Chip tone={commence ? 'violette' : undefined}>
-            {commence ? 'En direct' : `Dans ${minutes} min`}
-          </Chip>
-          {seance.seatsLeft > 0 ? (
-            <span className="faint micro">{seance.seatsLeft} places</span>
-          ) : (
-            <span className="faint micro">Complet</span>
-          )}
-        </div>
-        <strong>{seance.title ?? seance.subject.name}</strong>
-        <span className="muted small">{seance.teacherName}</span>
-        <span className="faint micro">
-          {seance.subject.name} · {seance.level.name}
-        </span>
-      </div>
-    </Link>
-  )
-}
-
-/** Un cours enregistre, dans le carrousel de l'accueil : une carte vidéo. */
-function CarteCours({ cours }: { cours: VideoCourse }) {
-  return (
-    <CarteVideo
-      coursId={cours.id}
-      titre={cours.title}
-      auteur={cours.teacherName}
-      sujet={cours.subject?.name}
-      secondes={cours.totalSeconds}
-      details={`${cours.chapterCount} chapitres · ${cours.videoCount} vidéos${
-        cours.sales > 0 ? ` · ${cours.sales} achats` : ''
-      }`}
-      vers={`/cours/${cours.id}`}
-    />
-  )
-}
-
-/** La prochaine séance, en grand. */
-function ProchaineSeance({
-  seance,
-  maintenant,
-}: {
-  seance: MySession
-  maintenant: number
-}) {
-  const navigate = useNavigate()
-  const payee = seance.enrolmentStatus === 'CONFIRMED'
-  const peutEntrer = ouvrable(seance, maintenant) && payee
-
-  return (
-    <Card>
-      <div className="stack">
-        <div className="row row--between">
-          <p className="etiquette">Prochaine séance</p>
-          {seance.childName ? <Chip>{seance.childName}</Chip> : null}
-        </div>
-
-        {/*
-          Pas de surlignage ici.
-
-          Le signe marque « ce qu'il faut retenir », et ce n'est pas le nom de
-          la matière — c'est l'heure, écrite juste dessous. Un surlignage posé
-          sur chaque titre de carte cesse de vouloir dire quelque chose, et la
-          charte n'en veut qu'un par écran.
-        */}
-        <h2 className="card-title">
-          {seance.subject?.name ?? seance.title ?? 'Cours'}
-        </h2>
-
-        <p className="muted">
-          {quand(seance.startsAt)} · {seance.durationMinutes} minutes
-        </p>
-
-        {/*
-          Une réservation non payée n'est pas une place.
-
-          Le serveur la tient le temps du paiement puis la relâche. L'écrire
-          ici évite la seule mauvaise surprise possible : arriver à l'heure et
-          trouver la place vendue.
-        */}
-        {payee ? null : (
-          <>
-            <Statut ton="attente" icon="clock">
-              Paiement en attente — la place n’est pas encore gardée
-            </Statut>
-            <PayerLaPlace seance={seance} />
-          </>
-        )}
-
-        {peutEntrer ? (
-          <BigButton
-            icon="play"
-            onClick={() => navigate(`/direct/${seance.sessionId}/salle`)}
-          >
-            Entrer en classe
-          </BigButton>
-        ) : (
-          <p className="muted small">
-            {payee
-              ? 'La salle ouvre un quart d’heure avant le début.'
-              : `${gnf(seance.price)} à régler pour garder la place.`}
-          </p>
-        )}
-      </div>
-    </Card>
-  )
-}
-
-/** La dernière séance suivie, et sa ligne du temps. */
-/**
- * La dernière séance, avant la première (20/12) : le graphique à vide, pour
- * qu'on sache ce qu'il montrera.
- */
-function DerniereSeanceVide() {
-  return (
-    <Card>
-      <div className="stack">
-        <p className="etiquette">La dernière séance</p>
-        <p className="row row--baseline">
-          <span className="chiffre">0</span>
-          <strong>minute suivie</strong>
-        </p>
-        <LigneDuTemps minutesSuivies={0} minutesTotales={90} />
-        <p className="muted small">
-          Après votre première séance, votre présence s’affiche ici, minute par
-          minute.
-        </p>
-      </div>
-    </Card>
-  )
-}
-
-function DerniereSeance({ seance }: { seance: MySession }) {
-  const suivies = seance.minutesAttended ?? 0
-  const qui = seance.childName ?? 'Vous'
-  const verbe = seance.childName == null ? 'étiez là' : 'était là'
-
-  return (
-    <Card>
-      <div className="stack">
-        <p className="etiquette">La dernière séance</p>
-
-        <p className="row row--baseline">
-          <span className="chiffre">{suivies}</span>
-          <strong>minutes sur {seance.durationMinutes}</strong>
-        </p>
-
-        <LigneDuTemps
-          minutesSuivies={suivies}
-          minutesTotales={seance.durationMinutes}
-        />
-
-        <p className="muted small">
-          {suivies > 0
-            ? `${qui} ${verbe} — ${quand(seance.startsAt)}.`
-            : `Aucune minute comptée ${quand(seance.startsAt)}.`}
-        </p>
-
-        <Link className="btn btn--ghost" to={`/seances/${seance.sessionId}`}>
-          Voir la présence
-        </Link>
-      </div>
-    </Card>
   )
 }
 
