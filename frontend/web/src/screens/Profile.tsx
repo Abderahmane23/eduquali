@@ -770,24 +770,11 @@ function RappelDossier({
             : 'Votre fiche ne remonte pas encore'}
         </strong>
         <p className="muted small">
-          {enEssai ? (
-            <>
-              Il manque {manque.join(' et ')}. Une fiche vérifiée passe
-              devant les autres dans les recherches
-              {typeof restants === 'number' && restants > 0
-                ? `, et votre essai se termine dans ${restants} jour${
-                    restants > 1 ? 's' : ''
-                  }`
-                : null}
-              .
-            </>
-          ) : (
-            <>
-              Il manque {manque.join(' et ')}. Tant qu’elles ne sont pas
-              déposées, votre fiche reste derrière celles qui le sont — c’est
-              la raison la plus fréquente d’un profil que personne n’appelle.
-            </>
-          )}
+          {/* Court (27/12, le modèle) : ce qui manque, et le délai de l'essai s'il y en a un. */}
+          Il manque {manque.join(' et ')}.
+          {enEssai && typeof restants === 'number' && restants > 0
+            ? ` Votre essai se termine dans ${restants} jour${restants > 1 ? 's' : ''}.`
+            : null}
         </p>
         <Link className="btn btn--primary btn--block" to="/profil/dossier">
           Déposer mes pièces

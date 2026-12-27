@@ -16,7 +16,6 @@ import {
   Chip,
   EmptyState,
   Field,
-  Icon,
   Select,
   Skeleton,
   TextInput,
@@ -542,40 +541,30 @@ function SessionCard({ seance }: { seance: LiveSession }) {
           <Chip tone="violette">{money(seance.price)}</Chip>
         </div>
 
-        <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-          <Chip>{seance.subject.name}</Chip>
-          <Chip>{seance.level.name}</Chip>
-        </div>
+        {/* Une ligne de détails (27/12, le modèle) : la matière, la classe,
+            l'heure, la durée, le professeur. */}
+        <span className="muted small">
+          {[seance.subject.name, seance.level.name, `${timeLabel(new Date(seance.startsAt))} · ${seance.durationMinutes} min`, seance.teacherName]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
 
-        <div className="row small faint" style={{ gap: 'var(--espace-3)' }}>
-          <span className="row" style={{ gap: 'var(--espace-1)' }}>
-            <Icon name="clock" size={14} />
-            {timeLabel(new Date(seance.startsAt))}
-          </span>
-          <span>{seance.durationMinutes} min</span>
-        </div>
-
-        {seance.teacherName ? (
-          <div className="muted small">{seance.teacherName}</div>
-        ) : null}
-
-        {/* La rareté est réelle : la dire est honnête, et c'est ce qui décide. */}
-        <div className="row row--between small">
-          <span className={complet ? 'faint' : 'muted'}>
-            {complet
-              ? 'Complet'
-              : `${seance.seatsLeft} place${seance.seatsLeft > 1 ? 's' : ''} sur ${seance.seats}`}
-          </span>
-        </div>
-
-        {complet ? null : session?.studentId == null ? (
-          <AppGate action="réserver une place" />
-        ) : ouvert ? (
+        {/* La rareté est réelle : la dire est honnête, et c'est ce qui décide. Le bouton à sa taille, à côté. */}
+        {ouvert && session?.studentId != null ? (
           <EnrolForm seance={seance} />
         ) : (
-          <Button block onClick={() => setOuvert(true)}>
-            Réserver une place
-          </Button>
+          <div className="row row--between small" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+            <span className={complet ? 'faint' : 'muted'}>
+              {complet
+                ? 'Complet'
+                : `${seance.seatsLeft} place${seance.seatsLeft > 1 ? 's' : ''} sur ${seance.seats}`}
+            </span>
+            {complet ? null : session?.studentId == null ? (
+              <AppGate action="réserver une place" />
+            ) : (
+              <Button onClick={() => setOuvert(true)}>Réserver</Button>
+            )}
+          </div>
         )}
       </div>
     </Card>

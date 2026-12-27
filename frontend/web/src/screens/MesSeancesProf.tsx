@@ -160,10 +160,7 @@ function CarteSeance({
         </div>
         {/* Dit avant le geste, et non après : le serveur refuse d'annuler une place payée. */}
         {aVenir && !salleOuverte && seance.seatsTaken > 0 ? (
-          <p className="faint micro">
-            Une séance dont une place est payée ne s’annule pas ici : le
-            remboursement passe par contact@eduquali.com.
-          </p>
+          <p className="faint micro">Place payée : remboursement par contact@eduquali.com.</p>
         ) : null}
       </div>
     </Card>

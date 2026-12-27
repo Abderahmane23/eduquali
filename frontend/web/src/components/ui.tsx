@@ -331,7 +331,6 @@ export function Avatar({
 export function EmptyState({
   icon,
   title,
-  description,
   action,
   chouette,
 }: {
@@ -364,6 +363,8 @@ export function EmptyState({
 }) {
   return (
     <div className="empty stack">
+      {/* Le modèle du 27/12 : le titre et une seule action ; la phrase
+          d'explication (`description`) n'est plus affichée. */}
       {chouette ? (
         // Plus petite (27/12) : « réduire la taille de la chouette dans Exam et autres ».
         <Chouette pose={chouette} taille={56} />
@@ -373,7 +374,6 @@ export function EmptyState({
         </div>
       )}
       <h3>{title}</h3>
-      {description ? <p className="empty__texte">{description}</p> : null}
       {action}
     </div>
   )

@@ -60,3 +60,26 @@ describe('le croquis du 27/12', () => {
   })
 })
 
+describe('le modèle du croquis, sur toutes les pages (27/12)', () => {
+  it('UN EN-TÊTE D’UNE LIGNE : LE TITRE, UNE COMMANDE ; PLUS DE CHIFFRES EN TÊTE', () => {
+    const kit = lire('components/kit.tsx')
+    expect(kit).toContain("'pagehead--ligne',")
+    expect(kit).toContain('{action ? <div className="pagehead__action">{action}</div> : null}')
+    expect(kit).not.toContain('className="pagehead__faits"')
+  })
+
+  it('UN ÉTAT VIDE : LE TITRE ET UNE ACTION, SANS PHRASE D’EXPLICATION', () => {
+    const ui = lire('components/ui.tsx')
+    expect(ui).not.toContain('<p className="empty__texte">{description}</p>')
+  })
+
+  it('DES LISTES D’UNE LIGNE, DES VIGNETTES DE 36 PX, LE SECONDAIRE REPLIÉ', () => {
+    expect(css).toMatch(/\.rowitem__sub \{\s+overflow: hidden;[^}]*white-space: nowrap/)
+    expect(css).toMatch(/\.tile \{\s+width: 36px;\s+height: 36px;/)
+    expect(lire('components/kit.tsx')).toContain('<details className="repli" open={ouvert}>')
+    expect(lire('screens/Dossier.tsx')).toContain('<Repli titre="Expérience">')
+    // La carte d'une séance en direct : une ligne de détails, le bouton à sa taille.
+    expect(lire('screens/Live.tsx')).toContain('<Button onClick={() => setOuvert(true)}>Réserver</Button>')
+  })
+})
+

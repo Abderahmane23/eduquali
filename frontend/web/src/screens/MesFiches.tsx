@@ -67,7 +67,6 @@ export function MesFiches() {
           </MotDeChouette>
         ) : (
           <>
-            <p className="muted">Une photo de cahier, un PDF ou un texte : vous recevez une carte mentale, des fiches, un QCM et un résumé.</p>
             <input
               ref={fichier}
               type="file"

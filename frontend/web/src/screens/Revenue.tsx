@@ -232,11 +232,8 @@ export function Revenue() {
             { value: gnfCourt(argent.earned.contracts), label: 'contrats' },
           ]}
         />
-        <p className="faint micro measure">
-          Votre part est de {Math.round((1 - COMMISSION_VENTE) * 100)} % du
-          prix, sur une place en direct comme sur un cours vidéo. Elle est
-          figée à l’achat : baisser un prix plus tard ne change pas ce qui vous
-          a déjà été compté.
+        <p className="faint micro">
+          Votre part : {Math.round((1 - COMMISSION_VENTE) * 100)} % du prix, figée à l’achat.
         </p>
       </section>
 

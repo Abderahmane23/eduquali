@@ -14495,3 +14495,109 @@ ul.tdb-carte > li.tdb-ligne:first-child {
     flex-basis: 200px;
   }
 }
+
+/*
+ * --- Le modèle du 27/12, sur toutes les pages (le croquis du propriétaire) ------
+ *
+ * 1. Un en-tête d'une ligne : le titre à gauche, une seule commande à droite.
+ * 3. Des listes d'une ligne par élément : le titre, un détail court, ›.
+ * 5. Des vignettes de 36 px.
+ * Le reste (une carte principale, pas d'explication sous un titre, des
+ * actions en pastilles) se règle page par page.
+ */
+.pagehead--ligne {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-3);
+}
+
+.pagehead__gauche {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pagehead__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.tile {
+  width: 36px;
+  height: 36px;
+}
+
+.rowitem {
+  gap: var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+}
+
+.rowitem__sub {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowitem__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Une section secondaire repliée (27/12) : une carte d'une ligne, son titre et
+   un chevron ; dépliée, la section dessous sans son propre titre. */
+.repli {
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.repli__titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--cible);
+  padding: 0 var(--espace-4);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.repli__titre::-webkit-details-marker {
+  display: none;
+}
+
+.repli__titre::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--crayon);
+  border-bottom: 2px solid var(--crayon);
+  transform: rotate(45deg);
+}
+
+.repli[open] > .repli__titre::after {
+  transform: rotate(-135deg);
+}
+
+.repli__titre:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.repli__corps > .card {
+  padding-top: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.repli__corps > .card > .section-title:first-child {
+  display: none;
+}

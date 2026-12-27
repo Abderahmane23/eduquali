@@ -11,7 +11,7 @@ import {
 import type { Availability, Expérience } from '../api/types'
 import { useSession } from '../app/session'
 import { MotDeChouette } from '../components/Chouette'
-import { Tile } from '../components/kit'
+import { Repli, Tile } from '../components/kit'
 import {
   AppBar,
   Banner,
@@ -216,7 +216,7 @@ export function Dossier() {
               <Progress value={fiche.data.completionRate / 100} label="Profil complété" />
               <span className="small">
                 {fiche.data.completionRate < 100
-                  ? 'Un profil complet passe devant les autres dans les résultats, parce que les établissements filtrent sur ce qui est vérifié.'
+                  ? 'Un profil complet passe devant les autres.'
                   : 'Votre dossier est complet. Il ne reste qu’à attendre la vérification.'}
               </span>
             </div>
@@ -283,10 +283,7 @@ export function Dossier() {
                 <span className={acquis ? '' : 'faint'}>{nom}</span>
               </div>
             ))}
-            <p className="faint micro">
-              La compétence s’obtient en passant un test, pas en déposant une
-              pièce. L’expérience se vérifie auprès de l’établissement que vous avez déclaré.
-            </p>
+            <p className="faint micro">La compétence s’obtient en passant un test.</p>
             {/* La porte du test (22/12) : la phrase du dessus l'annonçait, et
                 aucun écran n'y menait. On n'y arrivait que par une notification. */}
             {badges.competency ? null : (
@@ -345,21 +342,23 @@ export function Dossier() {
         {/* Le reste du dossier, comme sur le téléphone (17/12). */}
         {fiche.data ? (
           <>
-            <Disponibilite
-              actuelle={fiche.data.availability}
-              onChange={fiche.reload}
-            />
-            <Experiences liste={fiche.data.experiences} onChange={fiche.reload} />
-            <FicheDiplome />
+            {/* Le secondaire replié (27/12, le modèle) : les pièces restent la carte principale. */}
+            <Repli titre="Disponibilité">
+              <Disponibilite
+                actuelle={fiche.data.availability}
+                onChange={fiche.reload}
+              />
+            </Repli>
+            <Repli titre="Expérience">
+              <Experiences liste={fiche.data.experiences} onChange={fiche.reload} />
+            </Repli>
+            <Repli titre="Diplôme">
+              <FicheDiplome />
+            </Repli>
           </>
         ) : null}
 
-        <p className="faint micro measure">
-          Vos pièces ne sont jamais visibles par les familles ni par les
-          établissements. Elles servent uniquement à la vérification, et le dépôt est
-          privé — c’est la règle posée pour toutes les pièces d’identité du
-          produit.
-        </p>
+        <p className="faint micro">Vos pièces ne sont vues que par l’équipe de vérification.</p>
         </div>
         </div>
       </div>

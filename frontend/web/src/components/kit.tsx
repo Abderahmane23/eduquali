@@ -382,16 +382,23 @@ export function PageHead({
   marque?: boolean
 }) {
   const navigate = useNavigate()
-  const chiffres = stats !== undefined && stats.length > 0
+  /*
+   * Le modèle du 27/12 (le croquis du propriétaire) : un en-tête d'une ligne,
+   * le titre à gauche et une seule commande à droite. Les chiffres en tête
+   * (« 0 examens passés · — votre moyenne ») sont partis : un chiffre ne
+   * s'affiche que là où il sert un geste. `stats` reste accepté pour le
+   * bandeau de marque, qui n'est plus employé.
+   */
+  const chiffres = marque === true && stats !== undefined && stats.length > 0
   const classes = [
     'pagehead',
+    'pagehead--ligne',
     marque ? 'pagehead--marque' : '',
-    // En deux colonnes dès qu'il y a des chiffres à poser à côté du titre.
     marque && chiffres ? 'pagehead--split' : '',
   ]
   return (
     <header className={classes.filter(Boolean).join(' ')}>
-      <div className="stack stack--tight">
+      <div className="pagehead__gauche">
         {onBack ? (
           <button
             type="button"
@@ -404,17 +411,8 @@ export function PageHead({
         ) : null}
         {sur ? <p className="pagehead__sur">{sur}</p> : null}
         <h1 className="pagehead__title">{title}</h1>
-        {chiffres && !marque ? (
-          <p className="pagehead__faits">
-            {stats.map((stat) => (
-              <span key={stat.label}>
-                <strong>{stat.value}</strong> {stat.label}
-              </span>
-            ))}
-          </p>
-        ) : null}
-        {action}
       </div>
+      {action ? <div className="pagehead__action">{action}</div> : null}
       {chiffres && marque ? <StatStrip stats={stats} /> : null}
     </header>
   )
@@ -609,5 +607,20 @@ export function Steps({
         </li>
       ))}
     </ol>
+  )
+}
+
+/**
+ * Une section secondaire repliée (27/12, le modèle du croquis) : son titre et
+ * un chevron ; un toucher la déplie. La page garde sa carte principale en
+ * vue, et le reste à un toucher. Le titre de la section repliée remplace le
+ * sien : il n'est pas dit deux fois.
+ */
+export function Repli({ titre, ouvert = false, children }: { titre: string; ouvert?: boolean; children: ReactNode }) {
+  return (
+    <details className="repli" open={ouvert}>
+      <summary className="repli__titre">{titre}</summary>
+      <div className="repli__corps">{children}</div>
+    </details>
   )
 }

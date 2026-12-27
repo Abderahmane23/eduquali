@@ -117,7 +117,7 @@ export function ExamensBlancs() {
       ) : (
         liste.some((e) => !(e.termine && e.note !== null)) && (
           <MotDeChouette pose="chrono">
-            Le chronomètre démarre à l’ouverture de l’examen. Il ne s’arrête pas si vous quittez la page.
+            Le chronomètre ne s’arrête pas si vous quittez la page.
           </MotDeChouette>
         )
       )}
