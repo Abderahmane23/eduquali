@@ -8,6 +8,7 @@ import {
   JOURS_ESSAI,
   PRIX_COURS_VIDEO,
   PRIX_SEANCE_DIRECT,
+  STUDIO,
   dansLEssai,
   debutDePeriode,
   estLEssai,
@@ -575,5 +576,18 @@ describe('La relance des dix derniers jours', () => {
       }),
       false,
     )
+  })
+})
+
+describe('Le Studio IA (28/12, 0124)', () => {
+  it('LE PRIX ET LES PLAFONDS DU STUDIO SONT CEUX DU FICHIER PARTAGE', () => {
+    const studio = (PARTAGE as unknown as { studio: Record<string, unknown> }).studio
+    assert.equal(studio.code, STUDIO.code)
+    assert.equal(studio.prixGnf, STUDIO.prixGnf)
+    assert.equal(studio.jours, STUDIO.jours)
+    assert.equal(studio.creationsDEssai, STUDIO.creationsDEssai)
+    assert.equal(studio.creationsParMois, STUDIO.creationsParMois)
+    assert.equal(studio.labosCompris, STUDIO.labosCompris)
+    assert.equal(studio.prixLaboGnf, STUDIO.prixLaboGnf)
   })
 })

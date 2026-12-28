@@ -199,6 +199,23 @@ export const ECOLE_PERIODES = {
 
 export type PeriodeEcole = keyof typeof ECOLE_PERIODES
 
+/**
+ * Le Studio IA du professeur (28/12, 0124). Un abonnement à part : il ne
+ * touche pas à la formule de l'élève, et son échéance vit dans
+ * `studio_abonnements`. Comparé à `shared/formules/formules.json` par
+ * l'épreuve, comme le reste.
+ */
+export const STUDIO = {
+  code: 'STUDIO',
+  nom: 'Studio IA',
+  prixGnf: 300_000,
+  jours: 30,
+  creationsDEssai: 1,
+  creationsParMois: 30,
+  labosCompris: 1,
+  prixLaboGnf: 50_000,
+} as const
+
 export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
   FREE: {
     code: 'FREE',

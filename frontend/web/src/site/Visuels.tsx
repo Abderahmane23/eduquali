@@ -111,6 +111,9 @@ const ECRANS: Record<Visuel, Ecran> = {
   'tableau-prof': {
     alt: 'Le tableau de bord d’un professeur : ses élèves, ses places vendues et ce qu’il peut retirer',
   },
+  studio: {
+    alt: 'Le Studio IA d’un professeur : un cours sur les fonctions affines, et le plan proposé par l’IA',
+  },
   lecon: {
     alt: 'Un chapitre du cours de physique de 10e année, ouvert sur un téléphone',
   },

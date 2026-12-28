@@ -170,6 +170,7 @@ import {
   PRIX_COURS_VIDEO,
   PRIX_SEANCE_DIRECT,
   TARIF_ECOLE_PAR_ELEVE,
+  STUDIO,
   verdict,
   type Ressource,
 } from './_lib/formules'
@@ -7128,7 +7129,8 @@ app.get('/purchases/:id', async (c) => {
  * et `activer_formule` qui écrit le compte.
  */
 const abonnementSchema = z.object({
-  plan: z.enum(['PRO', 'MASTER']),
+  // STUDIO (28/12, 0124) : le Studio IA du professeur, par le même circuit.
+  plan: z.enum(['PRO', 'MASTER', 'STUDIO']),
   method: z.enum(['OM', 'MOMO']).optional(),
   payerPhone: z.string().min(8).max(20).optional(),
 })
@@ -7159,8 +7161,12 @@ app.post('/abonnement', async (c) => {
       409,
     )
   }
+  if (corps.data.plan === 'STUDIO' && qui?.role !== 'TEACHER') {
+    return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
+  }
 
-  const formule = FORMULES[corps.data.plan]
+  const formule: { nom: string; prixGnf: number } =
+    corps.data.plan === 'STUDIO' ? STUDIO : FORMULES[corps.data.plan]
   const service = asService()
 
   /*
@@ -7313,7 +7319,11 @@ app.get('/abonnement/:id', async (c) => {
     reference: (achat.provider_ref as string | null) ?? achat.id,
     // La formule est-elle posée sur le compte ? C'est ce que l'écran attend.
     active: achat.applique_le != null,
-    renouvelleLe: (profil?.plan_renews_at as string | null) ?? null,
+    // Le Studio a son échéance à lui (0124).
+    renouvelleLe: achat.plan === 'STUDIO'
+      ? (((await service.from('studio_abonnements').select('jusqua').eq('user_id', userId).maybeSingle())
+          .data?.jusqua as string | null | undefined) ?? null)
+      : ((profil?.plan_renews_at as string | null) ?? null),
     sandbox: djomy?.isSandbox ?? false,
   })
 })
@@ -20019,13 +20029,28 @@ app.post('/ai/course/build', async (c) => {
   if (refus) return c.json({ error: refus }, 429)
 
   const { brief, outline } = corps.data
+  const fait = await construireLeCours(userId, brief, outline, 'COURSE_BUILD')
+  return c.json(fait.corps, fait.code)
+})
+
+/**
+ * Rédige un cours sur un plan accepté, et le range (28/12 : sorti de la
+ * route pour servir aussi au Studio IA, sous un autre nom de fonction dans
+ * le journal — c'est lui qui compte les créations du Studio).
+ */
+async function construireLeCours(
+  userId: string,
+  brief: z.infer<typeof briefSchema>,
+  outline: z.infer<typeof constructionSchema>['outline'],
+  feature: 'COURSE_BUILD' | 'STUDIO_COURS',
+): Promise<{ code: 201 | 500 | 502; corps: Record<string, unknown> }> {
   const plan = outline.chapters
     .map((ch, i) => `${i + 1}. ${ch.title}\n   ${ch.summary ?? ''}`)
     .join('\n')
 
   const depart = Date.now()
   try {
-    const reponse = await gemini.courseBuild({
+    const reponse = await gemini!.courseBuild({
       prompt:
         `${demandeDeCours(brief)}\n\nPlan accepte :\n${plan}\n\n`
         + 'Redige le cours en suivant exactement ce plan.',
@@ -20035,7 +20060,7 @@ app.post('/ai/course/build', async (c) => {
 
     await journaliser({
       userId,
-      feature: 'COURSE_BUILD',
+      feature,
       model: reponse.model,
       tokensIn: reponse.tokensIn,
       tokensOut: reponse.tokensOut,
@@ -20053,12 +20078,12 @@ app.post('/ai/course/build', async (c) => {
       produit,
       model: reponse.model,
     })
-    if ('erreur' in range) return c.json({ error: range.erreur }, 500)
-    return c.json(range.cours, 201)
+    if ('erreur' in range) return { code: 500, corps: { error: range.erreur } }
+    return { code: 201, corps: range.cours }
   } catch (cause) {
     await journaliser({
       userId,
-      feature: 'COURSE_BUILD',
+      feature,
       model: MODELS.build,
       tokensIn: 0,
       tokensOut: 0,
@@ -20068,8 +20093,331 @@ app.post('/ai/course/build', async (c) => {
     const message = cause instanceof GeminiError
       ? cause.message
       : 'Le cours n’a pas pu être construit. Rien n’a été enregistré.'
+    return { code: 502, corps: { error: message } }
+  }
+}
+
+/* --- Le Studio IA du professeur (28/12, 0124) ------------------------------
+ *
+ * Ouvert à tous les professeurs : le plan d'un cours se propose sans
+ * abonnement (il coûte un centime). Créer — rédiger le cours, le script ou
+ * le quiz — demande l'abonnement Studio, après une création d'essai. Les
+ * créations se comptent dans `ai_usage`, par leur nom de fonction : le
+ * journal est déjà la vérité de la facture, il devient celle du compteur.
+ */
+const CREATIONS_STUDIO = ['STUDIO_COURS', 'STUDIO_SCRIPT', 'STUDIO_QUIZ'] as const
+
+async function etatDuStudio(userId: string) {
+  const service = asService()
+  const debutDuMois = new Date()
+  debutDuMois.setUTCDate(1)
+  debutDuMois.setUTCHours(0, 0, 0, 0)
+  const creations = () =>
+    service
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', userId)
+      .in('feature', [...CREATIONS_STUDIO])
+      .is('error', null)
+  const [{ data: abo }, { count: total }, { count: ceMois }] = await Promise.all([
+    service.from('studio_abonnements').select('jusqua').eq('user_id', userId).maybeSingle(),
+    creations(),
+    creations().gte('created_at', debutDuMois.toISOString()),
+  ])
+  const jusqua = (abo?.jusqua as string | null | undefined) ?? null
+  const actif = jusqua != null && Date.parse(jusqua) > Date.now()
+  return {
+    actif,
+    jusqua,
+    creationsCeMois: ceMois ?? 0,
+    creationsParMois: STUDIO.creationsParMois,
+    // L'essai ne vaut qu'avant le premier abonnement : un abonné dont le mois
+    // est fini a déjà fait ses créations, et n'en retrouve pas une gratuite.
+    essaisRestants: actif ? 0 : Math.max(0, STUDIO.creationsDEssai - (total ?? 0)),
+    prixGnf: STUDIO.prixGnf,
+    jours: STUDIO.jours,
+    labosCompris: STUDIO.labosCompris,
+    prixLaboGnf: STUDIO.prixLaboGnf,
+  }
+}
+
+/** Pourquoi ce professeur ne peut pas créer maintenant, ou `null`. */
+async function refusDuStudio(
+  userId: string,
+): Promise<{ code: 402 | 403 | 429 | 503; corps: Record<string, unknown> } | null> {
+  if (!gemini) return { code: 503, corps: { error: 'L’assistant n’est pas configuré sur ce serveur.' } }
+  if (!(await teacherIdOf(userId))) {
+    return { code: 403, corps: { error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' } }
+  }
+  const etat = await etatDuStudio(userId)
+  if (!etat.actif && etat.essaisRestants <= 0) {
+    return {
+      code: 402,
+      corps: {
+        error:
+          'Votre création d’essai est faite. Abonnez-vous au Studio IA pour continuer à créer.',
+        abonnement: true,
+        prixGnf: etat.prixGnf,
+      },
+    }
+  }
+  if (etat.actif && etat.creationsCeMois >= etat.creationsParMois) {
+    return {
+      code: 429,
+      corps: {
+        error:
+          `Vous avez fait ${etat.creationsParMois} créations ce mois-ci, le plafond du Studio. `
+          + 'Le compteur repart le 1er du mois.',
+      },
+    }
+  }
+  const refus = await refusDeFacture(userId)
+  if (refus) return { code: 429, corps: { error: refus } }
+  return null
+}
+
+app.get('/studio/etat', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!(await teacherIdOf(userId))) {
+    return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
+  }
+  return c.json(await etatDuStudio(userId))
+})
+
+/** Rédiger le cours d'un plan accepté : la création, payante après l'essai. */
+app.post('/studio/cours', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = constructionSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const refus = await refusDuStudio(userId)
+  if (refus) return c.json(refus.corps, refus.code)
+  const fait = await construireLeCours(userId, corps.data.brief, corps.data.outline, 'STUDIO_COURS')
+  return c.json(fait.corps, fait.code)
+})
+
+const scriptSchema = z.object({
+  sujet: z.string().trim().min(3).max(200),
+  public: z.string().trim().min(2).max(120),
+  format: z.enum(['COURS', 'CLIP', 'PRESENTATION']),
+  notes: z.string().trim().max(1500).optional(),
+})
+
+/** La durée de chaque format, en secondes. */
+const DUREE_DU_FORMAT = { COURS: 600, CLIP: 60, PRESENTATION: 120 } as const
+
+const SCHEMA_SCRIPT = {
+  type: 'object',
+  properties: {
+    titre: { type: 'string' },
+    accroche: { type: 'string' },
+    scenes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          titre: { type: 'string' },
+          secondes: { type: 'integer' },
+          voix: { type: 'string' },
+          ecran: { type: 'string' },
+        },
+        required: ['titre', 'secondes', 'voix', 'ecran'],
+      },
+    },
+    conclusion: { type: 'string' },
+  },
+  required: ['titre', 'accroche', 'scenes', 'conclusion'],
+}
+
+/** Le script d'un cours vidéo, d'un clip ou d'une présentation. */
+app.post('/studio/script', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = scriptSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Écrivez le sujet et le public, en trois caractères au moins.' }, 400)
+  const refus = await refusDuStudio(userId)
+  if (refus) return c.json(refus.corps, refus.code)
+
+  const { sujet, public: pour, format, notes } = corps.data
+  const secondes = DUREE_DU_FORMAT[format]
+  const depart = Date.now()
+  try {
+    const reponse = await gemini!.scriptVideo({
+      prompt:
+        `Sujet : ${sujet}. Public : ${pour}. Duree totale : ${secondes} secondes.`
+        + (format === 'CLIP' ? ' Un clip court pour les reseaux : une seule idee, rythme rapide.' : '')
+        + (format === 'PRESENTATION' ? ' La presentation du cours, pour donner envie de le suivre.' : '')
+        + (notes ? `\nNotes du professeur : ${notes}` : ''),
+      schema: SCHEMA_SCRIPT,
+    })
+    const lu = lireLeJson(reponse.text)
+    const scenes = (Array.isArray(lu.scenes) ? lu.scenes : [])
+      .filter((s): s is { titre: string; secondes: number; voix: string; ecran: string } =>
+        Boolean(s) && typeof s.voix === 'string' && typeof s.titre === 'string')
+      .slice(0, 30)
+    if (scenes.length === 0) throw new GeminiError('Le script est revenu vide. Réessayez.', 502)
+    const contenu = {
+      titre: String(lu.titre ?? sujet).slice(0, 200),
+      accroche: String(lu.accroche ?? ''),
+      scenes,
+      conclusion: String(lu.conclusion ?? ''),
+      format,
+      public: pour,
+    }
+    await journaliser({
+      userId,
+      feature: 'STUDIO_SCRIPT',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+    const { data, error } = await asService()
+      .from('studio_creations')
+      .insert({ owner_id: userId, kind: 'SCRIPT', titre: contenu.titre, contenu })
+      .select('id, created_at')
+      .single()
+    if (error || !data) {
+      console.error('[studio] script non rangé', error?.message)
+      return c.json({ error: 'Le script a été écrit mais n’a pas pu être enregistré. Réessayez.' }, 500)
+    }
+    return c.json({ id: data.id, creeLe: data.created_at, ...contenu }, 201)
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'STUDIO_SCRIPT',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    const message = cause instanceof GeminiError ? cause.message : 'Le script n’a pas pu être écrit. Réessayez dans un moment.'
     return c.json({ error: message }, 502)
   }
+})
+
+const quizStudioSchema = z.object({
+  sujet: z.string().trim().min(3).max(200),
+  public: z.string().trim().min(2).max(120),
+  type: z.enum(['QCM', 'VRAI_FAUX', 'MIXTE']),
+  questions: z.number().int().min(3).max(20),
+  consigne: z.string().trim().max(500).optional(),
+})
+
+/** Un quiz préparé par l'IA, rangé en BROUILLON dans les quiz du professeur. */
+app.post('/studio/quiz', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = quizStudioSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Écrivez le sujet et le public, et choisissez de 3 à 20 questions.' }, 400)
+  const refus = await refusDuStudio(userId)
+  if (refus) return c.json(refus.corps, refus.code)
+
+  const { sujet, public: pour, type, questions, consigne } = corps.data
+  const forme = {
+    QCM: 'Uniquement des QCM a quatre reponses.',
+    VRAI_FAUX: 'Uniquement des questions vrai ou faux.',
+    MIXTE: 'Deux tiers de QCM a quatre reponses, un tiers de vrai ou faux.',
+  }[type]
+  const depart = Date.now()
+  let lues: { question: string; reponses: string[]; juste: number }[] = []
+  try {
+    const reponse = await gemini!.quizDraft({
+      prompt:
+        `Sujet : ${sujet}. Public : ${pour}. ${questions} questions. ${forme}`
+        + (consigne ? ` Consigne du professeur : ${consigne}` : ''),
+      schema: SCHEMA_EXAMEN,
+    })
+    const brut = lireLeJson(reponse.text).questions
+    lues = (Array.isArray(brut) ? brut : [])
+      .filter((q): q is { question: string; reponses: string[]; juste: number } =>
+        Boolean(q) && typeof q.question === 'string' && Array.isArray(q.reponses)
+          && Number.isInteger(q.juste) && q.juste >= 0 && q.juste < q.reponses.length)
+      .filter((q) => q.reponses.length >= 2 && q.reponses.length <= 8)
+      .slice(0, questions)
+    if (lues.length === 0) throw new GeminiError('Le quiz est revenu vide. Réessayez.', 502)
+    await journaliser({
+      userId,
+      feature: 'STUDIO_QUIZ',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'STUDIO_QUIZ',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    const message = cause instanceof GeminiError ? cause.message : 'Le quiz n’a pas pu être préparé. Réessayez dans un moment.'
+    return c.json({ error: message }, 502)
+  }
+
+  const service = asService()
+  const { data: quizId, error } = await service.rpc('creer_quiz', {
+    p_user: userId,
+    p_titre: sujet.slice(0, 120),
+    p_kind: 'QA',
+    p_matiere: null,
+    p_niveaux: '',
+  })
+  if (error || !quizId) {
+    console.error('[studio] quiz non créé', error?.message)
+    return c.json({ error: 'Le quiz a été préparé mais n’a pas pu être enregistré. Réessayez.' }, 503)
+  }
+  for (const [i, q] of lues.entries()) {
+    const { error: etape } = await service.rpc('enregistrer_etape', {
+      p_quiz: String(quizId),
+      p_user: userId,
+      p_position: i + 1,
+      p_secondes: 60,
+      p_image: null,
+      p_question: q.question.trim().slice(0, 500),
+      p_reponses: q.reponses.map((libelle, j) => ({
+        libelle: String(libelle).trim().slice(0, 200) || '—',
+        correcte: j === q.juste,
+      })),
+    })
+    if (etape) console.error('[studio] étape non enregistrée', etape.message)
+  }
+  return c.json({ quizId, questions: lues.length }, 201)
+})
+
+/** Ce que le professeur a créé avec le Studio : ses cours et ses scripts. */
+app.get('/studio/creations', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const [cours, scripts] = await Promise.all([
+    service
+      .from('ai_courses')
+      .select('course_id, version, title, created_at')
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(40),
+    service
+      .from('studio_creations')
+      .select('id, kind, titre, contenu, created_at')
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(40),
+  ])
+  return c.json({
+    cours: (cours.data ?? []).map((x) => ({
+      courseId: x.course_id,
+      version: x.version,
+      titre: x.title,
+      creeLe: x.created_at,
+    })),
+    scripts: (scripts.data ?? []).map((x) => ({ id: x.id, titre: x.titre, creeLe: x.created_at, ...(x.contenu as object) })),
+  })
 })
 
 const ameliorationSchema = z.object({

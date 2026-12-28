@@ -120,6 +120,8 @@ function cartesDePrix(periode: Periode): CarteDePrix[] {
       lignes: [
         'Vous fixez le prix de vos séances et de vos cours',
         'Versement par Orange Money ou MTN MoMo',
+        // Le Studio IA, en option (28/12, lot 2) : le prix vient du fichier.
+        `Studio IA en option : ${gnf(TARIFS.studio.prixGnf)} / mois`,
       ],
       appel: pageDe('professeurs').appel,
       vers: pageDe('professeurs').inscription,

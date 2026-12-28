@@ -127,5 +127,16 @@
       "arrondi": "SUPERIEUR",
       "_lire": "Un eleve ajoute ne paie que les jours restants, et l'arrondi va vers le HAUT. Vers le bas, un eleve ajoute le dernier jour serait gratuit -- et le cas zero demanderait un traitement a part. Vers le haut, il coute quelques francs, ce qui est juste. `ceil()` dans la migration 0060."
     }
+  },
+  "studio": {
+    "_lire": "Le Studio IA du professeur (28/12, 0124) : ecrire un cours, le script d'un cours video ou un quiz avec l'IA. Ouvert a tous ; creer demande cet abonnement. Une creation d'essai, puis un plafond par mois qui tient la marge : trente cours au pire cas coutent environ 12 $ d'IA pour 34 $ encaisses. Le labo a soi (lot 3) : un compris, puis prixLaboGnf par labo.",
+    "code": "STUDIO",
+    "nom": "Studio IA",
+    "prixGnf": 300000,
+    "jours": 30,
+    "creationsDEssai": 1,
+    "creationsParMois": 30,
+    "labosCompris": 1,
+    "prixLaboGnf": 50000
   }
 }

@@ -290,6 +290,8 @@ const Rejoindre = lazy(() =>
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
 )
+// Le Studio IA du professeur (28/12, lot 2).
+const Studio = lazy(() => import('./screens/Studio').then((m) => ({ default: m.Studio })))
 // Après la publication d'un cours en direct (28/12).
 const CoursPublie = lazy(() =>
   import('./screens/CoursEnDirect').then((m) => ({ default: m.CoursPublie })),
@@ -708,6 +710,7 @@ export default function App() {
                 path="/direct/publie"
                 element={<Guard><CoursPublie /></Guard>}
               />
+              <Route path="/studio" element={<Guard><Studio /></Guard>} />
               <Route
                 path="/direct/cours/:id/modifier"
                 element={<Guard><ModifierLeCours /></Guard>}
@@ -1358,6 +1361,9 @@ type Onglet = {
 const TABS_BY_ROLE = {
   TEACHER: [
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
+    // Le Studio IA (28/12, lot 2) : juste après le tableau. Le Labo passe
+    // dans le menu latéral ; le Studio créera bientôt les labos à soi.
+    { to: '/studio', label: 'Studio IA', icon: 'sparkle' as const },
     /*
      * « Catalogue » et « Offres » ont quitté la barre le 21/12 pour le Labo
      * (demande du propriétaire) : leurs portes sont sur le tableau de bord.
@@ -1382,12 +1388,13 @@ const TABS_BY_ROLE = {
      * « Assistant » a quitte la barre le 19/12 : il s'ouvre depuis Messages,
      * par un bouton flottant, comme le (+). La route reste.
      */
-    // Le Labo (21/12) : préparer une expérience, la montrer en direct.
-    { to: '/labo', label: 'Labo', icon: 'flask' as const },
     // Ses propres quiz : creer, suivre, lancer. Meme oubli que cote eleve,
     // meme correction.
     { to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
+    // Le Labo (21/12) : préparer une expérience, la montrer en direct.
+    // Dans le menu latéral depuis le 28/12, le Studio IA a pris sa place.
+    { to: '/labo', label: 'Labo', icon: 'flask' as const },
     // Les cours de 10e à lire (28/12), aussi pour le professeur. Sixième :
     // la barre du téléphone garde ses cinq, il est dans le menu latéral.
     { to: '/lecons', label: 'Cours', icon: 'book' as const },

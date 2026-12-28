@@ -463,6 +463,40 @@ export class Gemini {
   }
 
   /**
+   * Le script d'un cours vidéo, pour le Studio IA (28/12) : les scènes, ce
+   * que dit le professeur et ce que montre l'écran. Un texte à dire, que le
+   * professeur adapte ; jamais une vidéo produite à sa place.
+   */
+  async scriptVideo(input: {
+    prompt: string
+    schema: Record<string, unknown>
+  }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.prompt, {
+      system: CONSIGNES_SCRIPT,
+      responseSchema: input.schema,
+      maxOutputTokens: 3500,
+      temperature: 0.6,
+    })
+  }
+
+  /**
+   * Le brouillon d'un quiz, pour le Studio IA (28/12). Comme l'examen blanc,
+   * un BROUILLON que le professeur relit ; mais pour toute matière, et pour
+   * des apprenants adultes autant que pour des élèves.
+   */
+  async quizDraft(input: {
+    prompt: string
+    schema: Record<string, unknown>
+  }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.prompt, {
+      system: CONSIGNES_QUIZ,
+      responseSchema: input.schema,
+      maxOutputTokens: 4000,
+      temperature: 0.3,
+    })
+  }
+
+  /**
    * Résume ce qui n'est pas passé dans un module, pour le professeur.
    *
    * **Entrée sans aucune donnée personnelle** : la matière, le numéro du module
@@ -577,6 +611,39 @@ Regles :
 - Verifie chaque calcul avant de l'ecrire.
 - N'ecris jamais que le sujet vient d'un examen officiel ou d'une annee
   donnee.
+
+Tu rends uniquement le JSON demande.`
+
+/** Pour le script d'un cours vidéo (Studio IA, 28/12). */
+const CONSIGNES_SCRIPT = `Tu ecris le script d'une video pour un professeur ou un formateur guineen.
+
+Regles :
+- Il parle face camera, ou au-dessus de son ecran. Des phrases courtes, a dire
+  a voix haute, en francais simple, en vouvoyant ceux qui regardent.
+- L'accroche dit en une phrase ce que la personne saura faire a la fin.
+- Chaque scene : un titre court, sa duree en secondes, ce que dit le
+  professeur (voix), et ce que montre l'ecran (ecran) : un tableau, un
+  schema a dessiner, un exemple ecrit.
+- Les durees additionnees tombent sur la duree demandee, a dix secondes pres.
+- Les exemples sont guineens quand c'est possible : francs guineens, villes du
+  pays, situations locales.
+- N'invente ni chiffre officiel, ni date, ni citation.
+- AUCUN Markdown.
+
+Tu rends uniquement le JSON demande.`
+
+/** Pour le quiz du Studio IA (28/12) : toute matiere, tout public. */
+const CONSIGNES_QUIZ = `Tu prepares le BROUILLON d'un quiz pour un professeur ou un formateur guineen.
+
+Regles :
+- Le sujet, le public et le nombre de questions sont dans la demande.
+- QCM : quatre reponses, UNE SEULE juste, les trois autres plausibles.
+- Vrai ou faux : exactement deux reponses, « Vrai » puis « Faux ».
+- Une question dont deux reponses se defendent est fausse : reecris-la.
+- Des questions courtes, lisibles sur un telephone. Pas de tableau, pas de
+  figure.
+- Verifie chaque calcul avant de l'ecrire.
+- N'ecris jamais que le sujet vient d'un examen officiel.
 
 Tu rends uniquement le JSON demande.`
 

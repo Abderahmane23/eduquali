@@ -63,6 +63,8 @@ export type Visuel =
   // Depuis le 28/12 : la page d'un professeur, son tableau, un chapitre.
   | 'page-prof'
   | 'tableau-prof'
+  // Le Studio IA (28/12, lot 2).
+  | 'studio'
   | 'lecon'
   | 'labo'
   | 'quiz'
@@ -1093,8 +1095,16 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
   },
   enseigner: {
     etiquette: 'Professeurs ou formateurs',
-    titre: { avant: 'Créez vos cours. ', surligne: 'Vendez-les à votre prix.', apres: '' },
+    titre: { avant: 'Créez vos cours avec l’IA. ', surligne: 'Vendez-les à votre prix.', apres: '' },
     blocs: [
+      // Le Studio IA, depuis qu'il existe (lot 2) : sa vraie capture.
+      {
+        titre: 'Le Studio IA',
+        texte:
+          'Écrivez un cours, un script vidéo ou un quiz en quelques minutes, à partir de modèles. '
+          + 'Votre première création est offerte.',
+        visuel: 'studio',
+      },
       {
         titre: 'Votre catalogue',
         texte:
@@ -1156,7 +1166,7 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
   titreDeLaPage: 'EduQuali — Toutes les fonctionnalités',
   hero: {
     surTitre: 'Fonctionnalités',
-    titre: { avant: 'Sept outils. ', surligne: 'Ouvrez celui qui vous intéresse.', apres: '' },
+    titre: { avant: 'Huit outils. ', surligne: 'Ouvrez celui qui vous intéresse.', apres: '' },
     texte: 'Pour les élèves, les apprenants, les professeurs et les établissements.',
     rassure: 'Gratuit, sans carte bancaire.',
   },
@@ -1169,6 +1179,15 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
         'Il vous explique la méthode et vous pose des questions pour avancer. '
         + 'Il ne donne pas la réponse toute faite.',
       visuel: 'assistant',
+    },
+    {
+      cle: 'studio',
+      titre: 'Studio IA',
+      resume: 'Pour les professeurs et les formateurs.',
+      texte:
+        'Écrivez un cours, le script d’une vidéo ou un quiz avec l’IA, à partir de modèles. '
+        + 'La première création est offerte.',
+      visuel: 'studio',
     },
     {
       cle: 'labos',

@@ -650,8 +650,9 @@ describe('chaque profil voit ce qui le concerne', () => {
     // 21/12 : le Labo entre ; le catalogue et les offres passent en portes
     // sur le tableau de bord.
     // « Mes cours vidéo » (28/12) ouvre les vidéos ; le direct en est un sous-onglet.
+    // Le Studio IA (28/12, lot 2) entre deuxième ; le Labo passe au menu latéral.
     expect(barre('TEACHER')).toEqual([
-      '/tableau', '/cours/mes-cours', '/labo', '/quiz/mes-quiz', '/messages',
+      '/tableau', '/studio', '/cours/mes-cours', '/quiz/mes-quiz', '/messages',
     ])
     // Le groupe de la classe existe, l'élève en est membre, et aucun onglet
     // n'y menait sur le site avant le 15/12.

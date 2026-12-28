@@ -24,6 +24,17 @@ interface Fichier {
     prixParEleveGnf: number
     periodes: { annee: { mois: number; remise: number } }
   }
+  /** Le Studio IA du professeur (28/12). */
+  studio: {
+    code: 'STUDIO'
+    nom: string
+    prixGnf: number
+    jours: number
+    creationsDEssai: number
+    creationsParMois: number
+    labosCompris: number
+    prixLaboGnf: number
+  }
 }
 
 export const TARIFS = fichier as unknown as Fichier

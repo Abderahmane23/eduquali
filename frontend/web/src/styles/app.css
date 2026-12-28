@@ -17206,7 +17206,7 @@ a.tb-ligne {
 
 @media (min-width: 840px) {
   .accueil__blocs {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -17230,6 +17230,9 @@ a.tb-ligne {
 }
 
 .accueil__bloc-ecran {
+  /* En bas de sa colonne : les trois téléphones s'alignent, quelle que soit
+     la longueur du texte au-dessus. */
+  margin-top: auto;
   padding: var(--espace-5) var(--espace-5) 0;
 }
 
@@ -17928,4 +17931,199 @@ a.tb-ligne {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espace-2);
+}
+
+/* --- Le Studio IA du professeur (28/12, lot 2) -------------------------- */
+
+.studio__etat {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+.studio__etat--offre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+  color: var(--encre);
+  font-weight: 400;
+}
+
+.studio__etat--offre p {
+  margin: 0;
+}
+
+/* Une rangée de trois, même sur un téléphone : le titre seul tient ; la
+   description revient dès 600 px. Empilés, les trois outils prenaient tout
+   le premier écran. */
+.studio__outils {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+
+.studio__outil span {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .studio__outils {
+    gap: var(--espace-3);
+  }
+
+  .studio__outil span {
+    display: block;
+  }
+}
+
+.studio__outil {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-1);
+  min-width: 0;
+  min-height: var(--cible);
+  padding: var(--espace-3);
+  border: 2px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--duree-courte) var(--courbe-sortie);
+}
+
+.studio__outil strong {
+  font-family: var(--font-titre);
+  font-size: var(--t-secondaire);
+  line-height: var(--lh-titre);
+}
+
+@media (min-width: 600px) {
+  .studio__outil strong {
+    font-size: var(--t-titre-carte);
+  }
+}
+
+.studio__outil span {
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+}
+
+.studio__outil[aria-pressed='true'] {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+}
+
+.studio__outil:focus-visible,
+.studio__modele:focus-visible {
+  outline: var(--trait-fort) solid var(--violette);
+  outline-offset: 2px;
+}
+
+.studio__modeles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.studio__modele {
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-4);
+  border: 1px solid var(--ligne);
+  border-radius: var(--rayon-pastille);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio__modele[aria-checked='true'] {
+  border-color: var(--violette);
+  background: var(--violette);
+  color: var(--sur-violette);
+}
+
+.studio__deux {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.studio__plan ol,
+.studio__scenes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding-inline-start: var(--espace-5);
+}
+
+.studio__resultat .section-title {
+  margin: 0;
+}
+
+.studio__chapitre {
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.studio__chapitre > summary {
+  min-height: var(--cible);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio__texte {
+  margin: var(--espace-2) 0 0;
+  white-space: pre-line;
+}
+
+.studio__exercice {
+  margin-top: var(--espace-3);
+  padding-top: var(--espace-3);
+  border-top: 1px solid var(--filet);
+}
+
+.studio__lexique {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: var(--espace-2) 0 0;
+}
+
+.studio__lexique dt {
+  font-weight: 700;
+}
+
+.studio__lexique dd {
+  margin: 0;
+  color: var(--crayon);
+}
+
+.studio__scene {
+  padding-block: var(--espace-2);
+}
+
+.studio__creation {
+  gap: var(--espace-3);
+  padding-block: var(--espace-1);
+  border-bottom: 1px solid var(--filet);
+}
+
+.studio__avantages {
+  margin: 0;
+  padding-inline-start: var(--espace-5);
 }

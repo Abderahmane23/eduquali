@@ -68,12 +68,14 @@ describe('l’accueil du site', () => {
     expect(ACCUEIL.labo.texte).toMatch(/^Seize labos, et cinq nouveaux défis/)
     // Ce qui n'existe pas encore ne s'écrit pas.
     const tout = JSON.stringify(ACCUEIL) + JSON.stringify(FONCTIONNALITES)
-    expect(tout).not.toMatch(/terminale|20\+|secteurs|audio|Studio/)
+    expect(tout).not.toMatch(/terminale|20\+|secteurs|audio/)
   })
 
-  it('LA PAGE DES FONCTIONNALITÉS : SEPT BLOCS FERMÉS', () => {
+  it('LA PAGE DES FONCTIONNALITÉS : HUIT BLOCS FERMÉS', () => {
+    // Le Studio IA entre le 28/12 (lot 2), avec sa vraie capture.
     expect(FONCTIONNALITES.liste.map((f) => f.titre)).toEqual([
       'Assistant IA',
+      'Studio IA',
       'Labos',
       'Olympiades',
       'Cours en direct',

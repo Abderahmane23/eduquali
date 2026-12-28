@@ -59,6 +59,8 @@ WEB = {
     "lecon": "lecon",
     "tableau-prof": "tableau-prof",
     "page-prof": "page-prof",
+    # Le Studio IA (28/12, lot 2).
+    "studio": "studio",
 }
 
 

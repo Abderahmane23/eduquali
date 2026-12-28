@@ -448,13 +448,96 @@ export interface SuiviDeFormule {
 
 export const abonnement = {
   acheter: (entree: {
-    plan: 'PRO' | 'MASTER'
+    // STUDIO (28/12) : le Studio IA du professeur, par le même circuit.
+    plan: 'PRO' | 'MASTER' | 'STUDIO'
     method: 'OM' | 'MOMO'
     payerPhone?: string
   }) => appel<AchatDeFormule>('/abonnement', { method: 'POST', body: entree }),
 
   suivre: (id: string) =>
     appel<SuiviDeFormule>(`/abonnement/${encodeURIComponent(id)}`),
+}
+
+/* ===========================================================================
+ * Le Studio IA du professeur (28/12)
+ * ===========================================================================*/
+
+export interface EtatDuStudio {
+  actif: boolean
+  jusqua: string | null
+  creationsCeMois: number
+  creationsParMois: number
+  essaisRestants: number
+  prixGnf: number
+  jours: number
+  labosCompris: number
+  prixLaboGnf: number
+}
+
+/** Ce que le professeur demande pour un cours. Les noms sont ceux du serveur. */
+export interface BriefDeCours {
+  title: string
+  levelNames: string[]
+  subject?: string
+  objectives?: string
+  chapterCount: number
+  exerciseCount: number
+  withDefinitions: boolean
+}
+
+export interface PlanDeCours {
+  title: string
+  audience?: string
+  chapters: { title: string; summary?: string }[]
+}
+
+export interface CoursConstruit {
+  id: string
+  courseId: string
+  version: number
+  title: string
+  course: {
+    chapters: { number: number; title: string; content: string; durationHours?: number }[]
+    definitions: { term: string; definition: string; chapter: number }[]
+    exercises: { number: number; chapter: number; statement: string; solution: string }[]
+  }
+  createdAt: string
+}
+
+export interface ScriptDuStudio {
+  id: string
+  titre: string
+  accroche: string
+  scenes: { titre: string; secondes: number; voix: string; ecran: string }[]
+  conclusion: string
+  format: 'COURS' | 'CLIP' | 'PRESENTATION'
+  public: string
+  creeLe: string
+}
+
+export const studioIa = {
+  etat: () => appel<EtatDuStudio>('/studio/etat'),
+  /** Le plan se propose sans abonnement : il coûte un centime. */
+  plan: (brief: BriefDeCours) =>
+    appel<PlanDeCours>('/ai/course/outline', { method: 'POST', body: brief }),
+  cours: (brief: BriefDeCours, outline: PlanDeCours) =>
+    appel<CoursConstruit>('/studio/cours', { method: 'POST', body: { brief, outline } }),
+  script: (entree: { sujet: string; public: string; format: ScriptDuStudio['format']; notes?: string }) =>
+    appel<ScriptDuStudio>('/studio/script', { method: 'POST', body: entree }),
+  quiz: (entree: {
+    sujet: string
+    public: string
+    type: 'QCM' | 'VRAI_FAUX' | 'MIXTE'
+    questions: number
+    consigne?: string
+  }) => appel<{ quizId: string; questions: number }>('/studio/quiz', { method: 'POST', body: entree }),
+  creations: () =>
+    appel<{
+      cours: { courseId: string; version: number; titre: string; creeLe: string }[]
+      scripts: ScriptDuStudio[]
+    }>('/studio/creations'),
+  lireCours: (courseId: string) =>
+    appel<CoursConstruit>(`/ai/courses/${encodeURIComponent(courseId)}`),
 }
 
 export const dossier = {
