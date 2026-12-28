@@ -17075,35 +17075,83 @@ a.tb-ligne {
   color: var(--encre);
 }
 
-.accueil__cours {
+/* --- Une section par public (28/12, soir) ------------------------------
+   Le texte à gauche, l'écran à droite dès 840 px ; deux colonnes courtes
+   pour les deux lecteurs d'une même section. */
+
+.accueil__portes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin-top: var(--espace-5);
+}
+
+.accueil__porte {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-4);
+  border: 1px solid var(--ligne);
+  border-radius: var(--rayon-pastille);
+  background: var(--feuille);
+  color: var(--encre);
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color var(--duree-courte) var(--courbe-sortie);
+}
+
+.accueil__porte:hover {
+  border-color: var(--violette);
+}
+
+.accueil__porte:focus-visible {
+  outline: var(--trait-fort) solid var(--violette);
+  outline-offset: 2px;
+}
+
+.accueil__public {
   display: grid;
   gap: var(--espace-6);
   align-items: center;
 }
 
 @media (min-width: 840px) {
-  .accueil__cours {
+  .accueil__public {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
-.accueil__cours-texte {
+.accueil__public-texte {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--espace-5);
+  min-width: 0;
 }
 
-.accueil__messages {
+.accueil__tete {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--espace-2);
 }
 
-.accueil__messages li {
+.accueil__tete .site-titre {
+  margin: 0;
+}
+
+.accueil__colonnes {
+  display: grid;
+  gap: var(--espace-4);
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .accueil__colonnes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.accueil__colonne {
   display: flex;
   flex-direction: column;
   gap: var(--espace-1);
@@ -17111,26 +17159,197 @@ a.tb-ligne {
   border-inline-start: 4px solid var(--violette);
 }
 
-.accueil__messages strong {
+.accueil__colonne strong {
   font-family: var(--font-titre);
   font-size: var(--t-titre-carte);
   line-height: var(--lh-titre);
 }
 
-.accueil__messages span {
+.accueil__colonne p {
+  margin: 0;
   color: var(--crayon);
+}
+
+.accueil__fonctions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accueil__fonctions li {
+  padding: var(--espace-1) var(--espace-3);
+  border-radius: var(--rayon-pastille);
+  background: var(--violette-pale);
+  color: var(--violette-fonce);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
 }
 
 .accueil__ecrans {
   padding: var(--espace-5);
 }
 
-.accueil__enseignant {
+.accueil__ecran-seul {
+  padding: var(--espace-5) var(--espace-5) 0;
+}
+
+.accueil__blocs {
+  display: grid;
+  gap: var(--espace-6);
+  margin: var(--espace-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 840px) {
+  .accueil__blocs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.accueil__bloc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+
+.accueil__bloc-texte h3 {
+  margin: 0 0 var(--espace-1);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  line-height: var(--lh-titre);
+}
+
+.accueil__bloc-texte p {
+  margin: 0;
+  color: var(--crayon);
+}
+
+.accueil__bloc-ecran {
+  padding: var(--espace-5) var(--espace-5) 0;
+}
+
+/* Un écran seul prend la largeur de son cadre : sans cela, `min(100%, …)`
+   se calculait sur un parent sans largeur, et le téléphone disparaissait. */
+.accueil__ecran-seul .visuel,
+.accueil__bloc-ecran .visuel,
+.fonction__ecran .visuel {
+  width: 100%;
+}
+
+.accueil__suite {
+  margin: var(--espace-6) 0 0;
+}
+
+/* --- Les fonctionnalités : un bloc fermé par fonction (28/12, soir) --- */
+
+.site-hero--seul .site-grille {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fonctions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.fonction {
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.fonction__titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  padding: var(--espace-4) var(--espace-5);
+  cursor: pointer;
+  list-style: none;
+}
+
+.fonction__titre::-webkit-details-marker {
+  display: none;
+}
+
+.fonction__titre:focus-visible {
+  outline: var(--trait-fort) solid var(--violette);
+  outline-offset: 2px;
+  border-radius: var(--rayon-carte);
+}
+
+.fonction__nom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fonction__nom strong {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  line-height: var(--lh-titre);
+}
+
+.fonction__resume {
+  color: var(--crayon);
+}
+
+.fonction__fleche {
+  flex: none;
+  color: var(--violette);
+  transition: transform var(--duree-courte) var(--courbe-sortie);
+}
+
+.fonction[open] .fonction__fleche {
+  transform: rotate(180deg);
+}
+
+.fonction__corps {
+  display: grid;
+  gap: var(--espace-5);
+  align-items: center;
+  padding: 0 var(--espace-5) var(--espace-5);
+}
+
+@media (min-width: 840px) {
+  .fonction__corps {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+.fonction__texte {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--espace-4);
-  max-width: 44rem;
+  gap: var(--espace-3);
+}
+
+.fonction__texte p {
+  margin: 0;
+}
+
+.fonction__ecran {
+  padding: var(--espace-4) var(--espace-4) 0;
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fonction__fleche {
+    transition: none;
+  }
 }
 
 /* --- L'animation : un téléphone, quatre scènes (revue du 28/12) ------

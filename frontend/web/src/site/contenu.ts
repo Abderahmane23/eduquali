@@ -60,6 +60,10 @@ export type Visuel =
   | 'fiche'
   | 'assistant'
   // Pris sur l'application web à la taille d'un téléphone (22/12).
+  // Depuis le 28/12 : la page d'un professeur, son tableau, un chapitre.
+  | 'page-prof'
+  | 'tableau-prof'
+  | 'lecon'
   | 'labo'
   | 'quiz'
   | 'catalogue'
@@ -153,22 +157,22 @@ const ECOLES: PageDuSite = {
   // La première page est celle des professeurs depuis le 19/12 ; celle-ci
   // passe à `/ecoles`.
   chemin: '/ecoles',
-  onglet: 'Établissements',
-  titreDeLaPage: 'EduQuali pour les établissements — Créez vos classes virtuelles',
+  onglet: 'Établissements et cabinets',
+  titreDeLaPage: 'EduQuali pour les établissements et cabinets — Créez vos classes virtuelles',
   inscription: '/inscription/etablissement',
   appel: 'Créer l’espace de mon établissement',
   hero: {
-    surTitre: 'Pour les écoles, centres et universités',
+    surTitre: 'Pour les écoles, centres et cabinets de formation',
     // Revue du 19/12 : l'offre complète de l'école d'abord ; la présence
     // devient un bénéfice parmi d'autres.
     titre: {
       avant: 'Créez vos classes virtuelles. ',
-      surligne: 'Suivez chaque élève.',
+      surligne: 'Suivez chaque apprenant.',
       apres: '',
     },
     texte:
-      'Offrez à vos élèves et enseignants des comptes dédiés : cours en '
-      + 'direct, exercices partagés et un assistant IA.',
+      'Offrez à vos apprenants et à vos formateurs des comptes dédiés : cours '
+      + 'en direct, exercices partagés et un assistant IA.',
     // La seconde phrase, sur les séances payées à la réservation, est
     // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
     // cours », dans la FAQ et sur la page Tarifs.
@@ -1000,6 +1004,233 @@ export const LABORATOIRES: PageLaboratoires = habiller<PageLaboratoires>({
       + 'Le résultat se calcule sous vos yeux, sans compte.',
     // Dix points, et non vingt : c'est ce que le serveur crédite depuis le 21/12.
     rassure: 'Gratuit. Avec un compte, chaque défi réussi rapporte 10 points.',
+  },
+})
+
+/* --- L'accueil (28/12, soir) ---------------------------------------------
+ *
+ * Un message pour tous, puis une section par public, chacune avec un vrai
+ * écran. Les « pourquoi » du propriétaire entrent dans ces sections au lieu
+ * de former trois blocs à part : chaque idée ne se dit qu'une fois. Le bloc
+ * du Studio IA n'entre qu'avec sa vraie capture (lot 2).
+ *
+ * Rien d'inventé : « Seize labos » et « cinq défis » sont comparés à
+ * `LABOS` et à `DEFIS_PAR_JOUR` par une épreuve.
+ */
+export interface Colonne {
+  titre: string
+  texte: string
+}
+
+export interface PageDAccueil {
+  titreDeLaPage: string
+  appel: string
+  hero: {
+    surTitre: string
+    titre: Titre
+    texte: string
+    rassure: string
+    portes: { texte: string; vers: string }[]
+  }
+  apprendre: {
+    etiquette: string
+    titre: Titre
+    colonnes: Colonne[]
+    fonctions: string[]
+    lien: { texte: string; vers: string }
+  }
+  labo: { titre: Titre; texte: string; lien: { texte: string; vers: string } }
+  enseigner: {
+    etiquette: string
+    titre: Titre
+    blocs: (Colonne & { visuel: Visuel })[]
+    lien: { texte: string; vers: string }
+  }
+  etablissements: {
+    etiquette: string
+    titre: Titre
+    colonnes: Colonne[]
+    visuel: Visuel
+    lien: { texte: string; vers: string }
+  }
+  final: { titre: Titre; texte: string }
+}
+
+export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
+  titreDeLaPage: 'EduQuali — Le savoir, par des Guinéens, pour les Guinéens',
+  appel: 'Créer un compte gratuit',
+  hero: {
+    surTitre: 'Notre mission',
+    titre: { avant: 'Le savoir, par des Guinéens, ', surligne: 'pour les Guinéens.', apres: '' },
+    texte: 'Élève, professionnel ou formateur : apprenez, enseignez et formez au même endroit.',
+    rassure: 'Gratuit, sans carte bancaire.',
+    portes: [
+      { texte: 'J’apprends', vers: '#apprendre' },
+      { texte: 'J’enseigne', vers: '#enseigner' },
+      { texte: 'Je dirige une école ou un cabinet', vers: '#etablissements' },
+    ],
+  },
+  apprendre: {
+    etiquette: 'Élèves et apprenants',
+    titre: { avant: 'Apprenez à votre rythme. ', surligne: 'Progressez à chaque cours.', apres: '' },
+    colonnes: [
+      {
+        titre: 'Élèves',
+        texte: 'Les cours de la 10e année, chapitre par chapitre. Des examens blancs pour le BEPC et le BAC.',
+      },
+      {
+        titre: 'Professionnels',
+        texte: 'L’assistant IA vous guide pas à pas. Les labos vous font pratiquer.',
+      },
+    ],
+    fonctions: ['Cours vidéo', 'Examens et quiz', 'Labos', 'Cartes mentales', 'Cours en direct et rediffusions'],
+    lien: { texte: 'Voir toutes les fonctionnalités', vers: '/fonctionnalites' },
+  },
+  labo: {
+    titre: { avant: 'Essayez un labo. ', surligne: 'Sans compte.', apres: '' },
+    texte: 'Seize labos, et cinq nouveaux défis chaque jour.',
+    lien: { texte: 'Voir tous les laboratoires', vers: '/laboratoires' },
+  },
+  enseigner: {
+    etiquette: 'Professeurs ou formateurs',
+    titre: { avant: 'Créez vos cours. ', surligne: 'Vendez-les à votre prix.', apres: '' },
+    blocs: [
+      {
+        titre: 'Votre catalogue',
+        texte:
+          'Vos cours vidéo, vos séances et vos quiz, sur une page à votre nom. '
+          + 'Vous partagez son lien sur WhatsApp.',
+        visuel: 'page-prof',
+      },
+      {
+        titre: 'Vos gains',
+        texte:
+          `Vous gardez ${PART_DU_PROFESSEUR} de chaque vente. `
+          + 'Vous retirez votre argent par Orange Money ou MTN.',
+        visuel: 'tableau-prof',
+      },
+    ],
+    lien: { texte: 'Découvrir l’espace enseignant', vers: '/enseignants' },
+  },
+  etablissements: {
+    etiquette: 'Écoles et cabinets de formation',
+    titre: { avant: 'Créez vos classes virtuelles. ', surligne: 'Suivez chaque apprenant.', apres: '' },
+    colonnes: [
+      { titre: 'Écoles', texte: 'Vos classes, vos professeurs et la présence comptée à la minute.' },
+      {
+        titre: 'Cabinets de formation',
+        texte: 'Vos formations et vos apprenants au même endroit. Vos formateurs enseignent en direct ou en vidéo.',
+      },
+    ],
+    visuel: 'tableau',
+    lien: { texte: 'Voir l’offre établissements et cabinets', vers: '/ecoles' },
+  },
+  final: {
+    titre: { avant: 'Commencez aujourd’hui. ', surligne: 'C’est gratuit.', apres: '' },
+    texte: 'Un compte, et tout est là : l’assistant, les labos, les cours.',
+  },
+})
+
+/* --- Les fonctionnalités (28/12, soir) -------------------------------------
+ *
+ * Une seule page, un bloc fermé par fonction : le visiteur n'ouvre que ce
+ * qui l'intéresse.
+ */
+export interface Fonction {
+  cle: string
+  titre: string
+  resume: string
+  texte: string
+  visuel: Visuel
+  lien?: { texte: string; vers: string }
+}
+
+export interface PageFonctionnalites {
+  titreDeLaPage: string
+  hero: { surTitre: string; titre: Titre; texte: string; rassure: string }
+  liste: Fonction[]
+  final: { titre: Titre; texte: string }
+}
+
+export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites>({
+  titreDeLaPage: 'EduQuali — Toutes les fonctionnalités',
+  hero: {
+    surTitre: 'Fonctionnalités',
+    titre: { avant: 'Sept outils. ', surligne: 'Ouvrez celui qui vous intéresse.', apres: '' },
+    texte: 'Pour les élèves, les apprenants, les professeurs et les établissements.',
+    rassure: 'Gratuit, sans carte bancaire.',
+  },
+  liste: [
+    {
+      cle: 'assistant',
+      titre: 'Assistant IA',
+      resume: 'Il vous guide pas à pas.',
+      texte:
+        'Il vous explique la méthode et vous pose des questions pour avancer. '
+        + 'Il ne donne pas la réponse toute faite.',
+      visuel: 'assistant',
+    },
+    {
+      cle: 'labos',
+      titre: 'Labos',
+      resume: 'Seize expériences sur votre téléphone.',
+      texte:
+        'Physique, chimie, maths, biologie et langues : réglez, lancez, mesurez. '
+        + 'Cinq nouveaux défis chaque jour.',
+      visuel: 'labo',
+      lien: { texte: 'Voir les laboratoires', vers: '/laboratoires' },
+    },
+    {
+      cle: 'olympiades',
+      titre: 'Olympiades',
+      resume: 'Le BEPC et le BAC, en équipe.',
+      texte:
+        'Une épreuve par semaine, école contre école. '
+        + 'Votre équipe marque quand 8 élèves sur 10 passent l’épreuve.',
+      visuel: 'classement',
+      lien: { texte: 'Voir les Olympiades', vers: '/olympiades' },
+    },
+    {
+      cle: 'direct',
+      titre: 'Cours en direct',
+      resume: 'Votre professeur en direct, puis l’enregistrement.',
+      texte:
+        'Vous posez vos questions pendant le cours. '
+        + 'Chaque séance s’enregistre : vous la revoyez si vous l’avez manquée.',
+      visuel: 'direct',
+    },
+    {
+      cle: 'video',
+      titre: 'Cours vidéo',
+      resume: 'Des cours enregistrés, chapitre par chapitre.',
+      texte:
+        'Vous les regardez à votre rythme, autant de fois qu’il le faut. '
+        + `Le professeur garde ${PART_DU_PROFESSEUR} de chaque vente.`,
+      visuel: 'catalogue',
+    },
+    {
+      cle: 'examens',
+      titre: 'Examens et quiz',
+      resume: 'Des examens blancs pour le BEPC et le BAC.',
+      texte:
+        'Chronométrés et notés sur 20, comme le jour de l’examen. '
+        + 'Les quiz se corrigent après chaque réponse.',
+      visuel: 'quiz',
+    },
+    {
+      cle: 'classes',
+      titre: 'Classes virtuelles',
+      resume: 'Pour les écoles et les cabinets de formation.',
+      texte:
+        'L’établissement crée ses classes et y invite ses apprenants. '
+        + 'La présence se compte à la minute.',
+      visuel: 'tableau',
+      lien: { texte: 'Voir l’offre établissements et cabinets', vers: '/ecoles' },
+    },
+  ],
+  final: {
+    titre: { avant: 'Essayez tout. ', surligne: 'C’est gratuit.', apres: '' },
+    texte: 'Un compte suffit, sans carte bancaire.',
   },
 })
 

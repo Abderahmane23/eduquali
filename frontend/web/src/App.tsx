@@ -249,6 +249,10 @@ const FichesRangees = lazy(() =>
 const PageLaboratoires = lazy(() =>
   import('./site/Laboratoires').then((m) => ({ default: m.PageLaboratoires })),
 )
+// Toutes les fonctionnalités, une page (28/12, soir).
+const PageFonctionnalites = lazy(() =>
+  import('./site/Fonctionnalites').then((m) => ({ default: m.Fonctionnalites })),
+)
 const NouvelExamen = lazy(() =>
   import('./screens/Examens').then((m) => ({ default: m.NouvelExamen })),
 )
@@ -627,6 +631,7 @@ export default function App() {
               <Route path="/olympiades" element={<PageOlympiades />} />
               {/* Les laboratoires, publics : on les essaie sans compte (21/12). */}
               <Route path="/laboratoires" element={<PageLaboratoires />} />
+              <Route path="/fonctionnalites" element={<PageFonctionnalites />} />
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />

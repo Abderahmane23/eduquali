@@ -54,6 +54,11 @@ WEB = {
     "catalogue": "catalogue",
     "classement": "accueil",
     "groupe": "groupe",
+    # Depuis le 28/12 : l'accueil du site montre un chapitre, le tableau d'un
+    # professeur et sa page publique, avec ses séances.
+    "lecon": "lecon",
+    "tableau-prof": "tableau-prof",
+    "page-prof": "page-prof",
 }
 
 

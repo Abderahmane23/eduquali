@@ -48,7 +48,7 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     // professeurs passe à /enseignants, les écoles gardent la leur.
     expect(pageDe('professeurs').chemin).toBe('/enseignants')
     expect(pageDe('ecoles').chemin).toBe('/ecoles')
-    expect(pageDe('ecoles').hero.surTitre).toMatch(/écoles, centres et universités/)
+    expect(pageDe('ecoles').hero.surTitre).toMatch(/écoles, centres et cabinets de formation/)
   })
 
   it('chaque page mène à l’inscription de son lecteur', () => {
@@ -65,19 +65,20 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     // Cinq onglets au plus (23/12) : six débordaient à 840 px. Les
     // laboratoires et les Olympiades se rangent sous « Activités ».
     // 28/12 : « Professeurs » devient « Accueil », « Élèves et parents » sort.
+    // 28/12 au soir : « Fonctionnalités » remplace « Activités », et les
+    // cabinets de formation rejoignent les établissements.
     expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
       'Accueil',
-      'Établissements',
-      'Activités',
+      'Fonctionnalités',
+      'Établissements et cabinets',
       'Tarifs',
     ])
     expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
     expect(ONGLETS_AU_PLUS).toBe(5)
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
       'Accueil',
-      'Établissements',
-      'Laboratoires',
-      'Olympiades',
+      'Fonctionnalités',
+      'Établissements et cabinets',
       'Tarifs',
     ])
     expect(LIENS_DU_SITE[0].chemin).toBe('/')

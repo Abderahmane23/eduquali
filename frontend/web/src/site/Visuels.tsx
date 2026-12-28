@@ -105,6 +105,15 @@ const ECRANS: Record<Visuel, Ecran> = {
   assistant: {
     alt: 'L’assistant explique le théorème de Thalès en posant une question à l’élève',
   },
+  'page-prof': {
+    alt: 'La page d’un professeur : ses prochaines séances, chacune avec son prix et « Réserver »',
+  },
+  'tableau-prof': {
+    alt: 'Le tableau de bord d’un professeur : ses élèves, ses places vendues et ce qu’il peut retirer',
+  },
+  lecon: {
+    alt: 'Un chapitre du cours de physique de 10e année, ouvert sur un téléphone',
+  },
   labo: {
     alt: 'Le laboratoire d’électricité : un circuit en série, la lampe allumée et le défi du jour',
   },

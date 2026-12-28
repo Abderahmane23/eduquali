@@ -32,16 +32,15 @@ export const MENU_DU_SITE: readonly (Lien | Groupe)[] = [
   // L'accueil (28/12) : une page pour les élèves et les enseignants ; les
   // pages « Élèves et parents » quittent le menu (elles restent au pied).
   { libelle: 'Accueil', chemin: '/', aussi: ['/enseignants'] },
-  { libelle: 'Établissements', chemin: '/ecoles', aussi: [] },
+  // Toutes les fonctions sur une page (28/12, soir) ; les laboratoires et
+  // les Olympiades, qui formaient « Activités », y sont présentés.
   {
-    libelle: 'Activités',
-    liens: [
-      // Les laboratoires (21/12) : on les essaie sans compte.
-      { libelle: 'Laboratoires', chemin: '/laboratoires', aussi: [] },
-      // Les Olympiades (20/12) : un atout à part entière.
-      { libelle: 'Olympiades', chemin: '/olympiades', aussi: [] },
-    ],
+    libelle: 'Fonctionnalités',
+    chemin: '/fonctionnalites',
+    aussi: ['/laboratoires', '/olympiades'],
   },
+  // Les cabinets de formation sont des clients, comme les écoles (28/12).
+  { libelle: 'Établissements et cabinets', chemin: '/ecoles', aussi: [] },
   // Les tarifs, visibles (18/12) : c'est la question qu'on se pose avant
   // de s'inscrire.
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },
