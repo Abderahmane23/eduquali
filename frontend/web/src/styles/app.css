@@ -17094,6 +17094,18 @@ a.tb-ligne {
   padding-block: calc(var(--site-section) * 1.35);
 }
 
+.accueil__mission {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.accueil__drapeau {
+  flex: none;
+  border-radius: 3px;
+  box-shadow: var(--ombre-repos);
+}
+
 .accueil__animation {
   display: grid;
   place-items: center;
@@ -17169,9 +17181,17 @@ a.tb-ligne {
   max-width: 44rem;
 }
 
-/* --- L'animation : un téléphone, quatre scènes ----------------------- */
+/* --- L'animation : un téléphone, quatre scènes (revue du 28/12) ------
+   Vingt secondes par tour. Le téléphone se pose à l'ouverture ; chaque
+   élément arrive à son heure (`--de`), l'assistant écrit avant de répondre
+   (`--pendant`), un doigt touche les liens et les boutons (`--tap`) ; deux
+   scènes se passent la main par un fondu. */
 
 .anim {
+  /* Les heures de chaque élément, posées sur lui : ce sont les défauts. */
+  --de: 0ms;
+  --pendant: 1000ms;
+  --tap: 0ms;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -17181,17 +17201,19 @@ a.tb-ligne {
 .anim__telephone {
   display: flex;
   flex-direction: column;
-  width: 272px;
-  height: 460px;
+  width: 280px;
+  height: 480px;
   border: 8px solid var(--marque-encre);
-  border-radius: 34px;
+  border-radius: 36px;
   background: var(--feuille);
   overflow: hidden;
   box-shadow: var(--ombre-dialogue);
+  animation: anim-pose 800ms var(--courbe-celebration) both;
 }
 
 .anim__barre {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--espace-2);
   padding: var(--espace-3) var(--espace-4);
@@ -17202,6 +17224,10 @@ a.tb-ligne {
   font-weight: 700;
 }
 
+.anim__barre-texte {
+  animation: anim-apparait 420ms var(--courbe-sortie) both;
+}
+
 .anim__point {
   width: 10px;
   height: 10px;
@@ -17209,12 +17235,26 @@ a.tb-ligne {
   background: var(--surligneur);
 }
 
+.anim__ecran {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  transition: opacity var(--duree-moyenne) var(--courbe-sortie),
+    transform var(--duree-moyenne) var(--courbe-sortie);
+  animation: anim-entre 420ms var(--courbe-sortie) both;
+}
+
+.anim__ecran--sortie {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
 .anim__chat {
   display: flex;
   flex-direction: column;
   gap: var(--espace-2);
   padding: var(--espace-3);
-  overflow: hidden;
 }
 
 .anim__bulle {
@@ -17227,7 +17267,11 @@ a.tb-ligne {
   border-radius: var(--rayon-champ);
   font-size: var(--t-etiquette);
   line-height: 1.45;
-  animation: anim-apparait 360ms var(--courbe-sortie) both;
+  animation: anim-apparait 460ms var(--courbe-celebration) var(--de, 0ms) both;
+}
+
+.anim__bulle--deja {
+  animation: none;
 }
 
 .anim__bulle--eleve {
@@ -17240,14 +17284,61 @@ a.tb-ligne {
   background: var(--papier);
 }
 
+/* L'assistant écrit : trois points, le temps de répondre, puis rien. */
+.anim__ecrit {
+  display: flex;
+  align-self: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+  overflow: hidden;
+  animation: anim-ecrit var(--pendant, 1000ms) linear var(--de, 0ms) both;
+}
+
+.anim__ecrit span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--rayon-pastille);
+  background: var(--crayon);
+  animation: anim-rebond 900ms ease-in-out infinite;
+}
+
+.anim__ecrit span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.anim__ecrit span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
 .anim__lien {
   color: var(--matiere-physique);
   font-weight: 700;
   text-decoration: underline;
 }
 
-.anim__lien--touche {
-  animation: anim-touche 600ms var(--courbe-sortie) 2400ms both;
+/* Le doigt : un rond qui se pose et s'efface, et l'élément qui s'enfonce. */
+.anim__tap {
+  position: relative;
+  align-self: flex-start;
+  animation: anim-touche 700ms var(--courbe-sortie) var(--tap, 0ms) both;
+}
+
+.anim__tap::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: var(--rayon-pastille);
+  background: var(--voile);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: anim-doigt 800ms var(--courbe-sortie) var(--tap, 0ms) both;
 }
 
 .anim__labo {
@@ -17258,13 +17349,14 @@ a.tb-ligne {
   border: var(--trait-fin) solid var(--filet);
   border-radius: var(--rayon-champ);
   background: var(--feuille);
-  animation: anim-apparait 360ms var(--courbe-sortie) 200ms both;
+  animation: anim-apparait 460ms var(--courbe-celebration) var(--de, 0ms) both;
 }
 
 .anim__tour {
   position: relative;
-  width: 36px;
-  height: 120px;
+  flex: none;
+  width: 34px;
+  height: 116px;
   border-inline-start: 3px solid var(--crayon);
   border-bottom: 3px solid var(--crayon);
 }
@@ -17277,16 +17369,17 @@ a.tb-ligne {
   height: 16px;
   border-radius: var(--rayon-pastille);
   background: var(--violette);
-  animation: anim-chute 900ms var(--courbe-deplacement) 500ms both;
+  animation: anim-chute 950ms cubic-bezier(0.55, 0, 1, 0.45) var(--de, 0ms) both;
 }
 
 .anim__mesure {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  font-size: var(--t-etiquette);
+  gap: var(--espace-1);
+  min-width: 0;
   color: var(--crayon);
+  font-size: var(--t-etiquette);
 }
 
 .anim__mesure strong {
@@ -17295,50 +17388,70 @@ a.tb-ligne {
   font-size: var(--t-titre-carte);
 }
 
+.anim__mesure-attente {
+  animation: anim-attente 950ms linear var(--de, 0ms) both;
+}
+
+.anim__mesure-resultat {
+  animation: anim-apparait 420ms var(--courbe-celebration) var(--de, 0ms) both;
+}
+
+.anim__bouton-labo {
+  padding: var(--espace-1) var(--espace-3);
+  border-radius: var(--rayon-pastille);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-weight: 700;
+}
+
 .anim__cours {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: var(--espace-2);
+  min-height: 0;
+  padding: var(--espace-4);
   overflow: hidden;
 }
 
-.anim__defile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  padding: var(--espace-4);
-}
-
-.anim__defile--descend {
-  animation: anim-defile 2000ms var(--courbe-deplacement) 300ms both;
-}
-
-.anim__defile--bas {
-  transform: translateY(-150px);
+.anim__sur {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
 }
 
 .anim__titre {
-  margin: 0 0 var(--espace-2);
+  margin: 0;
   font-family: var(--font-titre);
   font-size: var(--t-titre-carte);
   font-weight: 800;
+  line-height: var(--lh-titre);
 }
 
-.anim__ligne {
-  display: block;
-  height: 8px;
-  border-radius: var(--rayon-pastille);
-  background: var(--filet);
+.anim__resume,
+.anim__texte {
+  margin: 0;
+  font-size: var(--t-etiquette);
+  line-height: 1.55;
 }
 
-.anim__ligne--courte {
-  width: 62%;
+.anim__resume {
+  color: var(--crayon);
+}
+
+.anim__intertitre {
+  margin: var(--espace-2) 0 0;
+  font-weight: 800;
+  font-size: var(--t-secondaire);
 }
 
 .anim__formule {
-  margin: var(--espace-2) 0;
+  margin: var(--espace-1) 0;
   padding: var(--espace-2);
   border-radius: var(--rayon-place);
   background: var(--violette-pale);
-  font-size: var(--t-etiquette);
+  font-family: var(--font-titre);
+  font-size: var(--t-secondaire);
   font-weight: 700;
   text-align: center;
 }
@@ -17346,14 +17459,17 @@ a.tb-ligne {
 .anim__retenir {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-2);
+  gap: var(--espace-1);
   padding: var(--espace-3);
   border-radius: var(--rayon-place);
   background: var(--surligneur-pale);
+  font-size: var(--t-etiquette);
+  line-height: 1.45;
 }
 
 .anim__bouton {
-  margin-top: var(--espace-3);
+  align-self: stretch;
+  margin-top: var(--espace-2);
   padding: var(--espace-3);
   border-radius: var(--rayon-bouton);
   background: var(--violette);
@@ -17361,36 +17477,50 @@ a.tb-ligne {
   font-size: var(--t-secondaire);
   font-weight: 700;
   text-align: center;
-  animation: anim-touche 600ms var(--courbe-sortie) 2500ms both;
 }
 
 .anim__exercice {
   display: flex;
   flex-direction: column;
   gap: var(--espace-2);
-  margin-top: var(--espace-3);
+  padding: var(--espace-4);
   font-size: var(--t-etiquette);
 }
 
-.anim__exercice p {
-  margin: 0;
+.anim__question {
+  margin: 0 0 var(--espace-1);
   font-weight: 700;
+  line-height: 1.45;
+  animation: anim-apparait 460ms var(--courbe-celebration) var(--de, 0ms) both;
 }
 
 .anim__choix {
+  align-self: stretch;
   padding: var(--espace-2) var(--espace-3);
   border: var(--trait-fin) solid var(--ligne);
   border-radius: var(--rayon-place);
+  background: var(--feuille);
+  animation: anim-apparait 420ms var(--courbe-sortie) var(--de, 0ms) both;
 }
 
 .anim__choix--juste {
-  animation: anim-juste 400ms var(--courbe-sortie) 900ms both;
+  animation:
+    anim-apparait 420ms var(--courbe-sortie) var(--de, 0ms) both,
+    anim-touche 700ms var(--courbe-sortie) var(--tap, 0ms) both,
+    anim-juste 420ms var(--courbe-sortie) calc(var(--tap, 0ms) + 250ms) forwards;
 }
 
-.anim__juste {
+.anim__correction {
+  margin: var(--espace-1) 0 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-place);
+  background: var(--vert-pale);
+  line-height: 1.45;
+  animation: anim-apparait 460ms var(--courbe-celebration) var(--de, 0ms) both;
+}
+
+.anim__correction strong {
   color: var(--vert);
-  font-weight: 800;
-  animation: anim-apparait 360ms var(--courbe-sortie) 1300ms both;
 }
 
 .anim__etapes {
@@ -17406,6 +17536,8 @@ a.tb-ligne {
   height: 8px;
   border-radius: var(--rayon-pastille);
   background: var(--ligne-sur-violette);
+  transition: width var(--duree-moyenne) var(--courbe-sortie),
+    background-color var(--duree-moyenne) var(--courbe-sortie);
 }
 
 .anim__etape--active {
@@ -17413,32 +17545,98 @@ a.tb-ligne {
   background: var(--surligneur);
 }
 
+@keyframes anim-pose {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+
+@keyframes anim-entre {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 @keyframes anim-apparait {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes anim-ecrit {
+  0% {
+    max-height: 0;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    max-height: 32px;
+    opacity: 1;
+  }
+  100% {
+    max-height: 0;
+    margin-block: calc(var(--espace-2) * -0.5);
+    padding-block: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes anim-rebond {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-4px);
   }
 }
 
 @keyframes anim-chute {
   to {
-    transform: translateY(100px);
+    transform: translateY(97px);
   }
 }
 
-@keyframes anim-defile {
-  to {
-    transform: translateY(-150px);
+@keyframes anim-attente {
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    max-height: 0;
+    opacity: 0;
   }
 }
 
 @keyframes anim-touche {
-  70% {
+  0%,
+  35% {
     transform: scale(1);
   }
-  85% {
+  55% {
     transform: scale(0.95);
-    filter: brightness(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes anim-doigt {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
   }
 }
 
@@ -17451,7 +17649,8 @@ a.tb-ligne {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim * {
+  .anim *,
+  .anim__telephone {
     animation: none !important;
   }
 }

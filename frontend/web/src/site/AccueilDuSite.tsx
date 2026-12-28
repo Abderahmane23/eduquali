@@ -39,6 +39,21 @@ const POUR_L_ELEVE = [
   },
 ]
 
+/**
+ * Le drapeau de la Guinée (28/12) : trois bandes verticales, rouge, jaune et
+ * vert. Ses couleurs sont celles du drapeau, pas de la charte : elles vivent
+ * ici, et non dans `app.css`.
+ */
+function DrapeauGuineen() {
+  return (
+    <svg className="accueil__drapeau" viewBox="0 0 3 2" width="24" height="16" role="img" aria-label="Drapeau de la Guinée">
+      <rect width="1" height="2" x="0" fill="#ce1126" />
+      <rect width="1" height="2" x="1" fill="#fcd116" />
+      <rect width="1" height="2" x="2" fill="#009460" />
+    </svg>
+  )
+}
+
 export function AccueilDuSite() {
   useEffect(() => {
     const avant = document.title
@@ -54,7 +69,10 @@ export function AccueilDuSite() {
       <header className="site-hero">
         <div className="site-grille">
           <div className="site-hero__texte">
-            <p className="etiquette">Notre mission</p>
+            <p className="etiquette accueil__mission">
+              <DrapeauGuineen />
+              Notre mission
+            </p>
             <Affiche before="Le savoir, par des Guinéens, " accented="pour les Guinéens." after="" />
             <p className="site-hero__promesse">
               Des cours de qualité, en ligne et à petit prix : de l’école aux compétences professionnelles.

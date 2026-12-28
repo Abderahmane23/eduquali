@@ -20,13 +20,23 @@ describe('l’accueil du site', () => {
   })
 
   it('LA MISSION EN PREMIER', () => {
-    expect(accueil).toContain('<p className="etiquette">Notre mission</p>')
+    expect(accueil).toMatch(/<DrapeauGuineen \/>\s+Notre mission/)
+    // Le drapeau de la Guinée : rouge, jaune, vert.
+    expect(accueil).toContain('fill="#ce1126"')
+    expect(accueil).toContain('fill="#fcd116"')
+    expect(accueil).toContain('fill="#009460"')
     expect(accueil).toContain('before="Le savoir, par des Guinéens, " accented="pour les Guinéens."')
   })
 
   it('L’ANIMATION : L’ASSISTANT, LE LABO, LE COURS, L’EXERCICE', () => {
-    expect(animation).toContain("const SCENES = ['chat', 'labo', 'cours', 'exercice'] as const")
+    // Quatre scènes, vingt secondes par tour (revue du 28/12 : « trop rapide »).
+    const durees = [...animation.matchAll(/duree: (\d+)/g)].map((m) => Number(m[1]))
+    expect(durees).toHaveLength(4)
+    expect(durees.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(17800)
     expect(animation).toContain('Labo · Chute libre →')
+    // Le vrai chapitre, et l'assistant qui écrit avant de répondre.
+    expect(animation).toContain('Ec = ½ × m × v²')
+    expect(animation).toContain('<Ecrit de=')
     expect(animation).toContain('Faire les 4 exercices')
     expect(animation).toContain("prefers-reduced-motion: reduce")
   })
