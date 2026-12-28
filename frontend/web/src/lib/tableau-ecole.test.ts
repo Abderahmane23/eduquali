@@ -48,8 +48,11 @@ describe('créer une classe avec ses professeurs et ses élèves (20/12)', () =>
     const formulaire = ecran.slice(debut, ecran.indexOf('function ClasseCard', debut))
     expect(formulaire).toContain('ecole.ajouterEleves(classeId, eleves)')
     expect(formulaire).toContain('<AjouterProfesseur')
-    // Depuis le 25/12 : un élève par rangée (Nom, Prénom, Téléphone) ; coller une liste remplit les rangées.
-    expect(formulaire).toContain('<SaisieDesEleves eleves={saisis} onChange={setSaisis} />')
+    // Depuis le 28/12 : en quatre étapes, et les élèves sans formulaire avant le clic.
+    expect(formulaire).toContain('<AjoutDesEleves eleves={saisis} onChange={setSaisis} />')
+    expect(formulaire).toContain('Nom de la classe ou de la salle')
+    expect(formulaire).toContain('Étape {etape} sur 4')
+    expect(formulaire).toContain('Créer sans élèves')
   })
 })
 

@@ -26,7 +26,7 @@ import {
   gabaritIdentifiants,
   gabaritInvitationSms,
 } from './_lib/courriel'
-import { envoyerSms, invitationDEleve } from './_lib/sms'
+import { envoyerSms, invitationDEleve, lienDeClasse } from './_lib/sms'
 import { adresseDuCompte, numeroNational } from './_lib/numero'
 import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
@@ -10097,6 +10097,8 @@ async function refusDeLEcole(
 const classeSchema = z.object({
   nom: z.string().min(1).max(60),
   niveauId: z.string().max(64).optional(),
+  // Le professeur principal (28/12, 0119), choisi à la troisième étape.
+  professeurPrincipal: z.string().min(1).max(64).optional(),
   matieres: z
     .array(
       z.object({
@@ -10235,7 +10237,12 @@ app.post('/institution/classes', async (c) => {
    * demander si le professeur a jamais accepte. Ce serait l'appropriation
    * fermee ce matin, revenue par la porte de derriere.
    */
-  const demandes = [...new Set(corps.data.matieres.map((m) => m.teacherId))]
+  const demandes = [
+    ...new Set([
+      ...corps.data.matieres.map((m) => m.teacherId),
+      ...(corps.data.professeurPrincipal ? [corps.data.professeurPrincipal] : []),
+    ]),
+  ]
   if (demandes.length > 0) {
     const { data: autorises } = await service
       .from('institution_teachers')
@@ -10263,6 +10270,8 @@ app.post('/institution/classes', async (c) => {
     p_nom: corps.data.nom,
     p_niveau: corps.data.niveauId ?? null,
     p_matieres: corps.data.matieres,
+    // Le professeur principal, dans la même transaction (28/12, 0119).
+    p_principal: corps.data.professeurPrincipal ?? null,
   })
 
   if (error) {
@@ -10270,7 +10279,12 @@ app.post('/institution/classes', async (c) => {
     return c.json({ error: 'Classe non créée.' }, 500)
   }
 
-  return c.json(data)
+  // Le lien de la classe, rendu par la fonction (28/12, 0119).
+  const code = (data as { code?: string } | null)?.code ?? null
+  return c.json({
+    ...(data as Record<string, unknown>),
+    lien: code ? `${SITE_PUBLIC}/rejoindre/${code}` : null,
+  })
 })
 
 /** Les classes de l'ecole, avec le compte de ce qui est facture. */
@@ -10288,7 +10302,8 @@ app.get('/institution/classes', async (c) => {
     .select(
       'id, name, level_id, created_at, '
       + 'institution_class_subjects ( id, subject_id, teacher_id ), '
-      + 'institution_class_students ( id, status )',
+      + 'institution_class_students ( id, status ), '
+      + 'class_join_requests ( id, status )',
     )
     .eq('institution_id', institutionId)
     .order('name')
@@ -10315,6 +10330,10 @@ app.get('/institution/classes', async (c) => {
       matieres: matieres.length,
       // Seuls les eleves non retires comptent : c'est ce qui est facture.
       eleves: eleves.filter((e) => e.status !== 'ENDED').length,
+      // Les demandes arrivées par le lien, en attente de réponse (28/12).
+      demandes: ((ligne.class_join_requests ?? []) as Record<string, unknown>[]).filter(
+        (d) => d.status === 'PENDING',
+      ).length,
     }
   })
 
@@ -10400,40 +10419,6 @@ async function prevenirLesInscrits(classeId: string, depuis: string) {
  * Tant que Nimba n'est pas configuré, rien ne part : la route le dit, et
  * l'écran propose le lien par WhatsApp.
  */
-/*
- * Un numéro invité sans nom (27/12, soir). La fenêtre « Envoyer le lien
- * d'invitation » d'une classe ne demande que des numéros ; la ligne porte ce
- * nom d'attente, remplacé par le vrai nom du compte dès qu'il est connu — à
- * l'ajout s'il a déjà un compte, à l'acceptation sinon.
- */
-const NOM_D_INVITE = 'Élève invité'
-
-async function nommerLesInvites(filtre: { classeId?: string; ligneId?: string }): Promise<void> {
-  const service = asService()
-  let requete = service
-    .from('institution_class_students')
-    .select('id, student_user_id')
-    .eq('student_name', NOM_D_INVITE)
-    .not('student_user_id', 'is', null)
-  if (filtre.classeId) requete = requete.eq('class_id', filtre.classeId)
-  if (filtre.ligneId) requete = requete.eq('id', filtre.ligneId)
-  const { data } = await requete.limit(200)
-  const lignes = data ?? []
-  if (!lignes.length) return
-  const ids = [...new Set(lignes.map((l) => l.student_user_id as string))]
-  const { data: profils } = await service.from('profiles').select('id, first_name, last_name').in('id', ids)
-  for (const ligne of lignes) {
-    const profil = (profils ?? []).find((p) => p.id === ligne.student_user_id)
-    const nom = `${profil?.first_name ?? ''} ${profil?.last_name ?? ''}`.trim()
-    if (nom) {
-      await service
-        .from('institution_class_students')
-        .update({ student_name: nom.slice(0, 120) })
-        .eq('id', ligne.id as string)
-    }
-  }
-}
-
 async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ envoyes: number; sansSms: number }> {
   const service = asService()
   const { data } = await service
@@ -10452,9 +10437,7 @@ async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ e
   const env = process.env as Record<string, string | undefined>
   let envoyes = 0
   for (const l of lignes) {
-    // Un numéro invité sans nom : « Bonjour », pas « Élève ».
-    const prenom =
-      l.student_name === NOM_D_INVITE ? 'Bonjour' : String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour'
+    const prenom = String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour'
     const resultat = await envoyerSms(
       env,
       String(l.student_phone),
@@ -10505,8 +10488,6 @@ app.post('/institution/classes/:id/eleves', async (c) => {
   }
 
   await prevenirLesInscrits(c.req.param('id'), depuis)
-  // Un numéro invité qui a déjà un compte prend son nom tout de suite.
-  await nommerLesInvites({ classeId: c.req.param('id') }).catch(() => undefined)
   const sms = await inviterLesNouveaux(c.req.param('id'), depuis).catch(() => ({ envoyes: 0, sansSms: 0 }))
 
   /*
@@ -11110,8 +11091,6 @@ app.post('/eleve/invitations/:id', async (c) => {
   if (!data || data.length === 0) {
     return c.json({ error: 'Invitation introuvable.' }, 404)
   }
-  // Invité par son seul numéro : la ligne prend le nom de son compte.
-  if (corps.data.accepte) await nommerLesInvites({ ligneId: c.req.param('id') }).catch(() => undefined)
   return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
 })
 
@@ -11300,13 +11279,13 @@ app.get('/institution/classes/:id', async (c) => {
   const service = asService()
   const { data: classe } = await service
     .from('institution_classes')
-    .select('id, name, level_id, levels ( name )')
+    .select('id, name, level_id, invitation_code, main_teacher_id, levels ( name )')
     .eq('id', c.req.param('id'))
     .eq('institution_id', institutionId)
     .maybeSingle()
   if (!classe) return c.json({ error: 'Classe introuvable.' }, 404)
 
-  const [{ data: matieres }, { data: eleves }] = await Promise.all([
+  const [{ data: matieres }, { data: eleves }, seances, { data: demandes }] = await Promise.all([
     service
       .from('institution_class_subjects')
       .select('id, subject_id, teacher_id, subjects ( name ), teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )')
@@ -11317,13 +11296,55 @@ app.get('/institution/classes/:id', async (c) => {
       .eq('class_id', classe.id as string)
       .neq('status', 'ENDED')
       .order('student_name'),
+    // Les séances tenues par ses élèves, 90 jours (28/12, 0119).
+    service.rpc('seances_de_la_classe', { p_institution: institutionId, p_classe: classe.id as string, p_jours: 90 }),
+    service
+      .from('class_join_requests')
+      .select('id, student_name, student_phone, message, created_at')
+      .eq('class_id', classe.id as string)
+      .eq('status', 'PENDING')
+      .order('created_at', { ascending: false }),
   ])
+  if (seances.error) console.error('[classe] seances illisibles', seances.error.message)
 
   const lignes = (matieres ?? []) as unknown as Record<string, unknown>[]
+  const nomDuProf = (teacherId: unknown) => {
+    const m = lignes.find((x) => x.teacher_id === teacherId)
+    const prof = one(m?.teachers as never) as Record<string, unknown> | undefined
+    const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
+    return identite ? `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim() : null
+  }
+  // Le professeur principal : celui de la classe, sinon le premier de ses matières.
+  let principal: { id: string; nom: string } | null = null
+  const idPrincipal = (classe.main_teacher_id as string | null) ?? (lignes[0]?.teacher_id as string | undefined) ?? null
+  if (idPrincipal) {
+    let nom = nomDuProf(idPrincipal)
+    if (!nom) {
+      const { data: prof } = await service
+        .from('teachers')
+        .select('profiles!teachers_user_id_fkey ( first_name, last_name )')
+        .eq('id', idPrincipal)
+        .maybeSingle()
+      const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
+      nom = identite ? `${identite.first_name ?? ''} ${identite.last_name ?? ''}`.trim() : null
+    }
+    principal = nom ? { id: idPrincipal, nom } : null
+  }
   return c.json({
     id: classe.id,
     nom: classe.name,
     niveau: (one(classe.levels as never) as { name?: string } | undefined)?.name ?? null,
+    niveauId: (classe.level_id as string | null) ?? null,
+    lien: `${SITE_PUBLIC}/rejoindre/${classe.invitation_code as string}`,
+    professeurPrincipal: principal,
+    seances: seances.error ? null : (seances.data ?? []),
+    demandes: (demandes ?? []).map((d) => ({
+      id: d.id,
+      nom: d.student_name,
+      numero: d.student_phone,
+      message: d.message,
+      creeLe: d.created_at,
+    })),
     matieres: lignes.map((m) => {
       const prof = one(m.teachers as never) as Record<string, unknown> | undefined
       const identite = one(prof?.profiles as never) as Record<string, unknown> | undefined
@@ -11345,6 +11366,332 @@ app.get('/institution/classes/:id', async (c) => {
       statut: e.status,
     })),
   })
+})
+
+/*
+ * --- Fin d'année : le nom, le niveau, le professeur principal (28/12) -------
+ *
+ * « En fin d'année, il leur est facile de changer le nom, le niveau, le
+ * professeur et les élèves participants. » Les élèves qui partent passent par
+ * « Retirer », juste dessous : leur ligne passe à ENDED et n'est plus facturée.
+ */
+const classeModifieeSchema = z.object({
+  nom: z.string().min(1).max(60).optional(),
+  niveauId: z.string().max(64).nullable().optional(),
+  professeurPrincipal: z.string().max(64).nullable().optional(),
+})
+
+app.patch('/institution/classes/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const corps = classeModifieeSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!(await ecoleAbonnee(institutionId))) return c.json(await refusDeLEcole(institutionId), 402)
+
+  const service = asService()
+  if (corps.data.professeurPrincipal) {
+    const { data: prof } = await service
+      .from('institution_teachers')
+      .select('teacher_id')
+      .eq('institution_id', institutionId)
+      .eq('status', 'ACTIVE')
+      .eq('teacher_id', corps.data.professeurPrincipal)
+      .maybeSingle()
+    if (!prof) return c.json({ error: 'Ce professeur ne fait pas partie de l’établissement.' }, 409)
+  }
+  const changes: Record<string, unknown> = {}
+  if (corps.data.nom !== undefined) changes.name = corps.data.nom.trim()
+  if (corps.data.niveauId !== undefined) changes.level_id = corps.data.niveauId || null
+  if (corps.data.professeurPrincipal !== undefined) changes.main_teacher_id = corps.data.professeurPrincipal || null
+  if (Object.keys(changes).length === 0) return c.json({ ok: true })
+
+  const { data, error } = await service
+    .from('institution_classes')
+    .update(changes)
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .select('id')
+  if (error) {
+    if (error.code === '23505') return c.json({ error: 'Une autre classe porte déjà ce nom.' }, 409)
+    console.error('[classe] modification impossible', error.message)
+    return c.json({ error: 'La classe n’a pas pu être modifiée. Réessayez dans un instant.' }, 503)
+  }
+  if (!data || data.length === 0) return c.json({ error: 'Classe introuvable.' }, 404)
+  return c.json({ ok: true })
+})
+
+/*
+ * --- Envoyer le lien d'une classe à des numéros (28/12) ---------------------
+ *
+ * L'établissement colle un ou plusieurs numéros ; chacun reçoit le lien de la
+ * classe par SMS. Rien n'est ajouté à la classe : l'élève s'inscrit par le
+ * lien, et l'établissement accepte sa demande. Sans SMS configuré, la route
+ * le dit et l'écran propose WhatsApp.
+ */
+const numerosSchema = z.object({ numeros: z.array(z.string().max(20)).min(1).max(50) })
+
+app.post('/institution/classes/:id/lien', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const corps = numerosSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Ajoutez au moins un numéro.' }, 400)
+
+  const service = asService()
+  const { data: classe } = await service
+    .from('institution_classes')
+    .select('name, invitation_code, institutions ( name )')
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .maybeSingle()
+  if (!classe) return c.json({ error: 'Classe introuvable.' }, 404)
+
+  const lien = `${SITE_PUBLIC}/rejoindre/${classe.invitation_code as string}`
+  const ecole = String((one(classe.institutions as never) as { name?: string } | undefined)?.name ?? 'Votre école')
+  const valides: string[] = []
+  const refuses: string[] = []
+  for (const brut of corps.data.numeros) {
+    let numero = brut.replace(/\D/g, '')
+    if (numero.length > 9 && numero.startsWith('224')) numero = numero.slice(-9)
+    if (/^[0-9]{9}$/.test(numero)) {
+      if (!valides.includes(numero)) valides.push(numero)
+    } else if (brut.trim()) {
+      refuses.push(brut.trim())
+    }
+  }
+  const env = process.env as Record<string, string | undefined>
+  let envoyes = 0
+  for (const numero of valides) {
+    const resultat = await envoyerSms(env, numero, lienDeClasse({ ecole, classe: String(classe.name ?? ''), lien }))
+    if (resultat.envoye) envoyes += 1
+    else if (resultat.raison === 'non-configure') break
+  }
+  return c.json({ lien, envoyes, sansSms: valides.length - envoyes, refuses })
+})
+
+/*
+ * --- Le lien d'une classe, vu de l'élève (28/12) -----------------------------
+ *
+ * Ouvert à tous : la page dit quelle école et quelle classe invitent, avant
+ * même de créer un compte. Rien d'autre : ni les élèves, ni les professeurs.
+ */
+async function classeDuLien(code: string) {
+  const propre = code.trim().toUpperCase()
+  if (!/^[0-9A-Z]{6,12}$/.test(propre)) return null
+  const { data } = await asService()
+    .from('institution_classes')
+    .select('id, name, institution_id, levels ( name ), institutions ( name, city, owner_id )')
+    .eq('invitation_code', propre)
+    .maybeSingle()
+  return data
+}
+
+app.get('/classes/rejoindre/:code', async (c) => {
+  const classe = await classeDuLien(c.req.param('code'))
+  if (!classe) return c.json({ error: 'Ce lien n’existe pas, ou la classe a été supprimée.' }, 404)
+  const ecole = one(classe.institutions as never) as { name?: string; city?: string } | undefined
+  return c.json({
+    classe: {
+      nom: classe.name,
+      niveau: (one(classe.levels as never) as { name?: string } | undefined)?.name ?? null,
+    },
+    ecole: { nom: ecole?.name ?? '', ville: ecole?.city ?? '' },
+  })
+})
+
+const demandeSchema = z.object({
+  nom: z.string().min(1).max(120),
+  message: z.string().max(300).optional(),
+})
+
+app.post('/classes/rejoindre/:code', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous pour envoyer votre demande.' }, 401)
+  const corps = demandeSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Écrivez votre nom.' }, 400)
+
+  const service = asService()
+  const classe = await classeDuLien(c.req.param('code'))
+  if (!classe) return c.json({ error: 'Ce lien n’existe pas, ou la classe a été supprimée.' }, 404)
+  const { data: profil } = await service.from('profiles').select('role, phone').eq('id', userId).maybeSingle()
+  if (profil?.role !== 'STUDENT') return c.json({ error: 'Ce lien est réservé aux élèves.' }, 403)
+  const numero = typeof profil.phone === 'string' && /^[0-9]{9}$/.test(profil.phone) ? profil.phone : null
+
+  // Déjà dans la classe : rien à demander.
+  const { data: deja } = await service
+    .from('institution_class_students')
+    .select('id, status, student_user_id')
+    .eq('class_id', classe.id as string)
+    .neq('status', 'ENDED')
+    .or(numero ? `student_user_id.eq.${userId},student_phone.eq.${numero}` : `student_user_id.eq.${userId}`)
+  const ligne = (deja ?? [])[0]
+  if (ligne?.status === 'ACTIVE') return c.json({ etat: 'deja-dans-la-classe' })
+  // Invité par l'école avec ce numéro : la place l'attendait, il y entre.
+  if (ligne?.status === 'INVITED') {
+    await service
+      .from('institution_class_students')
+      .update({ status: 'ACTIVE', student_user_id: userId })
+      .eq('id', ligne.id as string)
+    return c.json({ etat: 'accepte' })
+  }
+
+  const { error } = await service.from('class_join_requests').insert({
+    class_id: classe.id,
+    student_user_id: userId,
+    student_name: corps.data.nom.trim(),
+    student_phone: numero,
+    message: corps.data.message?.trim() || null,
+  })
+  if (error && error.code !== '23505') {
+    console.error('[rejoindre] demande impossible', error.message)
+    return c.json({ error: 'La demande n’a pas pu partir. Réessayez dans un instant.' }, 503)
+  }
+  if (!error) {
+    // L'établissement est prévenu dans l'application.
+    const proprietaire = (one(classe.institutions as never) as { owner_id?: string } | undefined)?.owner_id
+    if (proprietaire) {
+      await service
+        .from('notifications')
+        .insert({
+          id: crypto.randomUUID(),
+          user_id: proprietaire,
+          kind: 'MESSAGE',
+          title: `Nouvelle demande pour ${String(classe.name ?? 'une classe')}`,
+          body: `${corps.data.nom.trim()} demande à rejoindre la classe.`,
+          route: '/institution',
+        })
+        .then(() => undefined, () => undefined)
+    }
+  }
+  return c.json({ etat: 'en-attente' })
+})
+
+/*
+ * --- Les demandes, côté établissement (28/12) ---------------------------------
+ *
+ * Accepter fait entrer l'élève par `ajouter_eleves`, qui rattache son compte
+ * par son numéro ; la différence d'élèves est facturée comme à l'import.
+ */
+app.get('/institution/demandes', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const { data, error } = await asService()
+    .from('class_join_requests')
+    .select('id, class_id, student_name, student_phone, message, created_at, institution_classes!inner ( name, institution_id )')
+    .eq('status', 'PENDING')
+    .eq('institution_classes.institution_id', institutionId)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) {
+    console.error('[demandes] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({
+    demandes: (data ?? []).map((d) => ({
+      id: d.id,
+      classeId: d.class_id,
+      classe: (one(d.institution_classes as never) as { name?: string } | undefined)?.name ?? '',
+      nom: d.student_name,
+      numero: d.student_phone,
+      message: d.message,
+      creeLe: d.created_at,
+    })),
+  })
+})
+
+const reponseDemandeSchema = z.object({ accepte: z.boolean() })
+
+app.post('/institution/demandes/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const corps = reponseDemandeSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const service = asService()
+  const { data: demande } = await service
+    .from('class_join_requests')
+    .select('id, class_id, student_user_id, student_name, student_phone, status, institution_classes!inner ( name, institution_id )')
+    .eq('id', c.req.param('id'))
+    .eq('institution_classes.institution_id', institutionId)
+    .maybeSingle()
+  if (!demande) return c.json({ error: 'Demande introuvable.' }, 404)
+  if (demande.status !== 'PENDING') return c.json({ etat: demande.status === 'ACCEPTED' ? 'acceptee' : 'refusee' })
+
+  if (corps.data.accepte) {
+    if (!(await ecoleAbonnee(institutionId))) return c.json(await refusDeLEcole(institutionId), 402)
+    const classeId = demande.class_id as string
+    const numero = demande.student_phone as string | null
+    // Une place qui l'attendait déjà (invité par son numéro) devient la sienne.
+    const { data: invite } = numero
+      ? await service
+          .from('institution_class_students')
+          .select('id')
+          .eq('class_id', classeId)
+          .eq('student_phone', numero)
+          .neq('status', 'ENDED')
+          .maybeSingle()
+      : { data: null }
+    let erreur: string | undefined
+    if (invite) {
+      const { error } = await service
+        .from('institution_class_students')
+        .update({ status: 'ACTIVE', student_user_id: demande.student_user_id })
+        .eq('id', invite.id as string)
+      erreur = error?.message
+    } else if (numero) {
+      const { error } = await service.rpc('ajouter_eleves', {
+        p_institution: institutionId,
+        p_classe: classeId,
+        p_eleves: [{ nom: demande.student_name, numero }],
+        p_par: userId,
+      })
+      erreur = error?.message
+    } else {
+      const { error } = await service.from('institution_class_students').insert({
+        class_id: classeId,
+        student_name: demande.student_name,
+        student_user_id: demande.student_user_id,
+        added_by: userId,
+        status: 'ACTIVE',
+      })
+      erreur = error?.message
+    }
+    if (erreur) {
+      console.error('[demandes] acceptation impossible', erreur)
+      return c.json({ error: 'L’élève n’a pas pu entrer dans la classe. Réessayez dans un instant.' }, 503)
+    }
+    await service
+      .rpc('facturer_ecole', { p_institution: institutionId, p_prix: TARIF_ECOLE_PAR_ELEVE })
+      .then(() => undefined, () => undefined)
+  }
+
+  await service
+    .from('class_join_requests')
+    .update({ status: corps.data.accepte ? 'ACCEPTED' : 'REFUSED', decided_at: new Date().toISOString() })
+    .eq('id', demande.id as string)
+  const nomClasse = (one(demande.institution_classes as never) as { name?: string } | undefined)?.name ?? 'la classe'
+  await service
+    .from('notifications')
+    .insert({
+      id: crypto.randomUUID(),
+      user_id: demande.student_user_id as string,
+      kind: 'MESSAGE',
+      title: corps.data.accepte ? `Vous êtes dans la classe ${nomClasse}` : `Demande pour ${nomClasse}`,
+      body: corps.data.accepte
+        ? 'Votre établissement a accepté votre demande. Le groupe de la classe est dans vos messages.'
+        : 'Votre établissement n’a pas accepté votre demande. Vous pouvez le contacter.',
+      route: corps.data.accepte ? '/discussions' : '/eleve',
+    })
+    .then(() => undefined, () => undefined)
+  return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
 })
 
 app.post('/institution/classes/:id/eleves/:eleveId/retirer', async (c) => {
@@ -13623,7 +13970,7 @@ app.get('/institution/tableau', async (c) => {
     return c.json({ error: 'Réservé à un établissement.' }, 403)
   }
 
-  const [{ data, error }, { data: fiche }, quiz, minutes] = await Promise.all([
+  const [{ data, error }, { data: fiche }, quiz, minutes, { data: affectes }, { count: enAttente }] = await Promise.all([
     asService().rpc('tableau_de_lecole', {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
@@ -13641,6 +13988,17 @@ app.get('/institution/tableau', async (c) => {
       p_institution: institutionId,
       p_jours: fenetreDe(c.req.query('jours')),
     }),
+    // Les professeurs qui ont une classe : une matière, ou le titre de principal (28/12).
+    asService()
+      .from('institution_classes')
+      .select('main_teacher_id, institution_class_subjects ( teacher_id )')
+      .eq('institution_id', institutionId),
+    // Les demandes d'inscription en attente (28/12, 0119).
+    asService()
+      .from('class_join_requests')
+      .select('id, institution_classes!inner ( institution_id )', { count: 'exact', head: true })
+      .eq('status', 'PENDING')
+      .eq('institution_classes.institution_id', institutionId),
   ])
   if (quiz.error) console.error('[tableau] quiz illisibles', quiz.error.message)
   if (minutes.error) console.error('[tableau] minutes illisibles', minutes.error.message)
@@ -13656,9 +14014,21 @@ app.get('/institution/tableau', async (c) => {
     parCours?: unknown[]
   } | null
   const parClasse = (tableau as { parClasse?: { id: string }[] }).parClasse ?? []
+  const avecClasse = new Set<string>()
+  for (const k of (affectes ?? []) as Record<string, unknown>[]) {
+    if (k.main_teacher_id) avecClasse.add(String(k.main_teacher_id))
+    for (const m of (k.institution_class_subjects ?? []) as Record<string, unknown>[]) {
+      if (m.teacher_id) avecClasse.add(String(m.teacher_id))
+    }
+  }
   return c.json({
     ...tableau,
-    ecole: { ...(tableau.ecole ?? {}), nom: (fiche?.name as string | null | undefined) ?? null },
+    ecole: {
+      ...(tableau.ecole ?? {}),
+      nom: (fiche?.name as string | null | undefined) ?? null,
+      professeursAvecClasse: avecClasse.size,
+      demandes: enAttente ?? 0,
+    },
     // Nul si la lecture a échoué : l'écran écrit « — », pas un zéro qui mentirait.
     quiz: { termines: typeof termines === 'number' ? termines : null },
     // Les minutes de chaque classe, sur sa ligne (27/12).

@@ -385,8 +385,9 @@ describe('une ecole a ses soixante jours, comme tout le monde', () => {
       [...routes.matchAll(/c\.json\(await refusDeLEcole\(institutionId\), 402\)/g)]
         .length,
       // Quatre depuis le 14/12 : publier une offre est aussi une ecriture
-      // d'ecole, et passe par la meme porte.
-      4,
+      // d'ecole, et passe par la meme porte. Six depuis le 28/12 : modifier
+      // une classe en fin d'annee, et accepter une demande d'inscription.
+      6,
     )
   })
 })

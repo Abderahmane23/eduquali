@@ -11,6 +11,7 @@ import {
   serveurDisponible,
   type ProfesseurCree,
   type ClasseEcole,
+  type FicheClasse,
 } from '../api/server'
 import { numeroEnForme, numeroNational } from '../api/numero'
 import { PageHead, RowItem, SegmentedToggle, gnf } from '../components/kit'
@@ -22,11 +23,14 @@ import {
   Dialogue,
   EmptyState,
   Field,
+  Icon,
   Select,
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { aEnvoyer, SaisieDesEleves, type EleveSaisi } from '../components/SaisieDesEleves'
+import { aEnvoyer, type EleveSaisi } from '../components/SaisieDesEleves'
+import { AjoutDesEleves } from '../components/AjoutDesEleves'
+import { DemandesDeLaClasse } from './ClasseEcole'
 import { useAsync } from '../lib/useAsync'
 import { differer, useEnAttente } from '../lib/annuler'
 import { celebrer } from '../components/Reussite'
@@ -767,12 +771,21 @@ function InviterProfesseur() {
 }
 
 /**
- * Créer une classe, avec ses professeurs et ses élèves (20/12).
+ * Créer une classe, avec ses professeurs et ses élèves (20/12), en étapes
+ * depuis le 28/12.
  *
- * Tout se fait dans ce formulaire : une matière et son professeur, un
- * professeur nouveau inscrit sans quitter la page, et la liste des élèves
- * collée. Il fallait créer la classe, puis la rouvrir pour ses élèves, et
- * passer par une autre page pour un professeur qui n'était pas encore là.
+ * Demande du propriétaire : « le nom, le niveau et le professeur, puis le
+ * bouton Suivant ; ajouter les élèves là, facultatif ». Le formulaire d'avant
+ * montrait tout d'un coup : nom, niveau, matières, nouveau professeur et une
+ * rangée d'élèves vide.
+ *
+ *   1. le nom de la classe ou de la salle ;
+ *   2. le niveau (facultatif) ;
+ *   3. le professeur principal, et sa matière dans la classe (facultatifs) ;
+ *   4. les élèves (facultatif) : un par un, ou une liste importée.
+ *
+ * La classe créée, la fenêtre montre son lien d'invitation : c'est ce que
+ * l'établissement partage pour que ses élèves s'inscrivent.
  */
 function NouvelleClasse({
   onCree,
@@ -797,48 +810,51 @@ function NouvelleClasse({
     [],
   )
 
+  const [etape, setEtape] = useState(1)
   const [nom, setNom] = useState('')
   const [niveauId, setNiveauId] = useState('')
-  const [lignes, setLignes] = useState<{ subjectId: string; teacherId: string }[]>(
-    [],
-  )
+  const [principal, setPrincipal] = useState('')
+  const [matierePrincipale, setMatierePrincipale] = useState('')
+  const [lignes, setLignes] = useState<{ subjectId: string; teacherId: string }[]>([])
   const [nouveauProf, setNouveauProf] = useState(false)
-  // Un élève par rangée : Nom, Prénom, Téléphone (25/12).
   const [saisis, setSaisis] = useState<EleveSaisi[]>([])
   const eleves = aEnvoyer(saisis)
   const [bilan, setBilan] = useState<{
     ajoutes: number
     refuses: { nom: string; numero: string; motif: string }[]
   }>()
+  const [lien, setLien] = useState<string | null>()
+  const [ajoutes, setAjoutes] = useState(0)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
 
-  const creer = async () => {
+  const creer = async (avecEleves: boolean) => {
     setEnvoi(true)
     setErreur(undefined)
     try {
-      const { classeId } = await ecole.creerClasse({
+      const toutes = [
+        ...(principal && matierePrincipale ? [{ subjectId: matierePrincipale, teacherId: principal }] : []),
+        ...lignes.filter((l) => l.subjectId && l.teacherId && l.subjectId !== matierePrincipale),
+      ]
+      const { classeId, lien: lienCree } = await ecole.creerClasse({
         nom: nom.trim(),
         niveauId: niveauId || undefined,
-        matieres: lignes.filter((l) => l.subjectId && l.teacherId),
+        matieres: toutes,
+        professeurPrincipal: principal || undefined,
       })
       // Les élèves, dans le même geste. Une ligne refusée n'annule rien :
       // elle revient avec son motif, et la classe existe.
-      let ajoutes = 0
-      if (eleves.length > 0) {
+      let n = 0
+      if (avecEleves && eleves.length > 0) {
         const resultat = await ecole.ajouterEleves(classeId, eleves)
+        n = resultat.ajoutes
         if ((resultat.refuses ?? []).length > 0) {
           setBilan({ ajoutes: resultat.ajoutes, refuses: resultat.refuses })
-          return
         }
-        ajoutes = resultat.ajoutes
       }
       void celebrer({ leger: true })
-      const creee = { nom: nom.trim(), eleves: ajoutes }
-      setNom('')
-      setLignes([])
-      setSaisis([])
-      onCree(creee)
+      setAjoutes(n)
+      setLien(lienCree)
     } catch (cause) {
       setErreur(
         cause instanceof Error ? cause.message : 'La classe n’a pas été créée.',
@@ -848,21 +864,57 @@ function NouvelleClasse({
     }
   }
 
-  const complet = nom.trim().length >= 1
+  // La classe est créée : son lien, et « Terminer ».
+  if (lien !== undefined) {
+    return (
+      <section className="stack form-col">
+        <Banner>{nom.trim()} est créée{ajoutes > 0 ? `, avec ${ajoutes} élève${ajoutes > 1 ? 's' : ''}` : ''}.</Banner>
+        {bilan ? (
+          <div className="stack stack--tight">
+            <span className="small">Ces lignes n’ont pas pu être ajoutées :</span>
+            {bilan.refuses.map((r, i) => (
+              <span className="faint micro" key={i}>
+                {r.nom || '(sans nom)'} {r.numero} — {r.motif}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {lien ? <LienDInvitation lien={lien} /> : null}
+        <Button block onClick={() => onCree({ nom: nom.trim(), eleves: ajoutes })}>
+          Terminer
+        </Button>
+      </section>
+    )
+  }
 
   return (
-    <section className="stack stack--tight form-col">
+    <section className="stack form-col">
+      <p className="etapes-classe__rang" aria-live="polite">
+        Étape {etape} sur 4
+        <span className="etapes-classe__points" aria-hidden="true">
+          {[1, 2, 3, 4].map((n) => (
+            <i key={n} className={n <= etape ? 'fait' : undefined} />
+          ))}
+        </span>
+      </p>
 
-      <div className="champs">
-        <Field label="Nom" hint="« Terminale A »">
+      {etape === 1 ? (
+        <Field label="Nom de la classe ou de la salle" hint="« Terminale A », « Salle 3 »">
           <TextInput
             value={nom}
             maxLength={60}
+            autoFocus
             onChange={(e) => setNom(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && nom.trim()) setEtape(2)
+            }}
             placeholder="Terminale A"
           />
         </Field>
-        <Field label="Niveau">
+      ) : null}
+
+      {etape === 2 ? (
+        <Field label="Niveau" hint="Facultatif">
           <Select value={niveauId} onChange={(e) => setNiveauId(e.target.value)}>
             <option value="">Choisir…</option>
             {(niveaux.data ?? []).map((n) => (
@@ -872,132 +924,184 @@ function NouvelleClasse({
             ))}
           </Select>
         </Field>
-      </div>
-
-      {/*
-        Une matière, un professeur.
-
-        Chaque ligne crée un sous-groupe sous celui de la classe, et c'est ce
-        professeur-là qui l'administre. Le serveur refuse quelqu'un qui n'a
-        pas accepté de rejoindre l'établissement : sans ce refus, le mettre
-        dans une classe lui donnerait accès au groupe sans son accord.
-      */}
-      {lignes.map((ligne, index) => (
-        <div className="row ligne-matiere" key={index} style={{ gap: 'var(--espace-2)' }}>
-          <Select
-            value={ligne.subjectId}
-            onChange={(e) =>
-              setLignes((l) =>
-                l.map((x, i) =>
-                  i === index ? { ...x, subjectId: e.target.value } : x,
-                ),
-              )
-            }
-          >
-            <option value="">Matière…</option>
-            {(matieres.data ?? []).map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            value={ligne.teacherId}
-            onChange={(e) =>
-              setLignes((l) =>
-                l.map((x, i) =>
-                  i === index ? { ...x, teacherId: e.target.value } : x,
-                ),
-              )
-            }
-          >
-            <option value="">Professeur…</option>
-            {(profs.data?.teachers ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.firstName} {p.lastName}
-              </option>
-            ))}
-          </Select>
-          <Button
-            variant="quiet"
-            onClick={() => setLignes((l) => l.filter((_, i) => i !== index))}
-          >
-            Retirer
-          </Button>
-        </div>
-      ))}
-
-      <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-        <Button
-          variant="ghost"
-          onClick={() =>
-            setLignes((l) => [...l, { subjectId: '', teacherId: '' }])
-          }
-        >
-          Ajouter une matière
-        </Button>
-        {nouveauProf ? null : (
-          <Button variant="quiet" onClick={() => setNouveauProf(true)}>
-            Inscrire un nouveau professeur
-          </Button>
-        )}
-      </div>
-
-      {/* Un professeur pas encore dans l'établissement : inscrit ici, puis
-          proposé sur une nouvelle ligne de matière (20/12). */}
-      {nouveauProf ? <h3 className="etiquette">Nouveau professeur</h3> : null}
-      {nouveauProf ? (
-        <AjouterProfesseur
-          onAjoute={(teacherId) => {
-            profs.reload()
-            setLignes((l) => [...l, { subjectId: '', teacherId }])
-          }}
-        />
       ) : null}
 
-      <h3 className="etiquette">Les élèves (facultatif)</h3>
-      <SaisieDesEleves eleves={saisis} onChange={setSaisis} />
-      <p className="faint micro">Chaque élève sans compte reçoit un SMS avec le lien pour s’inscrire.</p>
+      {etape === 3 ? (
+        <div className="stack stack--tight">
+          <Field label="Professeur principal" hint="Facultatif : il se change en fin d’année">
+            <Select value={principal} onChange={(e) => setPrincipal(e.target.value)}>
+              <option value="">Choisir…</option>
+              {(profs.data?.teachers ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.firstName} {p.lastName}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {principal ? (
+            <Field label="Sa matière dans cette classe" hint="Facultatif">
+              <Select value={matierePrincipale} onChange={(e) => setMatierePrincipale(e.target.value)}>
+                <option value="">Choisir…</option>
+                {(matieres.data ?? []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+
+          {/*
+            Les autres matières, chacune avec son professeur : chaque ligne
+            crée un groupe sous celui de la classe. Aucune ligne n'est ouverte
+            d'avance.
+          */}
+          {lignes.map((ligne, index) => (
+            <div className="row ligne-matiere" key={index} style={{ gap: 'var(--espace-2)' }}>
+              <Select
+                aria-label="Matière"
+                value={ligne.subjectId}
+                onChange={(e) =>
+                  setLignes((l) => l.map((x, i) => (i === index ? { ...x, subjectId: e.target.value } : x)))
+                }
+              >
+                <option value="">Matière…</option>
+                {(matieres.data ?? []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label="Professeur"
+                value={ligne.teacherId}
+                onChange={(e) =>
+                  setLignes((l) => l.map((x, i) => (i === index ? { ...x, teacherId: e.target.value } : x)))
+                }
+              >
+                <option value="">Professeur…</option>
+                {(profs.data?.teachers ?? []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.firstName} {p.lastName}
+                  </option>
+                ))}
+              </Select>
+              <Button variant="quiet" onClick={() => setLignes((l) => l.filter((_, i) => i !== index))}>
+                Retirer
+              </Button>
+            </div>
+          ))}
+
+          {nouveauProf ? (
+            <AjouterProfesseur
+              onAjoute={(teacherId) => {
+                profs.reload()
+                setPrincipal((avant) => avant || teacherId)
+                setNouveauProf(false)
+              }}
+            />
+          ) : (
+            <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+              <Button variant="quiet" onClick={() => setLignes((l) => [...l, { subjectId: '', teacherId: '' }])}>
+                Ajouter une autre matière
+              </Button>
+              <Button variant="quiet" onClick={() => setNouveauProf(true)}>
+                Inscrire un nouveau professeur
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {etape === 4 ? (
+        <div className="stack stack--tight">
+          <h3 className="etiquette">Les élèves (facultatif)</h3>
+          <AjoutDesEleves eleves={saisis} onChange={setSaisis} />
+          <p className="faint micro">
+            Chaque élève sans compte reçoit un SMS avec le lien pour s’inscrire. Vous pourrez aussi partager le lien de la classe.
+          </p>
+        </div>
+      ) : null}
 
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
-      {bilan ? (
-        <div className="stack stack--tight">
-          <Banner tone="attente">
-            Classe créée. {bilan.ajoutes} élève{bilan.ajoutes > 1 ? 's' : ''} ajouté
-            {bilan.ajoutes > 1 ? 's' : ''} ; ces lignes n’ont pas pu l’être :
-          </Banner>
-          {bilan.refuses.map((r, i) => (
-            <span className="faint micro" key={i}>
-              {r.nom || '(sans nom)'} {r.numero} — {r.motif}
-            </span>
-          ))}
-          <Button block onClick={() => onCree()}>
-            Terminer
+      <div className="etapes-classe__gestes">
+        {etape > 1 ? (
+          <Button variant="quiet" onClick={() => setEtape(etape - 1)}>
+            Retour
           </Button>
-        </div>
-      ) : (
-        <Button block disabled={!complet || envoi} onClick={creer}
-          occupe={envoi}
-          libelleOccupe="Création…"
-        >
-          {eleves.length > 0
-            ? `Créer la classe avec ${eleves.length} élève${eleves.length > 1 ? 's' : ''}`
-            : 'Créer la classe et ses groupes'}
+        ) : (
+          <span />
+        )}
+        {etape < 4 ? (
+          <Button disabled={etape === 1 && !nom.trim()} onClick={() => setEtape(etape + 1)}>
+            {etape === 3 ? 'Suivant : les élèves' : 'Suivant'}
+          </Button>
+        ) : (
+          <span className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {eleves.length > 0 ? null : (
+              <Button variant="quiet" disabled={envoi} onClick={() => void creer(false)}>
+                Créer sans élèves
+              </Button>
+            )}
+            {eleves.length > 0 ? (
+              <Button disabled={envoi} occupe={envoi} libelleOccupe="Création…" onClick={() => void creer(true)}>
+                {`Créer la classe avec ${eleves.length} élève${eleves.length > 1 ? 's' : ''}`}
+              </Button>
+            ) : null}
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Le lien d'invitation d'une classe : à copier, ou à envoyer. */
+function LienDInvitation({ lien, onEnvoyer }: { lien: string; onEnvoyer?: () => void }) {
+  const [copie, setCopie] = useState(false)
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(lien)
+      setCopie(true)
+      window.setTimeout(() => setCopie(false), 2500)
+    } catch {
+      // Le presse-papiers refusé : le lien reste lisible, et se sélectionne.
+    }
+  }
+  return (
+    <section className="lien-classe" aria-labelledby="lien-classe">
+      <h3 id="lien-classe" className="lien-classe__titre">Lien d’invitation</h3>
+      <p className="muted small">Les élèves qui l’ouvrent envoient leur demande ; vous l’acceptez ici.</p>
+      <input className="field__input" value={lien} readOnly aria-label="Lien d’invitation de la classe" onFocus={(e) => e.currentTarget.select()} />
+      <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+        <Button variant="ghost" onClick={() => void copier()}>
+          {copie ? 'Lien copié' : 'Copier le lien'}
         </Button>
-      )}
+        {onEnvoyer ? (
+          <Button onClick={onEnvoyer}>Envoyer le lien</Button>
+        ) : (
+          <a
+            className="btn btn--ghost"
+            href={`https://wa.me/?text=${encodeURIComponent(`Inscrivez-vous dans notre classe sur EduQuali : ${lien}`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Partager sur WhatsApp
+          </a>
+        )}
+      </div>
     </section>
   )
 }
 
 /**
- * Une classe, et l'import de ses élèves.
+ * Une classe, et sa fenêtre (28/12).
  *
- * --- Pourquoi un champ libre, et pas un fichier ------------------------
- *
- * La liste existe sur papier ou dans un tableur. Coller trente lignes est le
- * geste le plus court ; demander un fichier CSV obligerait à l'exporter, à
- * le nommer, à le retrouver — trois occasions d'abandonner.
+ * Demande du propriétaire : « au clic, la fenêtre montre le détail de la
+ * classe, sans formulaire d'ajout ; un bouton Ajouter des élèves en bas.
+ * En haut, le lien d'invitation ; au clic, une fenêtre demande un ou
+ * plusieurs numéros pour l'envoyer. » Quatre vues, une seule fenêtre à la
+ * fois : la classe, l'envoi du lien, l'ajout d'élèves, la fin d'année.
  */
 function ClasseCard({
   classe,
@@ -1006,7 +1110,215 @@ function ClasseCard({
   classe: ClasseEcole
   onImport: () => void
 }) {
-  const [ouvert, setOuvert] = useState(false)
+  const [vue, setVue] = useState<'classe' | 'lien' | 'ajouter' | 'modifier' | null>(null)
+  const fiche = useAsync(
+    () => (vue !== null && serveurDisponible ? ecole.classe(classe.id) : Promise.resolve(undefined)),
+    [vue !== null, classe.id],
+  )
+  const fermer = () => setVue(null)
+  const recharger = () => {
+    fiche.reload()
+    onImport()
+  }
+
+  return (
+    <>
+      {/*
+        Une ligne par classe (15/12) : son nom, son effectif, et les demandes
+        qui attendent (28/12). Le détail s'ouvre en la touchant.
+      */}
+      <RowItem
+        icon="users"
+        title={classe.nom}
+        sub={[
+          classe.eleves === 0 ? 'Aucun élève pour l’instant' : `${classe.eleves} élève${classe.eleves > 1 ? 's' : ''}`,
+          classe.demandes ? `${classe.demandes} demande${classe.demandes > 1 ? 's' : ''} en attente` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        onClick={() => setVue('classe')}
+      />
+
+      {vue === 'classe' ? (
+        <Dialogue titre={classe.nom} onFermer={fermer}>
+          {fiche.loading && !fiche.data ? (
+            <Skeleton height={64} count={3} />
+          ) : fiche.error || !fiche.data ? (
+            <Banner tone="ko">{fiche.error ?? 'La classe n’a pas pu être lue.'}</Banner>
+          ) : (
+            <div className="stack">
+              {fiche.data.lien ? <LienDInvitation lien={fiche.data.lien} onEnvoyer={() => setVue('lien')} /> : null}
+              <div className="resume-classe resume-classe--deux">
+                <span>
+                  <span className="carte-classe__libelle">Élèves</span>
+                  <b>{fiche.data.eleves.length}</b>
+                </span>
+                <span>
+                  <span className="carte-classe__libelle">Professeur principal</span>
+                  <b className="resume-classe__mot">{fiche.data.professeurPrincipal?.nom ?? '—'}</b>
+                </span>
+              </div>
+              <DemandesDeLaClasse demandes={fiche.data.demandes ?? []} onRepondu={recharger} />
+              {fiche.data.eleves.length === 0 ? (
+                <p className="muted small">Aucun élève pour l’instant : partagez le lien, ou ajoutez-les.</p>
+              ) : (
+                <ul className="pile-eleves" aria-label="Les élèves de la classe">
+                  {fiche.data.eleves.map((e) => (
+                    <li key={e.id} className="pile-eleves__carte">
+                      <span className="ajout-eleves__initiales" aria-hidden="true">
+                        {e.nom
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((m) => m[0]?.toUpperCase())
+                          .join('')}
+                      </span>
+                      <span className="ajout-eleves__qui">
+                        <strong>{e.nom}</strong>
+                        <span className="muted small">{e.numero ? numeroEnForme(e.numero) : '—'}</span>
+                      </span>
+                      <Chip tone={e.inscrit ? 'ok' : 'attente'}>{e.inscrit ? 'Inscrit' : 'Invité'}</Chip>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="fenetre-classe__pied">
+                <Button onClick={() => setVue('ajouter')}>
+                  <Icon name="plus" size={18} />
+                  Ajouter des élèves
+                </Button>
+                <Button variant="quiet" onClick={() => setVue('modifier')}>
+                  Modifier la classe
+                </Button>
+                <Link className="small" to={`/classes/${classe.id}`}>
+                  Séances et détails
+                </Link>
+              </div>
+            </div>
+          )}
+        </Dialogue>
+      ) : null}
+
+      {vue === 'lien' && fiche.data?.lien ? (
+        <Dialogue titre="Envoyer le lien d’invitation" onFermer={() => setVue('classe')}>
+          <EnvoyerLeLien classeId={classe.id} lien={fiche.data.lien} onRetour={() => setVue('classe')} />
+        </Dialogue>
+      ) : null}
+
+      {vue === 'ajouter' ? (
+        <Dialogue titre={`Ajouter des élèves · ${classe.nom}`} onFermer={() => setVue('classe')}>
+          <AjouterALaClasse classeId={classe.id} onAjoute={recharger} onRetour={() => setVue('classe')} />
+        </Dialogue>
+      ) : null}
+
+      {vue === 'modifier' && fiche.data ? (
+        <Dialogue titre="Modifier la classe" onFermer={() => setVue('classe')}>
+          <ModifierLaClasse
+            fiche={fiche.data}
+            onFait={() => {
+              recharger()
+              setVue('classe')
+            }}
+          />
+        </Dialogue>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * Envoyer le lien de la classe à un ou plusieurs numéros (28/12). Rien n'est
+ * ajouté à la classe : l'élève s'inscrit par le lien, et l'établissement
+ * accepte sa demande. Sans SMS, le lien part par WhatsApp.
+ */
+function EnvoyerLeLien({ classeId, lien, onRetour }: { classeId: string; lien: string; onRetour: () => void }) {
+  const [texte, setTexte] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [resultat, setResultat] = useState<{ envoyes: number; sansSms: number; refuses: string[] }>()
+  const [erreur, setErreur] = useState<string>()
+  const numeros = texte
+    .split(/[\n,;]+/)
+    .map((n) => n.trim())
+    .filter(Boolean)
+  const valides = numeros.filter((n) => numeroNational(n).length === 9)
+
+  const envoyer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      setResultat(await ecole.envoyerLeLien(classeId, numeros))
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'L’envoi n’est pas parti. Réessayez dans un instant.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  if (resultat) {
+    return (
+      <div className="stack">
+        {resultat.envoyes > 0 ? (
+          <Banner>
+            {resultat.envoyes} SMS envoyé{resultat.envoyes > 1 ? 's' : ''} avec le lien de la classe.
+          </Banner>
+        ) : null}
+        {resultat.sansSms > 0 ? (
+          <div className="stack stack--tight">
+            <span className="small">
+              {resultat.sansSms} numéro{resultat.sansSms > 1 ? 's' : ''} sans SMS : envoyez le lien par WhatsApp.
+            </span>
+            <a
+              className="btn btn--ghost"
+              href={`https://wa.me/?text=${encodeURIComponent(`Inscrivez-vous dans notre classe sur EduQuali : ${lien}`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Envoyer par WhatsApp
+            </a>
+          </div>
+        ) : null}
+        {resultat.refuses.length > 0 ? (
+          <span className="faint micro">Numéros illisibles : {resultat.refuses.join(', ')}</span>
+        ) : null}
+        <Button block onClick={onRetour}>
+          Revenir à la classe
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="stack">
+      <Field label="Numéros" hint="Un par ligne, ou séparés par des virgules">
+        <textarea
+          className="field__input"
+          rows={5}
+          value={texte}
+          autoFocus
+          inputMode="tel"
+          onChange={(e) => setTexte(e.target.value)}
+          placeholder={'620 12 34 56\n621 00 00 00'}
+        />
+      </Field>
+      <span className="muted small">
+        {valides.length} numéro{valides.length > 1 ? 's' : ''} valide{valides.length > 1 ? 's' : ''}
+        {numeros.length > valides.length ? ` · ${numeros.length - valides.length} à corriger` : ''}
+      </span>
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <div className="etapes-classe__gestes">
+        <Button variant="quiet" onClick={onRetour}>
+          Retour
+        </Button>
+        <Button disabled={valides.length === 0 || envoi} occupe={envoi} libelleOccupe="Envoi…" onClick={() => void envoyer()}>
+          {valides.length > 0 ? `Envoyer à ${valides.length} numéro${valides.length > 1 ? 's' : ''}` : 'Envoyer le lien'}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** Ajouter des élèves à une classe existante : un par un, ou une liste. */
+function AjouterALaClasse({ classeId, onAjoute, onRetour }: { classeId: string; onAjoute: () => void; onRetour: () => void }) {
   const [saisis, setSaisis] = useState<EleveSaisi[]>([])
   const [envoi, setEnvoi] = useState(false)
   const [bilan, setBilan] = useState<{
@@ -1016,24 +1328,12 @@ function ClasseCard({
     sms?: { envoyes: number; sansSms: number }
     lien?: string
   }>()
-
-  /*
-   * La lecture vit dans `lib/liste-collee`, et pas ici.
-   *
-   * C'est le seul endroit de cette page qui **interprète** — tout le reste
-   * affiche ou transmet. Une erreur d'interprétation ne lève rien : elle
-   * met un numéro dans le nom, ou coupe un nom en deux, et le directeur
-   * voit « 28 ajoutés » sans savoir que l'un s'appelle « Mamadou 620 ».
-   *
-   * Sortie du composant, elle est éprouvée sur les cinq séparateurs réels
-   * et sur le cas qui décide de la règle : un chiffre dans le nom.
-   */
   const lignes = aEnvoyer(saisis)
 
   const importer = async () => {
     setEnvoi(true)
     try {
-      const resultat = await ecole.ajouterEleves(classe.id, lignes)
+      const resultat = await ecole.ajouterEleves(classeId, lignes)
       setBilan({
         ajoutes: resultat.ajoutes,
         refuses: resultat.refuses ?? [],
@@ -1042,18 +1342,11 @@ function ClasseCard({
         lien: resultat.lienDInscription,
       })
       setSaisis([])
-      onImport()
+      onAjoute()
     } catch (cause) {
       setBilan({
         ajoutes: 0,
-        refuses: [
-          {
-            nom: '',
-            numero: '',
-            motif:
-              cause instanceof Error ? cause.message : 'L’import a échoué.',
-          },
-        ],
+        refuses: [{ nom: '', numero: '', motif: cause instanceof Error ? cause.message : 'L’ajout a échoué.' }],
         montantGnf: null,
       })
     } finally {
@@ -1062,93 +1355,152 @@ function ClasseCard({
   }
 
   return (
-    <>
+    <div className="stack">
+      <AjoutDesEleves eleves={saisis} onChange={setSaisis} />
       {/*
-        Une ligne par classe (15/12) : son nom, son effectif. La saisie des
-        élèves s'ouvre en la touchant.
-
-        La carte portait le champ de saisie ouvert, puis un bouton répété
-        sous chaque nom : dix classes, dix fois « Ajouter des élèves ».
+        Le bilan dit les deux choses séparément : « 28 ajoutés » seul
+        laisserait croire que les 30 lignes sont passées.
       */}
-      <RowItem
-        icon="users"
-        title={classe.nom}
-        sub={
-          classe.eleves === 0
-            ? 'Aucun élève pour l’instant'
-            : `${classe.eleves} élève${classe.eleves > 1 ? 's' : ''}`
-        }
-        onClick={() => setOuvert(true)}
-      />
-
-      {ouvert ? (
-        <Dialogue titre={classe.nom} onFermer={() => setOuvert(false)}>
-          {/* La fiche : matières, inscrits, invités, « Retirer » (17/12). */}
-          <Link className="small" to={`/classes/${classe.id}`}>
-            Voir la fiche de la classe
-          </Link>
-          <h3 className="etiquette">Ajouter des élèves</h3>
-        <SaisieDesEleves eleves={saisis} onChange={setSaisis} />
-
-        <Button
-          variant="ghost"
-          disabled={lignes.length === 0 || envoi}
-          onClick={importer}
-          occupe={envoi}
-          libelleOccupe="Import…"
-        >
-          {lignes.length === 0
-            ? 'Ajouter les élèves'
-            : `Ajouter ${lignes.length} élève${lignes.length > 1 ? 's' : ''}`}
-        </Button>
-
-        {/*
-          Le bilan dit les deux choses séparément.
-
-          « 28 ajoutés » seul laisserait croire que les 30 lignes sont
-          passées. Les deux refusées sont rendues avec leur motif, pour
-          qu'on corrige celles-là — et seulement celles-là.
-        */}
-        {bilan ? (
-          <div className="stack stack--tight">
-            <Banner tone={bilan.refuses.length > 0 ? 'attente' : undefined}>
-              {bilan.ajoutes} élève{bilan.ajoutes > 1 ? 's' : ''} ajouté
-              {bilan.ajoutes > 1 ? 's' : ''}.
-              {bilan.montantGnf
-                ? ` ${gnf(bilan.montantGnf)} facturés pour ce mois.`
-                : ''}
-            </Banner>
-            {bilan.refuses.map((r, i) => (
-              <span className="faint micro" key={i}>
-                {r.nom || '(sans nom)'} {r.numero} — {r.motif}
-              </span>
-            ))}
-            {/* Le SMS d'inscription (25/12) : parti, ou le lien à envoyer soi-même. */}
-            {bilan.sms && bilan.sms.envoyes > 0 ? (
+      {bilan ? (
+        <div className="stack stack--tight">
+          <Banner tone={bilan.refuses.length > 0 ? 'attente' : undefined}>
+            {bilan.ajoutes} élève{bilan.ajoutes > 1 ? 's' : ''} ajouté{bilan.ajoutes > 1 ? 's' : ''}.
+            {bilan.montantGnf ? ` ${gnf(bilan.montantGnf)} facturés pour ce mois.` : ''}
+          </Banner>
+          {bilan.refuses.map((r, i) => (
+            <span className="faint micro" key={i}>
+              {r.nom || '(sans nom)'} {r.numero} — {r.motif}
+            </span>
+          ))}
+          {bilan.sms && bilan.sms.envoyes > 0 ? (
+            <span className="small">
+              {bilan.sms.envoyes} SMS d’inscription envoyé{bilan.sms.envoyes > 1 ? 's' : ''}.
+            </span>
+          ) : null}
+          {/* Le SMS d'inscription (25/12) : parti, ou le lien à envoyer soi-même. */}
+          {bilan.sms && bilan.sms.sansSms > 0 && bilan.lien ? (
+            <div className="stack stack--tight">
               <span className="small">
-                {bilan.sms.envoyes} SMS d’inscription envoyé{bilan.sms.envoyes > 1 ? 's' : ''}.
+                {bilan.sms.sansSms} élève{bilan.sms.sansSms > 1 ? 's' : ''} sans SMS : envoyez-leur le lien d’inscription.
               </span>
-            ) : null}
-            {bilan.sms && bilan.sms.sansSms > 0 && bilan.lien ? (
-              <div className="stack stack--tight">
-                <span className="small">
-                  {bilan.sms.sansSms} élève{bilan.sms.sansSms > 1 ? 's' : ''} sans SMS : envoyez-leur le lien d’inscription.
-                </span>
-                <a
-                  className="btn btn--ghost"
-                  href={`https://wa.me/?text=${encodeURIComponent(`Créez votre compte EduQuali avec votre numéro : ${bilan.lien}`)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Envoyer le lien par WhatsApp
-                </a>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        </Dialogue>
+              <a
+                className="btn btn--ghost"
+                href={`https://wa.me/?text=${encodeURIComponent(`Créez votre compte EduQuali avec votre numéro : ${bilan.lien}`)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Envoyer le lien par WhatsApp
+              </a>
+            </div>
+          ) : null}
+        </div>
       ) : null}
-    </>
+      <div className="etapes-classe__gestes">
+        <Button variant="quiet" onClick={onRetour}>
+          Retour
+        </Button>
+        <Button disabled={lignes.length === 0 || envoi} occupe={envoi} libelleOccupe="Ajout…" onClick={() => void importer()}>
+          {lignes.length === 0 ? 'Ajouter les élèves' : `Ajouter ${lignes.length} élève${lignes.length > 1 ? 's' : ''}`}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Fin d'année (28/12) : changer le nom, le niveau, le professeur principal,
+ * et garder les élèves qui continuent. Les autres sont retirés : ils quittent
+ * la classe et ses groupes, et ne sont plus facturés.
+ */
+function ModifierLaClasse({ fiche, onFait }: { fiche: FicheClasse; onFait: () => void }) {
+  const niveaux = useAsync(() => api.levels(), [])
+  const profs = useAsync(
+    () => (serveurDisponible ? classeApi.professeurs() : Promise.resolve({ teachers: [] })),
+    [],
+  )
+  const [nom, setNom] = useState(fiche.nom)
+  const [niveauId, setNiveauId] = useState(fiche.niveauId ?? '')
+  const [principal, setPrincipal] = useState(fiche.professeurPrincipal?.id ?? '')
+  const [restent, setRestent] = useState<ReadonlySet<string>>(() => new Set(fiche.eleves.map((e) => e.id)))
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const partent = fiche.eleves.filter((e) => !restent.has(e.id))
+
+  const enregistrer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await ecole.modifierClasse(fiche.id, {
+        nom: nom.trim(),
+        niveauId: niveauId || null,
+        professeurPrincipal: principal || null,
+      })
+      for (const e of partent) await ecole.retirerEleve(fiche.id, e.id)
+      onFait()
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'La classe n’a pas pu être modifiée.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <div className="stack">
+      <Field label="Nom de la classe ou de la salle">
+        <TextInput value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+      </Field>
+      <Field label="Niveau">
+        <Select value={niveauId} onChange={(e) => setNiveauId(e.target.value)}>
+          <option value="">Aucun</option>
+          {(niveaux.data ?? []).map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Professeur principal">
+        <Select value={principal} onChange={(e) => setPrincipal(e.target.value)}>
+          <option value="">Aucun</option>
+          {(profs.data?.teachers ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.firstName} {p.lastName}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {fiche.eleves.length > 0 ? (
+        <fieldset className="eleves-qui-restent">
+          <legend className="etiquette">Les élèves qui continuent</legend>
+          {fiche.eleves.map((e) => (
+            <label key={e.id} className="eleves-qui-restent__ligne">
+              <input
+                type="checkbox"
+                checked={restent.has(e.id)}
+                onChange={(ev) =>
+                  setRestent((avant) => {
+                    const suite = new Set(avant)
+                    if (ev.target.checked) suite.add(e.id)
+                    else suite.delete(e.id)
+                    return suite
+                  })
+                }
+              />
+              {e.nom}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {partent.length > 0 ? (
+        <span className="muted small">
+          {partent.length} élève{partent.length > 1 ? 's' : ''} quitte{partent.length > 1 ? 'nt' : ''} la classe et n’{partent.length > 1 ? 'est' : 'est'} plus facturé{partent.length > 1 ? 's' : ''}.
+        </span>
+      ) : null}
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      <Button block disabled={!nom.trim() || envoi} occupe={envoi} libelleOccupe="Enregistrement…" onClick={() => void enregistrer()}>
+        Enregistrer
+      </Button>
+    </div>
   )
 }
 

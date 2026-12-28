@@ -73,7 +73,7 @@ export function semainesAffichees(
 
 /** Une chose à faire, et où elle se fait. */
 export interface AFaire {
-  cle: 'professeurs' | 'eleves' | 'invites' | 'candidatures' | 'seances'
+  cle: 'professeurs' | 'eleves' | 'demandes' | 'invites' | 'candidatures' | 'seances'
   titre: string
   vers: string
 }
@@ -105,6 +105,14 @@ export function aFaire(tableau: TableauEcole): AFaire[] {
       cle: 'eleves',
       titre: 'Inscrivez vos élèves dans leurs classes',
       vers: '/configuration',
+    })
+  }
+  // Les demandes arrivées par le lien d'une classe (28/12) : un élève attend.
+  if (ecole.demandes && ecole.demandes > 0) {
+    liste.push({
+      cle: 'demandes',
+      titre: `${pluriel(ecole.demandes, 'demande d’inscription attend', 'demandes d’inscription attendent')} votre réponse`,
+      vers: '/eleves',
     })
   }
   if (ecole.elevesInvites > 0) {

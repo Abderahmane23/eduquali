@@ -115,9 +115,9 @@ export function TableauEcole() {
   const tableau = lecture.data
   const ouverte = tableau !== undefined
 
-  // Le chiffre du tableau : le temps suivi (27/12, soir).
-  const suivies = tableau?.minutes?.suivies ?? tableau?.presence.minutesSuivies ?? 0
-  const dues = tableau?.minutes?.dues ?? tableau?.presence.minutesDues ?? 0
+  // La présence, pour le quatrième chiffre (28/12).
+  const places = tableau?.presence.places ?? 0
+  const presences = tableau?.presence.presences ?? 0
 
   return (
     <div className="screen tb">
@@ -147,17 +147,49 @@ export function TableauEcole() {
         présence par élève, ou par séance.
       */}
       {tableau ? (
-        // Un seul chiffre (27/12, soir, demande du propriétaire) : les heures
-        // suivies. Il ouvre la présence, classe par classe ; le petit dessin
-        // donne le temps de chaque classe.
-        <Kpis libelle="La santé de l’école" seul>
+        // Les quatre chiffres de l'établissement (28/12, demande du
+        // propriétaire) : ses professeurs, ses classes, ses élèves, et la
+        // présence par séance, semaine après semaine. Les heures suivies
+        // restent sur chaque classe et à la Présence.
+        <Kpis libelle="L’établissement en chiffres">
           <Kpi
-            libelle="Heures suivies"
-            icone="clock"
-            valeur={dureeEnMots(suivies)}
-            sous={dues > 0 ? `sur ${dureeEnMots(dues)} dues · ${periodeEnMots(tableau.jours)}` : periodeEnMots(tableau.jours)}
-            extra={<MiniBarres valeurs={tableau.parClasse.map((c) => c.minutesSuivies ?? 0)} />}
-            vers="/presence"
+            libelle="Professeurs"
+            icone="diploma"
+            valeur={String(tableau.ecole.professeurs)}
+            sous={
+              typeof tableau.ecole.professeursAvecClasse === 'number'
+                ? `${tableau.ecole.professeursAvecClasse} avec classe · ${Math.max(0, tableau.ecole.professeurs - tableau.ecole.professeursAvecClasse)} sans classe`
+                : 'Voir les professeurs'
+            }
+            vers="/configuration"
+          />
+          <Kpi
+            libelle="Classes"
+            icone="users"
+            ton="jaune"
+            valeur={String(tableau.ecole.classes)}
+            sous={
+              tableau.ecole.demandes
+                ? `${tableau.ecole.demandes} demande${tableau.ecole.demandes > 1 ? 's' : ''} d’inscription`
+                : 'Voir les classes'
+            }
+            vers="/configuration"
+          />
+          <Kpi
+            libelle="Élèves"
+            icone="user"
+            ton="vert"
+            valeur={String(tableau.ecole.elevesSaisis)}
+            sous={`${tableau.ecole.elevesInscrits} comptes ouverts · ${tableau.ecole.elevesInvites} invités`}
+            vers="/eleves"
+          />
+          <Kpi
+            libelle="Présence"
+            icone="check"
+            valeur={places > 0 ? `${Math.round(part(presences, places) * 100)} %` : '—'}
+            sous={places > 0 ? `par séance · ${tableau.seances.tenues} séances tenues` : 'Aucune séance tenue'}
+            extra={<MiniBarres valeurs={semainesAffichees(tableau).map((s) => Math.round(part(s.presences, s.places) * 100))} />}
+            vers="/presence?vue=seances"
           />
         </Kpis>
       ) : null}

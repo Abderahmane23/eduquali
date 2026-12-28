@@ -87,9 +87,9 @@ describe('qui a un bouton, et qui n’en a pas', () => {
     const vers = Object.fromEntries(
       (ACTIONS_PAR_ROLE.INSTITUTION ?? []).map((a) => [a.label, a.to]),
     )
-    expect(vers['Une offre d’emploi']).toBe('/offres')
-    expect(vers['Une classe']).toBe('/configuration')
-    expect(vers['Un professeur']).toBe('/recruter')
+    expect(vers['Publier une offre d’emploi']).toBe('/offres')
+    expect(vers['Créer une classe']).toBe('/configuration')
+    expect(vers['Inscrire un professeur']).toBe('/recruter')
   })
 
   it('et le composant ne rend rien quand il n’y a rien à créer', () => {

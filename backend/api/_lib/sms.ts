@@ -112,3 +112,15 @@ export function invitationDEleve(donnees: { prenom: string; ecole: string; lien:
   const texte = `${donnees.prenom}, ${ecole} vous a inscrit sur EduQuali. Créez votre compte avec ce numéro : ${donnees.lien}`
   return texte.length <= 160 ? texte : `${donnees.prenom}, votre école vous a inscrit sur EduQuali : ${donnees.lien}`
 }
+
+/**
+ * Le lien d'une classe, envoyé par l'établissement à un ou plusieurs numéros
+ * (28/12). L'élève ouvre le lien, remplit ses informations, et l'établissement
+ * accepte sa demande. Mêmes règles d'alphabet que ci-dessus.
+ */
+export function lienDeClasse(donnees: { ecole: string; classe: string; lien: string }): string {
+  const ecole = donnees.ecole.replace(/[’‘]/g, "'").slice(0, 40)
+  const classe = donnees.classe.replace(/[’‘]/g, "'").slice(0, 30)
+  const texte = `${ecole} vous invite dans la classe ${classe} sur EduQuali. Inscrivez-vous ici : ${donnees.lien}`
+  return texte.length <= 160 ? texte : `Votre école vous invite sur EduQuali : ${donnees.lien}`
+}

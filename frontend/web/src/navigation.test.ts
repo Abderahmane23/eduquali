@@ -640,8 +640,9 @@ describe('chaque profil voit ce qui le concerne', () => {
 
   it('LES CINQ PREMIERS ONGLETS, CEUX DU TÉLÉPHONE', () => {
     // Le recrutement ouvre sur les professeurs depuis le 19/12.
+    // 28/12 : « Élèves » entre dans la barre de l'école ; le recrutement passe au menu.
     expect(barre('INSTITUTION')).toEqual([
-      '/tableau', '/configuration', '/presence', '/professeurs', '/messages',
+      '/tableau', '/configuration', '/eleves', '/presence', '/messages',
     ])
     // 19/12 : « Mes cours » réunit le direct, le domicile et les vidéos ;
     // le catalogue passe deuxième ; l'assistant s'ouvre depuis Messages.
@@ -695,7 +696,7 @@ describe('chaque profil voit ce qui le concerne', () => {
     const menu = [...texte.slice(0, texte.indexOf('\n  ],')).matchAll(/to: '([^']+)'/g)]
       .map((m) => m[1])
     expect(menu).toEqual([
-      '/tableau', '/configuration', '/presence', '/professeurs', '/messages',
+      '/tableau', '/configuration', '/eleves', '/presence', '/messages', '/professeurs',
       '/mises-en-avant',
     ])
   })

@@ -16002,3 +16002,256 @@ a.tb-ligne {
   font-size: var(--t-secondaire);
   font-weight: 600;
 }
+
+/* --- Les classes de l'établissement (28/12) ------------------------------------ */
+.resume-classe--deux {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.resume-classe--cinq {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 840px) {
+  .resume-classe--cinq {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.resume-classe .resume-classe__mot {
+  font-size: var(--t-corps);
+  overflow-wrap: anywhere;
+}
+
+/* Les étapes de « Nouvelle classe ». */
+.etapes-classe__rang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+}
+
+.etapes-classe__points {
+  display: flex;
+  gap: var(--espace-1);
+}
+
+.etapes-classe__points i {
+  width: 28px;
+  height: 6px;
+  border-radius: var(--rayon-pastille);
+  background: var(--filet);
+}
+
+.etapes-classe__points i.fait {
+  background: var(--violette);
+}
+
+.etapes-classe__gestes,
+.fenetre-classe__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+/* Le lien d'invitation, en haut de la fenêtre d'une classe. */
+.lien-classe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+}
+
+.lien-classe__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-corps);
+  font-weight: 700;
+}
+
+.lien-classe > p {
+  margin: 0;
+}
+
+/* Ajouter des élèves : des cartes, et deux boutons. */
+.ajout-eleves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.ajout-eleves__liste,
+.pile-eleves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pile-eleves--grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 600px) {
+  .pile-eleves--grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .pile-eleves--grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ajout-eleves__carte,
+.pile-eleves__carte {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-width: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+  color: var(--encre);
+}
+
+.pile-eleves__carte--lien {
+  min-height: var(--cible);
+  text-decoration: none;
+}
+
+.pile-eleves__carte--lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ajout-eleves__initiales {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--rayon-pastille);
+  background: var(--violette-pale);
+  color: var(--violette);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.ajout-eleves__qui {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ajout-eleves__fiche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-carte);
+  background: var(--papier);
+}
+
+.ajout-eleves__champs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-2);
+}
+
+@media (min-width: 600px) {
+  .ajout-eleves__champs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ajout-eleves__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espace-2);
+}
+
+.ajout-eleves__gestes--depart {
+  justify-content: flex-start;
+}
+
+.ajout-eleves__fichier {
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+/* Les demandes d'inscription : qui, quand, et deux gestes. */
+.demande {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-3);
+  padding: var(--espace-3) 0;
+}
+
+.demande__qui {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.demande__gestes {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+/* Fin d'année : les élèves qui continuent. */
+.eleves-qui-restent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.eleves-qui-restent__ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+}
+
+/* La page du lien d'une classe. */
+.rejoindre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.rejoindre__ecole {
+  margin: 0;
+  color: var(--violette);
+  font-weight: 600;
+}
+
+.rejoindre__titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+}

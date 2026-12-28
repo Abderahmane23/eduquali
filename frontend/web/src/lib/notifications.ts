@@ -39,6 +39,10 @@ const TRADUITS: Record<string, string> = {
   '/teacher/tutoring': '/domicile',
   // La vérification de l'établissement, par l'équipe (23/12).
   '/institution/profile': '/profil',
+  // Une demande d'inscription arrivée par le lien d'une classe (28/12).
+  '/institution': '/eleves',
+  // La réponse de l'établissement à un élève (28/12).
+  '/eleve': '/accueil',
 }
 
 export function cheminDuSite(chemin: string | null): string | null {
@@ -77,6 +81,8 @@ const MOTS: [RegExp, string][] = [
   [/^\/mises-en-avant$/, 'Voir mes annonces'],
   [/^\/messages$/, 'Ouvrir les messages'],
   [/^\/domicile$/, 'Voir la demande de cours'],
+  [/^\/eleves$/, 'Voir les demandes'],
+  [/^\/accueil$/, 'Aller à mon accueil'],
 ]
 
 /**

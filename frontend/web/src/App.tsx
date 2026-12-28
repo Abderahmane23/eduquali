@@ -265,6 +265,14 @@ const MesSalons = lazy(() =>
 const ClasseEcole = lazy(() =>
   import('./screens/ClasseEcole').then((m) => ({ default: m.ClasseEcole })),
 )
+// Les élèves de l'établissement, rangés par classes (28/12).
+const ElevesEcole = lazy(() =>
+  import('./screens/ElevesEcole').then((m) => ({ default: m.ElevesEcole })),
+)
+// Le lien d'une classe, vu de l'élève (28/12) : public, avant tout compte.
+const Rejoindre = lazy(() =>
+  import('./screens/Rejoindre').then((m) => ({ default: m.Rejoindre })),
+)
 // La fiche d'un élève pour son école (27/12) : ses cours, son temps suivi, ses quiz.
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
@@ -586,6 +594,8 @@ export default function App() {
                   memes raisons de chercher. */}
               <Route path="/recherche" element={<Discover />} />
               <Route path="/connexion" element={<Login />} />
+              {/* Le lien d'une classe (28/12) : l'école et la classe d'abord, le compte ensuite. */}
+              <Route path="/rejoindre/:code" element={<Rejoindre />} />
               {/*
                 Les trois pages soeurs de l'accueil : une par lecteur. Une
                 session ouverte peut les lire aussi — un professeur montre
@@ -741,6 +751,7 @@ export default function App() {
                 path="/classes/:id"
                 element={<Guard><ClasseEcole /></Guard>}
               />
+              <Route path="/eleves" element={<Guard><ElevesEcole /></Guard>} />
               <Route
                 path="/presence/eleves/:id"
                 element={<Guard><FicheEleve /></Guard>}
@@ -1375,10 +1386,11 @@ const TABS_BY_ROLE = {
      * premiers sont ceux de la barre du telephone (14/12).
      *
      *   1. mes classes tournent-elles ?         le tableau de bord
-     *   2. qui est dans mes classes ?           professeurs, classes, eleves
-     *   3. qui etait la ?                       la presence
-     *   4. qui vais-je recruter ?               mes offres et leurs candidats
+     *   2. qui est dans mes classes ?           les classes
+     *   3. qui sont mes eleves ?                les eleves et leurs demandes (28/12)
+     *   4. qui etait la ?                       la presence
      *   5. qui m'a ecrit ?                      les messages
+     *   puis le recrutement et les annonces, dans le menu du telephone.
      *
      * « Configuration » s'appelle « Classes » : c'est ce qu'on y trouve, et
      * le premier mot ne disait rien a quelqu'un qui cherche sa 10e annee.
@@ -1386,7 +1398,11 @@ const TABS_BY_ROLE = {
      */
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
     { to: '/configuration', label: 'Classes', icon: 'users' as const },
+    // Les élèves, rangés par classes, et leurs demandes d'inscription (28/12).
+    { to: '/eleves', label: 'Élèves', icon: 'user' as const },
     { to: '/presence', label: 'Présence', icon: 'check' as const },
+    // Les messages restent dans la barre du téléphone (28/12) ; le recrutement passe au menu.
+    { to: '/messages', label: 'Messages', icon: 'chat' as const },
     {
       // Ouvre sur les professeurs (19/12) : c'est le premier onglet.
       to: '/professeurs',
@@ -1394,7 +1410,6 @@ const TABS_BY_ROLE = {
       icon: 'briefcase' as const,
       aussi: ['/offres', '/candidatures'],
     },
-    { to: '/messages', label: 'Messages', icon: 'chat' as const },
     /*
      * Ni « Candidatures » ni « Professeurs » (15/12) : ce sont deux onglets
      * de la page Recrutement, et une meme page ne se range pas a deux

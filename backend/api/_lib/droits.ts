@@ -98,6 +98,9 @@ export const ROUTES_OUVERTES: readonly string[] = [
   'GET /teachers',
   'GET /teachers/:id',
   'GET /institutions/:id',
+  // Le lien d'une classe (28/12) : la page dit quelle école et quelle classe
+  // invitent, avant de créer un compte. Ni élèves, ni professeurs.
+  'GET /classes/rejoindre/:code',
   'GET /schools/names',
   'GET /tutoring/offers',
 

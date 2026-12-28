@@ -21,7 +21,13 @@ import type { Session } from '../api/types'
  * page inexistante s'affiche très bien.
  */
 
-/** Une action du menu. */
+/**
+ * Une action du menu.
+ *
+ * Le libellé commence par le verbe (27/12, soir) : « Programmer un direct »,
+ * « Déposer une vidéo ». « Un cours en direct » ne disait pas ce qui allait se
+ * passer en touchant la ligne.
+ */
 export interface ActionDAjout {
   readonly to: string
   readonly label: string
@@ -43,19 +49,19 @@ export const ACTIONS_PAR_ROLE: Readonly<
   TEACHER: [
     {
       to: '/direct/nouveau',
-      label: 'Un cours en direct',
+      label: 'Programmer un direct',
       icon: 'clock',
       hint: 'Quinze places, à une date',
     },
     {
       to: '/cours/nouveau',
-      label: 'Un cours vidéo',
+      label: 'Déposer une vidéo',
       icon: 'play',
-      hint: 'Des chapitres, au prix que vous fixez',
+      hint: 'Un cours en chapitres, au prix que vous fixez',
     },
     {
       to: '/quiz/nouveau',
-      label: 'Un quiz',
+      label: 'Créer un quiz',
       icon: 'clipboard',
       hint: 'Des questions chronométrées',
     },
@@ -68,19 +74,19 @@ export const ACTIONS_PAR_ROLE: Readonly<
      */
     {
       to: '/offres',
-      label: 'Une offre d’emploi',
+      label: 'Publier une offre d’emploi',
       icon: 'briefcase',
       hint: 'Un poste, et ses candidatures',
     },
     {
       to: '/configuration',
-      label: 'Une classe',
+      label: 'Créer une classe',
       icon: 'users',
       hint: 'Des élèves, et leur professeur',
     },
     {
       to: '/recruter',
-      label: 'Un professeur',
+      label: 'Inscrire un professeur',
       icon: 'diploma',
       hint: 'Son compte, créé pour lui',
     },
@@ -91,9 +97,9 @@ export const ACTIONS_PAR_ROLE: Readonly<
    * menu ouvre ce qu'il vient réviser et découvrir.
    */
   STUDENT: [
-    { to: '/cours', label: 'Biblio', icon: 'play', hint: 'Les cours enregistrés' },
-    { to: '/quiz', label: 'Quiz', icon: 'clipboard', hint: 'Une minute, des points' },
-    { to: '/examens', label: 'Examens blancs', icon: 'check', hint: 'Le BEPC et le BAC, chronométrés' },
+    { to: '/cours', label: 'Ouvrir la biblio', icon: 'play', hint: 'Les cours enregistrés' },
+    { to: '/quiz', label: 'Faire un quiz', icon: 'clipboard', hint: 'Une minute, des points' },
+    { to: '/examens', label: 'Passer un examen blanc', icon: 'check', hint: 'Le BEPC et le BAC, chronométrés' },
     { to: '/professeurs', label: 'Trouver un professeur', icon: 'diploma', hint: 'Par matière et par ville' },
     // La boutique est masquée (20/12) ; elle reviendra ici :
     // { to: '/boutique', label: 'Boutique', icon: 'gift', hint: 'Vos points en forfaits internet' },

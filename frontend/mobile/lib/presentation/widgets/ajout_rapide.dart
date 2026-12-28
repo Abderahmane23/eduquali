@@ -45,19 +45,19 @@ const Map<UserRole, List<ActionDAjout>> actionsParRole = {
   UserRole.teacher: [
     (
       route: Routes.publishCourse,
-      label: 'Un cours en direct',
+      label: 'Programmer un direct',
       icon: Icons.live_tv_outlined,
       detail: 'Quinze places, à une date',
     ),
     (
       route: Routes.courseNew,
-      label: 'Un cours vidéo',
+      label: 'Déposer une vidéo',
       icon: Icons.play_circle_outline,
       detail: 'Des chapitres, au prix que vous fixez',
     ),
     (
       route: Routes.quizNew,
-      label: 'Un quiz',
+      label: 'Créer un quiz',
       icon: Icons.quiz_outlined,
       detail: 'Des questions chronométrées',
     ),
@@ -76,7 +76,7 @@ const Map<UserRole, List<ActionDAjout>> actionsParRole = {
      */
     (
       route: Routes.institutionJobsNew,
-      label: 'Une offre d’emploi',
+      label: 'Publier une offre d’emploi',
       icon: Icons.work_outline,
       detail: 'Un poste, et ses candidatures',
     ),

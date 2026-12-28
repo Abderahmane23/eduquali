@@ -328,7 +328,9 @@ describe('un champ de saisie garde une largeur de lecture', () => {
        * liste d'élèves, posée à plat dans chaque carte de classe. Elle
        * s'ouvre maintenant dans un dialogue, que `--largeur-dialogue` borne.
        */
-      ['Configuration', 3],
+      // Quatre depuis le 28/12 : « Nouvelle classe » et son écran de fin, qui
+      // montre le lien d'invitation, ont chacun leur borne.
+      ['Configuration', 4],
       // Zéro depuis le 14/12 : son formulaire s'ouvre dans un dialogue, que
       // `--largeur-dialogue` borne déjà.
       ['Promotions', 0],

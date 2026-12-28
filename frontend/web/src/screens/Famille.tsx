@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import {
@@ -52,6 +52,7 @@ import { AllerA } from '../components/ActionVide'
 import { TuileIcone, type TonDeTuile } from '../components/Kpi'
 import { Creneau, SeptJours, jourCourt, minuitUTC } from '../components/Agenda'
 import { dernierCours } from '../components/Reprendre'
+import { codeARejoindre } from './Rejoindre'
 
 /*
  * L'espace d'une famille.
@@ -185,6 +186,13 @@ const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice
  */
 export function AccueilFamille() {
   const { session } = useSession()
+  const allerA = useNavigate()
+  // Venu par le lien d'une classe, le nouvel élève y revient après son
+  // inscription (28/12) : sa demande n'est pas encore partie.
+  useEffect(() => {
+    const code = session?.role === 'STUDENT' ? codeARejoindre() : null
+    if (code) allerA(`/rejoindre/${encodeURIComponent(code)}`, { replace: true })
+  }, [session?.role, allerA])
   // Avant tout retour anticipé : un crochet après un `return` casse l'ordre
   // des crochets (erreur React n° 310).
   const [olympiadesVues, setOlympiadesVues] = useState(false)

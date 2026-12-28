@@ -1562,6 +1562,53 @@ export interface ClasseEcole {
   niveauId: string | null
   matieres: number
   eleves: number
+  /** Les demandes arrivées par le lien, en attente de réponse (28/12). */
+  demandes?: number
+}
+
+/** Une séance tenue par les élèves d'une classe (28/12, 0119). */
+export interface SeanceDeClasse {
+  id: string
+  titre: string
+  matiere: string | null
+  professeur: string
+  debut: string
+  duree: number
+  inscrits: number
+  presents: number
+  suivies: number
+  dues: number
+}
+
+/** Une demande d'inscription arrivée par le lien d'une classe (28/12). */
+export interface DemandeDInscription {
+  id: string
+  classeId?: string
+  classe?: string
+  nom: string
+  numero: string | null
+  message: string | null
+  creeLe: string
+}
+
+/** Ce que la page d'un lien de classe montre, avant tout compte. */
+export interface ClasseDuLien {
+  classe: { nom: string; niveau: string | null }
+  ecole: { nom: string; ville: string }
+}
+
+/**
+ * Le lien d'une classe, vu de l'élève (28/12) : la classe et l'école, puis
+ * sa demande, que l'établissement accepte ou refuse.
+ */
+export const lienDeClasse = {
+  lire: (code: string) =>
+    appel<ClasseDuLien>(`/classes/rejoindre/${encodeURIComponent(code)}`, { public: true }),
+  demander: (code: string, entree: { nom: string; message?: string }) =>
+    appel<{ etat: 'en-attente' | 'accepte' | 'deja-dans-la-classe' }>(
+      `/classes/rejoindre/${encodeURIComponent(code)}`,
+      { method: 'POST', body: entree },
+    ),
 }
 
 export interface LigneFacture {
@@ -1630,6 +1677,10 @@ export interface TableauEcole {
     nom?: string | null
     classes: number
     professeurs: number
+    /** Les professeurs qui ont une classe : une matière ou le titre de principal (28/12). */
+    professeursAvecClasse?: number
+    /** Les demandes d'inscription en attente (28/12). */
+    demandes?: number
     elevesSaisis: number
     elevesInscrits: number
     elevesInvites: number
@@ -1891,6 +1942,12 @@ export interface FicheClasse {
   id: string
   nom: string
   niveau: string | null
+  /** Depuis le 28/12 (0119) : le niveau, le lien, le principal, les séances, les demandes. */
+  niveauId?: string | null
+  lien?: string
+  professeurPrincipal?: { id: string; nom: string } | null
+  seances?: SeanceDeClasse[] | null
+  demandes?: DemandeDInscription[]
   matieres: { id: string; subjectId: string; matiere: string; teacherId: string; professeur: string }[]
   eleves: { id: string; nom: string; numero: string | null; inscrit: boolean; statut: string }[]
 }
@@ -2038,11 +2095,40 @@ export const ecole = {
     nom: string
     niveauId?: string
     matieres: { subjectId: string; teacherId: string }[]
+    /** Le professeur principal (28/12). */
+    professeurPrincipal?: string
   }) =>
-    appel<{ classeId: string; groupeId: string; matieres: number }>(
+    appel<{ classeId: string; groupeId: string; matieres: number; lien: string | null }>(
       '/institution/classes',
       { method: 'POST', body: entree },
     ),
+
+  /** Fin d'année (28/12) : le nom, le niveau, le professeur principal. */
+  modifierClasse: (
+    classeId: string,
+    entree: { nom?: string; niveauId?: string | null; professeurPrincipal?: string | null },
+  ) =>
+    appel<{ ok: true }>(`/institution/classes/${encodeURIComponent(classeId)}`, {
+      method: 'PATCH',
+      body: entree,
+    }),
+
+  /** Le lien de la classe, envoyé par SMS à un ou plusieurs numéros (28/12). */
+  envoyerLeLien: (classeId: string, numeros: string[]) =>
+    appel<{ lien: string; envoyes: number; sansSms: number; refuses: string[] }>(
+      `/institution/classes/${encodeURIComponent(classeId)}/lien`,
+      { method: 'POST', body: { numeros } },
+    ),
+
+  /** Les demandes d'inscription en attente, toutes classes (28/12). */
+  demandesDInscription: () => appel<{ demandes: DemandeDInscription[] }>('/institution/demandes'),
+
+  /** Accepter ou refuser une demande d'inscription (28/12). */
+  repondreALaDemande: (demandeId: string, accepte: boolean) =>
+    appel<{ etat: 'acceptee' | 'refusee' }>(`/institution/demandes/${encodeURIComponent(demandeId)}`, {
+      method: 'POST',
+      body: { accepte },
+    }),
 
   /**
    * Coller une liste d'élèves.
