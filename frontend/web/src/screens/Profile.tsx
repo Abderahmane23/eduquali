@@ -7,6 +7,7 @@ import {
   motDePasse,
   revenus,
   serveurDisponible,
+  rattachement,
 } from '../api/server'
 import { useSession } from '../app/session'
 import {
@@ -31,6 +32,7 @@ import { applicationStatusLabel, availabilityLabel, duree, experienceLabel, inst
 import { useAsync } from '../lib/useAsync'
 import { SalonsEnCours } from './SalonRecrutement'
 import { AllerA } from '../components/ActionVide'
+import { TuileIcone } from '../components/Kpi'
 
 /** Profil public de l'enseignant (§15). */
 /**
@@ -438,6 +440,8 @@ function EleveProfile() {
           <strong>{session?.displayName}</strong>
           <div className="muted small">Élève</div>
         </div>
+        {/* Compte personnel ou rattaché à une école (28/12). */}
+        <Rattachement role="STUDENT" />
 
         <TempsDeCours />
 
@@ -576,6 +580,8 @@ function TeacherProfileView() {
             </div>
           </div>
         </div>
+        {/* Compte personnel ou rattaché à un établissement (28/12). */}
+        <Rattachement role="TEACHER" />
 
         {me.completionRate < 100 ? (
           <Card accent>
@@ -844,5 +850,43 @@ export function Applications() {
         )}
       </div>
     </>
+  )
+}
+
+/**
+ * Le rattachement du compte (28/12) : « séparer clairement le profil créé en
+ * solo du profil affilié à un établissement ». Une ligne : « Compte
+ * personnel », ou l'école (les écoles) où l'on est, et la page qui les montre.
+ */
+function Rattachement({ role }: { role: 'STUDENT' | 'TEACHER' }) {
+  const lecture = useAsync(
+    () =>
+      !serveurDisponible
+        ? Promise.resolve(null)
+        : role === 'STUDENT'
+          ? rattachement.monEcole().then((d) => d.ecoles.map((e) => e.nom))
+          : rattachement.monEtablissement().then((d) => d.etablissements.filter((e) => e.statut === 'ACTIVE').map((e) => e.nom)),
+    [role],
+  )
+  if (lecture.loading || lecture.error || !lecture.data) return null
+  const noms = lecture.data
+  const vers = role === 'STUDENT' ? '/mon-ecole' : '/mon-etablissement'
+  return (
+    <Link className="card rattache-ligne rattache-ligne--lien" to={vers}>
+      <TuileIcone icone="briefcase" ton={noms.length > 0 ? 'violette' : 'jaune'} />
+      <span className="rattache-ligne__texte">
+        <strong>{noms.length > 0 ? noms.join(' · ') : 'Compte personnel'}</strong>
+        <span className="muted small">
+          {noms.length > 0
+            ? role === 'STUDENT'
+              ? 'Mes classes, mes professeurs, mes groupes'
+              : 'Mes classes et mes collègues'
+            : role === 'STUDENT'
+              ? 'Rattaché à aucune école'
+              : 'Rattaché à aucun établissement'}
+        </span>
+      </span>
+      <Icon name="chevron" size={18} />
+    </Link>
   )
 }

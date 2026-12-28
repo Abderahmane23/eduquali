@@ -171,7 +171,6 @@ import {
   PRIX_SEANCE_DIRECT,
   TARIF_ECOLE_PAR_ELEVE,
   verdict,
-  type CodeFormule,
   type Ressource,
 } from './_lib/formules'
 import { fenetreDe } from './_lib/tableau-ecole'
@@ -11694,6 +11693,166 @@ app.post('/institution/demandes/:id', async (c) => {
   return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
 })
 
+/*
+ * --- « Mon école », « Mon établissement » (28/12) ------------------------------
+ *
+ * Demande du propriétaire : « un écran qui regroupe toutes les informations
+ * relatives à l'école de l'élève, ses classes, professeurs et groupes de
+ * discussion ; séparer clairement le profil créé en solo du profil affilié à
+ * un établissement ». Même logique pour le professeur.
+ */
+type LienLu = Record<string, unknown> | Record<string, unknown>[] | null | undefined
+const nomDuProfil = (profil: LienLu) => {
+  const p = one(profil as never) as Record<string, unknown> | undefined
+  return p ? `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() : ''
+}
+
+app.get('/eleve/mon-ecole', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const [{ data: places, error }, { data: demandes }] = await Promise.all([
+    service
+      .from('institution_class_students')
+      .select(
+        'id, institution_classes!inner ( id, name, main_teacher_id, levels ( name ), '
+          + 'institutions ( id, name, city ), '
+          + 'institution_class_subjects ( teacher_id, subjects ( name ), teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) ) ) )',
+      )
+      .eq('student_user_id', userId)
+      .eq('status', 'ACTIVE'),
+    service
+      .from('class_join_requests')
+      .select('id, created_at, institution_classes ( name, institutions ( name ) )')
+      .eq('student_user_id', userId)
+      .eq('status', 'PENDING')
+      .order('created_at', { ascending: false }),
+  ])
+  if (error) {
+    console.error('[mon ecole] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+
+  // Les professeurs principaux qui n'enseignent pas de matière dans la classe.
+  const principaux = new Set<string>()
+  for (const p of (places ?? []) as unknown as Record<string, unknown>[]) {
+    const k = one(p.institution_classes as never) as Record<string, unknown> | undefined
+    if (k?.main_teacher_id) principaux.add(String(k.main_teacher_id))
+  }
+  const { data: profs } = principaux.size
+    ? await service
+        .from('teachers')
+        .select('id, profiles!teachers_user_id_fkey ( first_name, last_name )')
+        .in('id', [...principaux])
+    : { data: [] as Record<string, unknown>[] }
+
+  const ecoles = new Map<string, { id: string; nom: string; ville: string; classes: unknown[] }>()
+  for (const p of (places ?? []) as unknown as Record<string, unknown>[]) {
+    const k = one(p.institution_classes as never) as Record<string, unknown> | undefined
+    if (!k) continue
+    const ecole = one(k.institutions as never) as Record<string, unknown> | undefined
+    const cle = String(ecole?.id ?? '')
+    if (!ecoles.has(cle)) {
+      ecoles.set(cle, { id: cle, nom: String(ecole?.name ?? ''), ville: String(ecole?.city ?? ''), classes: [] })
+    }
+    const matieres = ((k.institution_class_subjects ?? []) as Record<string, unknown>[]).map((m) => ({
+      matiere: (one(m.subjects as never) as { name?: string } | undefined)?.name ?? '',
+      professeur: nomDuProfil((one(m.teachers as never) as Record<string, unknown> | undefined)?.profiles as LienLu),
+    }))
+    const principal = k.main_teacher_id
+      ? nomDuProfil(((profs ?? []) as unknown as Record<string, unknown>[]).find((x) => x.id === k.main_teacher_id)?.profiles as LienLu) || null
+      : (matieres[0]?.professeur || null)
+    ecoles.get(cle)!.classes.push({
+      id: k.id,
+      nom: k.name,
+      niveau: (one(k.levels as never) as { name?: string } | undefined)?.name ?? null,
+      professeurPrincipal: principal,
+      matieres,
+    })
+  }
+
+  return c.json({
+    ecoles: [...ecoles.values()],
+    demandes: (demandes ?? []).map((d) => {
+      const k = one(d.institution_classes as never) as Record<string, unknown> | undefined
+      return {
+        id: d.id,
+        classe: String(k?.name ?? ''),
+        ecole: String((one(k?.institutions as never) as { name?: string } | undefined)?.name ?? ''),
+        creeLe: d.created_at,
+      }
+    }),
+  })
+})
+
+app.get('/teacher/mon-etablissement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const service = asService()
+  const { data: prof } = await service.from('teachers').select('id').eq('user_id', userId).maybeSingle()
+  if (!prof) return c.json({ etablissements: [] })
+  const teacherId = prof.id as string
+
+  const [{ data: liens, error }, { data: matieres }, { data: principales }] = await Promise.all([
+    service
+      .from('institution_teachers')
+      .select('status, institutions ( id, name, city )')
+      .eq('teacher_id', teacherId)
+      .in('status', ['ACTIVE', 'INVITED']),
+    service
+      .from('institution_class_subjects')
+      .select('subjects ( name ), institution_classes!inner ( id, name, institution_id, levels ( name ), institution_class_students ( id, status ) )')
+      .eq('teacher_id', teacherId),
+    service
+      .from('institution_classes')
+      .select('id, name, institution_id, levels ( name ), institution_class_students ( id, status )')
+      .eq('main_teacher_id', teacherId),
+  ])
+  if (error) {
+    console.error('[mon etablissement] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+
+  type Classe = { id: string; nom: string; niveau: string | null; matieres: string[]; principal: boolean; eleves: number }
+  const parEcole = new Map<string, Map<string, Classe>>()
+  const ajouter = (k: Record<string, unknown>, matiere: string | null, principal: boolean) => {
+    const ecole = String(k.institution_id ?? '')
+    if (!parEcole.has(ecole)) parEcole.set(ecole, new Map())
+    const classes = parEcole.get(ecole)!
+    const id = String(k.id)
+    const deja = classes.get(id) ?? {
+      id,
+      nom: String(k.name ?? ''),
+      niveau: (one(k.levels as never) as { name?: string } | undefined)?.name ?? null,
+      matieres: [],
+      principal: false,
+      eleves: ((k.institution_class_students ?? []) as Record<string, unknown>[]).filter((e) => e.status === 'ACTIVE').length,
+    }
+    if (matiere && !deja.matieres.includes(matiere)) deja.matieres.push(matiere)
+    if (principal) deja.principal = true
+    classes.set(id, deja)
+  }
+  for (const m of (matieres ?? []) as unknown as Record<string, unknown>[]) {
+    const k = one(m.institution_classes as never) as Record<string, unknown> | undefined
+    if (k) ajouter(k, (one(m.subjects as never) as { name?: string } | undefined)?.name ?? null, false)
+  }
+  for (const k of (principales ?? []) as unknown as Record<string, unknown>[]) ajouter(k, null, true)
+
+  return c.json({
+    etablissements: (liens ?? []).map((l) => {
+      const ecole = one(l.institutions as never) as Record<string, unknown> | undefined
+      const id = String(ecole?.id ?? '')
+      return {
+        id,
+        nom: String(ecole?.name ?? ''),
+        ville: String(ecole?.city ?? ''),
+        statut: l.status,
+        classes: [...(parEcole.get(id)?.values() ?? [])],
+      }
+    }),
+  })
+})
+
 app.post('/institution/classes/:id/eleves/:eleveId/retirer', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -13650,8 +13809,48 @@ async function assurerGroupe(
 // aller-retour pour dire non. Mais c'est le serveur qui tranche — l'APK
 // circule par Bluetooth et se decompile en quelques minutes.
 
-/** La formule qui ouvre la mise en avant. */
-const FORMULE_PROMOTION: CodeFormule = 'MASTER'
+/*
+ * --- Le prix des annonces (28/12, 0120) ---------------------------------------
+ *
+ * « Mon réseau » (PRIVATE) est gratuit. « Toute la communauté » (PUBLIC) est
+ * comprise dans l'abonnement annonces du mois (dix au plus), sinon chaque jour
+ * coûte 300 000 GNF. La formule MASTER n'est plus exigée : le prix se lit à
+ * l'écran, au simulateur, avant de publier.
+ */
+const ANNONCE_PRIX_PAR_JOUR = 300_000
+const ANNONCES_ABONNEMENT = { prixGnf: 500_000, annonces: 10 } as const
+
+/** « 2026-12 » : le mois d'une facture d'annonce, en UTC. */
+const periodeDe = (date: Date) => date.toISOString().slice(0, 7)
+
+/** L'abonnement annonces du mois, et ce qu'il en reste. */
+async function abonnementAnnonces(institutionId: string, maintenant: Date) {
+  const service = asService()
+  const periode = periodeDe(maintenant)
+  const debutDuMois = `${periode}-01T00:00:00Z`
+  const [{ data: abo }, { count }] = await Promise.all([
+    service
+      .from('annonces_facturees')
+      .select('id')
+      .eq('institution_id', institutionId)
+      .eq('kind', 'ABONNEMENT')
+      .eq('periode', periode)
+      .maybeSingle(),
+    service
+      .from('promotions')
+      .select('id', { count: 'exact', head: true })
+      .eq('institution_id', institutionId)
+      .eq('visibility', 'PUBLIC')
+      .gte('created_at', debutDuMois),
+  ])
+  const publiees = count ?? 0
+  return {
+    actif: Boolean(abo),
+    publiees,
+    restantes: abo ? Math.max(0, ANNONCES_ABONNEMENT.annonces - publiees) : 0,
+    periode,
+  }
+}
 
 /**
  * Une adresse pour deposer l'image d'une promotion.
@@ -13682,12 +13881,14 @@ app.post('/promotions/media', async (c) => {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
+    // Une vidéo courte (28/12) : MP4, 50 Mo au plus.
+    'video/mp4': 'mp4',
   }
   const type = String(corps.contentType ?? '')
   const extension = TYPES[type]
   if (!extension) {
     return c.json(
-      { error: 'Une image JPEG, PNG ou WebP est attendue.' },
+      { error: 'Une image JPEG, PNG ou WebP, ou une vidéo MP4, est attendue.' },
       422,
     )
   }
@@ -13695,8 +13896,12 @@ app.post('/promotions/media', async (c) => {
   const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
   // Cinq mega : une photo de telephone passe largement, et au-dela l'envoi
   // n'aboutira pas sur une connexion guineenne.
-  if (taille <= 0 || taille > 5 * 1024 * 1024) {
+  const video = extension === 'mp4'
+  if (!video && (taille <= 0 || taille > 5 * 1024 * 1024)) {
     return c.json({ error: 'L’image doit peser moins de 5 Mo.' }, 422)
+  }
+  if (video && (taille <= 0 || taille > 50 * 1024 * 1024)) {
+    return c.json({ error: 'La vidéo doit peser moins de 50 Mo.' }, 422)
   }
 
   const cle = `promotions/${institutionId}/${Date.now()}.${extension}`
@@ -13715,7 +13920,8 @@ const promotionSchema = z.object({
   // Les cles rendues par `/promotions/media`. On ne prend pas d'URL : une
   // adresse exterieure sortirait du depot ferme, et rien ne la signerait.
   mediaKeys: z.array(z.string().trim().min(1)).min(1).max(4),
-  durationDays: z.number().int().min(7).max(90).optional(),
+  // De un à quatre-vingt-dix jours (28/12) : le simulateur compte au jour.
+  durationDays: z.number().int().min(1).max(90).optional(),
   /*
    * Prive ou public, et **prive par defaut** (25/10).
    *
@@ -13750,50 +13956,6 @@ app.post('/promotions', async (c) => {
   }
 
   const service = asService()
-  const { data: profil } = await service
-    .from('profiles')
-    .select('plan, plan_renews_at, created_at')
-    .eq('id', userId)
-    .maybeSingle()
-
-  /*
-   * La formule effective, essai **et** echeance comprises : un compte de
-   * moins de sept jours a tout ouvert, et un abonnement expire retombe au
-   * gratuit.
-   *
-   * Juger sur `plan` seul refuserait la mise en avant pendant l'essai —
-   * exactement quand une ecole essaie le produit — et l'accorderait apres
-   * l'echeance, ce qui est l'erreur qui coute.
-   */
-  const formule = formuleEffective({
-    plan: (profil?.plan as string | undefined) ?? 'FREE',
-    renouvelleLe: profil?.plan_renews_at
-      ? new Date(profil.plan_renews_at as string)
-      : null,
-    creeLe: new Date(String(profil?.created_at ?? Date.now())),
-    maintenant: new Date(),
-  })
-
-  /*
-   * L'essai ouvre la mise en avant.
-   *
-   * La porte comparait le code a `MASTER` seul, et l'essai portait le code
-   * du gratuit : pendant les soixante jours, publier une mise en avant
-   * renvoyait « La mise en avant fait partie de la formule Illimite » —
-   * exactement l'inverse de ce que la vitrine promet et de ce que le
-   * commentaire ci-dessus annonce.
-   */
-  if (formule.code !== FORMULE_PROMOTION && !estLEssai(formule)) {
-    return c.json(
-      {
-        error:
-          'Les annonces font partie de l’abonnement '
-          + `${FORMULES[FORMULE_PROMOTION].nom}.`,
-        requires: FORMULE_PROMOTION,
-      },
-      402,
-    )
-  }
 
   const recu = promotionSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!recu.success) {
@@ -13830,7 +13992,27 @@ app.post('/promotions', async (c) => {
     return c.json({ error: 'L’annonce n’a pas pu être publiée.' }, 500)
   }
 
-  return c.json(ligne, 201)
+  // Toute la communauté : comprise dans l'abonnement du mois, sinon facturée.
+  let facture: { montantGnf: number; jours: number } | null = null
+  if (recu.data.visibility === 'PUBLIC') {
+    const abo = await abonnementAnnonces(institutionId, maintenant)
+    // La nouvelle annonce est déjà comptée dans `publiees`.
+    const comprise = abo.actif && abo.publiees <= ANNONCES_ABONNEMENT.annonces
+    if (!comprise) {
+      facture = { montantGnf: jours * ANNONCE_PRIX_PAR_JOUR, jours }
+      const { error: erreurFacture } = await service.from('annonces_facturees').insert({
+        institution_id: institutionId,
+        promotion_id: ligne.id,
+        kind: 'JOURS',
+        jours,
+        periode: periodeDe(maintenant),
+        montant_gnf: facture.montantGnf,
+      })
+      if (erreurFacture) console.error('[promotions] facture impossible', erreurFacture.message)
+    }
+  }
+
+  return c.json({ ...ligne, facture }, 201)
 })
 
 /**
@@ -14619,6 +14801,60 @@ app.get('/institutions/:id', async (c) => {
   })
 })
 
+/** Les tarifs des annonces, l'abonnement du mois, et ce qui reste à payer (28/12). */
+app.get('/promotions/tarifs', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const [abo, { data: lignes }] = await Promise.all([
+    abonnementAnnonces(institutionId, new Date()),
+    asService()
+      .from('annonces_facturees')
+      .select('id, kind, jours, periode, montant_gnf, statut, created_at, promotions ( title )')
+      .eq('institution_id', institutionId)
+      .eq('statut', 'A_PAYER')
+      .order('created_at', { ascending: false })
+      .limit(50),
+  ])
+  const aPayer = (lignes ?? []).map((l) => ({
+    id: l.id,
+    kind: l.kind,
+    jours: l.jours,
+    periode: l.periode,
+    montantGnf: l.montant_gnf,
+    titre: (one(l.promotions as never) as { title?: string } | undefined)?.title ?? null,
+  }))
+  return c.json({
+    prixParJour: ANNONCE_PRIX_PAR_JOUR,
+    abonnement: { ...ANNONCES_ABONNEMENT, actif: abo.actif, restantes: abo.restantes },
+    aPayer: { totalGnf: aPayer.reduce((n, l) => n + Number(l.montantGnf ?? 0), 0), lignes: aPayer },
+  })
+})
+
+/** Prendre l'abonnement annonces du mois : 500 000 GNF, dix annonces (28/12). */
+app.post('/promotions/abonnement', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const periode = periodeDe(new Date())
+  const { error } = await asService().from('annonces_facturees').insert({
+    institution_id: institutionId,
+    kind: 'ABONNEMENT',
+    periode,
+    montant_gnf: ANNONCES_ABONNEMENT.prixGnf,
+  })
+  // 23505 : déjà pris ce mois-ci — c'est la réponse attendue, pas une panne.
+  if (error && error.code !== '23505') {
+    console.error('[promotions] abonnement impossible', error.message)
+    return c.json({ error: 'L’abonnement n’a pas pu être pris. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ periode, ...ANNONCES_ABONNEMENT })
+})
+
 app.get('/promotions/mine', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -14807,6 +15043,20 @@ app.get('/promotions/feed', async (c) => {
     return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
 
+  // Le premier média de chaque annonce, signé une heure (28/12) : l'écran
+  // l'affiche, image ou vidéo.
+  const medias = new Map<string, { url: string; type: 'image' | 'video' }>()
+  if (documents) {
+    for (const p of (data ?? []) as unknown as Record<string, unknown>[]) {
+      const cle = String(p.media_paths ?? '').split(',')[0]
+      if (!cle) continue
+      const url = await documents
+        .presign({ method: 'GET', key: cle, expiresInSeconds: 3600 })
+        .catch(() => null)
+      if (url) medias.set(String(p.id), { url, type: cle.endsWith('.mp4') ? 'video' : 'image' })
+    }
+  }
+
   return c.json({
     // Le typage de supabase-js ne traverse pas un `!inner` : il rend
     // `GenericStringError`. Le meme contournement qu'ailleurs dans ce fichier.
@@ -14824,6 +15074,8 @@ app.get('/promotions/feed', async (c) => {
         // qu'une image, et envoyer la liste entiere ferait telecharger le
         // reste pour rien sur une connexion lente.
         image: ((p.media_paths as string) ?? '').split(',')[0] || null,
+        // Le premier média, lisible (28/12) : une adresse signée une heure, et son type.
+        media: medias.get(String(p.id)) ?? null,
         institutionName: (etablissement?.name as string) ?? 'Établissement',
         institutionCity: (etablissement?.city as string) ?? null,
         institutionType: (etablissement?.type as string) ?? null,

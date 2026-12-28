@@ -1591,6 +1591,39 @@ export interface DemandeDInscription {
   creeLe: string
 }
 
+/** « Mon école » : les écoles de l'élève, ses classes, ses demandes (28/12). */
+export interface MonEcole {
+  ecoles: {
+    id: string
+    nom: string
+    ville: string
+    classes: {
+      id: string
+      nom: string
+      niveau: string | null
+      professeurPrincipal: string | null
+      matieres: { matiere: string; professeur: string }[]
+    }[]
+  }[]
+  demandes: { id: string; classe: string; ecole: string; creeLe: string }[]
+}
+
+/** « Mon établissement » : où le professeur enseigne, et ses classes (28/12). */
+export interface MonEtablissement {
+  etablissements: {
+    id: string
+    nom: string
+    ville: string
+    statut: 'ACTIVE' | 'INVITED'
+    classes: { id: string; nom: string; niveau: string | null; matieres: string[]; principal: boolean; eleves: number }[]
+  }[]
+}
+
+export const rattachement = {
+  monEcole: () => appel<MonEcole>('/eleve/mon-ecole'),
+  monEtablissement: () => appel<MonEtablissement>('/teacher/mon-etablissement'),
+}
+
 /** Ce que la page d'un lien de classe montre, avant tout compte. */
 export interface ClasseDuLien {
   classe: { nom: string; niveau: string | null }
@@ -2453,6 +2486,45 @@ export interface MiseEnAvant {
   institutionName: string
   institutionCity: string | null
   institutionType: string | null
+  /** Le premier média, lisible une heure (28/12) : une image ou une vidéo. */
+  media?: { url: string; type: 'image' | 'video' } | null
+}
+
+/** Les tarifs des annonces, l'abonnement du mois, et ce qui reste à payer (28/12, 0120). */
+export interface TarifsDesAnnonces {
+  prixParJour: number
+  abonnement: { prixGnf: number; annonces: number; actif: boolean; restantes: number }
+  aPayer: {
+    totalGnf: number
+    lignes: { id: string; kind: 'JOURS' | 'ABONNEMENT'; jours: number | null; periode: string; montantGnf: number; titre: string | null }[]
+  }
+}
+
+/**
+ * Publier une annonce depuis le site (28/12). Le serveur exigeait au moins un
+ * média, que le site n'envoyait pas : chaque publication était refusée.
+ */
+export const annonces = {
+  tarifs: () => appel<TarifsDesAnnonces>('/promotions/tarifs'),
+  prendreLAbonnement: () =>
+    appel<{ periode: string; prixGnf: number; annonces: number }>('/promotions/abonnement', { method: 'POST' }),
+  /** Une adresse signée dix minutes pour déposer l'image ou la vidéo. */
+  depot: (contentType: string, sizeBytes: number) =>
+    appel<{ key: string; uploadUrl: string }>('/promotions/media', {
+      method: 'POST',
+      body: { contentType, sizeBytes },
+    }),
+  publier: (entree: {
+    title: string
+    message?: string
+    mediaKeys: string[]
+    durationDays: number
+    visibility: 'PRIVATE' | 'PUBLIC'
+  }) =>
+    appel<{ id: string; facture: { montantGnf: number; jours: number } | null }>('/promotions', {
+      method: 'POST',
+      body: entree,
+    }),
 }
 
 export const promotions = {

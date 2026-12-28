@@ -37,38 +37,25 @@ function route(methode: string, chemin: string): string {
   return suite === -1 ? code.slice(debut) : code.slice(debut, debut + 10 + suite)
 }
 
-describe('publier demande la formule, et le serveur la juge', () => {
+/*
+ * Le 28/12, le propriétaire change la règle : « Mon réseau » est gratuit ;
+ * « toute la communauté » est comprise dans l'abonnement annonces du mois (dix
+ * annonces, 500 000 GNF), sinon chaque jour coûte 300 000 GNF. La formule
+ * MASTER n'est plus exigée : le prix se lit au simulateur avant de publier.
+ */
+describe('publier : le réseau gratuit, la communauté au prix dit', () => {
   const publier = route('post', '/promotions')
 
-  it('la formule exigee est nommee une fois', () => {
-    /*
-     * Et non ecrite en dur dans la condition : le jour ou la mise en avant
-     * passera dans une autre formule, c'est une ligne.
-     */
-    assert.match(code, /const FORMULE_PROMOTION: CodeFormule = 'MASTER'/)
-    assert.match(publier, /formule\.code !== FORMULE_PROMOTION/)
+  it('les deux prix sont nommés une fois', () => {
+    assert.match(code, /const ANNONCE_PRIX_PAR_JOUR = 300_000/)
+    assert.match(code, /const ANNONCES_ABONNEMENT = \{ prixGnf: 500_000, annonces: 10 \}/)
   })
 
-  it('l essai est compte, et l echeance aussi', () => {
-    /*
-     * `formuleEffective` et non `profil.plan` : juger sur le plan seul
-     * refuserait la mise en avant pendant l'essai — exactement quand une
-     * ecole essaie le produit — et l'accorderait apres l'echeance, ce qui
-     * est l'erreur qui coute.
-     */
-    assert.match(publier, /formuleEffective\(\{/)
-    assert.match(publier, /renouvelleLe:/)
-    assert.match(publier, /creeLe:/)
-  })
-
-  it('le refus rend 402 et nomme la formule', () => {
-    /*
-     * 402 et non 403 : ce n'est pas un droit qui manque, c'est un paiement.
-     * Le telephone s'en sert pour ouvrir la feuille des formules plutot que
-     * d'afficher un refus sans sortie.
-     */
-    assert.match(publier, /requires: FORMULE_PROMOTION/)
-    assert.match(publier, /\},\s*402,/)
+  it('seule la communauté se paie, au jour, hors abonnement', () => {
+    assert.match(publier, /if \(recu\.data\.visibility === 'PUBLIC'\)/)
+    assert.match(publier, /montantGnf: jours \* ANNONCE_PRIX_PAR_JOUR/)
+    assert.match(publier, /kind: 'JOURS'/)
+    assert.doesNotMatch(publier, /formule\.code !==/)
   })
 
   it('elle est reservee a un etablissement', () => {
@@ -118,6 +105,9 @@ describe('ce que la promotion doit porter', () => {
     assert.match(media, /'image\/png'/)
     assert.match(media, /'image\/webp'/)
     assert.match(media, /5 \* 1024 \* 1024/)
+    // Et une vidéo MP4 de cinquante mégas au plus, depuis le 28/12.
+    assert.match(media, /'video\/mp4'/)
+    assert.match(media, /50 \* 1024 \* 1024/)
   })
 })
 

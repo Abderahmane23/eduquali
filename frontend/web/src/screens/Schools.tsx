@@ -276,6 +276,12 @@ function Promotions() {
         {promos.map((promo) => (
         <Card key={promo.id}>
           <div className="stack stack--tight">
+            {/* L'image ou la vidéo de l'annonce (28/12) : rien ne s'affichait. */}
+            {promo.media?.type === 'video' ? (
+              <video className="annonce-media" src={promo.media.url} controls muted playsInline preload="metadata" />
+            ) : promo.media?.type === 'image' ? (
+              <img className="annonce-media" src={promo.media.url} alt="" loading="lazy" decoding="async" />
+            ) : null}
             <strong className="small">{promo.title}</strong>
             <div className="muted small">
               {promo.institutionName}

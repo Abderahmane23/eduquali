@@ -16255,3 +16255,178 @@ a.tb-ligne {
   font-weight: 800;
   line-height: var(--lh-titre);
 }
+
+/* --- « Mon école », « Mon établissement » (28/12) ------------------------------ */
+.compte-solo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-3);
+}
+
+.compte-solo > p {
+  margin: 0;
+}
+
+.rattache-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  color: var(--encre);
+  text-decoration: none;
+}
+
+.rattache-ligne--lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rattache-ligne__texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ecole-entete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.ecole-entete > span:not(.tuile-icone) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.carte-classe--fixe {
+  cursor: default;
+}
+
+.carte-classe .carte-classe__mot {
+  font-size: var(--t-corps);
+  overflow-wrap: anywhere;
+}
+
+.matieres-classe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matieres-classe li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+/* --- Publier une annonce (28/12) ----------------------------------------------- */
+.choix-annonce {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-3);
+}
+
+@media (min-width: 600px) {
+  .choix-annonce {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.choix-annonce__carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  min-width: 0;
+  padding: var(--espace-5);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.choix-annonce__carte:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choix-annonce__carte {
+    transition: border-color var(--duree-courte) var(--courbe-sortie);
+  }
+
+  .choix-annonce__carte:hover {
+    border-color: var(--violette);
+  }
+}
+
+.choix-annonce__prix {
+  margin-top: auto;
+  color: var(--violette);
+  font-weight: 700;
+}
+
+.choix-media {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.simulateur {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+}
+
+.simulateur__total {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.simulateur__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-3);
+  padding-top: var(--espace-2);
+  border-top: 1px solid var(--filet);
+}
+
+.simulateur__option > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ligne-a-payer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-2) 0;
+}
+
+.annonce-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--rayon-champ);
+  background: var(--papier);
+}

@@ -64,6 +64,8 @@ describe('qui a un bouton, et qui n’en a pas', () => {
       // Les examens blancs à la place des concours (20/12).
       '/examens',
       '/professeurs',
+      // Son école, ses classes, ses professeurs et ses groupes (28/12).
+      '/mon-ecole',
       // La boutique est masquée (20/12).
     ])
   })
@@ -73,8 +75,10 @@ describe('qui a un bouton, et qui n’en a pas', () => {
     expect(ACTIONS_PAR_ROLE.ADMIN).toBeUndefined()
   })
 
+  // Le professeur crée trois choses, et ouvre « Mon établissement » (28/12).
   it('le professeur crée trois choses, l’école trois', () => {
-    expect(ACTIONS_PAR_ROLE.TEACHER).toHaveLength(3)
+    expect(ACTIONS_PAR_ROLE.TEACHER).toHaveLength(4)
+    expect(ACTIONS_PAR_ROLE.TEACHER?.[3]?.to).toBe('/mon-etablissement')
     expect(ACTIONS_PAR_ROLE.INSTITUTION).toHaveLength(3)
   })
 

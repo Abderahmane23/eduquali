@@ -65,6 +65,13 @@ export const ACTIONS_PAR_ROLE: Readonly<
       icon: 'clipboard',
       hint: 'Des questions chronométrées',
     },
+    // Où il enseigne, ses classes et ses collègues (28/12).
+    {
+      to: '/mon-etablissement',
+      label: 'Mon établissement',
+      icon: 'briefcase',
+      hint: 'Mes classes et mes collègues',
+    },
   ],
   INSTITUTION: [
     /*
@@ -101,6 +108,8 @@ export const ACTIONS_PAR_ROLE: Readonly<
     { to: '/quiz', label: 'Faire un quiz', icon: 'clipboard', hint: 'Une minute, des points' },
     { to: '/examens', label: 'Passer un examen blanc', icon: 'check', hint: 'Le BEPC et le BAC, chronométrés' },
     { to: '/professeurs', label: 'Trouver un professeur', icon: 'diploma', hint: 'Par matière et par ville' },
+    // Son école, ses classes, ses professeurs et ses groupes (28/12).
+    { to: '/mon-ecole', label: 'Mon école', icon: 'briefcase', hint: 'Mes classes, mes professeurs, mes groupes' },
     // La boutique est masquée (20/12) ; elle reviendra ici :
     // { to: '/boutique', label: 'Boutique', icon: 'gift', hint: 'Vos points en forfaits internet' },
   ],

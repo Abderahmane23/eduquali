@@ -62,3 +62,31 @@ describe('l’établissement, le 28/12', () => {
     expect(lire('screens/ElevesEcole.tsx')).toContain('<DemandesDeLaClasse')
   })
 })
+
+describe('mon école, mon établissement, et les annonces, le 28/12', () => {
+  it('« MON ÉCOLE » ET « MON ÉTABLISSEMENT » : UNE PAGE, UNE ENTRÉE DU (+), UNE LIGNE DU PROFIL', () => {
+    const app = lire('App.tsx')
+    expect(app).toContain('<Route path="/mon-ecole" element={<Guard><MonEcole /></Guard>} />')
+    expect(app).toContain('<Route path="/mon-etablissement" element={<Guard><MonEtablissement /></Guard>} />')
+    const plus = lire('components/AjoutRapide.tsx')
+    expect(plus).toContain("to: '/mon-ecole'")
+    expect(plus).toContain("to: '/mon-etablissement'")
+    // Le compte en solo se dit : « Compte personnel ».
+    expect(lire('screens/MonEcole.tsx')).toContain('Compte personnel')
+    expect(lire('screens/Profile.tsx')).toContain("'Compte personnel'")
+  })
+
+  it('UNE ANNONCE : OÙ PUBLIER, PUIS LE MÉDIA, PUIS LE PRIX', () => {
+    const annonces = lire('screens/Promotions.tsx')
+    expect(annonces).toContain('Mon réseau')
+    expect(annonces).toContain('Toute la communauté EduQuali')
+    // Le lancement échouait : le média manquait.
+    expect(annonces).toContain('mediaKeys: [depot.key]')
+    expect(annonces).toContain('accept="image/jpeg,image/png,image/webp,video/mp4"')
+    // Le simulateur : les jours fois le prix du jour, ou l'abonnement.
+    expect(annonces).toContain('{jours} jour{jours > 1 ? \'s\' : \'\'} × {gnf(prixParJour)} = <strong>{gnf(total)}</strong>')
+    expect(annonces).toContain('Prendre l’abonnement')
+    // Un seul formulaire pour la page.
+    expect(annonces.match(/<Publier /g)).toHaveLength(1)
+  })
+})

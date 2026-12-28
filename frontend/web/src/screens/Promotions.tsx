@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { annonces } from '../api/server'
+import { TuileIcone } from '../components/Kpi'
 import type { MaPromotion } from '../api/types'
 import { useSession } from '../app/session'
-import { PageHead } from '../components/kit'
+import { PageHead, gnf } from '../components/kit'
 import {
   Banner,
   Button,
@@ -11,6 +13,7 @@ import {
   Dialogue,
   EmptyState,
   Field,
+  Icon,
   Skeleton,
   TextInput,
 } from '../components/ui'
@@ -55,6 +58,8 @@ export function Promotions() {
   // Des vues et non des familles : le serveur compte une vue par personne,
   // par annonce et par jour.
   const [publiee, setPubliee] = useState(false)
+  // Un seul formulaire pour la page (28/12).
+  const [formulaire, setFormulaire] = useState(false)
   const vuesEnPlus = useGainDepuis(
     `annonces-vues:${session?.userId ?? ''}`,
     session && etat.data
@@ -113,14 +118,17 @@ export function Promotions() {
         </MotDeChouette>
       ) : null}
 
-      <Publier onPubliee={annoncePubliee} />
+      <div className="gestes">
+        <Button onClick={() => setFormulaire(true)}>Publier une annonce</Button>
+      </div>
+      <Publier ouvert={formulaire} onFermer={() => setFormulaire(false)} onPubliee={annoncePubliee} />
+      <APayer />
 
       {liste.length === 0 ? (
         <EmptyState
           icon="briefcase"
           title="Aucune annonce"
-          description="Vos annonces s’afficheront ici, avec le temps qui leur reste."
-          action={<Publier onPubliee={annoncePubliee} />}
+          action={<Button onClick={() => setFormulaire(true)}>Publier une annonce</Button>}
         />
       ) : null}
 
@@ -153,59 +161,142 @@ export function Promotions() {
   )
 }
 
-/** Le formulaire : un titre, un message, et c'est en ligne. */
-function Publier({ onPubliee }: { onPubliee: () => void }) {
-  const [ouvert, setOuvert] = useState(false)
+/**
+ * Publier une annonce (28/12).
+ *
+ * Le lancement échouait toujours depuis le site : le serveur exige au moins
+ * une image, et le formulaire n'en envoyait pas. Le parcours devient :
+ *
+ *   1. « Où publier ? » — mon réseau (ses élèves, leurs parents, ses
+ *      professeurs ; gratuit) ou toute la communauté EduQuali ;
+ *   2. le titre, le message, une image ou une vidéo, la durée ;
+ *   3. pour la communauté, le simulateur : le nombre de jours fois 300 000
+ *      GNF, ou l'abonnement annonces (500 000 GNF par mois, dix annonces).
+ *
+ * Un seul formulaire pour la page : le bouton du haut et celui de la liste
+ * vide l'ouvrent tous les deux (il y en avait deux, un sous chaque bouton).
+ */
+function Publier({
+  ouvert,
+  onFermer,
+  onPubliee,
+}: {
+  ouvert: boolean
+  onFermer: () => void
+  onPubliee: () => void
+}) {
+  const tarifs = useAsync(() => (ouvert ? annonces.tarifs().catch(() => null) : Promise.resolve(null)), [ouvert])
+  const [ou, setOu] = useState<'PRIVATE' | 'PUBLIC' | null>(null)
   const [titre, setTitre] = useState('')
   const [message, setMessage] = useState('')
+  const [fichier, setFichier] = useState<File | null>(null)
+  const [jours, setJours] = useState(7)
   const [envoi, setEnvoi] = useState(false)
+  const [abonnement, setAbonnement] = useState(false)
   const [erreur, setErreur] = useState<string>()
+  const [aPayer, setAPayer] = useState<number | null>(null)
+
+  if (!ouvert) return null
+
+  const t = tarifs.data
+  const prixParJour = t?.prixParJour ?? 300_000
+  const comprise = ou === 'PUBLIC' && t?.abonnement.actif === true && t.abonnement.restantes > 0
+  const total = ou === 'PUBLIC' && !comprise ? jours * prixParJour : 0
+  const video = fichier?.type === 'video/mp4'
+  const fichierFaux =
+    fichier !== null &&
+    (!['image/jpeg', 'image/png', 'image/webp', 'video/mp4'].includes(fichier.type) ||
+      fichier.size > (video ? 50 : 5) * 1024 * 1024)
+
+  const fermer = () => {
+    setOu(null)
+    setTitre('')
+    setMessage('')
+    setFichier(null)
+    setJours(7)
+    setErreur(undefined)
+    setAPayer(null)
+    onFermer()
+  }
+
+  const prendreLAbonnement = async () => {
+    setAbonnement(true)
+    setErreur(undefined)
+    try {
+      await annonces.prendreLAbonnement()
+      tarifs.reload()
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'L’abonnement n’a pas pu être pris.')
+    } finally {
+      setAbonnement(false)
+    }
+  }
 
   const publier = async () => {
+    if (!fichier || !ou) return
     setEnvoi(true)
     setErreur(undefined)
     try {
-      await api.creerPromotion({
+      // Le média part d'abord, directement vers le dépôt, par une adresse signée.
+      const depot = await annonces.depot(fichier.type, fichier.size)
+      const envoye = await fetch(depot.uploadUrl, { method: 'PUT', body: fichier, headers: { 'Content-Type': fichier.type } })
+      if (!envoye.ok) throw new Error('Le fichier n’a pas pu être envoyé. Réessayez dans un instant.')
+      const resultat = await annonces.publier({
         title: titre.trim(),
-        message: message.trim() === '' ? undefined : message.trim(),
+        message: message.trim() || undefined,
+        mediaKeys: [depot.key],
+        durationDays: jours,
+        visibility: ou,
       })
       void celebrer({ leger: true })
-      setTitre('')
-      setMessage('')
-      setOuvert(false)
       onPubliee()
+      if (resultat.facture) setAPayer(resultat.facture.montantGnf)
+      else fermer()
     } catch (cause) {
-      setErreur(
-        cause instanceof Error
-          ? cause.message
-          : 'La publication n’a pas abouti.',
-      )
+      setErreur(cause instanceof Error ? cause.message : 'La publication n’a pas abouti.')
     } finally {
       setEnvoi(false)
     }
   }
 
-  /*
-   * Le bouton reste sur la page ; le formulaire s'ouvre par-dessus (14/12).
-   * Il s'ouvrait à la place du bouton, et poussait la liste vers le bas.
-   */
   return (
-    <>
-      {/* À sa largeur, comme les autres boutons de page (19/12). */}
-      <div className="gestes">
-        <Button onClick={() => setOuvert(true)}>Publier une annonce</Button>
-      </div>
-
-      {ouvert ? (
-        <Dialogue
-          titre="Nouvelle annonce"
-          onFermer={() => setOuvert(false)}
-        >
-          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
-          <Field
-            label="Le titre"
-            hint="Ce qu’une famille lit en premier. Huit mots au plus."
-          >
+    <Dialogue titre={ou === null ? 'Où publier cette annonce ?' : 'Nouvelle annonce'} onFermer={fermer}>
+      {aPayer !== null ? (
+        <div className="stack">
+          <Banner>Votre annonce est en ligne. {gnf(aPayer)} sont à régler.</Banner>
+          <p className="muted small">
+            Le montant s’ajoute à « À payer », sur la page des annonces. L’équipe EduQuali vous contacte pour le
+            paiement par Orange Money.
+          </p>
+          <Button block onClick={fermer}>
+            Terminer
+          </Button>
+        </div>
+      ) : ou === null ? (
+        <div className="choix-annonce">
+          <button type="button" className="choix-annonce__carte" onClick={() => setOu('PRIVATE')}>
+            <TuileIcone icone="users" />
+            <strong>Mon réseau</strong>
+            <span className="muted small">Vos élèves, leurs parents et vos professeurs.</span>
+            <span className="choix-annonce__prix">Gratuit</span>
+          </button>
+          <button type="button" className="choix-annonce__carte" onClick={() => setOu('PUBLIC')}>
+            <TuileIcone icone="sparkle" ton="jaune" />
+            <strong>Toute la communauté EduQuali</strong>
+            <span className="muted small">Toutes les familles de la plateforme.</span>
+            <span className="choix-annonce__prix">
+              {t?.abonnement.actif && t.abonnement.restantes > 0
+                ? `Comprise : ${t.abonnement.restantes} annonce${t.abonnement.restantes > 1 ? 's' : ''} restante${t.abonnement.restantes > 1 ? 's' : ''}`
+                : `${gnf(prixParJour)} par jour`}
+            </span>
+          </button>
+        </div>
+      ) : (
+        <div className="stack">
+          <button type="button" className="lien-bouton" onClick={() => setOu(null)}>
+            {ou === 'PRIVATE' ? 'Mon réseau · changer' : 'Toute la communauté · changer'}
+          </button>
+          <Field label="Le titre" hint="Ce qu’une famille lit en premier. Huit mots au plus.">
             <TextInput
               value={titre}
               maxLength={120}
@@ -213,28 +304,111 @@ function Publier({ onPubliee }: { onPubliee: () => void }) {
               placeholder="Inscriptions ouvertes pour la rentrée"
             />
           </Field>
-          <Field
-            label="Le message"
-            hint="Les classes ouvertes, les dates, où se présenter."
-          >
+          <Field label="Le message" hint="Les classes ouvertes, les dates, où se présenter.">
+            <TextInput value={message} maxLength={400} onChange={(e) => setMessage(e.target.value)} />
+          </Field>
+          <Field label="Une image ou une vidéo" hint="Image JPEG, PNG ou WebP (5 Mo), ou vidéo MP4 courte (50 Mo)">
+            <label className="btn btn--ghost choix-media">
+              <Icon name="upload" size={18} />
+              {fichier ? fichier.name : 'Choisir un fichier'}
+              <input
+                type="file"
+                className="sr-only"
+                accept="image/jpeg,image/png,image/webp,video/mp4"
+                onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          </Field>
+          {fichierFaux ? (
+            <p className="field__error">Ce fichier ne convient pas : une image de 5 Mo au plus, ou une vidéo MP4 de 50 Mo.</p>
+          ) : null}
+          <Field label="Durée" hint="De 1 à 90 jours">
             <TextInput
-              value={message}
-              maxLength={400}
-              onChange={(e) => setMessage(e.target.value)}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={90}
+              value={String(jours)}
+              onChange={(e) => setJours(Math.max(1, Math.min(90, Number(e.target.value) || 1)))}
             />
           </Field>
+
+          {ou === 'PUBLIC' ? (
+            <section className="simulateur" aria-labelledby="simulateur">
+              <h3 id="simulateur" className="lien-classe__titre">
+                Prix
+              </h3>
+              {comprise ? (
+                <p className="simulateur__total">
+                  Comprise dans votre abonnement · {t?.abonnement.restantes} annonce
+                  {(t?.abonnement.restantes ?? 0) > 1 ? 's' : ''} restante{(t?.abonnement.restantes ?? 0) > 1 ? 's' : ''} ce mois
+                </p>
+              ) : (
+                <p className="simulateur__total">
+                  {jours} jour{jours > 1 ? 's' : ''} × {gnf(prixParJour)} = <strong>{gnf(total)}</strong>
+                </p>
+              )}
+              {t && !t.abonnement.actif ? (
+                <div className="simulateur__option">
+                  <span>
+                    <strong>Abonnement annonces</strong>
+                    <span className="muted small">
+                      {gnf(t.abonnement.prixGnf)} par mois, {t.abonnement.annonces} annonces pour toute la communauté
+                    </span>
+                  </span>
+                  <Button variant="ghost" occupe={abonnement} libelleOccupe="…" onClick={() => void prendreLAbonnement()}>
+                    Prendre l’abonnement
+                  </Button>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
           <Button
             block
-            disabled={envoi || titre.trim() === ''}
-            onClick={publier}
+            disabled={envoi || titre.trim() === '' || !fichier || fichierFaux}
+            onClick={() => void publier()}
             occupe={envoi}
             libelleOccupe="Publication…"
           >
-            Mettre en ligne
+            {ou === 'PRIVATE'
+              ? 'Publier pour mon réseau'
+              : comprise
+                ? 'Publier pour toute la communauté'
+                : `Publier · ${gnf(total)}`}
           </Button>
-        </Dialogue>
-      ) : null}
-    </>
+        </div>
+      )}
+    </Dialogue>
+  )
+}
+
+/** Ce qui reste à régler pour les annonces payantes (28/12). */
+function APayer() {
+  const tarifs = useAsync(() => annonces.tarifs().catch(() => null), [])
+  const lignes = tarifs.data?.aPayer.lignes ?? []
+  if (lignes.length === 0) return null
+  return (
+    <section className="card tb-carte" aria-labelledby="a-payer">
+      <div className="tb-carte__tete">
+        <h2 id="a-payer" className="tb-carte__titre">
+          À payer
+        </h2>
+        <strong>{gnf(tarifs.data?.aPayer.totalGnf ?? 0)}</strong>
+      </div>
+      <ul className="tb-lignes">
+        {lignes.map((l) => (
+          <li key={l.id} className="ligne-a-payer">
+            <span>
+              {l.kind === 'ABONNEMENT' ? `Abonnement annonces · ${l.periode}` : `${l.titre ?? 'Annonce'} · ${l.jours} jour${(l.jours ?? 0) > 1 ? 's' : ''}`}
+            </span>
+            <strong>{gnf(l.montantGnf)}</strong>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">L’équipe EduQuali vous contacte pour le paiement par Orange Money.</p>
+    </section>
   )
 }
 

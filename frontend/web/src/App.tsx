@@ -269,6 +269,13 @@ const ClasseEcole = lazy(() =>
 const ElevesEcole = lazy(() =>
   import('./screens/ElevesEcole').then((m) => ({ default: m.ElevesEcole })),
 )
+// « Mon école » et « Mon établissement » (28/12).
+const MonEcole = lazy(() =>
+  import('./screens/MonEcole').then((m) => ({ default: m.MonEcole })),
+)
+const MonEtablissement = lazy(() =>
+  import('./screens/MonEcole').then((m) => ({ default: m.MonEtablissement })),
+)
 // Le lien d'une classe, vu de l'élève (28/12) : public, avant tout compte.
 const Rejoindre = lazy(() =>
   import('./screens/Rejoindre').then((m) => ({ default: m.Rejoindre })),
@@ -752,6 +759,8 @@ export default function App() {
                 element={<Guard><ClasseEcole /></Guard>}
               />
               <Route path="/eleves" element={<Guard><ElevesEcole /></Guard>} />
+              <Route path="/mon-ecole" element={<Guard><MonEcole /></Guard>} />
+              <Route path="/mon-etablissement" element={<Guard><MonEtablissement /></Guard>} />
               <Route
                 path="/presence/eleves/:id"
                 element={<Guard><FicheEleve /></Guard>}
