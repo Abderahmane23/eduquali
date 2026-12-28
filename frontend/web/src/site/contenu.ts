@@ -110,6 +110,11 @@ export interface PageDuSite {
    */
   appelVers?: string
   hero: {
+    /**
+     * La vision d'EduQuali, avant de s'adresser au lecteur (28/12, demande du
+     * propriétaire) : la première chose qu'on lit sur la page d'accueil.
+     */
+    vision?: { titre: string; texte: string }
     surTitre: string
     titre: Titre
     texte: string
@@ -675,6 +680,12 @@ const PROFESSEURS: PageDuSite = {
   inscription: '/inscription/enseignant',
   appel: 'Publier mon cours',
   hero: {
+    vision: {
+      titre: 'Le savoir, par des Guinéens, pour les Guinéens.',
+      texte:
+        'EduQuali rend les cours de qualité accessibles à distance et à petit '
+        + 'prix, de l’école aux compétences professionnelles.',
+    },
     surTitre: 'Pour les enseignants',
     // Revue du 19/12 : vendre ses cours seul, et enseigner aussi en direct
     // ou à domicile.

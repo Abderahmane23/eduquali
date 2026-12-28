@@ -210,6 +210,12 @@ export function PagePublique({ page }: { page: PageDuSite }) {
       <header className="site-hero">
         <div className="site-grille">
           <div className="site-hero__texte">
+            {page.hero.vision ? (
+              <div className="site-hero__vision">
+                <p className="site-hero__vision-titre">{page.hero.vision.titre}</p>
+                <p className="site-hero__vision-texte">{page.hero.vision.texte}</p>
+              </div>
+            ) : null}
             <p className="etiquette">{page.hero.surTitre}</p>
             <Affiche
               before={page.hero.titre.avant}

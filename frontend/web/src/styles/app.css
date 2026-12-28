@@ -8252,6 +8252,31 @@ html:has(.shell--public) {
   font-size: var(--t-bouton);
 }
 
+/* La vision (28/12) : ce qu'est EduQuali, avant de s'adresser au lecteur.
+   Un bloc à part, séparé par un filet de ce qui suit. */
+.site-hero__vision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding-bottom: var(--espace-4);
+  border-bottom: var(--trait-fin) solid var(--filet);
+}
+
+.site-hero__vision-titre {
+  margin: 0;
+  color: var(--violette);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 800;
+  line-height: var(--lh-titre);
+}
+
+.site-hero__vision-texte {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--crayon);
+}
+
 /* L'appel et sa note vont ensemble : ils se touchent, et se detachent du
    texte qui les precede. */
 .site-gestes {
