@@ -128,6 +128,16 @@ abstract final class AppColors {
   static const Color marqueEncre = Color(0xFF1E1A3A);
   static const Color marquePapier = Color(0xFFFAF7F2);
 
+  // Une couleur par matière (28/12) : le bord d'une ligne d'agenda, le point
+  // d'une matière. Jamais sous du texte : le nom de la matière est écrit à côté.
+  static const Color matiereMaths = Color(0xFF3A2FC9);
+  static const Color matierePhysique = Color(0xFF2563EB);
+  static const Color matiereChimie = Color(0xFFE0A100);
+  static const Color matiereSvt = Color(0xFF1E7A4C);
+  static const Color matiereHistoire = Color(0xFFB8723C);
+  static const Color matiereLangues = Color(0xFF0891B2);
+  static const Color matiereFrancais = Color(0xFFC2255C);
+
   // =========================================================================
   // Le thème Tableau
   //

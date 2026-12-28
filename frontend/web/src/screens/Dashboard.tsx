@@ -451,6 +451,7 @@ function AgendaProf({
                 jour={jourCourt(s.startsAt, maintenant)}
                 heure={timeLabel(new Date(debut))}
                 maintenant={ouverte}
+                matiere={s.subject ?? s.title}
               >
                 <span className="agenda-ligne__haut">
                   <strong>{s.subject ?? s.title ?? 'Cours'}</strong>

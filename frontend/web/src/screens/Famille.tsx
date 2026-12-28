@@ -953,7 +953,7 @@ function AgendaEleve({
             {ensuite.map((s) => {
               const payee = s.enrolmentStatus === 'CONFIRMED'
               return (
-                <Creneau key={s.enrolmentId} jour={jourCourt(s.startsAt, maintenant)} heure={timeLabel(new Date(s.startsAt))}>
+                <Creneau key={s.enrolmentId} jour={jourCourt(s.startsAt, maintenant)} heure={timeLabel(new Date(s.startsAt))} matiere={s.subject?.name ?? s.title}>
                   <strong>{s.subject?.name ?? s.title ?? 'Cours'}</strong>
                   <span className="muted small">
                     {[s.level?.name, `${s.durationMinutes} min`].filter(Boolean).join(' · ')}

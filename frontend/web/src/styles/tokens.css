@@ -160,6 +160,19 @@
   --marque-papier: #faf7f2;
 
   /*
+   * Une couleur par matière (28/12) : le bord d'une ligne d'agenda, le point
+   * d'une matière. Les mêmes dans les deux thèmes, et jamais sous du texte —
+   * le nom de la matière est toujours écrit à côté.
+   */
+  --matiere-maths: #3a2fc9;
+  --matiere-physique: #2563eb;
+  --matiere-chimie: #e0a100;
+  --matiere-svt: #1e7a4c;
+  --matiere-histoire: #b8723c;
+  --matiere-langues: #0891b2;
+  --matiere-francais: #c2255c;
+
+  /*
    * Les pages publiques du site (15/12), et elles seules.
    *
    * Mesure avant : sept sections de suite separees par 0,023 a 0,035 de
@@ -251,9 +264,15 @@
    * deux ombres restent teintees d'encre, jamais grises, et gardent leurs
    * roles : le repos pose la carte, le survol la souleve.
    */
-  --ombre-repos: 0 1px 2px rgba(30, 26, 58, 0.06),
-    0 6px 16px rgba(30, 26, 58, 0.1);
-  --ombre-survol: 0 12px 28px rgba(30, 26, 58, 0.16);
+  /*
+   * Le 28/12 : un liseré d'un pixel dans l'ombre même. La carte se détache
+   * nette du papier lavande, sans contour — le relief reste une ombre.
+   */
+  --ombre-repos: 0 0 0 1px rgba(30, 26, 58, 0.05),
+    0 1px 2px rgba(30, 26, 58, 0.08),
+    0 8px 20px rgba(30, 26, 58, 0.1);
+  --ombre-survol: 0 0 0 1px rgba(30, 26, 58, 0.06),
+    0 14px 32px rgba(30, 26, 58, 0.18);
   --ombre-feuille: 0 -4px 24px rgba(30, 26, 58, 0.12);
   --ombre-dialogue: 0 16px 48px rgba(30, 26, 58, 0.18);
   --ombre-bouton: 0 4px 0 0 #2a2196;

@@ -82,9 +82,16 @@ void main() {
       'marque-surligneur': AppColors.marqueSurligneur,
       'marque-encre': AppColors.marqueEncre,
       'marque-papier': AppColors.marquePapier,
+      'matiere-maths': AppColors.matiereMaths,
+      'matiere-physique': AppColors.matierePhysique,
+      'matiere-chimie': AppColors.matiereChimie,
+      'matiere-svt': AppColors.matiereSvt,
+      'matiere-histoire': AppColors.matiereHistoire,
+      'matiere-langues': AppColors.matiereLangues,
+      'matiere-francais': AppColors.matiereFrancais,
     };
 
-    test('les 24 couleurs de la charte sont déclarées', () {
+    test('les 31 couleurs de la charte sont déclarées', () {
       // Le garde-fou sur le garde-fou : si la charte gagne une couleur, ce
       // test le dit au lieu de la laisser manquer en silence.
       expect(cahier.keys.toSet(), tokens.keys.toSet());
@@ -96,7 +103,7 @@ void main() {
        * transparence : elle s’y écrit `rgba(30,26,58,0.45)`, pas en
        * hexadécimal. Le comparateur rend `#rrggbb` ; comparer les deux
        * reviendrait à comparer deux écritures, pas deux couleurs. Sa
-       * présence est tenue par le test des 24 jetons, au-dessus.
+       * présence est tenue par le test des 31 jetons, au-dessus.
        */
       if (nom == 'voile') continue;
       test('`$nom` vaut sa valeur de charte', () {

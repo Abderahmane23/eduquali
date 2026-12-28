@@ -16586,3 +16586,89 @@ a.tb-ligne {
     border: 0;
   }
 }
+
+/* =====================================================================
+   Le lot design du 28/12 : les matières, les chiffres, le mouvement
+   =====================================================================
+
+   Une couleur par matière sur le bord d'une ligne d'agenda ; des chiffres
+   plus grands et plus serrés sur ordinateur ; une carte qu'on touche qui se
+   soulève et s'enfonce ; une barre qui se remplit à l'arrivée. Le bloc
+   `prefers-reduced-motion` de `tokens.css` ramène toutes les durées à 1 ms. */
+
+.agenda-ligne__case[data-matiere] {
+  border-inline-start: 4px solid var(--couleur-matiere);
+}
+
+[data-matiere='maths'] {
+  --couleur-matiere: var(--matiere-maths);
+}
+
+[data-matiere='physique'] {
+  --couleur-matiere: var(--matiere-physique);
+}
+
+[data-matiere='chimie'] {
+  --couleur-matiere: var(--matiere-chimie);
+}
+
+[data-matiere='svt'] {
+  --couleur-matiere: var(--matiere-svt);
+}
+
+[data-matiere='histoire'] {
+  --couleur-matiere: var(--matiere-histoire);
+}
+
+[data-matiere='langues'] {
+  --couleur-matiere: var(--matiere-langues);
+}
+
+[data-matiere='francais'] {
+  --couleur-matiere: var(--matiere-francais);
+}
+
+[data-matiere='autre'] {
+  --couleur-matiere: var(--ligne);
+}
+
+.kpi__valeur {
+  letter-spacing: -0.02em;
+}
+
+.kpi--lien {
+  transition: box-shadow var(--duree-courte) var(--courbe-sortie),
+    transform var(--duree-courte) var(--courbe-sortie),
+    border-color var(--duree-courte) var(--courbe-sortie);
+}
+
+.kpi--lien:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kpi--lien:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes barre-remplie {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.progress__bar {
+  transform-origin: left center;
+  animation: barre-remplie var(--duree-celebration) var(--courbe-sortie) both;
+}
+
+@media (min-width: 840px) {
+  .kpi__valeur {
+    font-size: var(--t-titre-bureau);
+  }
+
+  .kpi__libelle {
+    font-size: var(--t-secondaire);
+  }
+}

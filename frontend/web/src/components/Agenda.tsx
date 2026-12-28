@@ -11,6 +11,8 @@
  */
 import type { ReactNode } from 'react'
 
+import { matiereDe } from './Motif'
+
 const JOURS_COURTS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam']
 const JOURS_TITRE = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.']
 const JOUR = 86_400_000
@@ -58,16 +60,25 @@ export function SeptJours({ instants, maintenant }: { instants: number[]; mainte
   )
 }
 
-/** Une ligne d'agenda : le jour et l'heure à gauche, la case à droite. */
+/**
+ * Une ligne d'agenda : le jour et l'heure à gauche, la case à droite.
+ *
+ * La case porte la couleur de sa matière sur son bord (28/12) : trois
+ * séances de suite se distinguent d'un coup d'œil. Le nom de la matière
+ * reste écrit — la couleur ne porte jamais seule le sens.
+ */
 export function Creneau({
   jour,
   heure,
   maintenant = false,
+  matiere,
   children,
 }: {
   jour: string
   heure: string
   maintenant?: boolean
+  /** Le nom de la matière, ou le titre de la séance qui la contient. */
+  matiere?: string | null
   children: ReactNode
 }) {
   return (
@@ -76,7 +87,12 @@ export function Creneau({
         {jour}
         <b>{heure}</b>
       </span>
-      <div className={maintenant ? 'agenda-ligne__case agenda-ligne__case--maintenant' : 'agenda-ligne__case'}>{children}</div>
+      <div
+        className={maintenant ? 'agenda-ligne__case agenda-ligne__case--maintenant' : 'agenda-ligne__case'}
+        data-matiere={matiere ? matiereDe(matiere) : undefined}
+      >
+        {children}
+      </div>
     </li>
   )
 }

@@ -491,6 +491,7 @@ function Prochaines({ tableau }: { tableau: Tableau }) {
               key={seance.id}
               jour={jourCourt(seance.debut, maintenant)}
               heure={timeLabel(new Date(seance.debut))}
+              matiere={seance.titre}
             >
               <strong>{seance.titre}</strong>
               <span className="agenda-ligne__detail">
