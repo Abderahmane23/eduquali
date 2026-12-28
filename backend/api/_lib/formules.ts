@@ -208,10 +208,10 @@ export type PeriodeEcole = keyof typeof ECOLE_PERIODES
 export const STUDIO = {
   code: 'STUDIO',
   nom: 'Studio IA',
-  prixGnf: 300_000,
+  prixGnf: 90_000,
   jours: 30,
   creationsDEssai: 1,
-  creationsParMois: 30,
+  creationsParMois: 15,
   labosCompris: 1,
   prixLaboGnf: 50_000,
 } as const

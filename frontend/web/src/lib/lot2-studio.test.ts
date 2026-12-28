@@ -7,11 +7,12 @@ const lire = (chemin: string) => readFileSync(join(__dirname, chemin), 'utf8')
 
 describe('lot 2, le Studio IA du professeur (28/12)', () => {
   it('LE PRIX ET LES PLAFONDS VIENNENT DU FICHIER QUE LE SERVEUR LIT', () => {
-    expect(TARIFS.studio.prixGnf).toBe(300000)
+    // 300 000 puis 90 000 GNF (28/12 au soir), et 15 créations par mois pour tenir la marge.
+    expect(TARIFS.studio.prixGnf).toBe(90000)
     expect(TARIFS.studio.creationsDEssai).toBe(1)
-    expect(TARIFS.studio.creationsParMois).toBe(30)
+    expect(TARIFS.studio.creationsParMois).toBe(15)
     const ecran = lire('../screens/Studio.tsx')
-    expect(ecran).not.toMatch(/300[\s\u00a0\u202f]?000/)
+    expect(ecran).not.toMatch(/90[\s\u00a0\u202f]?000/)
     expect(ecran).toContain('TARIFS.studio.prixGnf')
   })
 
