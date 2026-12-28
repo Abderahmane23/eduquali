@@ -15,14 +15,18 @@ import {
 } from '../communs'
 import {
   candidatsProjectile,
+  DUREE_DE_LA_POUSSEE,
   dureeDuVol,
   expliquerProjectile,
   fleche,
+  FORCES,
+  forceDeLaVitesse,
+  MASSE_DU_PROJECTILE,
   portee,
   position,
   REGLAGES_PROJECTILE,
   SENS_DE_LA_PORTEE,
-  VITESSES,
+  vitesseDeLaForce,
   type EtatProjectile,
 } from './projectile.regles'
 import { TirImmersif } from '../tir3d/TirImmersif'
@@ -173,13 +177,19 @@ export function LaboProjectile({ c, jour }: { c: Commun; jour: string }) {
         </button>
         <Curseur {...REGLAGES_PROJECTILE.angle} valeur={etat.angle} min={15} max={75} pas={5} unite="°" ecrire={(v) => `${nombre(v, 1)}°`} onChange={(angle) => regler({ angle })} />
         <Choix
-          {...REGLAGES_PROJECTILE.vitesse}
-          // Au-delà de 32 m/s, la portée sortirait du dessin (100 m).
-          autre={{ min: 1, max: 32, unite: 'm/s' }}
-          valeurs={VITESSES}
-          valeur={etat.vitesse as (typeof VITESSES)[number]}
-          ecrire={(v) => `${v} m/s`}
-          onChange={(vitesse) => regler({ vitesse })}
+          {...REGLAGES_PROJECTILE.force}
+          // Au-delà de 160 N (32 m/s), la portée sortirait du dessin (100 m).
+          autre={{ min: 5, max: 160, unite: 'N' }}
+          valeurs={FORCES}
+          valeur={forceDeLaVitesse(etat.vitesse)}
+          ecrire={(f) => `${nombre(f, 0)} N`}
+          onChange={(force) => regler({ vitesse: vitesseDeLaForce(force) })}
+        />
+        <Lecture
+          titre="Vitesse au départ"
+          lettre="v"
+          valeur={`${nombre(etat.vitesse, 1)} m/s`}
+          detail={`Force × durée de la poussée ÷ masse : ${nombre(forceDeLaVitesse(etat.vitesse), 0)} N × ${nombre(DUREE_DE_LA_POUSSEE, 1)} s ÷ ${nombre(MASSE_DU_PROJECTILE, 1)} kg.`}
         />
         <Valeurs {...expliquerProjectile(etat)} />
         <PanneauDefis laboId="projectile" defis={defis} c={c} />

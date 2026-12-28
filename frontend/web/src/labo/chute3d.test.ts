@@ -43,11 +43,15 @@ describe('la chute libre immersive', () => {
     expect(lire('chute3d/ChuteImmersive.tsx')).toContain("matchMedia?.('(prefers-reduced-motion: reduce)')")
   })
 
-  it('TROIS ASTRES QUI SONT AUSSI DE VRAIS BOUTONS', () => {
+  it('SIX ASTRES QUI SONT AUSSI DE VRAIS BOUTONS (28/12 : VÉNUS, JUPITER, SATURNE)', () => {
     const enveloppe = lire('chute3d/ChuteImmersive.tsx')
     expect(enveloppe).toContain('aria-hidden="true"')
     expect(enveloppe).toContain('role="group" aria-label="Choisir un astre"')
-    for (const nom of ["nom: 'Terre'", "nom: 'Lune'", "nom: 'Mars'"]) expect(enveloppe).toContain(nom)
+    expect(enveloppe).toContain('ASTRES.map((a) => ({')
+    const calculs = lire('calculs.ts')
+    for (const nom of ["nom: 'Terre'", "nom: 'Lune'", "nom: 'Mars'", "nom: 'Vénus'", "nom: 'Jupiter'", "nom: 'Saturne'"]) {
+      expect(calculs).toContain(nom)
+    }
   })
 
   it('LE BRUIT EST CONTINU ET BORNÉ : LES COULEURS NE SAUTENT PAS', () => {

@@ -139,8 +139,20 @@ export function candidatsProjectile(): Candidat<EtatProjectile>[] {
 
 /* --- Les mots du labo (25/12) : chaque valeur dite avant sa formule ---------- */
 
+/*
+ * La force de poussée (28/12) : « il manque la force de poussée ». Le lanceur
+ * pousse une balle de 0,5 kg pendant 0,1 s ; la vitesse au départ en découle,
+ * v = F × Δt ÷ m. Les défis, eux, parlent toujours de vitesse.
+ */
+export const MASSE_DU_PROJECTILE = 0.5
+export const DUREE_DE_LA_POUSSEE = 0.1
+export const vitesseDeLaForce = (force: number) => (force * DUREE_DE_LA_POUSSEE) / MASSE_DU_PROJECTILE
+export const forceDeLaVitesse = (vitesse: number) => (vitesse * MASSE_DU_PROJECTILE) / DUREE_DE_LA_POUSSEE
+export const FORCES = VITESSES.map(forceDeLaVitesse)
+
 export const REGLAGES_PROJECTILE = {
   angle: { libelle: 'Angle du tir', lettre: 'θ', sens: 'L’inclinaison du lancer, au-dessus du sol.' },
+  force: { libelle: 'Force de poussée', lettre: 'F', sens: 'La poussée du lanceur sur la balle de 0,5 kg, pendant 0,1 s.' },
   vitesse: { libelle: 'Vitesse au départ', lettre: 'v', sens: 'Plus elle est grande, plus le projectile va loin.' },
 } satisfies Record<string, Reglage>
 

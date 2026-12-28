@@ -226,6 +226,16 @@ export function resoudre(id: string): EtatPhrase {
   return etat
 }
 
+/**
+ * Les défis d'une seule langue (28/12) : « Langues : ajouter le choix de la
+ * langue ». Des fonctions stables, pour que le tirage du jour ne se refasse
+ * qu'au changement de langue.
+ */
+export const CANDIDATS_PAR_LANGUE: Record<Langue, () => Candidat<EtatPhrase>[]> = {
+  fr: () => candidatsPhrase().filter((c) => c.cible?.startsWith('fr-')),
+  en: () => candidatsPhrase().filter((c) => c.cible?.startsWith('en-')),
+}
+
 export function candidatsPhrase(): Candidat<EtatPhrase>[] {
   return PHRASES.map((p) => {
     const point = pointDe(p)

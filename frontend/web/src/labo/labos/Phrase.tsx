@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 
+import { tirer } from '../defis'
 import {
+  Choix,
   ConsigneDuDefi,
   PanneauDefis,
   Retour,
@@ -10,11 +12,12 @@ import {
   type Commun,
 } from '../communs'
 import {
-  candidatsPhrase,
+  CANDIDATS_PAR_LANGUE,
   complete,
   depart,
   ecrire,
   juste,
+  LANGUES,
   malPlaces,
   PHRASES,
   phraseDe,
@@ -58,8 +61,20 @@ function regleDite(regle: string, langue: Langue): ReactNode {
   )
 }
 
+const CLE_LANGUE = 'labo-phrase-langue'
+
+const langueRetenue = (): Langue => {
+  try {
+    return localStorage.getItem(CLE_LANGUE) === 'en' ? 'en' : 'fr'
+  } catch {
+    return 'fr'
+  }
+}
+
 export function LaboPhrase({ c, jour }: { c: Commun; jour: string }) {
-  const defis = useDefisDuLabo('phrase', jour, candidatsPhrase)
+  // Le choix de la langue (28/12) : les défis du jour viennent de celle-ci.
+  const [langue, setLangue] = useState<Langue>(langueRetenue)
+  const defis = useDefisDuLabo('phrase', jour, CANDIDATS_PAR_LANGUE[langue])
   // À l'ouverture : la phrase du premier défi du jour.
   const [etat, setEtat] = useState<EtatPhrase>(() => depart(defis[0]?.cible ?? PHRASES[0]!.id))
   useVerifier('phrase', defis, etat, c)
@@ -147,6 +162,22 @@ export function LaboPhrase({ c, jour }: { c: Commun; jour: string }) {
         )}
       </div>
       <div className="labo__panneau" ref={panneau}>
+        <Choix
+          libelle="Langue"
+          valeurs={['fr', 'en'] as const}
+          valeur={langue}
+          ecrire={(l) => LANGUES[l]}
+          onChange={(l) => {
+            setLangue(l)
+            try {
+              localStorage.setItem(CLE_LANGUE, l)
+            } catch {
+              // Un navigateur sans stockage garde le choix jusqu'à la fermeture.
+            }
+            const premier = tirer(jour, 'phrase', CANDIDATS_PAR_LANGUE[l]())[0]
+            charger(premier?.cible ?? PHRASES.find((p) => p.point.startsWith(`${l}-`))?.id)
+          }}
+        />
         {finie ? <p className="labo__detail">La règle : {regleDite(point.regle, point.langue)}</p> : null}
         {finie && suivant ? (
           <button type="button" className="btn btn--primary" data-suite onClick={() => charger(suivant.cible)}>

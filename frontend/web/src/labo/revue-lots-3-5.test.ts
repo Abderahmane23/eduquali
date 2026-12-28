@@ -18,7 +18,9 @@ const VUES = ['Droites', 'Tangente', 'Projectile', 'Ph', 'Pile', 'Optique', 'Tri
 
 describe('lot 3 : le portable, et des dessins qui se lisent', () => {
   it('SUR UN ORDINATEUR, LA CONSIGNE RESTE À L’ÉCRAN ET LE DESSIN TIENT DANS LA HAUTEUR', () => {
-    expect(css).not.toMatch(/\.labo__consigne \{\s+display: none;/)
+    // Cachée seulement avant le premier geste (28/12), jamais sur un écran.
+    expect(css).not.toMatch(/^\.labo__consigne \{\s+display: none;/m)
+    expect(css).toContain(".labo[data-debut='attendu'] .labo__consigne {")
     // Borné par la hauteur de l'écran, avec un plancher : jamais « none ».
     expect(css).toContain('max-height: max(260px, min(520px, calc(100dvh - 400px)));')
     expect(css).not.toMatch(/\.labo__scene > svg \{\s+max-height: none;/)

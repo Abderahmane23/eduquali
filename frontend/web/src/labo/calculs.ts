@@ -169,7 +169,15 @@ export const ASTRES = [
   { id: 'terre', nom: 'Terre', g: 9.8 },
   { id: 'lune', nom: 'Lune', g: 1.6 },
   { id: 'mars', nom: 'Mars', g: 3.7 },
+  // Les planètes étudiées (28/12). Mercure n'y est pas : son g (3,70) se
+  // confond avec celui de Mars, et un défi « trouvez l'astre » aurait deux
+  // réponses.
+  { id: 'venus', nom: 'Vénus', g: 8.9 },
+  { id: 'jupiter', nom: 'Jupiter', g: 24.8 },
+  { id: 'saturne', nom: 'Saturne', g: 10.4 },
 ] as const
+
+export type IdDAstre = (typeof ASTRES)[number]['id']
 
 /** La durée de la chute, sans air : t = √(2h / g). */
 export function dureeDeChute(hauteur: number, g: number): number {

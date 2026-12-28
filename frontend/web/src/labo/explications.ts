@@ -173,6 +173,10 @@ export function expliquerFonction(e: EtatFonction): Explication {
 export const REGLAGES_CHUTE = {
   hauteur: { libelle: 'Hauteur', lettre: 'h', sens: 'D’où la bille est lâchée.' },
   astre: { libelle: 'Astre', sens: 'Chaque astre attire plus ou moins fort.' },
+  // La masse et la taille de la bille (28/12) : elles font son poids et son
+  // dessin, pas la durée de sa chute.
+  masse: { libelle: 'Masse de la bille', lettre: 'm', sens: 'Elle change le poids, pas la durée de la chute.' },
+  diametre: { libelle: 'Diamètre de la bille', lettre: 'd' },
 } satisfies Record<string, Reglage>
 
 export const SENS_DE_LA_DUREE = 'Le temps que met la bille pour toucher le sol.'

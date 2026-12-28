@@ -51,7 +51,8 @@ describe('les laboratoires dans le produit', () => {
     const tableau = lire('labo/LaboTableau.tsx')
     expect(tableau).toContain("autre={{ min: 1, max: 200, unite: 'm' }}")
     expect(tableau).toContain("autre={{ min: 1, max: 24, unite: 'V' }}")
-    expect(lire('labo/labos/Projectile.tsx')).toContain("autre={{ min: 1, max: 32, unite: 'm/s' }}")
+    // La force de poussée (28/12) : 160 N donnent 32 m/s, la limite du dessin.
+    expect(lire('labo/labos/Projectile.tsx')).toContain("autre={{ min: 5, max: 160, unite: 'N' }}")
     expect(lire('labo/labos/Optique.tsx')).toContain("autre={{ min: 2, max: 30, unite: 'cm' }}")
   })
 

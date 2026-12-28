@@ -89,6 +89,18 @@ export function LaboOptique({ c, jour }: { c: Commun; jour: string }) {
             </clipPath>
           </defs>
           <path d={`M4 ${AXE}H356`} stroke="var(--crayon)" strokeWidth="1.5" />
+          {/* Les mesures sur l'axe (28/12) : un trait tous les 5 cm, un nombre
+              tous les 20 cm ; la lentille est le zéro. */}
+          <g aria-hidden="true">
+            {Array.from({ length: 29 }, (_, k) => (k - 14) * 5).map((cm) => (
+              <path key={`t${cm}`} d={`M${x(cm)} ${AXE - (cm % 20 === 0 ? 5 : 3)}V${AXE + (cm % 20 === 0 ? 5 : 3)}`} stroke="var(--crayon)" strokeWidth="1" />
+            ))}
+            {[-60, -40, -20, 20, 40, 60].map((cm) => (
+              <text key={`n${cm}`} x={x(cm)} y={AXE + 34} textAnchor="middle" className="labo__legende labo__legende--nue">
+                {cm < 0 ? `−${-cm}` : cm === 60 ? '60 cm' : cm}
+              </text>
+            ))}
+          </g>
           {/* La lentille : un trait fin, deux pointes vers l'extérieur. */}
           <path d={`M${CENTRE} 14V206M${CENTRE - 7} 24L${CENTRE} 14L${CENTRE + 7} 24M${CENTRE - 7} 196L${CENTRE} 206L${CENTRE + 7} 196`} fill="none" stroke="var(--encre)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           <g clipPath={`url(#${cadre})`} fill="none" strokeLinecap="round">

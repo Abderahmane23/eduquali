@@ -28,11 +28,13 @@ import {
   R2,
   sommet,
   TENSIONS,
+  vitesseFinale,
   type EtatFonction,
   type EtatOhm,
 } from './calculs'
 import { dureeDeLaPoussiere, dureeDuTour, useGsap, type Gsap } from './animations'
 import { ChuteImmersive } from './chute3d/ChuteImmersive'
+import { INTRODUCTIONS } from './introductions'
 import {
   Choix,
   ConsigneDuDefi,
@@ -109,6 +111,48 @@ const LaboComplexes = lazy(() => import('./labos/Complexes').then((m) => ({ defa
 const LaboGenetique = lazy(() => import('./labos/Genetique').then((m) => ({ default: m.LaboGenetique })))
 const LaboPhrase = lazy(() => import('./labos/Phrase').then((m) => ({ default: m.LaboPhrase })))
 
+/*
+ * L'entrée d'un labo (28/12) : la définition, l'objectif, puis un geste
+ * simple. Les cinq défis ne paraissent qu'après ce premier geste — n'importe
+ * lequel, sur le labo lui-même — et l'entrée se replie alors en une ligne.
+ * Le labo déjà commencé s'en souvient sur cet appareil.
+ */
+const CLE_COMMENCES = 'labo-commences'
+
+function lireCommences(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLE_COMMENCES) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+function EntreeDuLabo({ id, commence }: { id: IdDeLabo; commence: boolean }) {
+  const intro = INTRODUCTIONS[id]
+  if (commence) {
+    return (
+      <details className="labo__pli labo__entree-pliee">
+        <summary className="labo__pli-titre">Définition et objectif</summary>
+        <p className="labo__entree-ligne">{intro.definition}</p>
+        <p className="labo__entree-ligne">{intro.objectif}</p>
+      </details>
+    )
+  }
+  return (
+    <section className="labo__entree" aria-label="Pour commencer">
+      <p className="labo__entree-ligne">
+        <strong>Définition.</strong> {intro.definition}
+      </p>
+      <p className="labo__entree-ligne">
+        <strong>Objectif.</strong> {intro.objectif}
+      </p>
+      <p className="labo__entree-geste">
+        <strong>Pour commencer :</strong> {intro.geste}
+      </p>
+    </section>
+  )
+}
+
 /** L'icône de la matière, devant sa liste (lot 3.7). */
 function MatiereIcone({ matiere }: { matiere: IdDeMatiere }) {
   const Icone = ICONES[matiere]
@@ -128,6 +172,18 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
   // Le jour à l'ouverture : les défis ne changent pas sous les yeux à minuit.
   const [jour] = useState(() => jourLocal(new Date()))
   const defis = useMemo(() => defisDuJour(jour), [jour])
+  const [commences, setCommences] = useState(lireCommences)
+  const commence = commences.has(choisi)
+  const commencer = () => {
+    if (commence) return
+    const suite = new Set(commences).add(choisi)
+    setCommences(suite)
+    try {
+      localStorage.setItem(CLE_COMMENCES, JSON.stringify([...suite]))
+    } catch {
+      // Sans stockage, l'entrée revient à la prochaine ouverture : rien de grave.
+    }
+  }
 
   const reussir = useCallback(
     async (laboId: IdDeLabo, defi: string) => {
@@ -149,7 +205,7 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
 
   const commun: Commun = { faits, dernier, plafond, mode, onReussi: reussir }
   return (
-    <div className="labo">
+    <div className="labo" data-debut={commence ? 'fait' : 'attendu'}>
       {/*
         L'en-tête du croquis (27/12) : « Lab », et une seule pastille
         « Changer d'exercice » — une liste groupée par matière, à la place de
@@ -174,6 +230,16 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
           </select>
         </label>
       </div>
+      <EntreeDuLabo id={choisi} commence={commence} />
+      {/* Le premier geste sur le labo ouvre les défis (28/12). `display:
+          contents` : cette enveloppe n'existe pas pour la mise en page. */}
+      <div
+        className="labo__exercice"
+        onPointerDownCapture={commencer}
+        onKeyDownCapture={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') commencer()
+        }}
+      >
       {choisi === 'ohm' && <LaboOhm c={commun} defis={defis.ohm} />}
       {choisi === 'fonctions' && <LaboFonctions c={commun} defis={defis.fonctions} />}
       {choisi === 'chimie' && <LaboChimie c={commun} defis={defis.chimie} />}
@@ -192,7 +258,48 @@ export function LaboTableau({ mode }: { mode: ModeDuLabo }) {
         {choisi === 'genetique' && <LaboGenetique c={commun} jour={jour} />}
         {choisi === 'phrase' && <LaboPhrase c={commun} jour={jour} />}
       </Suspense>
+      </div>
     </div>
+  )
+}
+
+/**
+ * La chute, seconde par seconde (28/12) : la distance parcourue et la
+ * vitesse à la fin de chaque seconde, jusqu'au sol. Repliée : on l'ouvre pour
+ * vérifier un calcul.
+ */
+function ReleveParSeconde({ hauteur, g }: { hauteur: number; g: number }) {
+  const total = dureeDeChute(hauteur, g)
+  const secondes = Array.from({ length: Math.min(12, Math.floor(total)) }, (_, k) => k + 1)
+  return (
+    <details className="labo__pli">
+      <summary className="labo__pli-titre">Seconde par seconde</summary>
+      <div className="tableau">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Temps</th>
+              <th scope="col">Distance parcourue</th>
+              <th scope="col">Vitesse</th>
+            </tr>
+          </thead>
+          <tbody>
+            {secondes.map((s) => (
+              <tr key={s}>
+                <td>{s} s</td>
+                <td>{nombre(distanceParcourue(s, g))} m</td>
+                <td>{nombre(g * s)} m/s</td>
+              </tr>
+            ))}
+            <tr>
+              <td>{nombre(total, 2)} s</td>
+              <td>{nombre(hauteur)} m · au sol</td>
+              <td>{nombre(vitesseFinale(hauteur, g))} m/s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
   )
 }
 
@@ -638,8 +745,14 @@ function LaboChimie({ c, defis }: { c: Commun; defis: Defi<EtatChimie>[] }) {
 
 /* --- 4. Physique -------------------------------------------------------- */
 
+/** La masse (g) et le diamètre (cm) de la bille, au choix (28/12). */
+const MASSES = [10, 50, 200, 1000] as const
+const DIAMETRES = [1, 2, 4, 8] as const
+
 function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
   const [etat, setEtat] = useState<EtatChute>({ hauteur: 20, astre: 'terre', arrivee: false })
+  const [masse, setMasse] = useState<(typeof MASSES)[number]>(50)
+  const [diametre, setDiametre] = useState<(typeof DIAMETRES)[number]>(4)
   const [t, setT] = useState(0)
   const [enChute, setEnChute] = useState(false)
   const anim = useRef(0)
@@ -732,7 +845,7 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
         {/* L'espace, le zoom, puis la surface en 3D (lot 3.6, 25/12). Sans
             WebGL, ou si three.js ne se charge pas, le dessin à plat reste. */}
         <ChuteImmersive
-          astre={etat.astre as 'terre' | 'lune' | 'mars'}
+          astre={etat.astre}
           hauteur={etat.hauteur}
           parcouru={parcouru}
           arrivee={etat.arrivee}
@@ -757,8 +870,8 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
                 ))}
               </g>
               <g ref={bille}>
-                <circle cx="130" cy={y} r="14" fill="var(--violette)" stroke="var(--encre)" strokeWidth="2" />
-                <circle cx="125" cy={y - 5} r="4" fill="#fff" opacity="0.7" />
+                <circle cx="130" cy={y} r={6 + diametre * 2} fill="var(--violette)" stroke="var(--encre)" strokeWidth="2" />
+                <circle cx={128 - diametre} cy={y - 2 - diametre / 2} r={1.5 + diametre / 2} fill="#fff" opacity="0.7" />
               </g>
             </svg>
           }
@@ -784,8 +897,17 @@ function LaboChute({ c, defis }: { c: Commun; defis: Defi<EtatChute>[] }) {
           ecrire={(id) => ASTRES.find((a) => a.id === id)!.nom}
           onChange={(id) => regler({ astre: id })}
         />
+        <Choix {...REGLAGES_CHUTE.masse} valeurs={MASSES} valeur={masse} ecrire={(m) => (m >= 1000 ? `${m / 1000} kg` : `${m} g`)} onChange={setMasse} />
+        <Choix {...REGLAGES_CHUTE.diametre} valeurs={DIAMETRES} valeur={diametre} ecrire={(d) => `${d} cm`} onChange={setDiametre} />
+        <Lecture
+          titre="Poids de la bille"
+          lettre="P"
+          valeur={`${nombre((masse / 1000) * g, 2)} N`}
+          detail={`Masse × pesanteur : ${nombre(masse / 1000, 3)} kg × ${nombre(g)} m/s².`}
+        />
+        <ReleveParSeconde hauteur={etat.hauteur} g={g} />
         <Valeurs {...expliquerChute(etat)} />
-        <p className="labo__formule">Sans air, la masse ne change rien : une plume et une bille arrivent ensemble.</p>
+        <p className="labo__formule">Sans air, ni la masse ni la taille ne changent la durée : une plume et une bille arrivent ensemble.</p>
         <PanneauDefis laboId="chute" defis={defis} c={c} />
       </div>
     </div>

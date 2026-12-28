@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   AmbientLight,
   BackSide,
+  DoubleSide,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -24,6 +25,7 @@ import {
   Points,
   PointsMaterial,
   Raycaster,
+  RingGeometry,
   Scene,
   SphereGeometry,
   Vector2,
@@ -55,15 +57,24 @@ import { fbm } from './bruit'
  *     ou l'onglet caché ;
  *   * three.js n'est téléchargé que par ce labo, à son ouverture.
  */
-export type IdDAstre = 'terre' | 'lune' | 'mars'
+export type { IdDAstre } from '../calculs'
+import type { IdDAstre } from '../calculs'
 
 /* --- Les astres, vus de l'espace ------------------------------------------ */
 
+// Deux rangées (28/12) : Vénus, la Terre et sa Lune, Mars en haut ; les deux
+// géantes en bas.
 const ASTRES_3D: Record<IdDAstre, { rayon: number; x: number; y: number; inclinaison: number }> = {
-  terre: { rayon: 1.25, x: -3.1, y: 0, inclinaison: 0.41 },
-  lune: { rayon: 0.55, x: 0, y: 0.75, inclinaison: 0.1 },
-  mars: { rayon: 0.85, x: 2.9, y: -0.2, inclinaison: 0.44 },
+  venus: { rayon: 0.8, x: -3.4, y: 1.2, inclinaison: 0.05 },
+  terre: { rayon: 1, x: -0.9, y: 1.1, inclinaison: 0.41 },
+  lune: { rayon: 0.38, x: 0.75, y: 1.95, inclinaison: 0.1 },
+  mars: { rayon: 0.7, x: 2.9, y: 1.1, inclinaison: 0.44 },
+  jupiter: { rayon: 1.25, x: -1.9, y: -1.45, inclinaison: 0.05 },
+  saturne: { rayon: 0.95, x: 2.0, y: -1.45, inclinaison: 0.47 },
 }
+
+/** Les astres sans air : un ciel noir, et des étoiles en plein jour. */
+const SANS_AIR = new Set<IdDAstre>(['lune'])
 
 function couleurDeLAstre(id: IdDAstre, p: Vector3): RVB {
   const latitude = Math.abs(p.y)
@@ -74,6 +85,19 @@ function couleurDeLAstre(id: IdDAstre, p: Vector3): RVB {
     const m = fbm(p.x * 4, p.y * 4, p.z * 4, 3, 11)
     if (n > 0.66) return meler(rvb(0x8b7b62), rvb(0xd8d2c4), (n - 0.66) / 0.12)
     return meler(rvb(0x2f7d3c), rvb(0x9b7a45), m * 1.3 - 0.3 + latitude * 0.3)
+  }
+  if (id === 'venus') {
+    // Des nuages épais, jaunes, en tourbillons.
+    const n = fbm(p.x * 1.6 + p.y * 2, p.y * 3, p.z * 1.6, 4, 51)
+    return meler(rvb(0xc99a4e), rvb(0xf4e1ae), n)
+  }
+  if (id === 'jupiter' || id === 'saturne') {
+    // Des bandes de nuages, parallèles à l'équateur.
+    const remous = fbm(p.x * 3, p.y * 3, p.z * 3, 3, id === 'jupiter' ? 61 : 71)
+    const bande = 0.5 + 0.5 * Math.sin(p.y * (id === 'jupiter' ? 13 : 9) + remous * 2.4)
+    return id === 'jupiter'
+      ? meler(rvb(0xa86d45), rvb(0xf1e2c8), bande)
+      : meler(rvb(0xc9a96c), rvb(0xf3e6c4), bande)
   }
   if (id === 'lune') {
     const n = fbm(p.x * 2.2, p.y * 2.2, p.z * 2.2, 4, 5)
@@ -98,7 +122,7 @@ function geometrieDAstre(id: IdDAstre, rayon: number, detail: number): BufferGeo
     const [r, v, b] = couleurDeLAstre(id, p)
     couleurs.push(r, v, b)
     // Un peu de relief sur la Lune et sur Mars : la lumière rasante le révèle.
-    if (id !== 'terre') {
+    if (id === 'lune' || id === 'mars') {
       const relief = 1 + (fbm(p.x * 5, p.y * 5, p.z * 5, 3, 41) - 0.5) * 0.05
       position.setXYZ(i, p.x * rayon * relief, p.y * rayon * relief, p.z * rayon * relief)
     }
@@ -116,14 +140,26 @@ function astre(id: IdDAstre, rayon: number, detail = 5): Group {
   )
   corps.userData.astre = id
   groupe.add(corps)
-  if (id === 'terre' || id === 'mars') {
+  if (id === 'saturne') {
+    // Les anneaux, inclinés avec la planète.
+    const anneaux = new Mesh(
+      new RingGeometry(rayon * 1.35, rayon * 2.2, 72),
+      new MeshBasicMaterial({ color: 0xe6d3a4, side: DoubleSide, transparent: true, opacity: 0.7, depthWrite: false }),
+    )
+    anneaux.rotation.x = -Math.PI / 2
+    groupe.add(anneaux)
+  }
+  if (id !== 'lune') {
     // L'atmosphère : un halo, dessiné par l'arrière.
+    const teinte: Record<IdDAstre, number> = {
+      terre: 0x6fb2ff, mars: 0xffb27a, venus: 0xffe0a0, jupiter: 0xffd9a8, saturne: 0xfff0c8, lune: 0,
+    }
     const halo = new Mesh(
       new SphereGeometry(rayon * 1.07, 40, 24),
       new MeshBasicMaterial({
-        color: id === 'terre' ? 0x6fb2ff : 0xffb27a,
+        color: teinte[id],
         transparent: true,
-        opacity: id === 'terre' ? 0.22 : 0.12,
+        opacity: id === 'terre' || id === 'venus' ? 0.22 : 0.12,
         side: BackSide,
         blending: AdditiveBlending,
         depthWrite: false,
@@ -168,6 +204,11 @@ const DECORS: Record<IdDAstre, Decor> = {
   terre: { ciel: [0x3d8fd8, 0xd6ecf8], sol: [0x3d7f34, 0x86ad4c], brouillard: 0xd6ecf8, soleil: 0xfff0d2, ambiance: [0xcfe6ff, 0x4b5b2d], relief: 9, bille: 0x3a2fc9 },
   lune: { ciel: [0x000004, 0x0a0a14], sol: [0x6f6f75, 0xb4b4b8], brouillard: null, soleil: 0xffffff, ambiance: [0x3a3a48, 0x18181c], relief: 3, bille: 0x3a2fc9 },
   mars: { ciel: [0xb9774a, 0xe9c49b], sol: [0x9c4226, 0xcf7a45], brouillard: 0xe2b28a, soleil: 0xffe1bd, ambiance: [0xf2caa2, 0x5a2a1a], relief: 6, bille: 0x3a2fc9 },
+  venus: { ciel: [0xb9782a, 0xf2c46e], sol: [0x6e4f2c, 0xb08a55], brouillard: 0xe6ae58, soleil: 0xffd590, ambiance: [0xf5cf8a, 0x5a3c18], relief: 5, bille: 0x3a2fc9 },
+  // Les géantes n'ont pas de sol : la bille tombe sur une plateforme posée
+  // sur la couche de nuages, que le décor montre.
+  jupiter: { ciel: [0x7a4a2a, 0xe8cfa6], sol: [0xb98a5a, 0xead2a8], brouillard: 0xd9b88c, soleil: 0xfff0d0, ambiance: [0xf0d5b0, 0x6a4a2a], relief: 2, bille: 0x3a2fc9 },
+  saturne: { ciel: [0x9c8248, 0xf0e2bc], sol: [0xc8ad74, 0xf0e0b6], brouillard: 0xe6d3a6, soleil: 0xfff3da, ambiance: [0xf3e5c2, 0x6e5a32], relief: 2, bille: 0x3a2fc9 },
 }
 
 function sol(id: IdDAstre, decor: Decor): Mesh {
@@ -208,6 +249,10 @@ function decorDe(id: IdDAstre): Object3D {
     groupe.add(instances(new ConeGeometry(1, 2.6, 7), new MeshStandardMaterial({ color: 0x2f6b35, roughness: 1, flatShading: true }), places, (s) => 2.4 * s))
   } else if (id === 'mars') {
     groupe.add(instances(new DodecahedronGeometry(1, 0), new MeshStandardMaterial({ color: 0x6e2c1a, roughness: 1, flatShading: true }), placesAuHasard(34, 6, 60, 13), (s) => 0.3 * s))
+  } else if (id === 'venus') {
+    groupe.add(instances(new DodecahedronGeometry(1, 0), new MeshStandardMaterial({ color: 0x4e3720, roughness: 1, flatShading: true }), placesAuHasard(30, 6, 60, 17), (s) => 0.35 * s))
+  } else if (id === 'jupiter' || id === 'saturne') {
+    // Pas de sol : des nuages au loin, rien d'autre.
   } else {
     // Sur la Lune : la Terre se lève, et les étoiles restent visibles.
     const terre = astre('terre', 9, 4)
@@ -258,7 +303,7 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
   soleil.position.set(-6, 3, 6)
   espace.add(soleil)
   const astres = new Map<IdDAstre, Group>()
-  for (const id of ['terre', 'lune', 'mars'] as IdDAstre[]) {
+  for (const id of Object.keys(ASTRES_3D) as IdDAstre[]) {
     const a = astre(id, ASTRES_3D[id].rayon)
     a.rotation.z = ASTRES_3D[id].inclinaison
     a.position.set(ASTRES_3D[id].x, ASTRES_3D[id].y, 0)
@@ -338,9 +383,9 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
     const s = new Scene()
     s.add(ciel(decor.ciel[0], decor.ciel[1]))
     if (decor.brouillard !== null) s.fog = new Fog(decor.brouillard, 60, 260)
-    if (id === 'lune') s.add(etoiles(700, 380, 5))
-    s.add(new HemisphereLight(decor.ambiance[0], decor.ambiance[1], id === 'lune' ? 0.6 : 1.1))
-    const lumiere = new DirectionalLight(decor.soleil, id === 'lune' ? 3 : 2.2)
+    if (SANS_AIR.has(id)) s.add(etoiles(700, 380, 5))
+    s.add(new HemisphereLight(decor.ambiance[0], decor.ambiance[1], SANS_AIR.has(id) ? 0.6 : 1.1))
+    const lumiere = new DirectionalLight(decor.soleil, SANS_AIR.has(id) ? 3 : 2.2)
     lumiere.position.set(30, 50, 20)
     s.add(lumiere)
     s.add(sol(id, decor))
@@ -407,10 +452,11 @@ export function creerScene(toile: HTMLCanvasElement, options: OptionsDeScene): S
 
   function placerDansLEspace() {
     // Les trois astres tiennent en largeur (≈ 8,6 unités) : on recule sur un cadre étroit.
-    const recul = Math.max(9.5, 10.6 / Math.max(0.4, camera.aspect))
+    // Six astres sur deux rangées (28/12) : ≈ 9 unités de large, 5 de haut.
+    const recul = Math.max(10.5, 11.8 / Math.max(0.4, camera.aspect))
     camera.position.set(0, 0.6, recul)
     // Le bandeau « Où lâcher la bille ? » couvre le bas du cadre : les astres montent au-dessus.
-    vise.set(0, camera.aspect < 1.6 ? -1.5 : -0.7, 0)
+    vise.set(0, camera.aspect < 1.6 ? -1.2 : -0.6, 0)
     camera.lookAt(vise)
   }
 

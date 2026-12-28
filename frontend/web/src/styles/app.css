@@ -16672,3 +16672,52 @@ a.tb-ligne {
     font-size: var(--t-secondaire);
   }
 }
+
+/* =====================================================================
+   Le labo du 28/12 : l'entrée, le premier geste, moins de texte
+   =====================================================================
+
+   L'entrée dit la définition, l'objectif et un geste simple ; les défis
+   paraissent après ce geste. L'explication ne garde que les noms, les
+   valeurs et la formule : le texte du labo passe au tiers. */
+
+.labo__exercice {
+  display: contents;
+}
+
+.labo__entree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin-bottom: var(--espace-3);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+}
+
+.labo__entree-ligne,
+.labo__entree-geste {
+  margin: 0;
+  font-size: var(--t-secondaire);
+  line-height: 1.45;
+}
+
+.labo__entree-geste {
+  margin-top: var(--espace-1);
+  color: var(--violette);
+  font-weight: 600;
+}
+
+.labo__entree-pliee {
+  margin-bottom: var(--espace-3);
+}
+
+.labo[data-debut='attendu'] .labo__defis,
+.labo[data-debut='attendu'] .labo__consigne {
+  display: none;
+}
+
+.labo__panneau .labo__valeurs .labo__valeur .labo__sens,
+.labo__panneau .labo__valeurs .labo__formule-lettres + .labo__formule-lettres {
+  display: none;
+}

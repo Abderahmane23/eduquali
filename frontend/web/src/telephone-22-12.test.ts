@@ -89,7 +89,8 @@ describe('les labos sur un téléphone', () => {
     }
     // Sur un ordinateur aussi, depuis le 24/12 : à 1366 × 768 la liste des
     // défis était sous le bas de l'écran, et rien ne disait quoi faire.
-    expect(css).not.toMatch(/\.labo__consigne \{\s+display: none;/)
+    // Cachée seulement avant le premier geste sur le labo (28/12).
+    expect(css).not.toMatch(/^\.labo__consigne \{\s+display: none;/m)
     // Le défi réussi est nommé : ce n'est pas forcément celui qu'on visait.
     // La consigne vit dans les pièces partagées depuis le 23/12.
     expect(lire('labo/communs.tsx')).toContain('`Défi ${reussi} réussi · à vous le défi ${defis.indexOf(courant) + 1}`')

@@ -16,6 +16,7 @@ import {
   vitesseFinale,
   type EtatFonction,
   type EtatOhm,
+  type IdDAstre,
 } from './calculs'
 
 /**
@@ -95,7 +96,7 @@ export interface EtatChimie {
 
 export interface EtatChute {
   hauteur: number
-  astre: 'terre' | 'lune' | 'mars'
+  astre: IdDAstre
   /** La bille est arrivée en bas, pour ces réglages-là. */
   arrivee: boolean
 }
@@ -340,7 +341,14 @@ function candidatsChimie(): Candidat<EtatChimie>[] {
 
 /* --- 4. Physique --------------------------------------------------------- */
 
-const NOMS = { terre: 'sur Terre', lune: 'sur la Lune', mars: 'sur Mars' } as const
+const NOMS: Record<IdDAstre, string> = {
+  terre: 'sur Terre',
+  lune: 'sur la Lune',
+  mars: 'sur Mars',
+  venus: 'sur Vénus',
+  jupiter: 'sur Jupiter',
+  saturne: 'sur Saturne',
+}
 
 function candidatsChute(): Candidat<EtatChute>[] {
   const liste: Candidat<EtatChute>[] = []

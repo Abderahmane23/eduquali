@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import type { IdDAstre, SceneDeChute } from './scene'
+import { ASTRES, nombre, type IdDAstre } from '../calculs'
+import type { SceneDeChute } from './scene'
 
 /**
  * La chute libre, immersive (lot 3.6, 25/12).
  *
- * Trois temps : l'espace et ses trois astres ; le zoom sur celui qu'on
+ * Trois temps : l'espace et ses six astres (trois planètes ajoutées le 28/12) ; le zoom sur celui qu'on
  * choisit ; sa surface, où la bille tombe du haut d'une tour. La physique,
  * les défis et le panneau ne changent pas : cette pièce ne fait que dessiner
  * ce que `LaboChute` calcule.
@@ -22,11 +23,11 @@ import type { IdDAstre, SceneDeChute } from './scene'
  * vrais boutons, et une phrase dit la scène. Le mouvement réduit coupe la
  * rotation, le zoom et la descente.
  */
-const ASTRES_AFFICHES: { id: IdDAstre; nom: string; g: string }[] = [
-  { id: 'terre', nom: 'Terre', g: '9,8' },
-  { id: 'lune', nom: 'Lune', g: '1,6' },
-  { id: 'mars', nom: 'Mars', g: '3,7' },
-]
+const ASTRES_AFFICHES: { id: IdDAstre; nom: string; g: string }[] = ASTRES.map((a) => ({
+  id: a.id,
+  nom: a.nom,
+  g: nombre(a.g),
+}))
 
 export function ChuteImmersive({
   astre,
