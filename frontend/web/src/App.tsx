@@ -316,6 +316,10 @@ const CoursePlayer = lazy(() =>
 const Promotions = lazy(() =>
   import('./screens/Promotions').then((m) => ({ default: m.Promotions })),
 )
+// La facture imprimable d'une annonce (28/12, 0121).
+const FactureDeLEcole = lazy(() =>
+  import('./screens/Promotions').then((m) => ({ default: m.FactureDeLEcole })),
+)
 /*
  * Ce qu'un professeur declare enseigner, ouvert le 17/10.
  *
@@ -874,6 +878,10 @@ export default function App() {
               <Route
                 path="/mises-en-avant"
                 element={<Guard><Promotions /></Guard>}
+              />
+              <Route
+                path="/mises-en-avant/factures/:id"
+                element={<Guard><FactureDeLEcole /></Guard>}
               />
 
               {/*

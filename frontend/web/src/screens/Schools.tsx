@@ -246,10 +246,10 @@ function Promotions() {
    * Le fil vient du serveur, et non de Supabase en direct.
    *
    * Deux choses s'y perdaient, et ce sont les deux qui font qu'une école
-   * paie : qui voit la publicité — « payer, c'est ne plus en voir » est une
-   * règle de formule, qu'aucune politique de ligne ne peut tenir — et le
-   * comptage des affichages, qui n'existait pas. L'école achetait une
-   * visibilité qu'elle ne pouvait pas mesurer.
+   * paie : qui voit l'annonce — mon réseau ou toute la communauté, et
+   * seulement jusqu'à la fin achetée — et le comptage des affichages, qui
+   * n'existait pas. L'école achetait une visibilité qu'elle ne pouvait pas
+   * mesurer. (La règle « payer, c'est ne plus en voir » est levée le 28/12.)
    */
   const state = useAsync(() => promotions.fil(), [])
   const promos = state.data?.promotions ?? []

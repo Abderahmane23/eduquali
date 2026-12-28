@@ -16417,6 +16417,7 @@ a.tb-ligne {
 
 .ligne-a-payer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--espace-3);
   padding: var(--espace-2) 0;
@@ -16429,4 +16430,159 @@ a.tb-ligne {
   object-fit: cover;
   border-radius: var(--rayon-champ);
   background: var(--papier);
+}
+
+/* =====================================================================
+   Les paiements des annonces (28/12, 0121)
+   =====================================================================
+
+   La facture imprimable, partagée par l'école et l'équipe ; les lignes de
+   « Paiements » sur la page des annonces ; les réclamations et leur réponse.
+   À l'impression, seule la facture reste : le reste de l'écran (barres,
+   boutons) n'a rien à faire sur une feuille. */
+
+.facture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  padding: var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  border: var(--trait-fin) solid var(--ligne);
+}
+
+.facture__tete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espace-4);
+}
+
+.facture__emetteur {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.facture__emetteur > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.facture__numero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.facture__calcul {
+  display: block;
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+}
+
+.facture__numero p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.facture__titre {
+  margin: 0;
+  font-size: var(--t-prix);
+  line-height: 1.1;
+}
+
+.facture__client {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+}
+
+.facture .tableau th,
+.facture .tableau td {
+  /* La désignation passe à la ligne ; les montants, jamais. */
+  white-space: normal;
+  padding-inline: var(--espace-2);
+}
+
+.facture .tableau th:not(:first-child),
+.facture .tableau td:not(:first-child) {
+  white-space: nowrap;
+  text-align: end;
+}
+
+.facture .tableau tfoot th {
+  position: static;
+  text-align: end;
+}
+
+.facture__etat {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Les gestes sous la facture : imprimer, encaisser. Ils ne s'impriment pas. */
+.facture__gestes {
+  justify-content: flex-end;
+}
+
+.ligne-a-payer__quoi {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ligne-a-payer__geste .lien-bouton {
+  white-space: nowrap;
+}
+
+.ligne-a-payer__geste {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espace-2) var(--espace-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.reclamation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-3) 0;
+  border-top: var(--trait-fin) solid var(--ligne);
+}
+
+.reclamation p {
+  margin: 0;
+}
+
+.reclamation__reponse {
+  margin: 0;
+  padding: var(--espace-3);
+  border-radius: var(--rayon-champ);
+  background: var(--violette-pale);
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .facture,
+  .facture * {
+    visibility: visible;
+  }
+
+  .facture {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+  }
 }

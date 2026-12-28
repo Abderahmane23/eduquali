@@ -397,6 +397,10 @@ export interface MaPromotion {
   startsAt?: string
   endsAt?: string
   createdAt: string
+  /** Mon réseau (PRIVATE) ou toute la communauté (PUBLIC, validée par l'équipe — 0121). */
+  visibility?: 'PRIVATE' | 'PUBLIC'
+  /** Pourquoi l'équipe l'a refusée ; l'école le lit. */
+  motifRefus?: string
 }
 
 /**

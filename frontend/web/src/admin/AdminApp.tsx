@@ -47,6 +47,9 @@ const FicheEleve = lazy(() => import('./Fiches').then((m) => ({ default: m.Fiche
 const Videos = lazy(() => import('./Fiches').then((m) => ({ default: m.Videos })))
 const FicheVideo = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheVideo })))
 const FicheDirect = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheDirect })))
+// Les annonces (28/12, 0121) : valider, encaisser, facturer, répondre.
+const Annonces = lazy(() => import('./Annonces').then((m) => ({ default: m.Annonces })))
+const FicheFactureDAnnonce = lazy(() => import('./Annonces').then((m) => ({ default: m.FicheFactureDAnnonce })))
 
 /*
  * L'ordre du travail (23/12) : les chiffres d'abord, puis ce qui se vérifie
@@ -61,6 +64,7 @@ const RUBRIQUES = [
   { to: '/ecoles', mot: 'Établissements', fin: false },
   { to: '/eleves', mot: 'Élèves', fin: false },
   { to: '/videos', mot: 'Vidéos', fin: false },
+  { to: '/annonces', mot: 'Annonces', fin: false },
   { to: '/comptes', mot: 'Comptes', fin: false },
   { to: '/exploitation', mot: 'Exploitation', fin: false },
 ]
@@ -132,6 +136,8 @@ export default function AdminApp() {
             <Route path="/videos" element={<Videos />} />
             <Route path="/videos/directs/:id" element={<FicheDirect />} />
             <Route path="/videos/:id" element={<FicheVideo />} />
+            <Route path="/annonces" element={<Annonces />} />
+            <Route path="/annonces/factures/:id" element={<FicheFactureDAnnonce />} />
             <Route path="/comptes" element={<Supervision />} />
             <Route path="/exploitation" element={<Exploitation />} />
             {/* Une adresse du site collée ici ramène à la file, pas à une page vide. */}

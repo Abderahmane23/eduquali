@@ -90,3 +90,43 @@ describe('mon école, mon établissement, et les annonces, le 28/12', () => {
     expect(annonces.match(/<Publier /g)).toHaveLength(1)
   })
 })
+
+describe('les annonces payées, validées, facturées (0121)', () => {
+  const ecran = lire('screens/Promotions.tsx')
+  const paiement = lire('components/PaiementDeFacture.tsx')
+  const facture = lire('components/FactureDAnnonce.tsx')
+  const panneau = lire('admin/Annonces.tsx')
+  const migration = readFileSync('../../backend/supabase/migrations/0121_les_annonces_payees_et_validees.sql', 'utf-8')
+
+  it('POUR TOUTE LA COMMUNAUTÉ : LE PAIEMENT SUIT LA PUBLICATION, ET L’ÉQUIPE VALIDE', () => {
+    expect(ecran).toContain('<PaiementDeFacture factureId={envoyee.facture.id}')
+    expect(ecran).toContain('Payer plus tard')
+    expect(ecran).toContain('L’équipe EduQuali regarde chaque annonce avant de la montrer à toute la communauté.')
+    // Le montant est dans le bouton qui paie.
+    expect(paiement).toContain('`Payer ${gnf(montantGnf)} par Orange Money`')
+  })
+
+  it('L’ABONNEMENT SE PAIE AVANT DE COUVRIR QUOI QUE CE SOIT', () => {
+    expect(ecran).toContain('t.abonnement.enAttente')
+    expect(ecran).toContain('setAboAPayer({ id: pris.id, montantGnf: pris.prixGnf })')
+  })
+
+  it('L’ÉCOLE VOIT SES FACTURES, LES IMPRIME, ET SIGNALE UN PROBLÈME', () => {
+    expect(ecran).toContain('to={`/mises-en-avant/factures/${f.id}`}')
+    expect(ecran).toContain('window.print()')
+    expect(ecran).toContain('Signaler un problème')
+    expect(facture).toContain('Le numéro est attribué au paiement')
+  })
+
+  it('LE PANNEAU : VALIDER, ENCAISSER, ANNULER, REMBOURSER, RÉPONDRE', () => {
+    for (const mot of ['Valider', 'Refuser l’annonce', 'Encaisser', 'Annuler la facture', 'Rembourser', 'Envoyer la réponse']) {
+      expect(panneau).toContain(mot)
+    }
+  })
+
+  it('LA BASE FERME LA MISE EN LIGNE GRATUITE PAR LE CLIENT', () => {
+    expect(migration).toContain("create trigger promotions_garde")
+    expect(migration).toContain("if current_user not in ('authenticated', 'anon')")
+    expect(migration).toContain("'EQ-A-'")
+  })
+})

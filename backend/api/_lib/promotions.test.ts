@@ -52,8 +52,9 @@ describe('publier : le réseau gratuit, la communauté au prix dit', () => {
   })
 
   it('seule la communauté se paie, au jour, hors abonnement', () => {
-    assert.match(publier, /if \(recu\.data\.visibility === 'PUBLIC'\)/)
-    assert.match(publier, /montantGnf: jours \* ANNONCE_PRIX_PAR_JOUR/)
+    assert.match(publier, /const pourTous = recu\.data\.visibility === 'PUBLIC'/)
+    assert.match(publier, /if \(pourTous\)/)
+    assert.match(publier, /const montantGnf = jours \* ANNONCE_PRIX_PAR_JOUR/)
     assert.match(publier, /kind: 'JOURS'/)
     assert.doesNotMatch(publier, /formule\.code !==/)
   })
@@ -114,31 +115,34 @@ describe('ce que la promotion doit porter', () => {
 describe('elle part en ligne, et s arrete d elle-meme', () => {
   const publier = route('post', '/promotions')
 
-  it('ACTIVE, et non un brouillon de plus a confirmer', () => {
+  it('mon reseau part ACTIVE, toute la communaute attend l equipe (0121)', () => {
     /*
-     * Une ecole qui remplit ce formulaire veut etre vue. Un brouillon a
-     * confirmer est une etape qui ne sert personne — et celle qu'on oublie
-     * de confirmer ne se voit jamais, sans que rien ne le dise.
+     * « Mon réseau » est gratuit et part tout de suite. « Toute la
+     * communauté » est payante : un brouillon que l'équipe valide, et qui
+     * passe en ligne validé ET payé.
      */
-    assert.match(publier, /status: 'ACTIVE'/)
+    assert.match(publier, /status: pourTous \? 'DRAFT' : 'ACTIVE'/)
     assert.match(publier, /starts_at:/)
     assert.match(publier, /ends_at:/)
   })
 
-  it('le flux ne lit que les actives', () => {
-    // Une promotion terminee ne doit plus etre servie, et son `ends_at` seul
-    // ne suffirait pas : il faudrait le comparer a chaque lecture.
-    assert.match(route('get', '/promotions/feed'), /\.eq\('status', 'ACTIVE'\)/)
+  it('sans facture enregistree, l annonce payante n existe pas', () => {
+    // Sinon la validation la mettrait en ligne gratuitement.
+    assert.match(publier, /\.from\('promotions'\)\.delete\(\)\.eq\('id', ligne\.id\)/)
   })
 
-  it('et seulement aux comptes gratuits', () => {
-    /*
-     * Payer, c'est ne plus voir de publicite — et c'est ce qui donne une
-     * raison de passer a une formule payante.
-     */
+  it('le flux ne lit que les actives, et s arrete a la fin achetee', () => {
     const flux = route('get', '/promotions/feed')
-    assert.match(flux, /formule !== 'FREE'/)
-    assert.match(flux, /PAID_PLAN/)
+    assert.match(flux, /\.eq\('status', 'ACTIVE'\)/)
+    assert.match(flux, /Date\.parse\(String\(p\.ends_at\)\) > maintenant/)
+  })
+
+  it('et tout le monde les voit, comptes payants compris (28/12)', () => {
+    // « Toute la communauté » se vend : la cacher aux familles abonnées
+    // retirait à l'école une audience qu'elle payait.
+    const flux = route('get', '/promotions/feed')
+    assert.doesNotMatch(flux, /PAID_PLAN/)
+    assert.doesNotMatch(flux, /formule !== 'FREE'/)
   })
 
   it('la moins vue d abord', () => {

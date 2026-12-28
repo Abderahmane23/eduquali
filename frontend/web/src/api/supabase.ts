@@ -1440,7 +1440,7 @@ export class SupabaseApi implements VeriprofApi {
     const rows = await this.rows(() =>
       this.db
         .from('promotions')
-        .select('id, title, message, status, views, starts_at, ends_at, created_at')
+        .select('id, title, message, status, views, starts_at, ends_at, created_at, visibility, motif_refus')
         .eq('institution_id', ecoleId)
         .order('created_at', { ascending: false }),
     )
@@ -1457,6 +1457,8 @@ export class SupabaseApi implements VeriprofApi {
       startsAt: maybeText(row, 'starts_at'),
       endsAt: maybeText(row, 'ends_at'),
       createdAt: text(row, 'created_at'),
+      visibility: row.visibility === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
+      motifRefus: maybeText(row, 'motif_refus'),
     }))
   }
 

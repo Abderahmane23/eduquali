@@ -2491,9 +2491,55 @@ export interface MiseEnAvant {
 }
 
 /** Les tarifs des annonces, l'abonnement du mois, et ce qui reste à payer (28/12, 0120). */
+/** Une facture d'annonce (0121) : à payer, payée (avec son numéro), annulée ou remboursée. */
+export interface FactureDAnnonce {
+  id: string
+  numero: string | null
+  kind: 'JOURS' | 'ABONNEMENT'
+  jours: number | null
+  periode: string
+  montantGnf: number
+  statut: 'A_PAYER' | 'PAYEE' | 'ANNULEE' | 'REMBOURSEE'
+  paiementEtat: 'EN_ATTENTE' | 'ECHEC' | null
+  modePaiement: string | null
+  payeLe: string | null
+  creeLe: string
+  promotionId: string | null
+  titre: string | null
+}
+
+/** La facture imprimable : la ligne, et l'établissement qui la doit. */
+export interface FactureImprimable extends FactureDAnnonce {
+  ecole: { nom: string; ville: string | null; adresse: string | null; telephone: string | null }
+  sandbox?: boolean
+  note?: string | null
+}
+
+export interface ReclamationDAnnonce {
+  id: string
+  factureId: string | null
+  promotionId: string | null
+  message: string
+  statut: 'OUVERTE' | 'RESOLUE'
+  reponse: string | null
+  creeLe: string
+  resolueLe?: string | null
+}
+
+/** Ce que rend le lancement d'un paiement : le téléphone sonne, une page s'ouvre, ou rien. */
+export interface LancementDePaiement {
+  id: string
+  payment: 'none' | 'awaiting_confirmation' | 'redirect'
+  redirectUrl?: string
+  paymentError?: string
+  sandbox?: boolean
+  alreadyRequested?: boolean
+}
+
 export interface TarifsDesAnnonces {
   prixParJour: number
-  abonnement: { prixGnf: number; annonces: number; actif: boolean; restantes: number }
+  /** `enAttente` : l'abonnement du mois est pris et pas encore payé — l'identifiant de sa facture. */
+  abonnement: { prixGnf: number; annonces: number; actif: boolean; restantes: number; enAttente: string | null }
   aPayer: {
     totalGnf: number
     lignes: { id: string; kind: 'JOURS' | 'ABONNEMENT'; jours: number | null; periode: string; montantGnf: number; titre: string | null }[]
@@ -2506,8 +2552,19 @@ export interface TarifsDesAnnonces {
  */
 export const annonces = {
   tarifs: () => appel<TarifsDesAnnonces>('/promotions/tarifs'),
+  /** Crée (ou rend) la facture d'abonnement du mois ; elle se paie ensuite par `payer`. */
   prendreLAbonnement: () =>
-    appel<{ periode: string; prixGnf: number; annonces: number }>('/promotions/abonnement', { method: 'POST' }),
+    appel<{ id: string; statut: FactureDAnnonce['statut']; periode: string; prixGnf: number; annonces: number }>(
+      '/promotions/abonnement',
+      { method: 'POST' },
+    ),
+  factures: () =>
+    appel<{ factures: FactureDAnnonce[]; reclamations: ReclamationDAnnonce[] }>('/promotions/factures'),
+  facture: (id: string) => appel<FactureImprimable>(`/promotions/factures/${encodeURIComponent(id)}`),
+  payer: (id: string, corps: { method: 'OM' | 'MOMO'; payerPhone?: string }) =>
+    appel<LancementDePaiement>(`/promotions/factures/${encodeURIComponent(id)}/payer`, { method: 'POST', body: corps }),
+  reclamer: (corps: { factureId?: string; promotionId?: string; message: string }) =>
+    appel<{ id: string; statut: 'OUVERTE' }>('/promotions/reclamations', { method: 'POST', body: corps }),
   /** Une adresse signée dix minutes pour déposer l'image ou la vidéo. */
   depot: (contentType: string, sizeBytes: number) =>
     appel<{ key: string; uploadUrl: string }>('/promotions/media', {
@@ -2521,7 +2578,11 @@ export const annonces = {
     durationDays: number
     visibility: 'PRIVATE' | 'PUBLIC'
   }) =>
-    appel<{ id: string; facture: { montantGnf: number; jours: number } | null }>('/promotions', {
+    appel<{
+      id: string
+      facture: { id: string; montantGnf: number; jours: number } | null
+      enAttenteDeValidation: boolean
+    }>('/promotions', {
       method: 'POST',
       body: entree,
     }),
@@ -2531,9 +2592,8 @@ export const promotions = {
   /**
    * Les trois annonces à montrer, ou aucune.
    *
-   * `reason: 'PAID_PLAN'` dit pourquoi la liste est vide : l'écran n'a pas à
-   * deviner entre « personne n'a rien publié » et « ce compte ne voit plus
-   * de publicité ».
+   * Tout le monde les voit depuis le 28/12, comptes payants compris : la
+   * règle « payer, c'est ne plus en voir » est levée.
    */
   fil: () =>
     appel<{ promotions: MiseEnAvant[]; reason?: string }>(
@@ -3503,6 +3563,51 @@ export const panneau = {
     appel<{ id: string; supprime: boolean }>(`/operations/videos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   direct: (id: string) => appel<DirectEnregistre>(`/operations/directs/${encodeURIComponent(id)}`),
+
+  /* --- Les annonces (0121) --- */
+
+  annonces: () => appel<PageDesAnnonces>('/operations/annonces'),
+
+  deciderAnnonce: (id: string, corps: { decision: 'VALIDER' | 'REFUSER'; motif?: string }) =>
+    appel<{ id: string; etat: 'EN_LIGNE' | 'VALIDEE' | 'REFUSEE'; aRembourser?: string | null }>(
+      `/operations/annonces/${encodeURIComponent(id)}/decision`,
+      { method: 'POST', body: corps },
+    ),
+
+  factureDAnnonce: (id: string) =>
+    appel<FactureImprimable>(`/operations/annonces/factures/${encodeURIComponent(id)}`),
+
+  gesteSurFacture: (
+    id: string,
+    corps: { statut: 'PAYEE' | 'ANNULEE' | 'REMBOURSEE'; mode?: 'OM' | 'MOMO' | 'ESPECES' | 'VIREMENT'; note?: string },
+  ) =>
+    appel<FactureImprimable>(`/operations/annonces/factures/${encodeURIComponent(id)}`, { method: 'POST', body: corps }),
+
+  repondreReclamation: (id: string, reponse: string) =>
+    appel<{ id: string; statut: 'RESOLUE' }>(`/operations/annonces/reclamations/${encodeURIComponent(id)}`, {
+      method: 'POST',
+      body: { reponse },
+    }),
+}
+
+/** Une annonce pour toute la communauté qui attend l'équipe. `facture: null` : l'abonnement la couvre. */
+export interface AnnonceAValider {
+  id: string
+  titre: string
+  message: string | null
+  ecole: string
+  ville: string | null
+  jours: number | null
+  demandeeLe: string
+  media: { url: string; type: 'image' | 'video' } | null
+  facture: { statut: string; montantGnf: number } | null
+}
+
+export interface PageDesAnnonces {
+  aValider: AnnonceAValider[]
+  factures: (FactureDAnnonce & { ecole: string })[]
+  reclamations: (ReclamationDAnnonce & { ecole: string })[]
+  compte: { aValider: number; aPayer: number; reclamations: number }
 }
 
 /**

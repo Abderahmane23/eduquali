@@ -6868,7 +6868,7 @@ async function startPayment(
      * telephone qui sonne — et un second lanceur aurait ete une seconde
      * occasion d'oublier la reference, ce qui rend un achat non rapprochable.
      */
-    table?: 'course_purchases' | 'plan_purchases'
+    table?: 'course_purchases' | 'plan_purchases' | 'annonces_facturees'
     description?: string
   },
 ): Promise<{
@@ -7288,6 +7288,105 @@ function tentativeAnterieure(
   return null
 }
 
+/**
+ * Un événement de paiement pour une facture d'annonce (0121).
+ *
+ * Rend `null` quand aucune facture ne correspond : le webhook conclut alors.
+ * Les règles sont celles d'un achat — un montant partiel ne paie rien, un
+ * événement d'une tentative précédente ne touche pas la tentative en cours —
+ * avec le vocabulaire de la facture : A_PAYER, PAYEE, REMBOURSEE.
+ */
+async function webhookDAnnonce(
+  service: ReturnType<typeof asService>,
+  e: {
+    eventId: string
+    nouveau: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUNDED'
+    reference: string | undefined
+    transactionId: string | undefined
+    paiement: Record<string, unknown>
+  },
+): Promise<{ corps: Record<string, unknown>; code: 200 | 500 } | null> {
+  let requete = service
+    .from('annonces_facturees')
+    .select('id, institution_id, promotion_id, kind, statut, montant_gnf, provider_ref, provider_method, periode')
+    .limit(1)
+  requete = e.reference ? requete.eq('id', e.reference) : requete.eq('provider_ref', e.transactionId ?? '')
+  const { data } = await requete
+  const f = data?.[0] as Record<string, unknown> | undefined
+  if (!f) return null
+
+  const statut = String(f.statut)
+  const ancienne = tentativeAnterieure(
+    { ...f, status: statut === 'PAYEE' ? 'PAID' : 'PENDING' },
+    e.nouveau,
+    e.transactionId,
+  )
+  if (ancienne) return { corps: { received: true, ...ancienne }, code: 200 }
+
+  const inchangee = { corps: { received: true, unchanged: statut }, code: 200 as const }
+  const maintenant = new Date().toISOString()
+  const maj: Record<string, unknown> = { updated_at: maintenant }
+  if (e.transactionId) maj.provider_ref = e.transactionId
+  if (typeof e.paiement.payerIdentifier === 'string') maj.payer_identifier = e.paiement.payerIdentifier
+
+  if (e.nouveau === 'PAID') {
+    if (statut !== 'A_PAYER') {
+      if (statut !== 'PAYEE') {
+        console.error('[annonces] payé sur une facture close — à rembourser', { facture: f.id, statut })
+      }
+      return inchangee
+    }
+    const verdict = montantRecu(f.montant_gnf, e.paiement.paidAmount)
+    if (verdict === 'insuffisant') {
+      console.error('[annonces] montant insuffisant', { facture: f.id, du: f.montant_gnf, paye: e.paiement.paidAmount })
+      return { corps: { received: true, underpaid: true }, code: 200 }
+    }
+    if (verdict === 'inconnu') console.warn('[annonces] montant payé absent de l’événement', { facture: f.id })
+    maj.statut = 'PAYEE'
+    maj.paiement_etat = null
+    maj.paye_le = maintenant
+    maj.mode_paiement = f.provider_method === 'MOMO' ? 'MOMO' : 'OM'
+  } else if (e.nouveau === 'FAILED' || e.nouveau === 'CANCELLED') {
+    if (statut !== 'A_PAYER') return inchangee
+    maj.paiement_etat = 'ECHEC'
+  } else if (e.nouveau === 'REFUNDED') {
+    if (statut !== 'PAYEE') return inchangee
+    maj.statut = 'REMBOURSEE'
+  } else {
+    return inchangee
+  }
+
+  const { error } = await service.from('annonces_facturees').update(maj).eq('id', String(f.id))
+  if (error) {
+    // 500 : l'encaisseur rejoue ; l'événement sort du journal pour ne pas être pris pour un doublon.
+    console.error('[annonces] statut non écrit', error.message)
+    await service.from('payment_events').delete().eq('event_id', e.eventId)
+    return { corps: { error: 'La modification n’a pas été enregistrée. Réessayez dans un instant.' }, code: 500 }
+  }
+
+  const ecole = String(f.institution_id)
+  if (maj.statut === 'PAYEE') {
+    const enLigne = f.kind === 'JOURS' && f.promotion_id ? await mettreEnLigneSiPrete(String(f.promotion_id)) : false
+    if (!enLigne) {
+      await prevenirLEcole(
+        ecole,
+        'Paiement reçu',
+        f.kind === 'ABONNEMENT'
+          ? 'Votre abonnement annonces du mois est actif : dix annonces pour toute la communauté.'
+          : 'Votre annonce passe en ligne dès que l’équipe l’a validée.',
+      )
+    }
+  }
+  if (maj.statut === 'REMBOURSEE' && f.promotion_id) {
+    await service
+      .from('promotions')
+      .update({ status: 'ENDED', updated_at: maintenant })
+      .eq('id', String(f.promotion_id))
+      .eq('status', 'ACTIVE')
+  }
+  return { corps: { received: true, annonce: true }, code: 200 }
+}
+
 app.post('/payments/djomy/webhook', async (c) => {
   if (!djomy) return c.json({ error: 'Encaissement non configuré.' }, 503)
 
@@ -7378,6 +7477,15 @@ app.post('/payments/djomy/webhook', async (c) => {
     const achatDeFormule = formules?.[0]
 
     if (!achatDeFormule) {
+      // Ni un cours ni une formule : peut-être une facture d'annonce (0121).
+      const annonce = await webhookDAnnonce(service, {
+        eventId,
+        nouveau,
+        reference,
+        transactionId,
+        paiement,
+      })
+      if (annonce) return c.json(annonce.corps, annonce.code)
       // L'evenement est garde : il concerne peut-etre un paiement initie
       // ailleurs, et le perdre rendrait un rapprochement impossible.
       return c.json({ received: true, unmatched: true })
@@ -13823,7 +13931,13 @@ const ANNONCES_ABONNEMENT = { prixGnf: 500_000, annonces: 10 } as const
 /** « 2026-12 » : le mois d'une facture d'annonce, en UTC. */
 const periodeDe = (date: Date) => date.toISOString().slice(0, 7)
 
-/** L'abonnement annonces du mois, et ce qu'il en reste. */
+/**
+ * L'abonnement annonces du mois, et ce qu'il en reste.
+ *
+ * Actif quand il est PAYÉ (0121) : pris et non réglé, il ne couvre rien, et
+ * `enAttente` donne la facture à régler. Une annonce refusée ne consomme pas
+ * le quota.
+ */
 async function abonnementAnnonces(institutionId: string, maintenant: Date) {
   const service = asService()
   const periode = periodeDe(maintenant)
@@ -13831,25 +13945,102 @@ async function abonnementAnnonces(institutionId: string, maintenant: Date) {
   const [{ data: abo }, { count }] = await Promise.all([
     service
       .from('annonces_facturees')
-      .select('id')
+      .select('id, statut')
       .eq('institution_id', institutionId)
       .eq('kind', 'ABONNEMENT')
       .eq('periode', periode)
+      .in('statut', ['A_PAYER', 'PAYEE'])
       .maybeSingle(),
     service
       .from('promotions')
       .select('id', { count: 'exact', head: true })
       .eq('institution_id', institutionId)
       .eq('visibility', 'PUBLIC')
+      .is('motif_refus', null)
       .gte('created_at', debutDuMois),
   ])
   const publiees = count ?? 0
+  const actif = abo?.statut === 'PAYEE'
   return {
-    actif: Boolean(abo),
+    actif,
+    enAttente: abo && abo.statut === 'A_PAYER' ? String(abo.id) : null,
     publiees,
-    restantes: abo ? Math.max(0, ANNONCES_ABONNEMENT.annonces - publiees) : 0,
+    restantes: actif ? Math.max(0, ANNONCES_ABONNEMENT.annonces - publiees) : 0,
     periode,
   }
+}
+
+/** Le compte qui tient un établissement : c'est lui qu'on prévient. */
+async function proprietaireDe(institutionId: string): Promise<string | null> {
+  const { data } = await asService()
+    .from('institutions')
+    .select('owner_id')
+    .eq('id', institutionId)
+    .maybeSingle()
+  return (data?.owner_id as string | null) ?? null
+}
+
+/** Une notification à l'école, sur sa page des annonces ; son échec n'arrête rien. */
+async function prevenirLEcole(institutionId: string, title: string, body: string) {
+  const owner = await proprietaireDe(institutionId)
+  if (!owner) return
+  await asService()
+    .from('notifications')
+    .insert({ id: crypto.randomUUID(), user_id: owner, kind: 'MESSAGE', title, body, route: '/institution/promotions' })
+    .then(() => undefined, () => undefined)
+}
+
+/**
+ * Met en ligne une annonce pour toute la communauté quand elle est prête (0121).
+ *
+ * Prête : validée par l'équipe, non refusée, et sa facture payée (ou aucune
+ * facture, quand l'abonnement la couvre). Appelée après la validation ET après
+ * le paiement : les deux arrivent dans n'importe quel ordre. La durée achetée
+ * part du jour de la mise en ligne, pas du jour de la demande.
+ */
+async function mettreEnLigneSiPrete(promotionId: string): Promise<boolean> {
+  const service = asService()
+  const { data: p } = await service
+    .from('promotions')
+    .select('id, institution_id, title, status, valide_le, motif_refus, starts_at, ends_at')
+    .eq('id', promotionId)
+    .maybeSingle()
+  if (!p || p.status !== 'DRAFT' || !p.valide_le || p.motif_refus) return false
+
+  const { data: factures } = await service
+    .from('annonces_facturees')
+    .select('statut')
+    .eq('promotion_id', promotionId)
+    .eq('kind', 'JOURS')
+    .in('statut', ['A_PAYER', 'PAYEE'])
+  if ((factures ?? []).some((f) => f.statut === 'A_PAYER')) return false
+
+  const duree =
+    p.starts_at && p.ends_at
+      ? Math.max(24 * 3600 * 1000, Date.parse(String(p.ends_at)) - Date.parse(String(p.starts_at)))
+      : 30 * 24 * 3600 * 1000
+  const maintenant = Date.now()
+  const { data: misAJour } = await service
+    .from('promotions')
+    .update({
+      status: 'ACTIVE',
+      starts_at: new Date(maintenant).toISOString(),
+      ends_at: new Date(maintenant + duree).toISOString(),
+      updated_at: new Date(maintenant).toISOString(),
+    })
+    .eq('id', promotionId)
+    // Une seule mise en ligne, même si la validation et le paiement arrivent ensemble.
+    .eq('status', 'DRAFT')
+    .select('id')
+    .maybeSingle()
+  if (!misAJour) return false
+
+  await prevenirLEcole(
+    String(p.institution_id),
+    `« ${String(p.title)} » est en ligne`,
+    'Toutes les familles d’EduQuali peuvent la voir.',
+  )
+  return true
 }
 
 /**
@@ -13941,10 +14132,11 @@ const promotionSchema = z.object({
 /**
  * Met une promotion en ligne.
  *
- * Elle part **ACTIVE** : une ecole qui remplit ce formulaire veut etre vue, et
- * un brouillon de plus a confirmer est une etape qui ne sert personne. Elle
- * s'arrete d'elle-meme a `ends_at`, et `/promotions/feed` ne lit que les
- * actives.
+ * « Mon réseau » part **ACTIVE** : une école qui remplit ce formulaire veut
+ * être vue. « Toute la communauté » part en brouillon (0121) : l'équipe la
+ * regarde, et elle passe en ligne validée et payée — `mettreEnLigneSiPrete`.
+ * Elle s'arrête à `ends_at` : `/promotions/feed` ne lit que les actives
+ * dont la fin n'est pas passée.
  */
 app.post('/promotions', async (c) => {
   const userId = c.get('userId')
@@ -13968,6 +14160,7 @@ app.post('/promotions', async (c) => {
   const jours = recu.data.durationDays ?? 30
   const maintenant = new Date()
   const fin = new Date(maintenant.getTime() + jours * 24 * 3600 * 1000)
+  const pourTous = recu.data.visibility === 'PUBLIC'
 
   const { data: ligne, error } = await service
     .from('promotions')
@@ -13980,7 +14173,9 @@ app.post('/promotions', async (c) => {
       // convention actuelle, comme `video_courses.level_ids`.
       media_paths: recu.data.mediaKeys.join(','),
       visibility: recu.data.visibility,
-      status: 'ACTIVE',
+      // La durée se garde dans l'écart entre les deux dates ; la mise en
+      // ligne la fera partir du jour où l'annonce paraît.
+      status: pourTous ? 'DRAFT' : 'ACTIVE',
       starts_at: maintenant.toISOString(),
       ends_at: fin.toISOString(),
     })
@@ -13992,27 +14187,37 @@ app.post('/promotions', async (c) => {
     return c.json({ error: 'L’annonce n’a pas pu être publiée.' }, 500)
   }
 
-  // Toute la communauté : comprise dans l'abonnement du mois, sinon facturée.
-  let facture: { montantGnf: number; jours: number } | null = null
-  if (recu.data.visibility === 'PUBLIC') {
+  // Toute la communauté : comprise dans l'abonnement payé du mois, sinon facturée.
+  let facture: { id: string; montantGnf: number; jours: number } | null = null
+  if (pourTous) {
     const abo = await abonnementAnnonces(institutionId, maintenant)
     // La nouvelle annonce est déjà comptée dans `publiees`.
     const comprise = abo.actif && abo.publiees <= ANNONCES_ABONNEMENT.annonces
     if (!comprise) {
-      facture = { montantGnf: jours * ANNONCE_PRIX_PAR_JOUR, jours }
-      const { error: erreurFacture } = await service.from('annonces_facturees').insert({
-        institution_id: institutionId,
-        promotion_id: ligne.id,
-        kind: 'JOURS',
-        jours,
-        periode: periodeDe(maintenant),
-        montant_gnf: facture.montantGnf,
-      })
-      if (erreurFacture) console.error('[promotions] facture impossible', erreurFacture.message)
+      const montantGnf = jours * ANNONCE_PRIX_PAR_JOUR
+      const { data: cree, error: erreurFacture } = await service
+        .from('annonces_facturees')
+        .insert({
+          institution_id: institutionId,
+          promotion_id: ligne.id,
+          kind: 'JOURS',
+          jours,
+          periode: periodeDe(maintenant),
+          montant_gnf: montantGnf,
+        })
+        .select('id')
+        .single()
+      if (erreurFacture || !cree) {
+        // Sans facture, l'annonce passerait en ligne gratuitement à la validation.
+        console.error('[promotions] facture impossible', erreurFacture?.message)
+        await service.from('promotions').delete().eq('id', ligne.id)
+        return c.json({ error: 'L’annonce n’a pas pu être enregistrée. Réessayez dans un instant.' }, 503)
+      }
+      facture = { id: String(cree.id), montantGnf, jours }
     }
   }
 
-  return c.json({ ...ligne, facture }, 201)
+  return c.json({ ...ligne, facture, enAttenteDeValidation: pourTous }, 201)
 })
 
 /**
@@ -14828,20 +15033,27 @@ app.get('/promotions/tarifs', async (c) => {
   }))
   return c.json({
     prixParJour: ANNONCE_PRIX_PAR_JOUR,
-    abonnement: { ...ANNONCES_ABONNEMENT, actif: abo.actif, restantes: abo.restantes },
+    abonnement: { ...ANNONCES_ABONNEMENT, actif: abo.actif, restantes: abo.restantes, enAttente: abo.enAttente },
     aPayer: { totalGnf: aPayer.reduce((n, l) => n + Number(l.montantGnf ?? 0), 0), lignes: aPayer },
   })
 })
 
-/** Prendre l'abonnement annonces du mois : 500 000 GNF, dix annonces (28/12). */
+/**
+ * Prendre l'abonnement annonces du mois : 500 000 GNF, dix annonces (28/12).
+ *
+ * Crée la facture du mois, ou rend celle qui existe : l'écran la paie ensuite
+ * par `/promotions/factures/:id/payer`. L'abonnement ne couvre rien avant
+ * d'être payé (0121).
+ */
 app.post('/promotions/abonnement', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
 
+  const service = asService()
   const periode = periodeDe(new Date())
-  const { error } = await asService().from('annonces_facturees').insert({
+  const { error } = await service.from('annonces_facturees').insert({
     institution_id: institutionId,
     kind: 'ABONNEMENT',
     periode,
@@ -14852,7 +15064,220 @@ app.post('/promotions/abonnement', async (c) => {
     console.error('[promotions] abonnement impossible', error.message)
     return c.json({ error: 'L’abonnement n’a pas pu être pris. Réessayez dans un instant.' }, 503)
   }
-  return c.json({ periode, ...ANNONCES_ABONNEMENT })
+  const { data: facture } = await service
+    .from('annonces_facturees')
+    .select('id, statut')
+    .eq('institution_id', institutionId)
+    .eq('kind', 'ABONNEMENT')
+    .eq('periode', periode)
+    .in('statut', ['A_PAYER', 'PAYEE'])
+    .maybeSingle()
+  if (!facture) return c.json({ error: 'L’abonnement n’a pas pu être pris. Réessayez dans un instant.' }, 503)
+  return c.json({ id: facture.id, statut: facture.statut, periode, ...ANNONCES_ABONNEMENT })
+})
+
+/* --- Les factures d'annonces, côté école (0121) ------------------------------ */
+
+const COLONNES_FACTURE =
+  'id, institution_id, promotion_id, kind, jours, periode, montant_gnf, statut, paiement_etat, '
+  + 'mode_paiement, numero_facture, paye_le, created_at, provider_ref, updated_at, promotions ( title )'
+
+/** Une facture telle que l'école et l'équipe la lisent. */
+function factureLue(f: Record<string, unknown>) {
+  return {
+    id: String(f.id),
+    numero: (f.numero_facture as string | null) ?? null,
+    kind: f.kind as 'JOURS' | 'ABONNEMENT',
+    jours: (f.jours as number | null) ?? null,
+    periode: String(f.periode),
+    montantGnf: Number(f.montant_gnf ?? 0),
+    statut: f.statut as 'A_PAYER' | 'PAYEE' | 'ANNULEE' | 'REMBOURSEE',
+    paiementEtat: (f.paiement_etat as 'EN_ATTENTE' | 'ECHEC' | null) ?? null,
+    modePaiement: (f.mode_paiement as string | null) ?? null,
+    payeLe: (f.paye_le as string | null) ?? null,
+    creeLe: String(f.created_at),
+    promotionId: (f.promotion_id as string | null) ?? null,
+    titre: (one(f.promotions as never) as { title?: string } | undefined)?.title ?? null,
+  }
+}
+
+/** La facture imprimable : la ligne, et qui la doit. */
+async function factureImprimable(f: Record<string, unknown>) {
+  const { data: ecole } = await asService()
+    .from('institutions')
+    .select('name, city, address, phone')
+    .eq('id', String(f.institution_id))
+    .maybeSingle()
+  return {
+    ...factureLue(f),
+    ecole: {
+      nom: (ecole?.name as string | null) ?? 'Établissement',
+      ville: (ecole?.city as string | null) ?? null,
+      adresse: (ecole?.address as string | null) ?? null,
+      telephone: (ecole?.phone as string | null) ?? null,
+    },
+  }
+}
+
+/** Les factures de l'école, et ses réclamations avec la réponse de l'équipe. */
+app.get('/promotions/factures', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const service = asService()
+  const [{ data: factures }, { data: reclamations }] = await Promise.all([
+    service
+      .from('annonces_facturees')
+      .select(COLONNES_FACTURE)
+      .eq('institution_id', institutionId)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    service
+      .from('reclamations_annonces')
+      .select('id, facture_id, promotion_id, message, statut, reponse, created_at, resolue_le')
+      .eq('institution_id', institutionId)
+      .order('created_at', { ascending: false })
+      .limit(20),
+  ])
+  return c.json({
+    factures: ((factures ?? []) as unknown as Record<string, unknown>[]).map(factureLue),
+    reclamations: ((reclamations ?? []) as Record<string, unknown>[]).map((r) => ({
+      id: String(r.id),
+      factureId: (r.facture_id as string | null) ?? null,
+      promotionId: (r.promotion_id as string | null) ?? null,
+      message: String(r.message),
+      statut: r.statut as 'OUVERTE' | 'RESOLUE',
+      reponse: (r.reponse as string | null) ?? null,
+      creeLe: String(r.created_at),
+      resolueLe: (r.resolue_le as string | null) ?? null,
+    })),
+  })
+})
+
+/** Une facture de l'école : l'écran de paiement l'interroge, la page imprimable la montre. */
+app.get('/promotions/factures/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const { data: f } = await asService()
+    .from('annonces_facturees')
+    .select(COLONNES_FACTURE)
+    .eq('id', c.req.param('id'))
+    // Les siennes seulement : un identifiant deviné ne lit pas la facture d'une autre école.
+    .eq('institution_id', institutionId)
+    .maybeSingle()
+  if (!f) return c.json({ error: 'Facture introuvable.' }, 404)
+  return c.json({ ...(await factureImprimable(f as unknown as Record<string, unknown>)), sandbox: djomy?.isSandbox ?? false })
+})
+
+const paiementDeFactureSchema = z.object({
+  method: z.enum(['OM', 'MOMO']),
+  payerPhone: z.string().trim().min(8).max(20).optional(),
+})
+
+/**
+ * Payer une facture d'annonce par Orange Money ou MTN MoMo (0121).
+ *
+ * Le même lanceur que les cours et les formules. Une demande qui attend déjà
+ * sur le téléphone se rend telle quelle : deux demandes, deux paiements
+ * possibles pour une seule facture.
+ */
+app.post('/promotions/factures/:id/payer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const corps = paiementDeFactureSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez Orange Money ou MTN MoMo, et un numéro valide.' }, 422)
+
+  const service = asService()
+  const { data: lue } = await service
+    .from('annonces_facturees')
+    .select(COLONNES_FACTURE)
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .maybeSingle()
+  const f = lue as unknown as Record<string, unknown> | null
+  if (!f) return c.json({ error: 'Facture introuvable.' }, 404)
+  if (f.statut !== 'A_PAYER') {
+    return c.json({ error: f.statut === 'PAYEE' ? 'Cette facture est déjà payée.' : 'Cette facture n’est plus à payer.' }, 409)
+  }
+  if (!djomy) {
+    return c.json({ error: 'Le paiement en ligne est indisponible. L’équipe EduQuali vous contacte pour le régler.' }, 503)
+  }
+
+  if (
+    f.paiement_etat === 'EN_ATTENTE'
+    && f.provider_ref != null
+    && !(await relancerLaDemande(String(f.provider_ref), f.updated_at))
+  ) {
+    return c.json({ id: f.id, payment: 'awaiting_confirmation', alreadyRequested: true, sandbox: djomy.isSandbox })
+  }
+
+  const lancement = await startPayment(c, {
+    purchaseId: String(f.id),
+    amount: Number(f.montant_gnf),
+    method: corps.data.method,
+    payerPhone: corps.data.payerPhone,
+    courseTitle: 'Annonce',
+    table: 'annonces_facturees',
+    description:
+      f.kind === 'ABONNEMENT'
+        ? `Abonnement annonces EduQuali — ${String(f.periode)}`
+        : `Annonce EduQuali — ${String(f.jours)} jour${Number(f.jours) > 1 ? 's' : ''}`,
+  })
+  if (lancement.payment !== 'none') {
+    await service.from('annonces_facturees').update({ paiement_etat: 'EN_ATTENTE' }).eq('id', String(f.id))
+  }
+  return c.json({ id: f.id, ...lancement })
+})
+
+const reclamationSchema = z.object({
+  factureId: z.string().trim().min(1).max(64).optional(),
+  promotionId: z.string().trim().min(1).max(64).optional(),
+  message: z.string().trim().min(10).max(1000),
+})
+
+/** Signaler un problème sur une annonce ou une facture ; l'équipe répond. */
+app.post('/promotions/reclamations', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+
+  const corps = reclamationSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Décrivez le problème en 10 caractères au moins.' }, 422)
+
+  const service = asService()
+  // La facture et l'annonce citées sont les siennes, ou rien n'est relié.
+  const [facture, annonce] = await Promise.all([
+    corps.data.factureId
+      ? service.from('annonces_facturees').select('id').eq('id', corps.data.factureId).eq('institution_id', institutionId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    corps.data.promotionId
+      ? service.from('promotions').select('id').eq('id', corps.data.promotionId).eq('institution_id', institutionId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+  const { data, error } = await service
+    .from('reclamations_annonces')
+    .insert({
+      institution_id: institutionId,
+      facture_id: (facture.data?.id as string | undefined) ?? null,
+      promotion_id: (annonce.data?.id as string | undefined) ?? null,
+      message: corps.data.message,
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[promotions] réclamation non enregistrée', error?.message)
+    return c.json({ error: 'Votre message n’a pas pu être envoyé. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ id: data.id, statut: 'OUVERTE' }, 201)
 })
 
 app.get('/promotions/mine', async (c) => {
@@ -14864,7 +15289,7 @@ app.get('/promotions/mine', async (c) => {
 
   const { data, error } = await asService()
     .from('promotions')
-    .select('id, title, message, media_paths, status, starts_at, ends_at, views')
+    .select('id, title, message, media_paths, status, starts_at, ends_at, views, visibility, motif_refus')
     .eq('institution_id', institutionId)
     .order('created_at', { ascending: false })
     .limit(50)
@@ -14886,6 +15311,8 @@ app.get('/promotions/mine', async (c) => {
       startsAt: p.starts_at,
       endsAt: p.ends_at,
       views: typeof p.views === 'number' ? p.views : 0,
+      visibility: p.visibility,
+      motifRefus: p.motif_refus ?? null,
     })),
   })
 })
@@ -14985,18 +15412,12 @@ app.get('/promotions/feed', async (c) => {
 
   const service = asService()
 
-  const { data: profil } = await service
-    .from('profiles')
-    .select('plan, role')
-    .eq('id', userId)
-    .maybeSingle()
-
-  const formule = (profil?.plan as string | undefined) ?? 'FREE'
-  if (formule !== 'FREE') {
-    // Payer, c'est ne plus voir de publicite. Le dire franchement plutot que
-    // de rendre une liste vide : l'ecran n'a pas a deviner pourquoi.
-    return c.json({ promotions: [], reason: 'PAID_PLAN' })
-  }
+  /*
+   * Tout le monde voit les annonces (28/12). La règle « payer, c'est ne plus
+   * en voir » cachait « toute la communauté » à toutes les familles abonnées :
+   * l'école payait une audience qu'on lui retirait. Levée à la demande du
+   * propriétaire.
+   */
 
   /*
    * --- La portee, depuis le 25/10 ------------------------------------
@@ -15021,7 +15442,7 @@ app.get('/promotions/feed', async (c) => {
   let requete = service
     .from('promotions')
     .select(
-      'id, title, message, media_paths, views, institution_id, ' +
+      'id, title, message, media_paths, views, institution_id, ends_at, ' +
         'institutions!inner ( name, city, type )',
     )
     .eq('status', 'ACTIVE')
@@ -15032,16 +15453,23 @@ app.get('/promotions/feed', async (c) => {
       )
     : requete.eq('visibility', 'PUBLIC')
 
-  const { data, error } = await requete
+  const { data: lues, error } = await requete
     // La moins vue d'abord : une promotion achetee ne doit pas rester derriere
     // une autre indefiniment. C'est l'etalement le plus simple qui soit juste.
     .order('views', { ascending: true })
-    .limit(3)
+    .limit(12)
 
   if (error) {
     console.error('[promotions] lecture impossible', error)
     return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 500)
   }
+
+  // Une annonce s'arrête à la fin achetée (28/12) : rien ne la passait à
+  // ENDED, et une annonce de sept jours restait en ligne indéfiniment.
+  const maintenant = Date.now()
+  const data = ((lues ?? []) as unknown as Record<string, unknown>[])
+    .filter((p) => !p.ends_at || Date.parse(String(p.ends_at)) > maintenant)
+    .slice(0, 3)
 
   // Le premier média de chaque annonce, signé une heure (28/12) : l'écran
   // l'affiche, image ou vidéo.
@@ -17618,6 +18046,304 @@ app.delete('/operations/videos/:id', async (c) => {
   const { error } = await service.from('video_courses').delete().eq('id', cours.id)
   if (error) return c.json({ error: 'La suppression n’a pas abouti.' }, 500)
   return c.json({ id: cours.id, supprime: true })
+})
+
+/* --- Les annonces : valider, encaisser, facturer, répondre (0121) ----------- */
+
+/**
+ * La page « Annonces » du panneau : ce qui attend une validation, les
+ * factures, et les réclamations — trois onglets, une seule lecture.
+ */
+app.get('/operations/annonces', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+
+  const [aValider, factures, reclamations] = await Promise.all([
+    service
+      .from('promotions')
+      .select('id, title, message, media_paths, starts_at, ends_at, created_at, institutions ( name, city )')
+      .eq('visibility', 'PUBLIC')
+      .eq('status', 'DRAFT')
+      .is('motif_refus', null)
+      .order('created_at', { ascending: true })
+      .limit(100),
+    service
+      .from('annonces_facturees')
+      .select(`${COLONNES_FACTURE}, institutions ( name )`)
+      .order('created_at', { ascending: false })
+      .limit(200),
+    service
+      .from('reclamations_annonces')
+      .select('id, facture_id, promotion_id, message, statut, reponse, created_at, resolue_le, institutions ( name )')
+      // OUVERTE avant RESOLUE, les plus récentes d'abord.
+      .order('statut', { ascending: true })
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ])
+
+  const annonces = (aValider.data ?? []) as Record<string, unknown>[]
+  const ids = annonces.map((p) => String(p.id))
+  const { data: facturesDesAnnonces } = ids.length
+    ? await service
+        .from('annonces_facturees')
+        .select('promotion_id, statut, montant_gnf')
+        .in('promotion_id', ids)
+        .in('statut', ['A_PAYER', 'PAYEE'])
+    : { data: [] as Record<string, unknown>[] }
+  const factureDe = new Map(
+    ((facturesDesAnnonces ?? []) as Record<string, unknown>[]).map((f) => [
+      String(f.promotion_id),
+      { statut: String(f.statut), montantGnf: Number(f.montant_gnf ?? 0) },
+    ]),
+  )
+
+  const lignesDeFactures = ((factures.data ?? []) as Record<string, unknown>[]).map((f) => ({
+    ...factureLue(f),
+    ecole: (one(f.institutions as LiePanneau)?.name as string | undefined) ?? 'Établissement',
+  }))
+  const lignesDeReclamations = ((reclamations.data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    ecole: (one(r.institutions as LiePanneau)?.name as string | undefined) ?? 'Établissement',
+    factureId: (r.facture_id as string | null) ?? null,
+    promotionId: (r.promotion_id as string | null) ?? null,
+    message: String(r.message),
+    statut: r.statut as 'OUVERTE' | 'RESOLUE',
+    reponse: (r.reponse as string | null) ?? null,
+    creeLe: String(r.created_at),
+  }))
+
+  const lignesAValider = []
+  for (const p of annonces) {
+    const ecole = one(p.institutions as LiePanneau)
+    const cle = String(p.media_paths ?? '').split(',')[0]
+    const url = cle && documents
+      ? await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
+      : null
+    const debut = Date.parse(String(p.starts_at ?? ''))
+    const fin = Date.parse(String(p.ends_at ?? ''))
+    lignesAValider.push({
+      id: String(p.id),
+      titre: String(p.title),
+      message: (p.message as string | null) ?? null,
+      ecole: (ecole?.name as string | undefined) ?? 'Établissement',
+      ville: (ecole?.city as string | undefined) ?? null,
+      jours: Number.isFinite(debut) && Number.isFinite(fin) ? Math.max(1, Math.round((fin - debut) / 86_400_000)) : null,
+      demandeeLe: String(p.created_at),
+      media: url ? { url, type: cle.endsWith('.mp4') ? ('video' as const) : ('image' as const) } : null,
+      // `null` : aucune facture, l'abonnement du mois la couvre.
+      facture: factureDe.get(String(p.id)) ?? null,
+    })
+  }
+
+  return c.json({
+    aValider: lignesAValider,
+    factures: lignesDeFactures,
+    reclamations: lignesDeReclamations,
+    compte: {
+      aValider: lignesAValider.length,
+      aPayer: lignesDeFactures.filter((f) => f.statut === 'A_PAYER').length,
+      reclamations: lignesDeReclamations.filter((r) => r.statut === 'OUVERTE').length,
+    },
+  })
+})
+
+const decisionDAnnonceSchema = z.object({
+  decision: z.enum(['VALIDER', 'REFUSER']),
+  motif: z.string().trim().max(600).optional(),
+})
+
+/** Valider une annonce pour toute la communauté, ou la refuser avec un motif que l'école lira. */
+app.post('/operations/annonces/:id/decision', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = decisionDAnnonceSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Décision illisible.' }, 400)
+  const motif = corps.data.motif?.trim() ?? ''
+  if (corps.data.decision === 'REFUSER' && motif.length < 10) {
+    return c.json({ error: 'Écrivez pourquoi, en 10 caractères au moins : l’école le lira.' }, 400)
+  }
+
+  const service = asService()
+  const id = c.req.param('id')
+  const { data: p } = await service
+    .from('promotions')
+    .select('id, institution_id, title, status, visibility')
+    .eq('id', id)
+    .maybeSingle()
+  if (!p || p.visibility !== 'PUBLIC') return c.json({ error: 'Annonce introuvable.' }, 404)
+  if (p.status !== 'DRAFT') return c.json({ error: 'Cette annonce a déjà été traitée.' }, 409)
+  const ecole = String(p.institution_id)
+  const maintenant = new Date().toISOString()
+
+  if (corps.data.decision === 'VALIDER') {
+    const { error } = await service
+      .from('promotions')
+      .update({ valide_le: maintenant, motif_refus: null, updated_at: maintenant })
+      .eq('id', id)
+      .eq('status', 'DRAFT')
+    if (error) {
+      console.error('[operations] validation d’annonce', error.message)
+      return c.json({ error: 'La décision n’a pas pu être enregistrée.' }, 500)
+    }
+    const enLigne = await mettreEnLigneSiPrete(id)
+    if (!enLigne) {
+      await prevenirLEcole(ecole, `« ${String(p.title)} » est validée`, 'Elle passe en ligne dès que sa facture est payée.')
+    }
+    return c.json({ id, etat: enLigne ? 'EN_LIGNE' : 'VALIDEE' })
+  }
+
+  const { error } = await service
+    .from('promotions')
+    .update({ status: 'ENDED', motif_refus: motif, updated_at: maintenant })
+    .eq('id', id)
+    .eq('status', 'DRAFT')
+  if (error) {
+    console.error('[operations] refus d’annonce', error.message)
+    return c.json({ error: 'La décision n’a pas pu être enregistrée.' }, 500)
+  }
+  // Une facture encore à payer ne l'est plus ; une facture payée attend le remboursement.
+  await service
+    .from('annonces_facturees')
+    .update({ statut: 'ANNULEE', note: 'Annonce refusée', traite_par: operateur, updated_at: maintenant })
+    .eq('promotion_id', id)
+    .eq('statut', 'A_PAYER')
+  const { data: payee } = await service
+    .from('annonces_facturees')
+    .select('id')
+    .eq('promotion_id', id)
+    .eq('statut', 'PAYEE')
+    .maybeSingle()
+  await prevenirLEcole(ecole, `« ${String(p.title)} » n’a pas été publiée`, motif)
+  return c.json({ id, etat: 'REFUSEE', aRembourser: payee ? String(payee.id) : null })
+})
+
+/** Une facture d'annonce, imprimable, vue par l'équipe. */
+app.get('/operations/annonces/factures/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const { data: f } = await asService()
+    .from('annonces_facturees')
+    .select(`${COLONNES_FACTURE}, note`)
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+  if (!f) return c.json({ error: 'Facture introuvable.' }, 404)
+  const ligne = f as Record<string, unknown>
+  return c.json({ ...(await factureImprimable(ligne)), note: (ligne.note as string | null) ?? null })
+})
+
+const gesteSurFactureSchema = z.object({
+  statut: z.enum(['PAYEE', 'ANNULEE', 'REMBOURSEE']),
+  mode: z.enum(['OM', 'MOMO', 'ESPECES', 'VIREMENT']).optional(),
+  note: z.string().trim().max(600).optional(),
+})
+
+/**
+ * Encaisser à la main, annuler (l'annonce devient gratuite), ou rembourser.
+ *
+ * Trois passages seulement : à payer → payée, à payer → annulée, payée →
+ * remboursée. Le numéro de facture est posé par la base au passage à PAYEE.
+ */
+app.post('/operations/annonces/factures/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = gesteSurFactureSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Geste illisible.' }, 400)
+  const { statut, mode } = corps.data
+  if (statut === 'PAYEE' && !mode) return c.json({ error: 'Dites comment le paiement a été reçu.' }, 400)
+
+  const service = asService()
+  const id = c.req.param('id')
+  const { data: f } = await service
+    .from('annonces_facturees')
+    .select('id, institution_id, promotion_id, kind, statut')
+    .eq('id', id)
+    .maybeSingle()
+  if (!f) return c.json({ error: 'Facture introuvable.' }, 404)
+  const depuis = statut === 'REMBOURSEE' ? 'PAYEE' : 'A_PAYER'
+  if (f.statut !== depuis) {
+    return c.json({ error: statut === 'REMBOURSEE' ? 'Seule une facture payée se rembourse.' : 'Cette facture n’est plus à payer.' }, 409)
+  }
+
+  const maintenant = new Date().toISOString()
+  const maj: Record<string, unknown> = { statut, traite_par: operateur, updated_at: maintenant, paiement_etat: null }
+  if (statut === 'PAYEE') {
+    maj.mode_paiement = mode
+    maj.paye_le = maintenant
+  }
+  if (corps.data.note) maj.note = corps.data.note
+  const { data: faite, error } = await service
+    .from('annonces_facturees')
+    .update(maj)
+    .eq('id', id)
+    // Le passage tient si personne ne l'a fait entre-temps (le webhook, un collègue).
+    .eq('statut', depuis)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[operations] geste sur facture d’annonce', error.message)
+    return c.json({ error: 'Le geste n’a pas pu être enregistré.' }, 500)
+  }
+  if (!faite) return c.json({ error: 'Cette facture vient de changer. Rechargez la page.' }, 409)
+
+  const ecole = String(f.institution_id)
+  const promotionId = (f.promotion_id as string | null) ?? null
+  if (statut === 'PAYEE' || statut === 'ANNULEE') {
+    const enLigne = f.kind === 'JOURS' && promotionId ? await mettreEnLigneSiPrete(promotionId) : false
+    if (!enLigne) {
+      await prevenirLEcole(
+        ecole,
+        statut === 'PAYEE' ? 'Paiement reçu' : 'Facture annulée',
+        statut === 'PAYEE'
+          ? f.kind === 'ABONNEMENT'
+            ? 'Votre abonnement annonces du mois est actif.'
+            : 'Votre annonce passe en ligne dès que l’équipe l’a validée.'
+          : 'Vous n’avez rien à payer pour cette annonce.',
+      )
+    }
+  } else {
+    if (promotionId) {
+      await service
+        .from('promotions')
+        .update({ status: 'ENDED', updated_at: maintenant })
+        .eq('id', promotionId)
+        .eq('status', 'ACTIVE')
+    }
+    await prevenirLEcole(ecole, 'Remboursement', 'Le montant de votre facture d’annonce vous est remboursé.')
+  }
+
+  const { data: apres } = await service.from('annonces_facturees').select(`${COLONNES_FACTURE}, note`).eq('id', id).maybeSingle()
+  return c.json(apres ? await factureImprimable(apres as Record<string, unknown>) : { id, statut })
+})
+
+const reponseAReclamationSchema = z.object({ reponse: z.string().trim().min(3).max(1000) })
+
+/** Répondre à une réclamation : l'école lit la réponse sur sa page des annonces. */
+app.post('/operations/annonces/reclamations/:id', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = reponseAReclamationSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Écrivez une réponse.' }, 400)
+
+  const service = asService()
+  const { data: r, error } = await service
+    .from('reclamations_annonces')
+    .update({
+      statut: 'RESOLUE',
+      reponse: corps.data.reponse,
+      resolue_le: new Date().toISOString(),
+      resolue_par: operateur,
+    })
+    .eq('id', c.req.param('id'))
+    .select('id, institution_id')
+    .maybeSingle()
+  if (error) {
+    console.error('[operations] réponse à une réclamation', error.message)
+    return c.json({ error: 'La réponse n’a pas pu être enregistrée.' }, 500)
+  }
+  if (!r) return c.json({ error: 'Réclamation introuvable.' }, 404)
+  await prevenirLEcole(String(r.institution_id), 'Réponse à votre réclamation', corps.data.reponse)
+  return c.json({ id: r.id, statut: 'RESOLUE' })
 })
 
 /** Un direct enregistré : l'équipe le regarde comme une vidéo. */

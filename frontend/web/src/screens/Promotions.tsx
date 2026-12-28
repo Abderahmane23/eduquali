@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { annonces } from '../api/server'
+import { annonces, type FactureDAnnonce as LigneDeFacture, type ReclamationDAnnonce } from '../api/server'
 import { TuileIcone } from '../components/Kpi'
 import type { MaPromotion } from '../api/types'
 import { useSession } from '../app/session'
@@ -14,6 +15,7 @@ import {
   EmptyState,
   Field,
   Icon,
+  Select,
   Skeleton,
   TextInput,
 } from '../components/ui'
@@ -22,6 +24,8 @@ import { formatDate } from '../lib/format'
 import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 import { useGainDepuis } from '../lib/gainDepuis'
+import { PaiementDeFacture } from '../components/PaiementDeFacture'
+import { FactureDAnnonce, designation, etatDeLaFacture } from '../components/FactureDAnnonce'
 
 /**
  * Les mises en avant d'un établissement.
@@ -35,17 +39,17 @@ import { useGainDepuis } from '../lib/gainDepuis'
  *
  * --- Pourquoi les affichages sont le cœur de l'écran --------------------
  *
- * C'est la seule chose que l'école achète. Sans le compteur, elle paie pour
- * une visibilité qu'elle ne peut pas vérifier — et une dépense invérifiable
- * ne se renouvelle pas. Le serveur ne compte qu'un affichage par personne et
- * par jour : le chiffre dit combien de familles ont vu l'annonce, pas
- * combien de fois une page a été rechargée.
+ * C'est ce que l'école achète. Sans le compteur, elle paie pour une
+ * visibilité qu'elle ne peut pas vérifier — et une dépense invérifiable ne
+ * se renouvelle pas. Le serveur ne compte qu'un affichage par personne et
+ * par jour.
  *
- * --- Ce que l'écran ne fait pas -----------------------------------------
+ * --- Le prix (28/12, 0120 et 0121) ---------------------------------------
  *
- * Il ne vend rien. La colonne `credit_cost` existe et vaut zéro : aucun
- * barème n'a été arrêté, et en inventer un ici le rendrait vrai. Quand il le
- * sera, il se posera entre le formulaire et la publication.
+ * « Mon réseau » est gratuit et part tout de suite. « Toute la communauté »
+ * se paie au jour (300 000 GNF) ou par l'abonnement du mois (500 000 GNF,
+ * dix annonces), par Orange Money ou MTN MoMo. L'équipe la regarde avant de
+ * la montrer : elle paraît validée et payée.
  */
 export function Promotions() {
   const { session } = useSession()
@@ -53,10 +57,12 @@ export function Promotions() {
     () => (session ? api.mesPromotions() : Promise.resolve([])),
     [session?.userId],
   )
-  // La chouette (21/12) : une annonce qui vient de partir, sinon les vues
-  // gagnées depuis la dernière lecture sur cet appareil. Une seule à la fois.
-  // Des vues et non des familles : le serveur compte une vue par personne,
-  // par annonce et par jour.
+  const compta = useAsync(
+    () => (session?.role === 'INSTITUTION' ? annonces.factures().catch(() => null) : Promise.resolve(null)),
+    [session?.userId],
+  )
+  // La chouette (21/12) : une annonce qui vient de partir pour mon réseau,
+  // sinon les vues gagnées depuis la dernière lecture sur cet appareil.
   const [publiee, setPubliee] = useState(false)
   // Un seul formulaire pour la page (28/12).
   const [formulaire, setFormulaire] = useState(false)
@@ -78,7 +84,9 @@ export function Promotions() {
     )
   }
 
-  if (etat.loading) {
+  // Au premier chargement seulement : un rechargement démontait la fenêtre de
+  // publication, qui perdait l'étape du paiement (vu au banc le 28/12).
+  if (etat.loading && !etat.data) {
     return (
       <div className="screen">
         <Skeleton height={120} count={3} />
@@ -87,12 +95,18 @@ export function Promotions() {
   }
 
   const liste = etat.data ?? []
-  const enLigne = liste.filter((p) => p.status === 'ACTIVE')
-  const terminees = liste.filter((p) => p.status !== 'ACTIVE')
+  const factures = compta.data?.factures ?? []
+  const maintenant = Date.now()
+  const finie = (p: MaPromotion) => p.endsAt !== undefined && Date.parse(p.endsAt) <= maintenant
+  const enLigne = liste.filter((p) => p.status === 'ACTIVE' && !finie(p))
+  const enAttente = liste.filter((p) => p.status === 'DRAFT' && !p.motifRefus)
+  const terminees = liste.filter((p) => !enLigne.includes(p) && !enAttente.includes(p))
   const vues = liste.reduce((total, p) => total + p.views, 0)
-  const annoncePubliee = () => {
-    setPubliee(true)
+  const factureDe = (p: MaPromotion) =>
+    factures.find((f) => f.promotionId === p.id && (f.statut === 'A_PAYER' || f.statut === 'PAYEE'))
+  const toutRecharger = () => {
     etat.reload()
+    compta.reload()
   }
 
   return (
@@ -121,8 +135,16 @@ export function Promotions() {
       <div className="gestes">
         <Button onClick={() => setFormulaire(true)}>Publier une annonce</Button>
       </div>
-      <Publier ouvert={formulaire} onFermer={() => setFormulaire(false)} onPubliee={annoncePubliee} />
-      <APayer />
+      <Publier ouvert={formulaire}
+        onFermer={() => {
+          setFormulaire(false)
+          toutRecharger()
+        }}
+        onPubliee={(pourMonReseau) => {
+          if (pourMonReseau) setPubliee(true)
+          toutRecharger()
+        }}
+      />
 
       {liste.length === 0 ? (
         <EmptyState
@@ -132,6 +154,15 @@ export function Promotions() {
         />
       ) : null}
 
+      {enAttente.length > 0 ? (
+        <section className="stack stack--tight">
+          <h2 className="section-title">En attente</h2>
+          {enAttente.map((promo) => (
+            <Carte key={promo.id} promo={promo} facture={factureDe(promo)} onChange={toutRecharger} />
+          ))}
+        </section>
+      ) : null}
+
       {enLigne.length > 0 ? (
         <section className="stack stack--tight">
           <h2 className="section-title">En ligne</h2>
@@ -139,10 +170,11 @@ export function Promotions() {
             <Carte
               key={promo.id}
               promo={promo}
+              enLigne
               // Une annonce retirée n'est plus « en ligne » : la chouette se tait.
-              onRetiree={() => {
+              onChange={() => {
                 setPubliee(false)
-                etat.reload()
+                toutRecharger()
               }}
             />
           ))}
@@ -157,6 +189,10 @@ export function Promotions() {
           ))}
         </section>
       ) : null}
+
+      {compta.data && (factures.length > 0 || compta.data.reclamations.length > 0) ? (
+        <Paiements factures={factures} reclamations={compta.data.reclamations} onChange={toutRecharger} />
+      ) : null}
     </div>
   )
 }
@@ -164,17 +200,12 @@ export function Promotions() {
 /**
  * Publier une annonce (28/12).
  *
- * Le lancement échouait toujours depuis le site : le serveur exige au moins
- * une image, et le formulaire n'en envoyait pas. Le parcours devient :
- *
  *   1. « Où publier ? » — mon réseau (ses élèves, leurs parents, ses
  *      professeurs ; gratuit) ou toute la communauté EduQuali ;
  *   2. le titre, le message, une image ou une vidéo, la durée ;
- *   3. pour la communauté, le simulateur : le nombre de jours fois 300 000
- *      GNF, ou l'abonnement annonces (500 000 GNF par mois, dix annonces).
- *
- * Un seul formulaire pour la page : le bouton du haut et celui de la liste
- * vide l'ouvrent tous les deux (il y en avait deux, un sous chaque bouton).
+ *   3. pour la communauté, le simulateur — le nombre de jours fois
+ *      300 000 GNF, ou l'abonnement du mois — puis le paiement par Orange
+ *      Money ou MTN MoMo (0121). L'équipe la valide avant de la montrer.
  */
 function Publier({
   ouvert,
@@ -183,7 +214,7 @@ function Publier({
 }: {
   ouvert: boolean
   onFermer: () => void
-  onPubliee: () => void
+  onPubliee: (pourMonReseau: boolean) => void
 }) {
   const tarifs = useAsync(() => (ouvert ? annonces.tarifs().catch(() => null) : Promise.resolve(null)), [ouvert])
   const [ou, setOu] = useState<'PRIVATE' | 'PUBLIC' | null>(null)
@@ -194,7 +225,10 @@ function Publier({
   const [envoi, setEnvoi] = useState(false)
   const [abonnement, setAbonnement] = useState(false)
   const [erreur, setErreur] = useState<string>()
-  const [aPayer, setAPayer] = useState<number | null>(null)
+  // Après l'envoi pour toute la communauté : la facture à payer, ou rien (l'abonnement la couvre).
+  const [envoyee, setEnvoyee] = useState<{ facture: { id: string; montantGnf: number } | null } | null>(null)
+  // L'abonnement pris, à payer tout de suite.
+  const [aboAPayer, setAboAPayer] = useState<{ id: string; montantGnf: number } | null>(null)
 
   if (!ouvert) return null
 
@@ -215,7 +249,8 @@ function Publier({
     setFichier(null)
     setJours(7)
     setErreur(undefined)
-    setAPayer(null)
+    setEnvoyee(null)
+    setAboAPayer(null)
     onFermer()
   }
 
@@ -223,8 +258,9 @@ function Publier({
     setAbonnement(true)
     setErreur(undefined)
     try {
-      await annonces.prendreLAbonnement()
-      tarifs.reload()
+      const pris = await annonces.prendreLAbonnement()
+      if (pris.statut === 'PAYEE') tarifs.reload()
+      else setAboAPayer({ id: pris.id, montantGnf: pris.prixGnf })
     } catch (e) {
       setErreur(e instanceof Error ? e.message : 'L’abonnement n’a pas pu être pris.')
     } finally {
@@ -249,8 +285,8 @@ function Publier({
         visibility: ou,
       })
       void celebrer({ leger: true })
-      onPubliee()
-      if (resultat.facture) setAPayer(resultat.facture.montantGnf)
+      onPubliee(ou === 'PRIVATE')
+      if (resultat.enAttenteDeValidation) setEnvoyee({ facture: resultat.facture })
       else fermer()
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : 'La publication n’a pas abouti.')
@@ -259,20 +295,34 @@ function Publier({
     }
   }
 
+  if (envoyee) {
+    return (
+      <Dialogue titre={envoyee.facture ? 'Il reste le paiement' : 'Annonce envoyée'} onFermer={fermer}>
+        <div className="stack">
+          <p>
+            L’équipe EduQuali regarde chaque annonce avant de la montrer à toute la communauté.
+            {envoyee.facture ? ' Elle paraît validée et payée.' : ' Elle paraît dès qu’elle est validée.'}
+          </p>
+          {envoyee.facture ? (
+            <>
+              <PaiementDeFacture factureId={envoyee.facture.id} montantGnf={envoyee.facture.montantGnf} />
+              <Button variant="quiet" block onClick={fermer}>
+                Payer plus tard
+              </Button>
+            </>
+          ) : (
+            <Button block onClick={fermer}>
+              Terminer
+            </Button>
+          )}
+        </div>
+      </Dialogue>
+    )
+  }
+
   return (
     <Dialogue titre={ou === null ? 'Où publier cette annonce ?' : 'Nouvelle annonce'} onFermer={fermer}>
-      {aPayer !== null ? (
-        <div className="stack">
-          <Banner>Votre annonce est en ligne. {gnf(aPayer)} sont à régler.</Banner>
-          <p className="muted small">
-            Le montant s’ajoute à « À payer », sur la page des annonces. L’équipe EduQuali vous contacte pour le
-            paiement par Orange Money.
-          </p>
-          <Button block onClick={fermer}>
-            Terminer
-          </Button>
-        </div>
-      ) : ou === null ? (
+      {ou === null ? (
         <div className="choix-annonce">
           <button type="button" className="choix-annonce__carte" onClick={() => setOu('PRIVATE')}>
             <TuileIcone icone="users" />
@@ -349,18 +399,33 @@ function Publier({
                 </p>
               )}
               {t && !t.abonnement.actif ? (
-                <div className="simulateur__option">
-                  <span>
-                    <strong>Abonnement annonces</strong>
-                    <span className="muted small">
-                      {gnf(t.abonnement.prixGnf)} par mois, {t.abonnement.annonces} annonces pour toute la communauté
+                aboAPayer || t.abonnement.enAttente ? (
+                  <div className="stack stack--tight simulateur__option">
+                    <strong>Abonnement annonces · {gnf(t.abonnement.prixGnf)} ce mois</strong>
+                    <PaiementDeFacture
+                      factureId={aboAPayer?.id ?? t.abonnement.enAttente!}
+                      montantGnf={aboAPayer?.montantGnf ?? t.abonnement.prixGnf}
+                      onPayee={() => {
+                        setAboAPayer(null)
+                        tarifs.reload()
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="simulateur__option">
+                    <span>
+                      <strong>Abonnement annonces</strong>
+                      <span className="muted small">
+                        {gnf(t.abonnement.prixGnf)} par mois, {t.abonnement.annonces} annonces pour toute la communauté
+                      </span>
                     </span>
-                  </span>
-                  <Button variant="ghost" occupe={abonnement} libelleOccupe="…" onClick={() => void prendreLAbonnement()}>
-                    Prendre l’abonnement
-                  </Button>
-                </div>
+                    <Button variant="ghost" occupe={abonnement} libelleOccupe="…" onClick={() => void prendreLAbonnement()}>
+                      Prendre l’abonnement
+                    </Button>
+                  </div>
+                )
               ) : null}
+              <p className="muted small">L’équipe EduQuali regarde chaque annonce avant de la montrer à toute la communauté.</p>
             </section>
           ) : null}
 
@@ -376,7 +441,7 @@ function Publier({
               ? 'Publier pour mon réseau'
               : comprise
                 ? 'Publier pour toute la communauté'
-                : `Publier · ${gnf(total)}`}
+                : `Publier et payer ${gnf(total)}`}
           </Button>
         </div>
       )}
@@ -384,43 +449,177 @@ function Publier({
   )
 }
 
-/** Ce qui reste à régler pour les annonces payantes (28/12). */
-function APayer() {
-  const tarifs = useAsync(() => annonces.tarifs().catch(() => null), [])
-  const lignes = tarifs.data?.aPayer.lignes ?? []
-  if (lignes.length === 0) return null
+/**
+ * Les paiements des annonces : ce qui reste à payer, les factures, et les
+ * messages à l'équipe (0121). Une seule carte : la page reste celle des
+ * annonces.
+ */
+function Paiements({
+  factures,
+  reclamations,
+  onChange,
+}: {
+  factures: LigneDeFacture[]
+  reclamations: ReclamationDAnnonce[]
+  onChange: () => void
+}) {
+  const [aPayer, setAPayer] = useState<LigneDeFacture | null>(null)
+  const [signaler, setSignaler] = useState(false)
+  const dues = factures.filter((f) => f.statut === 'A_PAYER')
+  const totalDu = dues.reduce((n, f) => n + f.montantGnf, 0)
   return (
-    <section className="card tb-carte" aria-labelledby="a-payer">
+    <section className="card tb-carte" aria-labelledby="paiements">
       <div className="tb-carte__tete">
-        <h2 id="a-payer" className="tb-carte__titre">
-          À payer
+        <h2 id="paiements" className="tb-carte__titre">
+          Paiements
         </h2>
-        <strong>{gnf(tarifs.data?.aPayer.totalGnf ?? 0)}</strong>
+        {totalDu > 0 ? <strong>{gnf(totalDu)} à payer</strong> : null}
       </div>
       <ul className="tb-lignes">
-        {lignes.map((l) => (
-          <li key={l.id} className="ligne-a-payer">
-            <span>
-              {l.kind === 'ABONNEMENT' ? `Abonnement annonces · ${l.periode}` : `${l.titre ?? 'Annonce'} · ${l.jours} jour${(l.jours ?? 0) > 1 ? 's' : ''}`}
+        {factures.map((f) => (
+          <li key={f.id} className="ligne-a-payer">
+            <span className="ligne-a-payer__quoi">
+              <span>{designation(f)}</span>
+              <span className="muted small">
+                {f.numero ? `${f.numero} · ` : ''}
+                {etatDeLaFacture(f)}
+              </span>
             </span>
-            <strong>{gnf(l.montantGnf)}</strong>
+            <span className="ligne-a-payer__geste">
+              <strong>{gnf(f.montantGnf)}</strong>
+              {f.statut === 'A_PAYER' ? (
+                <Button variant="ghost" onClick={() => setAPayer(f)}>
+                  Payer
+                </Button>
+              ) : f.statut !== 'ANNULEE' ? (
+                <Link className="lien-bouton" to={`/mises-en-avant/factures/${f.id}`}>
+                  Voir la facture
+                </Link>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>
-      <p className="muted small">L’équipe EduQuali vous contacte pour le paiement par Orange Money.</p>
+
+      {reclamations.length > 0 ? (
+        <div className="stack stack--tight">
+          <h3 className="lien-classe__titre">Vos messages à l’équipe</h3>
+          {reclamations.map((r) => (
+            <div key={r.id} className="reclamation">
+              <div className="row row--between">
+                <span className="muted small">{formatDate(r.creeLe)}</span>
+                <Chip tone={r.statut === 'RESOLUE' ? 'ok' : 'attente'}>{r.statut === 'RESOLUE' ? 'Répondu' : 'En cours'}</Chip>
+              </div>
+              <p>{r.message}</p>
+              {r.reponse ? <p className="reclamation__reponse">EduQuali : {r.reponse}</p> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div>
+        <Button variant="quiet" onClick={() => setSignaler(true)}>
+          Signaler un problème
+        </Button>
+      </div>
+
+      {aPayer ? (
+        <Dialogue titre={`Payer ${gnf(aPayer.montantGnf)}`} onFermer={() => setAPayer(null)}>
+          <div className="stack">
+            <p className="muted">{designation(aPayer)}</p>
+            <PaiementDeFacture factureId={aPayer.id} montantGnf={aPayer.montantGnf} onPayee={onChange} />
+          </div>
+        </Dialogue>
+      ) : null}
+      {signaler ? (
+        <Signaler
+          factures={factures}
+          onFermer={() => setSignaler(false)}
+          onEnvoye={() => {
+            setSignaler(false)
+            onChange()
+          }}
+        />
+      ) : null}
     </section>
+  )
+}
+
+/** Un message à l'équipe sur une facture ou une annonce ; la réponse revient sur cette page. */
+function Signaler({
+  factures,
+  onFermer,
+  onEnvoye,
+}: {
+  factures: LigneDeFacture[]
+  onFermer: () => void
+  onEnvoye: () => void
+}) {
+  const [factureId, setFactureId] = useState('')
+  const [message, setMessage] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+
+  const envoyer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await annonces.reclamer({ factureId: factureId || undefined, message: message.trim() })
+      onEnvoye()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Votre message n’a pas pu être envoyé.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Dialogue titre="Signaler un problème" onFermer={onFermer}>
+      <div className="stack">
+        {factures.length > 0 ? (
+          <Field label="Le paiement concerné" hint="Facultatif">
+            <Select value={factureId} onChange={(e) => setFactureId(e.target.value)}>
+              <option value="">Aucun en particulier</option>
+              {factures.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {designation(f)} · {gnf(f.montantGnf)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+        <Field label="Ce qui ne va pas" hint="L’équipe EduQuali vous répond sur cette page.">
+          <textarea
+            className="field__input"
+            rows={4}
+            maxLength={1000}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        </Field>
+        {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+        <Button block disabled={message.trim().length < 10} occupe={envoi} libelleOccupe="Envoi…" onClick={() => void envoyer()}>
+          Envoyer à l’équipe
+        </Button>
+      </div>
+    </Dialogue>
   )
 }
 
 function Carte({
   promo,
-  onRetiree,
+  facture,
+  enLigne = false,
+  onChange,
 }: {
   promo: MaPromotion
-  onRetiree?: () => void
+  facture?: LigneDeFacture
+  enLigne?: boolean
+  onChange?: () => void
 }) {
   const [envoi, setEnvoi] = useState(false)
   const [confirme, setConfirme] = useState(false)
+  const [payer, setPayer] = useState(false)
   const [erreur, setErreur] = useState<string>()
 
   const retirer = async () => {
@@ -428,7 +627,7 @@ function Carte({
     setErreur(undefined)
     try {
       await api.terminerPromotion(promo.id)
-      onRetiree?.()
+      onChange?.()
     } catch (cause) {
       setErreur(
         cause instanceof Error ? cause.message : 'Le retrait n’a pas abouti.',
@@ -437,33 +636,47 @@ function Carte({
     }
   }
 
+  const aPayer = facture?.statut === 'A_PAYER'
+  const etat = enLigne
+    ? { mot: 'En ligne', ton: 'ok' as const }
+    : promo.motifRefus
+      ? { mot: 'Refusée', ton: 'ko' as const }
+      : promo.status === 'DRAFT'
+        ? { mot: aPayer ? 'À payer' : 'À valider', ton: 'attente' as const }
+        : { mot: 'Terminée', ton: 'neutre' as const }
+
   return (
     <Card>
-      {/*
-        Le titre, son état, un chiffre (14/12).
-
-        La carte portait aussi le message — que l'école a écrit et connaît —,
-        la définition du compteur et une confirmation dépliée. Elle garde ce
-        qu'on vient y lire : combien de familles l'ont vue.
-      */}
+      {/* Le titre, son état, un chiffre (14/12) : ce qu'on vient y lire. */}
       <div className="stack stack--tight">
         <div className="row row--between">
           <strong>{promo.title}</strong>
-          <Chip tone={promo.status === 'ACTIVE' ? 'ok' : 'neutre'}>
-            {promo.status === 'ACTIVE' ? 'En ligne' : 'Terminée'}
-          </Chip>
+          <Chip tone={etat.ton}>{etat.mot}</Chip>
         </div>
-        <p className="row row--baseline">
-          <span className="chiffre chiffre--petit">{promo.views}</span>
-          <span className="muted">
-            {promo.views > 1 ? 'familles atteintes' : 'famille atteinte'}
-          </span>
-        </p>
+        {promo.motifRefus ? (
+          <p className="small">L’équipe : {promo.motifRefus}</p>
+        ) : promo.status === 'DRAFT' ? (
+          <p className="muted small">
+            Pour toute la communauté.{' '}
+            {aPayer ? 'Elle paraît validée et payée.' : 'Elle paraît dès que l’équipe l’a validée.'}
+          </p>
+        ) : (
+          <p className="row row--baseline">
+            <span className="chiffre chiffre--petit">{promo.views}</span>
+            <span className="muted">
+              {promo.views > 1 ? 'familles atteintes' : 'famille atteinte'}
+            </span>
+          </p>
+        )}
         <p className="muted small">
           Publiée le {formatDate(promo.createdAt)}
-          {promo.endsAt ? ` · jusqu’au ${formatDate(promo.endsAt)}` : ''}
+          {enLigne && promo.endsAt ? ` · jusqu’au ${formatDate(promo.endsAt)}` : ''}
         </p>
-        {promo.status === 'ACTIVE' && onRetiree ? (
+        {aPayer && facture ? (
+          <div>
+            <Button onClick={() => setPayer(true)}>{`Payer ${gnf(facture.montantGnf)}`}</Button>
+          </div>
+        ) : enLigne && onChange ? (
           <div>
             <Button variant="quiet" onClick={() => setConfirme(true)}>
               Retirer
@@ -471,6 +684,12 @@ function Carte({
           </div>
         ) : null}
       </div>
+
+      {payer && facture ? (
+        <Dialogue titre={`Payer ${gnf(facture.montantGnf)}`} onFermer={() => setPayer(false)}>
+          <PaiementDeFacture factureId={facture.id} montantGnf={facture.montantGnf} onPayee={onChange} />
+        </Dialogue>
+      ) : null}
 
       {confirme ? (
         <Dialogue
@@ -493,5 +712,26 @@ function Carte({
         </Dialogue>
       ) : null}
     </Card>
+  )
+}
+
+/** La facture imprimable d'une annonce, pour l'école (0121). */
+export function FactureDeLEcole() {
+  const { id = '' } = useParams()
+  const facture = useAsync(() => annonces.facture(id), [id])
+  return (
+    <div className="screen screen--narrow stack stack--loose">
+      <PageHead title="Facture" onBack />
+      {facture.loading ? <Skeleton height={320} count={1} /> : null}
+      {facture.error ? <Banner tone="ko">{facture.error}</Banner> : null}
+      {facture.data ? (
+        <>
+          <FactureDAnnonce facture={facture.data} />
+          <div className="gestes facture__gestes">
+            <Button onClick={() => window.print()}>Imprimer la facture</Button>
+          </div>
+        </>
+      ) : null}
+    </div>
   )
 }

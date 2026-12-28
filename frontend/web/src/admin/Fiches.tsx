@@ -103,7 +103,7 @@ export function FicheProfesseur() {
   const [erreur, setErreur] = useState<string>()
 
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead title={fiche.data?.nom ?? 'Professeur'} sur="Dossiers" onBack={() => navigate('/dossiers')} />
       {message ? <Banner tone="violette">{message}</Banner> : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -227,7 +227,7 @@ export function FicheEcole() {
   }
 
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead title={fiche.data?.nom ?? 'Établissement'} sur="Établissements" onBack={() => navigate('/ecoles')} />
       {message ? <Banner tone="violette">{message}</Banner> : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -374,7 +374,7 @@ export function Eleves() {
   const liste = useAsync(() => panneau.eleves(cherche, page), [cherche, page])
 
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead
         title="Élèves"
         action={<Link className="btn btn--ghost" to="/comptes">Créer un compte élève</Link>}
@@ -447,7 +447,7 @@ export function FicheEleve() {
   }
 
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead title={fiche.data?.nom ?? 'Élève'} sur="Élèves" onBack={() => navigate('/eleves')} />
       {message ? <Banner tone="violette">{message}</Banner> : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -546,7 +546,7 @@ export function Videos() {
     [choisi],
   )
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead title="Vidéos" />
       <SegmentedToggle label="Quelles vidéos" labels={ONGLETS_VIDEOS.map((o) => o.mot)} selected={onglet} onSelect={setOnglet} />
       <Chargement etat={liste}>
@@ -620,7 +620,7 @@ export function FicheVideo() {
   }
 
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead title={fiche.data?.titre ?? 'Vidéo'} sur="Vidéos" onBack={() => navigate('/videos')} />
       {message ? <Banner tone="violette">{message}</Banner> : null}
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
@@ -751,7 +751,7 @@ export function FicheDirect() {
   const navigate = useNavigate()
   const fiche = useAsync(() => panneau.direct(id), [id])
   return (
-    <div className="stack stack--loose">
+    <div className="screen stack stack--loose">
       <PageHead title={fiche.data?.titre ?? 'Direct enregistré'} sur="Vidéos · Directs" onBack={() => navigate('/videos')} />
       <Chargement etat={fiche}>
         {() => {
