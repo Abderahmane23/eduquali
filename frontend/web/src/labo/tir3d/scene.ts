@@ -155,7 +155,7 @@ function tribune(): Group {
   groupe.add(mur, toit)
 
   // Les spectateurs : un seul appel de dessin pour quelques centaines de personnes.
-  const teintes = [0x1e3a8a, 0xffe066, 0xffffff, 0x1f7a4d, 0xe0633a, 0x2c2c3a, 0x3d8fd8].map((h) => new Color(h))
+  const teintes = [0x3a2fc9, 0xffe066, 0xffffff, 0x1f7a4d, 0xe0633a, 0x2c2c3a, 0x3d8fd8].map((h) => new Color(h))
   let s = 17
   const hasard = () => {
     s = (s * 16807) % 2147483647
