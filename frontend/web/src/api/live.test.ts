@@ -217,11 +217,12 @@ describe('la grille publique', () => {
     ).not.toMatch(/montant \* 0\.[0-9]+/)
   })
 
-  it('les places restantes sont affichées, jamais négatives', () => {
+  it('PLUS DE LIMITE DE PLACES (28/12) : LES INSCRITS, JAMAIS « COMPLET »', () => {
     const supabase = code('src/api/supabase.ts')
-    expect(supabase).toContain('Math.max(places - prises, 0)')
+    expect(supabase).toContain('inscrits: Math.max(prises, 0)')
     const ecran = code('src/screens/Live.tsx')
-    expect(ecran).toContain('seatsLeft')
-    expect(ecran).toContain('Complet')
+    expect(ecran).not.toContain('seatsLeft')
+    expect(ecran).not.toContain('Complet')
+    expect(ecran).toContain('seance.inscrits')
   })
 })

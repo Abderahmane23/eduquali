@@ -875,7 +875,6 @@ export class SupabaseApi implements VeriprofApi {
       const cours = premier(row.live_courses) ?? {}
       const prof = premier(cours.teachers)
       const userId = prof ? maybeText(prof, 'user_id') : undefined
-      const places = typeof cours.seats === 'number' ? cours.seats : 15
       const prises = typeof row.seats_taken === 'number' ? row.seats_taken : 0
       const matiere = premier(cours.subjects)
       const niveau = premier(cours.levels)
@@ -888,9 +887,8 @@ export class SupabaseApi implements VeriprofApi {
         durationMinutes:
           typeof row.duration_minutes === 'number' ? row.duration_minutes : 90,
         status: 'PLANNED' as const,
-        // Jamais negatif : un compteur deregle afficherait « -1 place ».
-        seatsLeft: Math.max(places - prises, 0),
-        seats: places,
+        // Plus de limite de places (28/12) : seulement les inscrits.
+        inscrits: Math.max(prises, 0),
         price: typeof cours.price === 'number' ? cours.price : 0,
         subject: matiere
           ? toRefItem(matiere)
@@ -1309,7 +1307,6 @@ export class SupabaseApi implements VeriprofApi {
         title: maybeText(row, 'title'),
         description: maybeText(row, 'description'),
         price: typeof row.price === 'number' ? row.price : 0,
-        seats: typeof row.seats === 'number' ? row.seats : 15,
         slotIds: Array.isArray(row.slot_ids)
           ? (row.slot_ids as unknown[]).map(String)
           : [],

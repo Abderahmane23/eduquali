@@ -638,8 +638,8 @@ function Maintenant({
           <h2 className="maintenant__titre">Aucune séance réservée</h2>
           <p className="maintenant__detail">
             {directsDuJour > 0
-              ? `${directsDuJour} cours en direct aujourd’hui, quinze élèves au plus.`
-              : 'Quinze élèves au plus, avec un professeur vérifié.'}
+              ? `${directsDuJour} cours en direct aujourd’hui, avec un professeur vérifié.`
+              : 'Des cours en direct, avec un professeur vérifié.'}
           </p>
           <div className="maintenant__actions">
             <Link className="btn btn--sur-violette" to="/direct">

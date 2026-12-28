@@ -5361,9 +5361,9 @@ const coursSchema = z.object({
     .min(PRIX_SEANCE_DIRECT.minGnf)
     .max(PRIX_SEANCE_DIRECT.maxGnf),
 
-  // Quinze au maximum, et c'est la valeur du produit : au-dela, un professeur
-  // ne peut plus repondre a chacun pendant les pauses.
-  seats: z.number().int().min(1).max(15).default(15),
+  // Plus de limite de places (28/12, 0122) : le champ s'accepte encore — une
+  // application publiée l'envoie — et ne sert plus à rien.
+  seats: z.number().int().min(1).optional(),
 
   /*
    * Un quiz attache au cours (30/10), facultatif.
@@ -5441,7 +5441,7 @@ const instantSchema = z.object({
     .int()
     .min(PRIX_SEANCE_DIRECT.minGnf)
     .max(PRIX_SEANCE_DIRECT.maxGnf),
-  seats: z.number().int().min(1).max(15).default(15),
+  seats: z.number().int().min(1).optional(),
   // Quatre-vingt-dix minutes par defaut, comme une seance planifiee.
   durationMinutes: z.number().int().min(15).max(240).default(90),
 })
@@ -5523,7 +5523,6 @@ app.post('/live/instant', async (c) => {
       title: titre,
       description: entree.description ?? null,
       price: entree.price,
-      seats: entree.seats,
       slot_ids: [],
       status: 'PUBLISHED',
     })
@@ -5660,7 +5659,6 @@ app.post('/live/courses', async (c) => {
       title: entree.title ?? `${matiere.name} — ${niveau.name}`,
       description: entree.description ?? null,
       price: entree.price,
-      seats: entree.seats,
       slot_ids: entree.slotIds,
       status: entree.publish ? 'PUBLISHED' : 'DRAFT',
     })
@@ -6007,7 +6005,9 @@ app.post('/live/enrol', async (c) => {
     session: seance.id as string,
   })
   if (prise !== true) {
-    return c.json({ error: 'Cette séance est complète.' }, 409)
+    // Plus de limite de places (0122) : seule une séance qui n'est plus
+    // ouverte refuse encore une inscription.
+    return c.json({ error: 'Cette séance n’est plus ouverte à la réservation.' }, 409)
   }
 
   const rendreLaPlace = () =>
@@ -6484,7 +6484,6 @@ app.get('/live/sessions', async (c) => {
       const cours = premier(ligne.live_courses) ?? {}
       const prof = premier(cours.teachers)
       const userId = typeof prof?.user_id === 'string' ? prof.user_id : ''
-      const places = typeof cours.seats === 'number' ? cours.seats : 15
       const prises = typeof ligne.seats_taken === 'number' ? ligne.seats_taken : 0
       const matiere = premier(cours.subjects)
       const niveau = premier(cours.levels)
@@ -6499,8 +6498,13 @@ app.get('/live/sessions', async (c) => {
             ? ligne.duration_minutes
             : 90,
         status: 'PLANNED',
-        seatsLeft: Math.max(places - prises, 0),
-        seats: places,
+        // Plus de limite de places (28/12) : `illimite` le dit au site. Les
+        // deux nombres restent pour l'application mobile publiée, qui dit
+        // « complet » quand `seatsLeft` tombe à zéro : ils ne s'épuisent pas.
+        illimite: true,
+        seatsTaken: prises,
+        seatsLeft: PLACES_POUR_L_APPLICATION,
+        seats: PLACES_POUR_L_APPLICATION,
         price: typeof cours.price === 'number' ? cours.price : 0,
         subject: matiere
           ? { id: String(matiere.id ?? ''), name: String(matiere.name ?? '') }
@@ -13925,6 +13929,14 @@ async function assurerGroupe(
  * coûte 300 000 GNF. La formule MASTER n'est plus exigée : le prix se lit à
  * l'écran, au simulateur, avant de publier.
  */
+/*
+ * Plus de limite de places par séance (28/12, 0122) : « Une séance compte
+ * quinze places » est retiré du produit. L'application mobile publiée lit
+ * encore `seatsLeft` pour dire « complet » : elle reçoit ce nombre, qui ne
+ * s'épuise jamais, jusqu'à sa mise à jour.
+ */
+const PLACES_POUR_L_APPLICATION = 999
+
 const ANNONCE_PRIX_PAR_JOUR = 300_000
 const ANNONCES_ABONNEMENT = { prixGnf: 500_000, annonces: 10 } as const
 

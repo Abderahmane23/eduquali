@@ -15,7 +15,7 @@ import {
 } from '../api/server'
 import { AjoutRapide } from '../components/AjoutRapide'
 import { useSession } from '../app/session'
-import { Money, Quinze, gnf, gnfCourt } from '../components/kit'
+import { Money, gnf, gnfCourt } from '../components/kit'
 import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Dialogue, Icon, Progress, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
@@ -441,8 +441,6 @@ function AgendaProf({
         <ul className="agenda">
           {seances.slice(0, 4).map((s) => {
             const ouverte = s.id === ouvrable?.id
-            // « Complet » s'écrit : une couleur seule ne se lit pas.
-            const complet = s.seats > 0 && s.seatsTaken >= s.seats
             const debut = Date.parse(s.startsAt)
             const dans = Math.round((debut - maintenant) / 60_000)
             return (
@@ -457,8 +455,6 @@ function AgendaProf({
                   <strong>{s.subject ?? s.title ?? 'Cours'}</strong>
                   {ouverte ? (
                     <span className="agenda-ligne__quand">{dans > 0 ? `Dans ${dans} min` : 'En cours'}</span>
-                  ) : complet ? (
-                    <Etat ton="ko">Complet</Etat>
                   ) : null}
                 </span>
                 <span className="agenda-ligne__detail">
@@ -466,13 +462,9 @@ function AgendaProf({
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
+                {/* Plus de limite de places (28/12) : les inscrits seulement. */}
                 <span className="agenda-ligne__places">
-                  <Quinze
-                    prises={Math.min(15, s.seatsTaken)}
-                    label={`${s.seatsTaken} place${s.seatsTaken > 1 ? 's' : ''} prise${s.seatsTaken > 1 ? 's' : ''} sur ${s.seats}`}
-                    mini
-                  />
-                  {s.seatsTaken} sur {s.seats}
+                  {s.seatsTaken > 0 ? `${s.seatsTaken} inscrit${s.seatsTaken > 1 ? 's' : ''}` : 'Aucun inscrit pour l’instant'}
                 </span>
                 {ouverte ? (
                   <span className="agenda-ligne__actions">

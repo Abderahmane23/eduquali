@@ -809,7 +809,6 @@ export interface SeanceProf {
   durationMinutes: number
   status: string
   seatsTaken: number
-  seats: number
   title: string | null
   subject: string | null
   /** RECORDING, READY, FAILED… : la rediffusion existe-t-elle ? */

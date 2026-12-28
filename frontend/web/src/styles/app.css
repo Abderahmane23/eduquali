@@ -4561,49 +4561,10 @@ h3,
   color: var(--rouge);
 }
 
-/* --- 3. La classe de quinze --------------------------------------------
- *
- * Quinze places, trois rangs de cinq. Jamais plus, jamais moins.
- *
- * Toujours une phrase a cote : « Il reste 3 places », « 14 presents sur 15 ».
- * Un carre de couleur seul ne dit pas combien.
- */
-.quinze {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: var(--espace-2);
-}
-
-.quinze i {
-  aspect-ratio: 1 / 1;
-  border-radius: var(--rayon-place);
-  border: var(--trait-fin) solid var(--ligne);
-}
-
 /* Place prise. */
-.quinze i.prise {
-  background: var(--violette);
-  border-color: var(--violette);
-}
-
 /* Votre place, ou un eleve present : cernee d'encre pour qu'on la retrouve
    parmi les autres. */
-.quinze i.mienne {
-  background: var(--surligneur);
-  border-color: var(--encre);
-}
-
 /* La version qui tient a cote d'une phrase, sur une carte de cours. */
-.quinze--mini {
-  gap: 3px;
-  width: 86px;
-  flex: none;
-}
-
-.quinze--mini i {
-  border-radius: 4px;
-}
-
 /* --- La pastille de statut ---------------------------------------------
  *
  * Une couleur, une forme et **un mot**. La couleur seule ne suffit jamais :
@@ -8454,10 +8415,6 @@ html:has(.shell--public) {
   white-space: nowrap;
 }
 
-.visuel__devant .quinze {
-  gap: 6px;
-}
-
 .visuel__devant .progress {
   height: 8px;
 }
@@ -9325,15 +9282,6 @@ html:has(.shell--public) {
 
 [data-apparition='attend'] .visuel .progress__bar {
   transform: scaleX(0);
-}
-
-[data-apparition] .visuel .quinze i.prise {
-  transition: transform var(--duree-courte) var(--courbe-celebration);
-  transition-delay: calc((6 + var(--rang)) * var(--decalage-liste));
-}
-
-[data-apparition='attend'] .visuel .quinze i.prise {
-  transform: scale(0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

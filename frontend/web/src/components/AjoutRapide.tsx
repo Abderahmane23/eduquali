@@ -51,7 +51,7 @@ export const ACTIONS_PAR_ROLE: Readonly<
       to: '/direct/nouveau',
       label: 'Programmer un direct',
       icon: 'clock',
-      hint: 'Quinze places, à une date',
+      hint: 'À une date, enregistré et revendable',
     },
     {
       to: '/cours/nouveau',

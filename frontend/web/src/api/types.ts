@@ -236,7 +236,6 @@ export interface LiveCourse {
   title?: string
   description?: string
   price: number
-  seats: number
   /** Les creneaux choisis : « WD_18 », « SAT_10 »… */
   slotIds: string[]
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
@@ -251,9 +250,8 @@ export interface LiveSession {
   startsAt: string
   durationMinutes: number
   status: 'PLANNED' | 'LIVE' | 'DONE' | 'CANCELLED'
-  /** Ce qu'il reste de places. Zero = complet. */
-  seatsLeft: number
-  seats: number
+  /** Les inscrits. Il n'y a plus de limite de places (28/12, 0122). */
+  inscrits: number
   price: number
   subject: RefItem
   level: RefItem

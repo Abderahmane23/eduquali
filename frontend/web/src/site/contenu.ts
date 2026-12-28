@@ -17,8 +17,8 @@
  *
  * --- Ce que chaque phrase a le droit de dire ----------------------------
  *
- * Ce que le produit FAIT, vérifié dans le code avant d'être écrit : quinze
- * places par séance (la base le borne), une présence comptée par le serveur,
+ * Ce que le produit FAIT, vérifié dans le code avant d'être écrit : pas de
+ * limite de places par séance (0122, 28/12), une présence comptée par le serveur,
  * trois étapes d'inscription, une liste d'élèves qu'on colle. Rien de ce qui
  * est écrit ici n'est une intention.
  *
@@ -210,7 +210,7 @@ const ECOLES: PageDuSite = {
       // Décision du 19/12 : l'abonnement de l'école comprend les séances de
       // ses professeurs (`ecoleQuiCouvre`, côté serveur).
       texte:
-        'Vos enseignants donnent leurs cours à quinze élèves au plus, et '
+        'Vos enseignants donnent leurs cours en direct à toute une classe, et '
         + 'chaque séance est enregistrée. Ces séances sont comprises dans '
         + 'l’abonnement.',
       visuel: 'direct',
@@ -393,13 +393,6 @@ const ECOLES: PageDuSite = {
         'Vous réglez un tarif par élève, au mois ou à l’année, depuis votre '
         + 'espace : rien n’est prélevé automatiquement. Sans abonnement, vos '
         + 'classes restent lisibles.',
-    },
-    {
-      question: 'Nos classes comptent plus de quinze élèves.',
-      reponse:
-        'Une séance compte quinze places, pour que le professeur réponde à '
-        + 'chacun. Pour une classe plus nombreuse, il programme plusieurs '
-        + 'séances.',
     },
     {
       question: 'Comment la présence est-elle comptée ?',
@@ -726,8 +719,8 @@ const PROFESSEURS: PageDuSite = {
       {
         question: 'Plusieurs élèves à la fois',
         texte:
-          'Une séance en ligne accueille jusqu’à quinze élèves, sans trajet '
-          + 'entre deux maisons.',
+          'Une séance en ligne accueille tous vos élèves, sans limite de '
+          + 'places et sans trajet entre deux maisons.',
       },
       {
         question: 'Vendre vos cours enregistrés',
@@ -746,7 +739,7 @@ const PROFESSEURS: PageDuSite = {
   atouts: [
     {
       rubrique: 'Le direct',
-      titre: 'Une séance, quinze élèves',
+      titre: 'Une séance, tous vos élèves',
       texte:
         'Vous choisissez le créneau, la matière et votre prix, et vous voyez '
         + 'qui a réservé.',
@@ -814,7 +807,7 @@ const PROFESSEURS: PageDuSite = {
   ],
   final: {
     titre: {
-      avant: 'Enseignez à quinze élèves, ',
+      avant: 'Enseignez à toute une classe, ',
       surligne: 'depuis chez vous.',
       apres: '',
     },

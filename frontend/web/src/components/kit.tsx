@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 import { Icon, type IconName } from './ui'
@@ -90,50 +90,6 @@ export function Annotation({
     <span className={`annotation${rouge ? ' annotation--rouge' : ''}`}>
       {children}
     </span>
-  )
-}
-
-/**
- * La classe de quinze.
- *
- * Quinze places, trois rangs de cinq. Jamais plus, jamais moins — c'est le
- * nombre que le produit promet, et le dessin le dit avant la phrase.
- *
- * `label` n'est pas facultatif : la charte exige une phrase à côté, et un
- * carré de couleur seul ne dit pas combien de places restent. Elle sert aussi
- * de description pour qui n'voit pas l'image.
- */
-export function Quinze({
-  prises,
-  mienne,
-  label,
-  mini,
-}: {
-  /** Combien de places sont prises, de 0 à 15. */
-  prises: number
-  /** Le rang de votre place, de 1 à 15, si vous en avez une. */
-  mienne?: number
-  label: string
-  mini?: boolean
-}) {
-  // Borné : une séance de seize places n'existe pas, et un tableau de seize
-  // carrés casserait les trois rangs de cinq.
-  const n = Math.max(0, Math.min(15, Math.round(prises)))
-
-  return (
-    <div
-      className={`quinze${mini ? ' quinze--mini' : ''}`}
-      role="img"
-      aria-label={label}
-    >
-      {Array.from({ length: 15 }, (_, i) => {
-        const rang = i + 1
-        const classe =
-          rang === mienne ? 'mienne' : rang <= n ? 'prise' : ''
-        // Le rang sert au site, où les places se prennent une à une.
-        return <i key={rang} className={classe} style={{ '--rang': rang } as CSSProperties} />
-      })}
-    </div>
   )
 }
 

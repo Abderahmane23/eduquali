@@ -57,15 +57,15 @@ describe('créer une classe avec ses professeurs et ses élèves (20/12)', () =>
 })
 
 describe('le professeur et l’élève, même sans donnée (20/12)', () => {
-  it('LE TABLEAU DU PROFESSEUR PORTE LES VISUELS DU GUIDE : REVENUS ET QUINZE PLACES', () => {
+  it('LE TABLEAU DU PROFESSEUR PORTE LES VISUELS DU GUIDE : REVENUS ET INSCRITS', () => {
     const tableau = lire('../screens/Dashboard.tsx')
     expect(tableau).toContain('D’où vient votre argent')
     // 27/12, soir : ce qu'il peut retirer est dans les chiffres du haut.
     expect(tableau).toContain('libelle="Disponible"')
     expect(tableau).toContain('gnfCourt(argent.data.available)')
-    // Les quinze places, sur la prochaine séance comme sur sa carte vide.
-    // Les quinze places sur chaque séance de l'agenda.
-    expect(tableau.match(/<Quinze/g)?.length).toBeGreaterThanOrEqual(1)
+    // Plus de limite de places (28/12) : chaque séance de l'agenda dit ses inscrits.
+    expect(tableau).not.toContain('<Quinze')
+    expect(tableau).toContain('inscrit${s.seatsTaken > 1 ? \'s\' : \'\'}')
     expect(tableau).toContain('Programmer une séance')
     expect(tableau).not.toContain('<EmptyState')
     // Le nom du professeur au-dessus du titre, sans « Bonjour », et sans la carte bleue (27/12).

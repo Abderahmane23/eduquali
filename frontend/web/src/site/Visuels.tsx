@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { Quinze } from '../components/kit'
 import { Progress } from '../components/ui'
 import type { Visuel } from './contenu'
 
@@ -72,14 +71,11 @@ const ECRANS: Record<Visuel, Ecran> = {
     alt: 'La classe d’un professeur : le nom de chaque élève, « Inscrit » ou « Invité »',
   },
   direct: {
-    alt: 'Un cours en direct vu par le professeur : dix élèves en salle, douze attendus, quinze places',
+    alt: 'Un cours en direct vu par le professeur : dix élèves en salle, douze inscrits',
     devant: (
-      <>
-        <Quinze prises={12} label="12 places prises sur 15" />
-        <span className="small">
-          <strong>12 places prises</strong> sur 15
-        </span>
-      </>
+      <span className="small">
+        <strong>12 inscrits</strong>, 10 en salle
+      </span>
     ),
   },
   seances: {

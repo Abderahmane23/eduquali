@@ -531,7 +531,6 @@ function MaSeanceCard({
 function SessionCard({ seance }: { seance: LiveSession }) {
   const { session } = useSession()
   const [ouvert, setOuvert] = useState(false)
-  const complet = seance.seatsLeft === 0
 
   return (
     <Card>
@@ -549,17 +548,15 @@ function SessionCard({ seance }: { seance: LiveSession }) {
             .join(' · ')}
         </span>
 
-        {/* La rareté est réelle : la dire est honnête, et c'est ce qui décide. Le bouton à sa taille, à côté. */}
+        {/* Plus de limite de places (28/12) : les inscrits, et le bouton. */}
         {ouvert && session?.studentId != null ? (
           <EnrolForm seance={seance} />
         ) : (
           <div className="row row--between small" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-            <span className={complet ? 'faint' : 'muted'}>
-              {complet
-                ? 'Complet'
-                : `${seance.seatsLeft} place${seance.seatsLeft > 1 ? 's' : ''} sur ${seance.seats}`}
+            <span className="muted">
+              {seance.inscrits > 0 ? `${seance.inscrits} inscrit${seance.inscrits > 1 ? 's' : ''}` : 'Soyez le premier inscrit'}
             </span>
-            {complet ? null : session?.studentId == null ? (
+            {session?.studentId == null ? (
               <AppGate action="réserver une place" />
             ) : (
               <Button onClick={() => setOuvert(true)}>Réserver</Button>
