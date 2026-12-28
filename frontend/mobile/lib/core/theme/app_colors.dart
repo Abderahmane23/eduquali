@@ -31,7 +31,8 @@ abstract final class AppColors {
 
   /// Fond des écrans et des documents. Un blanc à peine violet, comme une
   /// page de cahier.
-  static const Color papier = Color(0xFFFAF7F2);
+  // Un gris lavande clair (27/12) : les cartes blanches s'en détachent.
+  static const Color papier = Color(0xFFEFEDF7);
 
   /// Surface des cartes, des champs et des feuilles posées sur [papier].
   static const Color feuille = Color(0xFFFFFFFF);

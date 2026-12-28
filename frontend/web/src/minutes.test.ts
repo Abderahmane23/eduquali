@@ -62,7 +62,8 @@ describe('les minutes à l’école', () => {
   })
 
   it('CHAQUE ÉLÈVE MÈNE À SA FICHE : COURS, HEURES ET MINUTES, QUIZ, INFORMATIONS', () => {
-    expect(ecole).toContain('<Link className="tdb-ligne" to={`/presence/eleves/${eleve.id}`}>')
+    // 27/12, soir : un élève est une carte, dans la classe qu'on a ouverte.
+    expect(ecole).toContain('<Link className="carte-eleve-presence" to={`/presence/eleves/${eleve.id}`}>')
     expect(lire('screens/ClasseEcole.tsx')).toContain('to={`/presence/eleves/${e.id}`}')
     expect(lire('App.tsx')).toContain('path="/presence/eleves/:id"')
     const fiche = lire('screens/FicheEleve.tsx')

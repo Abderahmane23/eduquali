@@ -10400,6 +10400,40 @@ async function prevenirLesInscrits(classeId: string, depuis: string) {
  * Tant que Nimba n'est pas configuré, rien ne part : la route le dit, et
  * l'écran propose le lien par WhatsApp.
  */
+/*
+ * Un numéro invité sans nom (27/12, soir). La fenêtre « Envoyer le lien
+ * d'invitation » d'une classe ne demande que des numéros ; la ligne porte ce
+ * nom d'attente, remplacé par le vrai nom du compte dès qu'il est connu — à
+ * l'ajout s'il a déjà un compte, à l'acceptation sinon.
+ */
+const NOM_D_INVITE = 'Élève invité'
+
+async function nommerLesInvites(filtre: { classeId?: string; ligneId?: string }): Promise<void> {
+  const service = asService()
+  let requete = service
+    .from('institution_class_students')
+    .select('id, student_user_id')
+    .eq('student_name', NOM_D_INVITE)
+    .not('student_user_id', 'is', null)
+  if (filtre.classeId) requete = requete.eq('class_id', filtre.classeId)
+  if (filtre.ligneId) requete = requete.eq('id', filtre.ligneId)
+  const { data } = await requete.limit(200)
+  const lignes = data ?? []
+  if (!lignes.length) return
+  const ids = [...new Set(lignes.map((l) => l.student_user_id as string))]
+  const { data: profils } = await service.from('profiles').select('id, first_name, last_name').in('id', ids)
+  for (const ligne of lignes) {
+    const profil = (profils ?? []).find((p) => p.id === ligne.student_user_id)
+    const nom = `${profil?.first_name ?? ''} ${profil?.last_name ?? ''}`.trim()
+    if (nom) {
+      await service
+        .from('institution_class_students')
+        .update({ student_name: nom.slice(0, 120) })
+        .eq('id', ligne.id as string)
+    }
+  }
+}
+
 async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ envoyes: number; sansSms: number }> {
   const service = asService()
   const { data } = await service
@@ -10418,7 +10452,9 @@ async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ e
   const env = process.env as Record<string, string | undefined>
   let envoyes = 0
   for (const l of lignes) {
-    const prenom = String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour'
+    // Un numéro invité sans nom : « Bonjour », pas « Élève ».
+    const prenom =
+      l.student_name === NOM_D_INVITE ? 'Bonjour' : String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour'
     const resultat = await envoyerSms(
       env,
       String(l.student_phone),
@@ -10469,6 +10505,8 @@ app.post('/institution/classes/:id/eleves', async (c) => {
   }
 
   await prevenirLesInscrits(c.req.param('id'), depuis)
+  // Un numéro invité qui a déjà un compte prend son nom tout de suite.
+  await nommerLesInvites({ classeId: c.req.param('id') }).catch(() => undefined)
   const sms = await inviterLesNouveaux(c.req.param('id'), depuis).catch(() => ({ envoyes: 0, sansSms: 0 }))
 
   /*
@@ -11072,6 +11110,8 @@ app.post('/eleve/invitations/:id', async (c) => {
   if (!data || data.length === 0) {
     return c.json({ error: 'Invitation introuvable.' }, 404)
   }
+  // Invité par son seul numéro : la ligne prend le nom de son compte.
+  if (corps.data.accepte) await nommerLesInvites({ ligneId: c.req.param('id') }).catch(() => undefined)
   return c.json({ etat: corps.data.accepte ? 'acceptee' : 'refusee' })
 })
 

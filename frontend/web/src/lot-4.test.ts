@@ -47,13 +47,15 @@ describe('la santé de l’école', () => {
   it('SÉANCES TENUES ET QUIZ TERMINÉS MÈNENT À LEUR DÉTAIL', () => {
     // Des tuiles en tête depuis le 27/12 (components/Kpi.tsx).
     expect(ecole).toContain('vers="/presence?vue=seances"')
-    expect(ecole).toContain('libelle="Quiz terminés"')
     expect(lire('components/Kpi.tsx')).toContain('<Link className="kpi kpi--lien" to={vers}>')
     // La présence s'ouvre sur la vue par séance quand on vient de « séances tenues ».
     expect(ecole).toContain("useState(parametres.get('vue') === 'seances' ? 1 : 0)")
   })
 
-  it('UNE LECTURE ÉCHOUÉE S’ÉCRIT « — », PAS ZÉRO', () => {
-    expect(ecole).toContain("valeur={typeof tableau.quiz?.termines === 'number' ? String(tableau.quiz.termines) : '—'}")
+  // 27/12, soir : sans séance ou sans compte ouvert, la moyenne d'une classe s'écrit « — ».
+  it('UNE MOYENNE SANS DONNÉE S’ÉCRIT « — », PAS ZÉRO', () => {
+    expect(ecole).toContain("moyenne: actifs > 0 && dues > 0 ? suivies / actifs : null")
+    expect(ecole).toContain("{c.moyenne === null ? '—' : dureeEnMots(c.moyenne)}")
+    expect(ecole).toContain("{typeof eleve.quizTermines === 'number' ? eleve.quizTermines : '—'}")
   })
 })

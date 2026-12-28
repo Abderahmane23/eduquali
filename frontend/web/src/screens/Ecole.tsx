@@ -16,7 +16,6 @@ import {
   EmptyState,
   Icon,
   Progress,
-  Select,
   Skeleton,
 } from '../components/ui'
 import {
@@ -25,7 +24,6 @@ import {
   semainesAffichees,
   part,
   pluriel,
-  presenceEnMots,
   quandEnMots,
   semaineEnMots,
   surCombien,
@@ -39,7 +37,7 @@ import { MotDeChouette } from '../components/Chouette'
 import { useSession } from '../app/session'
 import { useGainDepuis } from '../lib/gainDepuis'
 import { dureeEnMots } from '../lib/format'
-import { Etat, Kpi, Kpis, TuileIcone } from '../components/Kpi'
+import { Etat, Kpi, Kpis, MiniBarres, TuileIcone } from '../components/Kpi'
 import { Creneau, SeptJours, jourCourt } from '../components/Agenda'
 import { MotifDeMatiere } from '../components/Motif'
 import { timeLabel } from '../lib/slots'
@@ -117,9 +115,7 @@ export function TableauEcole() {
   const tableau = lecture.data
   const ouverte = tableau !== undefined
 
-  // Les quatre chiffres (27/12) : le temps suivi d'abord, puis la présence, les séances, les quiz.
-  const places = tableau?.presence.places ?? 0
-  const presences = tableau?.presence.presences ?? 0
+  // Le chiffre du tableau : le temps suivi (27/12, soir).
   const suivies = tableau?.minutes?.suivies ?? tableau?.presence.minutesSuivies ?? 0
   const dues = tableau?.minutes?.dues ?? tableau?.presence.minutesDues ?? 0
 
@@ -151,35 +147,16 @@ export function TableauEcole() {
         présence par élève, ou par séance.
       */}
       {tableau ? (
-        <Kpis libelle="La santé de l’école">
+        // Un seul chiffre (27/12, soir, demande du propriétaire) : les heures
+        // suivies. Il ouvre la présence, classe par classe ; le petit dessin
+        // donne le temps de chaque classe.
+        <Kpis libelle="La santé de l’école" seul>
           <Kpi
             libelle="Heures suivies"
             icone="clock"
             valeur={dureeEnMots(suivies)}
-            sous={dues > 0 ? `sur ${dureeEnMots(dues)} dues` : periodeEnMots(tableau.jours)}
-            vers="/presence"
-          />
-          <Kpi
-            libelle="Présence"
-            icone="check"
-            ton="vert"
-            valeur={places > 0 ? `${Math.round(part(presences, places) * 100)} %` : '—'}
-            sous={places > 0 ? `${presences} présences sur ${places} places` : 'Aucune séance tenue'}
-            vers="/presence"
-          />
-          <Kpi
-            libelle="Séances tenues"
-            icone="play"
-            ton="jaune"
-            valeur={String(tableau.seances.tenues)}
-            sous={`${tableau.seances.aVenir} à venir`}
-            vers="/presence?vue=seances"
-          />
-          <Kpi
-            libelle="Quiz terminés"
-            icone="clipboard"
-            valeur={typeof tableau.quiz?.termines === 'number' ? String(tableau.quiz.termines) : '—'}
-            sous="par vos élèves"
+            sous={dues > 0 ? `sur ${dureeEnMots(dues)} dues · ${periodeEnMots(tableau.jours)}` : periodeEnMots(tableau.jours)}
+            extra={<MiniBarres valeurs={tableau.parClasse.map((c) => c.minutesSuivies ?? 0)} />}
             vers="/presence"
           />
         </Kpis>
@@ -582,17 +559,50 @@ function PourVosEleves() {
 export function PresenceEcole() {
   const navigate = useNavigate()
   const [choix, setChoix] = useState(1)
-  // « Séances tenues », au tableau, ouvre la vue par séance (lot 4).
-  const [parametres] = useSearchParams()
+  // « Séances tenues » mène à la vue par séance (lot 4) ; `?classe=` montre une classe.
+  const [parametres, setParametres] = useSearchParams()
   const [vue, setVue] = useState(parametres.get('vue') === 'seances' ? 1 : 0)
-  const [classe, setClasse] = useState('')
+  const classeChoisie = parametres.get('classe') ?? ''
   const jours = FENETRES[choix]
   const lecture = useAsync(() => ecole.presence(jours), [jours])
 
-  const eleves = useMemo(() => {
-    const tous = lecture.data?.eleves ?? []
-    return aSuivreDAbord(classe ? tous.filter((e) => e.classeId === classe) : tous)
-  }, [lecture.data, classe])
+  /*
+   * Les classes, chacune avec son temps (27/12, soir) : le temps total suivi
+   * par ses élèves et la moyenne par élève qui a ouvert son compte. Sans
+   * séance ou sans compte ouvert, la moyenne s'écrit « — » : zéro dirait que
+   * les élèves n'ont rien suivi, alors qu'il n'y avait rien à suivre.
+   */
+  const parClasse = useMemo(() => {
+    const d = lecture.data
+    if (!d) return []
+    return d.classes.map((c) => {
+      const eleves = d.eleves.filter((e) => e.classeId === c.id)
+      const somme = (cle: 'minutesSuivies' | 'minutesDues' | 'places' | 'presences') =>
+        eleves.reduce((total, e) => total + e[cle], 0)
+      const actifs = eleves.filter((e) => e.statut === 'ACTIVE').length
+      const suivies = somme('minutesSuivies')
+      const dues = somme('minutesDues')
+      return {
+        ...c,
+        eleves,
+        actifs,
+        suivies,
+        dues,
+        places: somme('places'),
+        presences: somme('presences'),
+        moyenne: actifs > 0 && dues > 0 ? suivies / actifs : null,
+      }
+    })
+  }, [lecture.data])
+  const choisie = parClasse.find((c) => c.id === classeChoisie)
+
+  const ouvrir = (id: string) =>
+    setParametres((avant) => {
+      const suite = new URLSearchParams(avant)
+      if (id) suite.set('classe', id)
+      else suite.delete('classe')
+      return suite
+    })
 
   if (!serveurDisponible) return <SansServeur titre="Présence" />
 
@@ -602,7 +612,8 @@ export function PresenceEcole() {
   return (
     <div className="screen stack stack--loose">
       <PageHead
-        title="Présence"
+        title={choisie ? choisie.nom : 'Présence'}
+        onBack={choisie ? () => ouvrir('') : undefined}
         action={
           <SegmentedToggle
             label="Période"
@@ -628,111 +639,163 @@ export function PresenceEcole() {
         />
       ) : null}
 
-      {donnees && !sansClasse ? (
-        <>
-          <div className="presence-filtres">
-            <SegmentedToggle
-              label="Vue"
-              labels={['Par élève', 'Par séance']}
-              selected={vue}
-              onSelect={setVue}
-            />
-            {vue === 0 ? (
-              <Select
-                aria-label="Classe"
-                value={classe}
-                onChange={(e) => setClasse(e.target.value)}
-              >
-                <option value="">Toutes les classes</option>
-                {donnees.classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nom}
-                  </option>
-                ))}
-              </Select>
-            ) : null}
-          </div>
+      {donnees && !sansClasse && !choisie ? (
+        <div className="presence-filtres">
+          <SegmentedToggle
+            label="Vue"
+            labels={['Par classe', 'Par séance']}
+            selected={vue}
+            onSelect={setVue}
+          />
+        </div>
+      ) : null}
 
-          {vue === 0 ? (
-            eleves.length === 0 ? (
-              <EmptyState icon="user" title="Aucun élève dans cette classe" action={<AllerA vers="/configuration">Ajouter des élèves</AllerA>} />
-            ) : (
-              <ul className="tdb-lignes tdb-carte">
-                {eleves.map((eleve) => (
-                  <LigneEleve
-                    key={eleve.id}
-                    eleve={eleve}
-                    avecClasse={classe === ''}
-                  />
-                ))}
-              </ul>
-            )
-          ) : donnees.seances.length === 0 ? (
-            <EmptyState
-              icon="clock"
-              title={`Aucune séance tenue ${periodeEnMots(donnees.jours)}`}
-              action={<AllerA vers="/configuration">Voir mes classes</AllerA>}
-            />
+      {donnees && !sansClasse && vue === 0 && !choisie ? (
+        <div className="cartes-classes">
+          {parClasse.map((c) => (
+            <button key={c.id} type="button" className="carte-classe" onClick={() => ouvrir(c.id)}>
+              <span className="carte-classe__tete">
+                <TuileIcone icone="users" />
+                <strong className="carte-classe__nom">{c.nom}</strong>
+                <Icon name="chevron" size={18} />
+              </span>
+              <span className="carte-classe__chiffres">
+                <span>
+                  <span className="carte-classe__libelle">Temps total</span>
+                  <b>{c.dues > 0 ? dureeEnMots(c.suivies) : '—'}</b>
+                </span>
+                <span>
+                  <span className="carte-classe__libelle">Moyenne par élève</span>
+                  <b>{c.moyenne === null ? '—' : dureeEnMots(c.moyenne)}</b>
+                </span>
+              </span>
+              {c.dues > 0 ? <Progress value={c.suivies / c.dues} label={`Temps suivi, ${c.nom}`} /> : null}
+              <span className="carte-classe__pied">
+                {[
+                  `${c.eleves.length} élève${c.eleves.length > 1 ? 's' : ''}`,
+                  c.places > 0 ? `${c.presences} présences sur ${c.places}` : 'Aucune séance sur la période',
+                ].join(' · ')}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {donnees && choisie ? (
+        <>
+          <div className="resume-classe">
+            <span>
+              <span className="carte-classe__libelle">Temps total</span>
+              <b>{choisie.dues > 0 ? dureeEnMots(choisie.suivies) : '—'}</b>
+            </span>
+            <span>
+              <span className="carte-classe__libelle">Moyenne par élève</span>
+              <b>{choisie.moyenne === null ? '—' : dureeEnMots(choisie.moyenne)}</b>
+            </span>
+            <span>
+              <span className="carte-classe__libelle">Élèves</span>
+              <b>{choisie.eleves.length}</b>
+            </span>
+          </div>
+          {choisie.eleves.length === 0 ? (
+            <div className="card vide-court">
+              <p className="muted small">Aucun élève dans cette classe pour l’instant.</p>
+              <AllerA vers="/configuration" second>Ajouter des élèves</AllerA>
+            </div>
           ) : (
-            <ul className="tdb-lignes tdb-carte">
-              {donnees.seances.map((seance) => (
-                <li key={seance.id} className="tdb-ligne">
-                  <span className="tdb-ligne__nom">{seance.titre}</span>
-                  <strong className="small">{surCombien(seance.presents, seance.inscrits)}</strong>
-                  <span className="tdb-ligne__detail">
-                    {[
-                      quandEnMots(seance.debut),
-                      seance.professeur,
-                      // Le temps suivi pendant la séance (27/12), compté par le serveur.
-                      typeof seance.minutesSuivies === 'number'
-                        ? `${dureeEnMots(seance.minutesSuivies)} suivies sur ${dureeEnMots(seance.minutesDues ?? 0)}`
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </li>
+            <div className="cartes-eleves">
+              {aSuivreDAbord(choisie.eleves).map((eleve) => (
+                <CarteEleve key={eleve.id} eleve={eleve} />
               ))}
-            </ul>
+            </div>
           )}
         </>
+      ) : null}
+
+      {donnees && !sansClasse && vue === 1 && !choisie ? (
+        donnees.seances.length === 0 ? (
+          <div className="card vide-court">
+            <p className="muted small">Aucune séance tenue {periodeEnMots(donnees.jours)}.</p>
+            <AllerA vers="/configuration" second>Voir mes classes</AllerA>
+          </div>
+        ) : (
+          <ul className="tdb-lignes card tb-carte">
+            {donnees.seances.map((seance) => (
+              <li key={seance.id} className="tdb-ligne">
+                <span className="tdb-ligne__nom">{seance.titre}</span>
+                <strong className="small">{surCombien(seance.presents, seance.inscrits)}</strong>
+                <span className="tdb-ligne__detail">
+                  {[
+                    quandEnMots(seance.debut),
+                    seance.professeur,
+                    // Le temps suivi pendant la séance (27/12), compté par le serveur.
+                    typeof seance.minutesSuivies === 'number'
+                      ? `${dureeEnMots(seance.minutesSuivies)} suivies sur ${dureeEnMots(seance.minutesDues ?? 0)}`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
       ) : null}
     </div>
   )
 }
 
-function LigneEleve({
-  eleve,
-  avecClasse,
-}: {
-  eleve: PresenceDUnEleve
-  avecClasse: boolean
-}) {
-  const compte = eleve.statut === 'ACTIVE' && eleve.places > 0
-  const etat = eleve.statut !== 'ACTIVE' ? { ton: 'attention' as const, mot: 'Invité' } : etatDeLaClasse(eleve.places, part(eleve.presences, eleve.places))
-
+/**
+ * Un élève d'une classe, en carte (27/12, soir) : son temps suivi sur les
+ * cours de la classe, ses présences, sa dernière présence, ses quiz. La carte
+ * mène à sa fiche, cours par cours. Un élève invité qui n'a pas ouvert son
+ * compte le dit, sans chiffres.
+ */
+function CarteEleve({ eleve }: { eleve: PresenceDUnEleve }) {
+  const invite = eleve.statut !== 'ACTIVE'
+  const etat = invite
+    ? { ton: 'attention' as const, mot: 'Invité' }
+    : etatDeLaClasse(eleve.places, part(eleve.presences, eleve.places))
   return (
-    <li>
-      {/* Une ligne par élève (27/12) : elle mène à sa fiche — ses cours, son
-          temps suivi, ses quiz. La classe sous le nom, et non à côté : un nom
-          de classe long écrasait le nom de l'élève. */}
-      <Link className="tdb-ligne" to={`/presence/eleves/${eleve.id}`}>
-        <span className="tdb-ligne__nom">{eleve.nom}</span>
-        <Etat ton={etat.ton}>{etat.mot}</Etat>
-        <span className="tdb-ligne__detail">
-          {[
-            avecClasse ? eleve.classe : '',
-            presenceEnMots(eleve),
-            // Son temps suivi (27/12), compté à la minute par le serveur.
-            compte ? `${dureeEnMots(eleve.minutesSuivies)} suivies sur ${dureeEnMots(eleve.minutesDues)}` : '',
-            // Ses quiz terminés sur la période (lot 4), quand il y en a.
-            eleve.quizTermines ? `${eleve.quizTermines} quiz terminé${eleve.quizTermines > 1 ? 's' : ''}` : '',
-          ]
+    <Link className="carte-eleve-presence" to={`/presence/eleves/${eleve.id}`}>
+      <span className="carte-eleve-presence__tete">
+        <span className="carte-eleve-presence__initiales" aria-hidden="true">
+          {eleve.nom
+            .split(/\s+/)
             .filter(Boolean)
-            .join(' · ')}
+            .slice(0, 2)
+            .map((m) => m[0]?.toUpperCase())
+            .join('')}
         </span>
-        {compte ? <Progress value={part(eleve.presences, eleve.places)} label={`Présence de ${eleve.nom}`} /> : null}
-      </Link>
-    </li>
+        <strong className="carte-eleve-presence__nom">{eleve.nom}</strong>
+        <Etat ton={etat.ton}>{etat.mot}</Etat>
+      </span>
+      {invite ? (
+        <span className="muted small">N’a pas encore ouvert son compte.</span>
+      ) : (
+        <dl className="carte-eleve-presence__donnees">
+          <div>
+            <dt>Temps suivi</dt>
+            <dd>{eleve.minutesDues > 0 ? `${dureeEnMots(eleve.minutesSuivies)} sur ${dureeEnMots(eleve.minutesDues)}` : '—'}</dd>
+          </div>
+          <div>
+            <dt>Présences</dt>
+            <dd>{eleve.places > 0 ? `${eleve.presences} sur ${eleve.places}` : '—'}</dd>
+          </div>
+          <div>
+            <dt>Dernière présence</dt>
+            <dd>{eleve.dernierePresence ? quandEnMots(eleve.dernierePresence) : '—'}</dd>
+          </div>
+          <div>
+            <dt>Quiz terminés</dt>
+            <dd>{typeof eleve.quizTermines === 'number' ? eleve.quizTermines : '—'}</dd>
+          </div>
+        </dl>
+      )}
+      {!invite && eleve.minutesDues > 0 ? (
+        <Progress value={eleve.minutesSuivies / eleve.minutesDues} label={`Temps suivi de ${eleve.nom}`} />
+      ) : null}
+      <span className="carte-eleve-presence__lien">Voir ses cours</span>
+    </Link>
   )
 }

@@ -38,9 +38,9 @@ export function MiniBarres({ valeurs }: { valeurs: number[] }) {
  * détail. Quatre au plus, deux par rangée sur un téléphone, quatre sur un
  * ordinateur. Un chiffre illisible s'écrit « — », jamais zéro.
  */
-export function Kpis({ libelle, children }: { libelle: string; children: ReactNode }) {
+export function Kpis({ libelle, seul = false, children }: { libelle: string; seul?: boolean; children: ReactNode }) {
   return (
-    <section className="kpis" aria-label={libelle}>
+    <section className={seul ? 'kpis kpis--seul' : 'kpis'} aria-label={libelle}>
       {children}
     </section>
   )

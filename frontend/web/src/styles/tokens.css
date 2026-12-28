@@ -78,13 +78,15 @@
 :root {
   /* === Couleur — thème Cahier ========================================= */
 
-  /* Le fond : un ivoire chaud, comme une page de cahier au jour. */
-  --papier: #faf7f2;
+  /* Le fond : un gris lavande clair, accordé à la violette (27/12). L'ivoire
+     #faf7f2 était presque du blanc : les cartes s'y fondaient. */
+  --papier: #efedf7;
   /* Cartes, champs, feuilles et dialogues posés sur le papier. */
   --feuille: #ffffff;
-  /* Texte courant, titres, trait des icônes. 15,6:1 sur papier. */
+  /* Texte courant, titres, trait des icônes. 14,3:1 sur papier. */
   --encre: #1e1a3a;
-  /* Texte secondaire, couleur de crayon à papier. 6,3:1. Jamais sous 14 px. */
+  /* Texte secondaire, couleur de crayon à papier. 5,8:1 sur papier, 6,7:1 sur
+     feuille. Jamais sous 14 px. */
   --crayon: #5e5873;
   /* Contour d'un champ, d'une place libre, d'une case. Jamais d'une carte. */
   --ligne: #8f89a6;
