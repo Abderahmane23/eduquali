@@ -37,16 +37,16 @@ const visuels = readFileSync('src/site/Visuels.tsx', 'utf-8')
   .replace(/\/\/[^\n]*/g, '')
 
 describe('les lecteurs, dans l’ordre décidé', () => {
-  it('LES PROFESSEURS SUR LA PREMIÈRE PAGE, les établissements à /ecoles (19/12)', () => {
+  it('L’ACCUEIL POUR LES ÉLÈVES ET LES ENSEIGNANTS (28/12), les établissements à /ecoles', () => {
     expect(PAGES.map((p) => p.cle)).toEqual([
       'ecoles',
       'eleves',
       'parents',
       'professeurs',
     ])
-    // La première page est celle des professeurs (demande du 19/12) ; les
-    // écoles, centres et universités ont la leur.
-    expect(pageDe('professeurs').chemin).toBe('/')
+    // La première page est l'accueil (`AccueilDuSite`, 28/12) ; la page des
+    // professeurs passe à /enseignants, les écoles gardent la leur.
+    expect(pageDe('professeurs').chemin).toBe('/enseignants')
     expect(pageDe('ecoles').chemin).toBe('/ecoles')
     expect(pageDe('ecoles').hero.surTitre).toMatch(/écoles, centres et universités/)
   })
@@ -64,19 +64,18 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     // Les professeurs d'abord, sur la première page (19/12).
     // Cinq onglets au plus (23/12) : six débordaient à 840 px. Les
     // laboratoires et les Olympiades se rangent sous « Activités ».
+    // 28/12 : « Professeurs » devient « Accueil », « Élèves et parents » sort.
     expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
-      'Professeurs',
+      'Accueil',
       'Établissements',
-      'Élèves et parents',
       'Activités',
       'Tarifs',
     ])
     expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
     expect(ONGLETS_AU_PLUS).toBe(5)
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
-      'Professeurs',
+      'Accueil',
       'Établissements',
-      'Élèves et parents',
       'Laboratoires',
       'Olympiades',
       'Tarifs',

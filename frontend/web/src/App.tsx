@@ -19,6 +19,7 @@ import { Icon } from './components/ui'
 import {
   Accueil,
   PageEcoles,
+  PageEnseignants,
   PageEleves,
   PageParents,
 } from './screens/Accueil'
@@ -622,6 +623,7 @@ export default function App() {
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
+              <Route path="/enseignants" element={<PageEnseignants />} />
               {/* La page des professeurs est la première depuis le 19/12 :
                   l'ancienne adresse y mène encore. */}
               <Route path="/enseigner" element={<Navigate to="/" replace />} />

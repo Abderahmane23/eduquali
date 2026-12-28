@@ -29,9 +29,10 @@ type Groupe = { libelle: string; liens: readonly Lien[] }
 export const ONGLETS_AU_PLUS = 5
 
 export const MENU_DU_SITE: readonly (Lien | Groupe)[] = [
-  { libelle: 'Professeurs', chemin: '/', aussi: [] },
+  // L'accueil (28/12) : une page pour les élèves et les enseignants ; les
+  // pages « Élèves et parents » quittent le menu (elles restent au pied).
+  { libelle: 'Accueil', chemin: '/', aussi: ['/enseignants'] },
   { libelle: 'Établissements', chemin: '/ecoles', aussi: [] },
-  { libelle: 'Élèves et parents', chemin: '/eleves-et-parents', aussi: ['/eleves', '/parents'] },
   {
     libelle: 'Activités',
     liens: [

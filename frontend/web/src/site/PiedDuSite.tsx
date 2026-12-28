@@ -30,7 +30,7 @@ export function PiedDuSite() {
             navigation cherche une porte vers chaque route déclarée, et elle
             lit des adresses, pas des variables.
           */}
-          <Link to="/">Les professeurs</Link>
+          <Link to="/enseignants">Les professeurs</Link>
           <Link to="/ecoles">Les établissements</Link>
           <Link to="/eleves">Les élèves</Link>
           <Link to="/parents">Les parents</Link>

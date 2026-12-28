@@ -1,3 +1,4 @@
+import { AccueilDuSite } from '../site/AccueilDuSite'
 import { PagePublique } from '../site/PagePublique'
 import { pageDe } from '../site/contenu'
 
@@ -20,7 +21,13 @@ import { pageDe } from '../site/contenu'
  * Ce fichier ne fait que nommer les quatre pages pour le routeur.
  */
 /** La première page du site : celle des professeurs (19/12). */
+/** L'accueil (28/12) : une page, pour les élèves et les enseignants d'abord. */
 export function Accueil() {
+  return <AccueilDuSite />
+}
+
+/** La page des enseignants, à `/enseignants` depuis le 28/12. */
+export function PageEnseignants() {
   return <PagePublique page={pageDe('professeurs')} />
 }
 

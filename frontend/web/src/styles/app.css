@@ -8252,31 +8252,6 @@ html:has(.shell--public) {
   font-size: var(--t-bouton);
 }
 
-/* La vision (28/12) : ce qu'est EduQuali, avant de s'adresser au lecteur.
-   Un bloc à part, séparé par un filet de ce qui suit. */
-.site-hero__vision {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  padding-bottom: var(--espace-4);
-  border-bottom: var(--trait-fin) solid var(--filet);
-}
-
-.site-hero__vision-titre {
-  margin: 0;
-  color: var(--violette);
-  font-family: var(--font-titre);
-  font-size: var(--t-titre-carte);
-  font-weight: 800;
-  line-height: var(--lh-titre);
-}
-
-.site-hero__vision-texte {
-  margin: 0;
-  max-width: 52ch;
-  color: var(--crayon);
-}
-
 /* Ce qu'en disent ceux qui l'utilisent (28/12) : trois cartes, la parole
    d'abord, le nom et ses initiales dessous. Pas de photo. */
 .site-temoignages {
@@ -17105,4 +17080,378 @@ a.tb-ligne {
   font-family: var(--font-titre);
   font-size: var(--t-titre-bureau);
   font-weight: 800;
+}
+
+/* =====================================================================
+   L'accueil du site (28/12) : la mission, l'animation, les témoignages,
+   un labo à essayer, les cours vidéo
+   =====================================================================
+
+   Une seule page pour les élèves et les enseignants, avec beaucoup d'air :
+   chaque bande respire davantage que sur les pages de lecteur. */
+
+.accueil__bande {
+  padding-block: calc(var(--site-section) * 1.35);
+}
+
+.accueil__animation {
+  display: grid;
+  place-items: center;
+  padding: var(--espace-6) var(--espace-4);
+}
+
+.accueil__labo .labo__changer,
+.accueil__labo .labo__changer select {
+  background-color: var(--violette);
+  color: var(--sur-violette);
+}
+
+.accueil__labo .labo__changer select option {
+  background-color: var(--feuille);
+  color: var(--encre);
+}
+
+.accueil__cours {
+  display: grid;
+  gap: var(--espace-6);
+  align-items: center;
+}
+
+@media (min-width: 840px) {
+  .accueil__cours {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.accueil__cours-texte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-5);
+}
+
+.accueil__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accueil__messages li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding-inline-start: var(--espace-4);
+  border-inline-start: 4px solid var(--violette);
+}
+
+.accueil__messages strong {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  line-height: var(--lh-titre);
+}
+
+.accueil__messages span {
+  color: var(--crayon);
+}
+
+.accueil__ecrans {
+  padding: var(--espace-5);
+}
+
+.accueil__enseignant {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-4);
+  max-width: 44rem;
+}
+
+/* --- L'animation : un téléphone, quatre scènes ----------------------- */
+
+.anim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-4);
+}
+
+.anim__telephone {
+  display: flex;
+  flex-direction: column;
+  width: 272px;
+  height: 460px;
+  border: 8px solid var(--marque-encre);
+  border-radius: 34px;
+  background: var(--feuille);
+  overflow: hidden;
+  box-shadow: var(--ombre-dialogue);
+}
+
+.anim__barre {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-3) var(--espace-4);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-family: var(--font-titre);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+}
+
+.anim__point {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--rayon-pastille);
+  background: var(--surligneur);
+}
+
+.anim__chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  overflow: hidden;
+}
+
+.anim__bulle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  max-width: 88%;
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-champ);
+  font-size: var(--t-etiquette);
+  line-height: 1.45;
+  animation: anim-apparait 360ms var(--courbe-sortie) both;
+}
+
+.anim__bulle--eleve {
+  align-self: flex-end;
+  background: var(--violette-pale);
+}
+
+.anim__bulle--ia {
+  align-self: flex-start;
+  background: var(--papier);
+}
+
+.anim__lien {
+  color: var(--matiere-physique);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.anim__lien--touche {
+  animation: anim-touche 600ms var(--courbe-sortie) 2400ms both;
+}
+
+.anim__labo {
+  display: flex;
+  align-items: stretch;
+  gap: var(--espace-3);
+  padding: var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-champ);
+  background: var(--feuille);
+  animation: anim-apparait 360ms var(--courbe-sortie) 200ms both;
+}
+
+.anim__tour {
+  position: relative;
+  width: 36px;
+  height: 120px;
+  border-inline-start: 3px solid var(--crayon);
+  border-bottom: 3px solid var(--crayon);
+}
+
+.anim__bille {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--rayon-pastille);
+  background: var(--violette);
+  animation: anim-chute 900ms var(--courbe-deplacement) 500ms both;
+}
+
+.anim__mesure {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: var(--t-etiquette);
+  color: var(--crayon);
+}
+
+.anim__mesure strong {
+  color: var(--encre);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+}
+
+.anim__cours {
+  flex: 1;
+  overflow: hidden;
+}
+
+.anim__defile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+}
+
+.anim__defile--descend {
+  animation: anim-defile 2000ms var(--courbe-deplacement) 300ms both;
+}
+
+.anim__defile--bas {
+  transform: translateY(-150px);
+}
+
+.anim__titre {
+  margin: 0 0 var(--espace-2);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 800;
+}
+
+.anim__ligne {
+  display: block;
+  height: 8px;
+  border-radius: var(--rayon-pastille);
+  background: var(--filet);
+}
+
+.anim__ligne--courte {
+  width: 62%;
+}
+
+.anim__formule {
+  margin: var(--espace-2) 0;
+  padding: var(--espace-2);
+  border-radius: var(--rayon-place);
+  background: var(--violette-pale);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  text-align: center;
+}
+
+.anim__retenir {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-place);
+  background: var(--surligneur-pale);
+}
+
+.anim__bouton {
+  margin-top: var(--espace-3);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-bouton);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-size: var(--t-secondaire);
+  font-weight: 700;
+  text-align: center;
+  animation: anim-touche 600ms var(--courbe-sortie) 2500ms both;
+}
+
+.anim__exercice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin-top: var(--espace-3);
+  font-size: var(--t-etiquette);
+}
+
+.anim__exercice p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.anim__choix {
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--trait-fin) solid var(--ligne);
+  border-radius: var(--rayon-place);
+}
+
+.anim__choix--juste {
+  animation: anim-juste 400ms var(--courbe-sortie) 900ms both;
+}
+
+.anim__juste {
+  color: var(--vert);
+  font-weight: 800;
+  animation: anim-apparait 360ms var(--courbe-sortie) 1300ms both;
+}
+
+.anim__etapes {
+  display: flex;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anim__etape {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rayon-pastille);
+  background: var(--ligne-sur-violette);
+}
+
+.anim__etape--active {
+  width: 24px;
+  background: var(--surligneur);
+}
+
+@keyframes anim-apparait {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes anim-chute {
+  to {
+    transform: translateY(100px);
+  }
+}
+
+@keyframes anim-defile {
+  to {
+    transform: translateY(-150px);
+  }
+}
+
+@keyframes anim-touche {
+  70% {
+    transform: scale(1);
+  }
+  85% {
+    transform: scale(0.95);
+    filter: brightness(1.15);
+  }
+}
+
+@keyframes anim-juste {
+  to {
+    border-color: var(--vert);
+    background: var(--vert-pale);
+    font-weight: 700;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim * {
+    animation: none !important;
+  }
 }
