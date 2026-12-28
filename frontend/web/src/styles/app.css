@@ -8277,6 +8277,65 @@ html:has(.shell--public) {
   color: var(--crayon);
 }
 
+/* Ce qu'en disent ceux qui l'utilisent (28/12) : trois cartes, la parole
+   d'abord, le nom et ses initiales dessous. Pas de photo. */
+.site-temoignages {
+  display: grid;
+  gap: var(--espace-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 840px) {
+  .site-temoignages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.site-temoignage figure {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--espace-4);
+  height: 100%;
+  margin: 0;
+  padding: var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.site-temoignage__citation {
+  margin: 0;
+}
+
+.site-temoignage__citation p {
+  margin: 0;
+  font-size: var(--t-bouton);
+  line-height: 1.55;
+}
+
+.site-temoignage__nom {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  font-weight: 700;
+}
+
+.site-temoignage__initiales {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--rayon-pastille);
+  background: var(--violette-pale);
+  color: var(--violette);
+  font-family: var(--font-titre);
+  font-weight: 800;
+}
+
 /* L'appel et sa note vont ensemble : ils se touchent, et se detachent du
    texte qui les precede. */
 .site-gestes {

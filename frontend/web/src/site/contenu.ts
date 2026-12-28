@@ -133,6 +133,12 @@ export interface PageDuSite {
    * de la page des élèves : leur ordre passe du haut de page au direct.
    */
   constat?: { titre: string; scenes: { question: string; texte: string }[] }
+  /**
+   * Ce qu'en disent ceux qui l'utilisent (28/12) : des paroles réelles,
+   * fournies par le propriétaire. Le nom et la phrase, sans photo (pas de
+   * photo d'élève sur le site) ni rôle inventé.
+   */
+  temoignages?: { titre: string; liste: { nom: string; citation: string }[] }
   atouts: Atout[]
   etapes: { titre: string; liste: { titre: string; texte: string }[] }
   questions: { question: string; reponse: string }[]
@@ -704,6 +710,25 @@ const PROFESSEURS: PageDuSite = {
       + `prélève ${COMMISSION} sur chaque vente.`,
     lien: { texte: 'Découvrir l’espace enseignant', vers: '#espace' },
     visuel: 'direct',
+  },
+  // La troisième section de l'accueil (28/12) : les paroles de trois
+  // utilisateurs, données par le propriétaire.
+  temoignages: {
+    titre: 'Ce qu’en disent ceux qui l’utilisent',
+    liste: [
+      {
+        nom: 'Ibrahim Sylla',
+        citation: 'En huit ans, nous n’avions jamais eu ça ! Enfin un labo pour tester les théories que nous apprenons.',
+      },
+      {
+        nom: 'Mariam Condé',
+        citation: 'Nous avons tout ici : des vidéos, des cours, un labo, et même un professeur à domicile !',
+      },
+      {
+        nom: 'Mamadou Sako',
+        citation: 'J’aime que tout ici ait été fait par des Guinéens, pour les Guinéens.',
+      },
+    ],
   },
   // Revue du 19/12 : ce que le professeur gagne, et non ce que lui coûte le
   // cours à domicile.

@@ -325,6 +325,35 @@ export function PagePublique({ page }: { page: PageDuSite }) {
         </Section>
       ) : null}
 
+      {/* --- 2 bis. Ce qu'en disent ceux qui l'utilisent (28/12), la
+          troisième section de l'accueil. -------------------------------- */}
+      {page.temoignages ? (
+        <Section className="site-bande site-bande--feuille">
+          <h2 className="site-titre site-tete site-monte">{page.temoignages.titre}</h2>
+          <ul className="site-temoignages">
+            {page.temoignages.liste.map((t, index) => (
+              <li key={t.nom} className="site-temoignage site-monte" style={rang(index)}>
+                <figure>
+                  <blockquote className="site-temoignage__citation">
+                    <p>« {t.citation} »</p>
+                  </blockquote>
+                  <figcaption className="site-temoignage__nom">
+                    <span className="site-temoignage__initiales" aria-hidden="true">
+                      {t.nom
+                        .split(' ')
+                        .map((mot) => mot.charAt(0))
+                        .join('')
+                        .slice(0, 2)}
+                    </span>
+                    {t.nom}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
       {/* --- 3. Ce que le produit fait, une chose par rangée ------------ */}
       {page.atouts.map((atout, index) => (
         <Rangee key={atout.titre} atout={atout} numero={index} />
