@@ -1,0 +1,396 @@
+{
+  "id": "svt",
+  "nom": "SVT",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "digestion",
+      "titre": "La nutrition et la digestion",
+      "resume": "Le trajet des aliments, le rôle des enzymes et le passage des nutriments dans le sang.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Des aliments aux nutriments",
+          "paragraphes": [
+            "La digestion est la transformation des aliments en nutriments, des molécules assez petites pour passer dans le sang. Elle se déroule dans le tube digestif.",
+            "Le riz, le fonio et le manioc apportent surtout de l’amidon, un glucide ; le poisson, la viande et les haricots apportent des protéines ; l’huile de palme apporte des lipides. L’eau, les sels minéraux et les vitamines passent dans le sang sans être digérés.",
+            "Une alimentation équilibrée associe ces différents groupes d’aliments au cours de la journée."
+          ]
+        },
+        {
+          "titre": "L’appareil digestif",
+          "paragraphes": [
+            "Le tube digestif est un long conduit qui va de la bouche à l’anus : bouche, pharynx, œsophage, estomac, intestin grêle, gros intestin et rectum. Des glandes annexes y déversent leurs sucs : les glandes salivaires, le foie, qui produit la bile, et le pancréas.",
+            "Dans la bouche, les dents broient les aliments et la salive les humecte. Dans l’estomac, les muscles de la paroi brassent le bol alimentaire avec le suc gastrique.",
+            "Après l’intestin grêle, le gros intestin absorbe une grande partie de l’eau restante. Les résidus non digérés, comme les fibres, forment les selles, rejetées par l’anus."
+          ]
+        },
+        {
+          "titre": "Les enzymes digestives",
+          "paragraphes": [
+            "Une enzyme est une protéine qui accélère une transformation chimique précise, sans être consommée. Les sucs digestifs contiennent des enzymes qui découpent les grosses molécules des aliments en petites molécules.",
+            "L’amylase de la salive et du suc pancréatique découpe l’amidon ; la pepsine de l’estomac commence à découper les protéines ; la lipase du suc pancréatique découpe les lipides. La bile, elle, ne contient pas d’enzyme : elle disperse les graisses en fines gouttelettes.",
+            "Les enzymes digestives agissent le mieux à la température du corps, environ 37 °C."
+          ],
+          "formule": "amidon → glucose ; protéines → acides aminés ; lipides → acides gras + glycérol",
+          "exemple": {
+            "enonce": "On place de l’empois d’amidon et de la salive dans un tube à 37 °C, et de l’empois seul dans un tube témoin. Après 20 minutes, on ajoute de l’eau iodée, qui colore l’amidon en bleu-noir. Qu’observe-t-on, et que conclure ?",
+            "solution": [
+              "Tube témoin : la couleur bleu-noir apparaît, l’amidon est toujours présent.",
+              "Tube avec salive : pas de couleur bleu-noir, l’amidon a disparu.",
+              "La seule différence entre les deux tubes est la salive : c’est son amylase qui a transformé l’amidon."
+            ]
+          }
+        },
+        {
+          "titre": "L’absorption intestinale",
+          "paragraphes": [
+            "L’absorption est le passage des nutriments de l’intestin grêle dans le sang et dans la lymphe. Elle se fait à travers la paroi de l’intestin grêle, long de plusieurs mètres.",
+            "Cette paroi porte des replis couverts d’innombrables villosités, de petites saillies parcourues de vaisseaux sanguins. Elles offrent une très grande surface d’échange, et leur paroi est très fine.",
+            "Le sang transporte ensuite les nutriments vers toutes les cellules du corps. Elles les utilisent pour produire de l’énergie, grandir et se renouveler."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La digestion transforme les aliments en nutriments capables de passer dans le sang.",
+        "Les enzymes des sucs digestifs découpent l’amidon en glucose, les protéines en acides aminés, les lipides en acides gras et glycérol.",
+        "L’absorption des nutriments se fait surtout dans l’intestin grêle, à travers ses villosités.",
+        "Le gros intestin absorbe l’eau ; les résidus non digérés forment les selles."
+      ],
+      "exercices": [
+        {
+          "question": "Où se fait l’essentiel de l’absorption des nutriments ?",
+          "choix": [
+            "Dans l’estomac",
+            "Dans l’intestin grêle",
+            "Dans l’œsophage",
+            "Dans la bouche"
+          ],
+          "bonne": 1,
+          "explication": "Les nutriments passent dans le sang à travers la paroi de l’intestin grêle, dont les villosités offrent une très grande surface d’échange."
+        },
+        {
+          "question": "En quoi l’amidon est-il transformé à la fin de la digestion ?",
+          "choix": [
+            "En acides aminés",
+            "En glucose",
+            "En acides gras",
+            "En glycérol"
+          ],
+          "bonne": 1,
+          "explication": "L’amidon est un glucide : les enzymes le découpent jusqu’au glucose. Les acides aminés viennent des protéines, les acides gras et le glycérol des lipides."
+        },
+        {
+          "question": "De l’empois d’amidon mélangé à de la salive à 37 °C ne bleuit plus avec l’eau iodée. Pourquoi ?",
+          "choix": [
+            "L’amylase de la salive a transformé l’amidon",
+            "La salive a refroidi l’amidon",
+            "L’eau iodée ne réagit pas à 37 °C",
+            "La salive contient de l’amidon"
+          ],
+          "bonne": 0,
+          "explication": "L’eau iodée ne colore plus rien en bleu-noir : l’amidon a disparu, découpé par l’amylase salivaire. Le tube témoin, sans salive, garde son amidon."
+        },
+        {
+          "question": "Quelle structure augmente la surface d’absorption de l’intestin grêle ?",
+          "choix": [
+            "Les villosités",
+            "Les dents",
+            "Les glandes salivaires",
+            "La vésicule biliaire"
+          ],
+          "bonne": 0,
+          "explication": "Les villosités sont de petites saillies de la paroi intestinale, riches en vaisseaux sanguins : elles multiplient la surface d’échange."
+        }
+      ]
+    },
+    {
+      "id": "sang-immunite",
+      "titre": "Le sang et la défense de l’organisme",
+      "resume": "Ce que contient le sang, comment l’organisme se défend contre les microbes, et le rôle de la vaccination.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "La composition du sang",
+          "paragraphes": [
+            "Le sang circule dans les vaisseaux sanguins, poussé par le cœur ; un adulte en possède environ 5 litres. Laissé au repos dans un tube avec un produit qui l’empêche de coaguler, il se sépare en deux parties : le plasma, liquide jaunâtre, et les cellules sanguines.",
+            "Les globules rouges, très nombreux, contiennent l’hémoglobine, qui transporte le dioxygène des poumons vers les organes. Les globules blancs défendent l’organisme, et les plaquettes participent à la coagulation, qui arrête les saignements.",
+            "Le plasma, composé surtout d’eau, transporte les nutriments, des déchets comme le dioxyde de carbone et l’urée, ainsi que les anticorps."
+          ]
+        },
+        {
+          "titre": "Les microbes",
+          "paragraphes": [
+            "Les microbes sont des micro-organismes, visibles seulement au microscope : bactéries, virus, champignons microscopiques et certains parasites. Beaucoup sont inoffensifs, mais certains, dits pathogènes, provoquent des maladies.",
+            "Ils pénètrent dans l’organisme par une plaie, par les voies respiratoires, par l’eau ou les aliments souillés, ou par la piqûre d’un insecte. Le paludisme est ainsi dû à un parasite, le plasmodium, transmis par la piqûre de certains moustiques, les anophèles.",
+            "Une fois entrés, les microbes peuvent se multiplier très vite : c’est l’infection."
+          ]
+        },
+        {
+          "titre": "Les défenses de l’organisme",
+          "paragraphes": [
+            "La peau et les muqueuses forment une première barrière : intactes, elles empêchent la plupart des microbes d’entrer. Quand une plaie s’infecte, une réaction inflammatoire apparaît : rougeur, chaleur, gonflement et douleur.",
+            "Certains globules blancs, les phagocytes, englobent les microbes et les digèrent : c’est la phagocytose. D’autres, les lymphocytes, produisent des anticorps, des molécules qui se fixent sur un microbe précis et aident à le détruire.",
+            "Après une première rencontre avec un microbe, l’organisme garde des lymphocytes « mémoire ». Si le même microbe revient, la réponse est plus rapide et plus forte."
+          ]
+        },
+        {
+          "titre": "Vaccination et hygiène",
+          "paragraphes": [
+            "Un vaccin contient un microbe tué ou affaibli, ou une partie de ce microbe, qui ne rend pas malade. L’organisme fabrique alors des anticorps et des lymphocytes mémoire : il sera protégé s’il rencontre plus tard le vrai microbe.",
+            "Les vaccins du calendrier de l’enfant protègent par exemple contre la rougeole, la poliomyélite et le tétanos. Certains demandent des rappels pour que la protection dure.",
+            "L’hygiène limite l’entrée des microbes : se laver les mains au savon, boire une eau potable, bien cuire les aliments, nettoyer les plaies et dormir sous une moustiquaire imprégnée. Les antibiotiques soignent les infections dues aux bactéries, mais ils sont sans effet sur les virus."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le sang contient du plasma, des globules rouges, des globules blancs et des plaquettes.",
+        "Les globules blancs défendent l’organisme par la phagocytose et par les anticorps.",
+        "La vaccination prépare l’organisme à reconnaître un microbe avant de le rencontrer.",
+        "L’hygiène et la moustiquaire imprégnée empêchent les microbes d’entrer ; les antibiotiques n’agissent pas sur les virus."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le rôle des globules rouges ?",
+          "choix": [
+            "Transporter le dioxygène",
+            "Produire des anticorps",
+            "Arrêter les saignements",
+            "Digérer les microbes"
+          ],
+          "bonne": 0,
+          "explication": "Les globules rouges contiennent l’hémoglobine, qui fixe le dioxygène dans les poumons et le transporte jusqu’aux organes."
+        },
+        {
+          "question": "Comment s’appelle la destruction d’un microbe englobé par un globule blanc ?",
+          "choix": [
+            "La coagulation",
+            "La phagocytose",
+            "La vaccination",
+            "L’absorption"
+          ],
+          "bonne": 1,
+          "explication": "Les phagocytes englobent le microbe puis le digèrent : c’est la phagocytose."
+        },
+        {
+          "question": "Comment se transmet le paludisme ?",
+          "choix": [
+            "Par la piqûre de certains moustiques",
+            "Par une poignée de main",
+            "Par l’air que l’on respire",
+            "Par un manque de vitamines"
+          ],
+          "bonne": 0,
+          "explication": "Le parasite du paludisme, le plasmodium, est transmis par la piqûre des moustiques anophèles : la moustiquaire imprégnée en protège."
+        },
+        {
+          "question": "Pourquoi un antibiotique ne soigne-t-il pas la grippe ?",
+          "choix": [
+            "Parce que la grippe est due à un virus",
+            "Parce que la grippe est due à une bactérie",
+            "Parce que la grippe n’est pas une maladie",
+            "Parce que les antibiotiques renforcent les virus"
+          ],
+          "bonne": 0,
+          "explication": "Les antibiotiques agissent sur les bactéries, pas sur les virus. La grippe est due à un virus."
+        }
+      ]
+    },
+    {
+      "id": "reproduction",
+      "titre": "La reproduction humaine",
+      "resume": "Les appareils reproducteurs, la puberté, la fécondation et le déroulement de la grossesse.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Les appareils reproducteurs",
+          "paragraphes": [
+            "L’appareil reproducteur de l’homme comprend deux testicules, qui produisent les spermatozoïdes et une hormone, la testostérone. Les spermatozoïdes empruntent les spermiductes, se mêlent aux liquides de la prostate et des vésicules séminales pour former le sperme, puis sortent par l’urètre, qui traverse le pénis.",
+            "L’appareil reproducteur de la femme comprend deux ovaires, qui produisent les ovules et des hormones. Près de chaque ovaire s’ouvre une trompe, qui conduit à l’utérus, un organe musclé où se développe le futur bébé ; l’utérus communique avec l’extérieur par le vagin.",
+            "Les spermatozoïdes et les ovules sont les cellules reproductrices, appelées gamètes."
+          ]
+        },
+        {
+          "titre": "La puberté",
+          "paragraphes": [
+            "La puberté est la période où les organes reproducteurs deviennent fonctionnels. Elle débute à un âge qui varie d’une personne à l’autre, en général un peu plus tôt chez les filles que chez les garçons.",
+            "Chez le garçon, la testostérone entraîne la mue de la voix, l’apparition des poils et le développement des muscles ; les testicules commencent à produire des spermatozoïdes. Chez la fille, les hormones des ovaires entraînent le développement des seins, l’élargissement du bassin et l’apparition des règles.",
+            "Ces transformations sont normales et suivent un rythme propre à chacun. L’hygiène quotidienne devient alors plus importante."
+          ]
+        },
+        {
+          "titre": "Le cycle et la fécondation",
+          "paragraphes": [
+            "À partir de la puberté, l’ovaire libère en général un ovule par cycle : c’est l’ovulation. Un cycle dure en moyenne 28 jours, et l’ovulation a lieu vers le milieu du cycle.",
+            "S’il n’y a pas de fécondation, la muqueuse de l’utérus, qui s’était épaissie, est éliminée avec un peu de sang : ce sont les règles, qui marquent le début d’un nouveau cycle.",
+            "Lors d’un rapport sexuel, des spermatozoïdes sont déposés dans le vagin et remontent jusqu’aux trompes. Si l’un d’eux pénètre dans un ovule, leurs noyaux s’unissent : c’est la fécondation, qui donne une cellule-œuf."
+          ]
+        },
+        {
+          "titre": "La grossesse",
+          "paragraphes": [
+            "La cellule-œuf se divise en descendant vers l’utérus, puis l’embryon s’implante dans la muqueuse utérine environ une semaine après la fécondation : c’est la nidation. La grossesse dure environ neuf mois.",
+            "L’embryon prend le nom de fœtus vers la fin du deuxième mois. Il est relié au placenta par le cordon ombilical : le placenta lui apporte le dioxygène et les nutriments du sang maternel et rejette ses déchets dans le sang de la mère, sans que les deux sangs se mélangent.",
+            "L’alcool, le tabac et certains médicaments traversent le placenta et peuvent nuire au fœtus. Les consultations prénatales permettent de suivre la santé de la mère et de l’enfant.",
+            "À la fin de la grossesse, les contractions de l’utérus expulsent l’enfant : c’est l’accouchement."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Les testicules produisent les spermatozoïdes ; les ovaires produisent les ovules.",
+        "La puberté rend les organes reproducteurs fonctionnels, sous l’action des hormones.",
+        "La fécondation, union d’un spermatozoïde et d’un ovule, a lieu dans une trompe et donne une cellule-œuf.",
+        "L’embryon s’implante dans l’utérus ; pendant environ neuf mois, le placenta assure ses échanges avec le sang de la mère."
+      ],
+      "exercices": [
+        {
+          "question": "Où a lieu la fécondation ?",
+          "choix": [
+            "Dans l’ovaire",
+            "Dans une trompe",
+            "Dans le vagin",
+            "Dans le placenta"
+          ],
+          "bonne": 1,
+          "explication": "Les spermatozoïdes remontent jusqu’aux trompes, où l’un d’eux peut rencontrer l’ovule : la fécondation a lieu dans une trompe."
+        },
+        {
+          "question": "Quel organe produit les spermatozoïdes ?",
+          "choix": [
+            "La prostate",
+            "Le testicule",
+            "L’urètre",
+            "La vésicule séminale"
+          ],
+          "bonne": 1,
+          "explication": "Les testicules produisent les spermatozoïdes. La prostate et les vésicules séminales produisent des liquides qui forment le sperme avec eux."
+        },
+        {
+          "question": "Que sont les règles ?",
+          "choix": [
+            "L’élimination de la muqueuse utérine quand il n’y a pas eu de fécondation",
+            "La libération d’un ovule par l’ovaire",
+            "L’implantation de l’embryon dans l’utérus",
+            "La production de testostérone"
+          ],
+          "bonne": 0,
+          "explication": "Sans fécondation, la muqueuse de l’utérus, épaissie pendant le cycle, est éliminée avec un peu de sang : ce sont les règles."
+        },
+        {
+          "question": "Quel est le rôle du placenta ?",
+          "choix": [
+            "Produire les ovules",
+            "Assurer les échanges entre le sang de la mère et celui du fœtus",
+            "Conduire les spermatozoïdes",
+            "Fabriquer le lait"
+          ],
+          "bonne": 1,
+          "explication": "Le placenta apporte au fœtus le dioxygène et les nutriments du sang maternel, et rejette ses déchets dans le sang de la mère."
+        }
+      ]
+    },
+    {
+      "id": "heredite",
+      "titre": "L’hérédité",
+      "resume": "Chromosomes, gènes et allèles : comment les caractères se transmettent des parents aux enfants.",
+      "duree": 8,
+      "labo": "genetique",
+      "sections": [
+        {
+          "titre": "Des caractères qui se transmettent",
+          "paragraphes": [
+            "Un caractère héréditaire est un trait qui se transmet des parents aux enfants : le groupe sanguin, la couleur naturelle des yeux, ou certaines maladies comme la drépanocytose.",
+            "D’autres caractères dépendent du mode de vie ou de l’environnement et ne se transmettent pas : une cicatrice, des muscles développés par le sport ou la langue que l’on parle.",
+            "Beaucoup de caractères dépendent à la fois de l’hérédité et de l’environnement. C’est le cas de la taille."
+          ]
+        },
+        {
+          "titre": "Chromosomes et gènes",
+          "paragraphes": [
+            "Le noyau de chaque cellule contient des chromosomes, de longs filaments formés d’ADN. L’être humain en possède 46, groupés en 23 paires : dans chaque paire, un chromosome vient du père et l’autre de la mère.",
+            "Les gamètes, spermatozoïdes et ovules, n’ont que 23 chromosomes, un de chaque paire. À la fécondation, la cellule-œuf retrouve ses 46 chromosomes.",
+            "Un gène est une portion de chromosome qui détermine un caractère. Un même gène existe souvent en plusieurs versions, appelées allèles : chaque personne possède deux allèles de la plupart de ses gènes, un sur chaque chromosome de la paire."
+          ]
+        },
+        {
+          "titre": "Dominant et récessif",
+          "paragraphes": [
+            "Quand les deux allèles d’un gène sont différents, souvent un seul s’exprime : il est dit dominant. L’autre, qui reste caché, est récessif ; il ne s’exprime que si la personne le possède en deux exemplaires.",
+            "On note l’allèle dominant par une majuscule et l’allèle récessif par la minuscule correspondante. Pour l’albinisme, caractère récessif, on note A l’allèle de la pigmentation normale et a celui de l’albinisme.",
+            "Une personne Aa a une pigmentation normale mais porte l’allèle a, qu’elle peut transmettre à ses enfants. On dit qu’elle est porteuse saine."
+          ],
+          "formule": "AA ou Aa : pigmentation normale ; aa : albinisme"
+        },
+        {
+          "titre": "Prévoir la descendance",
+          "paragraphes": [
+            "Chaque parent transmet à son enfant un seul de ses deux allèles, au hasard. Un tableau de croisement, ou échiquier, montre les combinaisons possibles et leur probabilité.",
+            "Le sexe se transmet de la même façon : la 23e paire est XX chez la femme et XY chez l’homme. La mère donne toujours un X, le père un X ou un Y : à chaque naissance, il y a environ une chance sur deux d’avoir une fille.",
+            "La drépanocytose, maladie du sang fréquente en Afrique de l’Ouest, se transmet aussi selon ce modèle récessif. Une analyse de sang permet de savoir si l’on est porteur."
+          ],
+          "exemple": {
+            "enonce": "Deux parents à la pigmentation normale sont tous deux porteurs sains de l’albinisme (Aa). Quelle est la probabilité que leur enfant soit albinos ?",
+            "solution": [
+              "Chaque parent donne A ou a, avec une chance sur deux pour chacun.",
+              "L’échiquier donne quatre combinaisons également probables : AA, Aa, aA et aa.",
+              "Seule la combinaison aa donne un enfant albinos : la probabilité est de 1 sur 4 à chaque naissance.",
+              "Les trois autres combinaisons donnent une pigmentation normale ; deux d’entre elles, Aa et aA, sont des porteurs sains."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Les caractères héréditaires sont déterminés par des gènes, situés sur les chromosomes.",
+        "L’être humain possède 46 chromosomes, groupés en 23 paires ; les gamètes en ont 23.",
+        "Chaque personne a deux allèles de la plupart de ses gènes, un venu de chaque parent.",
+        "Un allèle récessif ne s’exprime que s’il est présent en deux exemplaires.",
+        "Deux parents porteurs sains (Aa) ont, à chaque naissance, une chance sur quatre d’avoir un enfant aa."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de chromosomes contient un spermatozoïde humain ?",
+          "choix": [
+            "22",
+            "23",
+            "46",
+            "92"
+          ],
+          "bonne": 1,
+          "explication": "Les gamètes ne reçoivent qu’un chromosome de chaque paire : 23 chromosomes. À la fécondation, la cellule-œuf en retrouve 46."
+        },
+        {
+          "question": "Lequel de ces caractères n’est pas héréditaire ?",
+          "choix": [
+            "Le groupe sanguin",
+            "Une cicatrice au genou",
+            "L’albinisme",
+            "La drépanocytose"
+          ],
+          "bonne": 1,
+          "explication": "Une cicatrice vient d’une blessure : elle ne modifie pas les gènes et ne se transmet pas aux enfants."
+        },
+        {
+          "question": "Pour l’albinisme, A est l’allèle dominant de la pigmentation normale. Une personne Aa est :",
+          "choix": [
+            "albinos",
+            "à pigmentation normale et porteuse de l’allèle a",
+            "à pigmentation normale et sans allèle a"
+          ],
+          "bonne": 1,
+          "explication": "L’allèle A, dominant, s’exprime : la pigmentation est normale. La personne porte quand même l’allèle a et peut le transmettre."
+        },
+        {
+          "question": "Un père Aa et une mère aa ont un enfant. Quelle est la probabilité qu’il soit aa ?",
+          "choix": [
+            "0",
+            "1 sur 4",
+            "1 sur 2",
+            "1"
+          ],
+          "bonne": 2,
+          "explication": "La mère donne toujours a ; le père donne A ou a, avec une chance sur deux. L’enfant est donc aa une fois sur deux."
+        }
+      ]
+    }
+  ]
+}

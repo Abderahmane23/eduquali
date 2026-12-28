@@ -1,0 +1,2139 @@
+{
+  "id": "maths",
+  "nom": "Mathématiques",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "nombres-reels",
+      "titre": "Nombres réels",
+      "resume": "Situer un nombre sur la droite graduée, le comparer à un autre et encadrer un calcul.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "L'ensemble des réels",
+          "paragraphes": [
+            "Vous connaissez déjà plusieurs ensembles de nombres. Les entiers naturels (ℕ) sont 0, 1, 2, 3… Les entiers relatifs (ℤ) ajoutent les négatifs : −1, −2, −3…",
+            "Les nombres décimaux (D) s'écrivent avec un nombre fini de chiffres après la virgule, comme 2,75. Les rationnels (ℚ) sont les quotients a/b de deux entiers, avec b ≠ 0, comme 1/3.",
+            "Certains nombres ne sont pas rationnels : √2 et π, par exemple. On les appelle des irrationnels. Les rationnels et les irrationnels forment ensemble l'ensemble des nombres réels, noté ℝ.",
+            "Chaque réel correspond à un point unique de la droite graduée. Inversement, chaque point de la droite correspond à un réel."
+          ],
+          "formule": "ℕ ⊂ ℤ ⊂ D ⊂ ℚ ⊂ ℝ"
+        },
+        {
+          "titre": "Comparer deux réels",
+          "paragraphes": [
+            "Comparer deux réels a et b, c'est dire lequel est le plus grand. La méthode sûre consiste à calculer la différence a − b et à regarder son signe.",
+            "Si a − b > 0, alors a > b. Si a − b < 0, alors a < b. Si a − b = 0, les deux nombres sont égaux.",
+            "Sur la droite graduée, le plus grand des deux est toujours à droite. Attention aux négatifs : −5 est plus petit que −2, car il est plus à gauche."
+          ],
+          "formule": "a − b > 0 ⇔ a > b",
+          "exemple": {
+            "enonce": "Comparez a = 3/7 et b = 0,43.",
+            "solution": [
+              "On calcule la différence a − b = 3/7 − 0,43.",
+              "On met au même dénominateur : 3/7 = 300/700 et 0,43 = 301/700.",
+              "Donc a − b = −1/700, qui est négatif.",
+              "Conclusion : 3/7 < 0,43."
+            ]
+          }
+        },
+        {
+          "titre": "Les intervalles",
+          "paragraphes": [
+            "Un intervalle est l'ensemble des réels compris entre deux bornes. Un crochet tourné vers le nombre signifie que la borne est comprise. Un crochet tourné vers l'extérieur signifie qu'elle est exclue.",
+            "[2 ; 5] contient les réels x tels que 2 ≤ x ≤ 5. ]2 ; 5[ contient ceux tels que 2 < x < 5. [2 ; +∞[ contient tous les réels supérieurs ou égaux à 2.",
+            "Du côté de l'infini, le crochet est toujours ouvert : +∞ et −∞ ne sont pas des nombres."
+          ],
+          "formule": "x ∈ [a ; b[ ⇔ a ≤ x < b"
+        },
+        {
+          "titre": "Encadrer un calcul",
+          "paragraphes": [
+            "Encadrer un nombre, c'est donner une valeur plus petite et une valeur plus grande que lui. Supposons 2 ≤ x ≤ 3 et 5 ≤ y ≤ 6.",
+            "Pour une somme, on ajoute les bornes : 7 ≤ x + y ≤ 9. Pour une différence, on croise : la plus petite valeur de x moins la plus grande de y, puis l'inverse. On obtient 2 − 6 ≤ x − y ≤ 3 − 5, soit −4 ≤ x − y ≤ −2.",
+            "Pour un produit de nombres positifs, on multiplie les bornes : 10 ≤ x × y ≤ 18. Pour un quotient de nombres positifs, on croise encore : 2/6 ≤ x ÷ y ≤ 3/5."
+          ],
+          "formule": "Si a ≤ x ≤ b et c ≤ y ≤ d, alors a + c ≤ x + y ≤ b + d et a − d ≤ x − y ≤ b − c",
+          "exemple": {
+            "enonce": "Un terrain rectangulaire de Kindia mesure entre 24,5 m et 25,5 m de long, et entre 11,5 m et 12,5 m de large. Encadrez son périmètre.",
+            "solution": [
+              "Notons L la longueur et l la largeur : 24,5 ≤ L ≤ 25,5 et 11,5 ≤ l ≤ 12,5.",
+              "On ajoute les bornes : 36 ≤ L + l ≤ 38.",
+              "Le périmètre vaut 2 × (L + l) : on multiplie les bornes par 2.",
+              "Conclusion : 72 m ≤ périmètre ≤ 76 m."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "ℝ réunit les rationnels et les irrationnels, comme √2 et π.",
+        "Pour comparer a et b, on étudie le signe de a − b.",
+        "Un crochet tourné vers l'extérieur exclut la borne ; du côté de l'infini, il est toujours ouvert.",
+        "Une somme s'encadre en ajoutant les bornes ; une différence, en croisant les bornes.",
+        "Pour encadrer un produit ou un quotient de cette façon, les nombres doivent être positifs."
+      ],
+      "exercices": [
+        {
+          "question": "Quel nombre est irrationnel ?",
+          "choix": [
+            "1/3",
+            "0,25",
+            "√2",
+            "√9"
+          ],
+          "bonne": 2,
+          "explication": "√9 = 3 est un entier ; 1/3 et 0,25 sont des rationnels. √2 ne peut pas s'écrire comme le quotient de deux entiers : il est irrationnel."
+        },
+        {
+          "question": "Quel intervalle correspond à −1 < x ≤ 4 ?",
+          "choix": [
+            "[−1 ; 4]",
+            "]−1 ; 4]",
+            "[−1 ; 4[",
+            "]−1 ; 4["
+          ],
+          "bonne": 1,
+          "explication": "La borne −1 est exclue : crochet tourné vers l'extérieur, ]−1. La borne 4 est comprise : crochet tourné vers le nombre, 4]. D'où ]−1 ; 4]."
+        },
+        {
+          "question": "On sait que 3 ≤ x ≤ 4 et 1 ≤ y ≤ 2. Quel est l'encadrement de x − y ?",
+          "choix": [
+            "2 ≤ x − y ≤ 2",
+            "1 ≤ x − y ≤ 3",
+            "2 ≤ x − y ≤ 3",
+            "1 ≤ x − y ≤ 2"
+          ],
+          "bonne": 1,
+          "explication": "Pour une différence, on croise les bornes. La plus petite valeur est 3 − 2 = 1, la plus grande 4 − 1 = 3. Soustraire les bornes dans l'ordre (3 − 1 et 4 − 2) donnerait 2 et 2, ce qui est faux."
+        },
+        {
+          "question": "Un champ rectangulaire près de Kindia mesure entre 40 m et 42 m de long, et entre 25 m et 26 m de large. Quel est l'encadrement de son aire ?",
+          "choix": [
+            "65 m² ≤ aire ≤ 68 m²",
+            "1 000 m² ≤ aire ≤ 1 092 m²",
+            "1 040 m² ≤ aire ≤ 1 050 m²",
+            "1 000 m² ≤ aire ≤ 1 050 m²"
+          ],
+          "bonne": 1,
+          "explication": "Les longueurs sont positives : on multiplie les bornes entre elles. 40 × 25 = 1 000 et 42 × 26 = 1 092. Donc 1 000 m² ≤ aire ≤ 1 092 m². 65 et 68 sont des sommes, pas des produits."
+        }
+      ]
+    },
+    {
+      "id": "radicaux",
+      "titre": "Radicaux",
+      "resume": "Calculer avec les racines carrées : définition, propriétés, comparaison et simplification.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "La racine carrée d'un nombre positif",
+          "paragraphes": [
+            "La racine carrée d'un nombre positif a est le nombre positif dont le carré vaut a. On la note √a. Par exemple, √49 = 7, car 7² = 49 et 7 est positif.",
+            "Un nombre négatif n'a pas de racine carrée dans ℝ, car aucun carré n'est négatif. √(−4) n'existe donc pas.",
+            "Pour tout réel a positif, (√a)² = a. Pour tout réel x, √(x²) est la valeur absolue de x : √((−3)²) = √9 = 3."
+          ],
+          "formule": "Pour a ≥ 0 : √a ≥ 0 et (√a)² = a"
+        },
+        {
+          "titre": "Les propriétés",
+          "paragraphes": [
+            "Pour a et b positifs, la racine d'un produit est le produit des racines. Si de plus b ≠ 0, la racine d'un quotient est le quotient des racines.",
+            "Il n'existe aucune règle de ce genre pour une somme. √9 + √16 = 3 + 4 = 7, alors que √(9 + 16) = √25 = 5."
+          ],
+          "formule": "√(a × b) = √a × √b et √(a/b) = √a / √b",
+          "exemple": {
+            "enonce": "Simplifiez √72.",
+            "solution": [
+              "On cherche le plus grand carré parfait qui divise 72 : c'est 36.",
+              "72 = 36 × 2.",
+              "√72 = √36 × √2 = 6√2."
+            ]
+          }
+        },
+        {
+          "titre": "Comparer des radicaux",
+          "paragraphes": [
+            "Pour deux nombres positifs a et b, a < b équivaut à √a < √b. La racine carrée conserve l'ordre des nombres positifs.",
+            "Pour comparer 3√5 et 5√2, on fait entrer chaque facteur sous le radical. 3√5 = √(9 × 5) = √45 et 5√2 = √(25 × 2) = √50.",
+            "Comme 45 < 50, on conclut que 3√5 < 5√2."
+          ],
+          "formule": "0 ≤ a < b ⇔ √a < √b"
+        },
+        {
+          "titre": "Opérations sur les radicaux",
+          "paragraphes": [
+            "On additionne des radicaux seulement s'ils portent sur le même nombre, comme des termes semblables : 3√2 + 5√2 = 8√2. Il faut souvent simplifier d'abord.",
+            "Rendre rationnel un dénominateur, c'est faire disparaître la racine du bas de la fraction. On multiplie le numérateur et le dénominateur par cette racine."
+          ],
+          "formule": "a / √b = a√b / b",
+          "exemple": {
+            "enonce": "Calculez A = √50 + √18 − √8, puis écrivez 6/√3 sans racine au dénominateur.",
+            "solution": [
+              "√50 = √25 × √2 = 5√2.",
+              "√18 = √9 × √2 = 3√2.",
+              "√8 = √4 × √2 = 2√2.",
+              "A = 5√2 + 3√2 − 2√2 = 6√2.",
+              "6/√3 = (6 × √3) / (√3 × √3) = 6√3/3 = 2√3."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "√a n'existe que pour a ≥ 0, et c'est toujours un nombre positif.",
+        "√(a × b) = √a × √b, mais √(a + b) n'est pas égal à √a + √b.",
+        "Pour simplifier, on fait sortir le plus grand carré parfait : √72 = 6√2.",
+        "Pour comparer deux radicaux, on fait entrer les facteurs sous la racine.",
+        "Pour enlever une racine du dénominateur, on multiplie en haut et en bas par cette racine."
+      ],
+      "exercices": [
+        {
+          "question": "Combien vaut √81 ?",
+          "choix": [
+            "9",
+            "−9",
+            "40,5",
+            "9 ou −9"
+          ],
+          "bonne": 0,
+          "explication": "9² = 81 et 9 est positif, donc √81 = 9. Une racine carrée n'est jamais négative : −9 ne convient pas. 40,5 est la moitié de 81, pas sa racine."
+        },
+        {
+          "question": "Quelle est l'écriture simplifiée de √48 ?",
+          "choix": [
+            "4√3",
+            "8√3",
+            "16√3",
+            "3√16"
+          ],
+          "bonne": 0,
+          "explication": "48 = 16 × 3, et 16 est un carré parfait. √48 = √16 × √3 = 4√3."
+        },
+        {
+          "question": "Combien vaut √20 + √45 ?",
+          "choix": [
+            "√65",
+            "5√5",
+            "13√5",
+            "6√5"
+          ],
+          "bonne": 1,
+          "explication": "√20 = √4 × √5 = 2√5 et √45 = √9 × √5 = 3√5. Donc √20 + √45 = 2√5 + 3√5 = 5√5. Ajouter sous la racine (√65) est l'erreur classique."
+        },
+        {
+          "question": "Comment se rangent 2√7, 3√3 et 4√2 du plus petit au plus grand ?",
+          "choix": [
+            "2√7 < 3√3 < 4√2",
+            "3√3 < 2√7 < 4√2",
+            "4√2 < 2√7 < 3√3",
+            "3√3 < 4√2 < 2√7"
+          ],
+          "bonne": 1,
+          "explication": "On fait entrer les facteurs : 2√7 = √28, 3√3 = √27 et 4√2 = √32. Comme 27 < 28 < 32, on a 3√3 < 2√7 < 4√2."
+        }
+      ]
+    },
+    {
+      "id": "puissances",
+      "titre": "Puissances",
+      "resume": "Calculer avec des exposants entiers, positifs ou négatifs, et écrire un nombre en notation scientifique.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Exposant entier naturel",
+          "paragraphes": [
+            "Soit a un réel et n un entier naturel supérieur ou égal à 2. aⁿ est le produit de n facteurs égaux à a. On lit « a puissance n » ; n s'appelle l'exposant.",
+            "Par convention, a¹ = a et, pour a ≠ 0, a⁰ = 1. Ainsi 5⁰ = 1 et 2¹ = 2.",
+            "Le signe compte : (−2)⁴ = 16, car l'exposant est pair, mais (−2)³ = −8, car il est impair. Attention aussi à −2⁴, qui vaut −16 : l'exposant ne porte que sur 2."
+          ],
+          "formule": "aⁿ = a × a × … × a (n facteurs)"
+        },
+        {
+          "titre": "Exposant entier négatif",
+          "paragraphes": [
+            "Pour a ≠ 0 et n entier naturel, a⁻ⁿ est l'inverse de aⁿ. Par exemple, 2⁻³ = 1/2³ = 1/8.",
+            "Les puissances de 10 suivent la même règle : 10⁻² = 1/100 = 0,01. Un exposant négatif donne un inverse, jamais un nombre négatif."
+          ],
+          "formule": "a⁻ⁿ = 1/aⁿ (a ≠ 0)"
+        },
+        {
+          "titre": "Les propriétés",
+          "paragraphes": [
+            "Les règles suivantes valent pour a et b non nuls, et pour tous les entiers relatifs m et n. Elles évitent d'écrire tous les facteurs.",
+            "On multiplie deux puissances d'un même nombre en ajoutant les exposants. On les divise en soustrayant les exposants. Pour élever une puissance à une puissance, on multiplie les exposants.",
+            "Pour un produit, l'exposant s'applique à chaque facteur : (ab)ⁿ = aⁿbⁿ. Il n'existe aucune règle pour une somme : (a + b)² n'est pas égal à a² + b²."
+          ],
+          "formule": "aᵐ × aⁿ = aᵐ⁺ⁿ ; aᵐ / aⁿ = aᵐ⁻ⁿ ; (aᵐ)ⁿ = aᵐⁿ",
+          "exemple": {
+            "enonce": "Écrivez A = (3² × 3⁻⁵) / 3⁻⁴ sous la forme d'une seule puissance de 3, puis calculez A.",
+            "solution": [
+              "Au numérateur, on ajoute les exposants : 3² × 3⁻⁵ = 3⁻³, car 2 + (−5) = −3.",
+              "On divise en soustrayant : 3⁻³ / 3⁻⁴ = 3¹, car −3 − (−4) = 1.",
+              "A = 3¹ = 3."
+            ]
+          }
+        },
+        {
+          "titre": "La notation scientifique",
+          "paragraphes": [
+            "Un nombre décimal positif est en notation scientifique quand il s'écrit a × 10ⁿ, avec 1 ≤ a < 10 et n entier relatif. Elle sert à écrire les très grands et les très petits nombres.",
+            "La distance de la Terre au Soleil, environ 150 000 000 km, s'écrit 1,5 × 10⁸ km. Pour un petit nombre, l'exposant est négatif : 0,00042 = 4,2 × 10⁻⁴."
+          ],
+          "exemple": {
+            "enonce": "Donnez la notation scientifique de B = 6 × 10⁵ × 4 × 10⁻².",
+            "solution": [
+              "On regroupe : B = (6 × 4) × (10⁵ × 10⁻²).",
+              "B = 24 × 10³.",
+              "24 n'est pas compris entre 1 et 10 : on écrit 24 = 2,4 × 10¹.",
+              "B = 2,4 × 10¹ × 10³ = 2,4 × 10⁴."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "a⁰ = 1 pour a ≠ 0, et a⁻ⁿ = 1/aⁿ.",
+        "Pour multiplier des puissances d'un même nombre, on ajoute les exposants ; pour les diviser, on les soustrait.",
+        "Pour une puissance de puissance, on multiplie les exposants.",
+        "(−2)⁴ = 16 mais −2⁴ = −16 : l'exposant porte sur ce qui le précède immédiatement.",
+        "Notation scientifique : a × 10ⁿ, avec 1 ≤ a < 10."
+      ],
+      "exercices": [
+        {
+          "question": "Combien vaut 2⁻³ ?",
+          "choix": [
+            "−8",
+            "−6",
+            "1/8",
+            "1/6"
+          ],
+          "bonne": 2,
+          "explication": "2⁻³ = 1/2³ = 1/8. Un exposant négatif donne un inverse, pas un nombre négatif."
+        },
+        {
+          "question": "Quelle est l'écriture de 7⁵ × 7³ sous la forme d'une seule puissance ?",
+          "choix": [
+            "7⁸",
+            "7¹⁵",
+            "49⁸",
+            "7²"
+          ],
+          "bonne": 0,
+          "explication": "Les deux puissances portent sur le même nombre 7 : on ajoute les exposants. 5 + 3 = 8, donc 7⁵ × 7³ = 7⁸. On ne multiplie ni les exposants ni les nombres 7."
+        },
+        {
+          "question": "Quelle est l'écriture de (2³)⁻² × 2⁸ sous la forme d'une seule puissance de 2 ?",
+          "choix": [
+            "2²",
+            "2⁹",
+            "2⁻²",
+            "2¹⁴"
+          ],
+          "bonne": 0,
+          "explication": "On multiplie les exposants : (2³)⁻² = 2⁻⁶, car 3 × (−2) = −6. Puis on ajoute : 2⁻⁶ × 2⁸ = 2², car −6 + 8 = 2. 2⁹ vient de l'erreur 3 + (−2) + 8."
+        },
+        {
+          "question": "Quelle est la notation scientifique de 0,00035 × 2 × 10⁶ ?",
+          "choix": [
+            "7 × 10²",
+            "0,7 × 10³",
+            "7 × 10⁻²",
+            "70 × 10¹"
+          ],
+          "bonne": 0,
+          "explication": "0,00035 = 3,5 × 10⁻⁴. Le produit vaut 3,5 × 2 × 10⁻⁴ × 10⁶ = 7 × 10². Les écritures 0,7 × 10³ et 70 × 10¹ valent aussi 700, mais leur premier facteur n'est pas compris entre 1 et 10."
+        }
+      ]
+    },
+    {
+      "id": "calcul-numerique",
+      "titre": "Calcul numérique",
+      "resume": "Arrondir, tronquer, estimer un ordre de grandeur et contrôler ce qu'affiche la calculatrice.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Valeurs approchées",
+          "paragraphes": [
+            "Beaucoup de nombres n'ont pas d'écriture décimale finie : 1/3, √2, π. On les remplace par des valeurs approchées, choisies selon la précision voulue.",
+            "La troncature coupe l'écriture après le rang choisi. L'arrondi garde le rang choisi et regarde le chiffre suivant : s'il vaut 5 ou plus, on augmente de 1 le dernier chiffre gardé.",
+            "Pour √2 = 1,41421…, la troncature au centième est 1,41. L'arrondi au millième est 1,414."
+          ],
+          "exemple": {
+            "enonce": "Donnez la troncature et l'arrondi de π = 3,14159… au centième, puis au millième.",
+            "solution": [
+              "Au centième, on garde deux chiffres après la virgule : la troncature est 3,14.",
+              "Le chiffre suivant est 1, inférieur à 5 : l'arrondi au centième est aussi 3,14.",
+              "Au millième, la troncature est 3,141.",
+              "Le chiffre suivant est 5 : l'arrondi au millième est 3,142."
+            ]
+          }
+        },
+        {
+          "titre": "Encadrement et précision",
+          "paragraphes": [
+            "Une valeur approchée par défaut est plus petite que le nombre ; par excès, elle est plus grande. Les deux ensemble forment un encadrement.",
+            "1,41 < √2 < 1,42 est un encadrement de √2 à 0,01 près. 1,41 en est une valeur approchée par défaut, 1,42 une valeur approchée par excès.",
+            "L'amplitude de l'encadrement, ici 1,42 − 1,41 = 0,01, mesure sa précision."
+          ],
+          "formule": "valeur par défaut ≤ x ≤ valeur par excès"
+        },
+        {
+          "titre": "L'ordre de grandeur",
+          "paragraphes": [
+            "Avant un calcul, estimez son résultat. On remplace chaque nombre par une valeur simple et proche, puis on calcule de tête.",
+            "Cette estimation s'appelle un ordre de grandeur. Si la calculatrice affiche un résultat très éloigné, il y a sans doute une erreur de frappe : recommencez."
+          ],
+          "exemple": {
+            "enonce": "Au marché de Madina, un commerçant achète 48 sacs de riz à 395 000 GNF le sac. Estimez la dépense, puis calculez-la.",
+            "solution": [
+              "On arrondit : 48 ≈ 50 et 395 000 ≈ 400 000.",
+              "Ordre de grandeur : 50 × 400 000 = 20 000 000 GNF.",
+              "Calcul exact : 48 × 395 000 = 18 960 000 GNF.",
+              "Le résultat exact est proche de l'estimation : il est vraisemblable."
+            ]
+          }
+        },
+        {
+          "titre": "La calculatrice, avec méthode",
+          "paragraphes": [
+            "La calculatrice respecte les priorités : les puissances, puis les multiplications et les divisions, puis les additions et les soustractions. Elle ne devine pas les parenthèses que vous n'avez pas tapées.",
+            "Pour calculer (12 + 8) ÷ 4, tapez les parenthèses. Sinon, la machine calcule 12 + 8 ÷ 4 = 14 au lieu de 5. Pour une fraction, placez des parenthèses autour du numérateur et autour du dénominateur.",
+            "Gardez toute la précision de la machine pendant le calcul. N'arrondissez qu'à la fin, au rang demandé."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La troncature coupe ; l'arrondi regarde le chiffre suivant.",
+        "Un encadrement à 0,01 près a une amplitude de 0,01.",
+        "Estimez l'ordre de grandeur avant de calculer, pour repérer les erreurs.",
+        "Tapez les parenthèses : la calculatrice applique les priorités à la lettre.",
+        "N'arrondissez que le résultat final."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est l'arrondi au dixième de 7,46 ?",
+          "choix": [
+            "7,4",
+            "7,5",
+            "7,46",
+            "8"
+          ],
+          "bonne": 1,
+          "explication": "On garde un chiffre après la virgule : 7,4. Le chiffre suivant est 6, supérieur ou égal à 5 : on augmente le 4 de 1. L'arrondi est 7,5 ; 7,4 est la troncature."
+        },
+        {
+          "question": "Quelle est la troncature au centième de 2/3 = 0,6666… ?",
+          "choix": [
+            "0,67",
+            "0,66",
+            "0,7",
+            "0,666"
+          ],
+          "bonne": 1,
+          "explication": "La troncature coupe après le deuxième chiffre après la virgule : 0,66. 0,67 est l'arrondi au centième."
+        },
+        {
+          "question": "Un commerçant de Kindia achète 21 cartons à 98 500 GNF le carton. Quel est l'ordre de grandeur de la dépense ?",
+          "choix": [
+            "200 000 GNF",
+            "2 000 000 GNF",
+            "20 000 000 GNF",
+            "1 000 000 GNF"
+          ],
+          "bonne": 1,
+          "explication": "21 ≈ 20 et 98 500 ≈ 100 000. 20 × 100 000 = 2 000 000 GNF. Le calcul exact donne 21 × 98 500 = 2 068 500 GNF, proche de l'estimation."
+        },
+        {
+          "question": "Pour calculer (18 + 6) ÷ 3, un élève tape 18 + 6 ÷ 3. Quel résultat affiche la calculatrice, et quel est le bon ?",
+          "choix": [
+            "Elle affiche 8 ; le bon résultat est 8.",
+            "Elle affiche 20 ; le bon résultat est 8.",
+            "Elle affiche 8 ; le bon résultat est 20.",
+            "Elle affiche 24 ; le bon résultat est 8."
+          ],
+          "bonne": 1,
+          "explication": "Sans parenthèses, la division passe avant l'addition : 18 + 6 ÷ 3 = 18 + 2 = 20. Avec les parenthèses : (18 + 6) ÷ 3 = 24 ÷ 3 = 8."
+        }
+      ]
+    },
+    {
+      "id": "monomes",
+      "titre": "Monômes",
+      "resume": "Reconnaître un monôme, trouver son coefficient et son degré, et calculer avec.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "Un monôme est le produit d'un nombre par une ou plusieurs lettres, affectées d'exposants entiers naturels. Par exemple, 5x², −3xy et (2/3)a³b sont des monômes.",
+            "Le nombre s'appelle le coefficient. Les lettres forment la partie littérale. Dans −3xy, le coefficient est −3 et la partie littérale est xy.",
+            "x + 2 n'est pas un monôme, car c'est une somme. 4/x non plus, car la lettre est au dénominateur."
+          ]
+        },
+        {
+          "titre": "Le degré",
+          "paragraphes": [
+            "Le degré d'un monôme est la somme des exposants de ses lettres. 5x² est de degré 2 ; −3xy est de degré 1 + 1 = 2 ; 7a³b² est de degré 5.",
+            "Un nombre non nul seul, comme 8, est un monôme de degré 0. Le monôme nul, 0, n'a pas de degré.",
+            "Deux monômes sont semblables quand ils ont la même partie littérale. 4x²y et −x²y sont semblables, mais 4x²y et 4xy² ne le sont pas."
+          ],
+          "formule": "degré de c × xᵐ × yⁿ = m + n"
+        },
+        {
+          "titre": "Opérations",
+          "paragraphes": [
+            "Pour additionner des monômes semblables, on additionne leurs coefficients et on garde la partie littérale : 4x²y + (−x²y) = 3x²y.",
+            "La somme de deux monômes qui ne sont pas semblables, comme 2x + 3x², ne se simplifie pas. Ce n'est plus un monôme, c'est un polynôme.",
+            "Pour multiplier deux monômes, on multiplie les coefficients, puis on ajoute les exposants d'une même lettre. Pour diviser, on divise les coefficients et on soustrait les exposants."
+          ],
+          "formule": "a xᵐ × b xⁿ = (a × b) xᵐ⁺ⁿ",
+          "exemple": {
+            "enonce": "Calculez P = (−2x²y) × (5xy³), puis donnez son degré.",
+            "solution": [
+              "On multiplie les coefficients : (−2) × 5 = −10.",
+              "Pour la lettre x : x² × x = x³.",
+              "Pour la lettre y : y × y³ = y⁴.",
+              "P = −10x³y⁴.",
+              "Son degré est 3 + 4 = 7."
+            ]
+          }
+        },
+        {
+          "titre": "Valeur numérique",
+          "paragraphes": [
+            "Pour calculer la valeur d'un monôme, on remplace chaque lettre par le nombre donné. On respecte les priorités : la puissance d'abord, puis le produit.",
+            "Attention aux nombres négatifs : mettez-les entre parenthèses. Pour x = −2, −3x² vaut −3 × (−2)² = −3 × 4 = −12."
+          ],
+          "exemple": {
+            "enonce": "Un carreau carré a un côté de x décimètres. Le monôme 6x² donne la surface de six carreaux, en dm². Calculez-la pour x = 3.",
+            "solution": [
+              "On remplace x par 3 : 6 × 3².",
+              "La puissance d'abord : 3² = 9.",
+              "Puis le produit : 6 × 9 = 54.",
+              "Six carreaux couvrent 54 dm²."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Un monôme est un nombre, le coefficient, multiplié par des lettres, la partie littérale.",
+        "Son degré est la somme des exposants de ses lettres.",
+        "On additionne seulement des monômes semblables, en additionnant leurs coefficients.",
+        "Pour multiplier, on multiplie les coefficients et on ajoute les exposants d'une même lettre."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le coefficient du monôme −7a²b ?",
+          "choix": [
+            "7",
+            "−7",
+            "a²b",
+            "2"
+          ],
+          "bonne": 1,
+          "explication": "Le coefficient est le nombre placé devant la partie littérale, signe compris : −7. a²b est la partie littérale."
+        },
+        {
+          "question": "Quel est le degré du monôme 4x³y² ?",
+          "choix": [
+            "3",
+            "5",
+            "6",
+            "4"
+          ],
+          "bonne": 1,
+          "explication": "On ajoute les exposants des lettres : 3 + 2 = 5. Le coefficient 4 ne compte pas, et on ne multiplie pas les exposants."
+        },
+        {
+          "question": "Combien vaut 3x²y − 5x²y + x²y ?",
+          "choix": [
+            "−x²y",
+            "−2x²y",
+            "−x⁶y³",
+            "9x²y"
+          ],
+          "bonne": 0,
+          "explication": "Les trois monômes sont semblables. On additionne les coefficients : 3 − 5 + 1 = −1. Le résultat est −x²y ; les exposants ne changent pas."
+        },
+        {
+          "question": "Combien vaut (3a²b) × (−4ab³) ?",
+          "choix": [
+            "−12a³b⁴",
+            "−12a²b³",
+            "−a³b⁴",
+            "12a³b⁴"
+          ],
+          "bonne": 0,
+          "explication": "Coefficients : 3 × (−4) = −12. Lettre a : a² × a = a³. Lettre b : b × b³ = b⁴. Résultat : −12a³b⁴."
+        }
+      ]
+    },
+    {
+      "id": "polynomes",
+      "titre": "Polynômes",
+      "resume": "Réduire, ordonner, additionner et multiplier des polynômes, et utiliser les identités remarquables.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Notion de polynôme",
+          "paragraphes": [
+            "Un polynôme est une somme de monômes. P(x) = 3x² − 5x + 2 est un polynôme en x : ses termes sont 3x², −5x et 2.",
+            "Un polynôme est réduit quand il ne contient plus de monômes semblables. Il est ordonné quand ses termes sont rangés selon les puissances décroissantes de x.",
+            "Le degré d'un polynôme réduit est le plus grand degré de ses termes. P(x) est de degré 2 ; Q(x) = 4x³ − x est de degré 3."
+          ],
+          "exemple": {
+            "enonce": "Réduisez et ordonnez R(x) = 2x − 3x² + 5 + 4x² − 7x.",
+            "solution": [
+              "On regroupe les termes semblables : (−3x² + 4x²) + (2x − 7x) + 5.",
+              "−3x² + 4x² = x² et 2x − 7x = −5x.",
+              "R(x) = x² − 5x + 5.",
+              "R est de degré 2."
+            ]
+          }
+        },
+        {
+          "titre": "Addition et soustraction",
+          "paragraphes": [
+            "Pour additionner deux polynômes, on écrit leur somme, puis on réduit. Pour soustraire, on change le signe de chaque terme du polynôme retranché.",
+            "Oublier ce changement de signe est l'erreur la plus fréquente. Mettez toujours des parenthèses autour du polynôme que vous retranchez."
+          ],
+          "exemple": {
+            "enonce": "Avec P(x) = 3x² − 5x + 2 et Q(x) = x² + 2x − 6, calculez P(x) − Q(x).",
+            "solution": [
+              "P(x) − Q(x) = 3x² − 5x + 2 − (x² + 2x − 6).",
+              "On change les signes dans la parenthèse : 3x² − 5x + 2 − x² − 2x + 6.",
+              "On regroupe : (3x² − x²) + (−5x − 2x) + (2 + 6).",
+              "P(x) − Q(x) = 2x² − 7x + 8."
+            ]
+          }
+        },
+        {
+          "titre": "Multiplication",
+          "paragraphes": [
+            "Pour multiplier deux polynômes, on multiplie chaque terme du premier par chaque terme du second, puis on réduit. C'est la double distributivité.",
+            "Le degré du produit est la somme des degrés des deux facteurs. Un polynôme de degré 1 multiplié par un polynôme de degré 2 donne un polynôme de degré 3."
+          ],
+          "formule": "(a + b)(c + d) = ac + ad + bc + bd",
+          "exemple": {
+            "enonce": "Développez et réduisez (2x − 3)(x² + x − 1).",
+            "solution": [
+              "2x × x² = 2x³ ; 2x × x = 2x² ; 2x × (−1) = −2x.",
+              "−3 × x² = −3x² ; −3 × x = −3x ; −3 × (−1) = 3.",
+              "On regroupe : 2x³ + (2x² − 3x²) + (−2x − 3x) + 3.",
+              "Résultat : 2x³ − x² − 5x + 3."
+            ]
+          }
+        },
+        {
+          "titre": "Les identités remarquables",
+          "paragraphes": [
+            "Trois produits reviennent sans cesse. Connaissez-les dans les deux sens : pour développer et pour factoriser.",
+            "Par exemple, (x + 3)² = x² + 6x + 9 et x² − 25 = (x − 5)(x + 5)."
+          ],
+          "formule": "(a + b)² = a² + 2ab + b² ; (a − b)² = a² − 2ab + b² ; (a + b)(a − b) = a² − b²"
+        }
+      ],
+      "aRetenir": [
+        "Un polynôme est une somme de monômes ; son degré est celui de son terme de plus haut degré.",
+        "Pour soustraire un polynôme, on change le signe de chacun de ses termes.",
+        "Pour multiplier, chaque terme du premier facteur multiplie chaque terme du second.",
+        "(a + b)² = a² + 2ab + b², et non a² + b²."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le degré de P(x) = 5x − 2x³ + 7 ?",
+          "choix": [
+            "1",
+            "3",
+            "7",
+            "5"
+          ],
+          "bonne": 1,
+          "explication": "Le terme de plus haut degré est −2x³ : P est de degré 3. L'ordre d'écriture des termes ne compte pas."
+        },
+        {
+          "question": "Quel est le développement de (x − 4)² ?",
+          "choix": [
+            "x² − 16",
+            "x² + 16",
+            "x² − 8x + 16",
+            "x² − 4x + 16"
+          ],
+          "bonne": 2,
+          "explication": "On applique (a − b)² = a² − 2ab + b² avec a = x et b = 4 : x² − 2 × x × 4 + 16 = x² − 8x + 16. Le terme −8x est celui qu'on oublie le plus souvent."
+        },
+        {
+          "question": "Avec A(x) = 2x² + 3x − 1 et B(x) = x² − 3x + 4, combien vaut A(x) − B(x) ?",
+          "choix": [
+            "x² + 6x − 5",
+            "x² + 3",
+            "x² − 5",
+            "3x² + 3"
+          ],
+          "bonne": 0,
+          "explication": "A(x) − B(x) = 2x² + 3x − 1 − x² + 3x − 4 : chaque terme de B change de signe. On réduit : x² + 6x − 5. Ne changer que le signe de x² donne x² + 3, ce qui est faux."
+        },
+        {
+          "question": "Quel est le développement réduit de (3x + 1)(x − 2) ?",
+          "choix": [
+            "3x² − 5x − 2",
+            "3x² − 2",
+            "3x² − 7x − 2",
+            "4x − 1"
+          ],
+          "bonne": 0,
+          "explication": "3x × x = 3x² ; 3x × (−2) = −6x ; 1 × x = x ; 1 × (−2) = −2. On réduit : 3x² − 6x + x − 2 = 3x² − 5x − 2."
+        }
+      ]
+    },
+    {
+      "id": "equations",
+      "titre": "Équations",
+      "resume": "Résoudre une équation du premier degré à une inconnue, puis un système de deux équations à deux inconnues.",
+      "duree": 10,
+      "labo": "balance",
+      "sections": [
+        {
+          "titre": "Équation du premier degré",
+          "paragraphes": [
+            "Une équation du premier degré à une inconnue x peut s'écrire ax + b = 0, où a et b sont des réels, avec a ≠ 0. La résoudre, c'est trouver toutes les valeurs de x qui rendent l'égalité vraie.",
+            "On peut ajouter ou soustraire un même nombre aux deux membres. On peut aussi les multiplier ou les diviser par un même nombre non nul. Comme une balance, l'égalité reste en équilibre.",
+            "Méthode : on développe, on regroupe les termes en x d'un côté et les nombres de l'autre, puis on divise par le coefficient de x."
+          ],
+          "formule": "ax + b = 0 avec a ≠ 0 ⇔ x = −b/a",
+          "exemple": {
+            "enonce": "Résolvez 5(x − 2) = 2x + 8.",
+            "solution": [
+              "On développe : 5x − 10 = 2x + 8.",
+              "On soustrait 2x aux deux membres : 3x − 10 = 8.",
+              "On ajoute 10 aux deux membres : 3x = 18.",
+              "On divise par 3 : x = 6.",
+              "Vérification : 5 × (6 − 2) = 20 et 2 × 6 + 8 = 20. La solution est 6."
+            ]
+          }
+        },
+        {
+          "titre": "Mettre un problème en équation",
+          "paragraphes": [
+            "Choisissez l'inconnue et dites ce qu'elle représente. Traduisez l'énoncé par une équation, résolvez-la, puis vérifiez que la solution a un sens."
+          ],
+          "exemple": {
+            "enonce": "À Conakry, un cahier coûte 3 000 GNF de plus qu'un stylo. Pour 2 cahiers et 3 stylos, on paie 16 000 GNF. Quel est le prix d'un stylo ?",
+            "solution": [
+              "Soit x le prix d'un stylo, en GNF. Un cahier coûte x + 3 000.",
+              "L'énoncé donne : 2(x + 3 000) + 3x = 16 000.",
+              "2x + 6 000 + 3x = 16 000, donc 5x = 10 000 et x = 2 000.",
+              "Un stylo coûte 2 000 GNF et un cahier 5 000 GNF.",
+              "Vérification : 2 × 5 000 + 3 × 2 000 = 16 000."
+            ]
+          }
+        },
+        {
+          "titre": "Système de deux équations : la substitution",
+          "paragraphes": [
+            "Un système de deux équations à deux inconnues x et y regroupe deux équations à vérifier en même temps. Une solution est un couple (x ; y) qui vérifie les deux à la fois.",
+            "Méthode par substitution : on exprime une inconnue en fonction de l'autre dans l'une des équations. Puis on remplace cette expression dans l'autre équation."
+          ],
+          "exemple": {
+            "enonce": "Résolvez le système formé par x + 2y = 8 et 3x − y = 3.",
+            "solution": [
+              "Dans la première équation : x = 8 − 2y.",
+              "On remplace dans la seconde : 3(8 − 2y) − y = 3.",
+              "24 − 6y − y = 3, donc −7y = −21 et y = 3.",
+              "Puis x = 8 − 2 × 3 = 2.",
+              "Vérification : 2 + 2 × 3 = 8 et 3 × 2 − 3 = 3. La solution est le couple (2 ; 3)."
+            ]
+          }
+        },
+        {
+          "titre": "Système de deux équations : la combinaison",
+          "paragraphes": [
+            "Méthode par combinaison : on multiplie les équations par des nombres bien choisis. Puis on les ajoute ou on les soustrait membre à membre pour faire disparaître une inconnue."
+          ],
+          "exemple": {
+            "enonce": "Au marché de Madina, 3 kg de tomates et 2 kg d'oignons coûtent 46 000 GNF ; 1 kg de tomates et 2 kg d'oignons coûtent 26 000 GNF. Quel est le prix d'un kilogramme de chaque ?",
+            "solution": [
+              "Soit t le prix d'un kilogramme de tomates et o celui d'un kilogramme d'oignons, en GNF.",
+              "3t + 2o = 46 000 et t + 2o = 26 000.",
+              "On soustrait la seconde équation de la première : 2t = 20 000, donc t = 10 000.",
+              "Dans la seconde : 10 000 + 2o = 26 000, donc 2o = 16 000 et o = 8 000.",
+              "Les tomates coûtent 10 000 GNF le kilogramme, les oignons 8 000 GNF."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "On peut ajouter ou soustraire un même nombre aux deux membres, et les multiplier ou les diviser par un même nombre non nul.",
+        "ax + b = 0, avec a ≠ 0, a une seule solution : x = −b/a.",
+        "Une solution d'un système est un couple (x ; y) qui vérifie les deux équations.",
+        "Substitution : on exprime une inconnue puis on la remplace ; combinaison : on élimine une inconnue en ajoutant ou en soustrayant les équations.",
+        "Vérifiez toujours la solution dans l'énoncé de départ."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la solution de 3x − 7 = 11 ?",
+          "choix": [
+            "x = 6",
+            "x = 4/3",
+            "x = 18",
+            "x = 12"
+          ],
+          "bonne": 0,
+          "explication": "On ajoute 7 aux deux membres : 3x = 18. On divise par 3 : x = 6. Vérification : 3 × 6 − 7 = 11."
+        },
+        {
+          "question": "Quelle est la solution de 2(x + 3) = 5x − 9 ?",
+          "choix": [
+            "x = 5",
+            "x = −5",
+            "x = 4",
+            "x = 15/7"
+          ],
+          "bonne": 0,
+          "explication": "On développe : 2x + 6 = 5x − 9. Donc 6 + 9 = 5x − 2x, soit 3x = 15 et x = 5. Vérification : 2 × 8 = 16 et 5 × 5 − 9 = 16. Oublier de distribuer le 2 donne x = 4."
+        },
+        {
+          "question": "Quel couple est solution du système x + y = 10 et x − y = 4 ?",
+          "choix": [
+            "(7 ; 3)",
+            "(3 ; 7)",
+            "(6 ; 4)",
+            "(5 ; 5)"
+          ],
+          "bonne": 0,
+          "explication": "On ajoute les deux équations : 2x = 14, donc x = 7. Puis y = 10 − 7 = 3. Vérification : 7 − 3 = 4. Avec (3 ; 7), on aurait 3 − 7 = −4 : l'ordre compte."
+        },
+        {
+          "question": "Une classe de Kindia compte 45 élèves, avec 7 filles de plus que de garçons. Combien y a-t-il de filles ?",
+          "choix": [
+            "26",
+            "19",
+            "38",
+            "22"
+          ],
+          "bonne": 0,
+          "explication": "Soit g le nombre de garçons ; il y a g + 7 filles. g + (g + 7) = 45, donc 2g = 38 et g = 19. Il y a 19 + 7 = 26 filles."
+        }
+      ]
+    },
+    {
+      "id": "inequations",
+      "titre": "Inéquations",
+      "resume": "Résoudre une inéquation du premier degré et un système d'inéquations, puis lire les solutions sur une droite ou dans le plan.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Les règles",
+          "paragraphes": [
+            "Une inéquation du premier degré à une inconnue x peut s'écrire ax + b < 0, avec a ≠ 0 ; on rencontre aussi >, ≤ et ≥. Ses solutions forment en général un intervalle.",
+            "On peut ajouter ou soustraire un même nombre aux deux membres sans changer le sens de l'inégalité. On peut aussi multiplier ou diviser les deux membres par un même nombre positif sans le changer.",
+            "Si l'on multiplie ou divise par un nombre négatif, il faut changer le sens de l'inégalité. Par exemple, −2x < 6 devient x > −3."
+          ],
+          "formule": "Si c < 0 : a < b ⇔ ac > bc"
+        },
+        {
+          "titre": "Résoudre une inéquation",
+          "paragraphes": [
+            "On procède comme pour une équation, en surveillant le signe des nombres par lesquels on divise. On donne la réponse sous forme d'intervalle, puis on la représente sur une droite graduée."
+          ],
+          "exemple": {
+            "enonce": "Résolvez 3 − 2x ≥ x − 9.",
+            "solution": [
+              "On regroupe les termes en x à gauche et les nombres à droite : −2x − x ≥ −9 − 3.",
+              "−3x ≥ −12.",
+              "On divise par −3, qui est négatif : le sens change. x ≤ 4.",
+              "L'ensemble des solutions est ]−∞ ; 4].",
+              "Sur la droite graduée, on colorie la partie à gauche de 4, avec un crochet fermé sur 4."
+            ]
+          }
+        },
+        {
+          "titre": "Système d'inéquations",
+          "paragraphes": [
+            "Un système d'inéquations à une inconnue regroupe plusieurs conditions que x doit remplir en même temps. On résout chaque inéquation, puis on garde les nombres communs aux deux ensembles de solutions."
+          ],
+          "exemple": {
+            "enonce": "Résolvez le système formé par 2x − 1 > 3 et x + 4 ≤ 10.",
+            "solution": [
+              "Première inéquation : 2x > 4, donc x > 2.",
+              "Seconde inéquation : x ≤ 6.",
+              "On garde les x qui vérifient les deux : 2 < x ≤ 6.",
+              "L'ensemble des solutions est ]2 ; 6]."
+            ]
+          }
+        },
+        {
+          "titre": "Interprétation graphique",
+          "paragraphes": [
+            "Dans un repère, la droite d'équation y = ax + b partage le plan en deux demi-plans. Les points situés au-dessus vérifient y > ax + b ; ceux situés en dessous vérifient y < ax + b.",
+            "Pour résoudre graphiquement un système d'inéquations à deux inconnues, on trace chaque droite et on repère le bon demi-plan. Une convention fréquente consiste à hachurer la partie qui ne convient pas : la région restée blanche contient les solutions.",
+            "Pour savoir quel côté garder, testez un point simple qui n'est pas sur la droite, comme l'origine O(0 ; 0). Pour y ≤ −x + 4, on obtient 0 ≤ 4, qui est vrai : on garde le demi-plan qui contient O."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Multiplier ou diviser par un nombre négatif change le sens de l'inégalité.",
+        "Les solutions d'une inéquation s'écrivent sous forme d'intervalle.",
+        "Pour un système, on garde les solutions communes à toutes les inéquations.",
+        "La droite y = ax + b sépare le plan : au-dessus, y > ax + b ; en dessous, y < ax + b.",
+        "Un point test, comme O(0 ; 0), indique le demi-plan à garder."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est l'ensemble des solutions de x + 5 < 2 ?",
+          "choix": [
+            "]−∞ ; −3[",
+            "]−∞ ; −3]",
+            "]−3 ; +∞[",
+            "]−∞ ; 7["
+          ],
+          "bonne": 0,
+          "explication": "On soustrait 5 aux deux membres : x < 2 − 5, soit x < −3. L'inégalité est stricte, donc −3 est exclu : ]−∞ ; −3[."
+        },
+        {
+          "question": "Quel est l'ensemble des solutions de −4x ≤ 12 ?",
+          "choix": [
+            "]−∞ ; −3]",
+            "[−3 ; +∞[",
+            "[3 ; +∞[",
+            "]−∞ ; 3]"
+          ],
+          "bonne": 1,
+          "explication": "On divise par −4, qui est négatif : le sens change. x ≥ 12 ÷ (−4), soit x ≥ −3. L'ensemble des solutions est [−3 ; +∞[."
+        },
+        {
+          "question": "Quel est l'ensemble des solutions du système formé par x − 1 ≥ 0 et 2x < 8 ?",
+          "choix": [
+            "[1 ; 4[",
+            "]1 ; 4]",
+            "[1 ; +∞[",
+            "]−∞ ; 4["
+          ],
+          "bonne": 0,
+          "explication": "Première inéquation : x ≥ 1. Seconde : x < 4. On garde les deux conditions : 1 ≤ x < 4, soit [1 ; 4[."
+        },
+        {
+          "question": "Le point A(1 ; 5) vérifie-t-il l'inéquation y < 2x + 1 ?",
+          "choix": [
+            "Oui, A est en dessous de la droite d'équation y = 2x + 1",
+            "Non, A est au-dessus de la droite d'équation y = 2x + 1",
+            "Non, A est sur la droite d'équation y = 2x + 1"
+          ],
+          "bonne": 1,
+          "explication": "Pour x = 1, la droite passe par y = 2 × 1 + 1 = 3. Le point A a pour ordonnée 5, et 5 > 3 : A est au-dessus de la droite. Il ne vérifie donc pas y < 2x + 1."
+        }
+      ]
+    },
+    {
+      "id": "applications-lineaires",
+      "titre": "Applications linéaires",
+      "resume": "Reconnaître une application linéaire x → ax, utiliser sa linéarité, son sens de variation et sa droite.",
+      "duree": 7,
+      "labo": "fonctions",
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "Soit a un réel fixé. L'application qui, à tout réel x, associe le réel ax est une application linéaire. On la note f : x → ax, et on écrit f(x) = ax.",
+            "Le nombre a s'appelle le coefficient de l'application linéaire. On le trouve à partir d'un seul nombre x non nul et de son image : a = f(x)/x.",
+            "Une application linéaire traduit une situation de proportionnalité. Son coefficient est le coefficient de proportionnalité."
+          ],
+          "formule": "f(x) = ax ; a = f(x)/x pour x ≠ 0",
+          "exemple": {
+            "enonce": "Au marché de Madina, un kilogramme de riz coûte 12 000 GNF. Exprimez le prix p(x) de x kilogrammes, puis calculez le prix de 2,5 kg.",
+            "solution": [
+              "Le prix est proportionnel à la masse : p(x) = 12 000x.",
+              "p est une application linéaire de coefficient 12 000.",
+              "p(2,5) = 12 000 × 2,5 = 30 000.",
+              "2,5 kg de riz coûtent 30 000 GNF."
+            ]
+          }
+        },
+        {
+          "titre": "La linéarité",
+          "paragraphes": [
+            "Une application linéaire f vérifie deux propriétés. L'image d'une somme est la somme des images. L'image de k fois un nombre est k fois son image.",
+            "Ces propriétés permettent de calculer une image sans connaître le coefficient. Si f(3) = 7,5 et f(2) = 5, alors f(5) = f(3) + f(2) = 12,5, et f(6) = 2 × f(3) = 15."
+          ],
+          "formule": "f(x + y) = f(x) + f(y) ; f(kx) = k × f(x)"
+        },
+        {
+          "titre": "Sens de variation",
+          "paragraphes": [
+            "Le signe du coefficient (a) donne le sens de variation. Si a > 0, f est croissante : quand x augmente, f(x) augmente. Si a < 0, f est décroissante.",
+            "Si a = 0, f est constante : toutes les images sont nulles. Par exemple, f(x) = −3x est décroissante, car −3 < 0."
+          ]
+        },
+        {
+          "titre": "Représentation graphique",
+          "paragraphes": [
+            "Dans un repère, la représentation graphique de f : x → ax est la droite d'équation y = ax. Elle passe toujours par l'origine O du repère.",
+            "Pour la tracer, un seul point autre que O suffit. Le coefficient (a) est le coefficient directeur de cette droite : quand x augmente de 1, y varie de a."
+          ],
+          "exemple": {
+            "enonce": "Tracez la représentation graphique de f(x) = −2x.",
+            "solution": [
+              "La droite passe par l'origine O(0 ; 0).",
+              "On calcule une autre image : f(2) = −2 × 2 = −4.",
+              "On place le point A(2 ; −4).",
+              "On trace la droite (OA). Elle descend de gauche à droite, car le coefficient −2 est négatif."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une application linéaire s'écrit f(x) = ax ; a est son coefficient.",
+        "Le coefficient se calcule par a = f(x)/x, avec x ≠ 0.",
+        "f(x + y) = f(x) + f(y) et f(kx) = k × f(x).",
+        "Si a > 0, f est croissante ; si a < 0, elle est décroissante.",
+        "Sa représentation graphique est une droite qui passe par l'origine."
+      ],
+      "exercices": [
+        {
+          "question": "Laquelle de ces applications est linéaire ?",
+          "choix": [
+            "f(x) = 3x + 1",
+            "f(x) = x²",
+            "f(x) = −4x",
+            "f(x) = 5/x"
+          ],
+          "bonne": 2,
+          "explication": "Seule f(x) = −4x est de la forme ax, avec a = −4. Les autres ne traduisent pas une proportionnalité : 3x + 1 a un terme constant, x² et 5/x ne sont pas des multiples de x."
+        },
+        {
+          "question": "f est une application linéaire telle que f(4) = 10. Quel est son coefficient ?",
+          "choix": [
+            "2,5",
+            "0,4",
+            "40",
+            "6"
+          ],
+          "bonne": 0,
+          "explication": "a = f(4)/4 = 10/4 = 2,5. Le nombre 0,4 vient de la division à l'envers, 4/10."
+        },
+        {
+          "question": "f est linéaire, avec f(2) = 6 et f(5) = 15. Combien vaut f(7) ?",
+          "choix": [
+            "21",
+            "90",
+            "15",
+            "13"
+          ],
+          "bonne": 0,
+          "explication": "Par linéarité, f(7) = f(2 + 5) = f(2) + f(5) = 6 + 15 = 21. On le retrouve avec le coefficient a = 6/2 = 3 : 3 × 7 = 21."
+        },
+        {
+          "question": "La droite qui représente une application linéaire f passe par le point A(−2 ; 5). Quelle affirmation est juste ?",
+          "choix": [
+            "f(x) = −2,5x et f est décroissante",
+            "f(x) = 2,5x et f est croissante",
+            "f(x) = −0,4x et f est décroissante",
+            "f(x) = −2,5x et f est croissante"
+          ],
+          "bonne": 0,
+          "explication": "a = f(−2)/(−2) = 5/(−2) = −2,5. Le coefficient est négatif, donc f est décroissante."
+        }
+      ]
+    },
+    {
+      "id": "applications-affines",
+      "titre": "Applications affines",
+      "resume": "Reconnaître une application affine x → ax + b, trouver son sens de variation, tracer sa droite et l'utiliser dans un problème.",
+      "duree": 8,
+      "labo": "fonctions",
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "Soient a et b deux réels fixés. L'application f qui, à tout réel x, associe ax + b est une application affine. On écrit f(x) = ax + b.",
+            "Le coefficient (a) multiplie x ; le terme constant (b) s'ajoute. Si b = 0, on retrouve une application linéaire. Si a = 0, f est constante.",
+            "Les accroissements des images sont proportionnels aux accroissements des nombres. On en déduit le coefficient à partir de deux nombres distincts x₁ et x₂ et de leurs images."
+          ],
+          "formule": "a = (f(x₂) − f(x₁)) / (x₂ − x₁)",
+          "exemple": {
+            "enonce": "f est une application affine, avec f(1) = 5 et f(3) = 11. Trouvez f(x).",
+            "solution": [
+              "Le coefficient : a = (11 − 5)/(3 − 1) = 6/2 = 3.",
+              "Donc f(x) = 3x + b.",
+              "Avec f(1) = 5 : 3 × 1 + b = 5, d'où b = 2.",
+              "f(x) = 3x + 2. Vérification : f(3) = 9 + 2 = 11."
+            ]
+          }
+        },
+        {
+          "titre": "Sens de variation",
+          "paragraphes": [
+            "Comme pour une application linéaire, tout dépend du signe du coefficient (a). Si a > 0, f est croissante ; si a < 0, f est décroissante ; si a = 0, f est constante.",
+            "Le terme constant (b) n'a aucun effet sur le sens de variation. f(x) = −x + 100 est décroissante, malgré le grand nombre 100."
+          ]
+        },
+        {
+          "titre": "Représentation graphique",
+          "paragraphes": [
+            "La représentation graphique de f : x → ax + b est la droite d'équation y = ax + b. Le coefficient (a) est son coefficient directeur ; le terme constant (b) est son ordonnée à l'origine.",
+            "La droite coupe l'axe des ordonnées au point (0 ; b). Pour la tracer, on calcule deux images et on joint les deux points.",
+            "La droite d'une application linéaire passe par l'origine. Celle d'une application affine avec b ≠ 0 n'y passe pas."
+          ],
+          "exemple": {
+            "enonce": "Tracez la représentation graphique de g(x) = −x + 3.",
+            "solution": [
+              "g(0) = 3 : on place le point A(0 ; 3).",
+              "g(3) = −3 + 3 = 0 : on place le point B(3 ; 0).",
+              "On trace la droite (AB).",
+              "Elle descend de gauche à droite, car le coefficient −1 est négatif."
+            ]
+          }
+        },
+        {
+          "titre": "Situations concrètes",
+          "paragraphes": [
+            "Beaucoup de tarifs ont une partie fixe et une partie proportionnelle. Ils se décrivent par une application affine.",
+            "Comparer deux tarifs revient à comparer deux droites. Le point où elles se coupent donne la quantité pour laquelle les deux prix sont égaux."
+          ],
+          "exemple": {
+            "enonce": "Une entreprise de livraison de Conakry facture 5 000 GNF de frais fixes, puis 2 000 GNF par kilomètre. Exprimez le prix P(x) d'une livraison de x km, puis trouvez la distance parcourue pour 21 000 GNF.",
+            "solution": [
+              "P(x) = 2 000x + 5 000 : P est affine, de coefficient 2 000 et de terme constant 5 000.",
+              "On résout 2 000x + 5 000 = 21 000.",
+              "2 000x = 16 000, donc x = 8.",
+              "Pour 21 000 GNF, la livraison parcourt 8 km."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une application affine s'écrit f(x) = ax + b.",
+        "Le coefficient se calcule par a = (f(x₂) − f(x₁)) / (x₂ − x₁).",
+        "Le signe de a donne le sens de variation ; b n'y change rien.",
+        "Sa représentation graphique est une droite qui coupe l'axe des ordonnées au point (0 ; b).",
+        "Un tarif avec une partie fixe et une partie proportionnelle se décrit par une application affine."
+      ],
+      "exercices": [
+        {
+          "question": "Pour f(x) = −2x + 7, combien vaut f(3) ?",
+          "choix": [
+            "1",
+            "13",
+            "−13",
+            "15"
+          ],
+          "bonne": 0,
+          "explication": "f(3) = −2 × 3 + 7 = −6 + 7 = 1. Oublier le signe moins donne 13."
+        },
+        {
+          "question": "Laquelle de ces applications affines est croissante ?",
+          "choix": [
+            "f(x) = −3x + 10",
+            "f(x) = 0,5x − 8",
+            "f(x) = −x",
+            "f(x) = 4"
+          ],
+          "bonne": 1,
+          "explication": "f(x) = 0,5x − 8 a un coefficient positif, 0,5 : elle est croissante. Le terme constant −8 ne change pas le sens de variation. f(x) = 4 est constante."
+        },
+        {
+          "question": "f est affine, avec f(2) = 1 et f(5) = 10. Quelle est son expression ?",
+          "choix": [
+            "f(x) = 3x − 5",
+            "f(x) = 3x + 1",
+            "f(x) = (1/3)x + 1/3",
+            "f(x) = 9x − 17"
+          ],
+          "bonne": 0,
+          "explication": "a = (10 − 1)/(5 − 2) = 9/3 = 3. Puis 3 × 2 + b = 1, donc b = −5. Vérification : f(5) = 15 − 5 = 10."
+        },
+        {
+          "question": "Un cybercafé de Kindia propose deux formules par mois. Formule A : 20 000 GNF, plus 1 000 GNF par heure. Formule B : 3 000 GNF par heure, sans frais fixes. Quand la formule A est-elle moins chère ?",
+          "choix": [
+            "Au-delà de 10 heures",
+            "Au-delà de 20 heures",
+            "Au-delà de 5 heures",
+            "Jamais"
+          ],
+          "bonne": 0,
+          "explication": "A(x) = 1 000x + 20 000 et B(x) = 3 000x. A(x) < B(x) donne 20 000 < 2 000x, soit x > 10. À 10 heures, les deux formules coûtent 30 000 GNF ; au-delà, A est moins chère."
+        }
+      ]
+    },
+    {
+      "id": "statistiques",
+      "titre": "Statistiques",
+      "resume": "Regrouper des données en classes, tracer un histogramme, et calculer l'étendue et la moyenne.",
+      "duree": 8,
+      "labo": "stats",
+      "sections": [
+        {
+          "titre": "Le vocabulaire",
+          "paragraphes": [
+            "Une étude statistique porte sur une population formée d'individus. On y étudie un caractère, par exemple la taille des élèves d'une classe.",
+            "L'effectif d'une valeur est le nombre d'individus qui la présentent. L'effectif total est le nombre d'individus de la population. La fréquence d'une valeur est son effectif divisé par l'effectif total."
+          ],
+          "formule": "fréquence = effectif ÷ effectif total"
+        },
+        {
+          "titre": "Classes d'amplitudes égales",
+          "paragraphes": [
+            "Quand les valeurs sont nombreuses et toutes différentes, on les regroupe en classes. Une classe est un intervalle, par exemple [150 ; 155[ pour les tailles de 150 cm inclus à 155 cm exclu.",
+            "L'amplitude d'une classe est la différence entre ses bornes : ici, 155 − 150 = 5. On choisit souvent des classes de même amplitude, plus faciles à comparer.",
+            "Le centre d'une classe est la moyenne de ses bornes : (150 + 155) ÷ 2 = 152,5. Il représente toutes les valeurs de la classe dans les calculs."
+          ]
+        },
+        {
+          "titre": "L'histogramme",
+          "paragraphes": [
+            "Un histogramme représente une série regroupée en classes. Chaque classe est un rectangle posé sur l'axe horizontal, entre ses deux bornes.",
+            "Quand les classes ont la même amplitude, la hauteur de chaque rectangle est proportionnelle à l'effectif de la classe. Les rectangles sont accolés, sans espace entre eux, car les classes se suivent."
+          ]
+        },
+        {
+          "titre": "Étendue et moyenne",
+          "paragraphes": [
+            "L'étendue d'une série est la différence entre sa plus grande et sa plus petite valeur. Elle indique si les données sont groupées ou dispersées.",
+            "La moyenne est la somme de toutes les valeurs divisée par l'effectif total. Pour une série en classes, on multiplie chaque centre de classe (x₁, x₂…) par son effectif (n₁, n₂…), on ajoute ces produits, puis on divise par l'effectif total (N).",
+            "Le résultat est une valeur approchée de la moyenne, car chaque valeur a été remplacée par le centre de sa classe."
+          ],
+          "formule": "moyenne ≈ (n₁ × x₁ + n₂ × x₂ + … + nₖ × xₖ) ÷ N",
+          "exemple": {
+            "enonce": "Dans une classe de Conakry, on a mesuré 40 élèves : 6 dans [150 ; 155[, 14 dans [155 ; 160[, 12 dans [160 ; 165[ et 8 dans [165 ; 170[. Calculez une valeur approchée de la taille moyenne.",
+            "solution": [
+              "Les centres des classes sont 152,5 ; 157,5 ; 162,5 et 167,5.",
+              "6 × 152,5 = 915 ; 14 × 157,5 = 2 205 ; 12 × 162,5 = 1 950 ; 8 × 167,5 = 1 340.",
+              "Somme des produits : 915 + 2 205 + 1 950 + 1 340 = 6 410.",
+              "Moyenne : 6 410 ÷ 40 = 160,25.",
+              "La taille moyenne est d'environ 160,25 cm."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La fréquence d'une valeur est son effectif divisé par l'effectif total.",
+        "L'amplitude d'une classe est la différence de ses bornes ; son centre est leur moyenne.",
+        "Dans un histogramme à classes égales, la hauteur des rectangles est proportionnelle aux effectifs, et les rectangles sont accolés.",
+        "L'étendue est la plus grande valeur moins la plus petite.",
+        "Pour une série en classes, la moyenne se calcule avec les centres des classes et leurs effectifs."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est l'amplitude de la classe [20 ; 30[ ?",
+          "choix": [
+            "10",
+            "25",
+            "20",
+            "50"
+          ],
+          "bonne": 0,
+          "explication": "L'amplitude est la différence des bornes : 30 − 20 = 10. 25 est le centre de la classe."
+        },
+        {
+          "question": "Les notes d'un devoir sont 8 ; 12 ; 15 ; 6 ; 11 ; 17. Quelle est l'étendue de cette série ?",
+          "choix": [
+            "11",
+            "9",
+            "17",
+            "11,5"
+          ],
+          "bonne": 0,
+          "explication": "La plus grande note est 17, la plus petite 6. Étendue : 17 − 6 = 11. 11,5 est la moyenne (69 ÷ 6), pas l'étendue."
+        },
+        {
+          "question": "Sur 25 élèves, 10 viennent à l'école à pied. Quelle est la fréquence de ce mode de transport ?",
+          "choix": [
+            "0,4",
+            "2,5",
+            "0,25",
+            "0,1"
+          ],
+          "bonne": 0,
+          "explication": "Fréquence = 10 ÷ 25 = 0,4, soit 40 %. 2,5 vient de la division à l'envers, 25 ÷ 10."
+        },
+        {
+          "question": "Une série compte 3 valeurs dans [0 ; 10[, 5 dans [10 ; 20[ et 2 dans [20 ; 30[. Quelle est la valeur approchée de sa moyenne ?",
+          "choix": [
+            "14",
+            "15",
+            "9",
+            "140"
+          ],
+          "bonne": 0,
+          "explication": "Les centres sont 5, 15 et 25, et l'effectif total vaut 10. (3 × 5 + 5 × 15 + 2 × 25) ÷ 10 = 140 ÷ 10 = 14. La moyenne des centres sans les effectifs donnerait 15, ce qui est faux."
+        }
+      ]
+    },
+    {
+      "id": "angles-inscrits",
+      "titre": "Angles inscrits",
+      "resume": "Reconnaître un angle inscrit et un angle au centre, et utiliser la relation entre leurs mesures.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Les définitions",
+          "paragraphes": [
+            "Soit un cercle de centre O. Un angle inscrit a son sommet sur le cercle, et ses deux côtés coupent le cercle. Si A, B et M sont sur le cercle, l'angle AMB est inscrit.",
+            "Un angle au centre a pour sommet le centre O du cercle. L'angle AOB est un angle au centre.",
+            "L'arc situé à l'intérieur d'un angle est l'arc intercepté par cet angle. Quand M n'est pas sur l'arc AB situé dans l'angle AOB, l'angle inscrit AMB et l'angle au centre AOB interceptent le même arc."
+          ]
+        },
+        {
+          "titre": "La propriété de l'angle inscrit",
+          "paragraphes": [
+            "Un angle inscrit mesure la moitié de l'angle au centre qui intercepte le même arc. Autrement dit, l'angle au centre est le double de l'angle inscrit."
+          ],
+          "formule": "angle AMB = angle AOB ÷ 2",
+          "exemple": {
+            "enonce": "Sur un cercle de centre O, l'angle au centre AOB mesure 110°. M est un point du cercle qui n'est pas sur l'arc intercepté par cet angle. Combien mesure l'angle AMB ?",
+            "solution": [
+              "Les angles AMB et AOB interceptent le même arc AB.",
+              "L'angle inscrit vaut la moitié de l'angle au centre.",
+              "angle AMB = 110° ÷ 2 = 55°."
+            ]
+          }
+        },
+        {
+          "titre": "Deux conséquences",
+          "paragraphes": [
+            "Deux angles inscrits qui interceptent le même arc ont la même mesure. Si M et N sont sur le cercle, du même côté de la corde [AB], les angles AMB et ANB sont égaux.",
+            "Un angle inscrit qui intercepte un demi-cercle est droit. En effet, l'angle au centre correspondant est plat, et 180° ÷ 2 = 90°.",
+            "Ainsi, un triangle inscrit dans un cercle, dont un côté est un diamètre, est rectangle. Ce diamètre en est l'hypoténuse."
+          ],
+          "exemple": {
+            "enonce": "[AB] est un diamètre d'un cercle, et C un point du cercle distinct de A et de B. L'angle CAB mesure 35°. Combien mesure l'angle CBA ?",
+            "solution": [
+              "[AB] est un diamètre, donc l'angle ACB intercepte un demi-cercle : il mesure 90°.",
+              "Dans le triangle ABC, la somme des angles vaut 180°.",
+              "angle CBA = 180° − 90° − 35° = 55°."
+            ]
+          }
+        },
+        {
+          "titre": "Arcs et angles au centre",
+          "paragraphes": [
+            "La longueur d'un arc est proportionnelle à l'angle au centre qui l'intercepte. Sur un cercle de rayon (R), un angle au centre de 360° intercepte le cercle entier, de longueur 2πR.",
+            "Si l'angle au centre mesure α degrés, l'arc intercepté a donc pour longueur 2πR × α ÷ 360."
+          ],
+          "formule": "longueur de l'arc = 2πR × α ÷ 360",
+          "exemple": {
+            "enonce": "Un rond-point a un rayon de 10 m. Quelle est la longueur de l'arc intercepté par un angle au centre de 72° ?",
+            "solution": [
+              "Longueur du cercle : 2π × 10 = 20π m.",
+              "72° est le cinquième de 360°, car 72 ÷ 360 = 1/5.",
+              "Longueur de l'arc : 20π ÷ 5 = 4π ≈ 12,57 m."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Un angle inscrit a son sommet sur le cercle ; un angle au centre a son sommet au centre.",
+        "Un angle inscrit mesure la moitié de l'angle au centre qui intercepte le même arc.",
+        "Deux angles inscrits qui interceptent le même arc sont égaux.",
+        "Un angle inscrit qui intercepte un demi-cercle est droit.",
+        "La longueur d'un arc est proportionnelle à l'angle au centre qui l'intercepte."
+      ],
+      "exercices": [
+        {
+          "question": "Un angle au centre mesure 80°. Combien mesure un angle inscrit qui intercepte le même arc ?",
+          "choix": [
+            "40°",
+            "160°",
+            "80°",
+            "100°"
+          ],
+          "bonne": 0,
+          "explication": "L'angle inscrit vaut la moitié de l'angle au centre : 80° ÷ 2 = 40°. 160° vient d'un doublement à la place d'une division."
+        },
+        {
+          "question": "Un angle inscrit mesure 32°. Combien mesure l'angle au centre qui intercepte le même arc ?",
+          "choix": [
+            "16°",
+            "64°",
+            "32°",
+            "148°"
+          ],
+          "bonne": 1,
+          "explication": "L'angle au centre est le double de l'angle inscrit : 2 × 32° = 64°."
+        },
+        {
+          "question": "A, B, M et N sont sur un cercle ; M et N sont du même côté de la corde [AB]. L'angle AMB mesure 47°. Combien mesure l'angle ANB ?",
+          "choix": [
+            "47°",
+            "94°",
+            "23,5°",
+            "133°"
+          ],
+          "bonne": 0,
+          "explication": "AMB et ANB sont deux angles inscrits qui interceptent le même arc AB : ils ont la même mesure, 47°. 94° serait l'angle au centre."
+        },
+        {
+          "question": "[EF] est un diamètre d'un cercle et G un point du cercle, distinct de E et de F. L'angle GEF mesure 62°. Combien mesure l'angle GFE ?",
+          "choix": [
+            "28°",
+            "62°",
+            "118°",
+            "31°"
+          ],
+          "bonne": 0,
+          "explication": "L'angle EGF intercepte un demi-cercle : il est droit. Dans le triangle EFG : 180° − 90° − 62° = 28°."
+        }
+      ]
+    },
+    {
+      "id": "trigonometrie",
+      "titre": "Trigonométrie",
+      "resume": "Calculer le sinus, le cosinus et la tangente d'un angle aigu dans un triangle rectangle, et connaître les valeurs de 30°, 45° et 60°.",
+      "duree": 8,
+      "labo": "triangle",
+      "sections": [
+        {
+          "titre": "Le vocabulaire du triangle rectangle",
+          "paragraphes": [
+            "Soit ABC un triangle rectangle en A. L'hypoténuse est le côté opposé à l'angle droit : [BC]. C'est le plus long des trois côtés.",
+            "Pour l'angle aigu B, le côté opposé est [AC], le côté qui ne touche pas B. Le côté adjacent est [AB], le côté de l'angle droit qui touche B.",
+            "Les mots « opposé » et « adjacent » dépendent de l'angle choisi. Pour l'angle C, ils sont échangés."
+          ]
+        },
+        {
+          "titre": "Sinus, cosinus et tangente",
+          "paragraphes": [
+            "Pour un angle aigu d'un triangle rectangle, noté x, on définit trois rapports. Le cosinus de x est le côté adjacent divisé par l'hypoténuse. Le sinus de x est le côté opposé divisé par l'hypoténuse.",
+            "La tangente de x est le côté opposé divisé par le côté adjacent. Le cosinus et le sinus d'un angle aigu sont compris entre 0 et 1, car l'hypoténuse est le plus long côté.",
+            "Pour tout angle aigu x, on a aussi : cos²x + sin²x = 1 et tan x = sin x ÷ cos x."
+          ],
+          "formule": "cos x = adjacent ÷ hypoténuse ; sin x = opposé ÷ hypoténuse ; tan x = opposé ÷ adjacent"
+        },
+        {
+          "titre": "Calculer une longueur ou un angle",
+          "paragraphes": [
+            "Pour calculer une longueur, choisissez le rapport qui relie l'angle connu, la longueur connue et la longueur cherchée. Pour trouver un angle, calculez d'abord un rapport, puis utilisez la touche cos⁻¹, sin⁻¹ ou tan⁻¹ de la calculatrice, réglée en degrés.",
+            "Par exemple, si le côté opposé à x mesure 3 cm et le côté adjacent 4 cm, tan x = 3 ÷ 4 = 0,75. La calculatrice donne x ≈ 36,9°."
+          ],
+          "exemple": {
+            "enonce": "Une échelle de 5 m est posée contre un mur vertical. Elle fait un angle de 60° avec le sol horizontal. À quelle hauteur touche-t-elle le mur ?",
+            "solution": [
+              "Le mur, le sol et l'échelle forment un triangle rectangle ; l'échelle en est l'hypoténuse.",
+              "La hauteur cherchée est le côté opposé à l'angle de 60°.",
+              "sin 60° = hauteur ÷ 5, donc hauteur = 5 × sin 60°.",
+              "sin 60° = √3/2, donc hauteur = 5√3/2 ≈ 4,33 m."
+            ]
+          }
+        },
+        {
+          "titre": "Les angles remarquables",
+          "paragraphes": [
+            "Trois angles reviennent souvent : 30°, 45° et 60°. Leurs valeurs exactes se retrouvent avec un demi-carré et un demi-triangle équilatéral.",
+            "Dans un carré de côté 1, la diagonale mesure √2 : cos 45° = sin 45° = 1/√2 = √2/2. Dans un triangle équilatéral de côté 2, la hauteur mesure √3 : cos 60° = 1/2 et sin 60° = √3/2.",
+            "Les angles de 30° et de 60° sont complémentaires : sin 30° = cos 60° et cos 30° = sin 60°."
+          ],
+          "formule": "cos 30° = √3/2 ; sin 30° = 1/2 ; tan 30° = √3/3 ; cos 45° = sin 45° = √2/2 ; tan 45° = 1 ; cos 60° = 1/2 ; sin 60° = √3/2 ; tan 60° = √3"
+        }
+      ],
+      "aRetenir": [
+        "L'hypoténuse est en face de l'angle droit ; « opposé » et « adjacent » dépendent de l'angle choisi.",
+        "cos = adjacent ÷ hypoténuse ; sin = opposé ÷ hypoténuse ; tan = opposé ÷ adjacent.",
+        "cos²x + sin²x = 1 et tan x = sin x ÷ cos x.",
+        "sin 30° = cos 60° = 1/2 ; cos 45° = sin 45° = √2/2 ; tan 45° = 1.",
+        "Pour trouver un angle, la calculatrice doit être réglée en degrés."
+      ],
+      "exercices": [
+        {
+          "question": "ABC est rectangle en A, avec AB = 4, AC = 3 et BC = 5. Combien vaut cos B ?",
+          "choix": [
+            "4/5",
+            "3/5",
+            "3/4",
+            "5/4"
+          ],
+          "bonne": 0,
+          "explication": "Pour l'angle B, le côté adjacent est AB = 4 et l'hypoténuse BC = 5. cos B = 4/5 = 0,8. 3/5 est sin B, et 3/4 est tan B."
+        },
+        {
+          "question": "Quelle est la valeur exacte de sin 30° ?",
+          "choix": [
+            "1/2",
+            "√3/2",
+            "√2/2",
+            "√3"
+          ],
+          "bonne": 0,
+          "explication": "Dans un demi-triangle équilatéral, le côté opposé à l'angle de 30° est la moitié de l'hypoténuse : sin 30° = 1/2. √3/2 est cos 30°."
+        },
+        {
+          "question": "Dans un triangle rectangle, un angle aigu mesure 45° et le côté adjacent à cet angle mesure 7 cm. Combien mesure le côté opposé ?",
+          "choix": [
+            "7 cm",
+            "7√2 cm",
+            "3,5 cm",
+            "7√2/2 cm"
+          ],
+          "bonne": 0,
+          "explication": "tan 45° = opposé ÷ adjacent = 1, donc opposé = 7 × 1 = 7 cm. 7√2 cm est la longueur de l'hypoténuse."
+        },
+        {
+          "question": "Un angle aigu x vérifie sin x = 0,6. Combien vaut cos x ?",
+          "choix": [
+            "0,8",
+            "0,4",
+            "0,64",
+            "1,6"
+          ],
+          "bonne": 0,
+          "explication": "cos²x + sin²x = 1, donc cos²x = 1 − 0,36 = 0,64. L'angle est aigu, donc cos x est positif : cos x = √0,64 = 0,8. 0,4 vient de l'erreur 1 − 0,6."
+        }
+      ]
+    },
+    {
+      "id": "polygones-reguliers",
+      "titre": "Polygones réguliers",
+      "resume": "Reconnaître et construire un polygone régulier, calculer ses angles et le relier aux rotations.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "Un polygone régulier a tous ses côtés de même longueur et tous ses angles de même mesure. Le triangle équilatéral, le carré et l'hexagone régulier en sont des exemples.",
+            "Les sommets d'un polygone régulier sont sur un même cercle, appelé cercle circonscrit. Le centre de ce cercle est le centre du polygone.",
+            "Un losange a ses quatre côtés égaux, mais pas toujours ses angles. Il n'est régulier que s'il est un carré."
+          ]
+        },
+        {
+          "titre": "Angle au centre et angle intérieur",
+          "paragraphes": [
+            "Soit un polygone régulier, dont on note n le nombre de côtés. Les rayons menés vers deux sommets consécutifs forment un angle au centre. Les n angles au centre sont égaux et font ensemble un tour complet.",
+            "Chaque angle au centre mesure donc 360° ÷ n. Chaque angle intérieur, entre deux côtés consécutifs, mesure 180° − 360° ÷ n."
+          ],
+          "formule": "angle au centre = 360° ÷ n ; angle intérieur = 180° − 360° ÷ n",
+          "exemple": {
+            "enonce": "Calculez l'angle au centre et l'angle intérieur d'un hexagone régulier.",
+            "solution": [
+              "Un hexagone a 6 côtés : n = 6.",
+              "Angle au centre : 360° ÷ 6 = 60°.",
+              "Angle intérieur : 180° − 60° = 120°."
+            ]
+          }
+        },
+        {
+          "titre": "Les trois polygones à connaître",
+          "paragraphes": [
+            "Le triangle équilatéral a un angle au centre de 120° et des angles intérieurs de 60°. Le carré a un angle au centre de 90° et des angles intérieurs de 90°.",
+            "Les six angles au centre de l'hexagone régulier mesurent 60° : ils découpent six triangles équilatéraux. Le côté de l'hexagone est donc égal au rayon du cercle circonscrit.",
+            "Pour construire un hexagone régulier, tracez un cercle, puis reportez six fois le rayon au compas sur ce cercle. Joignez les six points obtenus."
+          ],
+          "exemple": {
+            "enonce": "Un hexagone régulier est inscrit dans un cercle de rayon 4 cm. Calculez son périmètre et son aire.",
+            "solution": [
+              "Le côté de l'hexagone est égal au rayon : 4 cm.",
+              "Périmètre : 6 × 4 = 24 cm.",
+              "Un triangle équilatéral de côté 4 cm a une aire de (√3/4) × 4² = 4√3 cm².",
+              "Aire de l'hexagone : 6 × 4√3 = 24√3 ≈ 41,6 cm²."
+            ]
+          }
+        },
+        {
+          "titre": "Le lien avec la rotation",
+          "paragraphes": [
+            "La rotation de centre O, le centre du polygone, et d'angle 360° ÷ n envoie chaque sommet sur le suivant. Le polygone régulier se superpose alors à lui-même.",
+            "Ainsi, un carré est invariant par la rotation de centre O et d'angle 90°. Un hexagone régulier l'est par la rotation d'angle 60°, et aussi par celles d'angles 120° et 180°.",
+            "Pour construire un polygone régulier à n côtés, on peut placer un premier sommet sur le cercle. Puis on lui applique plusieurs fois cette rotation."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un polygone régulier a tous ses côtés égaux et tous ses angles égaux.",
+        "Pour n côtés : angle au centre = 360° ÷ n ; angle intérieur = 180° − 360° ÷ n.",
+        "Le côté de l'hexagone régulier est égal au rayon de son cercle circonscrit.",
+        "La rotation de centre O et d'angle 360° ÷ n envoie chaque sommet sur le suivant."
+      ],
+      "exercices": [
+        {
+          "question": "Laquelle de ces figures est un polygone régulier ?",
+          "choix": [
+            "Un rectangle de 4 cm sur 2 cm",
+            "Un losange dont un angle mesure 70°",
+            "Un triangle équilatéral",
+            "Un triangle rectangle isocèle"
+          ],
+          "bonne": 2,
+          "explication": "Seul le triangle équilatéral a tous ses côtés égaux et tous ses angles égaux, de 60°. Le losange a ses côtés égaux, mais pas ses angles ; le rectangle a ses angles égaux, mais pas ses côtés."
+        },
+        {
+          "question": "Combien mesure l'angle au centre d'un pentagone régulier, à 5 côtés ?",
+          "choix": [
+            "72°",
+            "108°",
+            "60°",
+            "90°"
+          ],
+          "bonne": 0,
+          "explication": "Angle au centre : 360° ÷ 5 = 72°. 108° est l'angle intérieur : 180° − 72°."
+        },
+        {
+          "question": "Combien mesure l'angle intérieur d'un octogone régulier, à 8 côtés ?",
+          "choix": [
+            "135°",
+            "45°",
+            "120°",
+            "144°"
+          ],
+          "bonne": 0,
+          "explication": "Angle au centre : 360° ÷ 8 = 45°. Angle intérieur : 180° − 45° = 135°. 45° est l'angle au centre, pas l'angle intérieur."
+        },
+        {
+          "question": "L'angle intérieur d'un polygone régulier mesure 150°. Combien a-t-il de côtés ?",
+          "choix": [
+            "12",
+            "6",
+            "10",
+            "15"
+          ],
+          "bonne": 0,
+          "explication": "Angle au centre : 180° − 150° = 30°. Nombre de côtés : 360° ÷ 30° = 12. Vérification : 180° − 360° ÷ 12 = 180° − 30° = 150°."
+        }
+      ]
+    },
+    {
+      "id": "solides",
+      "titre": "Solides",
+      "resume": "Décrire une pyramide et un cône de révolution, dessiner leur patron, et calculer leurs aires et leurs volumes.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "La pyramide",
+          "paragraphes": [
+            "Une pyramide a pour base un polygone, et ses faces latérales sont des triangles. Ces triangles ont un sommet commun : le sommet de la pyramide.",
+            "La hauteur est la distance entre le sommet et le plan de la base. Une pyramide est régulière quand sa base est un polygone régulier et que le pied de sa hauteur est le centre de la base. Ses faces latérales sont alors des triangles isocèles identiques.",
+            "Le patron d'une pyramide régulière à base carrée est formé d'un carré et de quatre triangles isocèles, chacun accroché à un côté du carré."
+          ]
+        },
+        {
+          "titre": "Le cône de révolution",
+          "paragraphes": [
+            "Un cône de révolution est engendré par un triangle rectangle qui tourne autour d'un des côtés de son angle droit. Sa base est un disque, et son sommet est sur l'axe de rotation.",
+            "Une génératrice est un segment qui joint le sommet à un point du cercle de base. Entre la génératrice (g), le rayon de la base (r) et la hauteur (h), le théorème de Pythagore donne une relation.",
+            "Le patron d'un cône est formé d'un disque, la base, et d'un secteur circulaire de rayon g, la surface latérale. La longueur de l'arc de ce secteur est égale au périmètre de la base, 2πr."
+          ],
+          "formule": "g² = r² + h²"
+        },
+        {
+          "titre": "Les aires",
+          "paragraphes": [
+            "L'aire latérale d'une pyramide est la somme des aires de ses faces triangulaires. Son aire totale ajoute l'aire de la base.",
+            "L'aire latérale d'un cône de révolution est π × r × g, avec le rayon de la base (r) et la génératrice (g). Son aire totale ajoute l'aire du disque de base, πr²."
+          ],
+          "formule": "aire latérale du cône = π × r × g",
+          "exemple": {
+            "enonce": "Une pyramide régulière à base carrée a 6 m de côté et 4 m de hauteur. Calculez son aire latérale.",
+            "solution": [
+              "Le pied de la hauteur est le centre du carré, à 3 m du milieu de chaque côté.",
+              "La hauteur d'une face triangulaire est l'hypoténuse d'un triangle rectangle de côtés 3 m et 4 m : √(3² + 4²) = √25 = 5 m.",
+              "Aire d'une face : (6 × 5) ÷ 2 = 15 m².",
+              "Aire latérale : 4 × 15 = 60 m²."
+            ]
+          }
+        },
+        {
+          "titre": "Les volumes",
+          "paragraphes": [
+            "Le volume d'une pyramide, comme celui d'un cône, est le tiers du produit de l'aire de la base (B) par la hauteur (h). C'est le tiers du volume du prisme ou du cylindre de même base et de même hauteur."
+          ],
+          "formule": "V = (B × h) ÷ 3",
+          "exemple": {
+            "enonce": "Un cône de révolution a un rayon de base de 3 cm et une hauteur de 4 cm. Calculez sa génératrice, son aire latérale et son volume.",
+            "solution": [
+              "Génératrice : g² = 3² + 4² = 9 + 16 = 25, donc g = 5 cm.",
+              "Aire latérale : π × 3 × 5 = 15π ≈ 47,1 cm².",
+              "Aire de la base : B = π × 3² = 9π cm².",
+              "Volume : V = (9π × 4) ÷ 3 = 12π ≈ 37,7 cm³."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une pyramide a une base polygonale et des faces latérales triangulaires ; un cône de révolution a une base en forme de disque.",
+        "Dans un cône de révolution : g² = r² + h².",
+        "Aire latérale d'un cône : π × r × g.",
+        "Volume d'une pyramide ou d'un cône : (aire de la base × hauteur) ÷ 3."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de faces latérales a une pyramide à base hexagonale ?",
+          "choix": [
+            "6",
+            "7",
+            "5",
+            "12"
+          ],
+          "bonne": 0,
+          "explication": "Il y a une face triangulaire par côté de la base : 6 faces latérales. Avec la base, la pyramide a 7 faces en tout."
+        },
+        {
+          "question": "Quel est le volume d'une pyramide de base carrée de 5 cm de côté et de 9 cm de hauteur ?",
+          "choix": [
+            "75 cm³",
+            "225 cm³",
+            "15 cm³",
+            "45 cm³"
+          ],
+          "bonne": 0,
+          "explication": "B = 5² = 25 cm². V = (25 × 9) ÷ 3 = 75 cm³. 225 cm³ est le volume du pavé droit de même base et de même hauteur : on a oublié de diviser par 3."
+        },
+        {
+          "question": "Un cône de révolution a une hauteur de 12 cm et un rayon de base de 5 cm. Combien mesure sa génératrice ?",
+          "choix": [
+            "13 cm",
+            "17 cm",
+            "√119 cm",
+            "7 cm"
+          ],
+          "bonne": 0,
+          "explication": "g² = 5² + 12² = 25 + 144 = 169, donc g = 13 cm. √119 vient de 144 − 25 : on a soustrait au lieu d'ajouter. 17 cm vient de 5 + 12."
+        },
+        {
+          "question": "Un cône de révolution a un rayon de base de 6 cm et une hauteur de 10 cm. Quel est son volume ?",
+          "choix": [
+            "120π cm³",
+            "360π cm³",
+            "20π cm³",
+            "60π cm³"
+          ],
+          "bonne": 0,
+          "explication": "B = π × 6² = 36π cm². V = (36π × 10) ÷ 3 = 120π ≈ 377 cm³. 360π cm³ est le volume du cylindre de même base et de même hauteur."
+        }
+      ]
+    },
+    {
+      "id": "sections-de-solides",
+      "titre": "Sections de solides",
+      "resume": "Reconnaître la section d'une pyramide ou d'un cône par un plan parallèle à la base, et calculer avec le coefficient de réduction.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Section par un plan parallèle à la base",
+          "paragraphes": [
+            "Couper un solide par un plan donne une figure plane : la section. Pour un pavé droit ou un cylindre, une section parallèle à la base est identique à la base.",
+            "Pour une pyramide, la section par un plan parallèle à la base est un polygone de même forme que la base, en plus petit. Pour un cône de révolution, c'est un disque dont le centre est sur la hauteur.",
+            "Le plan découpe deux solides. La partie qui contient le sommet est une petite pyramide, ou un petit cône : c'est une réduction du grand solide. L'autre partie s'appelle un tronc de pyramide, ou un tronc de cône."
+          ]
+        },
+        {
+          "titre": "Le coefficient de réduction",
+          "paragraphes": [
+            "Soit une pyramide de sommet S et de hauteur [SO]. Le plan coupe cette hauteur en O'. Le coefficient de réduction (k) est le rapport SO' ÷ SO, compris entre 0 et 1.",
+            "Toutes les longueurs de la petite pyramide s'obtiennent en multipliant celles de la grande par k. C'est vrai pour les arêtes, la hauteur et les côtés de la section.",
+            "Les aires sont multipliées par k², et les volumes par k³."
+          ],
+          "formule": "longueurs × k ; aires × k² ; volumes × k³",
+          "exemple": {
+            "enonce": "Un cône a une hauteur de 10 cm et un rayon de base de 6 cm. On le coupe par un plan parallèle à la base, à 4 cm du sommet. Quel est le rayon de la section ?",
+            "solution": [
+              "Le coefficient de réduction est k = 4 ÷ 10 = 0,4.",
+              "Le rayon de la section est 6 × 0,4 = 2,4 cm.",
+              "La section est un disque de rayon 2,4 cm."
+            ]
+          }
+        },
+        {
+          "titre": "Réduction et agrandissement",
+          "paragraphes": [
+            "Le même principe vaut pour toutes les figures. Quand k < 1, c'est une réduction ; quand k > 1, c'est un agrandissement.",
+            "Si l'on double toutes les longueurs d'un solide (k = 2), son aire est multipliée par 4 et son volume par 8. C'est pourquoi un récipient deux fois plus haut, de même forme, contient huit fois plus.",
+            "Dans l'exemple ci-dessous, la base de la grande pyramide a une aire de 108 cm², car 108 × 12 ÷ 3 = 432. La section a donc une aire de 108 × (1/3)² = 12 cm²."
+          ],
+          "exemple": {
+            "enonce": "Une pyramide de hauteur 12 cm a un volume de 432 cm³. On la coupe par un plan parallèle à la base, à 4 cm du sommet. Calculez le volume de la petite pyramide, puis celui du tronc.",
+            "solution": [
+              "Le coefficient de réduction est k = 4 ÷ 12 = 1/3.",
+              "Le volume est multiplié par k³ = (1/3)³ = 1/27.",
+              "Volume de la petite pyramide : 432 ÷ 27 = 16 cm³.",
+              "Volume du tronc : 432 − 16 = 416 cm³."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La section d'une pyramide par un plan parallèle à la base est une réduction de la base ; celle d'un cône de révolution est un disque.",
+        "Le coefficient de réduction est k = SO' ÷ SO : la hauteur de la petite pyramide divisée par celle de la grande.",
+        "Les longueurs sont multipliées par k, les aires par k², les volumes par k³.",
+        "k < 1 : réduction ; k > 1 : agrandissement."
+      ],
+      "exercices": [
+        {
+          "question": "On coupe un cône de révolution par un plan parallèle à sa base. Quelle est la forme de la section ?",
+          "choix": [
+            "Un disque",
+            "Un triangle isocèle",
+            "Un rectangle"
+          ],
+          "bonne": 0,
+          "explication": "Un plan parallèle à la base coupe le cône selon un disque, réduction du disque de base. Un triangle isocèle s'obtient avec un plan qui contient l'axe du cône."
+        },
+        {
+          "question": "Une pyramide est réduite avec le coefficient k = 1/2. Par combien son volume est-il multiplié ?",
+          "choix": [
+            "1/8",
+            "1/2",
+            "1/4",
+            "1/6"
+          ],
+          "bonne": 0,
+          "explication": "Les volumes sont multipliés par k³ = (1/2)³ = 1/8. 1/4 est le coefficient des aires, k²."
+        },
+        {
+          "question": "Une pyramide a pour base un carré de 9 cm de côté et une hauteur de 15 cm. On la coupe à 5 cm du sommet, parallèlement à la base. Quel est le côté de la section ?",
+          "choix": [
+            "3 cm",
+            "1 cm",
+            "4,5 cm",
+            "6 cm"
+          ],
+          "bonne": 0,
+          "explication": "k = 5 ÷ 15 = 1/3. Côté de la section : 9 × 1/3 = 3 cm. 6 cm correspondrait à une coupe à 10 cm du sommet, et 1 cm à un calcul avec k² au lieu de k."
+        },
+        {
+          "question": "Un récipient en forme de cône contient 2 litres. On fabrique un agrandissement de ce récipient : toutes ses longueurs sont multipliées par 3. Combien contient le nouveau récipient ?",
+          "choix": [
+            "54 litres",
+            "6 litres",
+            "18 litres",
+            "8 litres"
+          ],
+          "bonne": 0,
+          "explication": "k = 3, donc le volume est multiplié par 3³ = 27. Nouveau volume : 2 × 27 = 54 litres. 18 litres vient de 3², le coefficient des aires."
+        }
+      ]
+    },
+    {
+      "id": "coordonnees-de-vecteurs",
+      "titre": "Coordonnées de vecteurs",
+      "resume": "Calculer avec les coordonnées des vecteurs : somme, produit par un réel, colinéarité et norme.",
+      "duree": 8,
+      "labo": "droites",
+      "sections": [
+        {
+          "titre": "Les coordonnées d'un vecteur",
+          "paragraphes": [
+            "Dans un repère, un vecteur a deux coordonnées, notées (x ; y). L'abscisse (x) indique le déplacement horizontal ; l'ordonnée (y) indique le déplacement vertical.",
+            "Soient deux points A(xA ; yA) et B(xB ; yB). On obtient les coordonnées du vecteur AB en soustrayant les coordonnées de l'origine A à celles de l'extrémité B.",
+            "Deux vecteurs sont égaux si et seulement s'ils ont les mêmes coordonnées."
+          ],
+          "formule": "vecteur AB (xB − xA ; yB − yA)",
+          "exemple": {
+            "enonce": "Avec A(2 ; −1) et B(5 ; 3), calculez les coordonnées du vecteur AB.",
+            "solution": [
+              "Abscisse : xB − xA = 5 − 2 = 3.",
+              "Ordonnée : yB − yA = 3 − (−1) = 4.",
+              "Le vecteur AB a pour coordonnées (3 ; 4)."
+            ]
+          }
+        },
+        {
+          "titre": "Somme et produit par un réel",
+          "paragraphes": [
+            "Soient le vecteur u de coordonnées (x ; y) et le vecteur v de coordonnées (x' ; y'). Le vecteur u + v a pour coordonnées (x + x' ; y + y') : on additionne les abscisses entre elles et les ordonnées entre elles.",
+            "Pour multiplier un vecteur par un réel k, on multiplie chacune de ses coordonnées par k. Le vecteur ku a pour coordonnées (kx ; ky)."
+          ],
+          "formule": "u + v (x + x' ; y + y') ; ku (kx ; ky)",
+          "exemple": {
+            "enonce": "Avec u(2 ; −3) et v(−1 ; 4), calculez les coordonnées de 2u + v.",
+            "solution": [
+              "2u a pour coordonnées (2 × 2 ; 2 × (−3)) = (4 ; −6).",
+              "2u + v a pour coordonnées (4 + (−1) ; −6 + 4) = (3 ; −2)."
+            ]
+          }
+        },
+        {
+          "titre": "La colinéarité",
+          "paragraphes": [
+            "Deux vecteurs sont colinéaires quand l'un est un multiple de l'autre. Ils ont alors la même direction.",
+            "Avec les coordonnées, u(x ; y) et v(x' ; y') sont colinéaires si et seulement si xy' − x'y = 0. Ce nombre s'appelle le déterminant des deux vecteurs.",
+            "La colinéarité sert à prouver que trois points A, B et C sont alignés : il suffit que les vecteurs AB et AC soient colinéaires. Elle sert aussi à prouver que deux droites sont parallèles."
+          ],
+          "formule": "u et v colinéaires ⇔ xy' − x'y = 0",
+          "exemple": {
+            "enonce": "Les points A(1 ; 2), B(3 ; 6) et C(4 ; 8) sont-ils alignés ?",
+            "solution": [
+              "Vecteur AB : (3 − 1 ; 6 − 2) = (2 ; 4).",
+              "Vecteur AC : (4 − 1 ; 8 − 2) = (3 ; 6).",
+              "Déterminant : 2 × 6 − 3 × 4 = 12 − 12 = 0.",
+              "Les vecteurs AB et AC sont colinéaires : A, B et C sont alignés."
+            ]
+          }
+        },
+        {
+          "titre": "La norme d'un vecteur",
+          "paragraphes": [
+            "La norme d'un vecteur est sa longueur. Dans un repère orthonormé, la norme du vecteur u(x ; y) se calcule avec le théorème de Pythagore.",
+            "La distance AB est la norme du vecteur AB. Avec A(2 ; −1) et B(5 ; 3), le vecteur AB a pour coordonnées (3 ; 4), donc AB = √(3² + 4²) = √25 = 5."
+          ],
+          "formule": "‖u‖ = √(x² + y²)"
+        }
+      ],
+      "aRetenir": [
+        "Vecteur AB : (xB − xA ; yB − yA), l'extrémité moins l'origine.",
+        "On additionne les vecteurs coordonnée par coordonnée ; ku a pour coordonnées (kx ; ky).",
+        "u(x ; y) et v(x' ; y') sont colinéaires si et seulement si xy' − x'y = 0.",
+        "Dans un repère orthonormé, ‖u‖ = √(x² + y²)."
+      ],
+      "exercices": [
+        {
+          "question": "Avec A(4 ; 1) et B(7 ; −2), quelles sont les coordonnées du vecteur AB ?",
+          "choix": [
+            "(3 ; −3)",
+            "(−3 ; 3)",
+            "(11 ; −1)",
+            "(3 ; −1)"
+          ],
+          "bonne": 0,
+          "explication": "On soustrait l'origine à l'extrémité : (7 − 4 ; −2 − 1) = (3 ; −3). (−3 ; 3) est le vecteur BA, et (11 ; −1) la somme des coordonnées."
+        },
+        {
+          "question": "Avec u(1 ; 5) et v(3 ; −2), quelles sont les coordonnées de u − 2v ?",
+          "choix": [
+            "(−5 ; 9)",
+            "(−5 ; 1)",
+            "(−2 ; 7)",
+            "(7 ; 1)"
+          ],
+          "bonne": 0,
+          "explication": "2v a pour coordonnées (6 ; −4). u − 2v : (1 − 6 ; 5 − (−4)) = (−5 ; 9). Écrire 5 − 4 au lieu de 5 + 4 donne (−5 ; 1)."
+        },
+        {
+          "question": "Dans un repère orthonormé, quelle est la norme du vecteur u(−6 ; 8) ?",
+          "choix": [
+            "10",
+            "2",
+            "14",
+            "√28"
+          ],
+          "bonne": 0,
+          "explication": "‖u‖ = √((−6)² + 8²) = √(36 + 64) = √100 = 10. Le carré de −6 est 36, positif ; écrire −36 donne √28."
+        },
+        {
+          "question": "Pour quelle valeur de m les vecteurs u(2 ; 3) et v(6 ; m) sont-ils colinéaires ?",
+          "choix": [
+            "9",
+            "1",
+            "7",
+            "18"
+          ],
+          "bonne": 0,
+          "explication": "Déterminant : 2 × m − 6 × 3 = 2m − 18. Il est nul pour m = 9. Vérification : v = 3u, car 3 × 2 = 6 et 3 × 3 = 9."
+        }
+      ]
+    },
+    {
+      "id": "droites",
+      "titre": "Droites",
+      "resume": "Écrire l'équation d'une droite, calculer son coefficient directeur, et reconnaître des droites parallèles ou perpendiculaires.",
+      "duree": 8,
+      "labo": "droites",
+      "sections": [
+        {
+          "titre": "Le vecteur directeur",
+          "paragraphes": [
+            "Un vecteur directeur d'une droite est un vecteur non nul qui a la même direction qu'elle. Si A et B sont deux points distincts d'une droite, le vecteur AB en est un vecteur directeur.",
+            "Une droite a une infinité de vecteurs directeurs, tous colinéaires entre eux. Un point et un vecteur directeur suffisent pour définir une droite."
+          ]
+        },
+        {
+          "titre": "L'équation d'une droite",
+          "paragraphes": [
+            "Toute droite non parallèle à l'axe des ordonnées a une équation de la forme y = ax + b. Le coefficient directeur (a) indique son inclinaison. L'ordonnée à l'origine (b) est l'ordonnée du point où elle coupe l'axe des ordonnées.",
+            "Une droite parallèle à l'axe des ordonnées a une équation de la forme x = c, où c est un réel fixé. Un point appartient à une droite si et seulement si ses coordonnées vérifient son équation.",
+            "La droite d'équation y = ax + b a pour vecteur directeur le vecteur de coordonnées (1 ; a). Quand x augmente de 1, y augmente de a."
+          ],
+          "formule": "y = ax + b"
+        },
+        {
+          "titre": "Le coefficient directeur",
+          "paragraphes": [
+            "Le coefficient directeur se calcule avec deux points A(xA ; yA) et B(xB ; yB) de la droite, avec xA ≠ xB. On divise la variation des ordonnées par la variation des abscisses.",
+            "Si a > 0, la droite monte de gauche à droite ; si a < 0, elle descend ; si a = 0, elle est parallèle à l'axe des abscisses."
+          ],
+          "formule": "a = (yB − yA) ÷ (xB − xA)",
+          "exemple": {
+            "enonce": "Trouvez l'équation de la droite (AB), avec A(1 ; 3) et B(4 ; 9).",
+            "solution": [
+              "Coefficient directeur : a = (9 − 3) ÷ (4 − 1) = 6 ÷ 3 = 2.",
+              "L'équation est de la forme y = 2x + b.",
+              "A est sur la droite : 3 = 2 × 1 + b, donc b = 1.",
+              "Équation de (AB) : y = 2x + 1. Vérification avec B : 2 × 4 + 1 = 9."
+            ]
+          }
+        },
+        {
+          "titre": "Droites parallèles, droites perpendiculaires",
+          "paragraphes": [
+            "Deux droites d'équations y = ax + b et y = a'x + b' sont parallèles si et seulement si elles ont le même coefficient directeur : a = a'.",
+            "Dans un repère orthonormé, elles sont perpendiculaires si et seulement si le produit de leurs coefficients directeurs vaut −1 : a × a' = −1."
+          ],
+          "formule": "parallèles ⇔ a = a' ; perpendiculaires ⇔ a × a' = −1",
+          "exemple": {
+            "enonce": "Dans un repère orthonormé, donnez l'équation de la droite (d) qui passe par C(2 ; 1) et qui est perpendiculaire à la droite d'équation y = 2x + 1.",
+            "solution": [
+              "Le coefficient directeur de (d), noté a', vérifie 2 × a' = −1, donc a' = −1/2.",
+              "(d) a une équation de la forme y = −(1/2)x + b'.",
+              "C est sur (d) : 1 = −(1/2) × 2 + b', donc 1 = −1 + b' et b' = 2.",
+              "Équation de (d) : y = −(1/2)x + 2."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Si A et B sont deux points distincts d'une droite, le vecteur AB en est un vecteur directeur.",
+        "Une droite non parallèle à l'axe des ordonnées a une équation y = ax + b ; sinon, une équation x = c.",
+        "Coefficient directeur : a = (yB − yA) ÷ (xB − xA).",
+        "Droites parallèles : même coefficient directeur. Droites perpendiculaires, dans un repère orthonormé : produit des coefficients directeurs égal à −1."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le coefficient directeur de la droite d'équation y = −3x + 5 ?",
+          "choix": [
+            "−3",
+            "5",
+            "3",
+            "5/3"
+          ],
+          "bonne": 0,
+          "explication": "Dans y = ax + b, le coefficient directeur est le nombre qui multiplie x : a = −3. 5 est l'ordonnée à l'origine."
+        },
+        {
+          "question": "Quel point appartient à la droite d'équation y = 4x − 1 ?",
+          "choix": [
+            "(2 ; 7)",
+            "(7 ; 2)",
+            "(0 ; 1)",
+            "(1 ; 4)"
+          ],
+          "bonne": 0,
+          "explication": "Pour x = 2 : 4 × 2 − 1 = 7, donc (2 ; 7) vérifie l'équation. Pour x = 0, on trouve y = −1 et non 1 ; pour x = 1, y = 3 et non 4."
+        },
+        {
+          "question": "Quel est le coefficient directeur de la droite qui passe par A(−1 ; 4) et B(3 ; −4) ?",
+          "choix": [
+            "−2",
+            "2",
+            "−1/2",
+            "0"
+          ],
+          "bonne": 0,
+          "explication": "a = (−4 − 4) ÷ (3 − (−1)) = −8 ÷ 4 = −2. −1/2 vient du calcul à l'envers : la variation des abscisses divisée par celle des ordonnées."
+        },
+        {
+          "question": "Dans un repère orthonormé, quelle droite est perpendiculaire à la droite d'équation y = 3x − 2 ?",
+          "choix": [
+            "y = −(1/3)x + 4",
+            "y = 3x + 5",
+            "y = −3x − 2",
+            "y = (1/3)x − 2"
+          ],
+          "bonne": 0,
+          "explication": "Il faut 3 × a' = −1, donc a' = −1/3. y = 3x + 5 est parallèle à la droite donnée. Avec y = −3x − 2, le produit vaut 3 × (−3) = −9, et non −1."
+        }
+      ]
+    },
+    {
+      "id": "transformations",
+      "titre": "Transformations",
+      "resume": "Construire l'image d'une figure par une symétrie orthogonale, une translation ou une rotation, et savoir ce qu'elles conservent.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La symétrie orthogonale",
+          "paragraphes": [
+            "La symétrie orthogonale d'axe (d) transforme un point M en un point M' tel que (d) soit la médiatrice du segment [MM']. Si M est sur (d), il est sa propre image.",
+            "Pour construire M', on trace la perpendiculaire à (d) qui passe par M. On reporte de l'autre côté de (d) la distance entre M et (d).",
+            "Dans un repère orthonormé, la symétrie d'axe des abscisses envoie M(x ; y) sur M'(x ; −y). Celle d'axe des ordonnées l'envoie sur M'(−x ; y)."
+          ]
+        },
+        {
+          "titre": "La translation",
+          "paragraphes": [
+            "La translation de vecteur u transforme un point M en un point M' tel que le vecteur MM' soit égal au vecteur u. Tous les points glissent dans la même direction, dans le même sens et de la même longueur.",
+            "Si le vecteur u a pour coordonnées (a ; b), l'image du point M(x ; y) est le point M'(x + a ; y + b)."
+          ],
+          "formule": "M(x ; y) → M'(x + a ; y + b)",
+          "exemple": {
+            "enonce": "Le triangle ABC a pour sommets A(1 ; 1), B(4 ; 1) et C(2 ; 3). Construisez son image par la translation de vecteur u(3 ; −2).",
+            "solution": [
+              "A' : (1 + 3 ; 1 − 2) = (4 ; −1).",
+              "B' : (4 + 3 ; 1 − 2) = (7 ; −1).",
+              "C' : (2 + 3 ; 3 − 2) = (5 ; 1).",
+              "On place A', B' et C', puis on trace le triangle A'B'C', de même forme et de mêmes dimensions que ABC."
+            ]
+          }
+        },
+        {
+          "titre": "La rotation",
+          "paragraphes": [
+            "Soient un point O, le centre, et un angle de mesure α. La rotation de centre O et d'angle α transforme un point M en un point M' tel que OM' = OM et que l'angle MOM' mesure α. On précise le sens : celui des aiguilles d'une montre, ou le sens contraire.",
+            "Pour construire M', on trace le cercle de centre O qui passe par M. Avec le rapporteur, on mesure l'angle α à partir de [OM], dans le sens indiqué ; M' est sur le cercle.",
+            "La rotation de centre O et d'angle 180° est la symétrie de centre O : dans un repère, elle envoie M(x ; y) sur M'(−x ; −y). La rotation de centre O et d'angle 90°, dans le sens contraire des aiguilles d'une montre, envoie M(x ; y) sur M'(−y ; x)."
+          ],
+          "exemple": {
+            "enonce": "Dans un repère orthonormé, quelle est l'image de A(3 ; 1) par la rotation de centre O et d'angle 90°, dans le sens contraire des aiguilles d'une montre ?",
+            "solution": [
+              "La règle est M(x ; y) → M'(−y ; x).",
+              "Avec x = 3 et y = 1 : A'(−1 ; 3).",
+              "Vérification : OA = √(3² + 1²) = √10 et OA' = √((−1)² + 3²) = √10. Les distances au centre sont égales."
+            ]
+          }
+        },
+        {
+          "titre": "Ce que conservent ces transformations",
+          "paragraphes": [
+            "La symétrie orthogonale, la translation et la rotation conservent les longueurs, les angles, les aires et l'alignement. L'image d'une figure lui est superposable.",
+            "L'image d'une droite est une droite ; l'image d'un cercle est un cercle de même rayon. La translation et la rotation conservent aussi le sens de parcours des figures, alors que la symétrie orthogonale le retourne, comme un miroir."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Symétrie orthogonale d'axe (d) : (d) est la médiatrice de [MM'].",
+        "Translation de vecteur u(a ; b) : M(x ; y) → M'(x + a ; y + b).",
+        "Rotation de centre O et d'angle α : OM' = OM, et l'angle MOM' mesure α.",
+        "Ces trois transformations conservent les longueurs, les angles, les aires et l'alignement."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est l'image de M(2 ; 5) par la symétrie d'axe des abscisses ?",
+          "choix": [
+            "(2 ; −5)",
+            "(−2 ; 5)",
+            "(−2 ; −5)",
+            "(5 ; 2)"
+          ],
+          "bonne": 0,
+          "explication": "La symétrie d'axe des abscisses garde l'abscisse et change le signe de l'ordonnée : M'(2 ; −5). (−2 ; 5) est l'image par la symétrie d'axe des ordonnées."
+        },
+        {
+          "question": "Un triangle a une aire de 12 cm². Quelle est l'aire de son image par une rotation d'angle 60° ?",
+          "choix": [
+            "12 cm²",
+            "6 cm²",
+            "24 cm²",
+            "72 cm²"
+          ],
+          "bonne": 0,
+          "explication": "Une rotation conserve les longueurs, donc les aires. L'image a la même aire que le triangle de départ : 12 cm²."
+        },
+        {
+          "question": "Quelle est l'image de P(−1 ; 4) par la translation de vecteur u(3 ; −6) ?",
+          "choix": [
+            "(2 ; −2)",
+            "(−4 ; 10)",
+            "(−3 ; −24)",
+            "(2 ; 10)"
+          ],
+          "bonne": 0,
+          "explication": "On ajoute les coordonnées du vecteur : (−1 + 3 ; 4 + (−6)) = (2 ; −2). (−4 ; 10) vient d'une soustraction à la place d'une addition."
+        },
+        {
+          "question": "Dans un repère orthonormé, quelle est l'image de B(4 ; −2) par la rotation de centre O et d'angle 90°, dans le sens contraire des aiguilles d'une montre ?",
+          "choix": [
+            "(2 ; 4)",
+            "(−2 ; −4)",
+            "(−4 ; 2)",
+            "(−2 ; 4)"
+          ],
+          "bonne": 0,
+          "explication": "La règle est M(x ; y) → M'(−y ; x). Avec x = 4 et y = −2 : B'(2 ; 4). (−4 ; 2) serait l'image par la rotation d'angle 180°, et (−2 ; −4) celle par la rotation d'angle 90° dans le sens des aiguilles d'une montre."
+        }
+      ]
+    }
+  ]
+}

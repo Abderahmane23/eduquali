@@ -478,4 +478,5 @@ export type IconName =
   | 'diploma'
   | 'play'
   | 'file'
+  | 'book'
   | 'close'

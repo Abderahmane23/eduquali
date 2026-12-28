@@ -112,7 +112,8 @@ export function aFaire(tableau: TableauEcole): AFaire[] {
     liste.push({
       cle: 'demandes',
       titre: `${pluriel(ecole.demandes, 'demande d’inscription attend', 'demandes d’inscription attendent')} votre réponse`,
-      vers: '/eleves',
+      // Les demandes se lisent dans la fenêtre de leur classe (28/12).
+      vers: '/configuration',
     })
   }
   if (ecole.elevesInvites > 0) {

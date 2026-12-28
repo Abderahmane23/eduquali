@@ -1,0 +1,611 @@
+{
+  "id": "anglais",
+  "nom": "Anglais",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "present-perfect",
+      "titre": "Tense review: present perfect and past simple",
+      "resume": "Choisir entre le present perfect et le past simple, et employer since, for, ago et yesterday.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Le past simple",
+          "paragraphes": [
+            "Le past simple exprime une action terminée, située à un moment précis du passé. Ce moment est donné ou connu : yesterday, last week, in 2010, two days ago.",
+            "Il se forme avec la base verbale suivie de -ed pour les verbes réguliers (worked, played) ; les verbes irréguliers ont une forme à apprendre (went, saw, wrote). À la forme négative et interrogative, on emploie did suivi de la base verbale."
+          ],
+          "formule": "I worked · I didn’t work · Did you work?",
+          "exemple": {
+            "enonce": "Mettez au past simple : « She visits her grandmother. » (yesterday)",
+            "solution": [
+              "Le moment est précis et passé : on emploie le past simple.",
+              "« visit » est un verbe régulier : « visited ».",
+              "Résultat : She visited her grandmother yesterday."
+            ]
+          }
+        },
+        {
+          "titre": "Le present perfect",
+          "paragraphes": [
+            "Le present perfect relie le passé au présent. Il s’emploie pour une action passée dont le résultat compte maintenant, pour une expérience de vie, ou pour une situation qui dure encore.",
+            "Il se forme avec have ou has suivi du participe passé : I have finished, she has seen. Avec he, she et it, on emploie has.",
+            "On ne l’emploie jamais avec une date ou un moment passé précis. On dit « I have lost my key » quand la clé est toujours perdue, mais « I lost my key yesterday »."
+          ],
+          "formule": "have / has + participe passé"
+        },
+        {
+          "titre": "Les marqueurs de temps",
+          "paragraphes": [
+            "Since et for s’emploient avec le present perfect pour une situation qui dure jusqu’à maintenant. Since indique le point de départ (since 2020, since Monday) ; for indique la durée (for three years, for two hours).",
+            "Ago et yesterday accompagnent le past simple, car ils situent l’action à un moment terminé. Ago se place après la durée : « three years ago ».",
+            "Already, yet, ever, never et just vont souvent avec le present perfect. Exemples : « Have you ever been to Conakry? » et « I have just arrived »."
+          ],
+          "exemple": {
+            "enonce": "Complétez : « I (live) in Kindia since 2019. » puis « I (move) to Kindia five years ago. »",
+            "solution": [
+              "« since 2019 » : la situation dure encore, on emploie le present perfect. I have lived in Kindia since 2019.",
+              "« five years ago » : moment passé précis, on emploie le past simple. I moved to Kindia five years ago."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le past simple exprime une action terminée à un moment précis du passé.",
+        "Le present perfect (have ou has + participe passé) relie le passé au présent.",
+        "Since donne un point de départ, for une durée : tous deux avec le present perfect.",
+        "Ago, yesterday, last et une date appellent le past simple."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « We … in this house for ten years. » (nous y vivons toujours)",
+          "choix": [
+            "live",
+            "lived",
+            "have lived",
+            "are living"
+          ],
+          "bonne": 2,
+          "explication": "La situation dure encore et for indique une durée : on emploie le present perfect, have lived."
+        },
+        {
+          "question": "Complétez : « She … the film two days ago. »",
+          "choix": [
+            "has seen",
+            "saw",
+            "have seen",
+            "sees"
+          ],
+          "bonne": 1,
+          "explication": "Ago situe l’action à un moment passé précis : on emploie le past simple, saw."
+        },
+        {
+          "question": "Quel mot complète : « I have known him … 2015. » ?",
+          "choix": [
+            "for",
+            "since",
+            "ago",
+            "during"
+          ],
+          "bonne": 1,
+          "explication": "2015 est un point de départ, pas une durée : on emploie since."
+        },
+        {
+          "question": "Quelle phrase est correcte ?",
+          "choix": [
+            "I have finished my homework yesterday.",
+            "I finished my homework yesterday.",
+            "I have finish my homework yesterday.",
+            "I finish my homework yesterday."
+          ],
+          "bonne": 1,
+          "explication": "Yesterday est un moment passé précis : il impose le past simple, finished. Le present perfect ne s’emploie pas avec yesterday."
+        }
+      ]
+    },
+    {
+      "id": "reported-speech",
+      "titre": "Reported speech",
+      "resume": "Rapporter des paroles en anglais avec say et tell, en changeant les temps, les pronoms et la forme des questions.",
+      "duree": 6,
+      "labo": "phrase",
+      "sections": [
+        {
+          "titre": "Say et tell",
+          "paragraphes": [
+            "Le discours indirect, reported speech en anglais, rapporte les paroles de quelqu’un sans les citer mot pour mot. Les deux verbes les plus fréquents sont say et tell, au passé said et told.",
+            "Tell est toujours suivi de la personne à qui l’on parle ; say ne l’est pas directement. On dit « She told me that… », mais « She said that… » ou « She said to me that… ».",
+            "Le mot that est souvent omis : « He said he was tired »."
+          ],
+          "formule": "say (that) + phrase · tell + personne + (that) + phrase"
+        },
+        {
+          "titre": "Le recul des temps",
+          "paragraphes": [
+            "Quand le verbe introducteur est au passé, les temps reculent d’un cran dans le passé. Le present simple devient past simple, le present continuous devient past continuous, et will devient would.",
+            "Le present perfect et le past simple deviennent past perfect, formé avec had et le participe passé. Can devient could, et must devient souvent had to.",
+            "Les pronoms et les indicateurs changent aussi : today devient that day, tomorrow devient the next day, yesterday devient the day before, here devient there."
+          ],
+          "formule": "present → past · will → would · can → could · past simple ou present perfect → past perfect",
+          "exemple": {
+            "enonce": "Rapportez : Fatou said, « I am tired and I will rest tomorrow. »",
+            "solution": [
+              "« am » (present) devient « was ».",
+              "« will » devient « would ».",
+              "« I » devient « she » et « tomorrow » devient « the next day ».",
+              "Résultat : Fatou said that she was tired and that she would rest the next day."
+            ]
+          }
+        },
+        {
+          "titre": "Questions et ordres rapportés",
+          "paragraphes": [
+            "Une question rapportée prend l’ordre d’une phrase affirmative : le sujet, puis le verbe, sans auxiliaire do ni point d’interrogation. Le verbe introducteur est ask.",
+            "Pour une question fermée, à laquelle on répond par oui ou non, on emploie if ou whether. Pour une question ouverte, on garde le mot interrogatif : where, when, why, what.",
+            "Un ordre se rapporte avec tell, la personne, puis to et le verbe ; un ordre négatif, avec not to. « Close the door » devient « He told me to close the door »."
+          ],
+          "exemple": {
+            "enonce": "Rapportez : He asked me, « Where do you live? »",
+            "solution": [
+              "C’est une question ouverte : on garde « where ».",
+              "On supprime « do » et on place le sujet avant le verbe.",
+              "« you » devient « I » et « live » recule au past simple, « lived ».",
+              "Résultat : He asked me where I lived."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Tell est suivi de la personne (told me) ; say ne l’est pas (said that).",
+        "Après un verbe introducteur au passé, les temps reculent : present → past, will → would.",
+        "Les pronoms et les indicateurs de temps et de lieu s’adaptent.",
+        "Une question rapportée suit l’ordre sujet-verbe ; if ou whether introduit une question fermée.",
+        "Un ordre rapporté se construit avec tell, la personne, to et le verbe."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « She … me that she was ready. »",
+          "choix": [
+            "said",
+            "told",
+            "says",
+            "asked"
+          ],
+          "bonne": 1,
+          "explication": "Le verbe est directement suivi de la personne, me, et introduit une affirmation : on emploie told."
+        },
+        {
+          "question": "Rapportez : He said, « I can swim. »",
+          "choix": [
+            "He said he can swim.",
+            "He said he could swim.",
+            "He said I could swim.",
+            "He told he could swim."
+          ],
+          "bonne": 1,
+          "explication": "Le verbe introducteur est au passé : can devient could, et I devient he. Told exigerait la personne après lui."
+        },
+        {
+          "question": "Rapportez : She asked, « Are you hungry? »",
+          "choix": [
+            "She asked if I was hungry.",
+            "She asked was I hungry.",
+            "She asked if I am hungry?",
+            "She asked that I was hungry."
+          ],
+          "bonne": 0,
+          "explication": "C’est une question fermée : on emploie if, l’ordre sujet-verbe et le recul du temps (are → was), sans point d’interrogation."
+        },
+        {
+          "question": "Rapportez : The teacher said to us, « Don’t talk. »",
+          "choix": [
+            "The teacher told us not to talk.",
+            "The teacher told us don’t talk.",
+            "The teacher said us to not talk.",
+            "The teacher asked us if we talk."
+          ],
+          "bonne": 0,
+          "explication": "Un ordre négatif se rapporte avec tell, la personne, puis not to et le verbe : told us not to talk."
+        }
+      ]
+    },
+    {
+      "id": "passive-voice",
+      "titre": "The passive voice",
+      "resume": "Former et employer la voix passive en anglais, avec be, le participe passé et by.",
+      "duree": 7,
+      "labo": "phrase",
+      "sections": [
+        {
+          "titre": "Quand employer le passif",
+          "paragraphes": [
+            "La voix passive met en avant ce qui subit l’action. On l’emploie quand l’auteur de l’action est inconnu, évident, ou moins important que l’action elle-même.",
+            "Exemple : « Rice is grown in many regions of Guinea. » Ce qui compte ici, c’est le riz, pas les personnes qui le cultivent.",
+            "En français, on traduit souvent un passif anglais par le pronom « on ». « English is spoken here » se dit « Ici, on parle anglais »."
+          ]
+        },
+        {
+          "titre": "La formation",
+          "paragraphes": [
+            "Le passif se forme avec be, conjugué au temps du verbe actif, suivi du participe passé. Le complément d’objet de la phrase active devient le sujet.",
+            "Si l’on veut nommer l’auteur de l’action, on l’introduit par by. Souvent, on l’omet : « The road was repaired » suffit quand on ne sait pas qui l’a réparée."
+          ],
+          "formule": "be (au temps du verbe actif) + participe passé (+ by + agent)",
+          "exemple": {
+            "enonce": "Mettez au passif : « The students cleaned the classroom. »",
+            "solution": [
+              "Le complément « the classroom » devient sujet.",
+              "« cleaned » est au past simple : be se met au past simple, « was ».",
+              "On ajoute le participe passé « cleaned », puis l’agent avec by.",
+              "Résultat : The classroom was cleaned by the students."
+            ]
+          }
+        },
+        {
+          "titre": "Le passif à différents temps",
+          "paragraphes": [
+            "Seul be change de temps ; le participe passé reste le même. Au present simple : « English is spoken here ». Au past simple : « The letter was written yesterday ».",
+            "Au present perfect : « The work has been done ». Au futur avec will : « The results will be announced tomorrow ». Avec un modal : « This exercise must be finished ».",
+            "Attention à l’accord de be avec le sujet. On écrit « The book was sold », mais « The books were sold »."
+          ],
+          "formule": "is / are done → was / were done → has / have been done → will be done"
+        },
+        {
+          "titre": "Négation, questions et verbes à deux compléments",
+          "paragraphes": [
+            "À la forme négative, on place not après be : « The road was not repaired ». À la forme interrogative, be passe devant le sujet : « Was the road repaired? ».",
+            "Certains verbes, comme give, send, show ou offer, ont deux compléments : une chose et une personne. Au passif, c’est le plus souvent la personne qui devient sujet : « They gave me a book » devient « I was given a book »."
+          ],
+          "exemple": {
+            "enonce": "Mettez au passif, à la forme interrogative : « Did they invite the parents? »",
+            "solution": [
+              "Le verbe actif est au past simple : be devient « were », car « the parents » est pluriel.",
+              "À la forme interrogative, « were » passe devant le sujet.",
+              "Résultat : Were the parents invited?"
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le passif met en avant ce qui subit l’action.",
+        "Il se forme avec be, au temps du verbe actif, suivi du participe passé.",
+        "L’agent est introduit par by, mais il est souvent omis.",
+        "Be s’accorde avec le sujet : was ou were, is ou are."
+      ],
+      "exercices": [
+        {
+          "question": "Mettez au passif : « They build new schools every year. »",
+          "choix": [
+            "New schools are built every year.",
+            "New schools were built every year.",
+            "New schools are build every year.",
+            "New schools have built every year."
+          ],
+          "bonne": 0,
+          "explication": "Le verbe actif est au present simple : be se met au present, are (sujet pluriel), suivi du participe passé built."
+        },
+        {
+          "question": "Complétez : « The thief … by the police yesterday. »",
+          "choix": [
+            "is arrested",
+            "was arrested",
+            "has been arrested",
+            "arrested"
+          ],
+          "bonne": 1,
+          "explication": "Yesterday impose le past simple : be devient was, suivi du participe passé arrested."
+        },
+        {
+          "question": "Mettez au passif : « Someone has stolen my bike. »",
+          "choix": [
+            "My bike was stolen by someone.",
+            "My bike has been stolen.",
+            "My bike has stolen.",
+            "My bike is being stolen."
+          ],
+          "bonne": 1,
+          "explication": "Le present perfect actif donne has been suivi du participe passé. L’agent someone n’apporte rien : on l’omet."
+        },
+        {
+          "question": "Complétez : « These letters … tomorrow. »",
+          "choix": [
+            "will send",
+            "will be sent",
+            "will be send",
+            "would sent"
+          ],
+          "bonne": 1,
+          "explication": "Au futur passif, on emploie will be suivi du participe passé : sent, et non la base verbale send."
+        }
+      ]
+    },
+    {
+      "id": "conditionals",
+      "titre": "Conditional sentences",
+      "resume": "Construire les phrases conditionnelles de type 0, 1 et 2, et choisir le bon temps après if.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Le principe",
+          "paragraphes": [
+            "Une phrase conditionnelle a deux parties : la condition, introduite par if, et la conséquence. L’ordre peut changer ; quand la phrase commence par if, on met une virgule entre les deux parties.",
+            "Quand la conséquence vient en premier, on ne met pas de virgule : « We will stay at home if it rains ». Le sens reste le même.",
+            "Règle importante : on n’emploie jamais will ni would directement après if. Le temps de la condition dépend du type de phrase.",
+            "Unless signifie « si… ne… pas » : « Unless you hurry, you will miss the bus » veut dire « If you don’t hurry, you will miss the bus ». Unless se construit comme if, sans négation après lui."
+          ]
+        },
+        {
+          "titre": "Type 0 et type 1",
+          "paragraphes": [
+            "Le type 0 exprime une vérité générale : la conséquence se produit toujours. On met le present simple dans les deux parties : « If you heat ice, it melts. »",
+            "Le type 1 exprime une situation réelle ou probable dans le futur. On met le present simple après if, et will suivi de la base verbale dans la conséquence : « If it rains, we will stay at home. »",
+            "Le type 1 sert aussi à avertir ou à promettre. Exemple : « If you work hard, you will pass your exam. »"
+          ],
+          "formule": "Type 0 : if + present, present · Type 1 : if + present, will + base verbale"
+        },
+        {
+          "titre": "Type 2",
+          "paragraphes": [
+            "Le type 2 exprime une situation imaginaire ou peu probable, dans le présent ou le futur. On met le past simple après if, et would suivi de la base verbale dans la conséquence.",
+            "Exemple : « If I had a car, I would drive to Labé. » La personne n’a pas de voiture : la situation est imaginaire, même si le verbe est au passé.",
+            "Avec be, on emploie souvent were à toutes les personnes, en particulier pour donner un conseil : « If I were you, I would study more. »"
+          ],
+          "formule": "Type 2 : if + past simple, would + base verbale",
+          "exemple": {
+            "enonce": "Complétez : « If she (study) harder, she (pass) the exam. » au type 1, puis au type 2.",
+            "solution": [
+              "Type 1, situation probable : If she studies harder, she will pass the exam.",
+              "Type 2, situation imaginaire : If she studied harder, she would pass the exam."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Type 0 : if + present, present, pour une vérité générale.",
+        "Type 1 : if + present, will + base verbale, pour une situation probable.",
+        "Type 2 : if + past simple, would + base verbale, pour une situation imaginaire.",
+        "On n’emploie jamais will ni would directement après if."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « If you … ice, it melts. »",
+          "choix": [
+            "heat",
+            "will heat",
+            "heated",
+            "would heat"
+          ],
+          "bonne": 0,
+          "explication": "C’est une vérité générale, donc le type 0 : present simple dans les deux parties."
+        },
+        {
+          "question": "Complétez : « If it rains tomorrow, we … the match. »",
+          "choix": [
+            "cancel",
+            "would cancel",
+            "will cancel",
+            "cancelled"
+          ],
+          "bonne": 2,
+          "explication": "La situation est probable dans le futur : type 1, avec will suivi de la base verbale dans la conséquence."
+        },
+        {
+          "question": "Complétez : « If I … rich, I would build a hospital. »",
+          "choix": [
+            "am",
+            "will be",
+            "were",
+            "would be"
+          ],
+          "bonne": 2,
+          "explication": "Would dans la conséquence indique le type 2 : past simple après if, et were avec be."
+        },
+        {
+          "question": "Quelle phrase est correcte ?",
+          "choix": [
+            "If he will come, I will tell him.",
+            "If he comes, I will tell him.",
+            "If he came, I will tell him.",
+            "If he comes, I would told him."
+          ],
+          "bonne": 1,
+          "explication": "Type 1 : present simple après if (comes), will suivi de la base verbale dans la conséquence. Will ne se met jamais après if."
+        }
+      ]
+    },
+    {
+      "id": "writing",
+      "titre": "Writing a letter and a short report",
+      "resume": "Organiser une lettre et un court rapport en anglais, avec les bonnes formules d’ouverture et de clôture.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "La lettre",
+          "paragraphes": [
+            "Une lettre en anglais suit un ordre fixe. L’adresse de l’expéditeur et la date se placent en haut à droite ; la formule d’appel vient ensuite, à gauche, suivie d’une virgule.",
+            "Le corps de la lettre comprend plusieurs paragraphes : une introduction qui donne le motif, un développement, puis une conclusion. On termine par une formule de clôture et la signature.",
+            "Il faut distinguer la lettre amicale (informal letter), écrite à un proche, et la lettre officielle (formal letter), écrite à une administration, à une école ou à une entreprise."
+          ]
+        },
+        {
+          "titre": "Les formules d’ouverture et de clôture",
+          "paragraphes": [
+            "Dans une lettre amicale, on ouvre par « Dear Mariama, » ou « Hi Ibrahima, », et on clôt par « Best wishes, », « Love, » ou « See you soon, ».",
+            "Dans une lettre officielle adressée à une personne dont on connaît le nom, on écrit « Dear Mr Bah, » ou « Dear Mrs Diallo, » et on clôt par « Yours sincerely, ». Si l’on ne connaît pas le nom, on écrit « Dear Sir or Madam, » et on clôt par « Yours faithfully, ».",
+            "Dans une lettre officielle, on évite les contractions (I am et non I’m). On emploie des formules comme « I am writing to… » ou « I look forward to hearing from you. »"
+          ],
+          "exemple": {
+            "enonce": "Rédigez le début et la fin d’une lettre au directeur d’une école dont vous ne connaissez pas le nom.",
+            "solution": [
+              "Ouverture : Dear Sir or Madam,",
+              "Première phrase : I am writing to ask for information about your English club.",
+              "Avant la clôture : I look forward to hearing from you.",
+              "Clôture : Yours faithfully, puis votre nom complet."
+            ]
+          }
+        },
+        {
+          "titre": "Le court rapport",
+          "paragraphes": [
+            "Un rapport (report) présente des faits de manière claire et neutre, par exemple après une sortie scolaire ou une enquête. Il commence par un titre et une introduction qui donne son but : « The aim of this report is to… ».",
+            "Le corps est découpé en parties courtes, chacune avec un intertitre : ce qui s’est passé, ce que l’on a observé, les problèmes rencontrés. Les phrases sont simples et le ton reste objectif.",
+            "La conclusion résume et propose des recommandations : « In conclusion, … », « We recommend that… ». On écrit souvent au past simple pour raconter et au present simple pour conclure."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Une lettre suit l’ordre : adresse et date, formule d’appel, paragraphes, clôture, signature.",
+        "Dear Mr Bah appelle Yours sincerely ; Dear Sir or Madam appelle Yours faithfully.",
+        "La lettre officielle évite les contractions et garde un ton poli.",
+        "Un rapport a un titre, une introduction, des parties avec intertitres et une conclusion avec des recommandations."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle formule de clôture convient après « Dear Sir or Madam, » ?",
+          "choix": [
+            "Love,",
+            "Yours faithfully,",
+            "Yours sincerely,",
+            "See you soon,"
+          ],
+          "bonne": 1,
+          "explication": "Quand on ne connaît pas le nom du destinataire, on clôt par Yours faithfully. Yours sincerely suit une formule d’appel avec un nom."
+        },
+        {
+          "question": "Quelle phrase convient pour commencer une lettre officielle ?",
+          "choix": [
+            "Hi! How’s it going?",
+            "I am writing to apply for the position of librarian.",
+            "Guess what happened yesterday!",
+            "Thanks a lot for your crazy letter."
+          ],
+          "bonne": 1,
+          "explication": "Elle annonce clairement le motif de la lettre, sans contraction ni familiarité."
+        },
+        {
+          "question": "Où place-t-on les recommandations dans un rapport ?",
+          "choix": [
+            "Dans le titre",
+            "Dans l’introduction",
+            "Dans la conclusion",
+            "Dans la formule d’appel"
+          ],
+          "bonne": 2,
+          "explication": "La conclusion résume les faits et propose des recommandations, avec des formules comme We recommend that."
+        },
+        {
+          "question": "Pourquoi écrit-on « I am » plutôt que « I’m » dans une lettre officielle ?",
+          "choix": [
+            "Parce que « I’m » est une faute d’orthographe",
+            "Parce qu’on évite les contractions dans un écrit formel",
+            "Parce que « I am » est plus court",
+            "Parce que « I’m » est réservé au passé"
+          ],
+          "bonne": 1,
+          "explication": "I’m est correct, mais c’est une contraction de la langue familière. Dans un écrit formel, on écrit les formes complètes."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary",
+      "titre": "Vocabulary: environment and citizenship",
+      "resume": "Apprendre les mots utiles pour parler de l’environnement et de la citoyenneté en anglais, avec des phrases d’exemple.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "L’environnement",
+          "paragraphes": [
+            "Voici les noms essentiels : environment (environnement), pollution (pollution), waste (déchets), rubbish (ordures), recycling (recyclage), deforestation (déforestation). Retenez aussi climate change (changement climatique), drought (sécheresse) et flood (inondation).",
+            "Pour les actions, retenez : to protect (protéger), to pollute (polluer), to recycle (recycler), to plant trees (planter des arbres), to save water (économiser l’eau), to throw away (jeter).",
+            "Quelques adjectifs utiles : clean (propre), dirty (sale), polluted (pollué), harmful (nuisible), renewable (renouvelable). On parle ainsi de « renewable energy », l’énergie renouvelable.",
+            "Exemples : « Deforestation destroys the homes of many animals. » « We should save water during the dry season. »"
+          ],
+          "exemple": {
+            "enonce": "Traduisez : « Il ne faut pas jeter les ordures dans la rue. »",
+            "solution": [
+              "« ordures » se dit rubbish, « rue » se dit street, « jeter » se dit to throw.",
+              "L’interdiction s’exprime avec must not.",
+              "Résultat : You must not throw rubbish in the street."
+            ]
+          }
+        },
+        {
+          "titre": "La citoyenneté",
+          "paragraphes": [
+            "Les mots de base sont : citizen (citoyen), citizenship (citoyenneté), rights (droits), duties (devoirs), law (loi), vote (vote, voter), election (élection), government (gouvernement), community (communauté).",
+            "D’autres mots servent à parler de l’engagement : to respect (respecter), to obey the law (respecter la loi), to volunteer (faire du bénévolat), to help (aider), public property (bien public), tolerance (tolérance).",
+            "Exemples : « Every citizen has rights and duties. » « Young people can volunteer to clean their neighbourhood. »"
+          ]
+        },
+        {
+          "titre": "Employer ces mots dans une phrase",
+          "paragraphes": [
+            "Pour donner un conseil, employez should : « We should recycle plastic bottles. » Pour exprimer une obligation, employez must : « Citizens must obey the law. »",
+            "Pour une interdiction, employez must not, ou sa forme contractée mustn’t : « You mustn’t damage public property. » Pour donner votre opinion, commencez par « I think that… » ou « In my opinion, … ».",
+            "Apprenez les mots par familles : to pollute, pollution, polluted ; to protect, protection ; citizen, citizenship. Votre vocabulaire s’enrichira plus vite."
+          ],
+          "exemple": {
+            "enonce": "Écrivez trois phrases sur votre quartier : un conseil, une interdiction et une opinion.",
+            "solution": [
+              "Conseil : We should plant trees in our street.",
+              "Interdiction : You mustn’t burn rubbish near the houses.",
+              "Opinion : In my opinion, every citizen should help to keep the neighbourhood clean."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "waste, rubbish, recycling, pollution, deforestation, drought et flood : le vocabulaire de l’environnement.",
+        "citizen, rights, duties, law, vote et community : le vocabulaire de la citoyenneté.",
+        "should pour un conseil, must pour une obligation, must not pour une interdiction.",
+        "Apprendre les mots par familles aide à les retenir : to pollute, pollution, polluted."
+      ],
+      "exercices": [
+        {
+          "question": "Que signifie « drought » ?",
+          "choix": [
+            "Inondation",
+            "Sécheresse",
+            "Déchets",
+            "Forêt"
+          ],
+          "bonne": 1,
+          "explication": "Drought désigne une longue période sans pluie : la sécheresse. Inondation se dit flood."
+        },
+        {
+          "question": "Complétez : « Every citizen has rights and … »",
+          "choix": [
+            "duties",
+            "floods",
+            "rubbish",
+            "trees"
+          ],
+          "bonne": 0,
+          "explication": "Rights (droits) va avec duties (devoirs) : chaque citoyen a des droits et des devoirs."
+        },
+        {
+          "question": "Quel mot complète : « You … damage public property. » (interdiction)",
+          "choix": [
+            "should",
+            "must not",
+            "can",
+            "would"
+          ],
+          "bonne": 1,
+          "explication": "Must not exprime une interdiction. Should exprime un conseil et can une possibilité."
+        },
+        {
+          "question": "Quelle est la traduction de « recyclage » ?",
+          "choix": [
+            "recycle",
+            "recycling",
+            "recycled",
+            "cycle"
+          ],
+          "bonne": 1,
+          "explication": "Le nom est recycling. To recycle est le verbe, et recycled l’adjectif ou le participe passé."
+        }
+      ]
+    }
+  ]
+}

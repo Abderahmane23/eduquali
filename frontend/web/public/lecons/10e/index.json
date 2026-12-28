@@ -1,0 +1,443 @@
+{
+  "niveau": "10e année",
+  "matieres": [
+    {
+      "id": "maths",
+      "nom": "Mathématiques",
+      "chapitres": [
+        {
+          "id": "nombres-reels",
+          "titre": "Nombres réels",
+          "resume": "Situer un nombre sur la droite graduée, le comparer à un autre et encadrer un calcul.",
+          "duree": 10
+        },
+        {
+          "id": "radicaux",
+          "titre": "Radicaux",
+          "resume": "Calculer avec les racines carrées : définition, propriétés, comparaison et simplification.",
+          "duree": 6
+        },
+        {
+          "id": "puissances",
+          "titre": "Puissances",
+          "resume": "Calculer avec des exposants entiers, positifs ou négatifs, et écrire un nombre en notation scientifique.",
+          "duree": 7
+        },
+        {
+          "id": "calcul-numerique",
+          "titre": "Calcul numérique",
+          "resume": "Arrondir, tronquer, estimer un ordre de grandeur et contrôler ce qu'affiche la calculatrice.",
+          "duree": 7
+        },
+        {
+          "id": "monomes",
+          "titre": "Monômes",
+          "resume": "Reconnaître un monôme, trouver son coefficient et son degré, et calculer avec.",
+          "duree": 7
+        },
+        {
+          "id": "polynomes",
+          "titre": "Polynômes",
+          "resume": "Réduire, ordonner, additionner et multiplier des polynômes, et utiliser les identités remarquables.",
+          "duree": 7
+        },
+        {
+          "id": "equations",
+          "titre": "Équations",
+          "resume": "Résoudre une équation du premier degré à une inconnue, puis un système de deux équations à deux inconnues.",
+          "duree": 10
+        },
+        {
+          "id": "inequations",
+          "titre": "Inéquations",
+          "resume": "Résoudre une inéquation du premier degré et un système d'inéquations, puis lire les solutions sur une droite ou dans le plan.",
+          "duree": 7
+        },
+        {
+          "id": "applications-lineaires",
+          "titre": "Applications linéaires",
+          "resume": "Reconnaître une application linéaire x → ax, utiliser sa linéarité, son sens de variation et sa droite.",
+          "duree": 7
+        },
+        {
+          "id": "applications-affines",
+          "titre": "Applications affines",
+          "resume": "Reconnaître une application affine x → ax + b, trouver son sens de variation, tracer sa droite et l'utiliser dans un problème.",
+          "duree": 8
+        },
+        {
+          "id": "statistiques",
+          "titre": "Statistiques",
+          "resume": "Regrouper des données en classes, tracer un histogramme, et calculer l'étendue et la moyenne.",
+          "duree": 8
+        },
+        {
+          "id": "angles-inscrits",
+          "titre": "Angles inscrits",
+          "resume": "Reconnaître un angle inscrit et un angle au centre, et utiliser la relation entre leurs mesures.",
+          "duree": 8
+        },
+        {
+          "id": "trigonometrie",
+          "titre": "Trigonométrie",
+          "resume": "Calculer le sinus, le cosinus et la tangente d'un angle aigu dans un triangle rectangle, et connaître les valeurs de 30°, 45° et 60°.",
+          "duree": 8
+        },
+        {
+          "id": "polygones-reguliers",
+          "titre": "Polygones réguliers",
+          "resume": "Reconnaître et construire un polygone régulier, calculer ses angles et le relier aux rotations.",
+          "duree": 8
+        },
+        {
+          "id": "solides",
+          "titre": "Solides",
+          "resume": "Décrire une pyramide et un cône de révolution, dessiner leur patron, et calculer leurs aires et leurs volumes.",
+          "duree": 8
+        },
+        {
+          "id": "sections-de-solides",
+          "titre": "Sections de solides",
+          "resume": "Reconnaître la section d'une pyramide ou d'un cône par un plan parallèle à la base, et calculer avec le coefficient de réduction.",
+          "duree": 8
+        },
+        {
+          "id": "coordonnees-de-vecteurs",
+          "titre": "Coordonnées de vecteurs",
+          "resume": "Calculer avec les coordonnées des vecteurs : somme, produit par un réel, colinéarité et norme.",
+          "duree": 8
+        },
+        {
+          "id": "droites",
+          "titre": "Droites",
+          "resume": "Écrire l'équation d'une droite, calculer son coefficient directeur, et reconnaître des droites parallèles ou perpendiculaires.",
+          "duree": 8
+        },
+        {
+          "id": "transformations",
+          "titre": "Transformations",
+          "resume": "Construire l'image d'une figure par une symétrie orthogonale, une translation ou une rotation, et savoir ce qu'elles conservent.",
+          "duree": 9
+        }
+      ]
+    },
+    {
+      "id": "physique",
+      "nom": "Physique",
+      "chapitres": [
+        {
+          "id": "reflexion",
+          "titre": "La réflexion de la lumière",
+          "resume": "Comment la lumière se propage, rebondit sur un miroir plan et y forme une image.",
+          "duree": 8
+        },
+        {
+          "id": "refraction",
+          "titre": "La réfraction de la lumière",
+          "resume": "Pourquoi la lumière change de direction en passant de l’air à l’eau ou au verre.",
+          "duree": 8
+        },
+        {
+          "id": "lentilles",
+          "titre": "Les lentilles et les images",
+          "resume": "La lentille convergente, son foyer, sa distance focale et la construction de l’image d’un objet.",
+          "duree": 9
+        },
+        {
+          "id": "travail-puissance",
+          "titre": "Le travail et la puissance",
+          "resume": "Calculer le travail d’une force constante, puis la puissance avec laquelle il est fourni.",
+          "duree": 8
+        },
+        {
+          "id": "energie-mecanique",
+          "titre": "L’énergie mécanique",
+          "resume": "L’énergie cinétique, l’énergie de position et leurs échanges pendant une chute.",
+          "duree": 6
+        },
+        {
+          "id": "mesures",
+          "titre": "Mesures et démarche expérimentale",
+          "resume": "Les grandeurs, les unités du Système international, les conversions et la lecture d’un graphique.",
+          "duree": 8
+        }
+      ]
+    },
+    {
+      "id": "chimie",
+      "nom": "Chimie",
+      "chapitres": [
+        {
+          "id": "oxydation-oxygene",
+          "titre": "Oxydation et réduction par l’oxygène",
+          "resume": "Les combustions du carbone, du soufre et du fer, et ce que veulent dire oxydation et réduction.",
+          "duree": 6
+        },
+        {
+          "id": "reduction-oxydes",
+          "titre": "Réduction des oxydes et métallurgie",
+          "resume": "Comment on retire l’oxygène d’un oxyde pour obtenir un métal, du laboratoire au haut fourneau.",
+          "duree": 6
+        },
+        {
+          "id": "transfert-electrons",
+          "titre": "Oxydoréduction par transfert d’électrons",
+          "resume": "L’oxydation comme perte d’électrons, la réduction comme gain, l’oxydant et le réducteur.",
+          "duree": 6
+        },
+        {
+          "id": "pile",
+          "titre": "La pile électrochimique",
+          "resume": "Comment une réaction chimique fait circuler un courant électrique : la pile cuivre-zinc.",
+          "duree": 7
+        },
+        {
+          "id": "pile-daniell",
+          "titre": "La pile Daniell",
+          "resume": "Deux demi-piles reliées par un pont salin : une pile qui sépare l’oxydant du réducteur.",
+          "duree": 6
+        },
+        {
+          "id": "piles-usuelles",
+          "titre": "Les piles usuelles",
+          "resume": "Piles salines, alcalines et au lithium : comment elles fonctionnent, s’usent et se recyclent.",
+          "duree": 6
+        },
+        {
+          "id": "acidite-ph",
+          "titre": "Solutions acides, basiques et neutres",
+          "resume": "Reconnaître une solution acide, basique ou neutre avec un indicateur coloré ou le pH.",
+          "duree": 7
+        },
+        {
+          "id": "ions-en-solution",
+          "titre": "Les ions en solution",
+          "resume": "Pourquoi certaines solutions conduisent le courant : les ions, cations et anions.",
+          "duree": 6
+        },
+        {
+          "id": "caracterisation-ions",
+          "titre": "Caractérisation des ions",
+          "resume": "Reconnaître les ions d’une solution grâce à un réactif et à la couleur du précipité.",
+          "duree": 6
+        },
+        {
+          "id": "chimie-organique",
+          "titre": "La chimie organique",
+          "resume": "Les composés du carbone, la tétravalence du carbone et les premières règles pour les nommer.",
+          "duree": 6
+        },
+        {
+          "id": "alcanes",
+          "titre": "Les alcanes",
+          "resume": "Le méthane et la famille des alcanes : formule, noms et combustion.",
+          "duree": 7
+        },
+        {
+          "id": "alcenes",
+          "titre": "Les alcènes",
+          "resume": "L’éthylène et les hydrocarbures à double liaison : formule, noms et réaction d’addition.",
+          "duree": 6
+        },
+        {
+          "id": "alcynes",
+          "titre": "Les alcynes",
+          "resume": "L’acétylène et les hydrocarbures à triple liaison : formule, noms et propriétés.",
+          "duree": 6
+        }
+      ]
+    },
+    {
+      "id": "svt",
+      "nom": "SVT",
+      "chapitres": [
+        {
+          "id": "digestion",
+          "titre": "La nutrition et la digestion",
+          "resume": "Le trajet des aliments, le rôle des enzymes et le passage des nutriments dans le sang.",
+          "duree": 7
+        },
+        {
+          "id": "sang-immunite",
+          "titre": "Le sang et la défense de l’organisme",
+          "resume": "Ce que contient le sang, comment l’organisme se défend contre les microbes, et le rôle de la vaccination.",
+          "duree": 6
+        },
+        {
+          "id": "reproduction",
+          "titre": "La reproduction humaine",
+          "resume": "Les appareils reproducteurs, la puberté, la fécondation et le déroulement de la grossesse.",
+          "duree": 7
+        },
+        {
+          "id": "heredite",
+          "titre": "L’hérédité",
+          "resume": "Chromosomes, gènes et allèles : comment les caractères se transmettent des parents aux enfants.",
+          "duree": 8
+        }
+      ]
+    },
+    {
+      "id": "francais",
+      "nom": "Français",
+      "chapitres": [
+        {
+          "id": "phrase-complexe",
+          "titre": "La phrase complexe",
+          "resume": "Reconnaître les propositions d’une phrase et le rôle des subordonnées relatives, conjonctives et circonstancielles.",
+          "duree": 7
+        },
+        {
+          "id": "concordance-des-temps",
+          "titre": "La concordance des temps",
+          "resume": "Choisir le temps du verbe de la subordonnée selon le temps du verbe principal, à l’indicatif et au subjonctif.",
+          "duree": 7
+        },
+        {
+          "id": "voix-passive",
+          "titre": "Voix active et voix passive",
+          "resume": "Transformer une phrase active en phrase passive et repérer le complément d’agent.",
+          "duree": 6
+        },
+        {
+          "id": "discours-rapporte",
+          "titre": "Le discours rapporté",
+          "resume": "Rapporter des paroles au discours direct, indirect ou indirect libre, en changeant les temps et les pronoms.",
+          "duree": 6
+        },
+        {
+          "id": "modes-et-conjugaison",
+          "titre": "Les modes et la conjugaison des verbes irréguliers",
+          "resume": "Distinguer l’indicatif, le subjonctif et le conditionnel, et conjuguer des verbes difficiles comme craindre, résoudre et coudre.",
+          "duree": 6
+        },
+        {
+          "id": "figures-de-style",
+          "titre": "Les figures de style et le lexique littéraire",
+          "resume": "Reconnaître la comparaison, la métaphore, la métonymie et la personnification, et repérer un champ lexical ou une famille de mots.",
+          "duree": 7
+        },
+        {
+          "id": "traditions-orales",
+          "titre": "Les traditions orales",
+          "resume": "Connaître les genres de la tradition orale, leur place en Guinée, et découvrir L’enfant noir de Camara Laye.",
+          "duree": 7
+        }
+      ]
+    },
+    {
+      "id": "anglais",
+      "nom": "Anglais",
+      "chapitres": [
+        {
+          "id": "present-perfect",
+          "titre": "Tense review: present perfect and past simple",
+          "resume": "Choisir entre le present perfect et le past simple, et employer since, for, ago et yesterday.",
+          "duree": 6
+        },
+        {
+          "id": "reported-speech",
+          "titre": "Reported speech",
+          "resume": "Rapporter des paroles en anglais avec say et tell, en changeant les temps, les pronoms et la forme des questions.",
+          "duree": 6
+        },
+        {
+          "id": "passive-voice",
+          "titre": "The passive voice",
+          "resume": "Former et employer la voix passive en anglais, avec be, le participe passé et by.",
+          "duree": 7
+        },
+        {
+          "id": "conditionals",
+          "titre": "Conditional sentences",
+          "resume": "Construire les phrases conditionnelles de type 0, 1 et 2, et choisir le bon temps après if.",
+          "duree": 6
+        },
+        {
+          "id": "writing",
+          "titre": "Writing a letter and a short report",
+          "resume": "Organiser une lettre et un court rapport en anglais, avec les bonnes formules d’ouverture et de clôture.",
+          "duree": 6
+        },
+        {
+          "id": "vocabulary",
+          "titre": "Vocabulary: environment and citizenship",
+          "resume": "Apprendre les mots utiles pour parler de l’environnement et de la citoyenneté en anglais, avec des phrases d’exemple.",
+          "duree": 6
+        }
+      ]
+    },
+    {
+      "id": "histoire",
+      "nom": "Histoire",
+      "chapitres": [
+        {
+          "id": "revolution-francaise",
+          "titre": "La Révolution française",
+          "resume": "Comprendre les causes de la Révolution de 1789, la Déclaration des droits de l’homme et du citoyen, la fin de la monarchie et l’héritage de la Révolution.",
+          "duree": 9
+        },
+        {
+          "id": "colonisation",
+          "titre": "La colonisation de l’Afrique de l’Ouest",
+          "resume": "Comprendre le partage de l’Afrique, la conquête de l’Afrique de l’Ouest, les résistances et l’exploitation coloniale.",
+          "duree": 8
+        },
+        {
+          "id": "independance-guinee",
+          "titre": "La Guinée vers l’indépendance",
+          "resume": "Comprendre comment la Guinée devient indépendante en 1958, après le « non » au référendum du 28 septembre.",
+          "duree": 6
+        }
+      ]
+    },
+    {
+      "id": "geographie",
+      "nom": "Géographie",
+      "chapitres": [
+        {
+          "id": "regions-naturelles",
+          "titre": "Les régions naturelles de la Guinée",
+          "resume": "Situer les quatre régions naturelles de la Guinée et décrire leur relief et leurs paysages.",
+          "duree": 6
+        },
+        {
+          "id": "climat-cours-d-eau",
+          "titre": "Climat et cours d’eau",
+          "resume": "Décrire le climat tropical de la Guinée et comprendre pourquoi le Fouta-Djalon est le château d’eau de l’Afrique de l’Ouest.",
+          "duree": 8
+        },
+        {
+          "id": "population-ressources",
+          "titre": "Population, ressources et développement",
+          "resume": "Décrire la population guinéenne, ses activités agricoles et ses ressources minières, et comprendre les défis du développement.",
+          "duree": 8
+        }
+      ]
+    },
+    {
+      "id": "ecm",
+      "nom": "Éducation civique et morale",
+      "chapitres": [
+        {
+          "id": "citoyennete",
+          "titre": "Le citoyen : droits et devoirs",
+          "resume": "Savoir ce qu’est un citoyen, quels droits la loi lui garantit et quels devoirs il a envers la société.",
+          "duree": 6
+        },
+        {
+          "id": "etat-et-democratie",
+          "titre": "L’État et la vie démocratique",
+          "resume": "Comprendre ce qu’est l’État, le rôle des trois pouvoirs, de la Constitution et du vote dans une démocratie.",
+          "duree": 6
+        },
+        {
+          "id": "civisme",
+          "titre": "Le civisme au quotidien",
+          "resume": "Adopter chaque jour une attitude civique : respecter le bien public et l’environnement, être solidaire et refuser la corruption.",
+          "duree": 7
+        }
+      ]
+    }
+  ]
+}

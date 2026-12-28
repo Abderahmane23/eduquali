@@ -6,6 +6,7 @@ import { useSession } from '../app/session'
 import { AppGate } from '../components/AppGate'
 import { MotDeChouette } from '../components/Chouette'
 import { PageHead, Statut } from '../components/kit'
+import { VuesDuCours } from '../components/VuesDuCours'
 import {
   AppBar,
   Banner,
@@ -69,7 +70,7 @@ export function Courses() {
     <>
       <div className="screen stack stack--loose">
         <PageHead
-          title={eleve ? 'Biblio' : 'Cours vidéo'}
+          title={eleve ? 'Cours' : 'Cours vidéo'}
           action={
             eleve && recents.length > 0 ? (
               <button
@@ -84,6 +85,7 @@ export function Courses() {
             ) : undefined
           }
         />
+        {eleve ? <VuesDuCours actuelle="videos" /> : null}
 
         {courses.loading ? (
           <Skeleton height={120} count={3} />

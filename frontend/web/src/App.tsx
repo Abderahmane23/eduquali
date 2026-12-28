@@ -123,6 +123,10 @@ const Replay = lazy(() =>
 const LiveCourseForm = lazy(() =>
   import('./screens/Live').then((m) => ({ default: m.LiveCourseForm })),
 )
+// L'onglet « Cours » (28/12) : les cours de 10e à lire, leurs exercices.
+const Lecons = lazy(() => import('./screens/Lecons').then((m) => ({ default: m.Lecons })))
+const LeconChapitre = lazy(() => import('./screens/Lecons').then((m) => ({ default: m.LeconChapitre })))
+const LeconExercices = lazy(() => import('./screens/Lecons').then((m) => ({ default: m.LeconExercices })))
 const Courses = lazy(() =>
   import('./screens/Courses').then((m) => ({ default: m.Courses })),
 )
@@ -266,9 +270,6 @@ const ClasseEcole = lazy(() =>
   import('./screens/ClasseEcole').then((m) => ({ default: m.ClasseEcole })),
 )
 // Les élèves de l'établissement, rangés par classes (28/12).
-const ElevesEcole = lazy(() =>
-  import('./screens/ElevesEcole').then((m) => ({ default: m.ElevesEcole })),
-)
 // « Mon école » et « Mon établissement » (28/12).
 const MonEcole = lazy(() =>
   import('./screens/MonEcole').then((m) => ({ default: m.MonEcole })),
@@ -762,7 +763,6 @@ export default function App() {
                 path="/classes/:id"
                 element={<Guard><ClasseEcole /></Guard>}
               />
-              <Route path="/eleves" element={<Guard><ElevesEcole /></Guard>} />
               <Route path="/mon-ecole" element={<Guard><MonEcole /></Guard>} />
               <Route path="/mon-etablissement" element={<Guard><MonEtablissement /></Guard>} />
               <Route
@@ -860,6 +860,9 @@ export default function App() {
                 element={<Guard><DemandeDeGroupe /></Guard>}
               />
               <Route path="/assistant" element={<Guard><Assistant /></Guard>} />
+              <Route path="/lecons" element={<Guard><Lecons /></Guard>} />
+              <Route path="/lecons/:matiere/:chapitre" element={<Guard><LeconChapitre /></Guard>} />
+              <Route path="/lecons/:matiere/:chapitre/exercices" element={<Guard><LeconExercices /></Guard>} />
               <Route path="/boutique" element={<Guard><Shop /></Guard>} />
               {/* Gardee : on ne participe pas a un concours sans compte, et
                   le serveur refuserait l'inscription. */}
@@ -1345,11 +1348,13 @@ const TABS_BY_ROLE = {
      * porte trois sous-onglets (`EnteteMesCours`), et l'onglet reste
      * allume sur chacune.
      */
+    // « Mes cours vidéo » (28/12, demande du propriétaire) : l'onglet ouvre
+    // les vidéos ; le direct et le domicile restent ses sous-onglets.
     {
-      to: '/direct/mes-seances',
-      label: 'Mes cours',
+      to: '/cours/mes-cours',
+      label: 'Mes cours vidéo',
       icon: 'clock' as const,
-      aussi: ['/direct', '/domicile', '/cours/mes-cours'],
+      aussi: ['/direct', '/domicile', '/direct/mes-seances'],
     },
     /*
      * « Assistant » a quitte la barre le 19/12 : il s'ouvre depuis Messages,
@@ -1361,6 +1366,9 @@ const TABS_BY_ROLE = {
     // meme correction.
     { to: '/quiz/mes-quiz', label: 'Quiz', icon: 'clipboard' as const },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
+    // Les cours de 10e à lire (28/12), aussi pour le professeur. Sixième :
+    // la barre du téléphone garde ses cinq, il est dans le menu latéral.
+    { to: '/lecons', label: 'Cours', icon: 'book' as const },
     /*
      * Le catalogue, et il s’appelle « Catalogue » et non « Cours ».
      *
@@ -1416,7 +1424,8 @@ const TABS_BY_ROLE = {
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
     { to: '/configuration', label: 'Classes', icon: 'users' as const },
     // Les élèves, rangés par classes, et leurs demandes d'inscription (28/12).
-    { to: '/eleves', label: 'Élèves', icon: 'user' as const },
+    // « Élèves » retiré le 28/12 : la page publique /eleves passait devant
+    // et l'onglet ouvrait le site ; les élèves se gèrent dans leurs classes.
     { to: '/presence', label: 'Présence', icon: 'check' as const },
     // Les messages restent dans la barre du téléphone (28/12) ; le recrutement passe au menu.
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
@@ -1474,8 +1483,9 @@ const TABS_BY_ROLE = {
      * en haut de chaque écran, à côté de la cloche, avec ses non-lus
      * (`IconeMessages`). Le groupe de la classe reste à un geste.
      */
-    // « Biblio » et non plus « Cours » (19/12) : ce qu'on y relit.
-    { to: '/cours', label: 'Biblio', icon: 'file' as const },
+    // « Cours » (28/12) : les cours de 10e à lire, et les vidéos (l'ancienne
+    // « Biblio ») dans le même onglet, à un toucher.
+    { to: '/lecons', label: 'Cours', icon: 'book' as const, aussi: ['/cours'] },
     // Les quiz, visibles depuis le 08/11.
     //
     // Six ecrans et huit routes existaient depuis le 30/10, et **aucun

@@ -57,9 +57,11 @@ describe('l’établissement, le 28/12', () => {
     expect(config).toContain('ecole.modifierClasse(fiche.id')
   })
 
-  it('UN ONGLET « ÉLÈVES », RANGÉ PAR CLASSES', () => {
-    expect(lire('App.tsx')).toContain("{ to: '/eleves', label: 'Élèves', icon: 'user' as const }")
-    expect(lire('screens/ElevesEcole.tsx')).toContain('<DemandesDeLaClasse')
+  it('PAS D’ONGLET « ÉLÈVES » (28/12) : LES ÉLÈVES SE GÈRENT DANS LEURS CLASSES', () => {
+    const app = lire('App.tsx')
+    expect(app).not.toContain("{ to: '/eleves', label: 'Élèves'")
+    expect(app).not.toContain('<ElevesEcole />')
+    expect(lire('lib/notifications.ts')).toContain("'/institution': '/configuration',")
   })
 })
 

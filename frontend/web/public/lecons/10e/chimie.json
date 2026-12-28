@@ -1,0 +1,1288 @@
+{
+  "id": "chimie",
+  "nom": "Chimie",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "oxydation-oxygene",
+      "titre": "Oxydation et réduction par l’oxygène",
+      "resume": "Les combustions du carbone, du soufre et du fer, et ce que veulent dire oxydation et réduction.",
+      "duree": 6,
+      "labo": "chimie",
+      "sections": [
+        {
+          "titre": "La combustion du carbone",
+          "paragraphes": [
+            "Une combustion est une réaction chimique au cours de laquelle un corps brûle en consommant du dioxygène (O₂). Le charbon de bois des fourneaux de cuisine est formé presque uniquement de carbone (C).",
+            "Le carbone brûle dans le dioxygène en donnant du dioxyde de carbone (CO₂), un gaz qui trouble l’eau de chaux. Quand le dioxygène manque, il se forme aussi du monoxyde de carbone (CO) : 2 C + O₂ → 2 CO.",
+            "Le monoxyde de carbone est invisible, sans odeur et mortel. Ne faites jamais brûler de charbon dans une pièce fermée."
+          ],
+          "formule": "C + O₂ → CO₂"
+        },
+        {
+          "titre": "La combustion du soufre et du fer",
+          "paragraphes": [
+            "Le soufre (S) brûle avec une flamme bleue et donne du dioxyde de soufre (SO₂). C’est un gaz incolore, à l’odeur suffocante, dont la solution dans l’eau est acide.",
+            "La paille de fer chauffée brûle dans le dioxygène pur en lançant des étincelles. Elle donne un solide noir, l’oxyde magnétique de fer (Fe₃O₄).",
+            "À l’air humide, le fer s’oxyde lentement et se couvre de rouille, un oxyde de fer brun-rouge. Pendant la saison des pluies, un portail en fer non peint rouille vite."
+          ],
+          "formule": "S + O₂ → SO₂",
+          "exemple": {
+            "enonce": "Équilibrez l’équation de la combustion du fer : Fe + O₂ → Fe₃O₄.",
+            "solution": [
+              "À droite, il y a 3 atomes de fer : on écrit 3 Fe à gauche.",
+              "À droite, il y a 4 atomes d’oxygène, soit 2 molécules de dioxygène : on écrit 2 O₂ à gauche.",
+              "3 Fe + 2 O₂ → Fe₃O₄",
+              "Vérification : 3 atomes de fer et 4 atomes d’oxygène de chaque côté."
+            ]
+          }
+        },
+        {
+          "titre": "Oxydes, oxydation et réduction",
+          "paragraphes": [
+            "Un oxyde est un corps composé formé d’oxygène et d’un autre élément. CO₂, SO₂, Fe₃O₄ et l’oxyde de cuivre CuO sont des oxydes.",
+            "Une oxydation est une réaction au cours de laquelle un corps gagne de l’oxygène. Dans les combustions ci-dessus, le carbone, le soufre et le fer sont oxydés ; de même, le cuivre chauffé à l’air se couvre d’oxyde de cuivre noir : 2 Cu + O₂ → 2 CuO.",
+            "Une réduction est la réaction inverse : un corps perd de l’oxygène. C’est en réduisant les oxydes que l’on obtient les métaux, comme vous le verrez au chapitre suivant."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Une combustion consomme du dioxygène et produit en général un oxyde.",
+        "C + O₂ → CO₂ ; S + O₂ → SO₂ ; 3 Fe + 2 O₂ → Fe₃O₄.",
+        "Le dioxyde de carbone trouble l’eau de chaux ; le monoxyde de carbone est un gaz mortel.",
+        "Une oxydation est un gain d’oxygène ; une réduction est une perte d’oxygène."
+      ],
+      "exercices": [
+        {
+          "question": "Quel gaz trouble l’eau de chaux ?",
+          "choix": [
+            "Le dioxygène",
+            "Le dioxyde de carbone",
+            "Le dioxyde de soufre",
+            "Le diazote"
+          ],
+          "bonne": 1,
+          "explication": "Le dioxyde de carbone (CO₂) trouble l’eau de chaux : c’est le test qui permet de le reconnaître."
+        },
+        {
+          "question": "Quelle est l’équation équilibrée de la combustion du fer dans le dioxygène ?",
+          "choix": [
+            "Fe + O₂ → Fe₃O₄",
+            "3 Fe + 2 O₂ → Fe₃O₄",
+            "3 Fe + O₂ → Fe₃O₄",
+            "2 Fe + 3 O₂ → Fe₃O₄"
+          ],
+          "bonne": 1,
+          "explication": "Avec 3 Fe et 2 O₂, on compte 3 atomes de fer et 4 atomes d’oxygène de chaque côté."
+        },
+        {
+          "question": "Pendant la combustion du soufre, le soufre :",
+          "choix": [
+            "gagne de l’oxygène : il est oxydé",
+            "perd de l’oxygène : il est réduit",
+            "ne change pas",
+            "se transforme en métal"
+          ],
+          "bonne": 0,
+          "explication": "Le soufre se combine au dioxygène pour donner SO₂ : il gagne de l’oxygène, il est donc oxydé."
+        },
+        {
+          "question": "Pourquoi ne faut-il jamais faire brûler du charbon dans une pièce fermée ?",
+          "choix": [
+            "Il peut s’y former du monoxyde de carbone, un gaz mortel",
+            "Il s’y forme trop de dioxygène",
+            "Le charbon devient explosif",
+            "La vapeur d’eau formée est toxique"
+          ],
+          "bonne": 0,
+          "explication": "Quand le dioxygène manque, la combustion du carbone produit du monoxyde de carbone, invisible, sans odeur et mortel."
+        }
+      ]
+    },
+    {
+      "id": "reduction-oxydes",
+      "titre": "Réduction des oxydes et métallurgie",
+      "resume": "Comment on retire l’oxygène d’un oxyde pour obtenir un métal, du laboratoire au haut fourneau.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "L’oxyde de cuivre réduit par le carbone",
+          "paragraphes": [
+            "On mélange de l’oxyde de cuivre (CuO), une poudre noire, avec de la poudre de carbone, puis on chauffe fortement. Il se forme du cuivre, reconnaissable à sa couleur rouge, et un gaz qui trouble l’eau de chaux : du dioxyde de carbone.",
+            "L’oxyde de cuivre a perdu son oxygène : il est réduit. Le carbone a gagné cet oxygène : il est oxydé.",
+            "Le corps qui prend l’oxygène est le réducteur, ici le carbone ; celui qui le cède est l’oxydant, ici l’oxyde de cuivre. La réduction et l’oxydation ont lieu en même temps : c’est une oxydoréduction."
+          ],
+          "formule": "2 CuO + C → 2 Cu + CO₂"
+        },
+        {
+          "titre": "L’oxyde ferrique réduit par l’aluminium",
+          "paragraphes": [
+            "L’aluminium (Al) est un réducteur puissant. Mélangé à de l’oxyde ferrique (Fe₂O₃) et enflammé, il provoque une réaction si vive que le fer formé sort fondu.",
+            "Cette réaction s’appelle l’aluminothermie ; elle a servi à souder des rails de chemin de fer. L’aluminium est oxydé en alumine (Al₂O₃), et l’oxyde ferrique est réduit en fer."
+          ],
+          "exemple": {
+            "enonce": "Équilibrez l’équation de l’aluminothermie : Fe₂O₃ + Al → Fe + Al₂O₃.",
+            "solution": [
+              "À gauche, Fe₂O₃ contient 2 atomes de fer : on écrit 2 Fe à droite.",
+              "À droite, Al₂O₃ contient 2 atomes d’aluminium : on écrit 2 Al à gauche.",
+              "L’oxygène est déjà équilibré : 3 atomes dans Fe₂O₃, 3 dans Al₂O₃.",
+              "Fe₂O₃ + 2 Al → 2 Fe + Al₂O₃"
+            ]
+          }
+        },
+        {
+          "titre": "Le haut fourneau et la métallurgie",
+          "paragraphes": [
+            "La métallurgie regroupe les techniques qui permettent d’extraire les métaux de leurs minerais, puis de les travailler. Dans la nature, beaucoup de métaux se trouvent sous forme d’oxydes : il faut les réduire.",
+            "Le fer est produit dans un haut fourneau, un grand four que l’on charge par le haut de minerai de fer et de coke, un charbon presque pur. Le coke brûle et forme du monoxyde de carbone (CO), qui réduit l’oxyde de fer en fonte, un fer riche en carbone.",
+            "La fonte est ensuite transformée en acier : on lui retire une grande partie de son carbone."
+          ],
+          "formule": "Fe₂O₃ + 3 CO → 2 Fe + 3 CO₂"
+        },
+        {
+          "titre": "La Guinée et la bauxite",
+          "paragraphes": [
+            "La Guinée possède d’importants gisements de bauxite, notamment dans la région de Boké. La bauxite est le minerai de l’aluminium : elle contient de l’alumine (Al₂O₃).",
+            "On extrait d’abord l’alumine de la bauxite. L’aluminium est ensuite obtenu par électrolyse de l’alumine fondue, car le carbone ne suffit pas à réduire cet oxyde."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Réduire un oxyde, c’est lui retirer son oxygène ; le corps qui prend cet oxygène est le réducteur.",
+        "2 CuO + C → 2 Cu + CO₂ : l’oxyde de cuivre est réduit, le carbone est oxydé.",
+        "L’aluminium réduit l’oxyde ferrique : Fe₂O₃ + 2 Al → 2 Fe + Al₂O₃.",
+        "Dans le haut fourneau, le monoxyde de carbone réduit l’oxyde de fer en fonte.",
+        "La bauxite, abondante en Guinée, est le minerai de l’aluminium."
+      ],
+      "exercices": [
+        {
+          "question": "Dans la réaction 2 CuO + C → 2 Cu + CO₂, quel est le réducteur ?",
+          "choix": [
+            "CuO",
+            "C",
+            "Cu",
+            "CO₂"
+          ],
+          "bonne": 1,
+          "explication": "Le carbone prend l’oxygène de l’oxyde de cuivre : il est oxydé, c’est le réducteur."
+        },
+        {
+          "question": "Dans l’aluminothermie Fe₂O₃ + 2 Al → 2 Fe + Al₂O₃, quel corps est réduit ?",
+          "choix": [
+            "L’aluminium",
+            "L’oxyde ferrique",
+            "Le fer",
+            "L’alumine"
+          ],
+          "bonne": 1,
+          "explication": "L’oxyde ferrique perd son oxygène au profit de l’aluminium : il est réduit en fer."
+        },
+        {
+          "question": "De quel minerai tire-t-on l’aluminium ?",
+          "choix": [
+            "La bauxite",
+            "L’hématite",
+            "Le calcaire",
+            "Le charbon"
+          ],
+          "bonne": 0,
+          "explication": "La bauxite contient de l’alumine, dont on extrait l’aluminium par électrolyse. L’hématite est un minerai de fer."
+        },
+        {
+          "question": "Dans un haut fourneau, quel gaz réduit l’oxyde de fer ?",
+          "choix": [
+            "Le dioxygène",
+            "Le monoxyde de carbone",
+            "Le dioxyde de carbone",
+            "La vapeur d’eau"
+          ],
+          "bonne": 1,
+          "explication": "Le coke brûle en monoxyde de carbone, qui prend l’oxygène de l’oxyde de fer : Fe₂O₃ + 3 CO → 2 Fe + 3 CO₂."
+        }
+      ]
+    },
+    {
+      "id": "transfert-electrons",
+      "titre": "Oxydoréduction par transfert d’électrons",
+      "resume": "L’oxydation comme perte d’électrons, la réduction comme gain, l’oxydant et le réducteur.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Le fer dans le sulfate de cuivre",
+          "paragraphes": [
+            "Plongez un clou en fer dans une solution bleue de sulfate de cuivre. Après quelques minutes, le clou se couvre d’un dépôt rouge de cuivre, et la couleur bleue de la solution pâlit peu à peu.",
+            "Quand la solution a perdu sa couleur bleue, la soude y donne un précipité vert : il s’est formé des ions fer II (Fe²⁺). Les ions cuivre II (Cu²⁺), responsables de la couleur bleue, ont été consommés.",
+            "Le fer métallique est devenu ion Fe²⁺, et l’ion Cu²⁺ est devenu cuivre métallique."
+          ],
+          "formule": "Fe + Cu²⁺ → Fe²⁺ + Cu"
+        },
+        {
+          "titre": "Perte et gain d’électrons",
+          "paragraphes": [
+            "Chaque atome de fer perd deux électrons pour devenir un ion Fe²⁺. Chaque ion Cu²⁺ gagne deux électrons pour devenir un atome de cuivre.",
+            "Une oxydation est une perte d’électrons ; une réduction est un gain d’électrons. Ici, le fer est oxydé et les ions cuivre sont réduits.",
+            "Les électrons perdus par l’un sont gagnés par l’autre : l’oxydation et la réduction ont toujours lieu en même temps. Une oxydoréduction est un transfert d’électrons."
+          ],
+          "formule": "Fe → Fe²⁺ + 2 e⁻ et Cu²⁺ + 2 e⁻ → Cu"
+        },
+        {
+          "titre": "Oxydant et réducteur",
+          "paragraphes": [
+            "Un réducteur est une espèce chimique capable de céder des électrons ; un oxydant est une espèce capable d’en capter. Dans l’expérience, le fer (Fe) est le réducteur et l’ion cuivre (Cu²⁺) est l’oxydant.",
+            "Pour ne pas vous tromper, retenez que le réducteur est oxydé et que l’oxydant est réduit.",
+            "Une équation bilan d’oxydoréduction ne montre pas les électrons. Elle doit être équilibrée à la fois en atomes et en charges électriques."
+          ],
+          "exemple": {
+            "enonce": "Un fil de cuivre plongé dans une solution de nitrate d’argent se couvre d’argent, et la solution devient bleue. Écrivez les demi-équations, puis l’équation bilan.",
+            "solution": [
+              "La solution bleuit : il se forme des ions Cu²⁺. Le cuivre est oxydé : Cu → Cu²⁺ + 2 e⁻.",
+              "Les ions argent captent chacun un électron : Ag⁺ + e⁻ → Ag.",
+              "Le cuivre cède 2 électrons : il faut 2 ions Ag⁺ pour les capter.",
+              "Bilan : Cu + 2 Ag⁺ → Cu²⁺ + 2 Ag.",
+              "Vérification : 1 atome de cuivre, 2 atomes d’argent et une charge 2+ de chaque côté."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une oxydation est une perte d’électrons ; une réduction est un gain d’électrons.",
+        "Le réducteur cède des électrons et s’oxyde ; l’oxydant capte des électrons et se réduit.",
+        "Dans une oxydoréduction, les électrons passent du réducteur à l’oxydant.",
+        "Une équation bilan est équilibrée en atomes et en charges électriques."
+      ],
+      "exercices": [
+        {
+          "question": "Dans la demi-équation Zn → Zn²⁺ + 2 e⁻, le zinc :",
+          "choix": [
+            "gagne 2 électrons : il est réduit",
+            "perd 2 électrons : il est oxydé",
+            "perd 2 protons",
+            "ne change pas"
+          ],
+          "bonne": 1,
+          "explication": "Le zinc cède 2 électrons pour devenir l’ion Zn²⁺ : une perte d’électrons est une oxydation."
+        },
+        {
+          "question": "Dans la réaction Zn + Cu²⁺ → Zn²⁺ + Cu, quel est l’oxydant ?",
+          "choix": [
+            "Zn",
+            "Cu²⁺",
+            "Zn²⁺",
+            "Cu"
+          ],
+          "bonne": 1,
+          "explication": "L’ion Cu²⁺ capte les 2 électrons cédés par le zinc : c’est l’oxydant, et il est réduit en cuivre."
+        },
+        {
+          "question": "Un clou en fer est plongé dans une solution de sulfate de cuivre. Quel dépôt se forme sur le clou ?",
+          "choix": [
+            "Un dépôt rouge de cuivre",
+            "Un dépôt blanc de zinc",
+            "Un dépôt noir de carbone",
+            "Aucun dépôt"
+          ],
+          "bonne": 0,
+          "explication": "Le fer cède des électrons aux ions Cu²⁺, qui deviennent du cuivre métallique, rouge, déposé sur le clou."
+        },
+        {
+          "question": "Quelle équation bilan est équilibrée ?",
+          "choix": [
+            "Cu + Ag⁺ → Cu²⁺ + Ag",
+            "Cu + 2 Ag⁺ → Cu²⁺ + 2 Ag",
+            "2 Cu + Ag⁺ → Cu²⁺ + 2 Ag",
+            "Cu + 2 Ag⁺ → Cu²⁺ + Ag"
+          ],
+          "bonne": 1,
+          "explication": "Le cuivre cède 2 électrons et chaque ion Ag⁺ en capte un : il faut 2 Ag⁺. On a alors 1 Cu, 2 Ag et une charge 2+ de chaque côté."
+        }
+      ]
+    },
+    {
+      "id": "pile",
+      "titre": "La pile électrochimique",
+      "resume": "Comment une réaction chimique fait circuler un courant électrique : la pile cuivre-zinc.",
+      "duree": 7,
+      "labo": "pile",
+      "sections": [
+        {
+          "titre": "Un générateur électrochimique",
+          "paragraphes": [
+            "Une pile est un générateur électrochimique : elle transforme de l’énergie chimique en énergie électrique. Elle fait circuler un courant dans un circuit fermé tant que la réaction chimique qui a lieu en elle peut se poursuivre.",
+            "Une pile possède deux bornes, appelées électrodes : une borne positive (+) et une borne négative (−). La tension entre ces bornes se mesure avec un voltmètre."
+          ]
+        },
+        {
+          "titre": "La pile cuivre-zinc",
+          "paragraphes": [
+            "Plantez une lame de zinc et une lame de cuivre dans un citron, ou plongez-les dans une même solution conductrice, sans qu’elles se touchent. Un voltmètre branché entre les deux lames indique une tension : le montage est une pile.",
+            "Le voltmètre affiche une valeur positive quand sa borne V est reliée au cuivre et sa borne COM au zinc. Le cuivre est donc la borne positive, et le zinc la borne négative.",
+            "Deux métaux différents plongés dans une solution conductrice forment une pile. Le métal qui cède le plus facilement des électrons, ici le zinc, devient la borne négative."
+          ]
+        },
+        {
+          "titre": "Ce qui se passe dans la pile",
+          "paragraphes": [
+            "À la borne négative, le zinc s’oxyde : chaque atome perd deux électrons et passe dans la solution sous forme d’ion Zn²⁺. La lame de zinc est peu à peu rongée.",
+            "Ces électrons traversent le circuit extérieur, du zinc vers le cuivre. À la borne positive, une espèce de la solution les capte : elle est réduite.",
+            "Quand la lame de cuivre plonge dans une solution d’ions Cu²⁺, ce sont ces ions qui sont réduits en cuivre. Le bilan est alors la réaction du chapitre précédent : Zn + Cu²⁺ → Zn²⁺ + Cu."
+          ],
+          "formule": "Zn → Zn²⁺ + 2 e⁻",
+          "exemple": {
+            "enonce": "Dans une pile, une lame de zinc plonge dans une solution d’ions Zn²⁺ et une lame de cuivre dans une solution d’ions Cu²⁺. Donnez les pôles, le sens des électrons et l’équation bilan.",
+            "solution": [
+              "Le zinc cède des électrons : il est la borne négative. Le cuivre est la borne positive.",
+              "Borne négative : Zn → Zn²⁺ + 2 e⁻. Borne positive : Cu²⁺ + 2 e⁻ → Cu.",
+              "Les électrons vont du zinc vers le cuivre dans les fils.",
+              "Bilan : Zn + Cu²⁺ → Zn²⁺ + Cu."
+            ]
+          }
+        },
+        {
+          "titre": "Le sens du courant",
+          "paragraphes": [
+            "Dans le circuit extérieur, les électrons vont de la borne négative vers la borne positive. Le sens conventionnel du courant est l’inverse : le courant sort de la pile par la borne positive et y rentre par la borne négative.",
+            "Dans la solution, ce ne sont pas des électrons qui circulent, mais des ions. Les cations et les anions, en se déplaçant, ferment le circuit.",
+            "Une pile s’use : quand le zinc ou les ions qui captent les électrons sont épuisés, la réaction s’arrête et la pile ne débite plus."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Une pile transforme de l’énergie chimique en énergie électrique.",
+        "Dans la pile cuivre-zinc, le zinc est la borne négative et le cuivre la borne positive.",
+        "À la borne négative, le métal s’oxyde : Zn → Zn²⁺ + 2 e⁻.",
+        "Dans le circuit extérieur, les électrons vont du zinc vers le cuivre ; le courant va dans l’autre sens."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle conversion d’énergie une pile réalise-t-elle ?",
+          "choix": [
+            "De l’énergie électrique en énergie chimique",
+            "De l’énergie chimique en énergie électrique",
+            "De l’énergie lumineuse en énergie électrique",
+            "De l’énergie thermique en énergie chimique"
+          ],
+          "bonne": 1,
+          "explication": "Une pile est un générateur électrochimique : une réaction chimique y fournit de l’énergie électrique."
+        },
+        {
+          "question": "Dans une pile cuivre-zinc, quelle est la borne négative ?",
+          "choix": [
+            "Le cuivre",
+            "Le zinc",
+            "La solution",
+            "Le fil de connexion"
+          ],
+          "bonne": 1,
+          "explication": "Le zinc cède des électrons en s’oxydant : il est la borne négative de la pile."
+        },
+        {
+          "question": "Dans le circuit extérieur d’une pile cuivre-zinc, les électrons circulent :",
+          "choix": [
+            "du zinc vers le cuivre",
+            "du cuivre vers le zinc",
+            "dans les deux sens à la fois"
+          ],
+          "bonne": 0,
+          "explication": "Les électrons sont cédés par le zinc, borne négative, et captés à la borne positive, en cuivre."
+        },
+        {
+          "question": "Que devient la lame de zinc pendant que la pile fonctionne ?",
+          "choix": [
+            "Elle s’épaissit",
+            "Elle est rongée, car le zinc passe en solution sous forme d’ions Zn²⁺",
+            "Elle se couvre de cuivre",
+            "Elle ne change pas"
+          ],
+          "bonne": 1,
+          "explication": "Le zinc s’oxyde : Zn → Zn²⁺ + 2 e⁻. Ses atomes quittent la lame sous forme d’ions, et la lame s’amincit."
+        }
+      ]
+    },
+    {
+      "id": "pile-daniell",
+      "titre": "La pile Daniell",
+      "resume": "Deux demi-piles reliées par un pont salin : une pile qui sépare l’oxydant du réducteur.",
+      "duree": 6,
+      "labo": "pile",
+      "sections": [
+        {
+          "titre": "Deux demi-piles",
+          "paragraphes": [
+            "La pile Daniell sépare les réactifs dans deux béchers. Dans le premier, une lame de zinc plonge dans une solution de sulfate de zinc ; dans le second, une lame de cuivre plonge dans une solution de sulfate de cuivre.",
+            "Chaque ensemble formé d’un métal et d’une solution de ses ions est une demi-pile. La solution, qui conduit le courant grâce à ses ions, est un électrolyte.",
+            "Les réactifs étant séparés, le zinc ne peut pas réagir directement avec les ions Cu²⁺. Les électrons doivent passer par le circuit extérieur : c’est ce qui produit le courant."
+          ]
+        },
+        {
+          "titre": "Le pont salin",
+          "paragraphes": [
+            "Les deux béchers sont reliés par un pont salin : un tube en U rempli d’une solution ionique, par exemple de chlorure de potassium ou de nitrate de potassium, souvent gélifiée. Il ferme le circuit entre les deux solutions.",
+            "Ses ions se déplacent pour que chaque solution reste électriquement neutre. Les cations du pont vont vers la demi-pile du cuivre, où des ions Cu²⁺ disparaissent ; les anions vont vers celle du zinc, où des ions Zn²⁺ apparaissent.",
+            "Si l’on retire le pont salin, le circuit est ouvert et le courant cesse."
+          ]
+        },
+        {
+          "titre": "Le fonctionnement de la pile",
+          "paragraphes": [
+            "À la borne négative, le zinc s’oxyde : Zn → Zn²⁺ + 2 e⁻. À la borne positive, les ions cuivre sont réduits : Cu²⁺ + 2 e⁻ → Cu.",
+            "Cette réaction est spontanée : elle se produit d’elle-même dès que le circuit est fermé. La pile Daniell délivre une tension d’environ 1,1 V.",
+            "Au fil du fonctionnement, la lame de zinc s’amincit, la lame de cuivre s’épaissit et la solution de sulfate de cuivre perd peu à peu sa couleur bleue.",
+            "On représente la pile en plaçant la borne négative à gauche : (−) Zn | Zn²⁺ || Cu²⁺ | Cu (+). La double barre représente le pont salin."
+          ],
+          "formule": "Zn + Cu²⁺ → Zn²⁺ + Cu",
+          "exemple": {
+            "enonce": "Une pile associe une demi-pile fer (Fe | Fe²⁺) et une demi-pile cuivre (Cu²⁺ | Cu) ; le fer est la borne négative. Écrivez sa représentation, ses demi-équations et son équation bilan.",
+            "solution": [
+              "Représentation : (−) Fe | Fe²⁺ || Cu²⁺ | Cu (+).",
+              "Borne négative, oxydation : Fe → Fe²⁺ + 2 e⁻.",
+              "Borne positive, réduction : Cu²⁺ + 2 e⁻ → Cu.",
+              "Bilan : Fe + Cu²⁺ → Fe²⁺ + Cu, avec une charge 2+ de chaque côté."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La pile Daniell associe deux demi-piles : Zn | Zn²⁺ et Cu²⁺ | Cu.",
+        "Le pont salin ferme le circuit et garde chaque solution électriquement neutre.",
+        "Le zinc, borne négative, s’oxyde ; les ions cuivre sont réduits à la borne positive.",
+        "La réaction spontanée Zn + Cu²⁺ → Zn²⁺ + Cu fournit une tension d’environ 1,1 V."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le rôle du pont salin ?",
+          "choix": [
+            "Fournir les électrons",
+            "Fermer le circuit et garder les solutions électriquement neutres",
+            "Empêcher la lame de zinc de s’user",
+            "Colorer la solution"
+          ],
+          "bonne": 1,
+          "explication": "Les ions du pont salin se déplacent entre les deux demi-piles : ils ferment le circuit et compensent les charges qui apparaissent ou disparaissent."
+        },
+        {
+          "question": "Dans la pile Daniell, à quelle borne se produit la réduction ?",
+          "choix": [
+            "À la borne négative, en zinc",
+            "À la borne positive, en cuivre",
+            "Dans le pont salin"
+          ],
+          "bonne": 1,
+          "explication": "Les ions Cu²⁺ captent des électrons à la lame de cuivre, borne positive : Cu²⁺ + 2 e⁻ → Cu."
+        },
+        {
+          "question": "Comment évolue la solution de sulfate de cuivre quand la pile a longtemps fonctionné ?",
+          "choix": [
+            "Elle devient plus bleue",
+            "Elle perd peu à peu sa couleur bleue",
+            "Elle devient rouge",
+            "Elle ne change pas"
+          ],
+          "bonne": 1,
+          "explication": "Les ions Cu²⁺, qui donnent la couleur bleue, sont réduits en cuivre : la solution se décolore peu à peu."
+        },
+        {
+          "question": "Quelle est la représentation correcte de la pile Daniell ?",
+          "choix": [
+            "(−) Cu | Cu²⁺ || Zn²⁺ | Zn (+)",
+            "(−) Zn | Zn²⁺ || Cu²⁺ | Cu (+)",
+            "(−) Zn²⁺ | Zn || Cu | Cu²⁺ (+)"
+          ],
+          "bonne": 1,
+          "explication": "On place à gauche la borne négative, le zinc, puis ses ions ; la double barre est le pont salin ; à droite, les ions cuivre puis le cuivre, borne positive."
+        }
+      ]
+    },
+    {
+      "id": "piles-usuelles",
+      "titre": "Les piles usuelles",
+      "resume": "Piles salines, alcalines et au lithium : comment elles fonctionnent, s’usent et se recyclent.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Une même idée, plusieurs piles",
+          "paragraphes": [
+            "Toutes les piles fonctionnent comme la pile Daniell : un réducteur s’oxyde à la borne négative et un oxydant se réduit à la borne positive. Ce qui change, ce sont les réactifs et l’électrolyte.",
+            "Dans les piles du commerce, l’électrolyte est une pâte ou un gel, et non un liquide : on parle de piles sèches. On peut ainsi les transporter dans n’importe quelle position.",
+            "La tension est écrite sur la pile. La plupart des piles cylindriques de télécommande ou de lampe torche délivrent 1,5 V."
+          ]
+        },
+        {
+          "titre": "Saline, alcaline, lithium",
+          "paragraphes": [
+            "La pile saline est la plus ancienne et la moins chère. Son boîtier en zinc forme la borne négative ; la borne positive est faite de dioxyde de manganèse (MnO₂) mélangé à du carbone, et l’électrolyte contient du chlorure d’ammonium ou du chlorure de zinc.",
+            "La pile alcaline utilise les mêmes réactifs, le zinc et le dioxyde de manganèse, mais son électrolyte est de l’hydroxyde de potassium, une base. Elle dure plus longtemps et convient mieux aux appareils gourmands, comme une lampe torche ou un jouet à moteur.",
+            "Les piles au lithium sont légères et durent longtemps. Les piles boutons au lithium, comme celles de nombreuses clés de voiture, délivrent en général 3 V.",
+            "Une pile ne se recharge pas. Un accumulateur, comme la batterie lithium-ion d’un téléphone, se recharge : en lui fournissant de l’énergie électrique, on inverse la réaction chimique."
+          ]
+        },
+        {
+          "titre": "Usure et recyclage",
+          "paragraphes": [
+            "Une pile s’use parce que ses réactifs se consomment : quand l’un d’eux est épuisé, la réaction s’arrête et la pile ne débite plus. Une pile usée peut fuir, et l’électrolyte qui s’en échappe est corrosif.",
+            "Retirez les piles d’un appareil que vous n’utiliserez pas pendant longtemps. Ne mélangez pas des piles neuves et des piles usées dans le même appareil.",
+            "Les piles contiennent des métaux, comme le zinc et le manganèse, qui polluent les sols et l’eau quand on les jette dans la nature. Jetées au feu, elles peuvent éclater.",
+            "Rapportez vos piles usées à un point de collecte quand il en existe. Le recyclage récupère leurs métaux pour fabriquer de nouveaux objets."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Toute pile repose sur une oxydoréduction : oxydation à la borne négative, réduction à la borne positive.",
+        "Les piles salines et alcalines associent le zinc et le dioxyde de manganèse ; la pile alcaline dure plus longtemps.",
+        "Une pile ne se recharge pas ; un accumulateur se recharge.",
+        "Une pile usée se rapporte à un point de collecte, jamais dans la nature ni au feu."
+      ],
+      "exercices": [
+        {
+          "question": "Pourquoi une pile finit-elle par s’user ?",
+          "choix": [
+            "Parce que ses réactifs sont consommés",
+            "Parce que ses électrons s’évaporent",
+            "Parce que sa tension augmente",
+            "Parce que l’air la décharge"
+          ],
+          "bonne": 0,
+          "explication": "La réaction d’oxydoréduction consomme les réactifs ; quand l’un d’eux est épuisé, la pile ne débite plus."
+        },
+        {
+          "question": "Quelle est la borne négative d’une pile saline ?",
+          "choix": [
+            "Le boîtier en zinc",
+            "Le dioxyde de manganèse",
+            "Le chlorure d’ammonium",
+            "La tige de carbone"
+          ],
+          "bonne": 0,
+          "explication": "Le zinc est le réducteur : il s’oxyde à la borne négative. Le dioxyde de manganèse est l’oxydant, à la borne positive."
+        },
+        {
+          "question": "Lequel de ces objets se recharge ?",
+          "choix": [
+            "Une pile alcaline",
+            "Une pile saline",
+            "La batterie lithium-ion d’un téléphone"
+          ],
+          "bonne": 2,
+          "explication": "La batterie d’un téléphone est un accumulateur : on peut inverser sa réaction en lui fournissant de l’énergie électrique. Une pile ne se recharge pas."
+        },
+        {
+          "question": "Que faire d’une pile usée ?",
+          "choix": [
+            "La jeter dans le caniveau",
+            "La brûler avec les ordures",
+            "La rapporter à un point de collecte",
+            "La laisser dans l’appareil"
+          ],
+          "bonne": 2,
+          "explication": "Les métaux d’une pile polluent la nature et une pile jetée au feu peut éclater ; le recyclage récupère ces métaux."
+        }
+      ]
+    },
+    {
+      "id": "acidite-ph",
+      "titre": "Solutions acides, basiques et neutres",
+      "resume": "Reconnaître une solution acide, basique ou neutre avec un indicateur coloré ou le pH.",
+      "duree": 7,
+      "labo": "ph",
+      "sections": [
+        {
+          "titre": "Acide, basique ou neutre",
+          "paragraphes": [
+            "Une solution aqueuse peut être acide, basique ou neutre. Le jus de citron et le vinaigre sont acides ; l’eau de savon et l’eau de Javel sont basiques ; l’eau pure et l’eau sucrée sont neutres.",
+            "Une solution acide contient plus d’ions hydrogène (H⁺) que d’ions hydroxyde (OH⁻). Une solution basique contient plus d’ions OH⁻ que d’ions H⁺, et une solution neutre en contient autant.",
+            "Les acides et les bases concentrés sont corrosifs : manipulez-les avec des lunettes et des gants. Pour diluer un acide, versez toujours l’acide dans l’eau, jamais l’eau dans l’acide."
+          ]
+        },
+        {
+          "titre": "Les indicateurs colorés",
+          "paragraphes": [
+            "Un indicateur coloré est une substance dont la couleur dépend du caractère acide, neutre ou basique de la solution. Quelques gouttes suffisent.",
+            "Le bleu de bromothymol (BBT) devient jaune en solution acide, vert en solution neutre et bleu en solution basique.",
+            "La phénolphtaléine reste incolore en solution acide ou neutre et devient rose en solution basique. Le jus de bissap contient lui aussi un indicateur naturel : sa couleur rouge change quand on lui ajoute une solution basique."
+          ],
+          "formule": "BBT : jaune → acide ; vert → neutre ; bleu → basique"
+        },
+        {
+          "titre": "Le pH",
+          "paragraphes": [
+            "Le pH est un nombre sans unité qui mesure l’acidité d’une solution. Il va en général de 0 à 14 : plus il est petit, plus la solution est acide.",
+            "À 25 °C, une solution neutre a un pH égal à 7. Une solution acide a un pH inférieur à 7, une solution basique un pH supérieur à 7.",
+            "On mesure le pH avec du papier pH : on y dépose une goutte de solution et on compare la couleur obtenue à l’échelle de la boîte. Le pH-mètre, un appareil électronique, donne une valeur plus précise."
+          ],
+          "formule": "pH < 7 : acide ; pH = 7 : neutre ; pH > 7 : basique",
+          "exemple": {
+            "enonce": "Trois solutions ont pour pH : A, 2 ; B, 7 ; C, 10. Indiquez la nature de chacune, la couleur qu’y prend le BBT, puis classez-les de la plus acide à la moins acide.",
+            "solution": [
+              "A : pH = 2, inférieur à 7, la solution est acide et le BBT y devient jaune.",
+              "B : pH = 7, la solution est neutre et le BBT y devient vert.",
+              "C : pH = 10, supérieur à 7, la solution est basique et le BBT y devient bleu.",
+              "Plus le pH est petit, plus la solution est acide : A, puis B, puis C."
+            ]
+          }
+        },
+        {
+          "titre": "La dilution",
+          "paragraphes": [
+            "Diluer une solution, c’est lui ajouter de l’eau : elle devient moins concentrée.",
+            "Quand on dilue une solution acide, son pH augmente et se rapproche de 7, sans le dépasser. Quand on dilue une solution basique, son pH diminue et se rapproche de 7.",
+            "C’est pourquoi, en cas de projection d’acide ou de base sur la peau, il faut rincer aussitôt et longuement à l’eau."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Une solution acide a un pH inférieur à 7, une solution neutre un pH égal à 7, une solution basique un pH supérieur à 7.",
+        "Le bleu de bromothymol est jaune en milieu acide, vert en milieu neutre et bleu en milieu basique.",
+        "Plus le pH est petit, plus la solution est acide.",
+        "Diluer une solution rapproche son pH de 7."
+      ],
+      "exercices": [
+        {
+          "question": "Quelques gouttes de BBT colorent une solution en jaune. Cette solution est :",
+          "choix": [
+            "acide",
+            "neutre",
+            "basique"
+          ],
+          "bonne": 0,
+          "explication": "Le bleu de bromothymol devient jaune en solution acide, vert en solution neutre et bleu en solution basique."
+        },
+        {
+          "question": "Une solution a un pH de 11. Elle est :",
+          "choix": [
+            "acide",
+            "neutre",
+            "basique"
+          ],
+          "bonne": 2,
+          "explication": "Son pH est supérieur à 7 : la solution est basique."
+        },
+        {
+          "question": "On dilue une solution acide de pH 3 en lui ajoutant beaucoup d’eau. Quel pH peut-on mesurer ensuite ?",
+          "choix": [
+            "1",
+            "3",
+            "4",
+            "9"
+          ],
+          "bonne": 2,
+          "explication": "Diluer un acide fait monter son pH vers 7, sans dépasser 7 : parmi les valeurs proposées, seule 4 convient."
+        },
+        {
+          "question": "Laquelle de ces solutions est la plus acide ?",
+          "choix": [
+            "Celle de pH 2",
+            "Celle de pH 5",
+            "Celle de pH 7",
+            "Celle de pH 12"
+          ],
+          "bonne": 0,
+          "explication": "Plus le pH est petit, plus la solution est acide : la solution de pH 2 est la plus acide."
+        }
+      ]
+    },
+    {
+      "id": "ions-en-solution",
+      "titre": "Les ions en solution",
+      "resume": "Pourquoi certaines solutions conduisent le courant : les ions, cations et anions.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Des solutions qui conduisent le courant",
+          "paragraphes": [
+            "Branchez une petite lampe en série avec deux électrodes plongées dans un liquide, puis fermez le circuit. Avec de l’eau pure ou de l’eau sucrée, la lampe reste éteinte ; avec de l’eau salée, elle brille.",
+            "Une solution qui conduit le courant électrique est un électrolyte. L’eau salée, le jus de citron et l’eau de mer sont des électrolytes ; l’eau sucrée n’en est pas un.",
+            "Le courant passe parce que la solution contient des ions, des particules chargées qui peuvent se déplacer. Le sucre se dissout sous forme de molécules neutres : il ne donne pas d’ions."
+          ]
+        },
+        {
+          "titre": "Cations et anions",
+          "paragraphes": [
+            "Un ion est un atome ou un groupe d’atomes qui a perdu ou gagné un ou plusieurs électrons. Un cation est un ion positif, qui a perdu des électrons ; un anion est un ion négatif, qui en a gagné.",
+            "L’atome de sodium perd un électron et devient l’ion Na⁺ ; l’atome de chlore en gagne un et devient l’ion Cl⁻. D’autres exemples de cations sont Cu²⁺ et Fe³⁺ ; d’autres anions sont OH⁻ et SO₄²⁻.",
+            "Quand le courant passe, les cations se déplacent vers l’électrode reliée à la borne négative du générateur. Les anions se déplacent vers l’électrode reliée à la borne positive."
+          ]
+        },
+        {
+          "titre": "Électroneutralité et dissociation",
+          "paragraphes": [
+            "Une solution est toujours électriquement neutre : elle porte autant de charges positives que de charges négatives. Ses ions sont donc présents dans des proportions qui équilibrent les charges.",
+            "Un solide ionique, comme le sel de cuisine ou chlorure de sodium, est formé d’ions empilés. Quand on le dissout dans l’eau, ses ions se séparent et se dispersent : c’est la dissociation.",
+            "La formule d’un solide ionique indique la proportion de ses ions, sans écrire leurs charges. NaCl contient autant d’ions Na⁺ que d’ions Cl⁻."
+          ],
+          "formule": "NaCl → Na⁺ + Cl⁻",
+          "exemple": {
+            "enonce": "Écrivez l’équation de dissociation du chlorure de cuivre II (CuCl₂) dans l’eau.",
+            "solution": [
+              "Le chlorure de cuivre II est formé d’ions cuivre Cu²⁺ et d’ions chlorure Cl⁻.",
+              "Pour que l’ensemble soit neutre, il faut 2 ions Cl⁻, soit 2 charges négatives, pour 1 ion Cu²⁺, qui porte 2 charges positives.",
+              "CuCl₂ → Cu²⁺ + 2 Cl⁻",
+              "Vérification : 1 atome de cuivre, 2 atomes de chlore et une charge totale nulle de chaque côté."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une solution qui conduit le courant électrique est un électrolyte : elle contient des ions.",
+        "Un cation est un ion positif ; un anion est un ion négatif.",
+        "Une solution est toujours électriquement neutre.",
+        "En se dissolvant, un solide ionique se dissocie en ions : NaCl → Na⁺ + Cl⁻."
+      ],
+      "exercices": [
+        {
+          "question": "Laquelle de ces solutions ne conduit pas le courant ?",
+          "choix": [
+            "L’eau salée",
+            "L’eau sucrée",
+            "Le jus de citron",
+            "L’eau de mer"
+          ],
+          "bonne": 1,
+          "explication": "Le sucre se dissout sous forme de molécules neutres : l’eau sucrée ne contient pas d’ions et ne conduit pas le courant."
+        },
+        {
+          "question": "L’ion SO₄²⁻ est :",
+          "choix": [
+            "un cation portant deux charges positives",
+            "un anion portant deux charges négatives",
+            "un atome neutre",
+            "une molécule neutre"
+          ],
+          "bonne": 1,
+          "explication": "Le signe − indique une charge négative et le chiffre 2 en indique le nombre : c’est un anion portant deux charges négatives."
+        },
+        {
+          "question": "Quelle est l’équation de dissociation du sulfate de sodium (Na₂SO₄) dans l’eau ?",
+          "choix": [
+            "Na₂SO₄ → Na⁺ + SO₄²⁻",
+            "Na₂SO₄ → 2 Na⁺ + SO₄²⁻",
+            "Na₂SO₄ → Na⁺ + 2 SO₄²⁻",
+            "Na₂SO₄ → 2 Na⁺ + SO₄⁻"
+          ],
+          "bonne": 1,
+          "explication": "Deux ions Na⁺ apportent deux charges positives, qui équilibrent les deux charges négatives de l’ion SO₄²⁻."
+        },
+        {
+          "question": "Pendant le passage du courant dans une solution, vers quelle électrode se dirigent les cations ?",
+          "choix": [
+            "Vers l’électrode reliée à la borne positive",
+            "Vers l’électrode reliée à la borne négative",
+            "Ils ne bougent pas"
+          ],
+          "bonne": 1,
+          "explication": "Les cations sont positifs : ils sont attirés par l’électrode reliée à la borne négative du générateur."
+        }
+      ]
+    },
+    {
+      "id": "caracterisation-ions",
+      "titre": "Caractérisation des ions",
+      "resume": "Reconnaître les ions d’une solution grâce à un réactif et à la couleur du précipité.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Le principe d’un test",
+          "paragraphes": [
+            "Caractériser un ion, c’est prouver sa présence dans une solution. On en verse un peu dans un tube à essai, on ajoute quelques gouttes d’un réactif et on observe.",
+            "Si l’ion recherché est présent, il se forme le plus souvent un précipité : un solide qui apparaît et trouble la solution. Sa couleur permet de reconnaître l’ion.",
+            "Travaillez sur de petits volumes, avec des lunettes : la soude et le nitrate d’argent sont corrosifs."
+          ]
+        },
+        {
+          "titre": "Les cations métalliques et la soude",
+          "paragraphes": [
+            "Pour les ions métalliques, le réactif est la soude, une solution d’hydroxyde de sodium qui apporte des ions hydroxyde (OH⁻). Chaque ion donne un précipité d’hydroxyde de couleur caractéristique.",
+            "L’ion cuivre II (Cu²⁺) donne un précipité bleu ; l’ion fer II (Fe²⁺), un précipité vert ; l’ion fer III (Fe³⁺), un précipité couleur rouille ; l’ion zinc (Zn²⁺), un précipité blanc.",
+            "Le précipité blanc de l’ion zinc se redissout si l’on ajoute de la soude en excès. Le précipité vert de l’ion fer II brunit peu à peu à l’air."
+          ],
+          "formule": "Cu²⁺ : bleu ; Fe²⁺ : vert ; Fe³⁺ : rouille ; Zn²⁺ : blanc",
+          "exemple": {
+            "enonce": "On ajoute de la soude à une solution bleue et un précipité bleu se forme. Quel ion est présent ? Écrivez l’équation de la précipitation.",
+            "solution": [
+              "Le précipité bleu caractérise l’ion cuivre II, Cu²⁺.",
+              "Il se forme de l’hydroxyde de cuivre II, Cu(OH)₂ : il faut 2 ions OH⁻ pour 1 ion Cu²⁺.",
+              "Cu²⁺ + 2 OH⁻ → Cu(OH)₂",
+              "Vérification : 1 Cu, 2 O, 2 H et une charge totale nulle de chaque côté."
+            ]
+          }
+        },
+        {
+          "titre": "Les anions",
+          "paragraphes": [
+            "L’ion chlorure (Cl⁻) se caractérise avec le nitrate d’argent : il se forme un précipité blanc de chlorure d’argent, qui noircit à la lumière. L’équation est Ag⁺ + Cl⁻ → AgCl.",
+            "L’ion sulfate (SO₄²⁻) se caractérise avec le chlorure de baryum : il se forme un précipité blanc de sulfate de baryum. L’équation est Ba²⁺ + SO₄²⁻ → BaSO₄.",
+            "L’ion carbonate (CO₃²⁻) se reconnaît avec un acide, comme l’acide chlorhydrique : la solution mousse, c’est une effervescence. Le gaz dégagé trouble l’eau de chaux, c’est du dioxyde de carbone : CO₃²⁻ + 2 H⁺ → CO₂ + H₂O."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un test d’ion consiste à ajouter un réactif et à observer un précipité ou un dégagement gazeux.",
+        "Avec la soude : Cu²⁺ donne un précipité bleu, Fe²⁺ vert, Fe³⁺ rouille et Zn²⁺ blanc.",
+        "Le nitrate d’argent donne avec Cl⁻ un précipité blanc qui noircit à la lumière.",
+        "Le chlorure de baryum donne avec SO₄²⁻ un précipité blanc.",
+        "Un acide fait mousser une solution de carbonate : le gaz dégagé trouble l’eau de chaux."
+      ],
+      "exercices": [
+        {
+          "question": "On ajoute de la soude à une solution : un précipité couleur rouille apparaît. Quel ion contient-elle ?",
+          "choix": [
+            "Cu²⁺",
+            "Fe²⁺",
+            "Fe³⁺",
+            "Zn²⁺"
+          ],
+          "bonne": 2,
+          "explication": "Avec la soude, l’ion fer III donne un précipité d’hydroxyde de fer III couleur rouille."
+        },
+        {
+          "question": "Quel réactif met en évidence les ions chlorure (Cl⁻) ?",
+          "choix": [
+            "La soude",
+            "Le nitrate d’argent",
+            "Le chlorure de baryum",
+            "L’eau de chaux"
+          ],
+          "bonne": 1,
+          "explication": "Le nitrate d’argent donne avec les ions chlorure un précipité blanc de chlorure d’argent, qui noircit à la lumière."
+        },
+        {
+          "question": "Une solution donne un précipité blanc avec le chlorure de baryum. Parmi ces ions, lequel contient-elle ?",
+          "choix": [
+            "Cl⁻",
+            "SO₄²⁻",
+            "Cu²⁺",
+            "Fe²⁺"
+          ],
+          "bonne": 1,
+          "explication": "Les ions sulfate forment avec les ions baryum un précipité blanc de sulfate de baryum : Ba²⁺ + SO₄²⁻ → BaSO₄."
+        },
+        {
+          "question": "Quelle équation traduit le test de l’ion fer III par la soude ?",
+          "choix": [
+            "Fe³⁺ + OH⁻ → Fe(OH)₃",
+            "Fe³⁺ + 3 OH⁻ → Fe(OH)₃",
+            "Fe³⁺ + 2 OH⁻ → Fe(OH)₂",
+            "Fe³⁺ + 3 OH⁻ → Fe(OH)₂"
+          ],
+          "bonne": 1,
+          "explication": "Il faut 3 ions OH⁻ pour 1 ion Fe³⁺ : on obtient l’hydroxyde de fer III, Fe(OH)₃, avec 3 O, 3 H et une charge nulle de chaque côté."
+        }
+      ]
+    },
+    {
+      "id": "chimie-organique",
+      "titre": "La chimie organique",
+      "resume": "Les composés du carbone, la tétravalence du carbone et les premières règles pour les nommer.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Les composés du carbone",
+          "paragraphes": [
+            "La chimie organique est la chimie des composés du carbone. On les a d’abord trouvés dans les êtres vivants, d’où leur nom ; on sait aujourd’hui en fabriquer beaucoup en laboratoire.",
+            "Le sucre, l’huile de palme, le bois, le coton, le pétrole, le butane et les matières plastiques sont des composés organiques. Ils contiennent tous du carbone, presque toujours associé à de l’hydrogène.",
+            "Le dioxyde de carbone, le monoxyde de carbone et les carbonates contiennent du carbone, mais ils sont classés en chimie minérale."
+          ]
+        },
+        {
+          "titre": "Mettre le carbone en évidence",
+          "paragraphes": [
+            "Chauffé fortement, un composé organique noircit : il se forme du carbone. C’est ce qui arrive au sucre oublié sur le feu au fond d’une casserole.",
+            "Quand un composé organique brûle complètement, il produit du dioxyde de carbone, qui trouble l’eau de chaux, et de l’eau, qui forme de la buée sur une paroi froide. Ces deux produits prouvent qu’il contient du carbone et de l’hydrogène."
+          ]
+        },
+        {
+          "titre": "Le carbone est tétravalent",
+          "paragraphes": [
+            "Dans les composés organiques, un atome de carbone forme toujours quatre liaisons avec d’autres atomes : on dit qu’il est tétravalent. L’hydrogène n’en forme qu’une, l’oxygène deux.",
+            "Dans le méthane (CH₄), l’atome de carbone est lié à quatre atomes d’hydrogène. Les atomes de carbone peuvent aussi se lier entre eux en chaînes, ce qui explique le très grand nombre de composés organiques.",
+            "Une liaison se représente par un trait. La formule développée montre toutes les liaisons ; la formule semi-développée, plus courte, ne montre que celles qui ne concernent pas l’hydrogène, par exemple CH₃–CH₃ pour l’éthane."
+          ],
+          "formule": "CH₃–CH₂–CH₃ : le propane, une chaîne de 3 atomes de carbone",
+          "exemple": {
+            "enonce": "Vérifiez que chaque atome de carbone de l’éthane, CH₃–CH₃, est tétravalent.",
+            "solution": [
+              "Chaque carbone est lié à 3 atomes d’hydrogène.",
+              "Il est aussi lié à l’autre carbone par le trait central.",
+              "3 + 1 = 4 liaisons : chaque carbone est bien tétravalent."
+            ]
+          }
+        },
+        {
+          "titre": "Nommer : le préfixe",
+          "paragraphes": [
+            "Le nom d’un composé organique commence par un préfixe qui indique le nombre d’atomes de carbone de sa chaîne principale. La fin du nom, ou suffixe, indique la famille du composé.",
+            "Ainsi, le méthane, l’éthane, le propane et le butane ont 1, 2, 3 et 4 atomes de carbone. Leur terminaison « -ane » indique qu’ils appartiennent à la famille des alcanes, étudiée au chapitre suivant."
+          ],
+          "formule": "1 C : méth- ; 2 C : éth- ; 3 C : prop- ; 4 C : but- ; 5 C : pent- ; 6 C : hex-"
+        }
+      ],
+      "aRetenir": [
+        "La chimie organique est la chimie des composés du carbone.",
+        "Un composé organique qui brûle complètement produit du dioxyde de carbone et de l’eau.",
+        "Le carbone est tétravalent : il forme toujours quatre liaisons.",
+        "Le préfixe du nom donne le nombre d’atomes de carbone : méth- 1, éth- 2, prop- 3, but- 4."
+      ],
+      "exercices": [
+        {
+          "question": "Lequel de ces corps n’est pas un composé organique ?",
+          "choix": [
+            "Le sucre",
+            "L’huile de palme",
+            "Le dioxyde de carbone",
+            "Le butane"
+          ],
+          "bonne": 2,
+          "explication": "Le dioxyde de carbone contient du carbone, mais il est classé en chimie minérale."
+        },
+        {
+          "question": "Combien de liaisons un atome de carbone forme-t-il dans un composé organique ?",
+          "choix": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "bonne": 3,
+          "explication": "Le carbone est tétravalent : il forme toujours quatre liaisons."
+        },
+        {
+          "question": "Combien d’atomes de carbone le butane contient-il ?",
+          "choix": [
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "bonne": 2,
+          "explication": "Le préfixe « but- » correspond à une chaîne de 4 atomes de carbone."
+        },
+        {
+          "question": "Un corps brûle en produisant un gaz qui trouble l’eau de chaux et de la buée. Que peut-on conclure ?",
+          "choix": [
+            "Il contient du carbone et de l’hydrogène",
+            "Il contient seulement de l’oxygène",
+            "C’est un métal",
+            "Il contient du soufre"
+          ],
+          "bonne": 0,
+          "explication": "Le dioxyde de carbone formé prouve la présence de carbone, et l’eau formée celle d’hydrogène."
+        }
+      ]
+    },
+    {
+      "id": "alcanes",
+      "titre": "Les alcanes",
+      "resume": "Le méthane et la famille des alcanes : formule, noms et combustion.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Le méthane, premier des alcanes",
+          "paragraphes": [
+            "Le méthane (CH₄) est un gaz incolore et inodore, plus léger que l’air. Il se forme quand des matières végétales ou animales se décomposent à l’abri de l’air, par exemple au fond des marécages, et il est le principal constituant du gaz naturel.",
+            "Sa molécule a la forme d’un tétraèdre : l’atome de carbone est au centre et les quatre atomes d’hydrogène sont aux sommets."
+          ]
+        },
+        {
+          "titre": "La famille des alcanes",
+          "paragraphes": [
+            "Les alcanes sont des hydrocarbures, c’est-à-dire des composés formés uniquement de carbone et d’hydrogène, dont toutes les liaisons sont simples. On dit qu’ils sont saturés.",
+            "Pour un nombre n d’atomes de carbone, un alcane contient 2n + 2 atomes d’hydrogène. Les premiers sont le méthane CH₄, l’éthane C₂H₆, le propane C₃H₈ et le butane C₄H₁₀, que l’on trouve dans certaines bouteilles de gaz.",
+            "Le nom d’un alcane à chaîne droite est formé du préfixe et de la terminaison « -ane ». Après le butane viennent le pentane, à 5 carbones, puis l’hexane, à 6 carbones."
+          ],
+          "formule": "CₙH₂ₙ₊₂"
+        },
+        {
+          "titre": "Nommer un alcane ramifié",
+          "paragraphes": [
+            "Quand la chaîne porte une ramification, on cherche d’abord la chaîne carbonée la plus longue : elle donne le nom de base. On la numérote pour que la ramification porte le plus petit numéro possible.",
+            "Une ramification à un carbone, –CH₃, s’appelle « méthyl ». On écrit son numéro, puis son nom, puis le nom de la chaîne.",
+            "Le butane et le 2-méthylpropane ont la même formule brute, C₄H₁₀, mais des formules développées différentes : ce sont des isomères."
+          ],
+          "exemple": {
+            "enonce": "Nommez l’alcane CH₃–CH(CH₃)–CH₂–CH₃.",
+            "solution": [
+              "La chaîne la plus longue compte 4 carbones : le nom de base est « butane ».",
+              "En numérotant depuis la gauche, le groupe –CH₃ est sur le carbone 2 ; depuis la droite, il serait sur le carbone 3. On garde 2.",
+              "Le nom est 2-méthylbutane. Sa formule brute est C₅H₁₂, comme le pentane."
+            ]
+          }
+        },
+        {
+          "titre": "La combustion des alcanes",
+          "paragraphes": [
+            "Les alcanes brûlent en dégageant beaucoup de chaleur : ce sont de bons combustibles. Leur combustion complète produit du dioxyde de carbone et de l’eau.",
+            "Si l’air manque, la combustion est incomplète : la flamme devient jaune et fumante, et il se forme de la suie, du carbone, et du monoxyde de carbone, un gaz mortel. Une cuisine où l’on utilise le gaz doit donc être bien aérée."
+          ],
+          "formule": "CH₄ + 2 O₂ → CO₂ + 2 H₂O",
+          "exemple": {
+            "enonce": "Équilibrez la combustion complète du propane : C₃H₈ + O₂ → CO₂ + H₂O.",
+            "solution": [
+              "3 atomes de carbone : on écrit 3 CO₂.",
+              "8 atomes d’hydrogène : on écrit 4 H₂O.",
+              "À droite, il y a 3 × 2 + 4 × 1 = 10 atomes d’oxygène : il faut 5 O₂.",
+              "C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O"
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Les alcanes sont des hydrocarbures saturés de formule générale CₙH₂ₙ₊₂.",
+        "Leurs noms se terminent par « -ane » : méthane, éthane, propane, butane.",
+        "Pour nommer un alcane ramifié, on part de la chaîne la plus longue et on donne le plus petit numéro à la ramification.",
+        "La combustion complète d’un alcane produit du dioxyde de carbone et de l’eau : CH₄ + 2 O₂ → CO₂ + 2 H₂O."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la formule brute de l’alcane à 6 atomes de carbone ?",
+          "choix": [
+            "C₆H₁₂",
+            "C₆H₁₄",
+            "C₆H₁₀",
+            "C₆H₆"
+          ],
+          "bonne": 1,
+          "explication": "Pour n = 6, un alcane a 2 × 6 + 2 = 14 atomes d’hydrogène : C₆H₁₄, l’hexane."
+        },
+        {
+          "question": "Quel est le nom de l’alcane CH₃–CH(CH₃)–CH₃ ?",
+          "choix": [
+            "Butane",
+            "2-méthylpropane",
+            "1-méthylpropane",
+            "Propane"
+          ],
+          "bonne": 1,
+          "explication": "La chaîne la plus longue a 3 carbones (propane) et le groupe méthyl est sur le carbone 2 : c’est le 2-méthylpropane, isomère du butane."
+        },
+        {
+          "question": "Quelle est l’équation équilibrée de la combustion complète du méthane ?",
+          "choix": [
+            "CH₄ + O₂ → CO₂ + H₂O",
+            "CH₄ + 2 O₂ → CO₂ + 2 H₂O",
+            "CH₄ + 2 O₂ → CO₂ + H₂O",
+            "2 CH₄ + O₂ → 2 CO₂ + H₂O"
+          ],
+          "bonne": 1,
+          "explication": "Avec 2 O₂ et 2 H₂O, on compte 1 C, 4 H et 4 O de chaque côté."
+        },
+        {
+          "question": "Pourquoi une flamme de gaz jaune et fumante est-elle dangereuse dans une pièce fermée ?",
+          "choix": [
+            "Elle produit du monoxyde de carbone",
+            "Elle produit trop de dioxygène",
+            "Elle refroidit la pièce",
+            "Elle produit du dihydrogène"
+          ],
+          "bonne": 0,
+          "explication": "Une flamme jaune et fumante signale une combustion incomplète, qui produit de la suie et du monoxyde de carbone, un gaz mortel."
+        }
+      ]
+    },
+    {
+      "id": "alcenes",
+      "titre": "Les alcènes",
+      "resume": "L’éthylène et les hydrocarbures à double liaison : formule, noms et réaction d’addition.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "L’éthylène",
+          "paragraphes": [
+            "L’éthylène, appelé aussi éthène, est le plus simple des alcènes. Sa formule brute est C₂H₄ et sa formule semi-développée CH₂=CH₂ : les deux atomes de carbone sont unis par une double liaison.",
+            "C’est un gaz incolore que dégagent les fruits en mûrissant. Une mangue verte enfermée dans un sac avec une banane mûre mûrit ainsi plus vite.",
+            "L’industrie en fabrique de grandes quantités à partir du pétrole. Il sert notamment à produire le polyéthylène des sachets plastiques."
+          ]
+        },
+        {
+          "titre": "La famille des alcènes",
+          "paragraphes": [
+            "Les alcènes sont des hydrocarbures qui possèdent une double liaison entre deux atomes de carbone. Comme ils peuvent encore fixer d’autres atomes, on dit qu’ils sont insaturés.",
+            "Chaque carbone reste tétravalent : la double liaison compte pour deux liaisons. Pour un nombre n d’atomes de carbone, un alcène à une double liaison contient 2n atomes d’hydrogène.",
+            "Leur nom se forme avec le préfixe et la terminaison « -ène », précédée du numéro du premier carbone de la double liaison, le plus petit possible. Ainsi, CH₂=CH–CH₂–CH₃ est le but-1-ène."
+          ],
+          "formule": "CₙH₂ₙ (n ≥ 2)",
+          "exemple": {
+            "enonce": "Nommez CH₃–CH=CH–CH₃ et donnez sa formule brute.",
+            "solution": [
+              "La chaîne compte 4 carbones : le préfixe est « but- ».",
+              "Dans les deux sens de numérotation, la double liaison part du carbone 2 : c’est le but-2-ène.",
+              "Formule brute : 4 C et 8 H, soit C₄H₈, qui suit bien CₙH₂ₙ."
+            ]
+          }
+        },
+        {
+          "titre": "La réaction d’addition",
+          "paragraphes": [
+            "La double liaison est la partie réactive des alcènes. L’une de ses deux liaisons peut s’ouvrir pour fixer deux nouveaux atomes : c’est une réaction d’addition, et l’alcène devient un composé saturé.",
+            "Avec le dihydrogène (H₂), en présence d’un catalyseur comme le nickel, l’éthylène donne de l’éthane : CH₂=CH₂ + H₂ → CH₃–CH₃. Avec l’eau, il peut donner de l’éthanol, un alcool : CH₂=CH₂ + H₂O → CH₃–CH₂OH.",
+            "Avec le dibrome, l’addition se fait sans catalyseur : l’eau de brome, orangée, se décolore. Les alcanes ne la décolorent pas dans les mêmes conditions : ce test révèle une liaison double ou triple.",
+            "Un très grand nombre de molécules d’éthylène peuvent aussi s’additionner les unes aux autres pour former une très longue chaîne. C’est la polymérisation, qui donne le polyéthylène."
+          ],
+          "formule": "CH₂=CH₂ + Br₂ → CH₂Br–CH₂Br",
+          "exemple": {
+            "enonce": "Écrivez l’addition du dihydrogène sur le propène, CH₂=CH–CH₃.",
+            "solution": [
+              "La double liaison s’ouvre et chacun de ses deux carbones fixe un atome d’hydrogène.",
+              "CH₂=CH–CH₃ + H₂ → CH₃–CH₂–CH₃",
+              "On obtient le propane, un alcane : C₃H₆ + H₂ → C₃H₈."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Les alcènes sont des hydrocarbures insaturés de formule générale CₙH₂ₙ, avec une double liaison C=C.",
+        "Le plus simple est l’éthylène, CH₂=CH₂, que dégagent les fruits qui mûrissent.",
+        "Leurs noms se terminent par « -ène ».",
+        "Les alcènes donnent des réactions d’addition : la double liaison s’ouvre et fixe deux atomes.",
+        "La décoloration de l’eau de brome révèle une liaison double ou triple."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la formule brute du propène ?",
+          "choix": [
+            "C₃H₈",
+            "C₃H₆",
+            "C₃H₄",
+            "C₂H₄"
+          ],
+          "bonne": 1,
+          "explication": "Le propène a 3 carbones et suit la formule CₙH₂ₙ : 2 × 3 = 6 atomes d’hydrogène, soit C₃H₆."
+        },
+        {
+          "question": "Quel produit obtient-on en additionnant du dihydrogène sur l’éthylène ?",
+          "choix": [
+            "L’éthane",
+            "L’éthanol",
+            "L’acétylène",
+            "Le méthane"
+          ],
+          "bonne": 0,
+          "explication": "La double liaison s’ouvre et fixe deux atomes d’hydrogène : CH₂=CH₂ + H₂ → CH₃–CH₃, l’éthane."
+        },
+        {
+          "question": "Un gaz décolore l’eau de brome. Que peut-on en déduire ?",
+          "choix": [
+            "Sa molécule contient une liaison double ou triple",
+            "C’est un alcane",
+            "C’est du dioxyde de carbone",
+            "C’est du dioxygène"
+          ],
+          "bonne": 0,
+          "explication": "Le dibrome s’additionne sur les liaisons multiples : la décoloration révèle une double ou une triple liaison."
+        },
+        {
+          "question": "Comment appelle-t-on la réaction CH₂=CH₂ + H₂O → CH₃–CH₂OH ?",
+          "choix": [
+            "Une combustion",
+            "Une addition",
+            "Une dissociation",
+            "Une oxydation par le dioxygène"
+          ],
+          "bonne": 1,
+          "explication": "La double liaison s’ouvre et fixe les atomes de la molécule d’eau : c’est une addition."
+        }
+      ]
+    },
+    {
+      "id": "alcynes",
+      "titre": "Les alcynes",
+      "resume": "L’acétylène et les hydrocarbures à triple liaison : formule, noms et propriétés.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "L’acétylène",
+          "paragraphes": [
+            "L’acétylène, ou éthyne, est le plus simple des alcynes. Sa formule brute est C₂H₂ et sa formule semi-développée HC≡CH : les deux atomes de carbone sont unis par une triple liaison.",
+            "Sa molécule est linéaire : ses quatre atomes sont alignés. Chaque carbone reste tétravalent, avec trois liaisons vers l’autre carbone et une vers un atome d’hydrogène.",
+            "Au laboratoire, on le prépare en versant de l’eau sur du carbure de calcium (CaC₂). Le gaz se dégage aussitôt."
+          ],
+          "formule": "CaC₂ + 2 H₂O → C₂H₂ + Ca(OH)₂"
+        },
+        {
+          "titre": "La famille des alcynes",
+          "paragraphes": [
+            "Les alcynes sont des hydrocarbures qui possèdent une triple liaison entre deux atomes de carbone. Ils sont insaturés, plus encore que les alcènes.",
+            "Pour un nombre n d’atomes de carbone, un alcyne à une triple liaison contient 2n − 2 atomes d’hydrogène.",
+            "Leur nom se forme avec le préfixe et la terminaison « -yne », précédée du numéro du premier carbone de la triple liaison. HC≡C–CH₂–CH₃ est le but-1-yne, et CH₃–C≡C–CH₃ le but-2-yne."
+          ],
+          "formule": "CₙH₂ₙ₋₂ (n ≥ 2)",
+          "exemple": {
+            "enonce": "Donnez la formule brute et le nom de l’alcyne à 3 atomes de carbone.",
+            "solution": [
+              "n = 3, donc 2 × 3 − 2 = 4 atomes d’hydrogène : C₃H₄.",
+              "Sa formule semi-développée est HC≡C–CH₃.",
+              "La triple liaison ne peut être qu’en bout de chaîne : on l’appelle simplement propyne."
+            ]
+          }
+        },
+        {
+          "titre": "Propriétés et usages",
+          "paragraphes": [
+            "L’acétylène brûle dans le dioxygène pur avec une flamme très chaude, de plus de 3 000 °C. Le chalumeau oxyacétylénique utilise cette flamme pour souder et découper les métaux.",
+            "Dans l’air, sa flamme est éclairante et fumante : autrefois, les lampes à carbure des mineurs l’utilisaient pour s’éclairer.",
+            "Comme les alcènes, les alcynes donnent des réactions d’addition et décolorent l’eau de brome. La triple liaison peut fixer deux fois deux atomes : avec le dihydrogène, l’acétylène donne d’abord de l’éthylène, puis de l’éthane."
+          ],
+          "formule": "HC≡CH + H₂ → CH₂=CH₂, puis CH₂=CH₂ + H₂ → CH₃–CH₃",
+          "exemple": {
+            "enonce": "Équilibrez la combustion complète de l’acétylène : C₂H₂ + O₂ → CO₂ + H₂O.",
+            "solution": [
+              "2 atomes de carbone : 2 CO₂. 2 atomes d’hydrogène : 1 H₂O.",
+              "À droite, il y a 2 × 2 + 1 = 5 atomes d’oxygène, soit 5 ÷ 2 molécules de O₂.",
+              "On multiplie tout par 2 pour éviter la fraction : 2 C₂H₂ + 5 O₂ → 4 CO₂ + 2 H₂O.",
+              "Vérification : 4 C, 4 H et 10 O de chaque côté."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Les alcynes sont des hydrocarbures insaturés de formule générale CₙH₂ₙ₋₂, avec une triple liaison C≡C.",
+        "Le plus simple est l’acétylène, HC≡CH, préparé à partir de carbure de calcium et d’eau.",
+        "Leurs noms se terminent par « -yne ».",
+        "L’acétylène brûle avec une flamme très chaude, utilisée pour souder ; comme les alcènes, il donne des réactions d’addition."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la formule générale des alcynes ?",
+          "choix": [
+            "CₙH₂ₙ₊₂",
+            "CₙH₂ₙ",
+            "CₙH₂ₙ₋₂",
+            "CₙHₙ"
+          ],
+          "bonne": 2,
+          "explication": "Une triple liaison prive la chaîne de 4 atomes d’hydrogène par rapport à l’alcane : CₙH₂ₙ₊₂ devient CₙH₂ₙ₋₂."
+        },
+        {
+          "question": "Combien d’atomes d’hydrogène contient un alcyne à 4 atomes de carbone ?",
+          "choix": [
+            "4",
+            "6",
+            "8",
+            "10"
+          ],
+          "bonne": 1,
+          "explication": "2n − 2 = 2 × 4 − 2 = 6 : la formule brute est C₄H₆."
+        },
+        {
+          "question": "Quel gaz obtient-on en versant de l’eau sur du carbure de calcium ?",
+          "choix": [
+            "Le méthane",
+            "L’éthylène",
+            "L’acétylène",
+            "Le dioxyde de carbone"
+          ],
+          "bonne": 2,
+          "explication": "CaC₂ + 2 H₂O → C₂H₂ + Ca(OH)₂ : le gaz formé est l’acétylène, C₂H₂."
+        },
+        {
+          "question": "Avec un excès de dihydrogène et un catalyseur, que donne finalement l’acétylène ?",
+          "choix": [
+            "L’éthane",
+            "Le méthane",
+            "Le propane",
+            "L’éthanol"
+          ],
+          "bonne": 0,
+          "explication": "La triple liaison fixe deux fois deux atomes d’hydrogène : HC≡CH donne CH₂=CH₂, puis CH₃–CH₃, l’éthane."
+        }
+      ]
+    }
+  ]
+}

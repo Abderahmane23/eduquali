@@ -1,0 +1,285 @@
+{
+  "id": "geographie",
+  "nom": "Géographie",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "regions-naturelles",
+      "titre": "Les régions naturelles de la Guinée",
+      "resume": "Situer les quatre régions naturelles de la Guinée et décrire leur relief et leurs paysages.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Un pays aux quatre visages",
+          "paragraphes": [
+            "La Guinée est un pays d’Afrique de l’Ouest ouvert sur l’océan Atlantique. Elle a six voisins : la Guinée-Bissau, le Sénégal, le Mali, la Côte d’Ivoire, le Libéria et la Sierra Leone.",
+            "Une région naturelle est un espace qui présente une unité de relief, de climat et de végétation. On distingue en Guinée quatre régions naturelles : la Guinée maritime, la Moyenne-Guinée, la Haute-Guinée et la Guinée forestière."
+          ]
+        },
+        {
+          "titre": "Guinée maritime et Moyenne-Guinée",
+          "paragraphes": [
+            "La Guinée maritime, ou Basse-Guinée, s’étend le long de la côte atlantique. C’est une région de plaines basses, d’estuaires et de mangroves, où l’on cultive le riz et où l’on pratique la pêche ; Conakry, la capitale, s’y trouve, ainsi que Boké et Kindia.",
+            "La Moyenne-Guinée correspond au massif du Fouta-Djalon. Elle est formée de hauts plateaux en gradins, entaillés par des vallées profondes, avec de nombreuses chutes d’eau.",
+            "Grâce à l’altitude, le climat y est plus frais que dans le reste du pays. L’élevage y tient une place importante ; Labé, Mamou, Pita et Dalaba en sont des villes principales."
+          ]
+        },
+        {
+          "titre": "Haute-Guinée et Guinée forestière",
+          "paragraphes": [
+            "La Haute-Guinée, au nord-est, est une région de plateaux et de vastes plaines couvertes de savane. Elle est traversée par le Niger et ses affluents ; Kankan, Siguiri, Kouroussa et Faranah en sont des villes importantes.",
+            "La Guinée forestière, au sud-est, est une région de montagnes et de forêts denses, très arrosée. Le mont Nimba, à la frontière avec la Côte d’Ivoire, est le point culminant du pays, avec 1 752 mètres.",
+            "On y cultive notamment le café, la cola et le palmier à huile. Nzérékoré, Macenta, Guéckédou et Beyla en sont des villes principales."
+          ],
+          "exemple": {
+            "enonce": "Dans quelle région naturelle se trouvent Labé, Kankan et Nzérékoré ?",
+            "solution": [
+              "Labé : en Moyenne-Guinée, sur le Fouta-Djalon.",
+              "Kankan : en Haute-Guinée, région de savane.",
+              "Nzérékoré : en Guinée forestière."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La Guinée compte quatre régions naturelles : la Guinée maritime, la Moyenne-Guinée, la Haute-Guinée et la Guinée forestière.",
+        "La Guinée maritime est une région de plaines côtières et de mangroves, où se trouve Conakry.",
+        "La Moyenne-Guinée, c’est le massif du Fouta-Djalon, aux plateaux en gradins et au climat plus frais.",
+        "La Haute-Guinée est une région de savane traversée par le Niger.",
+        "La Guinée forestière est montagneuse et boisée ; le mont Nimba (1 752 m) est le point culminant du pays."
+      ],
+      "exercices": [
+        {
+          "question": "Dans quelle région naturelle se trouve le Fouta-Djalon ?",
+          "choix": [
+            "La Guinée maritime",
+            "La Moyenne-Guinée",
+            "La Haute-Guinée",
+            "La Guinée forestière"
+          ],
+          "bonne": 1,
+          "explication": "La Moyenne-Guinée correspond au massif du Fouta-Djalon, avec des villes comme Labé, Mamou et Pita."
+        },
+        {
+          "question": "Quel est le point culminant de la Guinée ?",
+          "choix": [
+            "Le mont Kakoulima",
+            "Le mont Nimba",
+            "Le mont Loura",
+            "Les monts Simandou"
+          ],
+          "bonne": 1,
+          "explication": "Le mont Nimba, en Guinée forestière, culmine à 1 752 mètres : c’est le point le plus haut du pays."
+        },
+        {
+          "question": "Quelle région naturelle est couverte de savane et traversée par le Niger ?",
+          "choix": [
+            "La Guinée maritime",
+            "La Moyenne-Guinée",
+            "La Haute-Guinée",
+            "La Guinée forestière"
+          ],
+          "bonne": 2,
+          "explication": "La Haute-Guinée est une région de plateaux et de plaines de savane, traversée par le Niger et ses affluents."
+        },
+        {
+          "question": "Quel paysage caractérise la Guinée maritime ?",
+          "choix": [
+            "Des plaines côtières et des mangroves",
+            "Des plateaux en gradins",
+            "Une savane sèche",
+            "Des forêts de montagne"
+          ],
+          "bonne": 0,
+          "explication": "La Guinée maritime longe l’Atlantique : plaines basses, estuaires et mangroves. Les plateaux en gradins sont ceux du Fouta-Djalon."
+        }
+      ]
+    },
+    {
+      "id": "climat-cours-d-eau",
+      "titre": "Climat et cours d’eau",
+      "resume": "Décrire le climat tropical de la Guinée et comprendre pourquoi le Fouta-Djalon est le château d’eau de l’Afrique de l’Ouest.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Un climat tropical à deux saisons",
+          "paragraphes": [
+            "La Guinée a un climat tropical : il fait chaud toute l’année, et l’année se partage en deux saisons. La saison sèche dure à peu près de novembre à avril, la saison des pluies à peu près de mai à octobre.",
+            "Pendant la saison sèche souffle l’harmattan, un vent sec et chargé de poussière venu du Sahara. Pendant la saison des pluies, la mousson, un vent humide venu de l’océan Atlantique, apporte les pluies.",
+            "Les pluies sont plus abondantes sur la côte et en Guinée forestière que dans le nord-est. La Haute-Guinée connaît une saison sèche plus longue et plus chaude, tandis que le Fouta-Djalon bénéficie de températures plus fraîches grâce à l’altitude."
+          ]
+        },
+        {
+          "titre": "Le château d’eau de l’Afrique de l’Ouest",
+          "paragraphes": [
+            "En géographie, un château d’eau est une région élevée et bien arrosée où naissent de nombreux cours d’eau. Le Fouta-Djalon et les hauteurs de Guinée méritent ce nom : de grands fleuves y prennent leur source et arrosent plusieurs pays voisins.",
+            "Le Sénégal naît dans le Fouta-Djalon par sa branche principale, le Bafing ; il traverse le Mali, puis sépare le Sénégal de la Mauritanie avant de rejoindre l’océan près de Saint-Louis. La Gambie naît aussi dans le Fouta-Djalon et traverse le Sénégal et la Gambie jusqu’à l’Atlantique.",
+            "Le Niger prend sa source en Guinée, sur les hauteurs de la dorsale guinéenne, près de la frontière avec la Sierra Leone. Il traverse la Haute-Guinée, puis le Mali, le Niger et le Nigeria, où il se jette dans le golfe de Guinée ; c’est l’un des plus longs fleuves d’Afrique."
+          ],
+          "exemple": {
+            "enonce": "Pourquoi les fleuves nés en Guinée sont-ils importants pour les pays voisins ?",
+            "solution": [
+              "Le Niger, le Sénégal et la Gambie apportent de l’eau au Mali, au Sénégal, à la Gambie, à la Mauritanie, au Niger et au Nigeria.",
+              "Cette eau sert à l’agriculture, à la pêche, au transport et à la production d’électricité.",
+              "Ce qui arrive aux sources, en Guinée, concerne donc toute la sous-région."
+            ]
+          }
+        },
+        {
+          "titre": "Les cours d’eau, une richesse à protéger",
+          "paragraphes": [
+            "Les fleuves côtiers, comme le Konkouré, coulent du Fouta-Djalon vers l’Atlantique. Leurs chutes et leurs vallées permettent de produire de l’électricité : des barrages hydroélectriques, comme Kaléta et Souapiti, ont été construits sur le Konkouré.",
+            "Les cours d’eau servent aussi à irriguer les rizières, à pêcher et à alimenter les villes en eau. En Haute-Guinée, les plaines inondées par le Niger et ses affluents, comme le Milo qui passe à Kankan, sont favorables à la culture du riz.",
+            "Le déboisement autour des sources, les feux de brousse et l’orpaillage menacent ces cours d’eau. Protéger les forêts du Fouta-Djalon, c’est protéger l’eau de toute la sous-région."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La Guinée a un climat tropical, avec une saison sèche et une saison des pluies.",
+        "L’harmattan, vent sec, souffle en saison sèche ; la mousson, vent humide, apporte les pluies.",
+        "Le Fouta-Djalon est appelé le château d’eau de l’Afrique de l’Ouest.",
+        "Le Sénégal et la Gambie naissent dans le Fouta-Djalon ; le Niger naît aussi en Guinée, près de la frontière avec la Sierra Leone.",
+        "Ces fleuves servent à l’agriculture, à la pêche et à la production d’électricité."
+      ],
+      "exercices": [
+        {
+          "question": "Comment s’appelle le vent sec venu du Sahara pendant la saison sèche ?",
+          "choix": [
+            "La mousson",
+            "L’harmattan",
+            "La brise de mer",
+            "Le mistral"
+          ],
+          "bonne": 1,
+          "explication": "L’harmattan est un vent sec et poussiéreux venu du Sahara. La mousson, au contraire, est humide et vient de l’océan."
+        },
+        {
+          "question": "Pourquoi appelle-t-on le Fouta-Djalon « château d’eau de l’Afrique de l’Ouest » ?",
+          "choix": [
+            "Parce qu’il y pleut sans arrêt toute l’année",
+            "Parce que de grands fleuves de la région y prennent leur source",
+            "Parce qu’on y a construit de grands réservoirs",
+            "Parce qu’il est entouré par la mer"
+          ],
+          "bonne": 1,
+          "explication": "Un château d’eau est une région élevée et arrosée où naissent des fleuves : le Sénégal et la Gambie naissent dans le Fouta-Djalon."
+        },
+        {
+          "question": "Quel fleuve ne prend pas sa source en Guinée ?",
+          "choix": [
+            "Le Niger",
+            "Le Sénégal",
+            "La Gambie",
+            "Le Nil"
+          ],
+          "bonne": 3,
+          "explication": "Le Niger, le Sénégal et la Gambie naissent en Guinée. Le Nil coule dans le nord-est de l’Afrique, loin de la Guinée."
+        },
+        {
+          "question": "Où le Niger se jette-t-il ?",
+          "choix": [
+            "Dans l’océan Atlantique, près de Saint-Louis",
+            "Dans le golfe de Guinée, au Nigeria",
+            "Dans le lac Tchad",
+            "Dans la mer Méditerranée"
+          ],
+          "bonne": 1,
+          "explication": "Le Niger traverse la Guinée, le Mali, le Niger et le Nigeria, et se jette dans le golfe de Guinée. C’est le Sénégal qui rejoint l’océan près de Saint-Louis."
+        }
+      ]
+    },
+    {
+      "id": "population-ressources",
+      "titre": "Population, ressources et développement",
+      "resume": "Décrire la population guinéenne, ses activités agricoles et ses ressources minières, et comprendre les défis du développement.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Une population jeune et inégalement répartie",
+          "paragraphes": [
+            "La population guinéenne est très jeune : une grande partie des habitants a moins de 25 ans. Cette jeunesse est une force, mais elle demande beaucoup d’écoles, de centres de santé et d’emplois.",
+            "La population est inégalement répartie. Elle se concentre à Conakry, de loin la plus grande ville, et dans les villes régionales comme Kankan, Labé, Nzérékoré ou Kindia ; beaucoup de jeunes quittent les campagnes pour la capitale, c’est l’exode rural.",
+            "Le pays compte de nombreuses langues nationales, comme le soussou en Guinée maritime, le pular en Moyenne-Guinée, le malinké en Haute-Guinée, ou le kissi et le toma en Guinée forestière. Le français est la langue de l’enseignement et de l’administration."
+          ]
+        },
+        {
+          "titre": "L’agriculture, première activité",
+          "paragraphes": [
+            "L’agriculture fait vivre la majorité de la population. Le riz est l’aliment de base ; on cultive aussi le manioc, le maïs, le fonio, l’arachide et de nombreux fruits comme la mangue, la banane et l’ananas.",
+            "Chaque région a ses points forts : riz de mangrove et pêche en Guinée maritime, élevage dans le Fouta-Djalon, riz de plaine en Haute-Guinée, café et palmier à huile en Guinée forestière.",
+            "Beaucoup d’exploitations sont petites et utilisent des outils simples. De meilleures routes, la conservation et la transformation des récoltes permettraient de mieux nourrir le pays et d’augmenter les revenus des paysans."
+          ]
+        },
+        {
+          "titre": "Les ressources minières",
+          "paragraphes": [
+            "La Guinée possède un sous-sol très riche. Elle dispose de l’une des plus grandes réserves de bauxite du monde, exploitée notamment dans les régions de Boké et de Fria ; la bauxite est le minerai qui sert à fabriquer l’aluminium.",
+            "Le pays possède aussi d’importants gisements de fer, notamment dans les monts Simandou et au mont Nimba, en Guinée forestière. L’or est extrait en Haute-Guinée, en particulier autour de Siguiri, par des mines industrielles et par l’orpaillage ; on trouve aussi des diamants.",
+            "Les mines rapportent des devises à l’État et créent des emplois. Mais une grande partie du minerai est exportée sans être transformée sur place, et l’exploitation peut abîmer les sols, les forêts et les cours d’eau."
+          ]
+        },
+        {
+          "titre": "Les défis du développement",
+          "paragraphes": [
+            "Le développement, c’est l’amélioration des conditions de vie de la population : revenus, santé, éducation, accès à l’eau et à l’électricité. Malgré ses richesses naturelles, la Guinée doit encore relever de nombreux défis dans ces domaines.",
+            "Parmi ces défis figurent la transformation sur place des matières premières, l’amélioration des routes et de l’accès à l’électricité, la scolarisation de tous les enfants et l’emploi des jeunes. Les nombreux cours d’eau du pays, propices aux barrages hydroélectriques, sont un atout.",
+            "Le développement doit aussi être durable : répondre aux besoins d’aujourd’hui sans compromettre ceux des générations futures. Protéger les forêts, les sols et l’eau en fait partie."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La population guinéenne est jeune et se concentre à Conakry et dans les grandes villes.",
+        "L’agriculture fait vivre la majorité des habitants ; le riz est l’aliment de base.",
+        "La Guinée possède l’une des plus grandes réserves de bauxite du monde, ainsi que du fer, de l’or et des diamants.",
+        "Transformer les minerais sur place et développer les routes, l’électricité et l’école sont des défis majeurs.",
+        "Le développement durable répond aux besoins présents sans compromettre ceux des générations futures."
+      ],
+      "exercices": [
+        {
+          "question": "Quel minerai, qui sert à fabriquer l’aluminium, fait de la Guinée l’un des pays les mieux dotés du monde ?",
+          "choix": [
+            "Le fer",
+            "La bauxite",
+            "L’or",
+            "Le cuivre"
+          ],
+          "bonne": 1,
+          "explication": "La bauxite est le minerai de l’aluminium. La Guinée en possède l’une des plus grandes réserves du monde, notamment autour de Boké et de Fria."
+        },
+        {
+          "question": "Dans quelle région naturelle se trouvent les gisements de fer des monts Simandou ?",
+          "choix": [
+            "La Guinée maritime",
+            "La Moyenne-Guinée",
+            "La Guinée forestière",
+            "La Haute-Guinée, autour de Siguiri"
+          ],
+          "bonne": 2,
+          "explication": "Les monts Simandou, comme le mont Nimba, se trouvent en Guinée forestière. Siguiri, en Haute-Guinée, est connue pour son or."
+        },
+        {
+          "question": "Comment appelle-t-on le départ des habitants des campagnes vers les villes ?",
+          "choix": [
+            "L’émigration",
+            "L’exode rural",
+            "La croissance naturelle",
+            "L’urbanisme"
+          ],
+          "bonne": 1,
+          "explication": "L’exode rural désigne le départ des habitants des campagnes vers les villes, en Guinée surtout vers Conakry."
+        },
+        {
+          "question": "Quelle activité fait vivre la majorité de la population guinéenne ?",
+          "choix": [
+            "L’industrie",
+            "Les mines",
+            "L’agriculture",
+            "Le tourisme"
+          ],
+          "bonne": 2,
+          "explication": "Les mines rapportent beaucoup de devises, mais c’est l’agriculture qui fait vivre la majorité des habitants."
+        }
+      ]
+    }
+  ]
+}

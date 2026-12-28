@@ -640,16 +640,18 @@ describe('chaque profil voit ce qui le concerne', () => {
 
   it('LES CINQ PREMIERS ONGLETS, CEUX DU TÉLÉPHONE', () => {
     // Le recrutement ouvre sur les professeurs depuis le 19/12.
-    // 28/12 : « Élèves » entre dans la barre de l'école ; le recrutement passe au menu.
+    // 28/12 : « Élèves » est retiré (les élèves se gèrent dans leurs
+    // classes) ; le recrutement revient dans la barre.
     expect(barre('INSTITUTION')).toEqual([
-      '/tableau', '/configuration', '/eleves', '/presence', '/messages',
+      '/tableau', '/configuration', '/presence', '/messages', '/professeurs',
     ])
     // 19/12 : « Mes cours » réunit le direct, le domicile et les vidéos ;
     // le catalogue passe deuxième ; l'assistant s'ouvre depuis Messages.
     // 21/12 : le Labo entre ; le catalogue et les offres passent en portes
     // sur le tableau de bord.
+    // « Mes cours vidéo » (28/12) ouvre les vidéos ; le direct en est un sous-onglet.
     expect(barre('TEACHER')).toEqual([
-      '/tableau', '/direct/mes-seances', '/labo', '/quiz/mes-quiz', '/messages',
+      '/tableau', '/cours/mes-cours', '/labo', '/quiz/mes-quiz', '/messages',
     ])
     // Le groupe de la classe existe, l'élève en est membre, et aucun onglet
     // n'y menait sur le site avant le 15/12.
@@ -659,7 +661,8 @@ describe('chaque profil voit ce qui le concerne', () => {
       // « Examens blancs » remplace « Quiz » dans la barre, en deuxième (20/12).
       // Le Labo prend la place de Messages, devenu une icône en haut ; les
       // fiches d'un cours sont dans « Examens blancs » (21/12).
-      '/accueil', '/examens', '/labo', '/direct', '/cours',
+      // « Cours » (28/12) : les cours de 10e à lire, et les vidéos à un toucher.
+      '/accueil', '/examens', '/labo', '/direct', '/lecons',
     ])
   })
 
@@ -696,7 +699,7 @@ describe('chaque profil voit ce qui le concerne', () => {
     const menu = [...texte.slice(0, texte.indexOf('\n  ],')).matchAll(/to: '([^']+)'/g)]
       .map((m) => m[1])
     expect(menu).toEqual([
-      '/tableau', '/configuration', '/eleves', '/presence', '/messages', '/professeurs',
+      '/tableau', '/configuration', '/presence', '/messages', '/professeurs',
       '/mises-en-avant',
     ])
   })

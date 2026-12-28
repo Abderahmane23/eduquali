@@ -1,0 +1,648 @@
+{
+  "id": "physique",
+  "nom": "Physique",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "reflexion",
+      "titre": "La réflexion de la lumière",
+      "resume": "Comment la lumière se propage, rebondit sur un miroir plan et y forme une image.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "La lumière va en ligne droite",
+          "paragraphes": [
+            "Dans un milieu transparent et homogène, comme l’air ou l’eau pure, la lumière se propage en ligne droite : c’est la propagation rectiligne de la lumière. Dans le vide, elle parcourt environ 300 000 km en une seconde.",
+            "On représente le trajet de la lumière par un rayon lumineux : une droite munie d’une flèche qui indique le sens de propagation. Un ensemble de rayons forme un faisceau lumineux.",
+            "L’ombre d’un poteau, en plein soleil à Conakry, s’explique ainsi. La lumière ne contourne pas l’obstacle : derrière lui, une zone ne reçoit aucun rayon."
+          ]
+        },
+        {
+          "titre": "Les lois de la réflexion",
+          "paragraphes": [
+            "La réflexion est le changement de direction de la lumière qui rencontre une surface polie et repart dans son milieu d’origine. Un miroir plan est une surface plane et polie qui renvoie presque toute la lumière qu’elle reçoit.",
+            "Le rayon arrive sur le miroir au point d’incidence, où l’on trace la normale : la droite perpendiculaire au miroir en ce point. L’angle d’incidence (i) est l’angle entre le rayon incident et la normale ; l’angle de réflexion (r) est l’angle entre le rayon réfléchi et la normale.",
+            "Première loi : le rayon incident, la normale et le rayon réfléchi sont dans un même plan. Deuxième loi : l’angle de réflexion est égal à l’angle d’incidence."
+          ],
+          "formule": "r = i",
+          "exemple": {
+            "enonce": "Un rayon arrive sur un miroir plan en faisant un angle de 30° avec la surface du miroir. Quel est l’angle de réflexion ?",
+            "solution": [
+              "Les angles se mesurent par rapport à la normale, qui est perpendiculaire au miroir.",
+              "L’angle d’incidence vaut donc i = 90° − 30° = 60°.",
+              "D’après la deuxième loi, r = i = 60°.",
+              "Le rayon réfléchi fait lui aussi un angle de 30° avec la surface du miroir."
+            ]
+          }
+        },
+        {
+          "titre": "L’image dans un miroir plan",
+          "paragraphes": [
+            "L’image d’un objet dans un miroir plan est symétrique de l’objet par rapport au miroir. Elle se trouve derrière le miroir, à la même distance que l’objet devant lui, et elle a la même taille que l’objet.",
+            "Cette image est virtuelle : on la voit, mais on ne peut pas la recueillir sur un écran. Les rayons réfléchis semblent venir de derrière le miroir, alors qu’aucune lumière n’y passe.",
+            "La symétrie échange la gauche et la droite : devant un miroir, votre main droite paraît être une main gauche. C’est pourquoi le mot AMBULANCE est souvent écrit à l’envers sur l’avant des ambulances : le conducteur qui les précède le lit à l’endroit dans son rétroviseur."
+          ],
+          "exemple": {
+            "enonce": "Une élève se tient à 1,5 m d’un miroir plan. À quelle distance d’elle se trouve son image ?",
+            "solution": [
+              "L’image est symétrique de l’élève par rapport au miroir : elle est à 1,5 m derrière le miroir.",
+              "La distance entre l’élève et son image vaut donc 1,5 m + 1,5 m = 3 m.",
+              "Si l’élève avance de 0,5 m, elle n’est plus qu’à 1 m du miroir, et son image est à 2 m d’elle."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Dans un milieu transparent et homogène, la lumière se propage en ligne droite.",
+        "Les angles d’incidence et de réflexion se mesurent par rapport à la normale au miroir.",
+        "L’angle de réflexion est égal à l’angle d’incidence : r = i.",
+        "L’image donnée par un miroir plan est virtuelle, de même taille que l’objet et symétrique de lui par rapport au miroir."
+      ],
+      "exercices": [
+        {
+          "question": "Un rayon lumineux arrive sur un miroir plan avec un angle d’incidence de 40°. Quel est l’angle de réflexion ?",
+          "choix": [
+            "20°",
+            "40°",
+            "50°",
+            "80°"
+          ],
+          "bonne": 1,
+          "explication": "D’après la deuxième loi de la réflexion, l’angle de réflexion est égal à l’angle d’incidence : r = i = 40°."
+        },
+        {
+          "question": "Par rapport à quoi mesure-t-on l’angle d’incidence ?",
+          "choix": [
+            "Par rapport à la surface du miroir",
+            "Par rapport à la normale au miroir",
+            "Par rapport au rayon réfléchi",
+            "Par rapport au sol"
+          ],
+          "bonne": 1,
+          "explication": "L’angle d’incidence est l’angle entre le rayon incident et la normale, la droite perpendiculaire au miroir au point d’incidence."
+        },
+        {
+          "question": "Un objet est placé à 2 m devant un miroir plan. Où se trouve son image ?",
+          "choix": [
+            "À 2 m derrière le miroir",
+            "À 1 m derrière le miroir",
+            "À 4 m derrière le miroir",
+            "Sur la surface du miroir"
+          ],
+          "bonne": 0,
+          "explication": "L’image est symétrique de l’objet par rapport au miroir : elle est à la même distance, 2 m, mais derrière le miroir."
+        },
+        {
+          "question": "Pourquoi dit-on que l’image donnée par un miroir plan est virtuelle ?",
+          "choix": [
+            "Parce qu’elle est plus petite que l’objet",
+            "Parce qu’on ne peut pas la recueillir sur un écran",
+            "Parce qu’elle est renversée de haut en bas",
+            "Parce qu’on ne la voit que de face"
+          ],
+          "bonne": 1,
+          "explication": "Une image virtuelle se voit dans le miroir mais ne se forme pas sur un écran : aucune lumière ne passe réellement derrière le miroir."
+        }
+      ]
+    },
+    {
+      "id": "refraction",
+      "titre": "La réfraction de la lumière",
+      "resume": "Pourquoi la lumière change de direction en passant de l’air à l’eau ou au verre.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Qu’est-ce que la réfraction ?",
+          "paragraphes": [
+            "La réfraction est le changement de direction de la lumière quand elle traverse la surface de séparation entre deux milieux transparents différents. Elle se produit par exemple au passage de l’air à l’eau, ou de l’air au verre.",
+            "La lumière ne se propage pas à la même vitesse dans tous les milieux. Elle est plus lente dans l’eau et dans le verre que dans l’air, et ce changement de vitesse fait dévier le rayon.",
+            "Une partie de la lumière est aussi réfléchie par la surface. C’est pourquoi on voit à la fois le fond d’une flaque d’eau et le reflet du ciel."
+          ]
+        },
+        {
+          "titre": "Le vocabulaire de la réfraction",
+          "paragraphes": [
+            "Au point d’incidence, on trace la normale à la surface de séparation. L’angle d’incidence (i) est l’angle entre le rayon incident et la normale ; l’angle de réfraction (r) est l’angle entre le rayon réfracté et la normale.",
+            "Le rayon incident, la normale et le rayon réfracté sont dans un même plan. Le rayon réfracté passe de l’autre côté de la normale.",
+            "Un rayon qui arrive perpendiculairement à la surface, avec un angle d’incidence nul, traverse sans être dévié."
+          ]
+        },
+        {
+          "titre": "L’indice de réfraction",
+          "paragraphes": [
+            "Chaque milieu transparent a un indice de réfraction (n), un nombre sans unité. Il est égal à la vitesse de la lumière dans le vide (c) divisée par sa vitesse dans le milieu (v).",
+            "Il vaut environ 1,00 pour l’air, 1,33 pour l’eau et 1,5 pour un verre courant. Plus l’indice est grand, plus la lumière est lente dans ce milieu.",
+            "Quand la lumière passe dans un milieu d’indice plus grand, par exemple de l’air à l’eau, le rayon réfracté se rapproche de la normale : l’angle de réfraction est plus petit que l’angle d’incidence. Dans l’autre sens, de l’eau vers l’air, le rayon s’écarte de la normale."
+          ],
+          "formule": "n = c ÷ v",
+          "exemple": {
+            "enonce": "Dans l’eau, la lumière se propage à environ 225 000 km/s. Dans le vide, sa vitesse est d’environ 300 000 km/s. Calculez l’indice de réfraction de l’eau.",
+            "solution": [
+              "On écrit les données : c = 300 000 km/s et v = 225 000 km/s.",
+              "n = c ÷ v = 300 000 ÷ 225 000.",
+              "n ≈ 1,33, sans unité, car les deux vitesses sont dans la même unité."
+            ]
+          }
+        },
+        {
+          "titre": "La réfraction autour de vous",
+          "paragraphes": [
+            "Une paille plongée dans un verre d’eau paraît cassée à la surface. Les rayons qui viennent de la partie immergée sont déviés en sortant de l’eau ; l’œil, qui suppose que la lumière va en ligne droite, voit cette partie plus haut qu’elle n’est.",
+            "Pour la même raison, le fond d’un seau d’eau ou d’une rivière paraît moins profond qu’il ne l’est vraiment. Un pêcheur qui veut harponner un poisson doit viser plus bas que l’endroit où il le voit.",
+            "Les verres de lunettes et les loupes utilisent la réfraction pour dévier la lumière de façon voulue."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La réfraction est le changement de direction de la lumière à la surface de séparation de deux milieux transparents.",
+        "Les angles d’incidence et de réfraction se mesurent par rapport à la normale.",
+        "En passant de l’air à l’eau ou au verre, le rayon réfracté se rapproche de la normale.",
+        "Un rayon qui arrive perpendiculairement à la surface n’est pas dévié.",
+        "L’indice de réfraction vaut environ 1 pour l’air, 1,33 pour l’eau et 1,5 pour le verre."
+      ],
+      "exercices": [
+        {
+          "question": "Une paille plongée dans un verre d’eau paraît cassée. Quel phénomène l’explique ?",
+          "choix": [
+            "La réflexion",
+            "La réfraction",
+            "L’ombre",
+            "L’absorption"
+          ],
+          "bonne": 1,
+          "explication": "La lumière qui sort de l’eau change de direction à la surface de séparation entre l’eau et l’air : c’est la réfraction."
+        },
+        {
+          "question": "Un rayon passe de l’air dans l’eau avec un angle d’incidence de 45°. Que peut-on dire de l’angle de réfraction ?",
+          "choix": [
+            "Il est égal à 45°",
+            "Il est plus grand que 45°",
+            "Il est plus petit que 45°",
+            "Il est égal à 90°"
+          ],
+          "bonne": 2,
+          "explication": "L’eau a un indice plus grand que l’air : le rayon réfracté se rapproche de la normale, donc l’angle de réfraction est plus petit que 45°."
+        },
+        {
+          "question": "Un rayon arrive perpendiculairement à la surface d’un bloc de verre. Que se passe-t-il ?",
+          "choix": [
+            "Il traverse sans être dévié",
+            "Il est entièrement réfléchi",
+            "Il se rapproche de la normale",
+            "Il s’écarte de la normale"
+          ],
+          "bonne": 0,
+          "explication": "Avec un angle d’incidence nul, le rayon suit la normale : il entre dans le verre sans changer de direction."
+        },
+        {
+          "question": "Dans lequel de ces milieux la lumière est-elle la plus lente ?",
+          "choix": [
+            "L’air (n ≈ 1,00)",
+            "L’eau (n ≈ 1,33)",
+            "Le verre (n ≈ 1,5)"
+          ],
+          "bonne": 2,
+          "explication": "Plus l’indice de réfraction est grand, plus la lumière est lente. Le verre a ici le plus grand indice."
+        }
+      ]
+    },
+    {
+      "id": "lentilles",
+      "titre": "Les lentilles et les images",
+      "resume": "La lentille convergente, son foyer, sa distance focale et la construction de l’image d’un objet.",
+      "duree": 9,
+      "labo": "optique",
+      "sections": [
+        {
+          "titre": "Lentilles convergentes et divergentes",
+          "paragraphes": [
+            "Une lentille est un objet transparent, en verre ou en plastique, limité par deux faces dont l’une au moins est bombée. Elle dévie la lumière par réfraction.",
+            "Une lentille convergente a des bords minces : elle rassemble les rayons lumineux. Une lentille divergente a des bords épais : elle les écarte.",
+            "Pour reconnaître une lentille convergente, regardez de près un texte à travers elle : les lettres paraissent plus grandes."
+          ]
+        },
+        {
+          "titre": "Centre optique, foyer et distance focale",
+          "paragraphes": [
+            "Le centre optique (O) est le point situé au centre de la lentille : un rayon qui passe par lui n’est pas dévié. L’axe optique est la droite qui passe par O, perpendiculairement à la lentille.",
+            "Des rayons parallèles à l’axe optique ressortent d’une lentille convergente en passant tous par un même point : le foyer image (F′). Le foyer objet (F) est son symétrique par rapport à O.",
+            "La distance focale (f) est la distance entre le centre optique et le foyer image, en mètres. La vergence (C) est l’inverse de la distance focale : elle s’exprime en dioptries (δ), et plus elle est grande, plus la lentille est convergente.",
+            "Au soleil, une loupe concentre la lumière en un petit point brillant : c’est le foyer. Ce point peut enflammer une feuille sèche, ne laissez donc jamais une loupe en plein soleil."
+          ],
+          "formule": "C = 1 ÷ f",
+          "exemple": {
+            "enonce": "Une lentille convergente a une distance focale de 25 cm. Calculez sa vergence.",
+            "solution": [
+              "On convertit la distance focale en mètres : f = 25 cm = 0,25 m.",
+              "C = 1 ÷ f = 1 ÷ 0,25.",
+              "C = 4 δ, soit 4 dioptries."
+            ]
+          }
+        },
+        {
+          "titre": "Construire l’image d’un objet",
+          "paragraphes": [
+            "Pour trouver l’image B′ du point B d’un objet AB, on trace deux des trois rayons particuliers issus de B. Le rayon qui passe par le centre optique O n’est pas dévié ; le rayon parallèle à l’axe optique ressort en passant par le foyer image F′.",
+            "Le troisième rayon passe par le foyer objet F et ressort parallèle à l’axe optique. Le point où ces rayons se croisent après la lentille est l’image B′.",
+            "Si l’objet est plus loin de la lentille que le foyer objet F, les rayons se croisent réellement : l’image est réelle et renversée, et on peut la recueillir sur un écran. C’est le principe de l’appareil photo et du projecteur.",
+            "Si l’objet est entre le foyer objet F et la lentille, les rayons ressortent en s’écartant et ne forment aucune image sur un écran. En regardant à travers la lentille, on voit alors une image virtuelle, droite et agrandie."
+          ],
+          "exemple": {
+            "enonce": "Un objet est placé à 30 cm d’une lentille convergente de distance focale 10 cm. Quelle sorte d’image obtient-on ?",
+            "solution": [
+              "La distance focale vaut f = 10 cm : le foyer objet F est à 10 cm devant la lentille.",
+              "L’objet est à 30 cm, donc plus loin que F.",
+              "Les rayons issus de l’objet se croisent après la lentille : l’image est réelle et renversée.",
+              "La construction à l’échelle montre qu’elle se forme à 15 cm derrière la lentille et qu’elle est deux fois plus petite que l’objet."
+            ]
+          }
+        },
+        {
+          "titre": "La loupe",
+          "paragraphes": [
+            "Une loupe est une lentille convergente de courte distance focale. On place l’objet entre la lentille et son foyer objet, puis on regarde à travers : on voit une image virtuelle, droite et plus grande que l’objet.",
+            "Elle sert à lire de petits caractères ou à observer un insecte et les nervures d’une feuille en cours de SVT."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Une lentille convergente a des bords minces et rassemble les rayons lumineux.",
+        "Des rayons parallèles à l’axe optique convergent au foyer image F′ ; la distance focale f est la distance OF′.",
+        "Un rayon qui passe par le centre optique n’est pas dévié.",
+        "Un objet placé au-delà du foyer objet donne une image réelle et renversée, qui se recueille sur un écran.",
+        "Un objet placé entre le foyer objet et la lentille donne une image virtuelle, droite et agrandie : c’est le principe de la loupe."
+      ],
+      "exercices": [
+        {
+          "question": "Comment ressort un rayon qui arrive parallèlement à l’axe optique d’une lentille convergente ?",
+          "choix": [
+            "Il passe par le foyer image F′",
+            "Il passe par le centre optique sans être dévié",
+            "Il reste parallèle à l’axe optique",
+            "Il revient en arrière"
+          ],
+          "bonne": 0,
+          "explication": "Tous les rayons parallèles à l’axe optique convergent, après la lentille, au foyer image F′."
+        },
+        {
+          "question": "Une loupe a une distance focale de 5 cm. Où faut-il placer un timbre pour le voir agrandi à travers elle ?",
+          "choix": [
+            "À 3 cm de la loupe",
+            "À 10 cm de la loupe",
+            "À 15 cm de la loupe",
+            "À 20 cm de la loupe"
+          ],
+          "bonne": 0,
+          "explication": "Pour obtenir une image virtuelle agrandie, l’objet doit être entre la lentille et le foyer objet, donc à moins de 5 cm : seule la position à 3 cm convient."
+        },
+        {
+          "question": "Quelle image une lentille convergente donne-t-elle d’un objet placé au-delà de son foyer objet ?",
+          "choix": [
+            "Une image virtuelle et droite",
+            "Une image réelle et renversée",
+            "Une image virtuelle et renversée",
+            "Aucune image"
+          ],
+          "bonne": 1,
+          "explication": "Les rayons se croisent réellement après la lentille : l’image est réelle, renversée, et on peut la recueillir sur un écran."
+        },
+        {
+          "question": "Une lentille a une distance focale de 0,5 m. Quelle est sa vergence ?",
+          "choix": [
+            "0,5 δ",
+            "2 δ",
+            "5 δ",
+            "50 δ"
+          ],
+          "bonne": 1,
+          "explication": "La vergence est l’inverse de la distance focale exprimée en mètres : C = 1 ÷ f = 1 ÷ 0,5 = 2 δ."
+        }
+      ]
+    },
+    {
+      "id": "travail-puissance",
+      "titre": "Le travail et la puissance",
+      "resume": "Calculer le travail d’une force constante, puis la puissance avec laquelle il est fourni.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Le travail d’une force",
+          "paragraphes": [
+            "Une force travaille lorsque son point d’application se déplace. Si vous poussez un mur qui ne bouge pas, vous vous fatiguez, mais votre force ne travaille pas au sens de la physique.",
+            "Quand le déplacement se fait dans la direction et le sens de la force, le travail de la force (W) est égal à l’intensité de la force (F), en newtons, multipliée par la longueur du déplacement (d), en mètres.",
+            "Le travail s’exprime en joules (J). Un joule est le travail d’une force de 1 newton dont le point d’application se déplace de 1 mètre dans sa direction."
+          ],
+          "formule": "W = F × d",
+          "exemple": {
+            "enonce": "Au marché de Madina, un porteur pousse une brouette avec une force de 150 N sur 40 m, dans le sens du mouvement. Calculez le travail de sa force.",
+            "solution": [
+              "On écrit les données : F = 150 N et d = 40 m.",
+              "W = F × d = 150 × 40.",
+              "W = 6 000 J, soit 6 kJ."
+            ]
+          }
+        },
+        {
+          "titre": "Moteur, résistant ou nul",
+          "paragraphes": [
+            "Quand une force agit dans le sens du déplacement, son travail est positif : on dit qu’il est moteur. Quand elle s’oppose au déplacement, comme les frottements, son travail est négatif : il est résistant.",
+            "Une force perpendiculaire au déplacement ne travaille pas. Le poids d’un cartable porté sur une route plate ne travaille pas, car il est vertical et le déplacement est horizontal.",
+            "Quand un objet de masse (m) descend d’une hauteur (h), son poids fournit un travail moteur égal à m × g × h, où g est l’intensité de la pesanteur. L’intensité de la pesanteur vaut environ 9,8 N/kg sur Terre ; on l’arrondit souvent à 10 N/kg."
+          ],
+          "exemple": {
+            "enonce": "On remonte un seau d’eau de 10 kg d’un puits profond de 8 m, à vitesse constante. Quel est le travail du poids du seau ? (g = 10 N/kg)",
+            "solution": [
+              "Le poids vaut m × g = 10 × 10 = 100 N.",
+              "Le seau monte de 8 m : son poids, dirigé vers le bas, s’oppose au déplacement.",
+              "Le travail du poids est résistant : W = −100 × 8 = −800 J.",
+              "La personne qui tire la corde fournit, elle, un travail moteur de 800 J."
+            ]
+          }
+        },
+        {
+          "titre": "La puissance",
+          "paragraphes": [
+            "La puissance (P) indique la rapidité avec laquelle un travail est fourni. Deux personnes qui montent le même sac de riz au même étage fournissent le même travail, mais la plus rapide est la plus puissante.",
+            "La puissance est égale au travail (W), en joules, divisé par la durée (t), en secondes, pendant laquelle il est fourni. On en tire aussi W = P × t.",
+            "Elle s’exprime en watts (W) : un watt correspond à un joule fourni en une seconde, et 1 kW = 1 000 W. Ne confondez pas la lettre W du travail et le symbole W du watt."
+          ],
+          "formule": "P = W ÷ t",
+          "exemple": {
+            "enonce": "Une pompe électrique fournit un travail de 36 000 J en 2 minutes pour remplir un réservoir. Quelle est sa puissance ?",
+            "solution": [
+              "On convertit la durée en secondes : t = 2 min = 2 × 60 = 120 s.",
+              "P = W ÷ t = 36 000 ÷ 120.",
+              "P = 300 W."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une force travaille quand son point d’application se déplace.",
+        "Le travail d’une force constante dans la direction du déplacement vaut W = F × d, en joules.",
+        "Une force perpendiculaire au déplacement ne travaille pas ; une force opposée au déplacement a un travail résistant.",
+        "La puissance vaut P = W ÷ t, en watts, avec la durée en secondes."
+      ],
+      "exercices": [
+        {
+          "question": "Une force de 200 N déplace une caisse de 5 m dans sa direction. Quel est son travail ?",
+          "choix": [
+            "40 J",
+            "205 J",
+            "1 000 J",
+            "10 000 J"
+          ],
+          "bonne": 2,
+          "explication": "W = F × d = 200 × 5 = 1 000 J."
+        },
+        {
+          "question": "Un élève porte son cartable en marchant 50 m sur une route plate. Le travail du poids du cartable est :",
+          "choix": [
+            "moteur",
+            "résistant",
+            "nul"
+          ],
+          "bonne": 2,
+          "explication": "Le poids est vertical et le déplacement horizontal : une force perpendiculaire au déplacement ne travaille pas."
+        },
+        {
+          "question": "Un moteur fournit un travail de 6 000 J en 30 s. Quelle est sa puissance ?",
+          "choix": [
+            "200 W",
+            "5 970 W",
+            "6 030 W",
+            "180 000 W"
+          ],
+          "bonne": 0,
+          "explication": "P = W ÷ t = 6 000 ÷ 30 = 200 W."
+        },
+        {
+          "question": "Une lampe de 60 W reste allumée pendant 10 s. Quelle énergie reçoit-elle ?",
+          "choix": [
+            "6 J",
+            "70 J",
+            "600 J",
+            "6 000 J"
+          ],
+          "bonne": 2,
+          "explication": "De P = W ÷ t, on tire W = P × t = 60 × 10 = 600 J."
+        }
+      ]
+    },
+    {
+      "id": "energie-mecanique",
+      "titre": "L’énergie mécanique",
+      "resume": "L’énergie cinétique, l’énergie de position et leurs échanges pendant une chute.",
+      "duree": 6,
+      "labo": "chute",
+      "sections": [
+        {
+          "titre": "L’énergie cinétique",
+          "paragraphes": [
+            "Un corps en mouvement possède une énergie liée à sa vitesse : l’énergie cinétique (Ec). Elle est d’autant plus grande que le corps est lourd et rapide.",
+            "Elle se calcule à partir de la masse (m), en kilogrammes, et de la vitesse (v), en mètres par seconde. Elle s’exprime en joules.",
+            "La vitesse est au carré : quand elle double, l’énergie cinétique est multipliée par quatre. C’est pourquoi un choc à grande vitesse est bien plus grave qu’un choc lent."
+          ],
+          "formule": "Ec = ½ × m × v²",
+          "exemple": {
+            "enonce": "Une moto de 150 kg, conducteur compris, roule à 10 m/s. Calculez son énergie cinétique.",
+            "solution": [
+              "On écrit les données : m = 150 kg et v = 10 m/s.",
+              "Ec = ½ × 150 × 10² = ½ × 150 × 100.",
+              "Ec = 7 500 J."
+            ]
+          }
+        },
+        {
+          "titre": "L’énergie de position",
+          "paragraphes": [
+            "Un corps placé en hauteur possède une énergie liée à sa position : l’énergie potentielle de pesanteur (Ep), ou énergie de position. Une mangue accrochée à sa branche en possède ; en tombant, elle la transforme en mouvement.",
+            "Elle dépend de la masse (m), de l’intensité de la pesanteur (g) et de la hauteur (h), en mètres, au-dessus d’un niveau de référence, souvent le sol. L’intensité de la pesanteur vaut environ 9,8 N/kg sur Terre, arrondie à 10 N/kg dans les exercices."
+          ],
+          "formule": "Ep = m × g × h",
+          "exemple": {
+            "enonce": "Une mangue de 0,4 kg pend à 5 m du sol. Calculez son énergie de position par rapport au sol (g = 10 N/kg).",
+            "solution": [
+              "On écrit les données : m = 0,4 kg, g = 10 N/kg et h = 5 m.",
+              "Ep = m × g × h = 0,4 × 10 × 5.",
+              "Ep = 20 J."
+            ]
+          }
+        },
+        {
+          "titre": "L’énergie mécanique se conserve",
+          "paragraphes": [
+            "L’énergie mécanique (Em) d’un corps est la somme de son énergie cinétique et de son énergie de position.",
+            "Pendant une chute, l’énergie de position diminue et l’énergie cinétique augmente : l’une se transforme en l’autre. Si les frottements de l’air sont négligeables, l’énergie mécanique se conserve : elle garde la même valeur pendant toute la chute.",
+            "Avec des frottements, une partie de l’énergie mécanique se transforme en chaleur, et l’énergie mécanique diminue. Une feuille qui tombe lentement en est un exemple."
+          ],
+          "formule": "Em = Ec + Ep",
+          "exemple": {
+            "enonce": "La mangue de 0,4 kg se détache à 5 m du sol, sans vitesse. Avec quelle vitesse touche-t-elle le sol, si l’on néglige les frottements ?",
+            "solution": [
+              "En haut : Ec = 0 et Ep = 20 J, donc Em = 20 J.",
+              "Au sol : Ep = 0 ; l’énergie mécanique se conserve, donc Ec = 20 J.",
+              "½ × 0,4 × v² = 20, soit 0,2 × v² = 20, donc v² = 100.",
+              "v = 10 m/s."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’énergie cinétique d’un corps en mouvement vaut Ec = ½ × m × v², en joules.",
+        "L’énergie de position d’un corps en hauteur vaut Ep = m × g × h.",
+        "L’énergie mécanique est la somme Em = Ec + Ep.",
+        "Sans frottements, l’énergie mécanique se conserve : pendant une chute, l’énergie de position se change en énergie cinétique."
+      ],
+      "exercices": [
+        {
+          "question": "Un ballon de 0,5 kg roule à 4 m/s. Quelle est son énergie cinétique ?",
+          "choix": [
+            "1 J",
+            "2 J",
+            "4 J",
+            "8 J"
+          ],
+          "bonne": 2,
+          "explication": "Ec = ½ × m × v² = ½ × 0,5 × 4² = ½ × 0,5 × 16 = 4 J."
+        },
+        {
+          "question": "Si la vitesse d’une voiture double, son énergie cinétique :",
+          "choix": [
+            "reste la même",
+            "double",
+            "est multipliée par 4",
+            "est divisée par 2"
+          ],
+          "bonne": 2,
+          "explication": "L’énergie cinétique dépend du carré de la vitesse : 2² = 4, elle est donc multipliée par 4."
+        },
+        {
+          "question": "Un sac de riz de 25 kg est posé sur une étagère à 2 m du sol. Quelle est son énergie de position par rapport au sol ? (g = 10 N/kg)",
+          "choix": [
+            "50 J",
+            "250 J",
+            "500 J",
+            "5 000 J"
+          ],
+          "bonne": 2,
+          "explication": "Ep = m × g × h = 25 × 10 × 2 = 500 J."
+        },
+        {
+          "question": "Un objet tombe sans frottements. Que devient son énergie mécanique pendant la chute ?",
+          "choix": [
+            "Elle augmente",
+            "Elle diminue",
+            "Elle reste constante",
+            "Elle devient nulle"
+          ],
+          "bonne": 2,
+          "explication": "Sans frottements, l’énergie de position perdue se retrouve en énergie cinétique : leur somme, l’énergie mécanique, reste constante."
+        }
+      ]
+    },
+    {
+      "id": "mesures",
+      "titre": "Mesures et démarche expérimentale",
+      "resume": "Les grandeurs, les unités du Système international, les conversions et la lecture d’un graphique.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Grandeurs et unités",
+          "paragraphes": [
+            "Une grandeur physique est une propriété que l’on peut mesurer : une longueur, une masse, une durée, une température. Le résultat d’une mesure s’écrit avec un nombre et une unité, par exemple 2,5 m.",
+            "Le Système international d’unités (SI) fixe les unités de base utilisées dans le monde entier. Parmi elles : le mètre (m) pour la longueur, le kilogramme (kg) pour la masse, la seconde (s) pour la durée, l’ampère (A) pour l’intensité du courant et le kelvin (K) pour la température.",
+            "D’autres unités en découlent : le newton (N) pour la force, le joule (J) pour l’énergie, le watt (W) pour la puissance. Dans la vie courante, la température s’exprime aussi en degrés Celsius (°C)."
+          ]
+        },
+        {
+          "titre": "Multiples et conversions",
+          "paragraphes": [
+            "Un préfixe placé devant l’unité indique un multiple ou une fraction de celle-ci. Kilo (k) multiplie par 1 000, centi (c) divise par 100 et milli (m) divise par 1 000.",
+            "Pour convertir, on remplace l’unité par sa valeur dans l’autre unité, puis on calcule. Avant un calcul, exprimez chaque grandeur dans l’unité du Système international.",
+            "La vitesse moyenne (v) est égale à la distance parcourue (d) divisée par la durée du parcours (t). En unités du Système international, elle s’exprime en mètres par seconde (m/s)."
+          ],
+          "formule": "1 km = 1 000 m ; 1 m = 100 cm ; 1 g = 1 000 mg ; 1 h = 3 600 s",
+          "exemple": {
+            "enonce": "Un taxi-moto parcourt 18 km en une demi-heure. Calculez sa vitesse moyenne en km/h, puis en m/s.",
+            "solution": [
+              "En km/h : v = d ÷ t = 18 ÷ 0,5 = 36 km/h.",
+              "En unités du Système international : d = 18 km = 18 000 m et t = 0,5 h = 1 800 s.",
+              "v = 18 000 ÷ 1 800 = 10 m/s.",
+              "On retrouve la règle pratique : pour passer des km/h aux m/s, on divise par 3,6."
+            ]
+          }
+        },
+        {
+          "titre": "Mesurer, noter, représenter",
+          "paragraphes": [
+            "Une démarche expérimentale suit des étapes : observer, poser une question, proposer une hypothèse, réaliser une expérience, puis conclure. La conclusion dit si l’hypothèse est confirmée ou rejetée.",
+            "Toute mesure comporte une part d’erreur. Pour la réduire, on répète la mesure plusieurs fois et on calcule la moyenne des résultats.",
+            "On note les mesures dans un tableau, avec le nom de la grandeur et son unité en tête de chaque colonne. On les reporte ensuite sur un graphique, une grandeur sur chaque axe, avec une échelle régulière.",
+            "Si les points sont alignés sur une droite qui passe par l’origine, les deux grandeurs sont proportionnelles. Leur rapport est alors le même pour toutes les mesures."
+          ],
+          "exemple": {
+            "enonce": "On suspend des masses à un ressort et on mesure son allongement : 100 g donnent 2 cm, 200 g donnent 4 cm, 300 g donnent 6 cm. Que concluez-vous ?",
+            "solution": [
+              "On calcule le rapport allongement ÷ masse : 2 ÷ 100 = 0,02 ; 4 ÷ 200 = 0,02 ; 6 ÷ 300 = 0,02.",
+              "Le rapport est le même, 0,02 cm par gramme : l’allongement est proportionnel à la masse suspendue.",
+              "Sur le graphique, les trois points sont alignés sur une droite qui passe par l’origine."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le résultat d’une mesure s’écrit avec un nombre et une unité.",
+        "Le mètre, le kilogramme, la seconde, l’ampère et le kelvin sont des unités de base du Système international.",
+        "Avant un calcul, on convertit chaque grandeur dans l’unité du Système international.",
+        "Des points alignés sur une droite qui passe par l’origine traduisent une proportionnalité."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est l’unité de masse du Système international ?",
+          "choix": [
+            "Le gramme",
+            "Le kilogramme",
+            "La tonne",
+            "Le newton"
+          ],
+          "bonne": 1,
+          "explication": "L’unité de masse du Système international est le kilogramme (kg). Le newton est l’unité de force, pas de masse."
+        },
+        {
+          "question": "Combien de secondes y a-t-il dans 2 h ?",
+          "choix": [
+            "120 s",
+            "720 s",
+            "3 600 s",
+            "7 200 s"
+          ],
+          "bonne": 3,
+          "explication": "1 h = 3 600 s, donc 2 h = 2 × 3 600 = 7 200 s."
+        },
+        {
+          "question": "Une vitesse de 72 km/h correspond à :",
+          "choix": [
+            "7,2 m/s",
+            "20 m/s",
+            "72 m/s",
+            "259,2 m/s"
+          ],
+          "bonne": 1,
+          "explication": "72 km/h = 72 000 m ÷ 3 600 s = 20 m/s. Pour passer des km/h aux m/s, on divise par 3,6."
+        },
+        {
+          "question": "Sur un graphique, les points de mesure sont alignés sur une droite qui passe par l’origine. Que peut-on conclure ?",
+          "choix": [
+            "Les deux grandeurs sont proportionnelles",
+            "Les mesures sont fausses",
+            "Une grandeur ne dépend pas de l’autre",
+            "Les deux grandeurs sont égales"
+          ],
+          "bonne": 0,
+          "explication": "Une droite qui passe par l’origine traduit une proportionnalité : le rapport entre les deux grandeurs est constant."
+        }
+      ]
+    }
+  ]
+}

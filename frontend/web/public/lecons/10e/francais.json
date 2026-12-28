@@ -1,0 +1,677 @@
+{
+  "id": "francais",
+  "nom": "Français",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "phrase-complexe",
+      "titre": "La phrase complexe",
+      "resume": "Reconnaître les propositions d’une phrase et le rôle des subordonnées relatives, conjonctives et circonstancielles.",
+      "duree": 7,
+      "labo": "phrase",
+      "sections": [
+        {
+          "titre": "Phrase simple et phrase complexe",
+          "paragraphes": [
+            "Une proposition est un groupe de mots organisé autour d’un verbe conjugué. Une phrase simple contient un seul verbe conjugué, donc une seule proposition. Une phrase complexe en contient plusieurs.",
+            "Pour compter les propositions, repérez les verbes conjugués : il y a autant de propositions que de verbes conjugués. Les infinitifs et les participes employés seuls ne comptent pas."
+          ],
+          "formule": "Nombre de propositions = nombre de verbes conjugués",
+          "exemple": {
+            "enonce": "Combien de propositions la phrase « Le maître entre, les élèves se lèvent et la leçon commence » contient-elle ?",
+            "solution": [
+              "Les verbes conjugués sont « entre », « se lèvent » et « commence ».",
+              "La phrase contient donc trois propositions."
+            ]
+          }
+        },
+        {
+          "titre": "Indépendantes, principale et subordonnée",
+          "paragraphes": [
+            "Une proposition indépendante ne dépend d’aucune autre, et aucune autre ne dépend d’elle. Les indépendantes peuvent être juxtaposées, séparées par une virgule ou un point-virgule, ou coordonnées par une conjonction comme mais, ou, et, donc, or, ni, car.",
+            "Une proposition subordonnée dépend d’une autre proposition, appelée principale. Elle est introduite par un mot subordonnant : un pronom relatif (qui, que, dont, où) ou une conjonction de subordination (que, quand, parce que, si, bien que).",
+            "La principale peut souvent se lire seule, alors que la subordonnée ne le peut pas. Dans « Je pense qu’il pleuvra », « Je pense » est la principale et « qu’il pleuvra » est la subordonnée."
+          ]
+        },
+        {
+          "titre": "Les trois sortes de subordonnées",
+          "paragraphes": [
+            "La subordonnée relative commence par un pronom relatif et complète un nom, appelé antécédent. Dans « Le livre que vous lisez est passionnant », la relative « que vous lisez » complète le nom « livre ».",
+            "La subordonnée conjonctive complétive commence par « que » et complète le plus souvent un verbe. Elle joue alors le rôle d’un complément d’objet : « Je sais que vous travaillez ».",
+            "La subordonnée circonstancielle précise une circonstance de l’action principale : le temps, la cause, la conséquence, le but, la condition ou la concession. Elle est introduite par une conjonction comme quand, parce que, si bien que, afin que, si, bien que.",
+            "Pour distinguer les deux « que », cherchez ce qu’ils remplacent. Le pronom relatif « que » reprend un nom placé avant lui et joue un rôle dans la subordonnée ; la conjonction « que » ne remplace rien."
+          ],
+          "exemple": {
+            "enonce": "Analysez la phrase : « Quand la pluie cessa, les enfants qui jouaient dehors rentrèrent. »",
+            "solution": [
+              "Trois verbes conjugués : « cessa », « jouaient » et « rentrèrent ». Il y a donc trois propositions.",
+              "« les enfants rentrèrent » est la principale.",
+              "« Quand la pluie cessa » est une subordonnée circonstancielle de temps.",
+              "« qui jouaient dehors » est une subordonnée relative ; son antécédent est « enfants »."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une phrase complexe contient autant de propositions que de verbes conjugués.",
+        "Les indépendantes sont juxtaposées ou coordonnées ; la subordonnée dépend d’une principale.",
+        "La relative commence par un pronom relatif et complète un nom, son antécédent.",
+        "La complétive commence par « que » et complète le plus souvent un verbe.",
+        "La circonstancielle exprime le temps, la cause, la conséquence, le but, la condition ou la concession."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de propositions la phrase « Je crois que le car partira dès que le chauffeur arrivera » contient-elle ?",
+          "choix": [
+            "Une",
+            "Deux",
+            "Trois",
+            "Quatre"
+          ],
+          "bonne": 2,
+          "explication": "Il y a trois verbes conjugués : « crois », « partira » et « arrivera ». Une phrase compte autant de propositions que de verbes conjugués."
+        },
+        {
+          "question": "Dans « La ville où je suis né est au bord de la mer », quelle est la nature de « où je suis né » ?",
+          "choix": [
+            "Une subordonnée relative",
+            "Une subordonnée complétive",
+            "Une subordonnée circonstancielle de lieu",
+            "Une proposition indépendante"
+          ],
+          "bonne": 0,
+          "explication": "« où » est ici un pronom relatif : il reprend le nom « ville », son antécédent. La proposition complète ce nom ; c’est une relative."
+        },
+        {
+          "question": "Dans « Il est sorti bien qu’il pleuve », qu’exprime la subordonnée ?",
+          "choix": [
+            "La cause",
+            "Le but",
+            "La concession",
+            "Le temps"
+          ],
+          "bonne": 2,
+          "explication": "« Bien que » introduit une concession : l’action principale se fait malgré la circonstance exprimée."
+        },
+        {
+          "question": "Dans quelle phrase « que » est-il un pronom relatif ?",
+          "choix": [
+            "Je souhaite que vous réussissiez.",
+            "Le cahier que vous m’avez prêté est neuf.",
+            "Il dit que la route est coupée.",
+            "Il faut que nous partions."
+          ],
+          "bonne": 1,
+          "explication": "Dans « Le cahier que vous m’avez prêté », « que » reprend le nom « cahier » et il est complément d’objet de « avez prêté ». Dans les autres phrases, « que » ne remplace aucun nom : c’est une conjonction."
+        }
+      ]
+    },
+    {
+      "id": "concordance-des-temps",
+      "titre": "La concordance des temps",
+      "resume": "Choisir le temps du verbe de la subordonnée selon le temps du verbe principal, à l’indicatif et au subjonctif.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Le principe",
+          "paragraphes": [
+            "La concordance des temps est la règle qui accorde le temps du verbe de la subordonnée avec celui du verbe de la principale. Elle s’applique surtout aux subordonnées complétives, après des verbes comme savoir, dire, croire ou vouloir.",
+            "Le choix dépend de deux choses : le temps de la principale, présent ou passé, et le moment de l’action subordonnée par rapport à elle. Cette action peut être antérieure (avant), simultanée (en même temps) ou postérieure (après)."
+          ]
+        },
+        {
+          "titre": "À l’indicatif",
+          "paragraphes": [
+            "Quand le verbe principal est au présent ou au futur, la subordonnée prend le temps qui correspond au sens. On emploie le passé composé pour l’antériorité, le présent pour la simultanéité et le futur pour la postériorité.",
+            "Quand le verbe principal est à un temps du passé, les temps de la subordonnée se décalent. L’antériorité passe au plus-que-parfait, la simultanéité à l’imparfait, et la postériorité au conditionnel présent, qui joue alors le rôle de « futur dans le passé ».",
+            "Les indicateurs de temps changent souvent en même temps. « Demain » devient « le lendemain », « hier » devient « la veille »."
+          ],
+          "formule": "Principale au passé : passé composé → plus-que-parfait ; présent → imparfait ; futur → conditionnel présent",
+          "exemple": {
+            "enonce": "Mettez au passé : « Il affirme qu’il a fini, qu’il travaille et qu’il partira demain. »",
+            "solution": [
+              "Le verbe principal devient « affirmait ».",
+              "Antériorité : « il a fini » devient « il avait fini ».",
+              "Simultanéité : « il travaille » devient « il travaillait ».",
+              "Postériorité : « il partira » devient « il partirait », et « demain » devient « le lendemain ».",
+              "Résultat : « Il affirmait qu’il avait fini, qu’il travaillait et qu’il partirait le lendemain. »"
+            ]
+          }
+        },
+        {
+          "titre": "Au subjonctif",
+          "paragraphes": [
+            "Certaines subordonnées exigent le subjonctif : après un verbe de volonté, de souhait, de crainte ou de doute, et après des conjonctions comme « bien que », « pour que » ou « avant que ».",
+            "Dans l’usage courant, on n’emploie que deux temps du subjonctif. Le subjonctif présent exprime la simultanéité ou la postériorité ; le subjonctif passé exprime l’antériorité.",
+            "Dans la langue soutenue et littéraire, après un verbe principal au passé, on trouve aussi le subjonctif imparfait et le subjonctif plus-que-parfait. Vous devez savoir les reconnaître, par exemple « qu’il vînt » ou « qu’il eût fini »."
+          ],
+          "exemple": {
+            "enonce": "Complétez avec le bon temps du subjonctif : « Je suis content que vous (réussir) hier » et « Je veux que vous (venir) demain ».",
+            "solution": [
+              "L’action de réussir a eu lieu avant : subjonctif passé, « que vous ayez réussi ».",
+              "L’action de venir est à venir : subjonctif présent, « que vous veniez »."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le temps de la subordonnée dépend du temps de la principale et du moment de l’action.",
+        "Principale au présent : passé composé, présent ou futur dans la subordonnée.",
+        "Principale au passé : plus-que-parfait, imparfait ou conditionnel présent dans la subordonnée.",
+        "Au subjonctif courant, le présent marque la simultanéité ou la postériorité, le passé marque l’antériorité."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « Elle disait qu’elle … le lendemain. »",
+          "choix": [
+            "viendra",
+            "viendrait",
+            "est venue",
+            "vient"
+          ],
+          "bonne": 1,
+          "explication": "La principale est au passé et l’action est postérieure : on emploie le conditionnel présent, « viendrait »."
+        },
+        {
+          "question": "Complétez : « Il croyait que son frère … déjà la lettre. »",
+          "choix": [
+            "avait lu",
+            "a lu",
+            "lira",
+            "lit"
+          ],
+          "bonne": 0,
+          "explication": "La principale est au passé et l’action est antérieure (« déjà ») : on emploie le plus-que-parfait, « avait lu »."
+        },
+        {
+          "question": "Complétez : « Je doute qu’il … hier soir. »",
+          "choix": [
+            "est parti",
+            "soit parti",
+            "parte",
+            "partira"
+          ],
+          "bonne": 1,
+          "explication": "« Douter que » exige le subjonctif. L’action est antérieure au doute : on emploie le subjonctif passé, « soit parti »."
+        },
+        {
+          "question": "Après « bien que », quel mode faut-il employer ?",
+          "choix": [
+            "L’indicatif",
+            "Le subjonctif",
+            "Le conditionnel",
+            "L’impératif"
+          ],
+          "bonne": 1,
+          "explication": "« Bien que » exprime la concession et se construit toujours avec le subjonctif : « bien qu’il soit fatigué »."
+        }
+      ]
+    },
+    {
+      "id": "voix-passive",
+      "titre": "Voix active et voix passive",
+      "resume": "Transformer une phrase active en phrase passive et repérer le complément d’agent.",
+      "duree": 6,
+      "labo": "phrase",
+      "sections": [
+        {
+          "titre": "Deux façons de présenter une action",
+          "paragraphes": [
+            "À la voix active, le sujet fait l’action : « Le vent emporte les feuilles ». À la voix passive, le sujet subit l’action : « Les feuilles sont emportées par le vent ».",
+            "Les deux phrases ont le même sens, mais elles ne mettent pas en avant le même élément. La voix passive place en tête de phrase ce qui subit l’action.",
+            "Seuls les verbes qui ont un complément d’objet direct peuvent passer à la voix passive. On ne peut pas mettre au passif « Il parle à son voisin », car « à son voisin » est un complément indirect."
+          ]
+        },
+        {
+          "titre": "La transformation",
+          "paragraphes": [
+            "Pour passer de l’actif au passif, le complément d’objet direct devient sujet. Le sujet de la phrase active devient complément d’agent.",
+            "Le verbe se construit avec l’auxiliaire « être », conjugué au temps du verbe actif, suivi du participe passé. Ce participe s’accorde avec le nouveau sujet."
+          ],
+          "formule": "Sujet + verbe + COD → COD devenu sujet + être (au même temps) + participe passé + par + agent",
+          "exemple": {
+            "enonce": "Mettez à la voix passive : « Les élèves ont planté des arbres. »",
+            "solution": [
+              "Le COD « des arbres » devient sujet.",
+              "Le verbe actif est au passé composé : « être » se met au passé composé, « ont été ».",
+              "Le participe s’accorde avec « arbres » : « plantés ».",
+              "Le sujet « les élèves » devient complément d’agent.",
+              "Résultat : « Des arbres ont été plantés par les élèves. »"
+            ]
+          }
+        },
+        {
+          "titre": "Le complément d’agent",
+          "paragraphes": [
+            "Le complément d’agent désigne celui qui fait l’action dans une phrase passive. Il est le plus souvent introduit par « par » ; après certains verbes de sentiment, on trouve aussi « de » : « Ce professeur est respecté de tous ».",
+            "Le complément d’agent peut être absent, quand l’auteur de l’action est inconnu ou sans importance : « La route a été réparée ». À l’actif, on emploie alors le pronom « on » : « On a réparé la route ».",
+            "Ne confondez pas le passif avec un temps composé formé avec « être ». Dans « Il est parti », le verbe « partir » est au passé composé de la voix active ; il n’a pas de complément d’objet et ne peut pas avoir de complément d’agent."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "À la voix active, le sujet fait l’action ; à la voix passive, il la subit.",
+        "Seul un verbe qui a un complément d’objet direct peut passer au passif.",
+        "Le passif se forme avec « être » au temps du verbe actif et le participe passé accordé avec le sujet.",
+        "Le complément d’agent, introduit par « par » ou « de », peut être absent."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la forme passive de « Le médecin soigne le malade » ?",
+          "choix": [
+            "Le malade est soigné par le médecin.",
+            "Le malade a été soigné par le médecin.",
+            "Le malade sera soigné par le médecin.",
+            "Le malade se soigne avec le médecin."
+          ],
+          "bonne": 0,
+          "explication": "Le verbe actif est au présent : « être » se met donc au présent. On obtient « est soigné », accordé avec « le malade »."
+        },
+        {
+          "question": "Quelle phrase peut être mise à la voix passive ?",
+          "choix": [
+            "L’enfant dort profondément.",
+            "Le chien court vers son maître.",
+            "Le maçon construit le mur.",
+            "Mon oncle va au marché."
+          ],
+          "bonne": 2,
+          "explication": "« construit » a un complément d’objet direct, « le mur » : on peut écrire « Le mur est construit par le maçon ». Les autres verbes n’ont pas de COD."
+        },
+        {
+          "question": "Dans « La ville a été inondée par la crue », quel est le complément d’agent ?",
+          "choix": [
+            "La ville",
+            "a été inondée",
+            "par la crue",
+            "Il n’y en a pas"
+          ],
+          "bonne": 2,
+          "explication": "« par la crue » désigne ce qui fait l’action d’inonder. C’est le complément d’agent, introduit par « par »."
+        },
+        {
+          "question": "« Elle est arrivée hier. » Cette phrase est-elle à la voix passive ?",
+          "choix": [
+            "Oui, car elle contient l’auxiliaire « être ».",
+            "Non, c’est le passé composé actif du verbe « arriver ».",
+            "Oui, car le participe est accordé avec le sujet.",
+            "Non, c’est une phrase au futur."
+          ],
+          "bonne": 1,
+          "explication": "« Arriver » n’a pas de complément d’objet direct et forme son passé composé avec « être ». La phrase est active : on ne peut pas y ajouter de complément d’agent."
+        }
+      ]
+    },
+    {
+      "id": "discours-rapporte",
+      "titre": "Le discours rapporté",
+      "resume": "Rapporter des paroles au discours direct, indirect ou indirect libre, en changeant les temps et les pronoms.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Le discours direct",
+          "paragraphes": [
+            "Le discours direct reproduit les paroles telles qu’elles ont été prononcées. Il est introduit par un verbe de parole, suivi de deux-points et de guillemets ; dans un dialogue, un tiret signale souvent chaque nouvelle réplique.",
+            "Les paroles gardent leurs pronoms, leurs temps et leur ponctuation d’origine. Exemple : Le père a dit : « Je partirai demain. »"
+          ]
+        },
+        {
+          "titre": "Le discours indirect",
+          "paragraphes": [
+            "Le discours indirect intègre les paroles dans le récit, sous la forme d’une subordonnée. Il n’y a plus ni deux-points ni guillemets, et les paroles dépendent d’un verbe comme dire, demander ou répondre.",
+            "Trois éléments changent. Les pronoms et les possessifs s’adaptent à celui qui rapporte ; les temps suivent la concordance si le verbe introducteur est au passé ; les indicateurs de temps et de lieu changent : « demain » devient « le lendemain », « hier » devient « la veille », « ici » devient « là ».",
+            "Les questions et les ordres se transforment aussi. Une question totale est introduite par « si », une question partielle garde son mot interrogatif (où, quand, pourquoi), et « qu’est-ce que » devient « ce que » ; un ordre à l’impératif devient « de » suivi de l’infinitif."
+          ],
+          "formule": "Verbe introducteur au passé : présent → imparfait ; passé composé → plus-que-parfait ; futur → conditionnel présent",
+          "exemple": {
+            "enonce": "Rapportez au discours indirect : Le père a dit à son fils : « Je partirai demain et tu garderas la maison. »",
+            "solution": [
+              "Le verbe introducteur est au passé : le futur devient conditionnel présent.",
+              "« je » devient « il » ; « tu » devient « celui-ci », pour éviter de confondre le père et le fils.",
+              "« demain » devient « le lendemain ».",
+              "Résultat : Le père a dit à son fils qu’il partirait le lendemain et que celui-ci garderait la maison."
+            ]
+          }
+        },
+        {
+          "titre": "Le discours indirect libre",
+          "paragraphes": [
+            "Le discours indirect libre mêle les deux procédés. Comme au discours indirect, les temps et les pronoms sont ceux du récit ; comme au discours direct, il n’y a ni verbe introducteur ni subordination, et la ponctuation expressive reste.",
+            "Il permet de faire entendre les pensées d’un personnage sans interrompre le récit. Exemple : « Le pêcheur regarda le ciel. Il partirait demain, quoi qu’il arrive ! »",
+            "Ce procédé est fréquent dans les romans. Pour le repérer, cherchez des phrases au temps du récit qui expriment clairement les paroles ou les sentiments d’un personnage."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le discours direct cite les paroles exactes, entre guillemets, après deux-points.",
+        "Le discours indirect intègre les paroles dans une subordonnée, sans guillemets.",
+        "Au discours indirect, les pronoms, les temps et les indicateurs de temps et de lieu changent.",
+        "La question totale est introduite par « si » ; l’ordre devient « de » suivi de l’infinitif.",
+        "Le discours indirect libre garde les temps du récit, sans verbe introducteur."
+      ],
+      "exercices": [
+        {
+          "question": "Rapportez au discours indirect : Il m’a demandé : « Viens-tu avec nous ? »",
+          "choix": [
+            "Il m’a demandé si je venais avec eux.",
+            "Il m’a demandé que je viens avec eux.",
+            "Il m’a demandé si tu viens avec nous.",
+            "Il m’a demandé de venir avec nous ?"
+          ],
+          "bonne": 0,
+          "explication": "C’est une question totale : on l’introduit par « si ». Le verbe introducteur est au passé, donc le présent devient imparfait ; « tu » devient « je » et « nous » devient « eux »."
+        },
+        {
+          "question": "Au discours indirect, après un verbe introducteur au passé, que devient « hier » ?",
+          "choix": [
+            "Ce jour-là",
+            "La veille",
+            "Le lendemain",
+            "Hier"
+          ],
+          "bonne": 1,
+          "explication": "« Hier » désigne le jour d’avant le moment où l’on parlait : au discours indirect, il devient « la veille »."
+        },
+        {
+          "question": "Rapportez au discours indirect : Le maître a dit aux élèves : « Fermez vos cahiers. »",
+          "choix": [
+            "Le maître a dit aux élèves qu’ils fermeront leurs cahiers.",
+            "Le maître a dit aux élèves de fermer leurs cahiers.",
+            "Le maître a dit aux élèves : fermez vos cahiers.",
+            "Le maître a dit aux élèves s’ils fermaient leurs cahiers."
+          ],
+          "bonne": 1,
+          "explication": "Un ordre à l’impératif devient « de » suivi de l’infinitif, et le possessif « vos » devient « leurs »."
+        },
+        {
+          "question": "Quelle phrase est au discours indirect libre ?",
+          "choix": [
+            "Awa soupira : « Je ne réussirai jamais cet examen ! »",
+            "Awa soupira qu’elle ne réussirait jamais cet examen.",
+            "Awa soupira. Elle ne réussirait jamais cet examen !",
+            "Awa a dit : « Je réussirai. »"
+          ],
+          "bonne": 2,
+          "explication": "Il n’y a ni verbe introducteur ni « que » devant les paroles ; le pronom « elle » et le conditionnel sont ceux du récit ; le point d’exclamation est gardé."
+        }
+      ]
+    },
+    {
+      "id": "modes-et-conjugaison",
+      "titre": "Les modes et la conjugaison des verbes irréguliers",
+      "resume": "Distinguer l’indicatif, le subjonctif et le conditionnel, et conjuguer des verbes difficiles comme craindre, résoudre et coudre.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Les modes personnels",
+          "paragraphes": [
+            "Le mode indique la manière dont celui qui parle présente l’action. L’indicatif présente un fait réel ou certain, situé dans le temps : « Il pleut », « Il pleuvra ».",
+            "Le subjonctif présente une action envisagée, souhaitée, crainte ou douteuse. Il s’emploie surtout dans des subordonnées introduites par « que » : « Je veux qu’il vienne ».",
+            "Le conditionnel présente une action soumise à une condition, un fait incertain ou une demande polie : « Si j’avais le temps, je lirais », « Pourriez-vous m’aider ? ». L’impératif, enfin, exprime un ordre ou un conseil : « Travaillez »."
+          ]
+        },
+        {
+          "titre": "Former le subjonctif et le conditionnel",
+          "paragraphes": [
+            "Le subjonctif présent se forme le plus souvent sur le radical de la 3e personne du pluriel du présent de l’indicatif, avec les terminaisons -e, -es, -e, -ions, -iez, -ent. « Ils prennent » donne « que je prenne », « que nous prenions ».",
+            "Le conditionnel présent se forme sur le radical du futur, avec les terminaisons de l’imparfait. « Je viendrai » donne « je viendrais ».",
+            "Attention à la 1re personne du singulier : « je viendrai » (futur) et « je viendrais » (conditionnel) se prononcent presque de la même façon. Remplacez par « nous » pour choisir : « nous viendrons » (futur) ou « nous viendrions » (conditionnel)."
+          ],
+          "formule": "Conditionnel présent = radical du futur + -ais, -ais, -ait, -ions, -iez, -aient"
+        },
+        {
+          "titre": "Trois verbes irréguliers : craindre, résoudre, coudre",
+          "paragraphes": [
+            "Les verbes en -indre (craindre, peindre, joindre) perdent le d au présent et prennent -gn- devant une voyelle. Au présent : je crains, il craint, nous craignons, ils craignent ; à l’imparfait : je craignais ; au participe passé : craint.",
+            "Le verbe « résoudre » perd aussi le d au singulier du présent : je résous, il résout, nous résolvons, ils résolvent. Son participe passé est « résolu » : « Le problème est résolu ».",
+            "Le verbe « coudre » garde le d au singulier et prend -s- au pluriel : je couds, il coud, nous cousons, ils cousent. Son participe passé est « cousu » ; au subjonctif, on écrit « que je couse »."
+          ],
+          "exemple": {
+            "enonce": "Conjuguez au subjonctif présent : « Il faut que nous (résoudre) ce problème et que vous (craindre) moins l’échec. »",
+            "solution": [
+              "« Ils résolvent » donne le radical « résolv- » : « que nous résolvions ».",
+              "« Ils craignent » donne le radical « craign- » : « que vous craigniez ».",
+              "Notez le i de la terminaison -iez après -gn- : « craigniez »."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’indicatif présente un fait réel ; le subjonctif, une action envisagée ; le conditionnel, une action soumise à une condition.",
+        "Le subjonctif présent se forme sur le radical de « ils » au présent de l’indicatif.",
+        "Le conditionnel présent associe le radical du futur et les terminaisons de l’imparfait.",
+        "Craindre : je crains, nous craignons ; résoudre : je résous, nous résolvons ; coudre : je couds, nous cousons."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la bonne forme ? « Le problème est … depuis hier. »",
+          "choix": [
+            "résout",
+            "résolu",
+            "résolvé",
+            "résous"
+          ],
+          "bonne": 1,
+          "explication": "Le participe passé de « résoudre » est « résolu ». « Résout » et « résous » sont des formes du présent."
+        },
+        {
+          "question": "Conjuguez « coudre » au présent de l’indicatif, avec « nous ».",
+          "choix": [
+            "nous coudons",
+            "nous cousons",
+            "nous coudrons",
+            "nous couons"
+          ],
+          "bonne": 1,
+          "explication": "Au pluriel du présent, « coudre » prend -s- : nous cousons, vous cousez, ils cousent. « Nous coudrons » est le futur."
+        },
+        {
+          "question": "« Si j’avais de l’argent, j’… une maison. » Quelle forme convient ?",
+          "choix": [
+            "achèterai",
+            "achèterais",
+            "achète",
+            "achetai"
+          ],
+          "bonne": 1,
+          "explication": "Avec « si » suivi de l’imparfait, la principale se met au conditionnel présent : « j’achèterais ». Avec « nous », on dirait « nous achèterions »."
+        },
+        {
+          "question": "Quelle forme de « craindre » est au subjonctif présent ?",
+          "choix": [
+            "que nous craignions",
+            "nous craignons",
+            "nous craindrions",
+            "nous craindrons"
+          ],
+          "bonne": 0,
+          "explication": "Le subjonctif présent se forme sur « ils craignent » avec la terminaison -ions : « que nous craignions »."
+        }
+      ]
+    },
+    {
+      "id": "figures-de-style",
+      "titre": "Les figures de style et le lexique littéraire",
+      "resume": "Reconnaître la comparaison, la métaphore, la métonymie et la personnification, et repérer un champ lexical ou une famille de mots.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Comparaison et métaphore",
+          "paragraphes": [
+            "Une figure de style est une manière d’écrire qui crée un effet sur le lecteur. La comparaison rapproche deux éléments à l’aide d’un outil de comparaison : comme, tel, pareil à, ressembler à.",
+            "Dans une comparaison, on distingue le comparé (ce dont on parle), le comparant (l’image) et l’outil. Dans « Ses yeux brillent comme des étoiles », « ses yeux » est le comparé, « des étoiles » le comparant et « comme » l’outil.",
+            "La métaphore rapproche aussi deux éléments, mais sans outil de comparaison. « Ses yeux sont des étoiles » est une métaphore : l’image est plus directe et plus forte."
+          ]
+        },
+        {
+          "titre": "Métonymie et personnification",
+          "paragraphes": [
+            "La métonymie désigne une chose par un mot qui lui est lié : le contenant pour le contenu, le lieu pour ses habitants, l’auteur pour son œuvre. « Boire un verre » signifie boire ce que contient le verre ; dans « Toute la classe applaudit », la classe désigne les élèves.",
+            "La personnification attribue des caractères humains à un animal, à un objet ou à une idée. Dans « Le vent gémit dans les arbres », le vent est présenté comme un être qui souffre.",
+            "Pour commenter une figure, dites toujours quel effet elle produit. Une personnification rend un paysage vivant ; une métaphore frappe l’imagination ; une métonymie rend l’expression plus brève et plus vive."
+          ]
+        },
+        {
+          "titre": "Champ lexical et famille de mots",
+          "paragraphes": [
+            "Un champ lexical est l’ensemble des mots d’un texte qui se rapportent à un même thème. Les mots « pirogue », « filet », « vagues » et « pêcheur » forment le champ lexical de la pêche.",
+            "Une famille de mots regroupe les mots formés à partir d’un même radical, par ajout de préfixes ou de suffixes. « Terre », « terrain », « terrestre », « enterrer » et « atterrir » appartiennent à la même famille.",
+            "Ne confondez pas les deux : le champ lexical dépend du thème, la famille de mots dépend de la forme. Repérer un champ lexical aide à trouver le thème et l’atmosphère d’un texte."
+          ],
+          "exemple": {
+            "enonce": "Analysez : « La forêt respire ; ses grands arbres sont des colonnes qui portent le ciel, et les feuilles tremblent comme des mains. »",
+            "solution": [
+              "« La forêt respire » : personnification, la forêt est présentée comme un être vivant.",
+              "« ses grands arbres sont des colonnes » : métaphore, sans outil de comparaison.",
+              "« les feuilles tremblent comme des mains » : comparaison, avec l’outil « comme ».",
+              "« forêt », « arbres » et « feuilles » forment le champ lexical de la nature."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La comparaison rapproche deux éléments avec un outil (comme, tel, pareil à) ; la métaphore le fait sans outil.",
+        "La métonymie désigne une chose par un mot qui lui est lié.",
+        "La personnification prête des traits humains à ce qui n’est pas humain.",
+        "Le champ lexical réunit des mots d’un même thème ; la famille de mots, des mots d’un même radical."
+      ],
+      "exercices": [
+        {
+          "question": "« Cet homme est un lion au combat. » Quelle figure de style est employée ?",
+          "choix": [
+            "Une comparaison",
+            "Une métaphore",
+            "Une métonymie",
+            "Une personnification"
+          ],
+          "bonne": 1,
+          "explication": "L’homme est rapproché du lion sans outil de comparaison : c’est une métaphore. Avec « comme », ce serait une comparaison."
+        },
+        {
+          "question": "« Tout le quartier est sorti pour accueillir les champions. » Quelle figure reconnaissez-vous dans « tout le quartier » ?",
+          "choix": [
+            "Une métonymie",
+            "Une comparaison",
+            "Une personnification",
+            "Une métaphore"
+          ],
+          "bonne": 0,
+          "explication": "Le lieu, « le quartier », désigne ses habitants : c’est une métonymie."
+        },
+        {
+          "question": "Quel groupe forme une famille de mots ?",
+          "choix": [
+            "mer, vague, plage, sable",
+            "dent, dentiste, dentaire, édenté",
+            "école, maître, cahier, élève",
+            "chaud, soleil, sécheresse, désert"
+          ],
+          "bonne": 1,
+          "explication": "« dent », « dentiste », « dentaire » et « édenté » sont formés sur le même radical « dent ». Les autres groupes sont des champs lexicaux."
+        },
+        {
+          "question": "« La lune nous regarde en souriant. » Quelle figure est employée ?",
+          "choix": [
+            "Une comparaison",
+            "Une métonymie",
+            "Une personnification",
+            "Un champ lexical"
+          ],
+          "bonne": 2,
+          "explication": "Regarder et sourire sont des actions humaines attribuées à la lune : c’est une personnification."
+        }
+      ]
+    },
+    {
+      "id": "traditions-orales",
+      "titre": "Les traditions orales",
+      "resume": "Connaître les genres de la tradition orale, leur place en Guinée, et découvrir L’enfant noir de Camara Laye.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Une littérature de la parole",
+          "paragraphes": [
+            "La littérature orale se transmet de bouche à oreille, de génération en génération, sans passer par l’écrit. Elle a longtemps été le principal moyen de conserver la mémoire, les valeurs et le savoir des peuples d’Afrique.",
+            "Elle vit dans la parole et dans la performance : le conteur joue avec sa voix, ses gestes et son public. Un même récit peut donc changer légèrement d’un conteur à l’autre."
+          ]
+        },
+        {
+          "titre": "Les principaux genres",
+          "paragraphes": [
+            "Le conte est un récit imaginaire, souvent peuplé d’animaux ou de personnages merveilleux. Il se termine fréquemment par une leçon morale ; dans beaucoup de contes d’Afrique de l’Ouest, le lièvre rusé et l’hyène gourmande sont des personnages familiers.",
+            "Le proverbe est une phrase courte, souvent imagée, qui exprime une sagesse partagée. Il s’emploie dans la conversation pour conseiller ou pour conclure un débat, comme « Petit à petit, l’oiseau fait son nid ».",
+            "La devinette pose une énigme à résoudre, souvent sous la forme d’une image ; elle exerce l’esprit et la mémoire. La légende raconte un fait présenté comme historique mais embelli par l’imagination, comme l’origine d’un village ou d’un lieu."
+          ]
+        },
+        {
+          "titre": "La tradition orale en Guinée",
+          "paragraphes": [
+            "En Guinée, comme dans toute l’Afrique de l’Ouest, les griots sont les gardiens de la parole. Ils conservent l’histoire des familles et des royaumes, la récitent et la chantent, souvent accompagnés d’instruments comme la kora ou le balafon.",
+            "L’épopée de Soundiata Keïta, fondateur de l’empire du Mali, fait partie de ce patrimoine transmis par les griots. Les veillées, les cérémonies et les fêtes restent des moments où se transmettent contes, proverbes et chants.",
+            "Ces textes enseignent le respect des aînés, la solidarité, le courage et la prudence. Les étudier, c’est comprendre une part de la culture et de l’histoire du pays."
+          ]
+        },
+        {
+          "titre": "L’enfant noir de Camara Laye",
+          "paragraphes": [
+            "L’enfant noir est un roman autobiographique de l’écrivain guinéen Camara Laye, publié en 1953. L’auteur y raconte son enfance à Kouroussa, en Haute-Guinée, puis ses études à Conakry, jusqu’à son départ pour la France.",
+            "Le livre décrit la vie familiale, le travail du père, forgeron et orfèvre, les cérémonies et les rites de passage. Il montre une société où la tradition, les croyances et l’art de la parole tiennent une grande place.",
+            "En lisant l’œuvre, relevez les passages où apparaissent les traditions : les gestes du forgeron, les fêtes, les relations avec les aînés. Demandez-vous aussi quel regard le narrateur adulte porte sur l’enfant qu’il a été."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La littérature orale se transmet de bouche à oreille, de génération en génération.",
+        "Le conte, le proverbe, la devinette et la légende sont ses principaux genres.",
+        "En Guinée, les griots sont les gardiens de la mémoire et de la parole.",
+        "L’enfant noir (1953) est le récit autobiographique de l’enfance de Camara Laye en Haute-Guinée."
+      ],
+      "exercices": [
+        {
+          "question": "Quel genre oral est une phrase courte qui exprime une sagesse partagée ?",
+          "choix": [
+            "Le conte",
+            "Le proverbe",
+            "La légende",
+            "L’épopée"
+          ],
+          "bonne": 1,
+          "explication": "Le proverbe est bref et imagé ; il résume une sagesse que la communauté partage. Le conte, la légende et l’épopée sont des récits."
+        },
+        {
+          "question": "Quel est le rôle traditionnel du griot ?",
+          "choix": [
+            "Diriger les travaux des champs",
+            "Conserver et transmettre l’histoire par la parole et le chant",
+            "Rédiger les lois du royaume",
+            "Fabriquer les outils du village"
+          ],
+          "bonne": 1,
+          "explication": "Le griot est le gardien de la mémoire : il connaît l’histoire des familles et des royaumes et la transmet en la récitant ou en la chantant."
+        },
+        {
+          "question": "Qu’est-ce qu’une légende ?",
+          "choix": [
+            "Un récit présenté comme historique, embelli par l’imagination",
+            "Une énigme à résoudre",
+            "Une phrase courte de sagesse",
+            "Un poème écrit en vers rimés"
+          ],
+          "bonne": 0,
+          "explication": "La légende part d’un fait présenté comme réel, l’origine d’un lieu ou d’un clan par exemple, et l’embellit. L’énigme est une devinette ; la phrase de sagesse, un proverbe."
+        },
+        {
+          "question": "Quel est le genre de L’enfant noir de Camara Laye ?",
+          "choix": [
+            "Un recueil de contes",
+            "Un roman autobiographique",
+            "Une pièce de théâtre",
+            "Un recueil de proverbes"
+          ],
+          "bonne": 1,
+          "explication": "L’auteur y raconte sa propre enfance et sa jeunesse en Guinée : c’est un roman autobiographique."
+        }
+      ]
+    }
+  ]
+}

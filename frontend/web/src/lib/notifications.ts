@@ -40,7 +40,7 @@ const TRADUITS: Record<string, string> = {
   // La vérification de l'établissement, par l'équipe (23/12).
   '/institution/profile': '/profil',
   // Une demande d'inscription arrivée par le lien d'une classe (28/12).
-  '/institution': '/eleves',
+  '/institution': '/configuration',
   // La réponse de l'établissement à un élève (28/12).
   '/eleve': '/accueil',
 }
@@ -81,7 +81,8 @@ const MOTS: [RegExp, string][] = [
   [/^\/mises-en-avant$/, 'Voir mes annonces'],
   [/^\/messages$/, 'Ouvrir les messages'],
   [/^\/domicile$/, 'Voir la demande de cours'],
-  [/^\/eleves$/, 'Voir les demandes'],
+  // Les demandes d'inscription se lisent dans leur classe (28/12).
+  [/^\/configuration$/, 'Voir les demandes'],
   [/^\/accueil$/, 'Aller à mon accueil'],
 ]
 

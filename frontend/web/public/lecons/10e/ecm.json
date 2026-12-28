@@ -1,0 +1,284 @@
+{
+  "id": "ecm",
+  "nom": "Éducation civique et morale",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "citoyennete",
+      "titre": "Le citoyen : droits et devoirs",
+      "resume": "Savoir ce qu’est un citoyen, quels droits la loi lui garantit et quels devoirs il a envers la société.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Qu’est-ce qu’un citoyen ?",
+          "paragraphes": [
+            "Un citoyen est une personne qui appartient à un État et qui participe à sa vie. La citoyenneté est le lien entre cette personne et l’État : elle donne des droits et impose des devoirs.",
+            "La nationalité s’acquiert le plus souvent par la naissance, ou selon d’autres conditions fixées par la loi. Certains droits, comme le droit de vote, ne s’exercent qu’à partir de l’âge fixé par la loi.",
+            "Être citoyen, ce n’est pas seulement avoir des papiers d’identité. C’est aussi s’intéresser à la vie de sa commune et de son pays, et agir pour le bien de tous."
+          ]
+        },
+        {
+          "titre": "Les droits du citoyen",
+          "paragraphes": [
+            "Un droit est ce que la loi permet ou garantit à chacun. Les droits fondamentaux sont reconnus par la Constitution et par des textes internationaux, comme la Déclaration universelle des droits de l’homme, adoptée par l’ONU en 1948.",
+            "On distingue les droits civils et politiques : le droit à la vie et à la sécurité, la liberté d’expression, la liberté de religion, le droit de vote. On distingue aussi les droits économiques et sociaux : le droit à l’éducation, à la santé, au travail.",
+            "Ces droits valent pour tous, sans distinction de sexe, d’origine, de religion ou de fortune. Les enfants ont en plus des droits particuliers, reconnus par la Convention relative aux droits de l’enfant, adoptée par l’ONU en 1989."
+          ]
+        },
+        {
+          "titre": "Les devoirs du citoyen",
+          "paragraphes": [
+            "Un devoir est une obligation envers la société. Le citoyen doit respecter la Constitution et les lois, payer ses impôts et respecter les droits des autres.",
+            "Il doit aussi protéger les biens publics et l’environnement, et participer à la défense du pays. S’informer, voter et prendre part à la vie de sa communauté sont des devoirs civiques.",
+            "Droits et devoirs vont ensemble : la liberté de chacun s’arrête là où commence celle des autres. Une société où chacun réclame ses droits sans remplir ses devoirs ne peut pas fonctionner."
+          ],
+          "exemple": {
+            "enonce": "Classez en droits ou en devoirs : se faire soigner, payer ses impôts, s’exprimer librement, respecter le code de la route.",
+            "solution": [
+              "Droits : se faire soigner (droit à la santé), s’exprimer librement (liberté d’expression).",
+              "Devoirs : payer ses impôts, respecter le code de la route."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le citoyen appartient à un État ; la citoyenneté lui donne des droits et des devoirs.",
+        "Les droits fondamentaux sont garantis par la Constitution et par des textes internationaux.",
+        "Respecter les lois, payer ses impôts, protéger le bien public et respecter les autres sont des devoirs.",
+        "Droits et devoirs vont ensemble : la liberté de chacun s’arrête là où commence celle des autres."
+      ],
+      "exercices": [
+        {
+          "question": "Lequel est un devoir du citoyen ?",
+          "choix": [
+            "S’exprimer librement",
+            "Payer ses impôts",
+            "Pratiquer sa religion",
+            "Se faire soigner"
+          ],
+          "bonne": 1,
+          "explication": "Payer ses impôts est une obligation envers la société. Les autres propositions sont des droits."
+        },
+        {
+          "question": "Lequel est un droit fondamental ?",
+          "choix": [
+            "Le droit à l’éducation",
+            "Le droit de ne pas respecter la loi",
+            "Le droit de dégrader les biens publics",
+            "Le droit de ne payer aucun impôt"
+          ],
+          "bonne": 0,
+          "explication": "Le droit à l’éducation est un droit économique et social reconnu à tous. Les autres propositions sont contraires aux devoirs du citoyen."
+        },
+        {
+          "question": "Quel texte de l’ONU protège spécialement les droits des enfants ?",
+          "choix": [
+            "La Déclaration des droits de l’homme et du citoyen de 1789",
+            "La Convention relative aux droits de l’enfant de 1989",
+            "Le Code du travail",
+            "Le Code de la route"
+          ],
+          "bonne": 1,
+          "explication": "La Convention relative aux droits de l’enfant, adoptée par l’ONU en 1989, reconnaît des droits particuliers aux enfants. La Déclaration de 1789 est un texte de la Révolution française."
+        },
+        {
+          "question": "Que signifie « la liberté de chacun s’arrête là où commence celle des autres » ?",
+          "choix": [
+            "Chacun peut tout faire, sans limite.",
+            "L’exercice de nos droits doit respecter les droits des autres.",
+            "Seuls les adultes sont libres.",
+            "La liberté n’existe pas."
+          ],
+          "bonne": 1,
+          "explication": "Nos droits ont une limite : ils ne doivent pas empêcher les autres d’exercer les leurs. C’est ce qui rend la vie en société possible."
+        }
+      ]
+    },
+    {
+      "id": "etat-et-democratie",
+      "titre": "L’État et la vie démocratique",
+      "resume": "Comprendre ce qu’est l’État, le rôle des trois pouvoirs, de la Constitution et du vote dans une démocratie.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "L’État",
+          "paragraphes": [
+            "Un État est une organisation politique qui exerce son autorité sur une population, dans un territoire délimité par des frontières. Il est souverain : il décide lui-même de ses lois, sans dépendre d’un autre État.",
+            "L’État a ses symboles, qui rassemblent les citoyens. Pour la Guinée, ce sont notamment le drapeau rouge, jaune et vert, l’hymne national et la devise nationale.",
+            "L’État assure la sécurité, rend la justice, fait les lois et fournit des services publics : écoles, hôpitaux, routes. Pour les financer, il lève des impôts."
+          ]
+        },
+        {
+          "titre": "Les trois pouvoirs",
+          "paragraphes": [
+            "Dans une démocratie, le pouvoir est partagé en trois. Le pouvoir législatif fait et vote les lois ; il est exercé par un parlement, composé de représentants élus.",
+            "Le pouvoir exécutif fait appliquer les lois et dirige la politique du pays ; il est exercé par le chef de l’État et le gouvernement. Le pouvoir judiciaire, exercé par les juges et les tribunaux, règle les conflits et sanctionne ceux qui ne respectent pas la loi.",
+            "La séparation des pouvoirs empêche qu’une seule personne ou un seul groupe détienne tous les pouvoirs. Chaque pouvoir limite les autres : c’est une garantie contre les abus."
+          ],
+          "formule": "Législatif : faire les lois → Exécutif : les appliquer → Judiciaire : juger selon les lois",
+          "exemple": {
+            "enonce": "Associez chaque action à un pouvoir : voter une loi qui protège les forêts ; envoyer des agents pour la faire respecter ; condamner un trafiquant de bois.",
+            "solution": [
+              "Voter la loi : pouvoir législatif, le parlement.",
+              "Envoyer des agents pour l’appliquer : pouvoir exécutif, le gouvernement.",
+              "Condamner le trafiquant : pouvoir judiciaire, les tribunaux."
+            ]
+          }
+        },
+        {
+          "titre": "La Constitution et le vote",
+          "paragraphes": [
+            "La Constitution est la loi fondamentale de l’État. Elle fixe l’organisation des pouvoirs ainsi que les droits et les devoirs des citoyens ; toutes les autres lois doivent la respecter.",
+            "En démocratie, le pouvoir appartient au peuple, qui l’exerce par ses représentants élus ou directement par le référendum. Le vote permet à chaque citoyen de choisir ses dirigeants et de donner son avis.",
+            "Un vote démocratique est libre, secret et égal : chaque électeur dispose d’une voix. La démocratie suppose aussi le pluralisme : plusieurs partis et plusieurs opinions peuvent s’exprimer."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’État exerce son autorité sur une population et un territoire ; il est souverain.",
+        "Le pouvoir législatif fait les lois, l’exécutif les applique, le judiciaire juge.",
+        "La séparation des pouvoirs protège contre les abus de pouvoir.",
+        "La Constitution est la loi fondamentale : toutes les lois doivent la respecter.",
+        "Le vote démocratique est libre, secret et égal."
+      ],
+      "exercices": [
+        {
+          "question": "Quel pouvoir vote les lois ?",
+          "choix": [
+            "Le pouvoir exécutif",
+            "Le pouvoir législatif",
+            "Le pouvoir judiciaire",
+            "Le pouvoir militaire"
+          ],
+          "bonne": 1,
+          "explication": "Le pouvoir législatif, exercé par le parlement, fait et vote les lois. L’exécutif les applique, le judiciaire juge."
+        },
+        {
+          "question": "Qui exerce le pouvoir judiciaire ?",
+          "choix": [
+            "Les députés",
+            "Les juges et les tribunaux",
+            "Le gouvernement",
+            "Les maires"
+          ],
+          "bonne": 1,
+          "explication": "Le pouvoir judiciaire appartient aux juges et aux tribunaux : ils règlent les conflits et appliquent les sanctions prévues par la loi."
+        },
+        {
+          "question": "Qu’est-ce que la Constitution ?",
+          "choix": [
+            "Le règlement intérieur d’une école",
+            "La loi fondamentale de l’État",
+            "La liste des électeurs",
+            "Un traité entre deux pays"
+          ],
+          "bonne": 1,
+          "explication": "La Constitution organise les pouvoirs et fixe les droits et les devoirs des citoyens ; toutes les autres lois doivent la respecter."
+        },
+        {
+          "question": "Pourquoi le vote est-il secret ?",
+          "choix": [
+            "Pour aller plus vite",
+            "Pour que chacun vote librement, sans pression",
+            "Pour cacher les résultats",
+            "Pour empêcher les jeunes de voter"
+          ],
+          "bonne": 1,
+          "explication": "Le secret protège l’électeur : personne ne peut savoir pour qui il vote, donc personne ne peut le menacer ou acheter son vote."
+        }
+      ]
+    },
+    {
+      "id": "civisme",
+      "titre": "Le civisme au quotidien",
+      "resume": "Adopter chaque jour une attitude civique : respecter le bien public et l’environnement, être solidaire et refuser la corruption.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Qu’est-ce que le civisme ?",
+          "paragraphes": [
+            "Le civisme est l’attitude du citoyen qui respecte les règles de la vie en société et agit pour l’intérêt général. Il se manifeste chaque jour, dans la rue, à l’école, au marché et à la maison.",
+            "L’incivisme en est le contraire : jeter des ordures par terre, dégrader un bien public, ne pas respecter le code de la route. Ces gestes, même petits, nuisent à tous."
+          ]
+        },
+        {
+          "titre": "Respecter le bien public et l’environnement",
+          "paragraphes": [
+            "Le bien public appartient à tous : écoles, tables-bancs, routes, fontaines, hôpitaux, lampadaires. Il est payé avec l’argent de la collectivité ; le dégrader, c’est faire du tort à toute la communauté.",
+            "Respecter l’environnement, c’est ne pas jeter de déchets dans la rue ni dans les caniveaux, ne pas couper les arbres sans raison et éviter les feux de brousse. Les caniveaux bouchés par les ordures provoquent des inondations pendant la saison des pluies.",
+            "La salubrité est la propreté qui protège la santé. Nettoyer son quartier ou son école, utiliser des latrines et se laver les mains évitent des maladies comme le choléra ; supprimer les eaux stagnantes, où se développent les moustiques, aide à lutter contre le paludisme."
+          ]
+        },
+        {
+          "titre": "Solidarité et lutte contre la corruption",
+          "paragraphes": [
+            "La solidarité, c’est l’entraide entre les membres d’une communauté. Aider un voisin malade, soutenir un camarade en difficulté ou participer à un travail collectif sont des gestes civiques.",
+            "La corruption consiste à offrir ou à accepter de l’argent ou un avantage pour obtenir ce qui n’est pas dû, ou pour faire ce qui est interdit. Elle est punie par la loi, car elle détourne l’argent public et rend la société injuste.",
+            "Chacun peut lutter contre la corruption : refuser de donner ou de recevoir un pot-de-vin, demander un reçu, signaler les abus aux autorités compétentes. À l’école aussi, acheter une note ou les sujets d’un examen est une forme de corruption."
+          ],
+          "exemple": {
+            "enonce": "Un camarade propose de l’argent à un surveillant pour connaître les sujets de l’examen. Que faire ?",
+            "solution": [
+              "C’est un acte de corruption : il permet d’obtenir un avantage qui n’est pas dû.",
+              "Il est injuste envers les autres candidats et puni par le règlement et par la loi.",
+              "La bonne attitude est de refuser d’y participer et, si besoin, d’en informer un responsable de l’établissement."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le civisme, c’est respecter les règles de la vie commune et agir pour l’intérêt général.",
+        "Le bien public appartient à tous : le dégrader nuit à toute la communauté.",
+        "La salubrité protège la santé : des déchets bien gérés évitent des maladies et des inondations.",
+        "La solidarité est l’entraide entre les membres d’une communauté.",
+        "La corruption est punie par la loi ; chacun peut refuser d’y participer."
+      ],
+      "exercices": [
+        {
+          "question": "Lequel de ces gestes est un acte de civisme ?",
+          "choix": [
+            "Jeter ses déchets dans le caniveau",
+            "Participer au nettoyage de son quartier",
+            "Écrire sur les tables-bancs",
+            "Couper un arbre de la cour sans autorisation"
+          ],
+          "bonne": 1,
+          "explication": "Nettoyer son quartier sert l’intérêt général et protège la santé de tous. Les autres gestes abîment le bien public ou l’environnement."
+        },
+        {
+          "question": "Pourquoi ne faut-il pas jeter les ordures dans les caniveaux ?",
+          "choix": [
+            "Parce que cela les rend plus solides",
+            "Parce qu’ils se bouchent et provoquent des inondations",
+            "Parce que les caniveaux servent à stocker l’eau potable",
+            "Parce que c’est réservé aux services de l’État"
+          ],
+          "bonne": 1,
+          "explication": "Les caniveaux évacuent l’eau de pluie. Bouchés par les ordures, ils débordent et provoquent des inondations pendant la saison des pluies."
+        },
+        {
+          "question": "Qu’est-ce que la corruption ?",
+          "choix": [
+            "Aider un voisin en difficulté",
+            "Offrir ou accepter un avantage pour obtenir ce qui n’est pas dû",
+            "Payer ses impôts",
+            "Demander un reçu après un paiement"
+          ],
+          "bonne": 1,
+          "explication": "La corruption consiste à offrir ou à accepter de l’argent ou un avantage en échange de ce qui n’est pas dû. Demander un reçu, au contraire, aide à la combattre."
+        },
+        {
+          "question": "Quelle maladie est favorisée par les eaux stagnantes où se développent les moustiques ?",
+          "choix": [
+            "Le paludisme",
+            "La grippe",
+            "Le diabète",
+            "La rougeole"
+          ],
+          "bonne": 0,
+          "explication": "Le paludisme est transmis par des moustiques qui se reproduisent dans les eaux stagnantes. Supprimer ces eaux aide à le prévenir."
+        }
+      ]
+    }
+  ]
+}

@@ -181,7 +181,7 @@ export function TableauEcole() {
             ton="vert"
             valeur={String(tableau.ecole.elevesSaisis)}
             sous={`${tableau.ecole.elevesInscrits} comptes ouverts · ${tableau.ecole.elevesInvites} invités`}
-            vers="/eleves"
+            vers="/configuration"
           />
           <Kpi
             libelle="Présence"

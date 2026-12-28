@@ -1,0 +1,293 @@
+{
+  "id": "histoire",
+  "nom": "Histoire",
+  "niveau": "10e année",
+  "chapitres": [
+    {
+      "id": "revolution-francaise",
+      "titre": "La Révolution française",
+      "resume": "Comprendre les causes de la Révolution de 1789, la Déclaration des droits de l’homme et du citoyen, la fin de la monarchie et l’héritage de la Révolution.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Les causes de la Révolution",
+          "paragraphes": [
+            "Avant 1789, la France vit sous l’Ancien Régime : le roi détient tous les pouvoirs, qu’il dit tenir de Dieu. C’est la monarchie absolue de droit divin.",
+            "La société est divisée en trois ordres : le clergé, la noblesse et le tiers état. Le clergé et la noblesse ont des privilèges, comme celui d’échapper à certains impôts, tandis que le tiers état, qui rassemble la grande majorité de la population, en supporte l’essentiel.",
+            "À la fin des années 1780, plusieurs crises s’ajoutent. Le royaume est endetté, les mauvaises récoltes de 1788 font monter le prix du pain, et les philosophes des Lumières, comme Montesquieu, Voltaire ou Rousseau, ont critiqué l’absolutisme et les privilèges."
+          ]
+        },
+        {
+          "titre": "1789, l’année décisive",
+          "paragraphes": [
+            "Pour trouver de l’argent, le roi Louis XVI réunit les états généraux à Versailles en mai 1789. Le 17 juin, les députés du tiers état se proclament Assemblée nationale : ils veulent donner une constitution au pays.",
+            "Le 14 juillet 1789, le peuple de Paris prend la Bastille, une prison royale, symbole de l’arbitraire du roi. Dans la nuit du 4 août, l’Assemblée abolit les privilèges.",
+            "Le 26 août 1789, l’Assemblée adopte la Déclaration des droits de l’homme et du citoyen. Son article premier affirme : « Les hommes naissent et demeurent libres et égaux en droits. »"
+          ],
+          "exemple": {
+            "enonce": "Expliquez pourquoi l’abolition des privilèges, en août 1789, transforme la société.",
+            "solution": [
+              "Les privilèges distinguaient le clergé et la noblesse du tiers état.",
+              "En les abolissant, l’Assemblée rend les Français égaux devant la loi et devant l’impôt.",
+              "La société d’ordres de l’Ancien Régime disparaît."
+            ]
+          }
+        },
+        {
+          "titre": "La fin de la monarchie",
+          "paragraphes": [
+            "En 1791, une Constitution établit une monarchie constitutionnelle : le roi garde le pouvoir exécutif, mais les lois sont votées par une assemblée élue. La même année, la fuite du roi, arrêté à Varennes, lui fait perdre la confiance d’une grande partie du peuple.",
+            "Le 10 août 1792, le palais des Tuileries est pris et le roi est suspendu. Le 21 septembre 1792, la nouvelle assemblée, la Convention, abolit la royauté : la République commence, et Louis XVI est exécuté le 21 janvier 1793.",
+            "Menacée par la guerre et par des révoltes, la République traverse en 1793 et 1794 une période de violence appelée la Terreur. La Révolution s’achève en 1799, quand Napoléon Bonaparte prend le pouvoir par un coup d’État."
+          ]
+        },
+        {
+          "titre": "L’héritage de la Révolution",
+          "paragraphes": [
+            "La Révolution affirme des principes qui ont inspiré de nombreux pays : la souveraineté de la nation, l’égalité des citoyens devant la loi, la liberté d’expression et la séparation des pouvoirs. La devise « Liberté, Égalité, Fraternité » est née à cette époque.",
+            "En 1794, la Convention abolit l’esclavage dans les colonies françaises ; Bonaparte le rétablit en 1802, et l’abolition définitive n’intervient qu’en 1848. Les principes proclamés n’ont donc pas été appliqués à tous tout de suite.",
+            "On retrouve ces principes dans la Déclaration universelle des droits de l’homme, adoptée par l’Organisation des Nations unies en 1948."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Avant 1789, la France est une monarchie absolue et une société de trois ordres inégaux.",
+        "La crise financière, la crise économique et les idées des Lumières provoquent la Révolution.",
+        "En 1789 : Assemblée nationale (17 juin), prise de la Bastille (14 juillet), abolition des privilèges (4 août), Déclaration des droits (26 août).",
+        "La royauté est abolie en septembre 1792, et Louis XVI est exécuté en janvier 1793.",
+        "La Révolution laisse en héritage l’égalité devant la loi, la souveraineté nationale et les droits de l’homme."
+      ],
+      "exercices": [
+        {
+          "question": "Quels sont les trois ordres de la société d’Ancien Régime ?",
+          "choix": [
+            "Le roi, la noblesse et le peuple",
+            "Le clergé, la noblesse et le tiers état",
+            "La bourgeoisie, les paysans et les artisans",
+            "Le clergé, l’armée et le tiers état"
+          ],
+          "bonne": 1,
+          "explication": "La société d’Ancien Régime est divisée en clergé, noblesse et tiers état. Bourgeois, paysans et artisans font tous partie du tiers état."
+        },
+        {
+          "question": "Quel événement a lieu le 14 juillet 1789 ?",
+          "choix": [
+            "L’exécution de Louis XVI",
+            "La prise de la Bastille",
+            "L’abolition des privilèges",
+            "L’abolition de la royauté"
+          ],
+          "bonne": 1,
+          "explication": "Le 14 juillet 1789, le peuple de Paris prend la Bastille. Les privilèges sont abolis le 4 août 1789, la royauté en septembre 1792."
+        },
+        {
+          "question": "Que proclame l’article premier de la Déclaration des droits de l’homme et du citoyen ?",
+          "choix": [
+            "Le roi tient son pouvoir de Dieu.",
+            "Les hommes naissent et demeurent libres et égaux en droits.",
+            "Le clergé est dispensé d’impôts.",
+            "La France est une monarchie constitutionnelle."
+          ],
+          "bonne": 1,
+          "explication": "L’article premier affirme la liberté et l’égalité en droits de tous les hommes, contre les privilèges de l’Ancien Régime."
+        },
+        {
+          "question": "En quelle année la royauté est-elle abolie en France ?",
+          "choix": [
+            "1789",
+            "1791",
+            "1792",
+            "1799"
+          ],
+          "bonne": 2,
+          "explication": "La Convention abolit la royauté le 21 septembre 1792. En 1791, la France était encore une monarchie, devenue constitutionnelle."
+        }
+      ]
+    },
+    {
+      "id": "colonisation",
+      "titre": "La colonisation de l’Afrique de l’Ouest",
+      "resume": "Comprendre le partage de l’Afrique, la conquête de l’Afrique de l’Ouest, les résistances et l’exploitation coloniale.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Pourquoi coloniser ?",
+          "paragraphes": [
+            "La colonisation est la domination d’un territoire et de sa population par un État étranger. À la fin du XIXe siècle, les puissances européennes se lancent dans la conquête de l’Afrique.",
+            "Leurs raisons sont d’abord économiques : trouver des matières premières et des marchés pour leurs industries. Elles sont aussi politiques, car chaque puissance veut plus de territoires que ses rivales, et idéologiques : les Européens prétendent apporter la « civilisation », une idée qui sert à justifier la domination."
+          ]
+        },
+        {
+          "titre": "La conférence de Berlin et la conquête",
+          "paragraphes": [
+            "De novembre 1884 à février 1885, la conférence de Berlin réunit les puissances européennes. Elle fixe des règles pour le partage : pour revendiquer une côte d’Afrique, une puissance doit l’occuper réellement et en informer les autres.",
+            "Aucun Africain n’est invité à cette conférence. Elle accélère la course aux territoires : en quelques décennies, presque tout le continent passe sous domination européenne.",
+            "En Afrique de l’Ouest, la France avance depuis le Sénégal vers l’intérieur, par les armes et par des traités souvent imposés. Le Royaume-Uni s’installe notamment en Gambie, en Sierra Leone, en Gold Coast, l’actuel Ghana, et au Nigeria."
+          ]
+        },
+        {
+          "titre": "Les résistances",
+          "paragraphes": [
+            "Les peuples africains résistent à la conquête. Au Sénégal, Lat Dior, souverain du Cayor, combat les Français jusqu’à sa mort en 1886 ; avant lui, El Hadj Omar Tall avait affronté leur avancée dans la vallée du fleuve Sénégal.",
+            "Samory Touré, né dans l’actuelle Guinée, fonde un vaste empire, le Wassoulou, et organise une armée qu’il équipe d’armes achetées ou fabriquées dans ses ateliers. Il résiste aux Français pendant de longues années avant d’être arrêté en 1898 ; déporté au Gabon, il y meurt en 1900.",
+            "Ces résistances, le plus souvent vaincues par la supériorité de l’armement européen, restent des symboles de courage et de dignité. Elles font partie de la mémoire nationale guinéenne."
+          ]
+        },
+        {
+          "titre": "L’AOF et l’exploitation coloniale",
+          "paragraphes": [
+            "En 1895, la France regroupe ses colonies de la région dans l’Afrique-Occidentale française (AOF), dirigée par un gouverneur général installé à Dakar à partir de 1902. La Guinée française, avec Conakry pour chef-lieu, en fait partie, comme le Sénégal, le Soudan français (l’actuel Mali) ou la Côte d’Ivoire.",
+            "La colonisation repose sur l’exploitation : impôt obligatoire, travail forcé pour construire routes et voies ferrées, cultures destinées à l’exportation. Les colonisés sont soumis au régime de l’indigénat, qui permet de les punir sans jugement.",
+            "De nombreux Africains sont aussi recrutés comme tirailleurs dans l’armée française, notamment pendant les deux guerres mondiales. La colonisation transforme profondément les sociétés africaines et laisse des frontières tracées sans tenir compte des peuples."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "À la fin du XIXe siècle, les puissances européennes conquièrent l’Afrique pour des raisons économiques, politiques et idéologiques.",
+        "La conférence de Berlin (1884-1885) fixe les règles du partage, sans aucun Africain.",
+        "Samory Touré, fondateur du Wassoulou, résiste longtemps aux Français ; il est arrêté en 1898.",
+        "Créée en 1895, l’AOF regroupe les colonies françaises de la région, dont la Guinée.",
+        "L’exploitation coloniale repose sur l’impôt, le travail forcé et les cultures d’exportation."
+      ],
+      "exercices": [
+        {
+          "question": "Quand se tient la conférence de Berlin ?",
+          "choix": [
+            "En 1815",
+            "De 1884 à 1885",
+            "De 1914 à 1918",
+            "En 1958"
+          ],
+          "bonne": 1,
+          "explication": "La conférence de Berlin se tient de novembre 1884 à février 1885. Elle fixe les règles du partage de l’Afrique entre puissances européennes."
+        },
+        {
+          "question": "Quel empire Samory Touré a-t-il fondé ?",
+          "choix": [
+            "L’empire du Ghana",
+            "L’empire du Wassoulou",
+            "L’empire songhaï",
+            "Le royaume du Cayor"
+          ],
+          "bonne": 1,
+          "explication": "Samory Touré a fondé le Wassoulou. Le Cayor est le royaume de Lat Dior, au Sénégal."
+        },
+        {
+          "question": "En quelle année Samory Touré est-il arrêté par les Français ?",
+          "choix": [
+            "1885",
+            "1895",
+            "1898",
+            "1958"
+          ],
+          "bonne": 2,
+          "explication": "Samory Touré est arrêté en 1898, puis déporté au Gabon, où il meurt en 1900."
+        },
+        {
+          "question": "Qu’est-ce que l’AOF ?",
+          "choix": [
+            "Une organisation d’États africains indépendants",
+            "Une fédération de colonies françaises d’Afrique de l’Ouest",
+            "Un traité de commerce entre la France et le Royaume-Uni",
+            "Une armée de résistance africaine"
+          ],
+          "bonne": 1,
+          "explication": "L’Afrique-Occidentale française, créée en 1895, regroupe des colonies françaises sous l’autorité d’un gouverneur général."
+        }
+      ]
+    },
+    {
+      "id": "independance-guinee",
+      "titre": "La Guinée vers l’indépendance",
+      "resume": "Comprendre comment la Guinée devient indépendante en 1958, après le « non » au référendum du 28 septembre.",
+      "duree": 6,
+      "sections": [
+        {
+          "titre": "Le réveil politique après 1945",
+          "paragraphes": [
+            "Après la Seconde Guerre mondiale, les peuples colonisés réclament plus de droits. En Afrique-Occidentale française, des partis politiques et des syndicats se créent, et des députés africains siègent à l’Assemblée nationale française.",
+            "En 1946, le Rassemblement démocratique africain (RDA) est fondé à Bamako. En Guinée, sa section, le Parti démocratique de Guinée (PDG), est dirigée par Ahmed Sékou Touré, d’abord connu comme syndicaliste.",
+            "En 1956, une loi-cadre donne aux territoires africains plus d’autonomie : le suffrage universel et des conseils de gouvernement. En Guinée, le PDG remporte les élections de 1957."
+          ]
+        },
+        {
+          "titre": "Le référendum du 28 septembre 1958",
+          "paragraphes": [
+            "En 1958, la France adopte une nouvelle Constitution, qui propose à ses territoires d’outre-mer d’entrer avec elle dans une « Communauté ». Un référendum est organisé le 28 septembre 1958 : voter « oui » signifie accepter la Communauté, voter « non » signifie choisir l’indépendance immédiate.",
+            "Le 25 août 1958, lors de la visite du général de Gaulle à Conakry, Sékou Touré prononce un discours resté célèbre. Il y déclare : « Nous préférons la pauvreté dans la liberté à la richesse dans l’esclavage. »",
+            "Le 28 septembre, les Guinéens votent « non » à une très large majorité. La Guinée est le seul territoire de l’Afrique française à faire ce choix."
+          ]
+        },
+        {
+          "titre": "L’indépendance du 2 octobre 1958",
+          "paragraphes": [
+            "Le 2 octobre 1958, l’indépendance de la Guinée est proclamée à Conakry. La République de Guinée naît, et Ahmed Sékou Touré en devient le premier président.",
+            "La France retire rapidement ses fonctionnaires et son aide, et le nouvel État doit organiser lui-même son administration. Le 12 décembre 1958, la Guinée est admise à l’Organisation des Nations unies (ONU).",
+            "La Guinée est ainsi le premier pays de l’Afrique-Occidentale française à devenir indépendant ; les autres colonies de l’AOF le deviennent en 1960. Le drapeau guinéen porte trois bandes verticales : rouge, jaune et vert."
+          ],
+          "exemple": {
+            "enonce": "Classez dans l’ordre chronologique : proclamation de l’indépendance, référendum, admission à l’ONU, visite du général de Gaulle à Conakry.",
+            "solution": [
+              "25 août 1958 : visite du général de Gaulle à Conakry.",
+              "28 septembre 1958 : référendum et victoire du « non ».",
+              "2 octobre 1958 : proclamation de l’indépendance.",
+              "12 décembre 1958 : admission de la Guinée à l’ONU."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Après 1945, les colonisés d’AOF s’organisent en partis et en syndicats ; en Guinée, le PDG est dirigé par Ahmed Sékou Touré.",
+        "Le 28 septembre 1958, la Guinée vote « non » à la Communauté proposée par la France.",
+        "C’est le seul territoire de l’Afrique française à voter « non ».",
+        "L’indépendance est proclamée le 2 octobre 1958 ; Ahmed Sékou Touré est le premier président de la République de Guinée."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la date du référendum où la Guinée vote « non » ?",
+          "choix": [
+            "Le 2 octobre 1958",
+            "Le 28 septembre 1958",
+            "Le 25 août 1958",
+            "Le 12 décembre 1958"
+          ],
+          "bonne": 1,
+          "explication": "Le référendum a lieu le 28 septembre 1958. Le 2 octobre est la date de l’indépendance, le 12 décembre celle de l’admission à l’ONU."
+        },
+        {
+          "question": "Que signifiait un vote « non » au référendum de 1958 ?",
+          "choix": [
+            "Rester dans la Communauté avec la France",
+            "Choisir l’indépendance immédiate",
+            "Refuser de participer aux élections",
+            "Demander le maintien de l’AOF"
+          ],
+          "bonne": 1,
+          "explication": "Le « oui » signifiait l’entrée dans la Communauté ; le « non », l’indépendance immédiate."
+        },
+        {
+          "question": "Quand l’indépendance de la Guinée est-elle proclamée ?",
+          "choix": [
+            "Le 14 juillet 1958",
+            "Le 28 septembre 1958",
+            "Le 2 octobre 1958",
+            "Le 1er janvier 1960"
+          ],
+          "bonne": 2,
+          "explication": "L’indépendance est proclamée le 2 octobre 1958, quelques jours après le « non » du 28 septembre."
+        },
+        {
+          "question": "Qui est le premier président de la République de Guinée ?",
+          "choix": [
+            "Samory Touré",
+            "Ahmed Sékou Touré",
+            "Camara Laye",
+            "Lat Dior"
+          ],
+          "bonne": 1,
+          "explication": "Ahmed Sékou Touré, dirigeant du PDG, devient le premier président de la Guinée indépendante. Samory Touré est un résistant du XIXe siècle et Camara Laye un écrivain."
+        }
+      ]
+    }
+  ]
+}
