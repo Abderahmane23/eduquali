@@ -2099,6 +2099,10 @@ app.post('/live/sessions/:id/token', async (c) => {
     // minutes : qu'ils le sachent n'est pas une option d'affichage. L'ecran le
     // montre a tout le monde, professeur compris.
     recording: seance.recording_status ?? null,
+    // L'heure et la duree (28/12) : la salle affiche la fin, et previent
+    // vingt minutes avant.
+    startsAt: seance.starts_at,
+    durationMinutes: Number(seance.duration_minutes ?? 90),
   })
 })
 

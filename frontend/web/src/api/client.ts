@@ -130,6 +130,9 @@ export interface VeriprofApi {
      * supposition de l'ecran.
      */
     recording: string | null
+    /** Le debut de la seance (ISO) et sa duree, pour afficher la fin (28/12). */
+    startsAt?: string
+    durationMinutes?: number
   }>
 
   /**

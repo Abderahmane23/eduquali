@@ -915,6 +915,8 @@ export class SupabaseApi implements VeriprofApi {
     room: string
     role: 'teacher' | 'student'
     recording: string | null
+    startsAt?: string
+    durationMinutes?: number
   }> {
     const corps = await this.callApi(
       `/live/sessions/${encodeURIComponent(sessionId)}/token`,
@@ -927,6 +929,9 @@ export class SupabaseApi implements VeriprofApi {
       role: corps.role === 'teacher' ? 'teacher' : 'student',
       recording:
         typeof corps.recording === 'string' ? corps.recording : null,
+      startsAt: typeof corps.startsAt === 'string' ? corps.startsAt : undefined,
+      durationMinutes:
+        typeof corps.durationMinutes === 'number' ? corps.durationMinutes : undefined,
     }
   }
 

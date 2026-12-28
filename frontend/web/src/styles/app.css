@@ -17658,3 +17658,55 @@ a.tb-ligne {
   flex-wrap: wrap;
   gap: var(--espace-2);
 }
+
+/* --- La salle : durée, bulles d'aide (28/12) ---------------------------- */
+.ligne-de-duree {
+  margin: 0;
+  color: var(--crayon);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulle-aide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  max-width: 28rem;
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--violette);
+  border-radius: var(--rayon-carte);
+  background: var(--violette-pale);
+}
+
+/* La pointe vers les boutons, juste en dessous. */
+.bulle-aide::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: var(--espace-6);
+  width: 12px;
+  height: 12px;
+  border-right: 1px solid var(--violette);
+  border-bottom: 1px solid var(--violette);
+  background: var(--violette-pale);
+  transform: rotate(45deg);
+}
+
+.bulle-aide__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.bulle-aide p {
+  margin: 0;
+}
+
+.bulle-aide__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}

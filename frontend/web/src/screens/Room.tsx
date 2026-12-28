@@ -16,6 +16,7 @@ import { parole } from '../api/server'
 import type { Checkpoint, CheckpointAnswer } from '../api/types'
 import { useSession } from '../app/session'
 import { DiscussionDeSalle } from '../components/DiscussionDeSalle'
+import { AlerteVingtMinutes, BullesDAide, LigneDeDuree, useHoraire } from '../components/SalleAides'
 import { AppBar, Banner, Button, Card, Skeleton } from '../components/ui'
 import {
   ajouter,
@@ -81,6 +82,10 @@ export function LiveRoom() {
   const [qualite, setQualite] = useState<string>()
   const [enregistrement, setEnregistrement] = useState<string | null>(null)
   const [fermeture, setFermeture] = useState(false)
+  // L'heure et la durée de la séance (28/12), venues avec le jeton.
+  const [debutIso, setDebutIso] = useState<string>()
+  const [duree, setDuree] = useState<number>()
+  const horaire = useHoraire(debutIso, duree)
 
   /*
    * Le point de contrôle en cours.
@@ -108,6 +113,8 @@ export function LiveRoom() {
         const acces = await api.roomToken(id)
         setRole(acces.role)
         setEnregistrement(acces.recording)
+        setDebutIso(acces.startsAt)
+        setDuree(acces.durationMinutes)
 
         await room.connect(acces.url, acces.token)
 
@@ -684,6 +691,10 @@ export function LiveRoom() {
             une fermeture échouée passaient sans un mot. */}
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
 
+        {/* La durée et l'heure de fin, et l'alerte vingt minutes avant (28/12). */}
+        {horaire ? <LigneDeDuree horaire={horaire} /> : null}
+        {horaire ? <AlerteVingtMinutes horaire={horaire} seanceId={id} role={role} /> : null}
+
         {enregistrement === 'RECORDING' ? (
           <Banner tone="violette">
             Cette séance est enregistrée. Les élèves inscrits pourront la revoir.
@@ -917,6 +928,9 @@ export function LiveRoom() {
             </div>
           </Card>
         ) : null}
+
+        {/* Trois bulles d'aide, au premier passage (28/12). */}
+        <BullesDAide role={role} />
 
         <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
           {role === 'teacher' ? (
