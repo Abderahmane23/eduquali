@@ -31,6 +31,7 @@ import type {
   JobOffer,
   JobSearchQuery,
   LiveCourse,
+  LiveCourseChanges,
   LiveCourseInput,
   LivePresence,
   LiveSession,
@@ -750,7 +751,7 @@ export class SupabaseApi implements VeriprofApi {
    */
   private async callApi(
     chemin: string,
-    options: { method: 'GET' | 'POST'; body?: unknown } = { method: 'GET' },
+    options: { method: 'GET' | 'POST' | 'PATCH'; body?: unknown } = { method: 'GET' },
   ): Promise<Record<string, unknown>> {
     const base = import.meta.env.VITE_API_BASE_URL?.trim()
     if (!base) {
@@ -982,6 +983,7 @@ export class SupabaseApi implements VeriprofApi {
         ligne.minutesAttended == null
           ? undefined
           : Number(ligne.minutesAttended),
+      labo: typeof ligne.labo === 'string' ? ligne.labo : undefined,
     }))
   }
 
@@ -1286,7 +1288,7 @@ export class SupabaseApi implements VeriprofApi {
       this.db
         .from('live_courses')
         .select(
-          `id, teacher_id, price, seats, slot_ids, title, description, status,
+          `id, teacher_id, price, seats, slot_ids, title, description, status, labo,
            subjects ( id, name, code ),
            levels ( id, name, code, category )`,
         )
@@ -1311,7 +1313,16 @@ export class SupabaseApi implements VeriprofApi {
           ? (row.slot_ids as unknown[]).map(String)
           : [],
         status: (row.status as LiveCourse['status']) ?? 'DRAFT',
+        labo: maybeText(row, 'labo'),
       }
+    })
+  }
+
+  /** Modifie un cours publie (28/12). Par le serveur : il verifie le proprietaire. */
+  async updateLiveCourse(id: string, changes: LiveCourseChanges): Promise<void> {
+    await this.callApi(`/live/courses/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: changes,
     })
   }
 
@@ -1353,6 +1364,7 @@ export class SupabaseApi implements VeriprofApi {
         ...(input.title ? { title: input.title } : {}),
         ...(input.description ? { description: input.description } : {}),
         ...(input.quizId ? { quizId: input.quizId } : {}),
+        ...(input.labo ? { labo: input.labo } : {}),
       },
     })
 

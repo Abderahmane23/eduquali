@@ -7,6 +7,7 @@ import { useAsync } from '../lib/useAsync'
 import { dureeEnMots } from '../lib/format'
 import { differer, useEnAttente } from '../lib/annuler'
 import { AllerA } from '../components/ActionVide'
+import { VosCoursEnDirect } from './CoursEnDirect'
 
 /**
  * « Mes séances » du professeur (17/12).
@@ -51,6 +52,9 @@ export function MesSeancesProf() {
           ))}
         </section>
       ) : null}
+
+      {/* Ses cours, avec « Modifier » (28/12). */}
+      <VosCoursEnDirect />
 
       {passees.length > 0 ? (
         <section className="stack stack--tight">

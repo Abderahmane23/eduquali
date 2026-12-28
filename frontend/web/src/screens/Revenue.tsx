@@ -23,6 +23,9 @@ import { useAsync } from '../lib/useAsync'
 import { COMMISSION_VENTE, formatDate } from '../lib/format'
 import { AllerA } from '../components/ActionVide'
 import { MotDeChouette } from '../components/Chouette'
+import { BasculeMontant } from '../components/Kpi'
+import { BandeauDossier } from '../components/BandeauDossier'
+import { MONTANT_MASQUE, useMontantVisible } from '../lib/montant'
 
 /** Un versement reste « la nouvelle du jour » trois jours. */
 const TROIS_JOURS = 3 * 24 * 60 * 60_000
@@ -60,6 +63,7 @@ export function Revenue() {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
   const [demande, setDemande] = useState<Retrait>()
+  const [montantVisible, basculerMontant] = useMontantVisible()
 
   if (!serveurDisponible) {
     return (
@@ -172,6 +176,9 @@ export function Revenue() {
         ]}
       />
 
+      {/* L'identité avant le premier retrait (28/12) : dit avant le clic. */}
+      <BandeauDossier pour="retrait" />
+
       {verse ? (
         <MotDeChouette pose="bravo">
           {gnf(verse.amount)} versés{' '}
@@ -196,9 +203,17 @@ export function Revenue() {
       <Card>
         <div className="stack stack--tight">
           <span className="section-title" style={{ marginBottom: 0 }}>
-            Disponible maintenant
+            Disponible au retrait
           </span>
-          <Money amount={argent.available} />
+          {montantVisible ? (
+            <Money amount={argent.available} />
+          ) : (
+            <span className="money">
+              {MONTANT_MASQUE}
+              <span className="money__unit">GNF</span>
+            </span>
+          )}
+          <BasculeMontant visible={montantVisible} onBasculer={basculerMontant} />
           {argent.pending > 0 ? (
             <span className="muted small">
               {gnf(argent.pending)} sont déjà engagés dans une demande en

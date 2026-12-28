@@ -545,6 +545,13 @@ export class MockApi implements VeriprofApi {
     )
   }
 
+  async updateLiveCourse(): Promise<void> {
+    throw new ApiError(
+      'Les cours en direct demandent une base de donnees. Configurez Supabase.',
+      501,
+    )
+  }
+
   async enrolInSession(): Promise<EnrolmentResult> {
     throw new ApiError(
       'L’inscription demande le serveur. Configurez VITE_API_BASE_URL.',

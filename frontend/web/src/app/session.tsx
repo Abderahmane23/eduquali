@@ -19,6 +19,8 @@ import {
 } from '../lib/souvenir'
 import { lireLaProvenance, oublierLaProvenance } from '../lib/provenance'
 import { garderPourLeCompte, oublierLesEcrans } from '../lib/garde'
+import { oublierLeMontant } from '../lib/montant'
+import { oublierLesBrouillons } from '../lib/brouillon'
 
 /** Session utilisateur, conservee entre deux visites. */
 
@@ -196,6 +198,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         oublier()
         // Les écrans gardés pour le réseau faible partent avec le compte.
         oublierLesEcrans()
+        oublierLeMontant()
+        oublierLesBrouillons()
         // On oublie d'abord, on previent ensuite : si le reseau tombe, le
         // compte doit quand meme etre quitte sur cet appareil. Un telephone
         // se prete.

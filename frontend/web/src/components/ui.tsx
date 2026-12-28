@@ -480,3 +480,5 @@ export type IconName =
   | 'file'
   | 'book'
   | 'close'
+  | 'eye'
+  | 'eye-off'

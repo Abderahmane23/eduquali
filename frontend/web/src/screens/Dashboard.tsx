@@ -20,7 +20,8 @@ import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Dialogue, Icon, Progress, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
 import { dureeEnMots } from '../lib/format'
-import { Etat, Kpi, Kpis, MiniBarres, TuileIcone } from '../components/Kpi'
+import { BasculeMontant, Etat, Kpi, Kpis, MiniBarres, TuileIcone } from '../components/Kpi'
+import { MONTANT_MASQUE, useMontantVisible } from '../lib/montant'
 import { timeLabel } from '../lib/slots'
 import { Demarrage } from '../components/Demarrage'
 import { MotDeChouette } from '../components/Chouette'
@@ -65,6 +66,7 @@ import { MotifDeMatiere } from '../components/Motif'
 export function Dashboard() {
   const { session } = useSession()
   const [listeOuverte, setListeOuverte] = useState(false)
+  const [montantVisible, basculerMontant] = useMontantVisible()
 
   const seances = useAsync(() => prof.seances(), [])
   const argent = useAsync(() => revenus.lire(), [])
@@ -224,12 +226,15 @@ export function Dashboard() {
           sous={argent.data ? `et ${pluriel(argent.data.purchases, 'cours vidéo acheté', 'cours vidéo achetés')}` : undefined}
           vers="/revenus"
         />
+        {/* Ce qu'il peut retirer, masqué tant qu'il ne l'affiche pas (28/12). */}
         <Kpi
-          libelle="Disponible"
+          libelle="Disponible au retrait"
           icone="wallet"
-          valeur={argent.data ? gnfCourt(argent.data.available) : '—'}
-          sous="GNF · retirer"
-          vers="/revenus"
+          valeur={
+            !argent.data ? '—' : montantVisible ? gnfCourt(argent.data.available) : MONTANT_MASQUE
+          }
+          sous="GNF"
+          extra={<BasculeMontant visible={montantVisible} onBasculer={basculerMontant} />}
         />
       </Kpis>
 

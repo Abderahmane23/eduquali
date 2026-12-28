@@ -239,6 +239,15 @@ export interface LiveCourse {
   /** Les creneaux choisis : « WD_18 », « SAT_10 »… */
   slotIds: string[]
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+  /** L'exercice de labo joint au cours (0123, 28/12), ou absent. */
+  labo?: string
+}
+
+/** Ce qui se modifie après la publication (28/12) : ni le prix ni les séances. */
+export interface LiveCourseChanges {
+  title?: string
+  description?: string | null
+  labo?: string | null
 }
 
 /** Une occurrence d'un cours en direct : c'est a elle qu'on s'inscrit. */
@@ -280,6 +289,9 @@ export interface LiveCourseInput {
    * payé une place.
    */
   quizId?: string
+
+  /** Un exercice de labo à joindre, facultatif (0123, 28/12). */
+  labo?: string
 }
 
 /** Le resultat d'une inscription a une seance. */
@@ -688,6 +700,8 @@ export interface MySession {
    * passées ne disait donc pas si l'enfant y était.
    */
   minutesAttended?: number
+  /** L'exercice de labo joint par le professeur (0123, 28/12). */
+  labo?: string
 }
 
 /**

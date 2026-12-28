@@ -7,6 +7,7 @@ import type {
   JobOffer,
   JobSearchQuery,
   LiveCourse,
+  LiveCourseChanges,
   LiveCourseInput,
   LivePresence,
   LiveSession,
@@ -235,6 +236,9 @@ export interface VeriprofApi {
 
   /** Declare un cours recurrent. Les seances sont generees ensuite. */
   createLiveCourse(input: LiveCourseInput): Promise<LiveCourse>
+
+  /** Modifie un cours publie : titre, description, labo (28/12). */
+  updateLiveCourse(id: string, changes: LiveCourseChanges): Promise<void>
 
   /**
    * S'inscrit a une seance et lance le paiement.
@@ -661,6 +665,12 @@ export class HttpApi implements VeriprofApi {
   }
   createLiveCourse(input: LiveCourseInput) {
     return this.post<LiveCourse>('/live/courses', input)
+  }
+  async updateLiveCourse(id: string, changes: LiveCourseChanges) {
+    await this.request(`/live/courses/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    })
   }
   enrolInSession(
     sessionId: string,

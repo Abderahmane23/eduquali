@@ -161,6 +161,24 @@ export function Kpi({
   return <div className="kpi">{contenu}</div>
 }
 
+/**
+ * L'œil qui affiche ou masque un montant (28/12). Le mot suit l'œil : un
+ * pictogramme seul ne dit pas ce qu'il fera.
+ */
+export function BasculeMontant({ visible, onBasculer }: { visible: boolean; onBasculer: () => void }) {
+  return (
+    <button
+      type="button"
+      className="bascule-montant"
+      aria-pressed={visible}
+      onClick={onBasculer}
+    >
+      <Icon name={visible ? 'eye-off' : 'eye'} size={18} />
+      {visible ? 'Masquer' : 'Afficher'}
+    </button>
+  )
+}
+
 /** Un état en pastille : un mot, une couleur, jamais la couleur seule. */
 export function Etat({ ton, children }: { ton: 'ok' | 'attention' | 'ko' | 'neutre'; children: ReactNode }) {
   return <span className={`etat etat--${ton}`}>{children}</span>

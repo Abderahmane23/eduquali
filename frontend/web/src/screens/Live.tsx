@@ -27,6 +27,7 @@ import {
   instantVers,
   jourISO,
   jourLimite,
+  finDeSeance,
   labelInstant,
   loadSlots,
   longDayLabel,
@@ -46,6 +47,9 @@ import type {
 } from '../api/types'
 import { useFeteAuPassage } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
+import { BandeauDossier } from '../components/BandeauDossier'
+import { garderBrouillon, lireBrouillon } from '../lib/brouillon'
+import { ChoixDuLabo, nomDuLabo } from './CoursEnDirect'
 
 /**
  * Une seule chouette par vue (21/12). Quand la carte « Votre prochaine
@@ -517,6 +521,13 @@ function MaSeanceCard({
             </Link>
           )
         ) : null}
+
+        {/* L'exercice de labo joint par le professeur (28/12). */}
+        {seance.labo && nomDuLabo(seance.labo) ? (
+          <Link className="card-link" to={`/labo?labo=${seance.labo}`}>
+            Exercice de labo : {nomDuLabo(seance.labo)}
+          </Link>
+        ) : null}
       </div>
     </Card>
   )
@@ -565,6 +576,46 @@ function SessionCard({ seance }: { seance: LiveSession }) {
         )}
       </div>
     </Card>
+  )
+}
+
+/**
+ * Les prochaines séances d'un professeur, sur sa page publique (28/12).
+ *
+ * C'est la cible du lien qu'il partage après avoir publié : sans cette
+ * section, sa page ne montrait aucune séance, et le lien ne menait à rien
+ * de réservable.
+ */
+export function SeancesDuProfesseur({ teacherId }: { teacherId: string }) {
+  const seances = useAsync(() => api.liveSessions({ days: 28 }), [])
+  const [grille, setGrille] = useState<SlotGrid>()
+  useEffect(() => {
+    loadSlots().then(setGrille).catch(() => setGrille(undefined))
+  }, [])
+
+  const siennes = (seances.data ?? []).filter(
+    (s) => s.teacherId === teacherId && s.status === 'PLANNED',
+  )
+  const jours = groupByDay(siennes, (s) => new Date(s.startsAt))
+
+  return (
+    <section id="seances" className="stack stack--tight">
+      <h2 className="section-title">Ses prochaines séances</h2>
+      {seances.loading ? <Skeleton height={96} /> : null}
+      {seances.data && siennes.length === 0 ? (
+        <p className="muted small">Aucune séance programmée pour le moment.</p>
+      ) : null}
+      {jours.map(({ day, items }) => (
+        <div key={day.toISOString()} className="stack stack--tight">
+          <span className="muted small">
+            {grille ? longDayLabel(day, grille.weekdayLabels) : ''}
+          </span>
+          {items.map((seance) => (
+            <SessionCard key={seance.id} seance={seance} />
+          ))}
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -792,6 +843,19 @@ export function EnrolForm({ seance }: { seance: Pick<LiveSession, 'id' | 'price'
   )
 }
 
+/** La saisie du formulaire, gardée sur l'appareil jusqu'à la déconnexion. */
+interface BrouillonDuDirect {
+  subjectId: string
+  levelId: string
+  title: string
+  description: string
+  price: string
+  slotIds: string[]
+  heure: string
+  quizId: string | null
+  labo: string
+}
+
 /**
  * Le professeur déclare un cours récurrent.
  *
@@ -802,11 +866,18 @@ export function LiveCourseForm() {
   const { session } = useSession()
   const navigate = useNavigate()
 
-  const [subjectId, setSubjectId] = useState('')
-  const [levelId, setLevelId] = useState('')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [price, setPrice] = useState('')
+  /*
+   * Le brouillon (28/12) : la saisie est gardée sur l'appareil jusqu'à la
+   * déconnexion. Le professeur peut partir créer un quiz et revenir.
+   */
+  const [repris] = useState(() => lireBrouillon<BrouillonDuDirect>('direct'))
+  const [reprise, setReprise] = useState(repris != null)
+
+  const [subjectId, setSubjectId] = useState(repris?.subjectId ?? '')
+  const [levelId, setLevelId] = useState(repris?.levelId ?? '')
+  const [title, setTitle] = useState(repris?.title ?? '')
+  const [description, setDescription] = useState(repris?.description ?? '')
+  const [price, setPrice] = useState(repris?.price ?? '')
   /**
    * Les séances du cours, en écriture serveur.
    *
@@ -815,9 +886,9 @@ export function LiveCourseForm() {
    * champ de l'API et de la colonne : le renommer ici ferait croire à deux
    * choses différentes.
    */
-  const [slotIds, setSlotIds] = useState<string[]>([])
+  const [slotIds, setSlotIds] = useState<string[]>(repris?.slotIds ?? [])
   const [jour, setJour] = useState('')
-  const [heure, setHeure] = useState('')
+  const [heure, setHeure] = useState(repris?.heure ?? '')
   const [grille, setGrille] = useState<SlotGrid>()
   const [erreur, setErreur] = useState<string>()
   const [envoi, setEnvoi] = useState(false)
@@ -829,7 +900,33 @@ export function LiveCourseForm() {
    * available » — et le *if* est la moitié de la demande : la section ne
    * s'affiche que s'il en existe un de publié.
    */
-  const [quizId, setQuizId] = useState<string | null>(null)
+  const [quizId, setQuizId] = useState<string | null>(repris?.quizId ?? null)
+  /** L'exercice de labo joint au cours (28/12), ou vide. */
+  const [labo, setLabo] = useState(repris?.labo ?? '')
+
+  useEffect(() => {
+    const vide =
+      !subjectId && !levelId && !title && !description && !price
+      && slotIds.length === 0 && !quizId && !labo
+    garderBrouillon<BrouillonDuDirect>(
+      'direct',
+      vide ? null : { subjectId, levelId, title, description, price, slotIds, heure, quizId, labo },
+    )
+  }, [subjectId, levelId, title, description, price, slotIds, heure, quizId, labo])
+
+  const toutEffacer = () => {
+    setSubjectId('')
+    setLevelId('')
+    setTitle('')
+    setDescription('')
+    setPrice('')
+    setSlotIds([])
+    setJour('')
+    setHeure('')
+    setQuizId(null)
+    setLabo('')
+    setReprise(false)
+  }
 
   const subjects = useAsync(() => api.subjects(), [])
   const levels = useAsync(() => api.levels(), [])
@@ -926,11 +1023,11 @@ export function LiveCourseForm() {
         slotIds,
         publish: true,
         quizId: quizId ?? undefined,
+        labo: labo || undefined,
       })
-      // Vers le tableau, qui montre la prochaine séance (16/12). La grille
-      // publique ne montre que les matières déclarées et quatre semaines :
-      // le professeur n'y voyait pas son cours, et le republiait.
-      navigate('/tableau', { replace: true })
+      garderBrouillon('direct', null)
+      // Vers la page « publié » (28/12) : son lien, et de quoi le partager.
+      navigate('/direct/publie', { replace: true, state: { titre: title.trim() } })
     } catch (cause) {
       setErreur(
         cause instanceof Error ? cause.message : 'Le cours n’a pas été créé.',
@@ -961,6 +1058,15 @@ export function LiveCourseForm() {
     <>
       <AppBar title="Ouvrir un cours en direct" onBack />
       <div className="screen stack stack--loose">
+        <BandeauDossier pour="direct" />
+        {reprise ? (
+          <div className="brouillon-repris">
+            <span className="small">Votre brouillon est repris.</span>
+            <button type="button" className="tag" onClick={toutEffacer}>
+              Tout effacer
+            </button>
+          </div>
+        ) : null}
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         {/* Pièces non vérifiées : le serveur refuse, et le chemin est le dossier. */}
         {erreur?.includes('votre dossier') ? (
@@ -1031,8 +1137,10 @@ export function LiveCourseForm() {
           ni cet écran, ni celui du téléphone. Une séance se vend sur ce
           qu'on y fera, et « Mathématiques · 10e année » ne le dit pas.
         */}
-        <Field label="Ce qu’on y fera (facultatif)">
-          <TextInput
+        <Field label="Description du cours (facultatif)">
+          <textarea
+            className="field__input"
+            rows={3}
             value={description}
             maxLength={2000}
             placeholder="Trois exercices corrigés, puis les questions de la classe."
@@ -1082,8 +1190,8 @@ export function LiveCourseForm() {
                 MTN MoMo.
               </span>
               <span className="faint micro">
-                Une séance pleine à 15 élèves vous rapporte{' '}
-                {money(netVente(montant) * 15)}.
+                Avec 10 élèves inscrits, une séance vous rapporte{' '}
+                {money(netVente(montant) * 10)}.
               </span>
             </div>
           </Card>
@@ -1115,7 +1223,8 @@ export function LiveCourseForm() {
           <p className="muted small">
             Écrivez la date et l’heure de chaque séance. Chacune dure{' '}
             {grille?.sessionMinutes ?? 90} minutes, et vos élèves la réservent
-            dès qu’elle est publiée.
+            dès qu’elle est publiée. Chaque séance est enregistrée : vous
+            pourrez la revendre en cours vidéo.
           </p>
 
           <div className="row" style={{ gap: 'var(--espace-2)' }}>
@@ -1144,6 +1253,11 @@ export function LiveCourseForm() {
             </Field>
           </div>
 
+          {heure && !refusSeance ? (
+            <span className="faint micro">
+              De {heure.replace(':', ' h ')} à {finDeSeance(heure, grille?.sessionMinutes ?? 90)}.
+            </span>
+          ) : null}
           {refusSeance ? (
             <span className="faint micro">{refusSeance}</span>
           ) : null}
@@ -1173,6 +1287,8 @@ export function LiveCourseForm() {
                 >
                   <span className="small">
                     {labelInstant(brut, grille?.weekdayLabels ?? {})}
+                    {' – '}
+                    {finDeSeance(brut.slice(brut.indexOf('T') + 1), grille?.sessionMinutes ?? 90)}
                   </span>
                   <button
                     className="tag"
@@ -1209,12 +1325,18 @@ export function LiveCourseForm() {
           choisit pas quelque chose qui sera rejeté après qu'elle a cliqué sur
           « Publier ».
         */}
-        {quizPublies.length > 0 ? (
-          <section className="stack stack--tight">
+        {/*
+          Depuis le 28/12, la section est toujours là : sans quiz publié, elle
+          propose d'en créer un. Le brouillon garde la saisie pendant ce temps.
+        */}
+        <section className="stack stack--tight">
             <h2 className="section-title">Quiz (facultatif)</h2>
             <p className="muted small measure">
-              Vos élèves le trouveront avec la séance.
+              {quizPublies.length > 0
+                ? 'Vos élèves le trouveront avec la séance.'
+                : 'Vous n’avez pas encore de quiz publié. Créez-en un : votre saisie vous attend ici.'}
             </p>
+            {mesQuiz.loading ? <Skeleton height={44} /> : null}
             {quizPublies.map((quiz) => (
               <label className="quizpick" key={quiz.id}>
                 <input
@@ -1239,8 +1361,19 @@ export function LiveCourseForm() {
                 N’attacher aucun quiz
               </Button>
             ) : null}
-          </section>
-        ) : null}
+            <Link className="btn btn--ghost" to="/quiz/nouveau">
+              {quizPublies.length > 0 ? 'Créer un autre quiz' : 'Créer un quiz'}
+            </Link>
+        </section>
+
+        {/* Un exercice de labo joint au cours (28/12). */}
+        <section className="stack stack--tight">
+          <h2 className="section-title">Exercice de labo (facultatif)</h2>
+          <p className="muted small measure">
+            Vos élèves l’ouvrent depuis leur séance, avant ou après le cours.
+          </p>
+          <ChoixDuLabo valeur={labo} onChange={setLabo} />
+        </section>
 
         {manque ? <p className="faint micro">{manque}</p> : null}
 

@@ -286,6 +286,13 @@ const Rejoindre = lazy(() =>
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
 )
+// Après la publication d'un cours en direct (28/12).
+const CoursPublie = lazy(() =>
+  import('./screens/CoursEnDirect').then((m) => ({ default: m.CoursPublie })),
+)
+const ModifierLeCours = lazy(() =>
+  import('./screens/CoursEnDirect').then((m) => ({ default: m.ModifierLeCours })),
+)
 const MesSeancesProf = lazy(() =>
   import('./screens/MesSeancesProf').then((m) => ({ default: m.MesSeancesProf })),
 )
@@ -691,6 +698,14 @@ export default function App() {
               <Route
                 path="/direct/nouveau"
                 element={<Guard><LiveCourseForm /></Guard>}
+              />
+              <Route
+                path="/direct/publie"
+                element={<Guard><CoursPublie /></Guard>}
+              />
+              <Route
+                path="/direct/cours/:id/modifier"
+                element={<Guard><ModifierLeCours /></Guard>}
               />
               {/* La salle est gardee : le serveur refusera de toute facon un
                   jeton a qui n'est pas inscrit, mais envoyer un visiteur sur un

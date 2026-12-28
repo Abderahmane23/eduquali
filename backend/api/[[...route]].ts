@@ -3116,7 +3116,7 @@ app.get('/live/my-sessions', async (c) => {
   const { data, error } = await service
     .from('session_enrolments')
     .select(
-      'id, status, holds_until, live_sessions ( id, slot_id, starts_at, duration_minutes, status, seats_taken, recording_status, recording_video_id, live_courses ( id, title, price, seats, teacher_id, subjects ( id, name, code ), levels ( id, name, code, category ) ) )',
+      'id, status, holds_until, live_sessions ( id, slot_id, starts_at, duration_minutes, status, seats_taken, recording_status, recording_video_id, live_courses ( id, title, price, seats, labo, teacher_id, subjects ( id, name, code ), levels ( id, name, code, category ) ) )',
     )
     .eq('student_id', parent.id as string)
     .order('created_at', { ascending: false })
@@ -3161,6 +3161,8 @@ app.get('/live/my-sessions', async (c) => {
           : null,
         courseId: cours ? String(cours.id) : '',
         title: (cours?.title as string | null) ?? null,
+        // L'exercice de labo joint par le professeur (0123), ou null.
+        labo: (cours?.labo as string | null) ?? null,
         price: Number(cours?.price ?? 0),
         subject: matiere
           ? { id: String(matiere.id), name: String(matiere.name) }
@@ -5374,6 +5376,10 @@ const coursSchema = z.object({
    */
   quizId: z.string().trim().min(1).max(80).optional(),
 
+  // Un exercice de labo joint au cours (0123, 28/12), facultatif : un
+  // identifiant de labo du site. La base n'en garde que la forme.
+  labo: z.string().regex(/^[a-z]{2,20}$/).optional(),
+
   // Les identifiants de creneaux choisis. La liste fermee vit dans
   // `shared/scheduling/slots.json` ; un creneau inconnu est refuse ici plutot
   // que de produire des seances a une heure qui n'existe pas.
@@ -5661,6 +5667,7 @@ app.post('/live/courses', async (c) => {
       price: entree.price,
       slot_ids: entree.slotIds,
       status: entree.publish ? 'PUBLISHED' : 'DRAFT',
+      labo: entree.labo ?? null,
     })
     .select('id, title, status, price, seats, slot_ids, quiz_id')
     .maybeSingle()
@@ -5791,6 +5798,57 @@ app.post('/live/courses/:id/quiz', async (c) => {
 })
 
 /**
+ * Modifier un cours deja publie (28/12) : son titre, sa description, son
+ * exercice de labo. Le prix et les seances ne bougent pas — des eleves ont pu
+ * reserver a ce prix et a ces heures.
+ */
+const modifCoursSchema = z
+  .object({
+    title: z.string().trim().min(3).max(120).optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    labo: z.string().regex(/^[a-z]{2,20}$/).nullable().optional(),
+  })
+  .strict()
+
+app.patch('/live/courses/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  const corps = modifCoursSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  const changes: Record<string, unknown> = {}
+  if (corps.data.title !== undefined) changes.title = corps.data.title
+  if (corps.data.description !== undefined) {
+    changes.description = corps.data.description === '' ? null : corps.data.description
+  }
+  if (corps.data.labo !== undefined) changes.labo = corps.data.labo
+  if (Object.keys(changes).length === 0) {
+    return c.json({ error: 'Rien à modifier.' }, 400)
+  }
+
+  // Le filtre sur le professeur fait la verification : le cours d'un autre
+  // ne se trouve pas, et la reponse est la meme que pour un cours inexistant.
+  const { data, error } = await asService()
+    .from('live_courses')
+    .update(changes)
+    .eq('id', c.req.param('id'))
+    .eq('teacher_id', teacherId)
+    .select('id, title, description, labo')
+    .maybeSingle()
+
+  if (error) {
+    console.error('[cours] modification impossible', error.message)
+    return c.json({ error: 'L’enregistrement n’a pas abouti. Réessayez dans un instant.' }, 503)
+  }
+  if (!data) return c.json({ error: 'Cours introuvable.' }, 404)
+  return c.json({ course: data })
+})
+
+/**
  * Les cours du professeur, avec le compte de leurs seances a venir.
  *
  * Sans cet ecran, il ne peut pas savoir ce qui existe deja — et republierait
@@ -5807,7 +5865,7 @@ app.get('/live/courses/mine', async (c) => {
   const { data: cours, error } = await service
     .from('live_courses')
     .select(
-      'id, title, status, price, seats, slot_ids, created_at, ' +
+      'id, title, description, labo, quiz_id, status, price, seats, slot_ids, created_at, ' +
         'subjects ( name ), levels ( name )',
     )
     .eq('teacher_id', teacherId)
@@ -5849,6 +5907,9 @@ app.get('/live/courses/mine', async (c) => {
       price: x.price,
       seats: x.seats,
       slotIds: x.slot_ids,
+      description: (x.description as string | null) ?? null,
+      labo: (x.labo as string | null) ?? null,
+      quizId: (x.quiz_id as string | null) ?? null,
       subjectName: nomDe(x.subjects),
       levelName: nomDe(x.levels),
       upcomingSessions: aVenir.get(x.id as string) ?? 0,
@@ -18694,6 +18755,26 @@ app.post('/teacher/payouts', async (c) => {
   const corps = retraitSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
   const { amount, method, last4 } = corps.data
+
+  // L'identite verifiee avant tout versement (28/12) : l'argent part vers un
+  // numero, et il faut savoir a qui. Le diplome n'est pas demande ici — il
+  // sert a enseigner, pas a etre paye.
+  const { data: pieces } = await asService()
+    .from('teachers')
+    .select('identity_status')
+    .eq('id', teacherId)
+    .maybeSingle()
+  if (pieces?.identity_status !== 'VERIFIED') {
+    return c.json(
+      {
+        error:
+          'Pour retirer votre argent, votre identité doit être vérifiée. '
+          + 'Déposez votre pièce depuis votre dossier.',
+        dossier: true,
+      },
+      403,
+    )
+  }
 
   if (amount < RETRAIT_MINIMUM) {
     return c.json(

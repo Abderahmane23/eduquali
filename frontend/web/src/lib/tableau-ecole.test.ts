@@ -60,9 +60,11 @@ describe('le professeur et l’élève, même sans donnée (20/12)', () => {
   it('LE TABLEAU DU PROFESSEUR PORTE LES VISUELS DU GUIDE : REVENUS ET INSCRITS', () => {
     const tableau = lire('../screens/Dashboard.tsx')
     expect(tableau).toContain('D’où vient votre argent')
-    // 27/12, soir : ce qu'il peut retirer est dans les chiffres du haut.
-    expect(tableau).toContain('libelle="Disponible"')
-    expect(tableau).toContain('gnfCourt(argent.data.available)')
+    // 27/12, soir : ce qu'il peut retirer est dans les chiffres du haut ;
+    // depuis le 28/12, sous son vrai nom, et masqué tant qu'il ne l'affiche pas.
+    expect(tableau).toContain('libelle="Disponible au retrait"')
+    expect(tableau).toContain('montantVisible ? gnfCourt(argent.data.available) : MONTANT_MASQUE')
+    expect(tableau).toContain('<BasculeMontant')
     // Plus de limite de places (28/12) : chaque séance de l'agenda dit ses inscrits.
     expect(tableau).not.toContain('<Quinze')
     expect(tableau).toContain('inscrit${s.seatsTaken > 1 ? \'s\' : \'\'}')

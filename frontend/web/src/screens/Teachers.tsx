@@ -27,6 +27,7 @@ import { mentionDeVerification } from '../lib/verification'
 import { money } from '../lib/format'
 import { CarteVideo } from '../components/Vignette'
 import { DemanderAuProfesseur } from '../components/Demander'
+import { SeancesDuProfesseur } from './Live'
 
 /**
  * Les professeurs.
@@ -324,6 +325,8 @@ export function TeacherDetail() {
         </aside>
 
         <div className="detail__main stack stack--loose">
+        {/* Ses séances d'abord (28/12) : c'est là que mène le lien qu'il partage. */}
+        <SeancesDuProfesseur teacherId={profile.id} />
         <TutoringOffers teacherId={profile.id} peutDemander={session?.studentId != null} />
 
         <CoursDuProfesseur

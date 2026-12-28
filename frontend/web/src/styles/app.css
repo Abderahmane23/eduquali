@@ -6827,7 +6827,9 @@ h3,
   gap: var(--espace-2);
   /* Les memes bords que la grille du site : le logo tombe au-dessus du
      titre, et non 12 a 200 px plus a gauche. */
-  padding: var(--espace-3)
+  /* 16 px au-dessus et au-dessous, partout (28/12) : a 8 px, les onglets
+     touchaient presque les bords et la barre paraissait ecrasee. */
+  padding: var(--espace-4)
     max(var(--site-marge), calc((100% - var(--site-largeur)) / 2));
   background: var(--feuille);
   border-bottom: 1px solid var(--filet);
@@ -7009,8 +7011,6 @@ h3,
     --entete-ecart: clamp(var(--espace-3), 1.5vw, var(--espace-5));
     flex-wrap: nowrap;
     gap: var(--entete-ecart);
-    /* Une barre plus fine (27/12) : 8 px autour des boutons de 44 px. */
-    padding-block: var(--espace-2);
   }
 
   .entete__menu {
@@ -7869,7 +7869,7 @@ html {
   /* L'ecart entre le titre d'une section et ce qu'il annonce. */
   --site-titre: var(--espace-7);
   /* L'en-tete colle : ce qui colle dessous doit connaitre sa hauteur. */
-  --hauteur-entete: calc(var(--cible) + 2 * var(--espace-3) + 1px);
+  --hauteur-entete: calc(var(--cible) + 2 * var(--espace-4) + 1px);
 }
 
 .site {
@@ -17605,4 +17605,56 @@ a.tb-ligne {
   .anim__telephone {
     animation: none !important;
   }
+}
+
+/* --- L'œil du montant (28/12) ----------------------------------------------
+   Ce qu'un professeur peut retirer reste masqué tant qu'il ne l'affiche pas.
+   Un bouton discret, à la taille d'un doigt. */
+.bascule-montant {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--espace-1);
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violette);
+  font: inherit;
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bascule-montant:focus-visible {
+  outline: var(--trait-fort) solid var(--violette);
+  outline-offset: 2px;
+  border-radius: var(--rayon-place);
+}
+
+/* Le bandeau du dossier (28/12) : le message, puis le chemin. */
+.bandeau-dossier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-2);
+}
+
+/* Le brouillon repris (28/12) : une ligne, et de quoi tout effacer. */
+.brouillon-repris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-champ);
+  background: var(--violette-pale);
+}
+
+/* Les gestes du partage, après la publication d'un cours (28/12). */
+.gestes-du-partage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
 }

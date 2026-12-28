@@ -171,6 +171,14 @@ export function instantVers(brut: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/** « 18:30 » et 90 minutes → « 20 h 00 » : l'heure de fin d'une séance (28/12). */
+export function finDeSeance(heure: string, minutes: number): string {
+  const [h, m] = heure.split(':').map((x) => Number.parseInt(x, 10))
+  if (Number.isNaN(h) || Number.isNaN(m)) return ''
+  const total = (h * 60 + m + minutes) % (24 * 60)
+  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}`
+}
+
 /** `'2026-11-03T18:30'` → « mardi 3 novembre, 18 h 30 ». */
 export function labelInstant(
   brut: string,
