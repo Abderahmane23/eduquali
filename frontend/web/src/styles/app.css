@@ -6895,9 +6895,20 @@ h3,
    Sous 840 px, un bouton ouvre les pages. Elles vivaient dans la page, sous
    l'en-tete : deux rangees de liens avant le premier mot sur un telephone. */
 
-/* « Se connecter » rejoint le menu sous 600 px : avec lui dans l'en-tete, le
-   bouton du menu ne tenait pas a 390 px. */
+/* Sur un téléphone (28/12, demande du propriétaire) : « Se connecter » et
+   « Créer un compte » restent visibles dans l'en-tête, plus petits, pour
+   tenir à deux avec le bouton du menu ; l'enseigne cède la place à son logo.
+   Le volet ne répète donc plus « Se connecter ». */
+.entete__actions .btn {
+  padding: var(--espace-1) var(--espace-3);
+  font-size: var(--t-etiquette);
+}
+
 .entete__actions .entete__connexion {
+  display: inline-flex;
+}
+
+.entete__volet-connexion {
   display: none;
 }
 
@@ -6984,16 +6995,9 @@ h3,
 }
 
 @media (min-width: 600px) {
-  .entete__actions .entete__connexion {
-    display: inline-flex;
-  }
-
-  .entete__volet-connexion {
-    display: none;
-  }
-
   .entete__actions .btn {
     padding: var(--espace-2) var(--espace-4);
+    font-size: var(--t-secondaire);
   }
 }
 

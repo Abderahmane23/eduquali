@@ -186,11 +186,11 @@ describe('le chemin', () => {
     expect(css).not.toMatch(/\n  \.shell--public \.site-lecteurs \{/)
   })
 
-  it('« SE CONNECTER » EST DANS LE MENU SOUS 600 PX, ET DANS L’EN-TÊTE AU-DELÀ', () => {
+  it('« SE CONNECTER » ET « CRÉER UN COMPTE » DANS L’EN-TÊTE, MÊME SUR UN TÉLÉPHONE (28/12)', () => {
     expect(app).toContain('className="btn btn--ghost entete__connexion"')
-    expect(regle('.entete__actions .entete__connexion')).toContain('display: none')
-    expect(regle('  .entete__actions .entete__connexion')).toContain('display: inline-flex')
-    expect(regle('  .entete__volet-connexion')).toContain('display: none')
+    expect(regle('.entete__actions .entete__connexion')).toContain('display: inline-flex')
+    // Le volet ne le répète plus.
+    expect(regle('.entete__volet-connexion')).toContain('display: none')
   })
 
   it('ce qui colle passe sous l’en-tête, pas derrière', () => {
