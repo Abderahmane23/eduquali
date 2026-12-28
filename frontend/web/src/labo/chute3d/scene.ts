@@ -201,14 +201,14 @@ interface Decor {
 }
 
 const DECORS: Record<IdDAstre, Decor> = {
-  terre: { ciel: [0x3d8fd8, 0xd6ecf8], sol: [0x3d7f34, 0x86ad4c], brouillard: 0xd6ecf8, soleil: 0xfff0d2, ambiance: [0xcfe6ff, 0x4b5b2d], relief: 9, bille: 0x3a2fc9 },
-  lune: { ciel: [0x000004, 0x0a0a14], sol: [0x6f6f75, 0xb4b4b8], brouillard: null, soleil: 0xffffff, ambiance: [0x3a3a48, 0x18181c], relief: 3, bille: 0x3a2fc9 },
-  mars: { ciel: [0xb9774a, 0xe9c49b], sol: [0x9c4226, 0xcf7a45], brouillard: 0xe2b28a, soleil: 0xffe1bd, ambiance: [0xf2caa2, 0x5a2a1a], relief: 6, bille: 0x3a2fc9 },
-  venus: { ciel: [0xb9782a, 0xf2c46e], sol: [0x6e4f2c, 0xb08a55], brouillard: 0xe6ae58, soleil: 0xffd590, ambiance: [0xf5cf8a, 0x5a3c18], relief: 5, bille: 0x3a2fc9 },
+  terre: { ciel: [0x3d8fd8, 0xd6ecf8], sol: [0x3d7f34, 0x86ad4c], brouillard: 0xd6ecf8, soleil: 0xfff0d2, ambiance: [0xcfe6ff, 0x4b5b2d], relief: 9, bille: 0x1e3a8a },
+  lune: { ciel: [0x000004, 0x0a0a14], sol: [0x6f6f75, 0xb4b4b8], brouillard: null, soleil: 0xffffff, ambiance: [0x3a3a48, 0x18181c], relief: 3, bille: 0x1e3a8a },
+  mars: { ciel: [0xb9774a, 0xe9c49b], sol: [0x9c4226, 0xcf7a45], brouillard: 0xe2b28a, soleil: 0xffe1bd, ambiance: [0xf2caa2, 0x5a2a1a], relief: 6, bille: 0x1e3a8a },
+  venus: { ciel: [0xb9782a, 0xf2c46e], sol: [0x6e4f2c, 0xb08a55], brouillard: 0xe6ae58, soleil: 0xffd590, ambiance: [0xf5cf8a, 0x5a3c18], relief: 5, bille: 0x1e3a8a },
   // Les géantes n'ont pas de sol : la bille tombe sur une plateforme posée
   // sur la couche de nuages, que le décor montre.
-  jupiter: { ciel: [0x7a4a2a, 0xe8cfa6], sol: [0xb98a5a, 0xead2a8], brouillard: 0xd9b88c, soleil: 0xfff0d0, ambiance: [0xf0d5b0, 0x6a4a2a], relief: 2, bille: 0x3a2fc9 },
-  saturne: { ciel: [0x9c8248, 0xf0e2bc], sol: [0xc8ad74, 0xf0e0b6], brouillard: 0xe6d3a6, soleil: 0xfff3da, ambiance: [0xf3e5c2, 0x6e5a32], relief: 2, bille: 0x3a2fc9 },
+  jupiter: { ciel: [0x7a4a2a, 0xe8cfa6], sol: [0xb98a5a, 0xead2a8], brouillard: 0xd9b88c, soleil: 0xfff0d0, ambiance: [0xf0d5b0, 0x6a4a2a], relief: 2, bille: 0x1e3a8a },
+  saturne: { ciel: [0x9c8248, 0xf0e2bc], sol: [0xc8ad74, 0xf0e0b6], brouillard: 0xe6d3a6, soleil: 0xfff3da, ambiance: [0xf3e5c2, 0x6e5a32], relief: 2, bille: 0x1e3a8a },
 }
 
 function sol(id: IdDAstre, decor: Decor): Mesh {

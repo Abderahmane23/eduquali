@@ -44,7 +44,7 @@ export async function celebrer({ leger = false }: { leger?: boolean } = {}): Pro
       startVelocity: leger ? 30 : 38,
       origin: { y: 0.7 },
       disableForReducedMotion: true,
-      colors: ['#3a2fc9', '#ffe066', '#1f7a4d', '#ffffff'],
+      colors: ['#1e3a8a', '#ffe066', '#1f7a4d', '#ffffff'],
     })
   } catch {
     // Pas de canvas, pas de confettis : le texte suffit.

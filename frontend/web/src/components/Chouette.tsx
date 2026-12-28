@@ -40,8 +40,8 @@ export type PoseDeChouette =
   | 'ecoute'
 
 const ENCRE = '#1e1a3a'
-const AILE = '#2a2196'
-const VIOLETTE = '#3a2fc9'
+const AILE = '#172c69'
+const VIOLETTE = '#1e3a8a'
 const SURLIGNEUR = '#ffe066'
 
 /** Les ailes, selon la pose. */
@@ -271,8 +271,8 @@ export function Chouette({
           d="M100 42C140 42 158 74 158 112C158 152 132 178 100 178C68 178 42 152 42 112C42 74 60 42 100 42Z"
           fill={VIOLETTE}
         />
-        <ellipse cx="100" cy="134" rx="36" ry="38" fill="#ece9fb" />
-        <path d="M86 124q6 6 12 0M102 124q6 6 12 0M94 140q6 6 12 0" stroke="#c4bfff" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <ellipse cx="100" cy="134" rx="36" ry="38" fill="#e4eaf6" />
+        <path d="M86 124q6 6 12 0M102 124q6 6 12 0M94 140q6 6 12 0" stroke="#bcd0ff" strokeWidth="3" fill="none" strokeLinecap="round" />
         {pose === 'ecoute' ? <Casque /> : null}
         <circle cx="78" cy="94" r="22" fill="#fff" />
         <circle cx="122" cy="94" r="22" fill="#fff" />

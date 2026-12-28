@@ -80,7 +80,7 @@
 
   /* Le fond : un gris lavande clair, accordé à la violette (27/12). L'ivoire
      #faf7f2 était presque du blanc : les cartes s'y fondaient. */
-  --papier: #efedf7;
+  --papier: #edf0f6;
   /* Cartes, champs, feuilles et dialogues posés sur le papier. */
   --feuille: #ffffff;
   /* Texte courant, titres, trait des icônes. 14,3:1 sur papier. */
@@ -94,7 +94,7 @@
   --filet: #e8e4f0;
 
   /* La violette : agir. Un seul bouton violette par écran. */
-  --violette: #3a2fc9;
+  --violette: #1e3a8a;
   --sur-violette: #ffffff;
   /*
    * Ce qui se pose sur la violette, par metier et non par opacite.
@@ -109,9 +109,9 @@
   --ligne-sur-violette: rgba(255, 255, 255, 0.34);
   --voile-sur-violette: rgba(255, 255, 255, 0.14);
   --voile-sur-violette-fort: rgba(255, 255, 255, 0.24);
-  --violette-pale: #ece9fb;
+  --violette-pale: #e4eaf6;
   /* Le bord inférieur du bouton principal, et son fond enfoncé. */
-  --violette-fonce: #2a2196;
+  --violette-fonce: #172c69;
 
   /* Le surligneur : montrer. Jamais un bouton, jamais du texte. */
   --surligneur: #ffe066;
@@ -154,7 +154,7 @@
   --voile: rgba(30,26,58,0.45);
 
   /* Les couleurs de marque ne changent pas avec le thème. */
-  --marque-violette: #3a2fc9;
+  --marque-violette: #1e3a8a;
   --marque-surligneur: #ffe066;
   --marque-encre: #1e1a3a;
   --marque-papier: #faf7f2;
@@ -179,10 +179,10 @@
    * clarte, donc une seule page blanche a l'oeil. `bande-pale` porte l'ecart
    * a 0,060, et `ardoise` pose une bande sombre au milieu.
    */
-  --bande-pale: #e4e0f8;
+  --bande-pale: #dfe6f4;
   --ardoise: #1e1a3a;
   --craie-douce: #c9c3da;
-  --craie-violette: #c4bfff;
+  --craie-violette: #bcd0ff;
   --reglure: #dcd7ec;
   --carreau: #29244a;
 
@@ -275,9 +275,9 @@
     0 14px 32px rgba(30, 26, 58, 0.18);
   --ombre-feuille: 0 -4px 24px rgba(30, 26, 58, 0.12);
   --ombre-dialogue: 0 16px 48px rgba(30, 26, 58, 0.18);
-  --ombre-bouton: 0 4px 0 0 #2a2196;
+  --ombre-bouton: 0 4px 0 0 #172c69;
   /* À moitié enfoncé, au survol (19/12). */
-  --ombre-bouton-survol: 0 2px 0 0 #2a2196;
+  --ombre-bouton-survol: 0 2px 0 0 #172c69;
 
   /* === Mouvement ======================================================
    *
@@ -353,29 +353,29 @@
  * ombres de ce bloc sont des `box-shadow` d'un seul pixel.
  */
 :root[data-theme='tableau'] {
-  --papier: #16122a;
+  --papier: #0f1526;
   --feuille: #211c3b;
   --encre: #f5f1ea;
   --crayon: #bdb7cf;
   --ligne: #7a7399;
   --filet: #332c55;
 
-  --violette: #b0aaff;
-  --sur-violette: #120e3a;
+  --violette: #a9c0ff;
+  --sur-violette: #0b1638;
   /* Les quatre derives suivent l'encre du theme, sans quoi du blanc a 82 %
      se posait sur une violette claire. */
   --sur-violette-doux: rgba(18, 14, 58, 0.82);
   --ligne-sur-violette: rgba(18, 14, 58, 0.34);
   --voile-sur-violette: rgba(18, 14, 58, 0.14);
   --voile-sur-violette-fort: rgba(18, 14, 58, 0.24);
-  --violette-pale: #2c2660;
-  --violette-fonce: #8680e0;
+  --violette-pale: #1f2c55;
+  --violette-fonce: #7f9be0;
 
   /* `surligneur` et `sur-surligneur` sont fixes dans les deux thèmes :
      les redéfinir ici les ferait dériver. Seul le pâle change. */
   --surligneur-pale: #4a3e0e;
 
-  --bande-pale: #261f52;
+  --bande-pale: #1a2550;
   --ardoise: #0b0916;
   --reglure: #2a2448;
   --carreau: #1a1630;
