@@ -144,6 +144,13 @@ export class Gemini {
     options: {
       maxOutputTokens?: number
       temperature?: number
+      /**
+       * Le délai de l'appel, en millisecondes (28/12). Celui du catalogue
+       * (20 s) va à une conversation ; un cours entier ou un labo en prend
+       * plus d'une minute, et 20 s le coupaient avant la fin. Un appel long
+       * n'est pas relancé après un dépassement : l'attente doublerait.
+       */
+      delaiMs?: number
       /** Consignes système, versionnées par l'appelant. */
       system?: string
       /**
@@ -218,7 +225,8 @@ export class Gemini {
       },
     }
 
-    const essais = Number(catalogue.retries) || 3
+    const delai = options.delaiMs ?? (Number(catalogue.timeoutMs) || 20000)
+    const essais = delai > 60_000 ? 1 : Number(catalogue.retries) || 3
     for (let essai = 1; ; essai += 1) {
       let reponse: Response
       try {
@@ -229,7 +237,7 @@ export class Gemini {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(corps),
-          signal: AbortSignal.timeout(Number(catalogue.timeoutMs) || 20000),
+          signal: AbortSignal.timeout(delai),
         })
       } catch (cause) {
         if (essai >= essais) {
@@ -380,6 +388,7 @@ export class Gemini {
       // Un plan, c'est un titre, une audience et six résumés de deux
       // phrases. Au-delà, le modèle écrit le cours dans le plan.
       maxOutputTokens: input.maxOutputTokens ?? 1200,
+      delaiMs: 60_000,
       // Bas : un plan ne doit pas surprendre. C'est la structure qui compte,
       // et une température haute invente des chapitres hors programme.
       temperature: 0.3,
@@ -410,6 +419,7 @@ export class Gemini {
       system: CONSIGNES_COURS,
       responseSchema: input.schema,
       maxOutputTokens: input.maxOutputTokens,
+      delaiMs: 150_000,
       // Un peu plus haut que le plan : rédiger demande de choisir un exemple,
       // une formulation. Trop bas, le cours récite une définition de manuel.
       temperature: 0.5,
@@ -429,6 +439,7 @@ export class Gemini {
       system: CONSIGNES_EXAMEN,
       responseSchema: input.schema,
       maxOutputTokens: 4000,
+      delaiMs: 60_000,
       // Bas : une question d'examen doit avoir une seule bonne réponse, pas
       // une formulation inventive qui en rendrait deux défendables.
       temperature: 0.3,
@@ -475,6 +486,7 @@ export class Gemini {
       system: CONSIGNES_SCRIPT,
       responseSchema: input.schema,
       maxOutputTokens: 3500,
+      delaiMs: 60_000,
       temperature: 0.6,
     })
   }
@@ -492,7 +504,40 @@ export class Gemini {
       system: CONSIGNES_QUIZ,
       responseSchema: input.schema,
       maxOutputTokens: 4000,
+      delaiMs: 60_000,
       temperature: 0.3,
+    })
+  }
+
+  /**
+   * Les extraits d'une vidéo, pour des clips courts (28/12, lot 3) : le
+   * modèle lit la transcription horodatée et choisit trois passages qui se
+   * comprennent seuls. Il ne voit pas l'image : seulement les mots.
+   */
+  async clipsDraft(input: {
+    prompt: string
+    schema: Record<string, unknown>
+  }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.prompt, {
+      system: CONSIGNES_CLIPS,
+      responseSchema: input.schema,
+      maxOutputTokens: 1500,
+      temperature: 0.4,
+      delaiMs: 60_000,
+    })
+  }
+
+  /**
+   * L'animation d'un labo à soi, pour le Studio IA (28/12, lot 3) : un
+   * document HTML autonome, sans réseau, que le site n'affiche que dans un
+   * cadre isolé, et que l'équipe valide avant qu'un élève le voie.
+   */
+  async labDraft(input: { prompt: string }): Promise<GeminiUsage> {
+    return this.generate(MODELS.build, input.prompt, {
+      system: CONSIGNES_LABO,
+      maxOutputTokens: 14000,
+      delaiMs: 150_000,
+      temperature: 0.4,
     })
   }
 
@@ -631,6 +676,41 @@ Regles :
 - AUCUN Markdown.
 
 Tu rends uniquement le JSON demande.`
+
+/** Pour les clips courts du Studio IA (28/12, lot 3). */
+const CONSIGNES_CLIPS = `Tu choisis des extraits courts dans la video d'un professeur guineen, pour les reseaux sociaux.
+
+Tu recois sa transcription, ligne par ligne, chaque ligne avec son debut en secondes.
+
+Regles :
+- Trois extraits, de 20 a 60 secondes chacun, qui ne se chevauchent pas.
+- Chacun se comprend seul : une idee complete, une astuce, un exemple, une erreur a eviter. Il commence au debut d'une phrase et finit a la fin d'une phrase.
+- debut et fin en secondes, pris dans les temps de la transcription.
+- titre : six mots au plus, qui donnent envie de regarder.
+- legende : une ou deux phrases pour accompagner le clip, en vouvoyant, sans dieses ni emoji.
+- N'invente rien qui ne soit pas dit dans la transcription.
+
+Tu rends uniquement le JSON demande.`
+
+/** Pour le labo a soi du Studio IA (28/12, lot 3). */
+const CONSIGNES_LABO = `Tu ecris un labo interactif pour un professeur ou un formateur guineen : une petite experience qu'un eleve regle et observe sur son telephone.
+
+Tu rends UN SEUL document HTML complet, et rien d'autre : pas de texte avant, pas de bloc de code, pas de Markdown.
+
+Regles techniques, sans exception :
+- Tout est dans le fichier : le CSS dans une balise style, le JavaScript dans une balise script, les dessins en SVG ou en canvas.
+- AUCUNE ressource exterieure : pas de lien, pas d'image distante, pas de police, pas de bibliotheque, pas d'appel reseau (ni fetch, ni XMLHttpRequest, ni WebSocket).
+- Pas de stockage : ni localStorage, ni cookie.
+- Lisible sur un telephone de 360 pixels de large : une colonne, des curseurs ou des boutons d'au moins 44 pixels de haut, du texte d'au moins 15 pixels.
+- Couleurs sobres : fond blanc, texte sombre, une couleur d'accent #3A2FC9.
+
+Ce que contient le labo :
+- En haut : le titre, puis la notion en deux phrases.
+- Les reglages que l'eleve change (curseurs ou boutons), chacun avec son nom, sa valeur et son unite.
+- Le dessin ou la courbe qui suit les reglages en direct.
+- La valeur mesuree, dite en mots avant sa formule : « L'intensite I = U / R vaut 50 mA ».
+- En bas : les defis du professeur, chacun coche automatiquement quand l'eleve l'a reussi.
+- En francais correct, en vouvoyant l'eleve. Verifie chaque calcul.`
 
 /** Pour le quiz du Studio IA (28/12) : toute matiere, tout public. */
 const CONSIGNES_QUIZ = `Tu prepares le BROUILLON d'un quiz pour un professeur ou un formateur guineen.

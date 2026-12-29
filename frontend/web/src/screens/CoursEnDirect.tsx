@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { parrainage } from '../api/server'
+import { parrainage, studioIa } from '../api/server'
 import type { LiveCourse } from '../api/types'
 import { useSession } from '../app/session'
 import { MotDeChouette } from '../components/Chouette'
@@ -14,29 +14,55 @@ import { AppBar, Banner, Button, Card, Field, Select, Skeleton, TextInput } from
 import { LABOS, MATIERES_DU_LABO } from '../labo/defis'
 import { useAsync } from '../lib/useAsync'
 
-/** Le nom lisible d'un labo, ou `null`. */
+/** Le nom lisible d'un labo, ou `null`. Un labo à soi est celui du professeur. */
 export function nomDuLabo(id: string | undefined | null): string | null {
   if (!id) return null
+  if (id.startsWith('perso:')) return 'le labo de votre professeur'
   return LABOS.find((l) => l.id === id)?.sujet ?? null
 }
 
-/** Le choix d'un labo, groupé par matière. Partagé avec le formulaire de création. */
+/** L'adresse où l'élève ouvre un labo joint. */
+export function cheminDuLabo(id: string): string {
+  return id.startsWith('perso:') ? `/labo/perso/${id.slice('perso:'.length)}` : `/labo?labo=${id}`
+}
+
+/**
+ * Le choix d'un labo : ceux du site, groupés par matière, puis les siens
+ * (lot 3), et de quoi en créer un dans le Studio IA. Partagé par le direct
+ * et les cours vidéo.
+ */
 export function ChoixDuLabo({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) {
+  const miens = useAsync(() => studioIa.labos().catch(() => ({ labos: [] })), [])
+  const utilisables = (miens.data?.labos ?? []).filter((l) => l.statut !== 'REFUSE')
   return (
-    <Field label="Labo">
-      <Select value={valeur} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Aucun</option>
-        {MATIERES_DU_LABO.map((m) => (
-          <optgroup key={m.id} label={m.nom}>
-            {LABOS.filter((l) => l.matiere === m.id).map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.sujet}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </Select>
-    </Field>
+    <div className="stack stack--tight">
+      <Field label="Labo">
+        <Select value={valeur} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Aucun</option>
+          {utilisables.length > 0 ? (
+            <optgroup label="Mes labos">
+              {utilisables.map((l) => (
+                <option key={l.id} value={`perso:${l.id}`}>
+                  {l.statut === 'VALIDE' ? l.titre : `${l.titre} (en vérification)`}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {MATIERES_DU_LABO.map((m) => (
+            <optgroup key={m.id} label={m.nom}>
+              {LABOS.filter((l) => l.matiere === m.id).map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.sujet}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Select>
+      </Field>
+      <Link className="small" to="/studio?outil=labo">
+        Créer votre labo dans le Studio IA
+      </Link>
+    </div>
   )
 }
 

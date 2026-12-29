@@ -290,6 +290,8 @@ const Rejoindre = lazy(() =>
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
 )
+// Un labo à soi, ouvert par l'élève (lot 3).
+const LaboPerso = lazy(() => import('./screens/LaboPerso').then((m) => ({ default: m.LaboPerso })))
 // Le Studio IA du professeur (28/12, lot 2).
 const Studio = lazy(() => import('./screens/Studio').then((m) => ({ default: m.Studio })))
 // Après la publication d'un cours en direct (28/12).
@@ -711,6 +713,7 @@ export default function App() {
                 element={<Guard><CoursPublie /></Guard>}
               />
               <Route path="/studio" element={<Guard><Studio /></Guard>} />
+              <Route path="/labo/perso/:id" element={<LaboPerso />} />
               <Route
                 path="/direct/cours/:id/modifier"
                 element={<Guard><ModifierLeCours /></Guard>}

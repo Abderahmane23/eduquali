@@ -5352,6 +5352,28 @@ app.post('/notifications/lues', async (c) => {
 
 // --- Publier un cours en direct --------------------------------------------
 
+/**
+ * Un labo joint à un cours : un labo du site (`ohm`), ou un labo à soi
+ * (`perso:<id>`, 0125). La base porte la même forme.
+ */
+const FORME_DU_LABO = /^([a-z]{2,20}|perso:[0-9a-f-]{36})$/
+
+/**
+ * Un labo à soi ne se joint qu'aux cours de son auteur, et pas s'il a été
+ * refusé. Un labo du site se joint toujours.
+ */
+async function laboPermis(userId: string, labo: string | null | undefined): Promise<boolean> {
+  if (!labo || !labo.startsWith('perso:')) return true
+  const { data } = await asService()
+    .from('labos_perso')
+    .select('id')
+    .eq('id', labo.slice('perso:'.length))
+    .eq('owner_id', userId)
+    .neq('statut', 'REFUSE')
+    .maybeSingle()
+  return data != null
+}
+
 const coursSchema = z.object({
   subjectId: z.string().min(1).max(64),
   levelId: z.string().min(1).max(64),
@@ -5383,7 +5405,7 @@ const coursSchema = z.object({
 
   // Un exercice de labo joint au cours (0123, 28/12), facultatif : un
   // identifiant de labo du site. La base n'en garde que la forme.
-  labo: z.string().regex(/^[a-z]{2,20}$/).optional(),
+  labo: z.string().regex(FORME_DU_LABO).optional(),
 
   // Les identifiants de creneaux choisis. La liste fermee vit dans
   // `shared/scheduling/slots.json` ; un creneau inconnu est refuse ici plutot
@@ -5591,6 +5613,9 @@ app.post('/live/courses', async (c) => {
   if (manque) return c.json({ error: manque, dossier: true }, 403)
 
   const corps = coursSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (corps.success && !(await laboPermis(userId, corps.data.labo))) {
+    return c.json({ error: 'Ce labo n’est pas à vous, ou il a été refusé.' }, 403)
+  }
   if (!corps.success) {
     return c.json(
       {
@@ -5811,7 +5836,7 @@ const modifCoursSchema = z
   .object({
     title: z.string().trim().min(3).max(120).optional(),
     description: z.string().trim().max(2000).nullable().optional(),
-    labo: z.string().regex(/^[a-z]{2,20}$/).nullable().optional(),
+    labo: z.string().regex(FORME_DU_LABO).nullable().optional(),
   })
   .strict()
 
@@ -5824,6 +5849,9 @@ app.patch('/live/courses/:id', async (c) => {
 
   const corps = modifCoursSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!(await laboPermis(userId, corps.data.labo))) {
+    return c.json({ error: 'Ce labo n’est pas à vous, ou il a été refusé.' }, 403)
+  }
 
   const changes: Record<string, unknown> = {}
   if (corps.data.title !== undefined) changes.title = corps.data.title
@@ -7130,7 +7158,8 @@ app.get('/purchases/:id', async (c) => {
  */
 const abonnementSchema = z.object({
   // STUDIO (28/12, 0124) : le Studio IA du professeur, par le même circuit.
-  plan: z.enum(['PRO', 'MASTER', 'STUDIO']),
+  // LABO (0125) : un labo à soi de plus, pour un abonné au Studio.
+  plan: z.enum(['PRO', 'MASTER', 'STUDIO', 'LABO']),
   method: z.enum(['OM', 'MOMO']).optional(),
   payerPhone: z.string().min(8).max(20).optional(),
 })
@@ -7161,12 +7190,19 @@ app.post('/abonnement', async (c) => {
       409,
     )
   }
-  if (corps.data.plan === 'STUDIO' && qui?.role !== 'TEACHER') {
+  if ((corps.data.plan === 'STUDIO' || corps.data.plan === 'LABO') && qui?.role !== 'TEACHER') {
     return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
+  }
+  if (corps.data.plan === 'LABO' && !(await etatDuStudio(userId)).actif) {
+    return c.json({ error: 'Un labo de plus s’achète avec un abonnement Studio IA en cours.' }, 409)
   }
 
   const formule: { nom: string; prixGnf: number } =
-    corps.data.plan === 'STUDIO' ? STUDIO : FORMULES[corps.data.plan]
+    corps.data.plan === 'STUDIO'
+      ? STUDIO
+      : corps.data.plan === 'LABO'
+        ? { nom: 'Labo à soi', prixGnf: STUDIO.prixLaboGnf }
+        : FORMULES[corps.data.plan]
   const service = asService()
 
   /*
@@ -20105,7 +20141,7 @@ async function construireLeCours(
  * créations se comptent dans `ai_usage`, par leur nom de fonction : le
  * journal est déjà la vérité de la facture, il devient celle du compteur.
  */
-const CREATIONS_STUDIO = ['STUDIO_COURS', 'STUDIO_SCRIPT', 'STUDIO_QUIZ'] as const
+const CREATIONS_STUDIO = ['STUDIO_COURS', 'STUDIO_SCRIPT', 'STUDIO_QUIZ', 'STUDIO_CLIPS'] as const
 
 async function etatDuStudio(userId: string) {
   const service = asService()
@@ -20120,15 +20156,31 @@ async function etatDuStudio(userId: string) {
       .in('feature', [...CREATIONS_STUDIO])
       .is('error', null)
   const [{ data: abo }, { count: total }, { count: ceMois }] = await Promise.all([
-    service.from('studio_abonnements').select('jusqua').eq('user_id', userId).maybeSingle(),
+    service.from('studio_abonnements').select('jusqua, labos_credits').eq('user_id', userId).maybeSingle(),
     creations(),
     creations().gte('created_at', debutDuMois.toISOString()),
   ])
   const jusqua = (abo?.jusqua as string | null | undefined) ?? null
   const actif = jusqua != null && Date.parse(jusqua) > Date.now()
+  // Le labo compris : un par mois d'abonnement, compté depuis le début du
+  // mois payé (0125). Les crédits achetés s'y ajoutent.
+  let labosCompris = 0
+  if (actif && jusqua) {
+    const debutDuMoisPaye = new Date(Date.parse(jusqua) - STUDIO.jours * 86_400_000).toISOString()
+    const { count: faits } = await service
+      .from('labos_perso')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', userId)
+      .eq('compris', true)
+      .gte('created_at', debutDuMoisPaye)
+    labosCompris = Math.max(0, STUDIO.labosCompris - (faits ?? 0))
+  }
+  const credits = Number((abo as { labos_credits?: number } | null)?.labos_credits ?? 0)
   return {
     actif,
     jusqua,
+    labosRestants: actif ? labosCompris + credits : 0,
+    labosComprisRestants: labosCompris,
     creationsCeMois: ceMois ?? 0,
     creationsParMois: STUDIO.creationsParMois,
     // L'essai ne vaut qu'avant le premier abonnement : un abonné dont le mois
@@ -20406,6 +20458,7 @@ app.get('/studio/creations', async (c) => {
       .from('studio_creations')
       .select('id, kind, titre, contenu, created_at')
       .eq('owner_id', userId)
+      .eq('kind', 'SCRIPT')
       .order('created_at', { ascending: false })
       .limit(40),
   ])
@@ -20418,6 +20471,526 @@ app.get('/studio/creations', async (c) => {
     })),
     scripts: (scripts.data ?? []).map((x) => ({ id: x.id, titre: x.titre, creeLe: x.created_at, ...(x.contenu as object) })),
   })
+})
+
+/* --- Les clips courts (28/12, lot 3) ---------------------------------------
+ *
+ * Une vidéo du professeur, transcrite par Cloudflare ; le modèle lit la
+ * transcription et choisit trois passages ; Cloudflare les découpe en vidéos
+ * à part, que le professeur regarde et télécharge en MP4 pour les réseaux.
+ * Le format vertical et les sous-titres incrustés viendront plus tard.
+ */
+
+/** Les vidéos prêtes d'un professeur, avec le cours qui les porte. */
+async function videosDuProfesseur(teacherId: string) {
+  const service = asService()
+  const { data: cours } = await service.from('video_courses').select('id, title').eq('teacher_id', teacherId)
+  const titreDuCours = new Map((cours ?? []).map((x) => [String(x.id), String(x.title)]))
+  if (titreDuCours.size === 0) return []
+  const { data: chapitres } = await service
+    .from('course_chapters')
+    .select('id, course_id')
+    .in('course_id', [...titreDuCours.keys()])
+  const coursDuChapitre = new Map((chapitres ?? []).map((x) => [String(x.id), String(x.course_id)]))
+  if (coursDuChapitre.size === 0) return []
+  const { data: items } = await service
+    .from('course_items')
+    .select('id, chapter_id, title, duration_seconds, provider_video_id')
+    .in('chapter_id', [...coursDuChapitre.keys()])
+    .eq('provider_status', 'READY')
+    .not('provider_video_id', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(60)
+  return (items ?? []).map((x) => ({
+    itemId: String(x.id),
+    titre: String(x.title ?? 'Vidéo'),
+    cours: titreDuCours.get(coursDuChapitre.get(String(x.chapter_id)) ?? '') ?? '',
+    secondes: Number(x.duration_seconds ?? 0) || null,
+    videoId: String(x.provider_video_id),
+  }))
+}
+
+/** `00:01:02.500` → 62,5 secondes. */
+function secondesDuVtt(temps: string): number {
+  const morceaux = temps.trim().split(':').map(Number)
+  return morceaux.reduce((total, n) => total * 60 + (Number.isFinite(n) ? n : 0), 0)
+}
+
+/** La transcription VTT en lignes « 62 texte », pour le modèle. */
+function transcriptionHorodatee(vtt: string): string {
+  const lignes: string[] = []
+  for (const bloc of vtt.replace(/\r/g, '').split('\n\n')) {
+    const [entete, ...texte] = bloc.split('\n').filter((l) => l.trim() !== '')
+    const temps = entete?.includes('-->') ? entete : texte.find((l) => l.includes('-->'))
+    if (!temps) continue
+    const debut = Math.floor(secondesDuVtt(temps.split('-->')[0]))
+    const mots = (entete === temps ? texte : texte.slice(texte.indexOf(temps) + 1)).join(' ').trim()
+    if (mots) lignes.push(`${debut} ${mots}`)
+  }
+  return lignes.join('\n').slice(0, 40_000)
+}
+
+const SCHEMA_CLIPS = {
+  type: 'object',
+  properties: {
+    clips: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          titre: { type: 'string' },
+          debut: { type: 'integer' },
+          fin: { type: 'integer' },
+          legende: { type: 'string' },
+        },
+        required: ['titre', 'debut', 'fin', 'legende'],
+      },
+    },
+  },
+  required: ['clips'],
+}
+
+app.get('/studio/clips/videos', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
+  const service = asService()
+  const [videos, { data: lots }] = await Promise.all([
+    videosDuProfesseur(teacherId),
+    service
+      .from('studio_creations')
+      .select('id, titre, contenu, created_at')
+      .eq('owner_id', userId)
+      .eq('kind', 'CLIPS')
+      .order('created_at', { ascending: false })
+      .limit(20),
+  ])
+  return c.json({
+    videos: videos.map(({ videoId: _cache, ...v }) => v),
+    lots: (lots ?? []).map((l) => ({ id: l.id, titre: l.titre, creeLe: l.created_at })),
+  })
+})
+
+app.post('/studio/clips', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = z.object({ itemId: z.string().trim().min(1).max(64) }).safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez une vidéo.' }, 400)
+  if (!video) return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
+  const refus = await refusDuStudio(userId)
+  if (refus) return c.json(refus.corps, refus.code)
+  const teacherId = await teacherIdOf(userId)
+  const source = (await videosDuProfesseur(teacherId!)).find((v) => v.itemId === corps.data.itemId)
+  if (!source) return c.json({ error: 'Cette vidéo n’est pas à vous, ou elle n’est pas encore prête.' }, 404)
+
+  // 1. La transcription : Cloudflare la fabrique en quelques minutes.
+  let vtt: string | null = null
+  try {
+    vtt = await video.getCaptions(source.videoId, 'fr')
+  } catch {
+    vtt = null
+  }
+  if (!vtt) {
+    try {
+      await video.generateCaptions(source.videoId, 'fr')
+    } catch (cause) {
+      // Déjà demandée : on attend la même.
+      console.warn('[studio] transcription déjà en cours ?', cause instanceof Error ? cause.message : cause)
+    }
+    return c.json(
+      {
+        etat: 'TRANSCRIPTION',
+        message: 'La vidéo est en cours de transcription. Revenez dans quelques minutes et relancez : rien n’est décompté d’ici là.',
+      },
+      202,
+    )
+  }
+
+  // 2. Les trois passages, choisis dans la transcription.
+  const depart = Date.now()
+  let passages: { titre: string; debut: number; fin: number; legende: string }[] = []
+  try {
+    const reponse = await gemini!.clipsDraft({
+      prompt: `Titre de la video : ${source.titre}.\nTranscription :\n${transcriptionHorodatee(vtt)}`,
+      schema: SCHEMA_CLIPS,
+    })
+    const brut = lireLeJson(reponse.text).clips
+    const fin = source.secondes ?? Number.POSITIVE_INFINITY
+    passages = (Array.isArray(brut) ? brut : [])
+      .filter((p): p is { titre: string; debut: number; fin: number; legende: string } =>
+        Boolean(p) && Number.isFinite(p.debut) && Number.isFinite(p.fin)
+          && p.debut >= 0 && p.fin - p.debut >= 15 && p.fin - p.debut <= 75 && p.fin <= fin + 1)
+      .slice(0, 3)
+    if (passages.length === 0) throw new GeminiError('Aucun passage utilisable n’a été trouvé dans cette vidéo.', 502)
+    await journaliser({
+      userId,
+      feature: 'STUDIO_CLIPS',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+    })
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'STUDIO_CLIPS',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    const message = cause instanceof GeminiError ? cause.message : 'Les extraits n’ont pas pu être choisis. Réessayez dans un moment.'
+    return c.json({ error: message }, 502)
+  }
+
+  // 3. Le découpage, par Cloudflare.
+  const clips: { videoId: string; titre: string; legende: string; debut: number; fin: number }[] = []
+  for (const p of passages) {
+    try {
+      const id = await video.createClip({
+        videoId: source.videoId,
+        startSeconds: p.debut,
+        endSeconds: p.fin,
+        name: `Clip : ${p.titre}`.slice(0, 120),
+      })
+      clips.push({ videoId: id, titre: String(p.titre).slice(0, 80), legende: String(p.legende).slice(0, 400), debut: p.debut, fin: p.fin })
+    } catch (cause) {
+      console.error('[studio] découpe impossible', cause instanceof Error ? cause.message : cause)
+    }
+  }
+  if (clips.length === 0) return c.json({ error: 'Les extraits n’ont pas pu être découpés. Réessayez dans un moment.' }, 502)
+
+  const { data, error } = await asService()
+    .from('studio_creations')
+    .insert({
+      owner_id: userId,
+      kind: 'CLIPS',
+      titre: `Clips : ${source.titre}`.slice(0, 200),
+      contenu: { itemId: source.itemId, titreVideo: source.titre, clips },
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[studio] clips non rangés', error?.message)
+    return c.json({ error: 'Les clips ont été découpés mais n’ont pas pu être enregistrés.' }, 500)
+  }
+  return c.json({ id: data.id }, 201)
+})
+
+/** Un lot de clips : l'état de chacun, et son adresse de lecture quand il est prêt. */
+app.get('/studio/clips/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data } = await asService()
+    .from('studio_creations')
+    .select('id, titre, contenu, created_at')
+    .eq('id', c.req.param('id'))
+    .eq('owner_id', userId)
+    .eq('kind', 'CLIPS')
+    .maybeSingle()
+  if (!data) return c.json({ error: 'Ces clips sont introuvables.' }, 404)
+  const contenu = data.contenu as { titreVideo: string; clips: { videoId: string; titre: string; legende: string; debut: number; fin: number }[] }
+  const clips = await Promise.all(
+    contenu.clips.map(async (clip) => {
+      let etat: 'PREPARATION' | 'PRET' | 'ECHEC' = 'PREPARATION'
+      let lecture: string | null = null
+      try {
+        const brut = video ? await video.videoState(clip.videoId) : 'TRANSFERRING'
+        etat = brut === 'READY' ? 'PRET' : brut === 'FAILED' ? 'ECHEC' : 'PREPARATION'
+        if (etat === 'PRET' && video) lecture = (await video.playbackUrls(clip.videoId, { ttlSeconds: 2 * 3600 })).iframe
+      } catch {
+        etat = 'PREPARATION'
+      }
+      return { ...clip, secondes: clip.fin - clip.debut, etat, lecture }
+    }),
+  )
+  return c.json({ id: data.id, titre: data.titre, titreVideo: contenu.titreVideo, creeLe: data.created_at, clips })
+})
+
+/** Le MP4 d'un clip, pour le publier : préparé à la demande. */
+app.post('/studio/clips/:id/telecharger', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = z.object({ videoId: z.string().trim().min(1).max(64) }).safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!video) return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
+  const { data } = await asService()
+    .from('studio_creations')
+    .select('contenu')
+    .eq('id', c.req.param('id'))
+    .eq('owner_id', userId)
+    .eq('kind', 'CLIPS')
+    .maybeSingle()
+  const clips = ((data?.contenu as { clips?: { videoId: string }[] } | undefined)?.clips ?? [])
+  if (!clips.some((clip) => clip.videoId === corps.data.videoId)) {
+    return c.json({ error: 'Ce clip est introuvable.' }, 404)
+  }
+  const fabrication = await video.enableDownload(corps.data.videoId)
+  if (fabrication.status !== 'ready') {
+    return c.json({ pret: false, pourcent: Math.round(fabrication.percentComplete) })
+  }
+  const { token } = await video.downloadToken(corps.data.videoId, { ttlSeconds: 3600 })
+  return c.json({ pret: true, url: video.downloadUrlForToken(token) })
+})
+
+/* --- Les labos à soi (28/12, lot 3, 0125) ----------------------------------
+ *
+ * Le professeur part d'un labo du site comme modèle et décrit le sien ; l'IA
+ * écrit l'animation, un document HTML autonome. Trois barrières, parce que
+ * c'est du code écrit par un modèle :
+ *   1. le serveur refuse un document qui appelle le réseau ou charge un
+ *      fichier extérieur ;
+ *   2. il pose en tête une règle de sécurité (CSP) qui interdit tout réseau ;
+ *   3. le site ne l'affiche que dans un cadre isolé, sans accès au compte.
+ * Et l'équipe le valide avant qu'un élève le voie.
+ */
+const laboSchema = z.object({
+  titre: z.string().trim().min(3).max(120),
+  modele: z.string().regex(/^[a-z]{2,20}$/),
+  notion: z.string().trim().min(10).max(800),
+  reglages: z.string().trim().min(3).max(600),
+  mesure: z.string().trim().min(3).max(600),
+  defis: z.string().trim().max(800).optional(),
+})
+
+const CSP_DU_LABO =
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+  + 'script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:">'
+
+/** Le document rendu par le modèle, nettoyé ; ou `null` s'il n'est pas sûr. */
+function documentDuLabo(brut: string): string | null {
+  let html = brut.trim()
+  // Un bloc de code Markdown malgré la consigne : on garde le dedans.
+  const bloc = html.match(/```(?:html)?\s*([\s\S]*?)```/i)
+  if (bloc) html = bloc[1].trim()
+  if (!/<html[\s>]/i.test(html) && !/<body[\s>]/i.test(html)) return null
+  const interdits = [
+    /<script[^>]*\bsrc\s*=/i,
+    /<link\b/i,
+    /<iframe\b/i,
+    /<(?:img|audio|video|source|object|embed)[^>]*\b(?:src|data)\s*=\s*["']?\s*(?!data:)[a-z]/i,
+    /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|sendBeacon|localStorage|sessionStorage|indexedDB)\b/,
+    /\bimport\s*\(/,
+    /document\.cookie/,
+    /(?:href|action)\s*=\s*["']?\s*(?:https?:)?\/\//i,
+  ]
+  if (interdits.some((motif) => motif.test(html))) return null
+  if (html.length > 190_000) return null
+  // La règle de sécurité, en tête du document.
+  return /<head[^>]*>/i.test(html)
+    ? html.replace(/<head[^>]*>/i, (tete) => `${tete}${CSP_DU_LABO}`)
+    : `${CSP_DU_LABO}${html}`
+}
+
+app.post('/studio/labo', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const corps = laboSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    return c.json({ error: 'Décrivez la notion, ce que l’élève règle et ce qu’il mesure.' }, 400)
+  }
+  if (!gemini) return c.json({ error: 'L’assistant n’est pas configuré sur ce serveur.' }, 503)
+  if (!(await teacherIdOf(userId))) {
+    return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
+  }
+  const etat = await etatDuStudio(userId)
+  if (!etat.actif) {
+    return c.json(
+      { error: 'Le labo à soi fait partie du Studio IA. Abonnez-vous pour créer le vôtre.', abonnement: true, prixGnf: etat.prixGnf },
+      402,
+    )
+  }
+  if (etat.labosRestants <= 0) {
+    return c.json(
+      {
+        error: 'Le labo compris ce mois-ci est déjà créé. Un labo de plus se paie à part.',
+        achatLabo: true,
+        prixLaboGnf: etat.prixLaboGnf,
+      },
+      402,
+    )
+  }
+  const refus = await refusDeFacture(userId)
+  if (refus) return c.json({ error: refus }, 429)
+
+  const { titre, modele, notion, reglages, mesure, defis } = corps.data
+  const depart = Date.now()
+  let html: string | null = null
+  try {
+    const reponse = await gemini.labDraft({
+      prompt:
+        `Titre : ${titre}.\nModele de depart : le labo « ${modele} » du site (meme esprit, autre contenu).\n`
+        + `Notion : ${notion}\nCe que l'eleve regle : ${reglages}\nCe qu'il mesure : ${mesure}\n`
+        + (defis ? `Les defis du professeur : ${defis}` : 'Propose trois defis progressifs.'),
+    })
+    html = documentDuLabo(reponse.text)
+    await journaliser({
+      userId,
+      feature: 'STUDIO_LABO',
+      model: reponse.model,
+      tokensIn: reponse.tokensIn,
+      tokensOut: reponse.tokensOut,
+      dureeMs: Date.now() - depart,
+      ...(html ? {} : { echec: 'document refusé : ressource extérieure ou forme inattendue' }),
+    })
+  } catch (cause) {
+    await journaliser({
+      userId,
+      feature: 'STUDIO_LABO',
+      model: MODELS.build,
+      tokensIn: 0,
+      tokensOut: 0,
+      dureeMs: Date.now() - depart,
+      echec: cause instanceof Error ? cause.message.slice(0, 500) : 'inconnu',
+    })
+    return c.json({ error: 'L’animation n’a pas pu être écrite. Réessayez dans un moment.' }, 502)
+  }
+  if (!html) {
+    return c.json({ error: 'L’animation produite n’était pas sûre : elle n’est pas gardée. Réessayez, rien n’a été décompté.' }, 502)
+  }
+
+  // Le labo compris d'abord ; sinon un crédit, pris d'un seul geste.
+  const service = asService()
+  const compris = etat.labosComprisRestants > 0
+  if (!compris) {
+    const { data: pris } = await service.rpc('prendre_credit_labo', { p_user: userId })
+    if (!pris) {
+      return c.json(
+        { error: 'Le labo compris ce mois-ci est déjà créé. Un labo de plus se paie à part.', achatLabo: true, prixLaboGnf: etat.prixLaboGnf },
+        402,
+      )
+    }
+  }
+  const { data, error } = await service
+    .from('labos_perso')
+    .insert({ owner_id: userId, titre, modele, consigne: { notion, reglages, mesure, defis: defis ?? null }, html, compris })
+    .select('id, titre, modele, statut, created_at')
+    .single()
+  if (error || !data) {
+    console.error('[studio] labo non rangé', error?.message)
+    return c.json({ error: 'Le labo a été écrit mais n’a pas pu être enregistré. Réessayez.' }, 500)
+  }
+  return c.json({ id: data.id, titre: data.titre, modele: data.modele, statut: data.statut, creeLe: data.created_at, html }, 201)
+})
+
+/** Les labos du professeur, sans leur document. */
+app.get('/studio/labos', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data } = await asService()
+    .from('labos_perso')
+    .select('id, titre, modele, statut, motif, created_at')
+    .eq('owner_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50)
+  return c.json({
+    labos: (data ?? []).map((l) => ({
+      id: l.id,
+      titre: l.titre,
+      modele: l.modele,
+      statut: l.statut,
+      motif: l.motif ?? null,
+      creeLe: l.created_at,
+    })),
+  })
+})
+
+/** Envoyer son labo à l'équipe : il devient visible des élèves une fois validé. */
+app.post('/studio/labos/:id/soumettre', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data } = await asService()
+    .from('labos_perso')
+    .update({ statut: 'A_VALIDER', motif: null, updated_at: new Date().toISOString() })
+    .eq('id', c.req.param('id'))
+    .eq('owner_id', userId)
+    .in('statut', ['BROUILLON', 'REFUSE'])
+    .select('id, statut')
+    .maybeSingle()
+  if (!data) return c.json({ error: 'Ce labo n’est pas à vous, ou il est déjà envoyé.' }, 409)
+  return c.json({ id: data.id, statut: data.statut })
+})
+
+/**
+ * Un labo à soi, pour l'afficher : à tout le monde s'il est validé, et à
+ * son auteur toujours. Le document ne s'affiche que dans un cadre isolé.
+ */
+app.get('/labos/perso/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) {
+    // Un visiteur : seulement un labo validé.
+    const { data } = await asService()
+      .from('labos_perso')
+      .select('id, titre, statut, html')
+      .eq('id', c.req.param('id'))
+      .eq('statut', 'VALIDE')
+      .maybeSingle()
+    if (!data) return c.json({ error: 'Ce labo n’est pas encore disponible.' }, 404)
+    return c.json({ id: data.id, titre: data.titre, statut: data.statut, html: data.html })
+  }
+  const { data } = await asService()
+    .from('labos_perso')
+    .select('id, owner_id, titre, statut, html')
+    .eq('id', c.req.param('id'))
+    .maybeSingle()
+  if (!data || (data.statut !== 'VALIDE' && data.owner_id !== userId)) {
+    return c.json({ error: 'Ce labo n’est pas encore disponible.' }, 404)
+  }
+  return c.json({ id: data.id, titre: data.titre, statut: data.statut, html: data.html })
+})
+
+/* L'équipe : les labos à valider, et la décision. */
+app.get('/operations/labos', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const { data } = await asService()
+    .from('labos_perso')
+    .select('id, titre, modele, consigne, html, statut, created_at, profiles!labos_perso_owner_id_fkey ( first_name, last_name )')
+    .eq('statut', 'A_VALIDER')
+    .order('created_at', { ascending: true })
+    .limit(30)
+  return c.json({
+    labos: (data ?? []).map((l) => {
+      const auteur = one(l.profiles as never) as { first_name?: string; last_name?: string } | undefined
+      return {
+        id: l.id,
+        titre: l.titre,
+        modele: l.modele,
+        consigne: l.consigne,
+        html: l.html,
+        creeLe: l.created_at,
+        auteur: [auteur?.first_name, auteur?.last_name].filter(Boolean).join(' ') || 'Professeur',
+      }
+    }),
+  })
+})
+
+app.post('/operations/labos/:id/decision', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const corps = z
+    .object({ decision: z.enum(['VALIDE', 'REFUSE']), motif: z.string().trim().max(500).optional() })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez « Valider » ou « Refuser ».' }, 400)
+  if (corps.data.decision === 'REFUSE' && !corps.data.motif) {
+    return c.json({ error: 'Dites au professeur pourquoi, en une phrase.' }, 400)
+  }
+  const { data } = await asService()
+    .from('labos_perso')
+    .update({
+      statut: corps.data.decision,
+      motif: corps.data.decision === 'REFUSE' ? corps.data.motif : null,
+      valide_par: c.get('userId'),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', c.req.param('id'))
+    .eq('statut', 'A_VALIDER')
+    .select('id, statut')
+    .maybeSingle()
+  if (!data) return c.json({ error: 'Ce labo n’attend plus de décision.' }, 409)
+  return c.json({ id: data.id, statut: data.statut })
 })
 
 const ameliorationSchema = z.object({
@@ -21058,6 +21631,8 @@ const coursVideoSchema = z.object({
     )
     .min(1)
     .max(30),
+  // L'exercice de labo joint au cours (0125), facultatif.
+  labo: z.string().regex(FORME_DU_LABO).optional(),
 })
 
 /** Mes cours video, publies ou non. */
@@ -21675,6 +22250,9 @@ app.post('/courses', async (c) => {
     )
   }
   const cours = corps.data
+  if (!(await laboPermis(userId, cours.labo))) {
+    return c.json({ error: 'Ce labo n’est pas à vous, ou il a été refusé.' }, 403)
+  }
 
   const service = asService()
   const coursId = crypto.randomUUID()
@@ -21687,6 +22265,7 @@ app.post('/courses', async (c) => {
     subject_id: cours.subjectId,
     level_ids: cours.levelIds.join(','),
     price: cours.price,
+    labo: cours.labo ?? null,
     // Brouillon : un cours sans video ne doit pas apparaitre au catalogue.
     // C'est la publication, plus tard, qui verifie qu'il a du contenu.
     status: 'DRAFT',
@@ -21742,7 +22321,7 @@ app.get('/courses/:id/content', async (c) => {
   const service = asService()
   const { data: cours } = await service
     .from('video_courses')
-    .select('id, title, status, price')
+    .select('id, title, status, price, labo')
     .eq('id', c.req.param('id'))
     .eq('teacher_id', teacherId)
     .maybeSingle()
@@ -21848,6 +22427,8 @@ app.get('/courses/:id/content', async (c) => {
     title: cours.title,
     status: cours.status,
     price: cours.price,
+    // L'exercice de labo joint (0125), ou null.
+    labo: (cours.labo as string | null) ?? null,
     chapters: (chapitres ?? []).map((chapitre) => ({
       id: chapitre.id,
       title: chapitre.title,
@@ -22872,9 +23453,14 @@ app.patch('/courses/:id', async (c) => {
       // et obliger a refaire le cours pour la corriger serait absurde.
       title: z.string().trim().min(3).max(120).optional(),
       description: z.string().trim().max(2000).optional(),
+      // L'exercice de labo joint (0125), ou null pour le retirer.
+      labo: z.string().regex(FORME_DU_LABO).nullable().optional(),
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  if (!(await laboPermis(userId, corps.data.labo))) {
+    return c.json({ error: 'Ce labo n’est pas à vous, ou il a été refusé.' }, 403)
+  }
 
   const service = asService()
   const coursId = c.req.param('id')
@@ -22947,6 +23533,10 @@ app.patch('/courses/:id', async (c) => {
   if (corps.data.status) modification.status = corps.data.status === 'PUBLISHED' ? 'EN_REVUE' : corps.data.status
   if (corps.data.status === 'PUBLISHED') modification.revue_motif = null
   if (corps.data.price !== undefined) modification.price = corps.data.price
+  // Le titre et la description s'acceptaient sans jamais s'écrire (28/12).
+  if (corps.data.title !== undefined) modification.title = corps.data.title
+  if (corps.data.description !== undefined) modification.description = corps.data.description || null
+  if (corps.data.labo !== undefined) modification.labo = corps.data.labo
 
   const { data, error } = await service
     .from('video_courses')

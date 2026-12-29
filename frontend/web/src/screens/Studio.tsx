@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
 import {
@@ -9,6 +9,7 @@ import {
   type BriefDeCours,
   type CoursConstruit,
   type EtatDuStudio,
+  type LaboASoi,
   type PlanDeCours,
   type ScriptDuStudio,
   type SuiviDeFormule,
@@ -20,6 +21,8 @@ import { Banner, Button, Dialogue, Field, Select, Skeleton, TextInput } from '..
 import { useAttente } from '../lib/attente'
 import { formatDate } from '../lib/format'
 import { TARIFS } from '../lib/formules'
+import { LABOS, MATIERES_DU_LABO } from '../labo/defis'
+import { LaboOuvert } from '../components/LaboOuvert'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -30,12 +33,14 @@ import { useAsync } from '../lib/useAsync'
  * cours se propose sans abonnement ; créer demande l'abonnement Studio,
  * après une création d'essai. Le prix est lu dans `formules.json`.
  */
-type Outil = 'cours' | 'script' | 'quiz'
+type Outil = 'cours' | 'script' | 'quiz' | 'labo' | 'clips'
 
 const OUTILS: { cle: Outil; titre: string; resume: string }[] = [
   { cle: 'cours', titre: 'Écrire un cours', resume: 'Le plan, puis les chapitres, les exercices et leurs corrigés.' },
   { cle: 'script', titre: 'Script de cours vidéo', resume: 'Ce que vous dites, scène par scène, et ce que montre l’écran.' },
   { cle: 'quiz', titre: 'Quiz avec l’IA', resume: 'Un brouillon de quiz, rangé dans vos quiz pour relecture.' },
+  { cle: 'labo', titre: 'Créer un labo', resume: 'Votre expérience, animée par l’IA, à partir d’un de nos labos.' },
+  { cle: 'clips', titre: 'Clips courts', resume: 'Trois extraits de vos vidéos, à publier sur les réseaux.' },
 ]
 
 const PRIX = TARIFS.studio.prixGnf
@@ -49,8 +54,13 @@ const message = (cause: unknown, defaut: string) => (cause instanceof Error ? ca
 export function Studio() {
   const etat = useAsync(() => studioIa.etat(), [])
   const creations = useAsync(() => studioIa.creations().catch(() => ({ cours: [], scripts: [] })), [])
-  const [outil, setOutil] = useState<Outil>('cours')
-  const [paywall, setPaywall] = useState(false)
+  // `?outil=labo` : « Créer votre labo » depuis un cours mène ici (lot 3).
+  const [recherche] = useSearchParams()
+  const demande = recherche.get('outil')
+  const [outil, setOutil] = useState<Outil>(
+    OUTILS.some((o) => o.cle === demande) ? (demande as Outil) : 'cours',
+  )
+  const [paywall, setPaywall] = useState<'STUDIO' | 'LABO' | null>(null)
   const [ouvert, setOuvert] = useState<ReactNode>(null)
 
   const apres = () => {
@@ -63,7 +73,7 @@ export function Studio() {
       <PageHead title="Studio IA" />
       {etat.loading ? <Skeleton height={48} /> : null}
       {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
-      {etat.data ? <EtatDuStudioBandeau etat={etat.data} onSAbonner={() => setPaywall(true)} /> : null}
+      {etat.data ? <EtatDuStudioBandeau etat={etat.data} onSAbonner={() => setPaywall('STUDIO')} /> : null}
 
       <div className="studio__outils" role="group" aria-label="Que voulez-vous créer ?">
         {OUTILS.map((o) => (
@@ -81,11 +91,20 @@ export function Studio() {
       </div>
 
       {outil === 'cours' ? (
-        <OutilCours etat={etat.data} onAbonnement={() => setPaywall(true)} onCree={apres} />
+        <OutilCours etat={etat.data} onAbonnement={() => setPaywall('STUDIO')} onCree={apres} />
       ) : outil === 'script' ? (
-        <OutilScript etat={etat.data} onAbonnement={() => setPaywall(true)} onCree={apres} />
+        <OutilScript etat={etat.data} onAbonnement={() => setPaywall('STUDIO')} onCree={apres} />
+      ) : outil === 'quiz' ? (
+        <OutilQuiz etat={etat.data} onAbonnement={() => setPaywall('STUDIO')} onCree={apres} />
+      ) : outil === 'labo' ? (
+        <OutilLabo
+          etat={etat.data}
+          onAbonnement={() => setPaywall('STUDIO')}
+          onAchatLabo={() => setPaywall('LABO')}
+          onCree={apres}
+        />
       ) : (
-        <OutilQuiz etat={etat.data} onAbonnement={() => setPaywall(true)} onCree={apres} />
+        <OutilClips etat={etat.data} onAbonnement={() => setPaywall('STUDIO')} onCree={apres} />
       )}
 
       {creations.data && (creations.data.cours.length > 0 || creations.data.scripts.length > 0) ? (
@@ -119,12 +138,26 @@ export function Studio() {
           {ouvert}
         </Dialogue>
       ) : null}
-      {paywall ? (
-        <Dialogue titre="Abonnez-vous au Studio IA" onFermer={() => setPaywall(false)}>
+      {paywall === 'STUDIO' ? (
+        <Dialogue titre="Abonnez-vous au Studio IA" onFermer={() => setPaywall(null)}>
           <AbonnementStudio
-            onActif={() => {
-              apres()
-            }}
+            plan="STUDIO"
+            prix={PRIX}
+            lignes={[
+              `${TARIFS.studio.creationsParMois} créations par mois : cours, scripts vidéo et quiz`,
+              `${TARIFS.studio.labosCompris} labo à vous compris chaque mois`,
+              `Pour ${TARIFS.studio.jours} jours, sans renouvellement automatique`,
+            ]}
+            onActif={apres}
+          />
+        </Dialogue>
+      ) : paywall === 'LABO' ? (
+        <Dialogue titre="Un labo de plus" onFermer={() => setPaywall(null)}>
+          <AbonnementStudio
+            plan="LABO"
+            prix={TARIFS.studio.prixLaboGnf}
+            lignes={['Un labo à vous, écrit par l’IA et vérifié par l’équipe', 'Il reste dans vos labos, même après l’abonnement']}
+            onActif={apres}
           />
         </Dialogue>
       ) : null}
@@ -638,9 +671,381 @@ function OutilQuiz({ etat, onAbonnement, onCree }: PropsOutil) {
   )
 }
 
+/* --- 4. Créer un labo (lot 3) ------------------------------------------------ */
+
+interface SaisieLabo {
+  titre: string
+  modele: string
+  notion: string
+  reglages: string
+  mesure: string
+  defis: string
+}
+
+const LABO_VIDE: SaisieLabo = { titre: '', modele: 'ohm', notion: '', reglages: '', mesure: '', defis: '' }
+
+const MODELES_LABO: { nom: string; valeur: SaisieLabo }[] = [
+  {
+    nom: 'Un circuit électrique',
+    valeur: {
+      titre: 'Le circuit de la maison',
+      modele: 'ohm',
+      notion: 'Dans un circuit en série, le courant est le même partout. Plus la résistance est grande, plus le courant est faible.',
+      reglages: 'La tension de la pile, de 1,5 à 12 V, et deux résistances, de 10 à 500 ohms.',
+      mesure: 'L’intensité du courant en milliampères, et si la lampe s’allume.',
+      defis: 'Allumer la lampe avec 4,5 V ; obtenir 20 mA ; éteindre la lampe en changeant une seule résistance.',
+    },
+  },
+  {
+    nom: 'La chute d’un objet',
+    valeur: {
+      titre: 'Lâcher une mangue du manguier',
+      modele: 'chute',
+      notion: 'Sans frottement, un objet tombe de plus en plus vite. Sa vitesse dépend de la hauteur, pas de sa masse.',
+      reglages: 'La hauteur de départ, de 1 à 20 m, et la masse de l’objet, de 0,1 à 2 kg.',
+      mesure: 'La durée de la chute et la vitesse à l’arrivée.',
+      defis: 'Une chute de plus de 2 s ; une arrivée à 10 m/s ; montrer que la masse ne change rien.',
+    },
+  },
+  {
+    nom: 'Le rendement d’un moteur',
+    valeur: {
+      titre: 'Le rendement d’un moteur électrique',
+      modele: 'fonctions',
+      notion: 'Le rendement compare l’énergie utile à l’énergie consommée. Les pertes chauffent le moteur.',
+      reglages: 'La puissance absorbée, de 100 à 2 000 W, et les pertes, de 0 à 50 %.',
+      mesure: 'La puissance utile en watts, et le rendement en pourcentage.',
+      defis: 'Un rendement de 80 % ; une puissance utile de 1 000 W ; trouver les pertes d’un moteur à 60 %.',
+    },
+  },
+]
+
+const STATUT_DU_LABO: Record<LaboASoi['statut'], string> = {
+  BROUILLON: 'Brouillon',
+  A_VALIDER: 'En vérification',
+  VALIDE: 'Validé',
+  REFUSE: 'Refusé',
+}
+
+function OutilLabo({ etat, onAbonnement, onAchatLabo, onCree }: PropsOutil & { onAchatLabo: () => void }) {
+  const [saisie, setSaisie] = useState<SaisieLabo>(LABO_VIDE)
+  const [cree, setCree] = useState<LaboASoi & { html: string }>()
+  const [envoye, setEnvoye] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const [vu, setVu] = useState<string>()
+  const miens = useAsync(() => studioIa.labos().catch(() => ({ labos: [] as LaboASoi[] })), [])
+  const pret =
+    saisie.titre.trim().length >= 3 && saisie.notion.trim().length >= 10
+    && saisie.reglages.trim().length >= 3 && saisie.mesure.trim().length >= 3
+
+  const creer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      setCree(
+        await studioIa.labo({
+          titre: saisie.titre.trim(),
+          modele: saisie.modele,
+          notion: saisie.notion.trim(),
+          reglages: saisie.reglages.trim(),
+          mesure: saisie.mesure.trim(),
+          defis: saisie.defis.trim() || undefined,
+        }),
+      )
+      setEnvoye(false)
+      onCree()
+      miens.reload()
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 402 && cause.details?.achatLabo === true) onAchatLabo()
+      else if (demandeLAbonnement(cause)) onAbonnement()
+      else setErreur(message(cause, 'Le labo n’a pas pu être créé.'))
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  const soumettre = async (id: string) => {
+    setErreur(undefined)
+    try {
+      await studioIa.soumettreLabo(id)
+      if (cree?.id === id) setEnvoye(true)
+      miens.reload()
+    } catch (cause) {
+      setErreur(message(cause, 'Le labo n’a pas pu être envoyé.'))
+    }
+  }
+
+  const cout = !etat
+    ? null
+    : !etat.actif
+      ? `Le labo à soi fait partie du Studio IA, à ${gnf(etat.prixGnf)} par mois.`
+      : etat.labosComprisRestants > 0
+        ? 'Compris dans votre abonnement : un labo par mois.'
+        : etat.labosRestants > 0
+          ? 'Payé par un labo déjà acheté.'
+          : `Ce labo : ${gnf(etat.prixLaboGnf)}.`
+
+  return (
+    <section className="stack">
+      {cree ? (
+        <div className="stack studio__resultat">
+          <Banner tone="violette">
+            {envoye
+              ? 'Envoyé à l’équipe. Vous pouvez déjà le joindre à vos cours ; vos élèves le verront une fois validé.'
+              : 'Votre labo est prêt. Essayez-le ci-dessous, puis envoyez-le à l’équipe pour qu’elle le vérifie.'}
+          </Banner>
+          <iframe className="labo-perso__cadre" title={`Aperçu : ${cree.titre}`} sandbox="allow-scripts" srcDoc={cree.html} />
+          {envoye ? null : (
+            <Button block onClick={() => void soumettre(cree.id)}>
+              Envoyer à l’équipe
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => { setCree(undefined); setSaisie(LABO_VIDE) }}>
+            Créer un autre labo
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Modeles modeles={MODELES_LABO} onChoisir={setSaisie} />
+          <Field label="Le labo de départ" hint="L’IA garde son esprit et change le contenu.">
+            <Select value={saisie.modele} onChange={(e) => setSaisie({ ...saisie, modele: e.target.value })}>
+              {MATIERES_DU_LABO.map((m) => (
+                <optgroup key={m.id} label={m.nom}>
+                  {LABOS.filter((l) => l.matiere === m.id).map((l) => (
+                    <option key={l.id} value={l.id}>{l.sujet}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Titre du labo">
+            <TextInput value={saisie.titre} maxLength={120} onChange={(e) => setSaisie({ ...saisie, titre: e.target.value })} />
+          </Field>
+          <Field label="La notion, en deux phrases">
+            <textarea className="field__input" rows={3} maxLength={800} value={saisie.notion} onChange={(e) => setSaisie({ ...saisie, notion: e.target.value })} />
+          </Field>
+          <Field label="Ce que l’élève règle" hint="Chaque réglage, avec ses bornes et son unité.">
+            <textarea className="field__input" rows={2} maxLength={600} value={saisie.reglages} onChange={(e) => setSaisie({ ...saisie, reglages: e.target.value })} />
+          </Field>
+          <Field label="Ce qu’il mesure">
+            <textarea className="field__input" rows={2} maxLength={600} value={saisie.mesure} onChange={(e) => setSaisie({ ...saisie, mesure: e.target.value })} />
+          </Field>
+          <Field label="Vos défis (facultatif)" hint="Sans défi, l’IA en propose trois.">
+            <textarea className="field__input" rows={2} maxLength={800} value={saisie.defis} onChange={(e) => setSaisie({ ...saisie, defis: e.target.value })} />
+          </Field>
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+          <Button block disabled={!pret || envoi} occupe={envoi} libelleOccupe="L’IA écrit votre labo… (une à deux minutes)" onClick={() => void creer()}>
+            Créer l’animation
+          </Button>
+          {cout ? <p className="faint micro">{cout}</p> : null}
+        </>
+      )}
+
+      {(miens.data?.labos ?? []).length > 0 ? (
+        <div className="stack stack--tight">
+          <h2 className="section-title">Mes labos</h2>
+          {(miens.data?.labos ?? []).map((l) => (
+            <div className="row row--between studio__creation" key={l.id}>
+              <span className="small">
+                <strong>{l.titre}</strong> · {STATUT_DU_LABO[l.statut]}
+                {l.statut === 'REFUSE' && l.motif ? ` : ${l.motif}` : ''}
+              </span>
+              <span className="row" style={{ gap: 'var(--espace-2)' }}>
+                <Button variant="ghost" onClick={() => setVu(l.id)}>Voir</Button>
+                {l.statut === 'BROUILLON' || l.statut === 'REFUSE' ? (
+                  <Button variant="ghost" onClick={() => void soumettre(l.id)}>Envoyer</Button>
+                ) : null}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {vu ? (
+        <Dialogue titre="Mon labo" onFermer={() => setVu(undefined)}>
+          <LaboOuvert id={vu} />
+        </Dialogue>
+      ) : null}
+    </section>
+  )
+}
+
+/* --- 5. Clips courts (lot 3) ------------------------------------------------ */
+
+function OutilClips({ etat, onAbonnement, onCree }: PropsOutil) {
+  const lecture = useAsync(() => studioIa.clipsVideos(), [])
+  const [itemId, setItemId] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [attente, setAttente] = useState<string>()
+  const [erreur, setErreur] = useState<string>()
+  const [lot, setLot] = useState<string>()
+
+  const videos = lecture.data?.videos ?? []
+  const choisie = itemId || videos[0]?.itemId || ''
+
+  const trouver = async () => {
+    if (!choisie) return
+    setEnvoi(true)
+    setErreur(undefined)
+    setAttente(undefined)
+    try {
+      const reponse = await studioIa.clips(choisie)
+      if (reponse.etat === 'TRANSCRIPTION') setAttente(reponse.message)
+      else if (reponse.id) {
+        setLot(reponse.id)
+        onCree()
+        lecture.reload()
+      }
+    } catch (cause) {
+      if (demandeLAbonnement(cause)) onAbonnement()
+      else setErreur(message(cause, 'Les clips n’ont pas pu être préparés.'))
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  if (lot) {
+    return (
+      <section className="stack studio__resultat">
+        <VueDesClips id={lot} />
+        <Button variant="ghost" onClick={() => setLot(undefined)}>
+          Choisir une autre vidéo
+        </Button>
+      </section>
+    )
+  }
+
+  return (
+    <section className="stack">
+      {lecture.loading ? <Skeleton height={48} /> : null}
+      {lecture.data && videos.length === 0 ? (
+        <div className="stack stack--tight">
+          <p className="muted">
+            Les clips se taillent dans vos vidéos. Déposez d’abord une vidéo dans un de vos cours.
+          </p>
+          <Link className="btn btn--ghost" to="/cours/mes-cours">
+            Ouvrir mes cours vidéo
+          </Link>
+        </div>
+      ) : null}
+      {videos.length > 0 ? (
+        <>
+          <Field label="La vidéo" hint="L’IA lit ce que vous y dites et choisit trois passages de 20 à 60 secondes.">
+            <Select value={choisie} onChange={(e) => setItemId(e.target.value)}>
+              {videos.map((v) => (
+                <option key={v.itemId} value={v.itemId}>
+                  {v.cours ? `${v.cours} · ${v.titre}` : v.titre}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {attente ? <Banner tone="attente">{attente}</Banner> : null}
+          {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+          <Button block disabled={!choisie || envoi} occupe={envoi} libelleOccupe="L’IA écoute la vidéo…" onClick={() => void trouver()}>
+            {attente ? 'Relancer' : 'Trouver trois extraits'}
+          </Button>
+          <CoutDeLaCreation etat={etat} />
+        </>
+      ) : null}
+
+      {(lecture.data?.lots ?? []).length > 0 ? (
+        <div className="stack stack--tight">
+          <h2 className="section-title">Mes clips</h2>
+          {(lecture.data?.lots ?? []).map((l) => (
+            <div className="row row--between studio__creation" key={l.id}>
+              <span className="small">
+                <strong>{l.titre}</strong> · {formatDate(l.creeLe)}
+              </span>
+              <Button variant="ghost" onClick={() => setLot(l.id)}>Ouvrir</Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function VueDesClips({ id }: { id: string }) {
+  const lu = useAsync(() => studioIa.lotDeClips(id), [id])
+  const [fichier, setFichier] = useState<Record<string, string>>({})
+  const [copie, setCopie] = useState<string>()
+
+  const telecharger = async (videoId: string) => {
+    try {
+      const reponse = await studioIa.telechargerClip(id, videoId)
+      if (reponse.pret && reponse.url) {
+        setFichier((f) => ({ ...f, [videoId]: '' }))
+        window.location.assign(reponse.url)
+      } else {
+        setFichier((f) => ({ ...f, [videoId]: `Le fichier se prépare : ${reponse.pourcent ?? 0} %. Réessayez dans un instant.` }))
+      }
+    } catch (cause) {
+      setFichier((f) => ({ ...f, [videoId]: message(cause, 'Le fichier n’a pas pu être préparé.') }))
+    }
+  }
+  const copier = async (videoId: string, texte: string) => {
+    try {
+      await navigator.clipboard.writeText(texte)
+      setCopie(videoId)
+      window.setTimeout(() => setCopie(undefined), 2500)
+    } catch {
+      // Le presse-papiers refusé : la légende reste lisible et se sélectionne.
+    }
+  }
+
+  if (lu.loading) return <Skeleton height={120} count={3} />
+  if (lu.error || !lu.data) return <Banner tone="ko">{lu.error ?? 'Ces clips sont introuvables.'}</Banner>
+  const enPreparation = lu.data.clips.some((c) => c.etat === 'PREPARATION')
+  return (
+    <div className="stack">
+      <h2 className="section-title">{lu.data.titre}</h2>
+      {enPreparation ? (
+        <div className="row row--between">
+          <span className="muted small">Cloudflare découpe les clips : une à deux minutes.</span>
+          <Button variant="ghost" onClick={lu.reload}>Actualiser</Button>
+        </div>
+      ) : null}
+      {lu.data.clips.map((c) => (
+        <div className="studio__clip" key={c.videoId}>
+          <strong>{c.titre}</strong>
+          <span className="faint micro">{c.secondes} secondes</span>
+          {c.etat === 'PRET' && c.lecture ? (
+            <iframe className="studio__lecteur" src={c.lecture} title={c.titre} allow="fullscreen" />
+          ) : (
+            <p className="muted small">{c.etat === 'ECHEC' ? 'Ce clip n’a pas pu être découpé.' : 'En préparation…'}</p>
+          )}
+          <p className="studio__texte">{c.legende}</p>
+          <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+            <Button variant="ghost" onClick={() => void copier(c.videoId, `${c.titre}\n\n${c.legende}`)}>
+              {copie === c.videoId ? 'Légende copiée' : 'Copier la légende'}
+            </Button>
+            {c.etat === 'PRET' ? (
+              <Button variant="ghost" onClick={() => void telecharger(c.videoId)}>
+                Télécharger le MP4
+              </Button>
+            ) : null}
+          </div>
+          {fichier[c.videoId] ? <p className="faint micro">{fichier[c.videoId]}</p> : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /* --- L'abonnement, dans une fenêtre ------------------------------------------ */
 
-function AbonnementStudio({ onActif }: { onActif: () => void }) {
+function AbonnementStudio({
+  plan,
+  prix,
+  lignes,
+  onActif,
+}: {
+  plan: 'STUDIO' | 'LABO'
+  prix: number
+  lignes: string[]
+  onActif: () => void
+}) {
   const [payerPhone, setPayerPhone] = useState('')
   const [demande, setDemande] = useState<AchatDeFormule>()
   const [envoi, setEnvoi] = useState<'OM' | 'MOMO'>()
@@ -661,7 +1066,7 @@ function AbonnementStudio({ onActif }: { onActif: () => void }) {
     setErreur(undefined)
     try {
       const resultat = await abonnement.acheter({
-        plan: 'STUDIO',
+        plan,
         method,
         payerPhone: payerPhone.trim() === '' ? undefined : numeroNational(payerPhone),
       })
@@ -677,7 +1082,9 @@ function AbonnementStudio({ onActif }: { onActif: () => void }) {
   if (suivi?.active) {
     return (
       <Banner tone="violette">
-        Votre Studio IA est actif{suivi.renouvelleLe ? ` jusqu’au ${formatDate(suivi.renouvelleLe)}` : ''}. Vous pouvez créer.
+        {plan === 'LABO'
+          ? 'Votre labo de plus est disponible. Vous pouvez le créer.'
+          : `Votre Studio IA est actif${suivi.renouvelleLe ? ` jusqu’au ${formatDate(suivi.renouvelleLe)}` : ''}. Vous pouvez créer.`}
       </Banner>
     )
   }
@@ -694,7 +1101,7 @@ function AbonnementStudio({ onActif }: { onActif: () => void }) {
         ) : (
           <Banner tone="violette">
             Une demande de {gnf(demande.amount)} vient de partir vers votre portefeuille. Tapez votre code pour la
-            valider : le Studio s’ouvre dès que le paiement est confirmé.
+            valider : {plan === 'LABO' ? 'votre labo' : 'le Studio'} s’ouvre dès que le paiement est confirmé.
           </Banner>
         )}
         {echec || demande.paymentError || epuise ? (
@@ -710,8 +1117,9 @@ function AbonnementStudio({ onActif }: { onActif: () => void }) {
   return (
     <div className="stack">
       <ul className="studio__avantages">
-        <li>{`${TARIFS.studio.creationsParMois} créations par mois : cours, scripts vidéo et quiz`}</li>
-        <li>{`Pour ${TARIFS.studio.jours} jours, sans renouvellement automatique`}</li>
+        {lignes.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
       </ul>
       <Field label="Le numéro qui paie" hint="Laissez vide pour payer avec le numéro de votre compte.">
         <TextInput
@@ -724,10 +1132,10 @@ function AbonnementStudio({ onActif }: { onActif: () => void }) {
       </Field>
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
       <Button block occupe={envoi === 'OM'} disabled={envoi !== undefined} libelleOccupe="Envoi…" onClick={() => void payer('OM')}>
-        {`Payer ${gnf(PRIX)} par Orange Money`}
+        {`Payer ${gnf(prix)} par Orange Money`}
       </Button>
       <Button variant="ghost" block occupe={envoi === 'MOMO'} disabled={envoi !== undefined} libelleOccupe="Envoi…" onClick={() => void payer('MOMO')}>
-        {`Payer ${gnf(PRIX)} par MTN MoMo`}
+        {`Payer ${gnf(prix)} par MTN MoMo`}
       </Button>
       <p className="muted small">Sans carte bancaire. Votre téléphone vous demandera votre code : rien n’est débité avant.</p>
     </div>

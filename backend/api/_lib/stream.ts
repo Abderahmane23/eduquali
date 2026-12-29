@@ -588,6 +588,18 @@ export class CloudflareStream {
    * `null` quand la vidéo n'a pas cette langue — un cas courant, pas une
    * erreur : la plupart des cours n'ont pas de sous-titres.
    */
+  /**
+   * Fait transcrire une vidéo par Cloudflare (28/12, lot 3 : les clips
+   * courts). Asynchrone : la piste apparaît quelques minutes plus tard, et
+   * `getCaptions` la rend alors. Le français est pris en charge.
+   */
+  async generateCaptions(videoId: string, langue: string): Promise<void> {
+    await this.call(
+      `/${encodeURIComponent(videoId)}/captions/${encodeURIComponent(langue)}/generate`,
+      { method: 'POST' },
+    )
+  }
+
   async getCaptions(videoId: string, langue: string): Promise<string | null> {
     let reponse: Response
     try {

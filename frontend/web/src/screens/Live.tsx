@@ -49,7 +49,7 @@ import { useFeteAuPassage } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 import { BandeauDossier } from '../components/BandeauDossier'
 import { garderBrouillon, lireBrouillon } from '../lib/brouillon'
-import { ChoixDuLabo, nomDuLabo } from './CoursEnDirect'
+import { ChoixDuLabo, cheminDuLabo, nomDuLabo } from './CoursEnDirect'
 
 /**
  * Une seule chouette par vue (21/12). Quand la carte « Votre prochaine
@@ -524,7 +524,7 @@ function MaSeanceCard({
 
         {/* L'exercice de labo joint par le professeur (28/12). */}
         {seance.labo && nomDuLabo(seance.labo) ? (
-          <Link className="card-link" to={`/labo?labo=${seance.labo}`}>
+          <Link className="card-link" to={cheminDuLabo(seance.labo)}>
             Exercice de labo : {nomDuLabo(seance.labo)}
           </Link>
         ) : null}

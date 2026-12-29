@@ -1752,6 +1752,7 @@ export class SupabaseApi implements VeriprofApi {
         id,
         title: text(row, 'title'),
         description: maybeText(row, 'description'),
+        labo: maybeText(row, 'labo'),
         teacherId: text(row, 'teacher_id'),
         teacherName: identite
           ? `${maybeText(identite, 'first_name') ?? ''} ${

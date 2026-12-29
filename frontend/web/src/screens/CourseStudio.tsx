@@ -26,6 +26,7 @@ import { useSession } from '../app/session'
 import { AllerA } from '../components/ActionVide'
 import { ChiffreDActivite } from '../components/Activite'
 import { MotDeChouette } from '../components/Chouette'
+import { ChoixDuLabo } from './CoursEnDirect'
 import { differer, useEnAttente } from '../lib/annuler'
 
 /**
@@ -299,6 +300,8 @@ export function NouveauCours() {
   const [subjectId, setSubjectId] = useState('')
   const [choisis, setChoisis] = useState<string[]>([])
   const [prix, setPrix] = useState('')
+  // L'exercice de labo joint (lot 3) : un labo du site, ou un des siens.
+  const [labo, setLabo] = useState('')
   const [chapitres, setChapitres] = useState<string[]>([''])
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string>()
@@ -418,6 +421,7 @@ export function NouveauCours() {
         levelIds: choisis,
         price: montant(),
         chapters: chapitresAEnvoyer.map((nom) => ({ title: nom })),
+        labo: labo || undefined,
       })
       // Droit sur l'écran de dépôt : un cours sans vidéo n'est pas un cours,
       // et renvoyer vers la liste laisserait le professeur devant un
@@ -574,6 +578,11 @@ export function NouveauCours() {
             )
           ) : null}
         </Field>
+
+        <section className="stack stack--tight">
+          <h2 className="section-title">Exercice de labo (facultatif)</h2>
+          <ChoixDuLabo valeur={labo} onChange={setLabo} />
+        </section>
 
         <Field
           label="Les chapitres"
@@ -763,6 +772,9 @@ export function ContenuCours() {
           current={cours.status === 'PUBLISHED' ? 2 : pretes > 0 ? 2 : 1}
         />
 
+        {/* L'exercice de labo joint, à changer ou retirer (lot 3). */}
+        <LaboDuCoursVideo coursId={cours.id} actuel={cours.labo} onFait={contenu.reload} />
+
         <div className="row row--between">
           <span className="muted small">
             {cours.price === 0 ? 'Offert' : gnf(cours.price)} ·{' '}
@@ -903,5 +915,47 @@ function DepotVideo({
         }}
       />
     </label>
+  )
+}
+
+/** L'exercice de labo d'un cours vidéo, à choisir ou retirer (28/12, lot 3). */
+function LaboDuCoursVideo({
+  coursId,
+  actuel,
+  onFait,
+}: {
+  coursId: string
+  actuel: string | null
+  onFait: () => void
+}) {
+  const [labo, setLabo] = useState(actuel ?? '')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string>()
+  const change = labo !== (actuel ?? '')
+
+  const enregistrer = async () => {
+    setEnvoi(true)
+    setErreur(undefined)
+    try {
+      await studio.modifier(coursId, { labo: labo || null })
+      onFait()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Le labo n’a pas été enregistré.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <section className="stack stack--tight">
+      <h2 className="section-title">Exercice de labo</h2>
+      <ChoixDuLabo valeur={labo} onChange={setLabo} />
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      {change ? (
+        <Button variant="ghost" occupe={envoi} libelleOccupe="Enregistrement…" onClick={() => void enregistrer()}>
+          Enregistrer le labo
+        </Button>
+      ) : null}
+    </section>
   )
 }

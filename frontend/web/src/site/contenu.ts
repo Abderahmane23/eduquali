@@ -1101,7 +1101,7 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
       {
         titre: 'Le Studio IA',
         texte:
-          'Écrivez un cours, un script vidéo ou un quiz en quelques minutes, à partir de modèles. '
+          'Écrivez un cours, un quiz ou le script d’une vidéo, créez votre labo, tirez des clips courts de vos vidéos. '
           + 'Votre première création est offerte.',
         visuel: 'studio',
       },
@@ -1185,7 +1185,7 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
       titre: 'Studio IA',
       resume: 'Pour les professeurs et les formateurs.',
       texte:
-        'Écrivez un cours, le script d’une vidéo ou un quiz avec l’IA, à partir de modèles. '
+        'Écrivez un cours, un quiz ou le script d’une vidéo avec l’IA, créez votre labo et tirez des clips courts de vos vidéos. '
         + 'La première création est offerte.',
       visuel: 'studio',
     },

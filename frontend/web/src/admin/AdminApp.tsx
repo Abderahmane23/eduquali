@@ -49,6 +49,8 @@ const FicheVideo = lazy(() => import('./Fiches').then((m) => ({ default: m.Fiche
 const FicheDirect = lazy(() => import('./Fiches').then((m) => ({ default: m.FicheDirect })))
 // Les annonces (28/12, 0121) : valider, encaisser, facturer, répondre.
 const Annonces = lazy(() => import('./Annonces').then((m) => ({ default: m.Annonces })))
+// Les labos à soi écrits par l'IA, à valider avant les élèves (lot 3).
+const Labos = lazy(() => import('./Labos').then((m) => ({ default: m.Labos })))
 const FicheFactureDAnnonce = lazy(() => import('./Annonces').then((m) => ({ default: m.FicheFactureDAnnonce })))
 
 /*
@@ -65,6 +67,7 @@ const RUBRIQUES = [
   { to: '/eleves', mot: 'Élèves', fin: false },
   { to: '/videos', mot: 'Vidéos', fin: false },
   { to: '/annonces', mot: 'Annonces', fin: false },
+  { to: '/labos', mot: 'Labos', fin: false },
   { to: '/comptes', mot: 'Comptes', fin: false },
   { to: '/exploitation', mot: 'Exploitation', fin: false },
 ]
@@ -137,6 +140,7 @@ export default function AdminApp() {
             <Route path="/videos/directs/:id" element={<FicheDirect />} />
             <Route path="/videos/:id" element={<FicheVideo />} />
             <Route path="/annonces" element={<Annonces />} />
+            <Route path="/labos" element={<Labos />} />
             <Route path="/annonces/factures/:id" element={<FicheFactureDAnnonce />} />
             <Route path="/comptes" element={<Supervision />} />
             <Route path="/exploitation" element={<Exploitation />} />

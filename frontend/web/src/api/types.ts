@@ -458,6 +458,8 @@ export interface VideoCourse {
   id: string
   title: string
   description?: string
+  /** L'exercice de labo joint (0125) : `ohm`, ou `perso:<id>`. */
+  labo?: string
   teacherId: string
   teacherName: string
   subject?: RefItem

@@ -449,7 +449,8 @@ export interface SuiviDeFormule {
 export const abonnement = {
   acheter: (entree: {
     // STUDIO (28/12) : le Studio IA du professeur, par le même circuit.
-    plan: 'PRO' | 'MASTER' | 'STUDIO'
+    // LABO (lot 3) : un labo à soi de plus.
+    plan: 'PRO' | 'MASTER' | 'STUDIO' | 'LABO'
     method: 'OM' | 'MOMO'
     payerPhone?: string
   }) => appel<AchatDeFormule>('/abonnement', { method: 'POST', body: entree }),
@@ -465,6 +466,9 @@ export const abonnement = {
 export interface EtatDuStudio {
   actif: boolean
   jusqua: string | null
+  /** Les labos qu'il peut encore créer : le compris du mois, plus ses crédits. */
+  labosRestants: number
+  labosComprisRestants: number
   creationsCeMois: number
   creationsParMois: number
   essaisRestants: number
@@ -538,6 +542,60 @@ export const studioIa = {
     }>('/studio/creations'),
   lireCours: (courseId: string) =>
     appel<CoursConstruit>(`/ai/courses/${encodeURIComponent(courseId)}`),
+
+  /** Les labos à soi (lot 3). */
+  labo: (entree: { titre: string; modele: string; notion: string; reglages: string; mesure: string; defis?: string }) =>
+    appel<LaboASoi & { html: string }>('/studio/labo', { method: 'POST', body: entree }),
+  labos: () => appel<{ labos: LaboASoi[] }>('/studio/labos'),
+  soumettreLabo: (id: string) =>
+    appel<{ id: string; statut: string }>(`/studio/labos/${encodeURIComponent(id)}/soumettre`, { method: 'POST' }),
+  lireLabo: (id: string) =>
+    appel<{ id: string; titre: string; statut: LaboASoi['statut']; html: string }>(`/labos/perso/${encodeURIComponent(id)}`),
+
+  /** Les clips courts (lot 3). */
+  clipsVideos: () =>
+    appel<{
+      videos: { itemId: string; titre: string; cours: string; secondes: number | null }[]
+      lots: { id: string; titre: string; creeLe: string }[]
+    }>('/studio/clips/videos'),
+  /** Rend `{ id }`, ou `{ etat: 'TRANSCRIPTION' }` quand la vidéo se transcrit encore. */
+  clips: (itemId: string) =>
+    appel<{ id?: string; etat?: 'TRANSCRIPTION'; message?: string }>('/studio/clips', {
+      method: 'POST',
+      body: { itemId },
+    }),
+  lotDeClips: (id: string) => appel<LotDeClips>(`/studio/clips/${encodeURIComponent(id)}`),
+  telechargerClip: (id: string, videoId: string) =>
+    appel<{ pret: boolean; url?: string; pourcent?: number }>(`/studio/clips/${encodeURIComponent(id)}/telecharger`, {
+      method: 'POST',
+      body: { videoId },
+    }),
+}
+
+export interface LotDeClips {
+  id: string
+  titre: string
+  titreVideo: string
+  creeLe: string
+  clips: {
+    videoId: string
+    titre: string
+    legende: string
+    debut: number
+    fin: number
+    secondes: number
+    etat: 'PREPARATION' | 'PRET' | 'ECHEC'
+    lecture: string | null
+  }[]
+}
+
+export interface LaboASoi {
+  id: string
+  titre: string
+  modele: string
+  statut: 'BROUILLON' | 'A_VALIDER' | 'VALIDE' | 'REFUSE'
+  motif?: string | null
+  creeLe: string
 }
 
 export const dossier = {
@@ -1298,6 +1356,8 @@ export const studio = {
     levelIds: string[]
     price: number
     chapters: { title: string; description?: string }[]
+    /** L'exercice de labo joint (0125). */
+    labo?: string
   }) => appel<{ id: string; status: string; chapters: ChapitreCree[] }>(
     '/courses',
     { method: 'POST', body: input },
@@ -1309,6 +1369,7 @@ export const studio = {
       title: string
       status: string
       price: number
+      labo: string | null
       chapters: {
         id: string
         title: string
@@ -1417,7 +1478,7 @@ export const studio = {
   /** Corriger la fiche : le titre, la description, le prix. */
   modifier: (
     id: string,
-    champs: { title?: string; description?: string; price?: number },
+    champs: { title?: string; description?: string; price?: number; labo?: string | null },
   ) =>
     appel<{ id: string; status: string }>(
       `/courses/${encodeURIComponent(id)}`,
@@ -3645,6 +3706,27 @@ export const panneau = {
     appel<{ id: string; supprime: boolean }>(`/operations/videos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   direct: (id: string) => appel<DirectEnregistre>(`/operations/directs/${encodeURIComponent(id)}`),
+
+  /* --- Les labos à soi à valider (lot 3, 0125) --- */
+
+  labos: () =>
+    appel<{
+      labos: {
+        id: string
+        titre: string
+        modele: string
+        consigne: { notion: string; reglages: string; mesure: string; defis: string | null }
+        html: string
+        creeLe: string
+        auteur: string
+      }[]
+    }>('/operations/labos'),
+
+  deciderLabo: (id: string, corps: { decision: 'VALIDE' | 'REFUSE'; motif?: string }) =>
+    appel<{ id: string; statut: string }>(`/operations/labos/${encodeURIComponent(id)}/decision`, {
+      method: 'POST',
+      body: corps,
+    }),
 
   /* --- Les annonces (0121) --- */
 

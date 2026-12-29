@@ -50,9 +50,9 @@ describe('la demande d’achat', () => {
   })
 
   it('seules les formules vendues s’achètent : les deux de l’élève, et le Studio du professeur (28/12)', () => {
-    assert.match(routes, /plan: z\.enum\(\['PRO', 'MASTER', 'STUDIO'\]\)/)
+    assert.match(routes, /plan: z\.enum\(\['PRO', 'MASTER', 'STUDIO', 'LABO'\]\)/)
     // Le Studio n'est vendu qu'à un professeur.
-    assert.match(demande, /corps\.data\.plan === 'STUDIO' && qui\?\.role !== 'TEACHER'/)
+    assert.match(demande, /\(corps\.data\.plan === 'STUDIO' \|\| corps\.data\.plan === 'LABO'\) && qui\?\.role !== 'TEACHER'/)
   })
 
   it('ELLE NE POSE PAS LA FORMULE', () => {

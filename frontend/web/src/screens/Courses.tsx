@@ -25,6 +25,7 @@ import { useAttente } from '../lib/attente'
 import { AideAuPaiement } from '../components/AideAuPaiement'
 import { parrainage } from '../api/server'
 import { Partager } from '../components/Partager'
+import { cheminDuLabo, nomDuLabo } from './CoursEnDirect'
 import { CarteVideo, VignetteDeCours } from '../components/Vignette'
 import { derniereVisite, nouveaux, noterLaVisite } from '../lib/nouveautes'
 import type {
@@ -281,6 +282,12 @@ export function CourseDetail() {
         </aside>
 
         <section className="detail__main stack stack--tight">
+          {/* L'exercice de labo joint par le professeur (lot 3). */}
+          {c.labo && nomDuLabo(c.labo) ? (
+            <Link className="card-link" to={cheminDuLabo(c.labo)}>
+              Exercice de labo : {nomDuLabo(c.labo)}
+            </Link>
+          ) : null}
           <h2 className="section-title">
             Programme
             <span className="faint micro" style={{ marginLeft: 'var(--espace-2)' }}>
