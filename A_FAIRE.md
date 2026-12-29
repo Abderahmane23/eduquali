@@ -1,6 +1,24 @@
 # À faire — par lots
 
-Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un commit, un push et le déploiement (le `dist` du site est à téléverser à la main sur Pages). Les cases cochées sont livrées.
+Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un commit, un push et le déploiement (`wrangler pages deploy` pour le site, branches `main` et `admin` ; `npm run deploy` pour l'API ; `npm run db:push -- --poser` pour les migrations). Les cases cochées sont livrées. **Ce qui reste est en tête de [documentation/ROADMAP.md](documentation/ROADMAP.md).**
+
+## Série des 28 et 29/12 *(livrée)*
+
+| Lot | Commit | Contenu |
+|---|---|---|
+| C | `9f7be35` | L'espace du professeur : montant masqué, brouillons, cours en direct publiés et modifiables, lien de partage. |
+| D | `717ad57` | La salle de cours : sa durée, l'alerte 20 minutes avant la fin, les bulles d'aide au premier passage. |
+| 1 | `c1aa79c` | Le site parle aux élèves, aux formateurs et aux cabinets ; page Fonctionnalités ; onglet « Établissements et cabinets ». |
+| 2 | `b4c316e`, `dedd43f` | Le Studio IA du professeur : 90 000 GNF / 30 jours, 15 créations (migration 0124). |
+| 3 | `97fae85` | Labos à soi validés par l'équipe, labos dans les cours vidéo, clips courts (0125). |
+| — | `70377d3` | Budget mensuel de l'IA : 100 $. |
+| 4 | `de26750` | L'espace des établissements et cabinets ; Basic, Pro, Ultime (0126). |
+| 5 | `a916878` | Attestations vérifiables, paiements des apprenants, annonces selon l'abonnement, Services (0127). |
+| 6 | `7eec536` | La relecture des publications par l'équipe (0128). |
+| 7 | `eabb0aa` | Les avis sur les cours ; la scène « carte mentale » de l'accueil (0129). |
+| 8 | `52d6ef9` | L'accueil de l'élève : bande violette, tuiles teintées, filigrane. |
+| 9 | `f834608` | Ce que l'élève paie sans limite, abonnements élèves retirés de la vente, photo publique (0130). |
+| — | `bcd697e` | « Entreprises et services » retiré du site ; menu en ligne dès 840 px. |
 
 ## Décisions du 19/12
 

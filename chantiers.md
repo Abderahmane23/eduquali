@@ -1,5 +1,9 @@
 # Chantiers EduQuali
 
+> **Historique, tenu jusqu'au 30/10/2026.** L'état courant du produit est dans
+> [A_FAIRE.md](A_FAIRE.md) (lots livrés depuis le 19/12) et en tête de
+> [documentation/ROADMAP.md](documentation/ROADMAP.md) (ce qui reste).
+
 Ce qui reste à faire, en **cinq lots**. Un lot se tient : ses tâches touchent
 le même code, se vérifient ensemble, et le suivant suppose le précédent fait.
 

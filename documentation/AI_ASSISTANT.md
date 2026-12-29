@@ -3,9 +3,29 @@
 Purpose : définir exactement ce que voient et font les utilisateurs, et comment
 le système le rend possible sans perdre d'argent.
 Audience : responsable produit, développeurs.
-Last updated : 16/09/2026 — Owner : équipe Eduquali.
+Last updated : 29/12/2026 (en-tête) ; spécification du 16/09/2026 — Owner : équipe Eduquali.
 
-Tâches à cocher : [ROADMAP.md, partie 5](ROADMAP.md).
+Tâches à cocher : [ROADMAP.md](ROADMAP.md).
+
+---
+
+## 0. Ce qui tourne au 29/12/2026
+
+La suite de ce document est la spécification de septembre. Ce qui est en
+service aujourd'hui :
+
+| | |
+|---|---|
+| Modèles | `gemini-3.6-flash` pour construire (cours, labos, quiz), `gemini-3.5-flash-lite` pour discuter et résumer — `shared/ai/models.json` |
+| Plafond de dépense | 100 $ par mois pour tout le service (`AI_MONTHLY_BUDGET_USD`, `wrangler.toml`) |
+| Élève | 3 questions par jour au compte Gratuit, sans limite pendant les 60 jours d'essai ; une école peut relever ce plafond selon son abonnement (3 ou 10 par apprenant et par jour) |
+| Professeur | le **Studio IA** : cours, script vidéo, quiz, clips, labo à soi. 90 000 GNF pour 30 jours, 15 créations, une création d'essai ; un labo à soi compris, puis 50 000 GNF (`shared/formules/formules.json`, `studio`) |
+| Établissement | un Studio commun selon l'abonnement (0, 10 ou 30 créations par mois) |
+| Délais | fixés par appel dans `backend/api/_lib/gemini.ts` : 150 s pour un cours ou un labo, 60 s pour le reste |
+| Sur mesure | « Votre IA personnalisée » et « Vos labos personnalisés » : un service de l'équipe, demandé depuis l'espace de l'établissement (page Services) |
+
+La clé Gemini ne quitte jamais `backend/.env` ; aucun client ne parle à
+Gemini directement.
 
 ---
 

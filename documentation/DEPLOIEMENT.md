@@ -2,23 +2,37 @@
 
 Purpose : mettre Eduquali en ligne, et le remettre en ligne après une panne.
 Audience : développeur, ou responsable technique non développeur.
-Last updated : 19/09/2026 — Owner : équipe Eduquali.
+Last updated : 29/12/2026 (sections 0, 2 et 3) — Owner : équipe Eduquali.
 
-Depuis la séparation du 19/09, **le site et l'API sont deux déploiements
-distincts**. C'est la contrepartie d'avoir un dossier `backend/` séparé : plus
-de mélange, mais deux projets à créer au lieu d'un.
+## 0. La forme du déploiement, au 29/12
+
+**L'API est un Worker Cloudflare, le site un projet Cloudflare Pages en dépôt
+direct.** Les sections Vercel de septembre sont remplacées ; les sections 1
+(Supabase), 2bis (Djomy) et 2ter (LiveKit, R2, Stream) restent valables.
 
 ```
-eduquali.vercel.app            site web (frontend/web)
-        │  appels HTTPS
+eduquali.com                     site public + espaces connectés
+                                 (Pages « eduquali », branche main)
+admin.eduquali.pages.dev         panneau de l'équipe, même build
+                                 (Pages « eduquali », branche admin ;
+                                  admin.eduquali.com à rattacher)
+        │  appels HTTPS, jeton Supabase dans Authorization
         ▼
-api.eduquali.vercel.app        API REST (backend/)
+eduquali-api.abder4it.workers.dev/api/v1     API (backend/, Worker Hono)
         │
-        ▼
-xxxxx.supabase.co            Postgres · Auth (OTP) · Stockage
+        ├── Supabase   Postgres + RLS + Auth
+        ├── R2         pièces, médias d'annonce, photos, enregistrements
+        ├── Stream     cours vidéo, clips
+        ├── LiveKit    cours en direct
+        ├── Djomy      Orange Money, MTN MoMo (bac à sable)
+        ├── Gemini     assistant et Studio IA
+        └── Resend     courriels
 
-Eduquali-vX.Y.apk              application mobile, partagée directement
+eduquali-X.Y.apk                 application mobile (en pause), partagée à la main
 ```
+
+**Un `git push` ne met rien en ligne** : les commandes de chaque partie sont
+dans [QUICKSTARTER.md](QUICKSTARTER.md), section 4.
 
 ---
 
@@ -219,26 +233,43 @@ qu'il contient à qui devine une URL.
 | `anon` | `frontend/web/.env`, préfixée `VITE_` | **publique par construction** : elle part dans le bundle. Ce n'est pas elle qui protège les données, c'est RLS, table par table |
 | `service_role` | `backend/.env`, **nulle part ailleurs** | passe outre RLS et donne accès à tout. Jamais dans un bundle, jamais dans un APK, jamais dans le dépôt. Si elle fuit : la régénérer immédiatement |
 
-## 2. Backend — l'API
+## 2. Backend — l'API (Cloudflare Worker)
 
 ```bash
 cd backend
 npm install
-npm test          # 65 tests, sans infrastructure
-vercel            # premier déploiement : crée le projet
-vercel --prod
+npm run typecheck && npm test
+npm run secrets       # pousse dans Cloudflare les secrets lus dans backend/.env
+npm run deploy        # wrangler deploy --env production
 ```
 
-Variables d'environnement (**Settings → Environment Variables**) :
+**Les variables publiques** sont versionnées dans `backend/wrangler.toml`
+(`[vars]`), à dessein : savoir quelle caisse encaisse doit se lire dans le
+dépôt.
 
-| Variable | Valeur | Remarque |
+| Variable | Valeur au 29/12 | Remarque |
 |---|---|---|
-| `SUPABASE_URL` | Project URL | |
-| `SUPABASE_ANON_KEY` | clé `anon` | |
-| `SUPABASE_SERVICE_ROLE_KEY` | clé `service_role` | **secret** |
-| `ALLOWED_ORIGINS` | `https://eduquali.vercel.app` | sans elle, le navigateur bloque le site |
-| `GEMINI_API_KEY` | clé Google Gemini, **offre payante** | jamais côté client |
-| `AI_MONTHLY_BUDGET_USD` | `50` | au-delà, l'IA se met en pause |
+| `ALLOWED_ORIGINS` | `eduquali.com`, `www`, `eduquali.pages.dev`, `admin.eduquali.com`, `admin.eduquali.pages.dev`, et les adresses locales | sans elle, le navigateur bloque le site |
+| `AI_MONTHLY_BUDGET_USD` | `100` | au-delà, l'IA se met en pause pour tout le service |
+| `DJOMY_ENVIRONMENT` | `sandbox` | `production` le jour des vrais paiements |
+
+**Les secrets** vivent dans `backend/.env` (jamais dans le dépôt) et partent
+dans Cloudflare par `npm run secrets` (`scripts/put-secrets.mjs`, qui tient
+la liste) : `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`GEMINI_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`,
+`CF_ACCOUNT_ID`, `CF_STREAM_API_TOKEN`, `CF_STREAM_CUSTOMER_CODE`,
+`R2_ENDPOINT`, `R2_RECORDINGS_BUCKET`, `R2_DOCUMENTS_BUCKET`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_REGION`, `DJOMY_BASE_URL`,
+`DJOMY_CLIENT_ID`, `DJOMY_CLIENT_SECRET`, `DJOMY_WEBHOOK_SECRET`,
+`DJOMY_COUNTRY`, `RESEND_API_KEY`, `MAIL_FROM`. Un secret que le serveur lit
+et que ce script ne pose pas fait marcher le produit « en moins bien », sans
+un mot.
+
+**Les migrations** se posent par `npm run db:push -- --poser`, et **avant** le
+site quand le site lit une colonne nouvelle.
+
+`[env.production].name` vaut le même nom que la cible par défaut : il n'y a
+qu'**un** Worker, une URL et un magasin de secrets.
 
 ## 2bis. Encaissement — Djomy
 
@@ -482,16 +513,23 @@ coup.
 
 ---
 
-## 3. Site web
+## 3. Site web (Cloudflare Pages, dépôt direct)
 
 ```bash
 cd frontend/web
-npm install
+npm install && npx tsc -b && npx vitest run
 npm run build
-vercel --prod
+npx wrangler@4 pages deploy dist --project-name eduquali --branch main --commit-dirty=true
+npx wrangler@4 pages deploy dist --project-name eduquali --branch admin --commit-dirty=true
 ```
 
-Une seule variable : `VITE_API_BASE_URL` = l'URL de l'API suivie de `/api/v1`.
+Le même `dist/` sert le site (`main`) et le panneau de l'équipe (`admin`) : le
+panneau s'ouvre quand l'hôte commence par `admin.`. Pour servir le panneau sur
+`admin.eduquali.com`, rattacher le domaine dans **Workers & Pages → eduquali →
+Custom domains** (le DNS est chez Cloudflare).
+
+Une seule variable de construction : `VITE_API_BASE_URL` = l'URL de l'API
+suivie de `/api/v1`.
 
 > **Tout ce qui commence par `VITE_` est écrit en clair dans le code du site.**
 > N'y mettre jamais une clé d'API. Laisser la variable vide fait tourner le

@@ -2,12 +2,92 @@
 
 Purpose: garder la trace de ce qui a été décidé, pourquoi, et ce qui reste ouvert.
 Audience: développeurs et responsable produit.
-Last updated: 04/10/2026 — Owner: équipe Eduquali.
+Last updated: 29/12/2026 — Owner: équipe Eduquali.
 
 Une entrée par décision structurante. Les plus récentes en haut. On ne
 réécrit jamais une entrée passée : on en ajoute une qui la remplace.
 
 Ce qui reste à faire vit dans [ROADMAP.md](ROADMAP.md).
+
+---
+
+## 2026-12-29 — Ce que l'élève paie n'a pas de limite ; les abonnements d'élève sortent de la vente
+
+**Décision.** Découverte et Illimité ne se vendent plus. Le compte Gratuit
+garde « 1 cours gratuit par mois » et 3 questions par jour à l'assistant ; un
+cours payé ne compte jamais dans ce quota, et les séances en direct, toujours
+payantes, n'ont plus de plafond. Les abonnés en cours gardent leurs droits
+jusqu'à la fin de leur période.
+
+**Comment on en rouvre un.** Chaque abonnement porte `enVente` dans
+`shared/formules/formules.json` et dans `backend/api/_lib/formules.ts`. Le
+passer à `true` le fait paraître sur les Tarifs, la page des abonnements et le
+rappel de fin d'essai ; un nouveau code demande en plus une migration
+(contrainte de `plan_purchases`, `activer_formule`).
+
+**Pourquoi.** L'élève achète le cours qui l'intéresse ; un plafond sur ce
+qu'il a payé lui-même n'avait pas de sens. L'APK en pause propose encore les
+deux abonnements : le serveur refuse l'achat avec un message (410).
+
+## 2026-12-29 — Les publications sont relues après coup
+
+**Décision.** Les cours en direct, les quiz publics, les offres d'emploi et
+les avis paraissent dès leur publication ; l'équipe les relit dans la rubrique
+« Publications » du panneau. Retirer dépublie et prévient l'auteur avec le
+motif ; une publication retirée puis republiée revient dans la file
+(migration 0128).
+
+**Pourquoi.** Une validation avant publication ferait attendre un professeur
+dont le cours commence dans l'heure. Les contenus vendus (vidéos), payés
+(annonces) ou exécutés (labos à soi) gardent leur validation avant.
+
+## 2026-12-29 — Trois abonnements pour les établissements
+
+**Décision.** Basic 4 000, Pro 7 000, Ultime 10 000 GNF par apprenant et par
+mois, avec un minimum facturé, un maximum d'apprenants et, pour Ultime, un
+plafond de 5 000 000 GNF par mois. Le serveur borne les professeurs, les
+questions à l'assistant, les séances comprises et le Studio commun ; Pro et
+Ultime ouvrent les attestations vérifiables et le suivi des paiements des
+apprenants (cabinets), Ultime comprend l'abonnement annonces et un labo
+personnalisé (migrations 0126, 0127).
+
+**Pourquoi.** « Un cabinet de 1 000 étudiants payera difficilement
+15 millions ; 5 millions max. » On joue sur les quantités de services, pas sur
+un prix unique.
+
+## 2026-12-29 — Les cabinets de formation sont des clients ; « Entreprises et services » quitte le site
+
+**Décision.** Les cabinets et centres de formation professionnelle sont servis
+comme les écoles (onglet « Établissements et cabinets »). La page publique
+« Entreprises et services », faite au lot 5, est retirée le soir même ; l'IA
+personnalisée et les labos personnalisés restent proposés dans l'espace de
+l'établissement, page « Services ».
+
+## 2026-12-29 — Avis des élèves, photo des professeurs
+
+**Décision.** Un avis (1 à 5, commentaire facultatif) n'est ouvert qu'à
+l'élève qui a acheté le cours, et le public n'en voit que les initiales
+(0129). La photo d'un professeur n'est montrée que s'il coche « Montrer ma
+photo » ; elle reste une clé du dépôt fermé, servie par une adresse signée
+(0130).
+
+## 2026-12-28 — Le Studio IA est payant ; le budget d'IA est plafonné
+
+**Décision.** Studio IA : 90 000 GNF pour 30 jours, 15 créations, une
+création d'essai ; un labo à soi compris, puis 50 000 GNF par labo. Le
+serveur plafonne la dépense Gemini à 100 $ par mois
+(`AI_MONTHLY_BUDGET_USD`).
+
+**Pourquoi.** Quinze cours au pire cas coûtent environ 6 $ d'IA : à 90 000 GNF
+(environ 10 $), la marge tient ; à trente créations, le pire cas perdait de
+l'argent.
+
+## 2026-12 — L'application mobile est mise en pause
+
+**Décision.** Plus aucun changement dans `frontend/mobile/` sans demande
+explicite ; le web avance seul. Le serveur reste compatible avec l'APK 1.5.0
+publié. La remise à niveau (onglets, abonnements, photo, avis) est un lot à
+part.
 
 ---
 

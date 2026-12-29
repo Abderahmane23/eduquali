@@ -2,12 +2,62 @@
 
 Purpose : ce qui reste à faire, et seulement cela.
 Audience : responsable produit et développeurs.
-Last updated : 11/10/2026 — Owner : équipe Eduquali.
+Last updated : 29/12/2026 — Owner : équipe Eduquali.
 
 > Ce fichier ne liste que le **non fait** ou le **partiellement fait**. Une case
 > cochée se retire à la version suivante. L'historique des décisions, avec leurs
 > raisons, vit dans [DECISIONS.md](DECISIONS.md). La spécification de
-> l'assistant IA vit dans [AI_ASSISTANT.md](AI_ASSISTANT.md).
+> l'assistant IA vit dans [AI_ASSISTANT.md](AI_ASSISTANT.md). Les lots livrés
+> en décembre sont dans [A_FAIRE.md](../A_FAIRE.md).
+
+## Ce qui reste — au 29/12
+
+### A. L'application mobile (en pause)
+
+- [ ] Reporter les nouveautés du web : Studio IA, Services, Attestations,
+      Paiements des apprenants, avis, photo publique, nouveaux onglets.
+- [ ] Retirer les textes « 15 places » ; ajuster l'affichage des places.
+- [ ] Retirer Découverte et Illimité de l'écran d'achat (le serveur les refuse
+      déjà).
+- [ ] Reprendre le travail préparé pour l'ancien lot 8 mobile.
+- [ ] Renommer les cartes d'inscription dans `shared/onboarding/intro.json`
+      (le fichier est partagé avec l'application ; accord du propriétaire
+      attendu).
+
+### B. Décisions à prendre
+
+- [ ] Les photos publiques passent-elles par la relecture de l'équipe ?
+- [ ] Relecture après publication (aujourd'hui) ou validation avant ?
+- [ ] Les avis sur les séances en direct (seuls les cours vidéo en ont).
+- [ ] « Annonces et prospects » : la liste des personnes intéressées, en plus
+      des compteurs.
+- [ ] 21 fichiers supprimés sur le poste mais jamais enregistrés dans git
+      (anciennes maquettes, ressources de matières, `strategy.md`,
+      `roadmap_web.md`) : enregistrer la suppression ou les restaurer.
+- [ ] Les documents sur la fiche élève ; le niveau « LV1 » du joueur.
+
+### C. Côté propriétaire
+
+- [ ] Rattacher `admin.eduquali.com` : Workers & Pages → eduquali → Custom
+      domains.
+- [ ] Passer Djomy du bac à sable à la production (`DJOMY_ENVIRONMENT`), le
+      jour où les vrais paiements commencent.
+
+### D. Jamais essayé en conditions réelles
+
+Faute de comptes d'essai en production, ces chemins sont éprouvés par les
+épreuves et sur le banc local, pas de bout en bout :
+
+- [ ] Les paiements du Studio IA et du labo à soi.
+- [ ] La génération par Gemini dans le Studio, et les clips de Cloudflare
+      Stream.
+- [ ] Une attestation délivrée, un versement noté, un avis publié, une
+      décision de relecture.
+- [ ] Le dépôt d'une photo, et la lecture d'un cours payé au-delà de la limite.
+
+---
+
+*Ce qui suit est l'historique de la feuille de route jusqu'au 11/10.*
 
 ## Prochaines étapes — ordonnées le 11/10
 

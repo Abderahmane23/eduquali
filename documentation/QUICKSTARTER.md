@@ -217,8 +217,12 @@ parle de signature, ce qui envoie chercher au mauvais endroit.
 ```bash
 cd backend
 npm run secrets        # pousse les secrets manquants
-npx wrangler deploy
+npm run deploy         # wrangler deploy --env production
+curl https://eduquali-api.abder4it.workers.dev/api/v1/health
 ```
+
+Une route neuve peut rendre 404 pendant 15 à 30 secondes après le dépôt :
+c'est la propagation, revérifier avant de chercher.
 
 **Avant de déployer, lancer `npm run check:jointures`.** Une migration posée
 entre-temps peut avoir cassé une lecture.
@@ -230,24 +234,48 @@ secrets** — `deploy` et `deploy --env production` s'écrasent l'un l'autre, et
 
 ### Le site
 
+Le même `dist/` part sur **deux branches** du projet Pages `eduquali` : `main`
+sert `eduquali.com`, `admin` sert le panneau de l'équipe.
+
 ```bash
-./scripts/deployer-web.sh
+cd frontend/web
+npm run build
+npx wrangler@4 whoami                     # la connexion OAuth du poste
+npx wrangler@4 pages deploy dist --project-name eduquali --branch main --commit-dirty=true
+npx wrangler@4 pages deploy dist --project-name eduquali --branch admin --commit-dirty=true
 ```
 
-Il lui faut `~/.eduquali/cloudflare.env` avec `CLOUDFLARE_ACCOUNT_ID` et
-`CLOUDFLARE_API_TOKEN` (permission Pages → Modifier).
+Vérifier que la version en ligne est la bonne : le nom du fichier
+`assets/index-….js` de `dist/index.html` doit être celui que sert
+`https://eduquali.com/` (et `https://admin.eduquali.pages.dev/`). Un « fetch
+failed » de wrangler est une coupure réseau : relancer.
 
 **Un `git push` ne met rien en ligne.** Le projet Pages n'est pas branché sur
 le dépôt, et rien ne le signale — on croit avoir déployé.
 
 ### Les migrations
 
-Elles se posent **à la main**, dans l'éditeur SQL de Supabase, dans l'ordre
-des numéros. La chaîne est linéaire et **une migration posée ne se modifie
-jamais** : on en ajoute une.
+```bash
+cd backend
+npm run db:push               # liste les migrations à poser, ne fait rien
+npm run db:push -- --poser    # les applique, dans l'ordre des numéros
+```
+
+La chaîne est linéaire et **une migration posée ne se modifie jamais** : on en
+ajoute une. **La migration passe avant le site** quand le site lit une colonne
+nouvelle : sinon l'annuaire ou le catalogue rendent une erreur.
 
 Après chaque migration : `npm run check:jointures`, puis redéployer si une
 jointure a dû être corrigée.
+
+### Un compte de l'équipe
+
+```bash
+cd backend && npm run equipe -- 6XXXXXXXX
+```
+
+Le compte ouvre le panneau. Aucun mot de passe ne s'écrit dans une conversation
+ni dans le dépôt.
 
 ---
 
@@ -258,12 +286,14 @@ jointure a dû être corrigée.
 cd backend && npx wrangler dev &
 curl http://127.0.0.1:8787/api/v1/health
 
-# 2. Les trois suites passent
+# 2. Les suites passent (chiffres du 29/12)
 cd backend        && npm run typecheck # zéro
-cd backend        && npm test          # 394
-cd frontend/web   && npm test          # 391
+cd backend        && npm test          # 1 059
+cd frontend/web   && npx tsc -b        # zéro
+cd frontend/web   && npx vitest run    # 1 357
+# L'application mobile est en pause : ses suites ne sont plus relancées.
 cd frontend/mobile && flutter analyze lib/ test/   # zéro
-cd frontend/mobile && flutter test     # 1066
+cd frontend/mobile && flutter test
 
 # 3. L'APK se construit et se vérifie tout seul
 cd frontend/mobile && python tools/build_release.py
