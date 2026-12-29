@@ -19,6 +19,7 @@ const GENRES: Record<GenreRelu, string> = {
   COURS_DIRECT: 'Cours en direct',
   QUIZ: 'Quiz',
   OFFRE: 'Offre d’emploi',
+  AVIS: 'Avis',
 }
 
 /** Le site public, où la publication se lit comme un visiteur la lit. */
@@ -58,7 +59,7 @@ export function Publications() {
 
       {lecture.data ? (
         <div className="filtres-relecture" role="group" aria-label="Filtrer">
-          {(['TOUT', 'COURS_DIRECT', 'QUIZ', 'OFFRE'] as const).map((g) => {
+          {(['TOUT', 'COURS_DIRECT', 'QUIZ', 'OFFRE', 'AVIS'] as const).map((g) => {
             const nombre = g === 'TOUT' ? toutes.length : toutes.filter((p) => p.genre === g).length
             return (
               <button

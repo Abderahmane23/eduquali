@@ -21794,7 +21794,7 @@ app.post('/operations/labos/:id/decision', async (c) => {
  * publication retirée puis republiée revient dans la file.
  */
 
-const GENRES_RELUS = ['COURS_DIRECT', 'QUIZ', 'OFFRE'] as const
+const GENRES_RELUS = ['COURS_DIRECT', 'QUIZ', 'OFFRE', 'AVIS'] as const
 type GenreRelu = (typeof GENRES_RELUS)[number]
 
 /** Le nom d'un professeur lu par la jointure `teachers ( profiles ( … ) )`. */
@@ -21809,7 +21809,7 @@ app.get('/operations/publications', async (c) => {
   if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
   const service = asService()
   const PROFESSEUR = 'teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )'
-  const [cours, quiz, offres, relues] = await Promise.all([
+  const [cours, quiz, offres, avis, relues] = await Promise.all([
     service
       .from('live_courses')
       .select(`id, title, description, created_at, teacher_id, ${PROFESSEUR}, subjects ( name )`)
@@ -21830,13 +21830,21 @@ app.get('/operations/publications', async (c) => {
       .eq('visibility', 'PUBLIC')
       .order('created_at', { ascending: false })
       .limit(200),
+    // Les avis avec un commentaire (lot 7) : une note seule ne se relit pas.
+    service
+      .from('avis_cours')
+      .select('id, course_id, note, commentaire, updated_at, video_courses ( title ), profiles!avis_cours_user_id_fkey ( first_name, last_name )')
+      .eq('masque', false)
+      .not('commentaire', 'is', null)
+      .order('updated_at', { ascending: false })
+      .limit(200),
     service
       .from('relectures')
       .select('kind, objet_id, decision, titre, motif, decided_at')
       .order('decided_at', { ascending: false })
       .limit(2000),
   ])
-  const erreur = cours.error ?? quiz.error ?? offres.error ?? relues.error
+  const erreur = cours.error ?? quiz.error ?? offres.error ?? avis.error ?? relues.error
   if (erreur) {
     console.error('[publications] lecture impossible', erreur.message)
     return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
@@ -21877,6 +21885,19 @@ app.get('/operations/publications', async (c) => {
       publieLe: String(o.published_at ?? o.created_at),
       lien: `/offres/${o.id}`,
     })),
+    ...(avis.data ?? []).map((a) => {
+      const profil = one(a.profiles as never) as { first_name?: string; last_name?: string } | undefined
+      return {
+        genre: 'AVIS' as GenreRelu,
+        id: String(a.id),
+        titre: `${a.note} sur 5 · ${(one(a.video_courses as never) as { title?: string } | undefined)?.title ?? 'Cours'}`,
+        detail: (a.commentaire as string | null) ?? null,
+        auteur: [profil?.first_name, profil?.last_name].filter(Boolean).join(' ') || 'Élève',
+        matiere: null,
+        publieLe: String(a.updated_at),
+        lien: `/cours/${a.course_id}`,
+      }
+    }),
   ]
     .filter((p) => !validees.has(`${p.genre}:${p.id}`))
     .sort((a, b) => Date.parse(a.publieLe) - Date.parse(b.publieLe))
@@ -21908,39 +21929,59 @@ app.post('/operations/publications/:genre/:id/decision', async (c) => {
   const id = c.req.param('id')
   const service = asService()
 
-  // La publication, telle qu'elle est en ligne, et qui la tient.
-  const table = genre === 'COURS_DIRECT' ? 'live_courses' : genre === 'QUIZ' ? 'quizzes' : 'jobs'
-  const { data: lue } = await service
-    .from(table)
-    .select(genre === 'OFFRE' ? 'id, title, institution_id' : 'id, title, teacher_id, teachers ( user_id )')
-    .eq('id', id)
-    .eq('status', 'PUBLISHED')
-    .maybeSingle()
+  // La publication, telle qu'elle est en ligne, et qui la tient. Un avis
+  // (lot 7) est « en ligne » tant qu'il n'est pas masqué.
+  const table = genre === 'COURS_DIRECT' ? 'live_courses' : genre === 'QUIZ' ? 'quizzes' : genre === 'OFFRE' ? 'jobs' : 'avis_cours'
+  const colonnes = genre === 'OFFRE'
+    ? 'id, title, institution_id'
+    : genre === 'AVIS'
+      ? 'id, user_id, course_id, video_courses ( title )'
+      : 'id, title, teacher_id, teachers ( user_id )'
+  const requete = service.from(table).select(colonnes).eq('id', id)
+  const { data: lue } = await (genre === 'AVIS' ? requete.eq('masque', false) : requete.eq('status', 'PUBLISHED')).maybeSingle()
   const publication = lue as unknown as Record<string, unknown> | null
   if (!publication) return c.json({ error: 'Cette publication n’est plus en ligne.' }, 409)
-  const titre = String(publication.title ?? '').slice(0, 200)
+  const titre = String(
+    genre === 'AVIS'
+      ? (one(publication.video_courses as never) as { title?: string } | undefined)?.title ?? 'Cours'
+      : publication.title ?? '',
+  ).slice(0, 200)
 
   if (corps.data.decision === 'RETIREE') {
-    const horsLigne = genre === 'COURS_DIRECT' ? 'DRAFT' : genre === 'QUIZ' ? 'HIDDEN' : 'CLOSED'
-    const { error } = await service.from(table).update({ status: horsLigne }).eq('id', id)
+    const retrait = genre === 'AVIS'
+      ? { masque: true }
+      : { status: genre === 'COURS_DIRECT' ? 'DRAFT' : genre === 'QUIZ' ? 'HIDDEN' : 'CLOSED' }
+    const { error } = await service.from(table).update(retrait).eq('id', id)
     if (error) {
       console.error('[publications] retrait impossible', error.message)
       return c.json({ error: 'Le retrait n’a pas abouti. Réessayez dans un instant.' }, 503)
     }
     const auteur = genre === 'OFFRE'
       ? await proprietaireDe(String(publication.institution_id))
-      : ((one(publication.teachers as never) as { user_id?: string } | undefined)?.user_id ?? null)
+      : genre === 'AVIS'
+        ? String(publication.user_id)
+        : ((one(publication.teachers as never) as { user_id?: string } | undefined)?.user_id ?? null)
     if (auteur) {
-      const quoi = genre === 'COURS_DIRECT' ? 'Votre cours en direct' : genre === 'QUIZ' ? 'Votre quiz' : 'Votre offre d’emploi'
+      const message = genre === 'AVIS'
+        ? { title: `Votre avis sur « ${titre} » a été masqué`, body: `${corps.data.motif} Vous pouvez le modifier sur la page du cours.` }
+        : {
+          title: `${genre === 'COURS_DIRECT' ? 'Votre cours en direct' : genre === 'QUIZ' ? 'Votre quiz' : 'Votre offre d’emploi'} « ${titre} » a été retiré`,
+          body: `${corps.data.motif} Corrigez-le, puis publiez-le de nouveau.`,
+        }
       await service
         .from('notifications')
         .insert({
           id: crypto.randomUUID(),
           user_id: auteur,
           kind: 'MESSAGE',
-          title: `${quoi} « ${titre} » a été retiré`,
-          body: `${corps.data.motif} Corrigez-le, puis publiez-le de nouveau.`,
-          route: genre === 'COURS_DIRECT' ? '/direct/mes-seances' : genre === 'QUIZ' ? '/quiz/mes-quiz' : '/offres',
+          ...message,
+          route: genre === 'COURS_DIRECT'
+            ? '/direct/mes-seances'
+            : genre === 'QUIZ'
+              ? '/quiz/mes-quiz'
+              : genre === 'OFFRE'
+                ? '/offres'
+                : `/cours/${publication.course_id}`,
         })
         .then(() => undefined, () => undefined)
     }
@@ -22849,10 +22890,14 @@ app.get('/courses', async (c) => {
   // vignette doit venir de celui qu'on interroge.
   const origine = new URL(c.req.url).origin
 
+  // La note moyenne de chaque cours de la page (lot 7) : un seul appel.
+  const notes = await notesDesCours(lignes.map((cours) => cours.id as string))
+
   return c.json({
-    courses: lignes.map((cours) =>
-      ficheCourte(cours, achetes, origine, ouvreurs),
-    ),
+    courses: lignes.map((cours) => ({
+      ...ficheCourte(cours, achetes, origine, ouvreurs),
+      avis: notes.get(cours.id as string) ?? null,
+    })),
     /*
      * Le curseur de la page suivante, ou `null` quand il n'y en a pas.
      *
@@ -22922,6 +22967,130 @@ async function professeursQuiMOuvrent(
 
   return ouvreurs
 }
+
+/* --- Les avis sur les cours (29/12, lot 7, 0129) ---------------------------
+ *
+ * Une note de 1 à 5 et un commentaire facultatif, par élève qui a acheté le
+ * cours. Le site public n'en montre que les initiales. L'équipe relit les
+ * commentaires dans « Publications » et peut les masquer.
+ */
+
+/** « A. B. » : les initiales seules, sur le site public. */
+function initialesDe(prenom: unknown, nom: unknown): string {
+  const lettres = [prenom, nom]
+    .map((mot) => String(mot ?? '').trim().charAt(0).toUpperCase())
+    .filter(Boolean)
+  return lettres.length > 0 ? lettres.map((l) => `${l}.`).join(' ') : 'Élève'
+}
+
+/** La moyenne et le nombre d'avis visibles, pour une page du catalogue. */
+async function notesDesCours(ids: readonly string[]) {
+  const notes = new Map<string, { moyenne: number; nombre: number }>()
+  if (ids.length === 0) return notes
+  const { data } = await asService()
+    .from('avis_cours')
+    .select('course_id, note')
+    .in('course_id', [...ids])
+    .eq('masque', false)
+  const sommes = new Map<string, { total: number; nombre: number }>()
+  for (const a of data ?? []) {
+    const cle = String(a.course_id)
+    const s = sommes.get(cle) ?? { total: 0, nombre: 0 }
+    sommes.set(cle, { total: s.total + Number(a.note), nombre: s.nombre + 1 })
+  }
+  for (const [cle, s] of sommes) {
+    notes.set(cle, { moyenne: Math.round((s.total / s.nombre) * 10) / 10, nombre: s.nombre })
+  }
+  return notes
+}
+
+/** Les avis d'un cours, et ce que le lecteur peut en faire. */
+async function avisDuCours(courseId: string, userId: string | null) {
+  const [{ data: lus }, achetes] = await Promise.all([
+    asService()
+      .from('avis_cours')
+      .select('id, user_id, note, commentaire, masque, updated_at, profiles!avis_cours_user_id_fkey ( first_name, last_name )')
+      .eq('course_id', courseId)
+      .order('updated_at', { ascending: false })
+      .limit(200),
+    userId ? coursAchetesPar(userId, [courseId]) : Promise.resolve(new Set<string>()),
+  ])
+  const tous = (lus ?? []) as unknown as Record<string, unknown>[]
+  const visibles = tous.filter((a) => !a.masque)
+  const mien = userId ? tous.find((a) => a.user_id === userId) : undefined
+  const total = visibles.reduce((n, a) => n + Number(a.note), 0)
+  return {
+    moyenne: visibles.length > 0 ? Math.round((total / visibles.length) * 10) / 10 : null,
+    nombre: visibles.length,
+    avis: visibles.slice(0, 30).map((a) => {
+      const profil = one(a.profiles as never) as { first_name?: string; last_name?: string } | undefined
+      return {
+        initiales: initialesDe(profil?.first_name, profil?.last_name),
+        note: Number(a.note),
+        commentaire: (a.commentaire as string | null) ?? null,
+        le: String(a.updated_at),
+      }
+    }),
+    monAvis: mien
+      ? { note: Number(mien.note), commentaire: (mien.commentaire as string | null) ?? null, masque: Boolean(mien.masque) }
+      : null,
+    peutNoter: achetes.has(courseId),
+  }
+}
+
+/** La note moyenne de plusieurs cours, sans compte : les cartes du catalogue du site (lot 7). */
+app.get('/avis-des-cours', async (c) => {
+  const ids = (c.req.query('ids') ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .slice(0, 200)
+  return c.json({ notes: Object.fromEntries(await notesDesCours(ids)) })
+})
+
+app.get('/courses/:id/avis', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json(await avisDuCours(c.req.param('id'), null))
+  return c.json(await avisDuCours(c.req.param('id'), userId))
+})
+
+/** Noter un cours acheté, ou changer sa note : un avis par élève et par cours. */
+app.post('/courses/:id/avis', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const courseId = c.req.param('id')
+  const corps = z
+    .object({ note: z.number().int().min(1).max(5), commentaire: z.string().trim().max(500).optional() })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez une note de 1 à 5 étoiles.' }, 400)
+  const achetes = await coursAchetesPar(userId, [courseId])
+  if (!achetes.has(courseId)) {
+    return c.json({ error: 'Seuls les élèves qui ont acheté ce cours peuvent le noter.' }, 403)
+  }
+  const service = asService()
+  const { data, error } = await service
+    .from('avis_cours')
+    .upsert(
+      {
+        course_id: courseId,
+        user_id: userId,
+        note: corps.data.note,
+        commentaire: corps.data.commentaire || null,
+        masque: false,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'course_id,user_id' },
+    )
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[avis] enregistrement impossible', error?.message)
+    return c.json({ error: 'Votre avis n’a pas été enregistré. Réessayez dans un instant.' }, 503)
+  }
+  // Un avis modifié se relit de nouveau (0128).
+  await service.from('relectures').delete().eq('kind', 'AVIS').eq('objet_id', String(data.id))
+  return c.json(await avisDuCours(courseId, userId), 201)
+})
 
 /**
  * La fiche d'un cours : de quoi decider de l'acheter.

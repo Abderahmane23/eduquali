@@ -38,10 +38,13 @@ describe('l’accueil du site', () => {
     expect(ACCUEIL.hero.titre.surligne).toBe('pour les Guinéens.')
   })
 
-  it('L’ANIMATION : L’ASSISTANT, LE LABO, LE COURS, L’EXERCICE', () => {
-    // Quatre scènes, vingt secondes par tour (revue du 28/12 : « trop rapide »).
+  it('L’ANIMATION : L’ASSISTANT, LE LABO, LE COURS, L’EXERCICE, LA CARTE MENTALE', () => {
+    // Quatre scènes, vingt secondes par tour (revue du 28/12 : « trop rapide ») ;
+    // la cinquième, « document → carte mentale », au lot 7 (29/12).
     const durees = [...animation.matchAll(/duree: (\d+)/g)].map((m) => Number(m[1]))
-    expect(durees).toHaveLength(4)
+    expect(durees).toHaveLength(5)
+    expect(animation).toContain("{ id: 'carte', duree: 5400, barre: 'Fiches · Carte mentale' }")
+    expect(animation).toContain('Faire la carte mentale')
     expect(durees.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(17800)
     expect(animation).toContain('Labo · Chute libre →')
     // Le vrai chapitre, et l'assistant qui écrit avant de répondre.

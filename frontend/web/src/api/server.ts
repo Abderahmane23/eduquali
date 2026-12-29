@@ -2810,8 +2810,29 @@ export interface TarifsDesAnnonces {
  * Publier une annonce depuis le site (28/12). Le serveur exigeait au moins un
  * média, que le site n'envoyait pas : chaque publication était refusée.
  */
-/** Ce que l'équipe relit après publication (lot 6). */
-export type GenreRelu = 'COURS_DIRECT' | 'QUIZ' | 'OFFRE'
+/** Ce que l'équipe relit après publication (lot 6) ; les avis depuis le lot 7. */
+export type GenreRelu = 'COURS_DIRECT' | 'QUIZ' | 'OFFRE' | 'AVIS'
+
+/** Les avis sur un cours vidéo (lot 7) : les initiales seules, et ce que le lecteur peut faire. */
+export interface AvisDuCours {
+  moyenne: number | null
+  nombre: number
+  avis: { initiales: string; note: number; commentaire: string | null; le: string }[]
+  monAvis: { note: number; commentaire: string | null; masque: boolean } | null
+  peutNoter: boolean
+}
+
+export const avisDesCours = {
+  lire: (coursId: string) => appel<AvisDuCours>(`/courses/${encodeURIComponent(coursId)}/avis`, { public: true }),
+  noter: (coursId: string, corps: { note: number; commentaire?: string }) =>
+    appel<AvisDuCours>(`/courses/${encodeURIComponent(coursId)}/avis`, { method: 'POST', body: corps }),
+  /** La moyenne de plusieurs cours, pour les cartes du catalogue. */
+  notes: (ids: readonly string[]) =>
+    appel<{ notes: Record<string, { moyenne: number; nombre: number }> }>(
+      `/avis-des-cours?ids=${encodeURIComponent(ids.join(','))}`,
+      { public: true },
+    ),
+}
 
 /** Une attestation délivrée par un établissement (lot 5). */
 export interface Attestation {

@@ -33,7 +33,9 @@ describe('la relecture des publications', () => {
   it('un retrait exige un motif, dépublie, et prévient l’auteur', () => {
     const corps = route("app.post('/operations/publications/:genre/:id/decision'")
     assert.match(corps, /if \(corps\.data\.decision === 'RETIREE' && !corps\.data\.motif\)/)
-    assert.match(corps, /const horsLigne = genre === 'COURS_DIRECT' \? 'DRAFT' : genre === 'QUIZ' \? 'HIDDEN' : 'CLOSED'/)
+    assert.match(corps, /\{ status: genre === 'COURS_DIRECT' \? 'DRAFT' : genre === 'QUIZ' \? 'HIDDEN' : 'CLOSED' \}/)
+    // Un avis (lot 7) se masque : il ne se dépublie pas.
+    assert.match(corps, /\? \{ masque: true \}/)
     assert.match(corps, /from\('notifications'\)/)
   })
 

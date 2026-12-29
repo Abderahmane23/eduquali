@@ -27,6 +27,8 @@ import { parrainage } from '../api/server'
 import { Partager } from '../components/Partager'
 import { cheminDuLabo, nomDuLabo } from './CoursEnDirect'
 import { CarteVideo, VignetteDeCours } from '../components/Vignette'
+import { AvisDuCours, noteLue } from '../components/AvisDuCours'
+import { avisDesCours } from '../api/server'
 import { derniereVisite, nouveaux, noterLaVisite } from '../lib/nouveautes'
 import type {
   CourseChapterPreview,
@@ -63,6 +65,12 @@ export function Courses() {
   }, [eleve])
 
   const courses = useAsync(() => api.videoCourses({}), [])
+  // La note moyenne de chaque carte (lot 7) : un appel pour tout le catalogue.
+  const idsDesCours = (courses.data ?? []).map((cours) => cours.id).join(',')
+  const notes = useAsync(
+    () => (idsDesCours ? avisDesCours.notes(idsDesCours.split(',')).catch(() => null) : Promise.resolve(null)),
+    [idsDesCours],
+  )
   const recents = nouveaux(courses.data ?? [], depuis)
   const affiches = seulementNouveaux ? recents : (courses.data ?? [])
   const rangees = parMatiere(affiches)
@@ -136,7 +144,13 @@ export function Courses() {
                       auteur={course.teacherName}
                       sujet={course.subject?.name}
                       secondes={course.totalSeconds}
-                      details={[money(course.price), volume(course.chapterCount, course.videoCount)]
+                      details={[
+                        notes.data?.notes[course.id]
+                          ? `★ ${noteLue(notes.data.notes[course.id].moyenne)} (${notes.data.notes[course.id].nombre})`
+                          : null,
+                        money(course.price),
+                        volume(course.chapterCount, course.videoCount),
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                       vers={`/cours/${course.id}`}
@@ -306,6 +320,9 @@ export function CourseDetail() {
               <Chapitre key={chapitre.id} chapitre={chapitre} />
             ))
           )}
+
+          {/* Les avis des élèves (lot 7). */}
+          <AvisDuCours coursId={c.id} />
         </section>
       </div>
     </>

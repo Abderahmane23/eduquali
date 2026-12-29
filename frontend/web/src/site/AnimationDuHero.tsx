@@ -17,12 +17,16 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
  *
  * Un dessin de l'application, pas une capture : décoratif pour un lecteur
  * d'écran, qui en lit le résumé. Mouvement réduit : la première scène, fixe.
+ *
+ * Lot 7 (29/12) : une cinquième scène, « document → carte mentale ». L'élève
+ * dépose son cours, l'application en tire la carte, branche par branche.
  */
 const SCENES = [
   { id: 'chat', duree: 4800, barre: 'Assistant EduQuali' },
   { id: 'labo', duree: 5600, barre: 'Assistant EduQuali' },
   { id: 'cours', duree: 5600, barre: 'Cours · Physique · 10e' },
   { id: 'exercice', duree: 4400, barre: 'Exercices · 4 sur 4' },
+  { id: 'carte', duree: 5400, barre: 'Fiches · Carte mentale' },
 ] as const
 
 /** Le fondu de sortie, avant la scène suivante. */
@@ -88,7 +92,8 @@ export function AnimationDuHero() {
     <div className="anim">
       <p className="sr-only">
         Démonstration : l’assistant explique la chute libre et ouvre l’exercice du labo, puis donne le lien du
-        chapitre « L’énergie mécanique » ; le chapitre se lit jusqu’en bas, et un exercice est réussi.
+        chapitre « L’énergie mécanique » ; le chapitre se lit jusqu’en bas, un exercice est réussi, et un cours
+        déposé devient une carte mentale.
       </p>
       <div className="anim__telephone" aria-hidden="true">
         <div className="anim__barre">
@@ -191,6 +196,40 @@ export function AnimationDuHero() {
               <p className="anim__correction" style={temps({ de: 2200 })}>
                 <strong>Juste.</strong> L’énergie de position perdue se retrouve en énergie cinétique.
               </p>
+            </div>
+          ) : null}
+
+          {scene.id === 'carte' ? (
+            <div className="anim__carte">
+              <div className="anim__document" style={temps({ de: 150 })}>
+                <span className="anim__fichier">PDF</span>
+                <span className="anim__document-texte">
+                  <strong>Mon cours de physique</strong>
+                  <span>3 pages · L’énergie mécanique</span>
+                </span>
+              </div>
+              <span className="anim__bouton anim__tap" style={temps({ tap: 1100 })}>
+                Faire la carte mentale
+              </span>
+              <div className="anim__mindmap">
+                <span className="anim__noeud anim__noeud--centre" style={temps({ de: 1800 })}>
+                  L’énergie mécanique
+                </span>
+                <span className="anim__branches">
+                  <span className="anim__noeud" style={temps({ de: 2300 })}>
+                    Cinétique · Ec = ½ m v²
+                  </span>
+                  <span className="anim__noeud" style={temps({ de: 2700 })}>
+                    Position · Ep = m g h
+                  </span>
+                  <span className="anim__noeud" style={temps({ de: 3100 })}>
+                    Somme · Em = Ec + Ep
+                  </span>
+                  <span className="anim__noeud anim__noeud--retenir" style={temps({ de: 3500 })}>
+                    Sans frottements, Em reste constante
+                  </span>
+                </span>
+              </div>
             </div>
           ) : null}
         </div>

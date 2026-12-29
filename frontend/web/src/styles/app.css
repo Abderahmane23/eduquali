@@ -17713,6 +17713,103 @@ a.tb-ligne {
   background: var(--surligneur);
 }
 
+/* La carte mentale (29/12, lot 7) : le cours déposé, puis la carte qui se
+   dessine branche par branche. */
+.anim__carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  font-size: var(--t-etiquette);
+}
+
+.anim__document {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-champ);
+  background: var(--feuille);
+  animation: anim-apparait 460ms var(--courbe-celebration) var(--de, 0ms) both;
+}
+
+.anim__fichier {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--rayon-place);
+  background: var(--rouge-pale);
+  color: var(--rouge-fonce);
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.anim__document-texte {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.anim__document-texte span {
+  color: var(--crayon);
+}
+
+.anim__carte .anim__bouton {
+  margin-top: 0;
+  padding: var(--espace-2);
+}
+
+.anim__mindmap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin-top: var(--espace-1);
+}
+
+.anim__noeud {
+  position: relative;
+  align-self: flex-start;
+  padding: var(--espace-1) var(--espace-3);
+  border: var(--trait-fin) solid var(--craie-violette);
+  border-radius: var(--rayon-pastille);
+  background: var(--feuille);
+  line-height: 1.4;
+  animation: anim-apparait 420ms var(--courbe-celebration) var(--de, 0ms) both;
+}
+
+.anim__noeud--centre {
+  border-color: var(--violette);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-weight: 700;
+}
+
+.anim__noeud--retenir {
+  border-color: var(--surligneur);
+  background: var(--surligneur-pale);
+  font-weight: 600;
+}
+
+/* Les branches partent du nœud central : un trait vertical, et un trait
+   court vers chaque nœud. */
+.anim__branches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin-inline-start: var(--espace-4);
+  padding-inline-start: var(--espace-4);
+  border-inline-start: var(--trait-fin) solid var(--craie-violette);
+}
+
+.anim__branches .anim__noeud::before {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: var(--espace-4);
+  border-top: var(--trait-fin) solid var(--craie-violette);
+  content: '';
+}
+
 @keyframes anim-pose {
   from {
     opacity: 0;
@@ -18476,4 +18573,112 @@ a.tb-ligne {
   border-color: var(--violette);
   background: var(--violette-pale);
   color: var(--violette);
+}
+
+/* --- Les avis sur les cours (29/12, lot 7) --------------------------------- */
+
+.etoiles {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: middle;
+}
+
+.etoile {
+  color: var(--ligne);
+  line-height: 1;
+}
+
+.etoile--pleine {
+  color: var(--or);
+}
+
+.avis {
+  margin-top: var(--espace-5);
+}
+
+.avis__moyenne {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin-inline-start: var(--espace-3);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.avis__mien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-3);
+}
+
+.avis__formulaire {
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.avis__choix {
+  display: flex;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.avis__choix legend {
+  margin-bottom: var(--espace-2);
+}
+
+.avis__etoile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--cible);
+  min-height: var(--cible);
+  font-size: 1.75rem;
+  cursor: pointer;
+}
+
+.avis__etoile input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.avis__etoile:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--rayon-bouton);
+}
+
+.avis__liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avis__ligne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.avis__ligne p {
+  margin: 0;
+}
+
+.avis__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
 }

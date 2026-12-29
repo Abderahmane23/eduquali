@@ -132,6 +132,8 @@ export const ROUTES_OUVERTES: readonly string[] = [
   // Les annonces « toute la communauté », validées par l'équipe : la page
   // publique « Entreprises et services » (lot 5).
   'GET /promotions/publiques',
+  // La note moyenne des cours du catalogue, sans nom ni commentaire (lot 7).
+  'GET /avis-des-cours',
 
   // Les deux webhooks. Gardés par la signature du corps, pas par une
   // session : LiveKit et Djomy n'en portent pas.
