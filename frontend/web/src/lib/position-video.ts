@@ -62,6 +62,25 @@ export function adresseQuiReprend(iframe: string, secondes: number): string {
   }
 }
 
+/**
+ * L'affiche du lecteur : l'image de la vidéo au point de reprise, montrée
+ * pendant que le lecteur se charge (revue de performance, 29/12). Sans elle,
+ * un cadre noir restait quatre à dix secondes en 3G.
+ */
+export function avecAffiche(iframe: string, miniature: string | undefined, secondes: number): string {
+  if (!miniature) return iframe
+  try {
+    const image = new URL(miniature)
+    image.searchParams.set('height', '480')
+    if (secondes > 0) image.searchParams.set('time', `${secondes}s`)
+    const url = new URL(iframe)
+    url.searchParams.set('poster', image.toString())
+    return url.toString()
+  } catch {
+    return iframe
+  }
+}
+
 /** « 4 min 12 s », « 1 h 03 min ». */
 export function ecrirePosition(secondes: number): string {
   const h = Math.floor(secondes / 3600)

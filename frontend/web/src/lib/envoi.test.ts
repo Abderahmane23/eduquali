@@ -7,6 +7,7 @@ import {
   avancement,
   bornesDeLaPartie,
   nombreDeParties,
+  tempsRestant,
 } from './envoi'
 
 /**
@@ -97,5 +98,18 @@ describe('L’avancement', () => {
     // se lit comme une panne.
     expect(avancement(5, 4)).toBe(1)
     expect(avancement(1, 0)).toBe(0)
+  })
+})
+
+describe('le temps restant de l’envoi (29/12)', () => {
+  it('se tait au début, puis suit le débit mesuré', () => {
+    expect(tempsRestant(0, 3, 60_000)).toBeNull()
+    expect(tempsRestant(0, 20, 5_000)).toBeNull()
+    // 25 % en 2 min : il en reste 6.
+    expect(tempsRestant(0, 25, 120_000)).toBe('environ 6 min')
+    expect(tempsRestant(0, 90, 120_000)).toBe('moins d’une minute')
+    // 10 % en 10 min : 1 h 30 restantes.
+    expect(tempsRestant(0, 10, 600_000)).toBe('environ 1 h 30')
+    expect(tempsRestant(0, 100, 600_000)).toBeNull()
   })
 })

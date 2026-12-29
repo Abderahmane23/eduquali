@@ -16,7 +16,7 @@ import {
 import { useAsync } from '../lib/useAsync'
 import { clock } from '../lib/format'
 import { ouvrirDansUnOnglet } from '../lib/onglet'
-import { adresseQuiReprend, chargerStream, ecrirePosition, oublierPosition, positionDe, suivreLaLecture } from '../lib/position-video'
+import { adresseQuiReprend, avecAffiche, chargerStream, ecrirePosition, oublierPosition, positionDe, suivreLaLecture } from '../lib/position-video'
 import {
   coursVerrouille,
   finDAbonnement,
@@ -330,7 +330,7 @@ function Lecteur({ item }: { item: CourseItemPreview }) {
           key={depart}
           ref={cadre}
           className="replay__cadre"
-          src={adresseQuiReprend(adresse.data.iframe, depart)}
+          src={avecAffiche(adresseQuiReprend(adresse.data.iframe, depart), adresse.data.thumbnail, depart)}
           title={item.title}
           allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
           allowFullScreen

@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { creerClientSupabase, type ClientSupabase } from './clientSupabase'
 import { messageConnexion, messageInscription } from './auth-erreurs'
 import { ApiError, type RegisterInput, type VeriprofApi } from './client'
 import { netVente } from '../lib/format'
@@ -87,7 +87,7 @@ let catalogueEnMemoire: { quand: number; promesse: Promise<VideoCourse[]> } | nu
 let niveauxEnMemoire: Promise<RefItem[]> | null = null
 
 export class SupabaseApi implements VeriprofApi {
-  constructor(private readonly db: SupabaseClient) {}
+  constructor(private readonly db: ClientSupabase) {}
 
   /**
    * Le jeton de la session en cours, pour les appels au serveur EduQuali.
@@ -2346,20 +2346,13 @@ export function createSupabaseApi(
 ): SupabaseApi | null {
   if (!url?.trim() || !anonKey?.trim()) return null
   return new SupabaseApi(
-    createClient(url.trim(), anonKey.trim(), {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        // Là où « Se souvenir de moi » le dit : l'appareil, ou l'onglet
-        // seulement (19/12).
-        storage: stockageDeSession,
-        // Le jeton revient dans l'URL apres un lien de connexion ; le
-        // retirer de la barre d'adresse evite qu'il finisse dans un
-        // historique ou un lien partage.
-        detectSessionInUrl: true,
-      },
-      // Les lectures de la base, gardées pour un réseau qui tombe (25/12).
-      global: { fetch: fetchGarde },
+    // La session se garde là où « Se souvenir de moi » le dit : l'appareil,
+    // ou l'onglet seulement (19/12). Le jeton revenu dans l'URL après un
+    // lien de connexion en est retiré, pour qu'il ne finisse pas dans un
+    // historique. Les lectures sont gardées pour un réseau qui tombe (25/12).
+    creerClientSupabase(url.trim(), anonKey.trim(), {
+      storage: stockageDeSession,
+      fetch: fetchGarde,
     }),
   )
 }

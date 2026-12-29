@@ -65,3 +65,23 @@ export function avancement(confirmees: number, parties: number): number {
   if (parties <= 0) return 0
   return Math.min(1, confirmees / parties)
 }
+
+/**
+ * Le temps qu'il reste à l'envoi, d'après le débit déjà mesuré (revue de
+ * performance, 29/12) : à 0,3 Mbit/s, une vidéo de trente minutes demande
+ * plus d'une heure, et le professeur doit le savoir pour ne pas fermer la page.
+ *
+ * Rien avant 5 % et dix secondes : plus tôt, l'estimation saute d'un chiffre
+ * à l'autre. Arrondie à la minute, « moins d'une minute » en dessous.
+ */
+export function tempsRestant(debut: number, pourcent: number, maintenant: number): string | null {
+  const ecoule = maintenant - debut
+  if (pourcent < 5 || pourcent >= 100 || ecoule < 10_000) return null
+  const restant = (ecoule * (100 - pourcent)) / pourcent
+  const minutes = Math.round(restant / 60_000)
+  if (minutes < 1) return 'moins d’une minute'
+  if (minutes < 60) return `environ ${minutes} min`
+  const heures = Math.floor(minutes / 60)
+  const reste = minutes % 60
+  return `environ ${heures} h${reste > 0 ? ` ${String(reste).padStart(2, '0')}` : ''}`
+}

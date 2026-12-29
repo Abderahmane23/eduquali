@@ -28,6 +28,7 @@ import { ChiffreDActivite } from '../components/Activite'
 import { MotDeChouette } from '../components/Chouette'
 import { ChoixDuLabo } from './CoursEnDirect'
 import { differer, useEnAttente } from '../lib/annuler'
+import { tempsRestant } from '../lib/envoi'
 
 /**
  * La création d'un cours vidéo.
@@ -669,6 +670,8 @@ export function ContenuCours() {
   const verifie = fiche.data?.identityStatus === 'VERIFIED'
   const [envoi, setEnvoi] = useState<string>()
   const [avancement, setAvancement] = useState(0)
+  const [debutDeLEnvoi, setDebutDeLEnvoi] = useState(0)
+  const reste = tempsRestant(debutDeLEnvoi, avancement, Date.now())
   const [erreur, setErreur] = useState<string>()
   const [publication, setPublication] = useState(false)
   // Vrai seulement juste après « Mettre en vente » : la phrase accompagne
@@ -735,6 +738,7 @@ export function ContenuCours() {
   const deposer = async (chapterId: string, titre: string, fichier: File) => {
     setEnvoi(chapterId)
     setAvancement(0)
+    setDebutDeLEnvoi(Date.now())
     setErreur(undefined)
     try {
       await studio.deposerVideo(chapterId, titre, fichier, setAvancement)
@@ -816,7 +820,7 @@ export function ContenuCours() {
                 <div className="stack stack--tight">
                   <Progress value={avancement / 100} label="Envoi de la vidéo" />
                   <span className="faint micro">
-                    Envoi : {avancement} %. Ne fermez pas cette page.
+                    Envoi : {avancement} %{reste ? `, encore ${reste}` : ''}. Ne fermez pas cette page.
                   </span>
                 </div>
               ) : (
@@ -900,6 +904,7 @@ function DepotVideo({
       <Icon name="upload" size={22} />
       <span className="small">Ajouter une vidéo</span>
       <span className="faint micro">MP4, MOV ou WEBM — 600 Mo au maximum</span>
+      <span className="faint micro">En 720p, la vidéo part plus vite et reste nette sur un téléphone.</span>
       <input
         key={cle}
         type="file"

@@ -125,7 +125,7 @@ describe('les écrans gardés pour un réseau qui tombe', () => {
   it('BRANCHÉE SUR LES TROIS ACCÈS RÉSEAU, LA SESSION ET LA COQUILLE', () => {
     const lire = (c: string) => readFileSync(`src/${c}`, 'utf-8')
     expect(lire('api/server.ts')).toContain('reponse = await fetchGarde(`${racine}${chemin}`')
-    expect(lire('api/supabase.ts')).toContain('global: { fetch: fetchGarde }')
+    expect(lire('api/supabase.ts')).toContain('fetch: fetchGarde,')
     expect(lire('api/client.ts')).toContain('response = await fetchGarde(')
     const session = lire('app/session.tsx')
     expect(session).toContain('garderPourLeCompte(next?.userId ?? null)')

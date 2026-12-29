@@ -43,12 +43,12 @@ Tirée des deux revues de code du 29/12 et des mesures réelles (dépôt de deux
 - [ ] 26. Envoi des vidéos : adresses des parties en une fois, temps restant.
 
 **Lot F — Tiré des mesures**
-- [ ] 27. Écrans connectés : chercher les 600 Ko de JavaScript partis trop tôt.
-- [ ] 28. Enveloppe et blocs d'attente pendant le chargement des écrans connectés.
-- [ ] 29. Vidéo : démarrer en basse qualité quand le réseau est faible.
-- [ ] 30. Miniature affichée à la place de la vidéo pendant le chargement.
-- [ ] 31. Télécharger le MP4 pour plus tard, aussi sur le site.
-- [ ] 32. Temps d'envoi annoncé au professeur, conseil 720p.
+- [x] 27. Écrans connectés : Supabase réduit à la connexion et aux lectures, 279 → 177 Ko (74 → 46 Ko compressés).
+- [x] 28. L'attente dessinée dans la page d'entrée, avant le JavaScript *(pas de blocs gris entre deux écrans : choix du propriétaire)*.
+- [x] 29. Vidéo en basse qualité au départ : déjà le cas, le lecteur Stream démarre en 360p (mesuré) et n'a pas de réglage.
+- [x] 30. Image de la vidéo au point de reprise, affichée pendant le chargement du lecteur.
+- [ ] 31. Télécharger le MP4 sur le site *(à décider : sur le site, le fichier sort de l'app et se partage librement)*.
+- [x] 32. Temps d'envoi restant annoncé au professeur, conseil 720p.
 - [ ] 33. Compression avant l'envoi *(chantier long, à décider)*.
 
 ## Série des 28 et 29/12 *(livrée)*

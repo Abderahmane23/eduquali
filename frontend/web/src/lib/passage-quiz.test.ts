@@ -127,7 +127,7 @@ describe('une vidéo reprend à la seconde', () => {
     expect(module).toContain("const SDK = 'https://embed.cloudflarestream.com/embed/sdk.latest.js'")
     for (const evenement of ["'timeupdate'", "'pause'", "'ended'"]) expect(module).toContain(`lecteur.addEventListener(${evenement}`)
     const vue = lire('screens/CoursePlayer.tsx')
-    expect(vue).toContain('src={adresseQuiReprend(adresse.data.iframe, depart)}')
+    expect(vue).toContain('adresseQuiReprend(adresse.data.iframe, depart)')
     expect(vue).toContain('Depuis le début')
   })
 })

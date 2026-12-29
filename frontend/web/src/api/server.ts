@@ -2971,6 +2971,7 @@ export const video = {
     appel<{
       hls: string
       iframe: string
+      thumbnail?: string
       signed: boolean
       expiresAt: number
       url: string

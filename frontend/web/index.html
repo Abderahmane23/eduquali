@@ -84,7 +84,13 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      L'attente, dessinée avant le JavaScript (revue de performance, 29/12).
+      La racine était vide : en 3G, rien ne s'affichait pendant les trois à
+      cinq secondes du téléchargement. Mêmes classes que l'attente entre deux
+      écrans ; React la remplace à son premier rendu.
+    -->
+    <div id="root"><div class="chargement" role="status" aria-busy="true"><img class="chargement__marque" src="/favicon.svg" alt="" /><span class="chargement__trait" aria-hidden="true"></span><span class="chargement__mot">Un instant…</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
