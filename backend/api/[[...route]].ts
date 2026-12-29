@@ -16398,51 +16398,6 @@ app.get('/promotions/feed', async (c) => {
 })
 
 /**
- * Les annonces « toute la communauté », sans compte (29/12, lot 5) : la page
- * publique « Entreprises et services » les montre. Seules les annonces
- * validées et en cours ; aucun affichage n'est compté, le visiteur n'a pas
- * d'identité.
- */
-app.get('/promotions/publiques', async (c) => {
-  const { data: lues, error } = await asService()
-    .from('promotions')
-    .select('id, title, message, media_paths, ends_at, created_at, institutions!inner ( id, name, city, type )')
-    .eq('status', 'ACTIVE')
-    .eq('visibility', 'PUBLIC')
-    .order('created_at', { ascending: false })
-    .limit(24)
-  if (error) {
-    console.error('[promotions] lecture publique impossible', error.message)
-    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
-  }
-  const maintenant = Date.now()
-  const enCours = ((lues ?? []) as unknown as Record<string, unknown>[])
-    .filter((p) => !p.ends_at || Date.parse(String(p.ends_at)) > maintenant)
-    .slice(0, 12)
-  const annonces = []
-  for (const p of enCours) {
-    const cle = String(p.media_paths ?? '').split(',')[0]
-    const url = cle && documents
-      ? await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
-      : null
-    const etablissement = one(p.institutions as never) as { id?: string; name?: string; city?: string; type?: string } | undefined
-    annonces.push({
-      id: String(p.id),
-      titre: String(p.title ?? ''),
-      message: (p.message as string | null) ?? '',
-      media: url ? { url, type: cle.endsWith('.mp4') ? ('video' as const) : ('image' as const) } : null,
-      etablissement: {
-        id: etablissement?.id ?? null,
-        nom: etablissement?.name ?? 'Établissement',
-        ville: etablissement?.city ?? null,
-        type: etablissement?.type ?? null,
-      },
-    })
-  }
-  return c.json({ annonces })
-})
-
-/**
  * Compte un affichage.
  *
  * Une vue par personne et par jour : c'est `enregistrer_affichage` qui tient

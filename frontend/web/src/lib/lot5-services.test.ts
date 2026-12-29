@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { ENTREPRISES } from '../site/contenu'
 import { lienCourriel, lienWhatsApp } from './contact'
 import { FORMULES_ECOLE, servicesDeLaFormule } from './formules'
 
@@ -28,17 +27,6 @@ describe('lot 5, les services aux établissements (29/12)', () => {
     expect(lire('../screens/Configuration.tsx')).toContain('servicesDeLaFormule(f).map(')
   })
 
-  it('LES EXEMPLES DE LA PAGE PUBLIQUE SE DISENT EXEMPLES, ET S’EFFACENT DEVANT LES VRAIES OFFRES', () => {
-    for (const e of ENTREPRISES.offres.exemples) expect(e.titre).toMatch(/\(exemple\)$/)
-    expect(ENTREPRISES.offres.exemples.map((e) => e.titre)).toEqual([
-      'Certification de vos formations (exemple)',
-      'Comptabilité de votre établissement (exemple)',
-    ])
-    const page = lire('../site/EntreprisesEtServices.tsx')
-    expect(page).toContain('annonces.length < OFFRES_SANS_EXEMPLE ? page.offres.exemples : []')
-    expect(ENTREPRISES.final.vers).toBe('/inscription/etablissement')
-  })
-
   it('CONTACTEZ-NOUS OUVRE WHATSAPP AVEC LE MESSAGE ÉCRIT, OU UN COURRIEL', () => {
     expect(lienWhatsApp('Bonjour')).toBe('https://wa.me/224611725121?text=Bonjour')
     expect(lienCourriel('Labo personnalisé')).toBe('mailto:contact@eduquali.com?subject=Labo%20personnalis%C3%A9')
@@ -47,7 +35,6 @@ describe('lot 5, les services aux établissements (29/12)', () => {
   it('LES PAGES ONT LEUR ADRESSE ; LES PAIEMENTS NE SE MONTRENT QU’AUX CABINETS', () => {
     const app = lire('../App.tsx')
     for (const chemin of [
-      '/entreprises-et-services',
       '/attestation',
       '/attestation/:numero',
       '/etablissement/attestations',

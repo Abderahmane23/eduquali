@@ -7013,6 +7013,10 @@ h3,
     gap: var(--entete-ecart);
   }
 
+  .entete__menu {
+    display: none;
+  }
+
   /* L'enseigne et les boutons prennent la meme part : les quatre lecteurs
      restent au milieu. */
   .entete__actions {
@@ -7973,7 +7977,7 @@ html:has(.shell--public) {
   text-underline-offset: 8px;
 }
 
-/* Les cinq onglets passent dans l'en-tête dès 1 200 px (29/12, lot 5). */
+/* Les quatre lecteurs passent dans l'en-tete des 840 px. */
 .entete__lecteurs {
   display: none;
 }
@@ -9462,6 +9466,11 @@ html:has(.shell--public) {
     padding-block: var(--espace-9) var(--site-section);
   }
 
+  .entete__lecteurs {
+    display: flex;
+    gap: var(--entete-ecart);
+  }
+
   .site-titre {
     font-size: 1.875rem;
   }
@@ -9635,16 +9644,13 @@ html:has(.shell--public) {
     --site-section: clamp(var(--espace-7), 7vh, var(--espace-9));
   }
 
-  /* Cinq onglets (29/12, lot 5) : ils passent dans l'en-tête dès 1 200 px.
-     À 840 px, avec « Entreprises et services », la barre débordait ; en
-     dessous de 1 200, le bouton du menu les ouvre. */
-  .entete__menu {
-    display: none;
+  .entete__lecteurs {
+    gap: var(--espace-7);
   }
 
-  .entete__lecteurs {
-    display: flex;
-    gap: var(--entete-ecart);
+  .entete__lien,
+  .entete__lecteurs .site-groupe__lien {
+    font-size: var(--t-corps);
   }
 
   .site-hero .affiche {
@@ -18412,68 +18418,6 @@ a.tb-ligne {
 .service p {
   margin: 0;
   color: var(--crayon);
-}
-
-.service--carte {
-  padding: var(--espace-5);
-  border-radius: var(--rayon-carte);
-  background: var(--feuille);
-  box-shadow: var(--ombre-repos);
-}
-
-.offres-publiques {
-  display: grid;
-  gap: var(--espace-4);
-  width: 100%;
-}
-
-@media (min-width: 600px) {
-  .offres-publiques {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 840px) {
-  .offres-publiques {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.offre-publique {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-  padding: var(--espace-4);
-  border-radius: var(--rayon-carte);
-  background: var(--feuille);
-  box-shadow: var(--ombre-repos);
-}
-
-.offre-publique h3 {
-  margin: 0;
-}
-
-.offre-publique--exemple {
-  border: var(--trait-fin) dashed var(--ligne);
-  background: transparent;
-  box-shadow: none;
-}
-
-.offre-publique__media {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--rayon-champ);
-  object-fit: cover;
-  background: var(--papier);
-}
-
-.offre-publique__message {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  color: var(--crayon);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
 }
 
 /* L'attestation : une feuille qu'on imprime telle quelle. */

@@ -310,9 +310,6 @@ const PaiementsDesApprenants = lazy(() =>
 const VerifierAttestation = lazy(() =>
   import('./screens/VerifierAttestation').then((m) => ({ default: m.VerifierAttestation })),
 )
-const PageEntreprises = lazy(() =>
-  import('./site/EntreprisesEtServices').then((m) => ({ default: m.EntreprisesEtServices })),
-)
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
 )
@@ -665,8 +662,6 @@ export default function App() {
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
-              {/* Nos services sur mesure et les offres des établissements (lot 5). */}
-              <Route path="/entreprises-et-services" element={<PageEntreprises />} />
               {/* Vérifier une attestation, sans compte (lot 5). */}
               <Route path="/attestation" element={<VerifierAttestation />} />
               <Route path="/attestation/:numero" element={<VerifierAttestation />} />

@@ -129,9 +129,6 @@ export const ROUTES_OUVERTES: readonly string[] = [
   // Vérifier une attestation par son numéro (29/12, lot 5) : c'est ce que
   // fait un employeur, sans compte. Le nom, la formation, l'établissement.
   'GET /attestations/:numero',
-  // Les annonces « toute la communauté », validées par l'équipe : la page
-  // publique « Entreprises et services » (lot 5).
-  'GET /promotions/publiques',
   // La note moyenne des cours du catalogue, sans nom ni commentaire (lot 7).
   'GET /avis-des-cours',
   // La photo d'un professeur, seulement s'il a choisi de la montrer (lot 9).
@@ -207,8 +204,6 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   // Une attestation : la table est fermée à tous les clients ; le numéro tiré
   // au hasard est la clé de lecture (lot 5).
   'GET /attestations/:numero',
-  // Les annonces validées : signer leur média demande un secret (lot 5).
-  'GET /promotions/publiques',
   // La photo montrée par un professeur : la signer demande un secret (lot 9).
   'GET /photos/professeurs/:teacherId',
 ]

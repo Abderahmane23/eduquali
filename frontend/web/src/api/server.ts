@@ -2870,18 +2870,6 @@ export interface AttestationVerifiee {
   etablissement: { id: string | null; nom: string; ville: string | null }
 }
 
-/** Une annonce « toute la communauté », lue sans compte (lot 5). */
-export interface AnnoncePublique {
-  id: string
-  titre: string
-  message: string
-  media: { url: string; type: 'image' | 'video' } | null
-  etablissement: { id: string | null; nom: string; ville: string | null; type: string | null }
-}
-
-export const annoncesPubliques = () =>
-  appel<{ annonces: AnnoncePublique[] }>('/promotions/publiques', { public: true })
-
 export const verifierAttestation = (numero: string) =>
   appel<AttestationVerifiee>(`/attestations/${encodeURIComponent(numero)}`, { public: true })
 

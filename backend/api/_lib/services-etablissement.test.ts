@@ -75,10 +75,4 @@ describe('les annonces selon l’abonnement', () => {
     assert.match(worker, /const comprise = abo\.publiees <= abo\.quota/)
   })
 
-  it('la page publique ne lit que les annonces validées pour toute la communauté', () => {
-    const corps = route("app.get('/promotions/publiques'")
-    assert.match(corps, /\.eq\('status', 'ACTIVE'\)/)
-    assert.match(corps, /\.eq\('visibility', 'PUBLIC'\)/)
-    assert.doesNotMatch(corps, /c\.get\('userId'\)/)
-  })
 })

@@ -67,12 +67,11 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     // 28/12 : « Professeurs » devient « Accueil », « Élèves et parents » sort.
     // 28/12 au soir : « Fonctionnalités » remplace « Activités », et les
     // cabinets de formation rejoignent les établissements.
-    // 29/12 (lot 5) : « Entreprises et services », le cinquième.
+    // 29/12 : « Entreprises et services » ajouté au lot 5, retiré le soir même.
     expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
       'Accueil',
       'Fonctionnalités',
       'Établissements et cabinets',
-      'Entreprises et services',
       'Tarifs',
     ])
     expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
@@ -81,7 +80,6 @@ describe('les lecteurs, dans l’ordre décidé', () => {
       'Accueil',
       'Fonctionnalités',
       'Établissements et cabinets',
-      'Entreprises et services',
       'Tarifs',
     ])
     expect(LIENS_DU_SITE[0].chemin).toBe('/')
