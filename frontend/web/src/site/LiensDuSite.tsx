@@ -41,6 +41,8 @@ export const MENU_DU_SITE: readonly (Lien | Groupe)[] = [
   },
   // Les cabinets de formation sont des clients, comme les écoles (28/12).
   { libelle: 'Établissements et cabinets', chemin: '/ecoles', aussi: [] },
+  // Nos services sur mesure et les offres des établissements (29/12, lot 5).
+  { libelle: 'Entreprises et services', chemin: '/entreprises-et-services', aussi: [] },
   // Les tarifs, visibles (18/12) : c'est la question qu'on se pose avant
   // de s'inscrire.
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },

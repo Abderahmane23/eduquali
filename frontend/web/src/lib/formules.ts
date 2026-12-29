@@ -109,3 +109,26 @@ export const prixAnnuelParEleve = (prixMois: number = TARIFS.ecole.prixParEleveG
 
 /** Les trois abonnements des établissements (29/12, 0126), du moins cher au plus complet. */
 export const FORMULES_ECOLE = TARIFS.ecole.formules
+
+/**
+ * Les services qu'un abonnement d'établissement ouvre, en lignes (29/12,
+ * lot 5) : la page des tarifs et le choix de l'abonnement disent les mêmes.
+ */
+export function servicesDeLaFormule(f: {
+  attestations: boolean
+  paiements: boolean
+  annoncesParMois: number | null
+  labosPersonnalises: number
+}): string[] {
+  const lignes: string[] = []
+  if (f.attestations) lignes.push('Attestations vérifiables en ligne')
+  if (f.paiements) lignes.push('Suivi des paiements des apprenants (cabinets)')
+  if (f.annoncesParMois === null) lignes.push('Abonnement annonces compris')
+  else if (f.annoncesParMois > 0) {
+    lignes.push(`${f.annoncesParMois} annonce${f.annoncesParMois > 1 ? 's' : ''} pour toute la communauté par mois`)
+  }
+  if (f.labosPersonnalises > 0) {
+    lignes.push(`${f.labosPersonnalises} labo${f.labosPersonnalises > 1 ? 's' : ''} personnalisé${f.labosPersonnalises > 1 ? 's' : ''} par EduQuali`)
+  }
+  return lignes
+}

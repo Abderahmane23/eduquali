@@ -8,6 +8,7 @@ import {
   TARIFS,
   lignesDe,
   prixAnnuelParEleve,
+  servicesDeLaFormule,
   FORMULES_ECOLE,
 } from '../lib/formules'
 import { pageDe, typographie, type PageDuSite } from './contenu'
@@ -231,6 +232,7 @@ export function Tarifs() {
                       `${f.assistantParJour} questions à l’assistant par apprenant et par jour`,
                       `${f.seancesParMois} séances en direct comprises par apprenant et par mois`,
                       ...(f.studioCreations > 0 ? [`Studio IA commun : ${f.studioCreations} créations par mois`] : []),
+                      ...servicesDeLaFormule(f),
                     ].map((ligne) => (
                       <li key={ligne}>
                         <Icon name="check" size={16} />

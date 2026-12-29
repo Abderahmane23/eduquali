@@ -11171,6 +11171,377 @@ app.get('/institution/videos', async (c) => {
   })
 })
 
+/* --- Les services aux établissements (29/12, lot 5, 0127) ------------------ */
+
+/** L'établissement du compte, son type et sa formule : ce que chaque service lit d'abord. */
+async function etablissementEtFormule(userId: string) {
+  const { data } = await asService()
+    .from('institutions')
+    .select('id, name, city, type, formule')
+    .eq('owner_id', userId)
+    .maybeSingle()
+  if (!data) return null
+  return {
+    id: String(data.id),
+    nom: String(data.name ?? ''),
+    ville: (data.city as string | null) ?? null,
+    type: (data.type as string | null) ?? null,
+    formule: formuleEcole((data.formule as string | undefined) ?? null),
+  }
+}
+
+/** Une inscription de l'établissement, ou rien : un identifiant d'une autre école ne passe pas. */
+async function inscriptionDeLEtablissement(inscriptionId: string, institutionId: string) {
+  const { data } = await asService()
+    .from('institution_class_students')
+    .select('id, student_name, institution_classes!inner ( name, institution_id )')
+    .eq('id', inscriptionId)
+    .eq('institution_classes.institution_id', institutionId)
+    .maybeSingle()
+  if (!data) return null
+  const classe = one(data.institution_classes as never) as { name?: string } | undefined
+  return { id: String(data.id), nom: String(data.student_name ?? ''), classe: classe?.name ?? '' }
+}
+
+/** Ce que l'abonnement de l'établissement ouvre, pour la page Services (lot 5). */
+app.get('/institution/services', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const etablissement = await etablissementEtFormule(userId)
+  if (!etablissement) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const { formule } = etablissement
+  return c.json({
+    etablissement: etablissement.nom,
+    cabinet: etablissement.type === 'TRAINING_CENTER',
+    formule: {
+      code: formule.code,
+      nom: formule.nom,
+      attestations: formule.attestations,
+      paiements: formule.paiements,
+      annoncesParMois: formule.annoncesParMois,
+      labosPersonnalises: formule.labosPersonnalises,
+    },
+  })
+})
+
+const SIGNES_DU_NUMERO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** « EQ-2026-7K3M9P » : six signes sans 0, O, 1 ni I, qu'on dicte sans erreur. */
+function numeroDAttestation(maintenant: Date): string {
+  const octets = crypto.getRandomValues(new Uint8Array(6))
+  const suite = Array.from(octets, (o) => SIGNES_DU_NUMERO[o % SIGNES_DU_NUMERO.length]).join('')
+  return `EQ-${maintenant.getUTCFullYear()}-${suite}`
+}
+
+const COLONNES_ATTESTATION = 'id, numero, nom_apprenant, titre, detail, delivree_le, retiree_le, inscription_id'
+
+function attestationLue(a: Record<string, unknown>) {
+  return {
+    id: String(a.id),
+    numero: String(a.numero),
+    apprenant: String(a.nom_apprenant),
+    titre: String(a.titre),
+    detail: (a.detail as string | null) ?? null,
+    delivreeLe: String(a.delivree_le),
+    retireeLe: (a.retiree_le as string | null) ?? null,
+    inscriptionId: (a.inscription_id as string | null) ?? null,
+  }
+}
+
+const REFUS_ATTESTATIONS = 'Les attestations sont comprises dans les abonnements Pro et Ultime.'
+
+/** Les attestations délivrées par l'établissement. */
+app.get('/institution/attestations', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const etablissement = await etablissementEtFormule(userId)
+  if (!etablissement) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const { data, error } = await asService()
+    .from('attestations')
+    .select(COLONNES_ATTESTATION)
+    .eq('institution_id', etablissement.id)
+    .order('created_at', { ascending: false })
+    .limit(500)
+  if (error) {
+    console.error('[attestations] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({
+    comprises: etablissement.formule.attestations,
+    formule: etablissement.formule.nom,
+    attestations: (data ?? []).map((a) => attestationLue(a as Record<string, unknown>)),
+  })
+})
+
+/** Délivrer une attestation à un apprenant : un numéro unique, vérifiable par tous. */
+app.post('/institution/attestations', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const etablissement = await etablissementEtFormule(userId)
+  if (!etablissement) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  if (!etablissement.formule.attestations) return c.json({ error: REFUS_ATTESTATIONS, abonnement: true }, 402)
+  const corps = z
+    .object({
+      inscriptionId: z.string().min(1).max(64),
+      titre: z.string().trim().min(3).max(120),
+      detail: z.string().trim().max(300).optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez l’apprenant et écrivez l’intitulé de la formation.' }, 400)
+  const inscription = await inscriptionDeLEtablissement(corps.data.inscriptionId, etablissement.id)
+  if (!inscription) return c.json({ error: 'Cet apprenant n’est pas inscrit chez vous.' }, 404)
+
+  const service = asService()
+  // Un numéro déjà pris (23505) se retire au sort, trois fois au plus.
+  for (let essai = 0; essai < 3; essai += 1) {
+    const { data, error } = await service
+      .from('attestations')
+      .insert({
+        numero: numeroDAttestation(new Date()),
+        institution_id: etablissement.id,
+        inscription_id: inscription.id,
+        nom_apprenant: inscription.nom,
+        titre: corps.data.titre,
+        detail: corps.data.detail || null,
+        created_by: userId,
+      })
+      .select(COLONNES_ATTESTATION)
+      .single()
+    if (data) return c.json(attestationLue(data as Record<string, unknown>), 201)
+    if (error?.code !== '23505') {
+      console.error('[attestations] délivrance impossible', error?.message)
+      break
+    }
+  }
+  return c.json({ error: 'L’attestation n’a pas pu être délivrée. Réessayez dans un instant.' }, 503)
+})
+
+/** Retirer une attestation : elle reste lisible, avec la date du retrait. */
+app.post('/institution/attestations/:id/retirer', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const { data, error } = await asService()
+    .from('attestations')
+    .update({ retiree_le: new Date().toISOString() })
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .is('retiree_le', null)
+    .select(COLONNES_ATTESTATION)
+    .maybeSingle()
+  if (error) return c.json({ error: 'Le retrait n’a pas abouti. Réessayez dans un instant.' }, 503)
+  if (!data) return c.json({ error: 'Cette attestation est introuvable ou déjà retirée.' }, 404)
+  return c.json(attestationLue(data as Record<string, unknown>))
+})
+
+/**
+ * Vérifier une attestation par son numéro, sans compte : c'est ce que fait un
+ * employeur. On montre le nom, la formation, l'établissement et la date ;
+ * rien d'autre sur l'apprenant.
+ */
+app.get('/attestations/:numero', async (c) => {
+  const numero = c.req.param('numero').trim().toUpperCase()
+  if (!/^EQ-[0-9]{4}-[A-Z0-9]{6}$/.test(numero)) {
+    return c.json({ error: 'Ce numéro n’a pas la forme EQ-2026-XXXXXX.' }, 400)
+  }
+  const { data } = await asService()
+    .from('attestations')
+    .select('numero, nom_apprenant, titre, detail, delivree_le, retiree_le, institutions ( id, name, city )')
+    .eq('numero', numero)
+    .maybeSingle()
+  if (!data) return c.json({ error: 'Aucune attestation ne porte ce numéro.' }, 404)
+  const ecole = one(data.institutions as never) as { id?: string; name?: string; city?: string } | undefined
+  return c.json({
+    numero: data.numero,
+    apprenant: data.nom_apprenant,
+    titre: data.titre,
+    detail: data.detail ?? null,
+    delivreeLe: data.delivree_le,
+    retireeLe: data.retiree_le ?? null,
+    valide: data.retiree_le == null,
+    etablissement: { id: ecole?.id ?? null, nom: ecole?.name ?? 'Établissement', ville: ecole?.city ?? null },
+  })
+})
+
+/*
+ * Le suivi des paiements des apprenants (0127) : un cahier de caisse pour les
+ * cabinets et centres de formation. EduQuali n'encaisse rien ; le cabinet
+ * note ce que chaque apprenant doit, et ce qu'il a versé.
+ */
+
+const MOYENS_DE_PAIEMENT = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO', 'VIREMENT', 'AUTRE'] as const
+
+/** Le cabinet du compte, ou la raison du refus. */
+async function cabinetDuCompte(userId: string) {
+  const etablissement = await etablissementEtFormule(userId)
+  if (!etablissement) return { refus: { error: 'Réservé à un établissement.', statut: 403 as const } }
+  if (etablissement.type !== 'TRAINING_CENTER') {
+    return {
+      refus: { error: 'Le suivi des paiements est réservé aux cabinets et centres de formation.', statut: 403 as const },
+    }
+  }
+  return { etablissement }
+}
+
+app.get('/institution/paiements', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const cabinet = await cabinetDuCompte(userId)
+  if (!cabinet.etablissement) return c.json({ error: cabinet.refus.error }, cabinet.refus.statut)
+  const { etablissement } = cabinet
+  if (!etablissement.formule.paiements) {
+    return c.json({ compris: false, formule: etablissement.formule.nom, eleves: [], paiements: [] })
+  }
+  const service = asService()
+  const [{ data: inscrits, error }, { data: frais }, { data: versements }] = await Promise.all([
+    service
+      .from('institution_class_students')
+      .select('id, student_name, institution_classes!inner ( name, institution_id )')
+      .eq('institution_classes.institution_id', etablissement.id)
+      .neq('status', 'ENDED')
+      .order('student_name')
+      .limit(2000),
+    service.from('frais_apprenants').select('inscription_id, montant_du_gnf').eq('institution_id', etablissement.id),
+    service
+      .from('paiements_apprenants')
+      .select('id, inscription_id, montant_gnf, paye_le, moyen, note')
+      .eq('institution_id', etablissement.id)
+      .order('paye_le', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(2000),
+  ])
+  if (error) {
+    console.error('[paiements] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  const dus = new Map((frais ?? []).map((f) => [String(f.inscription_id), Number(f.montant_du_gnf ?? 0)]))
+  const payes = new Map<string, number>()
+  for (const v of versements ?? []) {
+    const cle = String(v.inscription_id)
+    payes.set(cle, (payes.get(cle) ?? 0) + Number(v.montant_gnf ?? 0))
+  }
+  const noms = new Map<string, string>()
+  const eleves = (inscrits ?? []).map((l) => {
+    const id = String(l.id)
+    const classe = one(l.institution_classes as never) as { name?: string } | undefined
+    noms.set(id, String(l.student_name ?? ''))
+    const duGnf = dus.get(id) ?? null
+    const payeGnf = payes.get(id) ?? 0
+    return {
+      id,
+      nom: String(l.student_name ?? ''),
+      classe: classe?.name ?? '',
+      duGnf,
+      payeGnf,
+      resteGnf: duGnf == null ? null : Math.max(0, duGnf - payeGnf),
+    }
+  })
+  return c.json({
+    compris: true,
+    formule: etablissement.formule.nom,
+    eleves,
+    paiements: (versements ?? []).slice(0, 200).map((v) => ({
+      id: String(v.id),
+      inscriptionId: String(v.inscription_id),
+      apprenant: noms.get(String(v.inscription_id)) ?? 'Apprenant retiré',
+      montantGnf: Number(v.montant_gnf),
+      payeLe: String(v.paye_le),
+      moyen: v.moyen as (typeof MOYENS_DE_PAIEMENT)[number],
+      note: (v.note as string | null) ?? null,
+    })),
+  })
+})
+
+/** Noter un versement d'un apprenant. */
+app.post('/institution/paiements', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const cabinet = await cabinetDuCompte(userId)
+  if (!cabinet.etablissement) return c.json({ error: cabinet.refus.error }, cabinet.refus.statut)
+  const { etablissement } = cabinet
+  if (!etablissement.formule.paiements) {
+    return c.json({ error: 'Le suivi des paiements est compris dans les abonnements Pro et Ultime.', abonnement: true }, 402)
+  }
+  const corps = z
+    .object({
+      inscriptionId: z.string().min(1).max(64),
+      montantGnf: z.number().int().min(1).max(1_000_000_000),
+      payeLe: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      moyen: z.enum(MOYENS_DE_PAIEMENT),
+      note: z.string().trim().max(200).optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Indiquez l’apprenant, le montant et le moyen de paiement.' }, 400)
+  const inscription = await inscriptionDeLEtablissement(corps.data.inscriptionId, etablissement.id)
+  if (!inscription) return c.json({ error: 'Cet apprenant n’est pas inscrit chez vous.' }, 404)
+  const { data, error } = await asService()
+    .from('paiements_apprenants')
+    .insert({
+      institution_id: etablissement.id,
+      inscription_id: inscription.id,
+      montant_gnf: corps.data.montantGnf,
+      paye_le: corps.data.payeLe ?? new Date().toISOString().slice(0, 10),
+      moyen: corps.data.moyen,
+      note: corps.data.note || null,
+      created_by: userId,
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    console.error('[paiements] enregistrement impossible', error?.message)
+    return c.json({ error: 'Le versement n’a pas été noté. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ id: data.id }, 201)
+})
+
+/** Ce que doit un apprenant pour sa formation ; 0 efface le montant. */
+app.post('/institution/paiements/frais', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const cabinet = await cabinetDuCompte(userId)
+  if (!cabinet.etablissement) return c.json({ error: cabinet.refus.error }, cabinet.refus.statut)
+  const { etablissement } = cabinet
+  if (!etablissement.formule.paiements) {
+    return c.json({ error: 'Le suivi des paiements est compris dans les abonnements Pro et Ultime.', abonnement: true }, 402)
+  }
+  const corps = z
+    .object({ inscriptionId: z.string().min(1).max(64), montantDuGnf: z.number().int().min(0).max(1_000_000_000) })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Indiquez le montant de la formation.' }, 400)
+  const inscription = await inscriptionDeLEtablissement(corps.data.inscriptionId, etablissement.id)
+  if (!inscription) return c.json({ error: 'Cet apprenant n’est pas inscrit chez vous.' }, 404)
+  const service = asService()
+  const { error } = corps.data.montantDuGnf === 0
+    ? await service.from('frais_apprenants').delete().eq('inscription_id', inscription.id)
+    : await service.from('frais_apprenants').upsert({
+      inscription_id: inscription.id,
+      institution_id: etablissement.id,
+      montant_du_gnf: corps.data.montantDuGnf,
+      updated_at: new Date().toISOString(),
+    })
+  if (error) return c.json({ error: 'Le montant n’a pas été enregistré. Réessayez dans un instant.' }, 503)
+  return c.json({ inscriptionId: inscription.id, montantDuGnf: corps.data.montantDuGnf })
+})
+
+/** Effacer un versement noté par erreur. */
+app.delete('/institution/paiements/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const { data, error } = await asService()
+    .from('paiements_apprenants')
+    .delete()
+    .eq('id', c.req.param('id'))
+    .eq('institution_id', institutionId)
+    .select('id')
+    .maybeSingle()
+  if (error) return c.json({ error: 'La suppression n’a pas abouti. Réessayez dans un instant.' }, 503)
+  if (!data) return c.json({ error: 'Ce versement est introuvable.' }, 404)
+  return c.json({ id: data.id, supprime: true })
+})
+
 /** Changer de formule (0126) : Basic, Pro ou Ultime. Le prochain mois se facture au nouveau prix. */
 app.post('/institution/formule', async (c) => {
   const userId = c.get('userId')
@@ -14337,7 +14708,7 @@ async function abonnementAnnonces(institutionId: string, maintenant: Date) {
   const service = asService()
   const periode = periodeDe(maintenant)
   const debutDuMois = `${periode}-01T00:00:00Z`
-  const [{ data: abo }, { count }] = await Promise.all([
+  const [{ data: abo }, { count }, formule] = await Promise.all([
     service
       .from('annonces_facturees')
       .select('id, statut')
@@ -14353,14 +14724,22 @@ async function abonnementAnnonces(institutionId: string, maintenant: Date) {
       .eq('visibility', 'PUBLIC')
       .is('motif_refus', null)
       .gte('created_at', debutDuMois),
+    formuleDeLEtablissement(institutionId),
   ])
   const publiees = count ?? 0
-  const actif = abo?.statut === 'PAYEE'
+  // L'abonnement Ultime comprend l'abonnement annonces ; Pro, une annonce
+  // par mois ; Basic, aucune (29/12, lot 5).
+  const parLaFormule = formule.annoncesParMois === null
+  const actif = abo?.statut === 'PAYEE' || parLaFormule
+  const quota = actif ? ANNONCES_ABONNEMENT.annonces : formule.annoncesParMois ?? 0
   return {
     actif,
+    parLaFormule,
+    formule: formule.nom,
     enAttente: abo && abo.statut === 'A_PAYER' ? String(abo.id) : null,
     publiees,
-    restantes: actif ? Math.max(0, ANNONCES_ABONNEMENT.annonces - publiees) : 0,
+    quota,
+    restantes: Math.max(0, quota - publiees),
     periode,
   }
 }
@@ -14587,7 +14966,7 @@ app.post('/promotions', async (c) => {
   if (pourTous) {
     const abo = await abonnementAnnonces(institutionId, maintenant)
     // La nouvelle annonce est déjà comptée dans `publiees`.
-    const comprise = abo.actif && abo.publiees <= ANNONCES_ABONNEMENT.annonces
+    const comprise = abo.publiees <= abo.quota
     if (!comprise) {
       const montantGnf = jours * ANNONCE_PRIX_PAR_JOUR
       const { data: cree, error: erreurFacture } = await service
@@ -15428,7 +15807,14 @@ app.get('/promotions/tarifs', async (c) => {
   }))
   return c.json({
     prixParJour: ANNONCE_PRIX_PAR_JOUR,
-    abonnement: { ...ANNONCES_ABONNEMENT, actif: abo.actif, restantes: abo.restantes, enAttente: abo.enAttente },
+    abonnement: {
+      ...ANNONCES_ABONNEMENT,
+      actif: abo.actif,
+      parLaFormule: abo.parLaFormule,
+      formule: abo.formule,
+      restantes: abo.restantes,
+      enAttente: abo.enAttente,
+    },
     aPayer: { totalGnf: aPayer.reduce((n, l) => n + Number(l.montantGnf ?? 0), 0), lignes: aPayer },
   })
 })
@@ -15445,6 +15831,10 @@ app.post('/promotions/abonnement', async (c) => {
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
   const institutionId = await institutionIdOf(userId)
   if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  // Ultime le comprend déjà (29/12, lot 5) : rien à payer.
+  if ((await formuleDeLEtablissement(institutionId)).annoncesParMois === null) {
+    return c.json({ error: 'Votre abonnement Ultime comprend déjà les annonces.' }, 409)
+  }
 
   const service = asService()
   const periode = periodeDe(new Date())
@@ -15905,6 +16295,51 @@ app.get('/promotions/feed', async (c) => {
       }
     }),
   })
+})
+
+/**
+ * Les annonces « toute la communauté », sans compte (29/12, lot 5) : la page
+ * publique « Entreprises et services » les montre. Seules les annonces
+ * validées et en cours ; aucun affichage n'est compté, le visiteur n'a pas
+ * d'identité.
+ */
+app.get('/promotions/publiques', async (c) => {
+  const { data: lues, error } = await asService()
+    .from('promotions')
+    .select('id, title, message, media_paths, ends_at, created_at, institutions!inner ( id, name, city, type )')
+    .eq('status', 'ACTIVE')
+    .eq('visibility', 'PUBLIC')
+    .order('created_at', { ascending: false })
+    .limit(24)
+  if (error) {
+    console.error('[promotions] lecture publique impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  const maintenant = Date.now()
+  const enCours = ((lues ?? []) as unknown as Record<string, unknown>[])
+    .filter((p) => !p.ends_at || Date.parse(String(p.ends_at)) > maintenant)
+    .slice(0, 12)
+  const annonces = []
+  for (const p of enCours) {
+    const cle = String(p.media_paths ?? '').split(',')[0]
+    const url = cle && documents
+      ? await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
+      : null
+    const etablissement = one(p.institutions as never) as { id?: string; name?: string; city?: string; type?: string } | undefined
+    annonces.push({
+      id: String(p.id),
+      titre: String(p.title ?? ''),
+      message: (p.message as string | null) ?? '',
+      media: url ? { url, type: cle.endsWith('.mp4') ? ('video' as const) : ('image' as const) } : null,
+      etablissement: {
+        id: etablissement?.id ?? null,
+        nom: etablissement?.name ?? 'Établissement',
+        ville: etablissement?.city ?? null,
+        type: etablissement?.type ?? null,
+      },
+    })
+  }
+  return c.json({ annonces })
 })
 
 /**

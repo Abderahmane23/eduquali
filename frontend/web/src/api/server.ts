@@ -2304,6 +2304,46 @@ export const ecole = {
       }[]
     }>('/institution/videos'),
 
+  /** Ce que l'abonnement ouvre : la page Services (lot 5). */
+  services: () =>
+    appel<{
+      etablissement: string
+      cabinet: boolean
+      formule: {
+        code: CodeFormuleEcole
+        nom: string
+        attestations: boolean
+        paiements: boolean
+        annoncesParMois: number | null
+        labosPersonnalises: number
+      }
+    }>('/institution/services'),
+
+  /** Les attestations délivrées (lot 5, Pro et Ultime). */
+  attestations: () =>
+    appel<{ comprises: boolean; formule: string; attestations: Attestation[] }>('/institution/attestations'),
+
+  delivrerAttestation: (corps: { inscriptionId: string; titre: string; detail?: string }) =>
+    appel<Attestation>('/institution/attestations', { method: 'POST', body: corps }),
+
+  retirerAttestation: (id: string) =>
+    appel<Attestation>(`/institution/attestations/${encodeURIComponent(id)}/retirer`, { method: 'POST' }),
+
+  /** Le cahier des paiements des apprenants (lot 5, cabinets, Pro et Ultime). */
+  paiements: () => appel<CahierDesPaiements>('/institution/paiements'),
+
+  noterPaiement: (corps: { inscriptionId: string; montantGnf: number; payeLe?: string; moyen: MoyenDePaiement; note?: string }) =>
+    appel<{ id: string }>('/institution/paiements', { method: 'POST', body: corps }),
+
+  fixerFrais: (inscriptionId: string, montantDuGnf: number) =>
+    appel<{ inscriptionId: string; montantDuGnf: number }>('/institution/paiements/frais', {
+      method: 'POST',
+      body: { inscriptionId, montantDuGnf },
+    }),
+
+  effacerPaiement: (id: string) =>
+    appel<{ id: string; supprime: true }>(`/institution/paiements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
   souscrire: (formule: 'MOIS' | 'ANNEE') =>
     appel<{
       abonnementId: string
@@ -2747,8 +2787,19 @@ export interface LancementDePaiement {
 
 export interface TarifsDesAnnonces {
   prixParJour: number
-  /** `enAttente` : l'abonnement du mois est pris et pas encore payé — l'identifiant de sa facture. */
-  abonnement: { prixGnf: number; annonces: number; actif: boolean; restantes: number; enAttente: string | null }
+  /**
+   * `enAttente` : l'abonnement du mois est pris et pas encore payé — l'identifiant de sa facture.
+   * `parLaFormule` : compris dans l'abonnement Ultime ; `restantes` compte aussi l'annonce de Pro (lot 5).
+   */
+  abonnement: {
+    prixGnf: number
+    annonces: number
+    actif: boolean
+    parLaFormule?: boolean
+    formule?: string
+    restantes: number
+    enAttente: string | null
+  }
   aPayer: {
     totalGnf: number
     lignes: { id: string; kind: 'JOURS' | 'ABONNEMENT'; jours: number | null; periode: string; montantGnf: number; titre: string | null }[]
@@ -2759,6 +2810,62 @@ export interface TarifsDesAnnonces {
  * Publier une annonce depuis le site (28/12). Le serveur exigeait au moins un
  * média, que le site n'envoyait pas : chaque publication était refusée.
  */
+/** Une attestation délivrée par un établissement (lot 5). */
+export interface Attestation {
+  id: string
+  numero: string
+  apprenant: string
+  titre: string
+  detail: string | null
+  delivreeLe: string
+  retireeLe: string | null
+  inscriptionId: string | null
+}
+
+/** Ce qu'un visiteur lit en vérifiant un numéro. */
+export interface AttestationVerifiee {
+  numero: string
+  apprenant: string
+  titre: string
+  detail: string | null
+  delivreeLe: string
+  retireeLe: string | null
+  valide: boolean
+  etablissement: { id: string | null; nom: string; ville: string | null }
+}
+
+/** Une annonce « toute la communauté », lue sans compte (lot 5). */
+export interface AnnoncePublique {
+  id: string
+  titre: string
+  message: string
+  media: { url: string; type: 'image' | 'video' } | null
+  etablissement: { id: string | null; nom: string; ville: string | null; type: string | null }
+}
+
+export const annoncesPubliques = () =>
+  appel<{ annonces: AnnoncePublique[] }>('/promotions/publiques', { public: true })
+
+export const verifierAttestation = (numero: string) =>
+  appel<AttestationVerifiee>(`/attestations/${encodeURIComponent(numero)}`, { public: true })
+
+export type MoyenDePaiement = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | 'VIREMENT' | 'AUTRE'
+
+export interface CahierDesPaiements {
+  compris: boolean
+  formule: string
+  eleves: { id: string; nom: string; classe: string; duGnf: number | null; payeGnf: number; resteGnf: number | null }[]
+  paiements: {
+    id: string
+    inscriptionId: string
+    apprenant: string
+    montantGnf: number
+    payeLe: string
+    moyen: MoyenDePaiement
+    note: string | null
+  }[]
+}
+
 export const annonces = {
   tarifs: () => appel<TarifsDesAnnonces>('/promotions/tarifs'),
   /** Crée (ou rend) la facture d'abonnement du mois ; elle se paie ensuite par `payer`. */

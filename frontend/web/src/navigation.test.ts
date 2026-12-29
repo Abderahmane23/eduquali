@@ -701,9 +701,11 @@ describe('chaque profil voit ce qui le concerne', () => {
     const menu = [...texte.slice(0, texte.indexOf('\n  ],')).matchAll(/to: '([^']+)'/g)]
       .map((m) => m[1])
     // 29/12 (lot 4) : ses professeurs, ses élèves, ses vidéos et son profil.
+    // 29/12 (lot 5) : ses attestations et ses services.
     expect(menu).toEqual([
       '/tableau', '/configuration', '/etablissement/professeurs', '/etablissement/eleves', '/messages',
-      '/presence', '/etablissement/videos', '/professeurs', '/mises-en-avant', '/profil',
+      '/presence', '/etablissement/videos', '/professeurs', '/mises-en-avant',
+      '/etablissement/attestations', '/etablissement/services', '/profil',
     ])
   })
 

@@ -126,6 +126,12 @@ export const ROUTES_OUVERTES: readonly string[] = [
   // Le rapport de la semaine, lu par un parent qui n'a pas de compte. Le
   // jeton tiré au hasard est le droit d'accès ; l'élève peut le changer.
   'GET /rapport/:jeton',
+  // Vérifier une attestation par son numéro (29/12, lot 5) : c'est ce que
+  // fait un employeur, sans compte. Le nom, la formation, l'établissement.
+  'GET /attestations/:numero',
+  // Les annonces « toute la communauté », validées par l'équipe : la page
+  // publique « Entreprises et services » (lot 5).
+  'GET /promotions/publiques',
 
   // Les deux webhooks. Gardés par la signature du corps, pas par une
   // session : LiveKit et Djomy n'en portent pas.
@@ -194,6 +200,11 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   'GET /olympiades',
   // Le rapport aux parents : le jeton est le droit d'accès (voir plus haut).
   'GET /rapport/:jeton',
+  // Une attestation : la table est fermée à tous les clients ; le numéro tiré
+  // au hasard est la clé de lecture (lot 5).
+  'GET /attestations/:numero',
+  // Les annonces validées : signer leur média demande un secret (lot 5).
+  'GET /promotions/publiques',
 ]
 
 /**

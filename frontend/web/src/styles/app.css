@@ -7013,10 +7013,6 @@ h3,
     gap: var(--entete-ecart);
   }
 
-  .entete__menu {
-    display: none;
-  }
-
   /* L'enseigne et les boutons prennent la meme part : les quatre lecteurs
      restent au milieu. */
   .entete__actions {
@@ -7977,7 +7973,7 @@ html:has(.shell--public) {
   text-underline-offset: 8px;
 }
 
-/* Les quatre lecteurs passent dans l'en-tete des 840 px. */
+/* Les cinq onglets passent dans l'en-tête dès 1 200 px (29/12, lot 5). */
 .entete__lecteurs {
   display: none;
 }
@@ -9466,11 +9462,6 @@ html:has(.shell--public) {
     padding-block: var(--espace-9) var(--site-section);
   }
 
-  .entete__lecteurs {
-    display: flex;
-    gap: var(--entete-ecart);
-  }
-
   .site-titre {
     font-size: 1.875rem;
   }
@@ -9644,13 +9635,16 @@ html:has(.shell--public) {
     --site-section: clamp(var(--espace-7), 7vh, var(--espace-9));
   }
 
-  .entete__lecteurs {
-    gap: var(--espace-7);
+  /* Cinq onglets (29/12, lot 5) : ils passent dans l'en-tête dès 1 200 px.
+     À 840 px, avec « Entreprises et services », la barre débordait ; en
+     dessous de 1 200, le bouton du menu les ouvre. */
+  .entete__menu {
+    display: none;
   }
 
-  .entete__lien,
-  .entete__lecteurs .site-groupe__lien {
-    font-size: var(--t-corps);
+  .entete__lecteurs {
+    display: flex;
+    gap: var(--entete-ecart);
   }
 
   .site-hero .affiche {
@@ -18241,4 +18235,219 @@ a.tb-ligne {
   font-family: var(--font-titre);
   font-size: var(--t-titre-ecran);
   line-height: var(--lh-titre);
+}
+
+/* =====================================================================
+   Les services aux établissements (29/12, lot 5)
+   =====================================================================
+
+   Les attestations, le cahier des paiements des cabinets, la page Services
+   et la page publique « Entreprises et services ». Une ligne de liste : le
+   nom à gauche, les gestes à droite ; sur un téléphone, les gestes passent
+   dessous. */
+
+.ligne-service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-3);
+}
+
+.ligne-service--ligne {
+  min-height: var(--cible);
+  padding: var(--espace-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.ligne-service .chip {
+  align-self: flex-start;
+}
+
+.ligne-service__gestes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.cahier__totaux {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+.cahier__totaux > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.cahier__totaux strong {
+  font-size: var(--t-corps-fort);
+  font-variant-numeric: tabular-nums;
+}
+
+.services {
+  display: grid;
+  gap: var(--espace-4);
+  width: 100%;
+}
+
+@media (min-width: 840px) {
+  .services {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+}
+
+.service {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-3);
+  height: 100%;
+}
+
+.service p {
+  margin: 0;
+  color: var(--crayon);
+}
+
+.service--carte {
+  padding: var(--espace-5);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.offres-publiques {
+  display: grid;
+  gap: var(--espace-4);
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .offres-publiques {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 840px) {
+  .offres-publiques {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.offre-publique {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+  box-shadow: var(--ombre-repos);
+}
+
+.offre-publique h3 {
+  margin: 0;
+}
+
+.offre-publique--exemple {
+  border: var(--trait-fin) dashed var(--ligne);
+  background: transparent;
+  box-shadow: none;
+}
+
+.offre-publique__media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--rayon-champ);
+  object-fit: cover;
+  background: var(--papier);
+}
+
+.offre-publique__message {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--crayon);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* L'attestation : une feuille qu'on imprime telle quelle. */
+.attestation__verdict {
+  margin: 0;
+}
+
+.attestation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-7) var(--espace-5);
+  border: 2px solid var(--violette);
+  border-radius: var(--rayon-feuille);
+  background: var(--feuille);
+  text-align: center;
+}
+
+.attestation p {
+  margin: 0;
+}
+
+.attestation__tete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  margin-bottom: var(--espace-4);
+}
+
+.attestation__titre {
+  margin: 0 0 var(--espace-4);
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  line-height: var(--lh-titre);
+}
+
+.attestation__nom {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 800;
+}
+
+.attestation__formation {
+  font-size: var(--t-corps-fort);
+  font-weight: 700;
+}
+
+.attestation .attestation__emetteur {
+  margin-top: var(--espace-4);
+}
+
+.attestation__pied {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  margin-top: var(--espace-5);
+  padding-top: var(--espace-3);
+  border-top: 1px solid var(--filet);
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .attestation,
+  .attestation * {
+    visibility: visible;
+  }
+
+  .attestation {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
 }

@@ -234,7 +234,8 @@ function Publier({
 
   const t = tarifs.data
   const prixParJour = t?.prixParJour ?? 300_000
-  const comprise = ou === 'PUBLIC' && t?.abonnement.actif === true && t.abonnement.restantes > 0
+  // Comprise : l'abonnement annonces payé, Ultime, ou l'annonce du mois de Pro (lot 5).
+  const comprise = ou === 'PUBLIC' && (t?.abonnement.restantes ?? 0) > 0
   const total = ou === 'PUBLIC' && !comprise ? jours * prixParJour : 0
   const video = fichier?.type === 'video/mp4'
   const fichierFaux =
@@ -335,7 +336,7 @@ function Publier({
             <strong>Toute la communauté EduQuali</strong>
             <span className="muted small">Toutes les familles de la plateforme.</span>
             <span className="choix-annonce__prix">
-              {t?.abonnement.actif && t.abonnement.restantes > 0
+              {t && t.abonnement.restantes > 0
                 ? `Comprise : ${t.abonnement.restantes} annonce${t.abonnement.restantes > 1 ? 's' : ''} restante${t.abonnement.restantes > 1 ? 's' : ''}`
                 : `${gnf(prixParJour)} par jour`}
             </span>
@@ -390,7 +391,9 @@ function Publier({
               </h3>
               {comprise ? (
                 <p className="simulateur__total">
-                  Comprise dans votre abonnement · {t?.abonnement.restantes} annonce
+                  Comprise dans votre abonnement{' '}
+                  {t?.abonnement.actif && !t.abonnement.parLaFormule ? 'annonces' : (t?.abonnement.formule ?? '')} ·{' '}
+                  {t?.abonnement.restantes} annonce
                   {(t?.abonnement.restantes ?? 0) > 1 ? 's' : ''} restante{(t?.abonnement.restantes ?? 0) > 1 ? 's' : ''} ce mois
                 </p>
               ) : (

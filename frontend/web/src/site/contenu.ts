@@ -1126,10 +1126,13 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
     etiquette: 'Écoles et cabinets de formation',
     titre: { avant: 'Créez vos classes virtuelles. ', surligne: 'Suivez chaque apprenant.', apres: '' },
     colonnes: [
-      { titre: 'Écoles', texte: 'Vos classes, vos professeurs et la présence comptée à la minute.' },
+      {
+        titre: 'Écoles',
+        texte: 'Vos classes, vos professeurs et la présence comptée à la minute. Des attestations que chacun vérifie en ligne.',
+      },
       {
         titre: 'Cabinets de formation',
-        texte: 'Vos formations et vos apprenants au même endroit. Vos formateurs enseignent en direct ou en vidéo.',
+        texte: 'Vos formations, vos formateurs et vos apprenants au même endroit. Le suivi de leurs paiements, et leurs attestations.',
       },
     ],
     visuel: 'tableau',
@@ -1250,6 +1253,77 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
   final: {
     titre: { avant: 'Essayez tout. ', surligne: 'C’est gratuit.', apres: '' },
     texte: 'Un compte suffit, sans carte bancaire.',
+  },
+})
+
+/**
+ * « Entreprises et services » (29/12, lot 5) : ce qu'EduQuali fait sur mesure
+ * pour un établissement, puis les offres que les établissements publient.
+ * Les deux exemples sont marqués comme tels ; ils disparaissent quand trois
+ * vraies offres sont en ligne.
+ */
+export interface ServiceSurMesure {
+  cle: string
+  icone: 'sparkle' | 'flask'
+  titre: string
+  texte: string
+  /** Le message WhatsApp déjà écrit. */
+  message: string
+}
+
+export interface PageEntreprises {
+  titreDeLaPage: string
+  hero: { surTitre: string; titre: Titre; texte: string }
+  surMesure: { titre: Titre; services: ServiceSurMesure[] }
+  offres: { titre: Titre; texte: string; exemples: { titre: string; texte: string }[] }
+  final: { titre: Titre; texte: string; appel: string; vers: string }
+}
+
+export const ENTREPRISES: PageEntreprises = habiller<PageEntreprises>({
+  titreDeLaPage: 'EduQuali — Entreprises et services',
+  hero: {
+    surTitre: 'Entreprises et services',
+    titre: { avant: 'Faites-vous aider. ', surligne: 'Proposez vos services.', apres: '' },
+    texte: 'Nos services sur mesure pour les écoles et les cabinets, et les offres que publient les établissements.',
+  },
+  surMesure: {
+    titre: { avant: 'Sur mesure, ', surligne: 'par EduQuali.', apres: '' },
+    services: [
+      {
+        cle: 'ia',
+        icone: 'sparkle',
+        titre: 'Votre IA personnalisée',
+        texte: 'Confiez-nous vos cours et vos documents. Nous en faisons un assistant qui répond comme vos formateurs.',
+        message: 'Bonjour, je voudrais une IA personnalisée pour mon établissement.',
+      },
+      {
+        cle: 'labos',
+        icone: 'flask',
+        titre: 'Vos labos personnalisés',
+        texte: 'Expliquez-nous les notions de vos formations. Nous construisons les labos et les plaçons dans vos cours.',
+        message: 'Bonjour, je voudrais des labos personnalisés pour mes formations.',
+      },
+    ],
+  },
+  offres: {
+    titre: { avant: 'Les offres ', surligne: 'des établissements.', apres: '' },
+    texte: 'L’équipe EduQuali relit chaque offre avant qu’elle paraisse.',
+    exemples: [
+      {
+        titre: 'Certification de vos formations (exemple)',
+        texte: 'Un cabinet accompagne votre centre jusqu’à la certification de ses formations, comme Qualiopi.',
+      },
+      {
+        titre: 'Comptabilité de votre établissement (exemple)',
+        texte: 'Un cabinet comptable tient vos comptes, vos paies et vos déclarations.',
+      },
+    ],
+  },
+  final: {
+    titre: { avant: 'Vous offrez un service ? ', surligne: 'Publiez votre offre.', apres: '' },
+    texte: 'Créez l’espace de votre établissement, puis publiez une annonce pour toute la communauté.',
+    appel: 'Créer l’espace de mon établissement',
+    vers: '/inscription/etablissement',
   },
 })
 

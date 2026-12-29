@@ -26,3 +26,13 @@ export function lienTelephone(national: string): string {
 }
 
 export const LIEN_COURRIEL = `mailto:${COURRIEL}`
+
+/** Un message WhatsApp déjà écrit, vers le premier numéro (lot 5). */
+export function lienWhatsApp(message: string, national: string = NUMEROS[0]): string {
+  return `https://wa.me/224${national.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
+}
+
+/** Un courriel avec son objet déjà écrit. */
+export function lienCourriel(objet: string): string {
+  return `${LIEN_COURRIEL}?subject=${encodeURIComponent(objet)}`
+}

@@ -38,6 +38,7 @@ import { differer, useEnAttente } from '../lib/annuler'
 import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
+import { servicesDeLaFormule } from '../lib/formules'
 
 /**
  * La page de configuration d'un établissement.
@@ -516,6 +517,9 @@ function ChoixDeLaFormule({
               <li>{`${f.assistantParJour} questions à l’assistant par apprenant et par jour`}</li>
               <li>{`${f.seancesParMois} séances en direct comprises par apprenant et par mois`}</li>
               {f.studioCreations > 0 ? <li>{`Studio IA commun : ${f.studioCreations} créations par mois`}</li> : null}
+              {servicesDeLaFormule(f).map((ligne) => (
+                <li key={ligne}>{ligne}</li>
+              ))}
               {f.plafondGnf ? <li>{`Jamais plus de ${gnf(f.plafondGnf)} par mois`}</li> : null}
             </ul>
             {f.code === offre ? (

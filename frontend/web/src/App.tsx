@@ -297,6 +297,22 @@ const ElevesDeLEtablissement = lazy(() =>
 const VideosDeLEtablissement = lazy(() =>
   import('./screens/EspaceEtablissement').then((m) => ({ default: m.VideosDeLEtablissement })),
 )
+// Les services aux établissements (29/12, lot 5).
+const AttestationsDeLEtablissement = lazy(() =>
+  import('./screens/ServicesEtablissement').then((m) => ({ default: m.AttestationsDeLEtablissement })),
+)
+const ServicesDeLEtablissement = lazy(() =>
+  import('./screens/ServicesEtablissement').then((m) => ({ default: m.ServicesDeLEtablissement })),
+)
+const PaiementsDesApprenants = lazy(() =>
+  import('./screens/ServicesEtablissement').then((m) => ({ default: m.PaiementsDesApprenants })),
+)
+const VerifierAttestation = lazy(() =>
+  import('./screens/VerifierAttestation').then((m) => ({ default: m.VerifierAttestation })),
+)
+const PageEntreprises = lazy(() =>
+  import('./site/EntreprisesEtServices').then((m) => ({ default: m.EntreprisesEtServices })),
+)
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
 )
@@ -649,6 +665,11 @@ export default function App() {
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
+              {/* Nos services sur mesure et les offres des établissements (lot 5). */}
+              <Route path="/entreprises-et-services" element={<PageEntreprises />} />
+              {/* Vérifier une attestation, sans compte (lot 5). */}
+              <Route path="/attestation" element={<VerifierAttestation />} />
+              <Route path="/attestation/:numero" element={<VerifierAttestation />} />
               <Route path="/enseignants" element={<PageEnseignants />} />
               {/* La page des professeurs est la première depuis le 19/12 :
                   l'ancienne adresse y mène encore. */}
@@ -806,6 +827,9 @@ export default function App() {
               <Route path="/etablissement/professeurs" element={<Guard><ProfesseursDeLEtablissement /></Guard>} />
               <Route path="/etablissement/eleves" element={<Guard><ElevesDeLEtablissement /></Guard>} />
               <Route path="/etablissement/videos" element={<Guard><VideosDeLEtablissement /></Guard>} />
+              <Route path="/etablissement/attestations" element={<Guard><AttestationsDeLEtablissement /></Guard>} />
+              <Route path="/etablissement/services" element={<Guard><ServicesDeLEtablissement /></Guard>} />
+              <Route path="/etablissement/paiements" element={<Guard><PaiementsDesApprenants /></Guard>} />
               <Route
                 path="/presence/eleves/:id"
                 element={<Guard><FicheEleve /></Guard>}
@@ -1490,6 +1514,15 @@ const TABS_BY_ROLE = {
      * endroits. « Recrutement » reste allume sur elles (`aussi`).
      */
     { to: '/mises-en-avant', label: 'Annonces', icon: 'gift' as const },
+    // Les attestations vérifiables, et les services : paiements des
+    // apprenants (cabinets), IA et labos sur mesure (lot 5).
+    { to: '/etablissement/attestations', label: 'Attestations', icon: 'shield' as const },
+    {
+      to: '/etablissement/services',
+      label: 'Services',
+      icon: 'sparkle' as const,
+      aussi: ['/etablissement/paiements'],
+    },
     // Le profil de l'établissement : adresse, téléphone, site (lot 4).
     { to: '/profil', label: 'Profil', icon: 'file' as const },
   ],
