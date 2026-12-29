@@ -57,3 +57,15 @@ describe('la couverture d’un cours', () => {
     assert.match(route, /bord\.put\(cle, reponse\.clone\(\)\)/)
   })
 })
+
+describe('les adresses des parties, par lot (lot E, 26)', () => {
+  it('dix au plus, numéros vérifiés, validité qui couvre tout le lot', () => {
+    const route = corps("app.post('/courses/items/:id/envoi/adresses'")
+    assert.match(route, /if \(!userId\) return c\.json\(\{ error: 'Connectez-vous\.' \}, 401\)/)
+    assert.match(route, /ressourceDe\(c\.req\.param\('id'\), teacherId\)/)
+    assert.match(route, /\.max\(PARTIES_PAR_LOT\)/)
+    assert.match(route, /numeros\.some\(\(n\) => !partieValable\(n, octets\)\)/)
+    assert.match(route, /const validite = 600 \* numeros\.length/)
+    assert.match(worker, /const PARTIES_PAR_LOT = 10/)
+  })
+})

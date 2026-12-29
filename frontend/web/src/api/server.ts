@@ -1470,32 +1470,56 @@ export const studio = {
     const faites = new Set(done)
     onProgress?.(Math.round(avancement(faites.size, parts) * 100))
 
-    for (let numero = 1; numero <= parts; numero++) {
-      if (faites.has(numero)) continue
+    /*
+     * Deux allers-retours de moins par partie (revue de performance, 29/12) :
+     * les adresses arrivent par lots de dix, et la confirmation d'une partie
+     * part pendant l'envoi de la suivante. On l'attend avant d'en confirmer
+     * une autre, et avant de recoller : une confirmation ratée arrête tout,
+     * comme avant.
+     */
+    const aEnvoyer = Array.from({ length: parts }, (_, i) => i + 1).filter((n) => !faites.has(n))
+    const adresses = new Map<number, string>()
+    let confirmation: Promise<unknown> | null = null
 
-      const { url } = await appel<{ url: string }>(
-        `/courses/items/${encodeURIComponent(id)}/envoi/parties/${numero}`,
-      )
+    for (let rang = 0; rang < aEnvoyer.length; rang++) {
+      const numero = aEnvoyer[rang]!
+      if (!adresses.has(numero)) {
+        const lot = aEnvoyer.slice(rang, rang + 10)
+        const recues = await appel<{ adresses: { partNumber: number; url: string }[] }>(
+          `/courses/items/${encodeURIComponent(id)}/envoi/adresses`,
+          { method: 'POST', body: { parties: lot } },
+        )
+        for (const a of recues.adresses) adresses.set(a.partNumber, a.url)
+      }
 
       const { debut, fin } = bornesDeLaPartie(numero, fichier.size)
-      const etag = await envoiDUnePartie(
-        url,
-        fichier.slice(debut, fin, fichier.type),
-      )
+      const partie = fichier.slice(debut, fin, fichier.type)
+      const etag = await envoiDUnePartie(adresses.get(numero)!, partie).catch(async () => {
+        // Une adresse expirée (réseau très lent) : une neuve, une fois.
+        const { url } = await appel<{ url: string }>(
+          `/courses/items/${encodeURIComponent(id)}/envoi/parties/${numero}`,
+        )
+        return envoiDUnePartie(url, partie)
+      })
 
-      await appel(
+      if (confirmation) await confirmation
+      confirmation = appel(
         `/courses/items/${encodeURIComponent(id)}/envoi/parties/${numero}`,
         { method: 'PUT', body: { etag } },
-      )
-
-      faites.add(numero)
-      /*
-       * L'avancement se compte en parties confirmées, et non en octets
-       * partis : une partie en vol peut encore échouer, et une barre qui
-       * recule fait croire à une panne — on recommence tout par prudence.
-       */
-      onProgress?.(Math.round(avancement(faites.size, parts) * 100))
+      ).then(() => {
+        faites.add(numero)
+        /*
+         * L'avancement se compte en parties confirmées, et non en octets
+         * partis : une partie en vol peut encore échouer, et une barre qui
+         * recule fait croire à une panne — on recommence tout par prudence.
+         */
+        onProgress?.(Math.round(avancement(faites.size, parts) * 100))
+      })
+      // Attendue plus bas ; ceci évite seulement l'alerte « rejet non traité »
+      // du navigateur pendant que la partie suivante est en vol.
+      confirmation.catch(() => undefined)
     }
+    if (confirmation) await confirmation
 
     // Le recollage, et l'ingestion avec : entre les deux, le fichier existe
     // chez l'hébergeur et n'est annoncé à personne.

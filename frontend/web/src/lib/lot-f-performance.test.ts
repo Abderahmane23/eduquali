@@ -41,3 +41,15 @@ describe('le lot F de la revue de performance', () => {
     expect(studio).toContain('En 720p')
   })
 })
+
+describe('l’envoi d’une vidéo (lot E, 26)', () => {
+  it('DEMANDE LES ADRESSES PAR LOTS ET CONFIRME PENDANT LA PARTIE SUIVANTE', () => {
+    const client = lire('api/server.ts')
+    const envoi = client.slice(client.indexOf('async deposerVideo('), client.indexOf('function envoiDUnePartie('))
+    expect(envoi).toContain('/envoi/adresses')
+    expect(envoi).toContain('aEnvoyer.slice(rang, rang + 10)')
+    // La confirmation précédente est attendue avant la suivante, et avant le recollage.
+    expect(envoi.indexOf('if (confirmation) await confirmation')).toBeLessThan(envoi.indexOf('confirmation = appel('))
+    expect(envoi.lastIndexOf('if (confirmation) await confirmation')).toBeLessThan(envoi.indexOf('/envoi/fermer'))
+  })
+})

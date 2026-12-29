@@ -24572,6 +24572,58 @@ app.get('/courses/items/:id/envoi/parties/:n', async (c) => {
 })
 
 /**
+ * Les adresses de plusieurs parties en un appel (revue de performance, 29/12).
+ *
+ * Une adresse par partie coûtait un aller-retour au Worker toutes les 5 Mio :
+ * sur une ligne guinéenne, une seconde de plus par partie. Dix au plus par
+ * appel, et dix minutes de validité par partie du lot, l'une après l'autre :
+ * la dixième doit encore valoir quand son tour vient. Les numéros sont
+ * vérifiés comme pour une seule.
+ */
+const PARTIES_PAR_LOT = 10
+
+app.post('/courses/items/:id/envoi/adresses', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  if (!documents) {
+    return c.json({ error: 'Le dépôt de vidéos est indisponible pour le moment.' }, 503)
+  }
+
+  const element = await ressourceDe(c.req.param('id'), teacherId)
+  if (!element) return c.json({ error: 'Ressource introuvable.' }, 404)
+
+  const cle = element.local_path as string | null
+  const uploadId = element.upload_id as string | null
+  const octets = element.upload_bytes as number | null
+  if (!cle || !uploadId || octets == null) {
+    return c.json({ error: 'Aucun envoi en cours.' }, 409)
+  }
+
+  const corps = z
+    .object({ parties: z.array(z.number().int()).min(1).max(PARTIES_PAR_LOT) })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) {
+    return c.json({ error: `De 1 à ${PARTIES_PAR_LOT} parties par demande.` }, 400)
+  }
+  const numeros = [...new Set(corps.data.parties)]
+  if (numeros.some((n) => !partieValable(n, octets))) {
+    return c.json({ error: `Partie hors bornes : 1 à ${nombreDeParties(octets)}.` }, 400)
+  }
+
+  const validite = 600 * numeros.length
+  const adresses = await Promise.all(
+    numeros.map(async (partNumber) => ({
+      partNumber,
+      url: await documents!.urlDUnePartie({ key: cle, uploadId, partNumber, expiresInSeconds: validite }),
+    })),
+  )
+  return c.json({ adresses, expiresInSeconds: validite })
+})
+
+/**
  * Note qu'une partie est confirmee.
  *
  * L'etiquette arrive entre guillemets dans l'en-tete `ETag` de R2, et le

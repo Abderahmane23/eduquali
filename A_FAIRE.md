@@ -40,7 +40,7 @@ Tirée des deux revues de code du 29/12 et des mesures réelles (dépôt de deux
 - [ ] 23. Accueils élève et professeur en une requête.
 - [ ] 24. Feuille de style découpée par écran.
 - [ ] 25. Session vérifiée localement *(à décider : un compte suspendu garde l'accès jusqu'à une heure)*.
-- [ ] 26. Envoi des vidéos : adresses des parties en une fois, temps restant.
+- [x] 26. Envoi des vidéos : adresses des parties par lots de dix, confirmation pendant la partie suivante ; temps restant (32).
 
 **Lot F — Tiré des mesures**
 - [x] 27. Écrans connectés : Supabase réduit à la connexion et aux lectures, 279 → 177 Ko (74 → 46 Ko compressés).
