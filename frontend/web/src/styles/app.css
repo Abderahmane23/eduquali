@@ -12030,9 +12030,13 @@ main:has(> .auth) {
 }
 
 @media (min-width: 840px) {
+  /* Dix rubriques (29/12, lot 6) : la rangée prend la place qui reste et
+     défile au besoin ; « Me déconnecter » ne passe plus à la ligne. */
   .admin__nav {
     order: 0;
-    flex-basis: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: flex-end;
     margin-inline-end: var(--espace-4);
   }
 }
@@ -12124,10 +12128,6 @@ main:has(> .auth) {
 
   .equipe__chiffres--trois > :last-child {
     grid-column: auto;
-  }
-
-  .admin__lien {
-    padding: 0 var(--espace-4);
   }
 
   .equipe__fiche {
@@ -18450,4 +18450,30 @@ a.tb-ligne {
     inset: 0 auto auto 0;
     width: 100%;
   }
+}
+
+/* --- La relecture des publications, au panneau (29/12, lot 6) ------------- */
+
+.filtres-relecture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.filtres-relecture__bouton {
+  min-height: var(--cible);
+  padding: var(--espace-1) var(--espace-3);
+  border: var(--trait-fin) solid var(--filet);
+  border-radius: var(--rayon-pastille);
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filtres-relecture__bouton[aria-pressed='true'] {
+  border-color: var(--violette);
+  background: var(--violette-pale);
+  color: var(--violette);
 }

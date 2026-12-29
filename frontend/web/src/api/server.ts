@@ -2810,6 +2810,9 @@ export interface TarifsDesAnnonces {
  * Publier une annonce depuis le site (28/12). Le serveur exigeait au moins un
  * média, que le site n'envoyait pas : chaque publication était refusée.
  */
+/** Ce que l'équipe relit après publication (lot 6). */
+export type GenreRelu = 'COURS_DIRECT' | 'QUIZ' | 'OFFRE'
+
 /** Une attestation délivrée par un établissement (lot 5). */
 export interface Attestation {
   id: string
@@ -3900,6 +3903,36 @@ export const panneau = {
       method: 'POST',
       body: corps,
     }),
+
+  /* --- La relecture des publications (lot 6, 0128) --- */
+
+  publications: () =>
+    appel<{
+      aRelire: {
+        genre: GenreRelu
+        id: string
+        titre: string
+        detail: string | null
+        auteur: string
+        matiere: string | null
+        publieLe: string
+        lien: string
+      }[]
+      decidees: {
+        genre: GenreRelu
+        id: string
+        titre: string | null
+        decision: 'VALIDEE' | 'RETIREE'
+        motif: string | null
+        decideeLe: string
+      }[]
+    }>('/operations/publications'),
+
+  deciderPublication: (genre: GenreRelu, id: string, corps: { decision: 'VALIDEE' | 'RETIREE'; motif?: string }) =>
+    appel<{ genre: GenreRelu; id: string; decision: string }>(
+      `/operations/publications/${genre}/${encodeURIComponent(id)}/decision`,
+      { method: 'POST', body: corps },
+    ),
 
   /* --- Les annonces (0121) --- */
 

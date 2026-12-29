@@ -72,7 +72,7 @@ describe('le panneau de l’équipe', () => {
     expect(liste).not.toContain('lien(')
   })
 
-  it('NEUF RUBRIQUES (28/12, les labos au lot 3), LE TABLEAU D’ABORD, ET UNE ADRESSE INCONNUE RAMÈNE AU TABLEAU', () => {
+  it('DIX RUBRIQUES (29/12, les publications au lot 6), LE TABLEAU D’ABORD, ET UNE ADRESSE INCONNUE RAMÈNE AU TABLEAU', () => {
     const panneau = lire('admin/AdminApp.tsx')
     const rubriques = [...panneau.matchAll(/\{ to: '([^']+)', mot: '([^']+)'/g)].map((m) => `${m[1]} ${m[2]}`)
     expect(rubriques).toEqual([
@@ -83,6 +83,7 @@ describe('le panneau de l’équipe', () => {
       '/videos Vidéos',
       '/annonces Annonces',
       '/labos Labos',
+      '/publications Publications',
       '/comptes Comptes',
       '/exploitation Exploitation',
     ])

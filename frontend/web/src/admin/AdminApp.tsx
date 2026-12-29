@@ -51,6 +51,8 @@ const FicheDirect = lazy(() => import('./Fiches').then((m) => ({ default: m.Fich
 const Annonces = lazy(() => import('./Annonces').then((m) => ({ default: m.Annonces })))
 // Les labos à soi écrits par l'IA, à valider avant les élèves (lot 3).
 const Labos = lazy(() => import('./Labos').then((m) => ({ default: m.Labos })))
+// Les cours en direct, quiz et offres d'emploi relus après publication (lot 6).
+const Publications = lazy(() => import('./Publications').then((m) => ({ default: m.Publications })))
 const FicheFactureDAnnonce = lazy(() => import('./Annonces').then((m) => ({ default: m.FicheFactureDAnnonce })))
 
 /*
@@ -68,6 +70,7 @@ const RUBRIQUES = [
   { to: '/videos', mot: 'Vidéos', fin: false },
   { to: '/annonces', mot: 'Annonces', fin: false },
   { to: '/labos', mot: 'Labos', fin: false },
+  { to: '/publications', mot: 'Publications', fin: false },
   { to: '/comptes', mot: 'Comptes', fin: false },
   { to: '/exploitation', mot: 'Exploitation', fin: false },
 ]
@@ -141,6 +144,7 @@ export default function AdminApp() {
             <Route path="/videos/:id" element={<FicheVideo />} />
             <Route path="/annonces" element={<Annonces />} />
             <Route path="/labos" element={<Labos />} />
+            <Route path="/publications" element={<Publications />} />
             <Route path="/annonces/factures/:id" element={<FicheFactureDAnnonce />} />
             <Route path="/comptes" element={<Supervision />} />
             <Route path="/exploitation" element={<Exploitation />} />

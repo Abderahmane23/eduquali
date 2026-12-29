@@ -21786,6 +21786,182 @@ app.post('/operations/labos/:id/decision', async (c) => {
   return c.json({ id: data.id, statut: data.statut })
 })
 
+/* --- La relecture des publications (29/12, lot 6, 0128) --------------------
+ *
+ * Les cours en direct, les quiz publics et les offres d'emploi paraissent
+ * dès leur publication ; l'équipe les relit ensuite. Valider les sort de la
+ * file ; retirer les dépublie et prévient l'auteur, avec le motif. Une
+ * publication retirée puis republiée revient dans la file.
+ */
+
+const GENRES_RELUS = ['COURS_DIRECT', 'QUIZ', 'OFFRE'] as const
+type GenreRelu = (typeof GENRES_RELUS)[number]
+
+/** Le nom d'un professeur lu par la jointure `teachers ( profiles ( … ) )`. */
+function nomDuProfesseurLu(teachers: unknown): string {
+  const prof = one(teachers as never) as { profiles?: unknown } | undefined
+  const profil = one(prof?.profiles as never) as { first_name?: string; last_name?: string } | undefined
+  return [profil?.first_name, profil?.last_name].filter(Boolean).join(' ') || 'Professeur'
+}
+
+app.get('/operations/publications', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const service = asService()
+  const PROFESSEUR = 'teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )'
+  const [cours, quiz, offres, relues] = await Promise.all([
+    service
+      .from('live_courses')
+      .select(`id, title, description, created_at, teacher_id, ${PROFESSEUR}, subjects ( name )`)
+      .eq('status', 'PUBLISHED')
+      .order('created_at', { ascending: false })
+      .limit(200),
+    service
+      .from('quizzes')
+      .select(`id, title, created_at, teacher_id, ${PROFESSEUR}, subjects ( name )`)
+      .eq('status', 'PUBLISHED')
+      .eq('visibility', 'PUBLIC')
+      .order('created_at', { ascending: false })
+      .limit(200),
+    service
+      .from('jobs')
+      .select('id, title, city, created_at, published_at, institutions ( name )')
+      .eq('status', 'PUBLISHED')
+      .eq('visibility', 'PUBLIC')
+      .order('created_at', { ascending: false })
+      .limit(200),
+    service
+      .from('relectures')
+      .select('kind, objet_id, decision, titre, motif, decided_at')
+      .order('decided_at', { ascending: false })
+      .limit(2000),
+  ])
+  const erreur = cours.error ?? quiz.error ?? offres.error ?? relues.error
+  if (erreur) {
+    console.error('[publications] lecture impossible', erreur.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  // Validée : sortie de la file. Retirée : elle n'y revient que republiée,
+  // et elle n'est lue ici que si elle est de nouveau publiée.
+  const validees = new Set(
+    (relues.data ?? []).filter((r) => r.decision === 'VALIDEE').map((r) => `${r.kind}:${r.objet_id}`),
+  )
+  const aRelire = [
+    ...(cours.data ?? []).map((l) => ({
+      genre: 'COURS_DIRECT' as GenreRelu,
+      id: String(l.id),
+      titre: String(l.title ?? ''),
+      detail: (l.description as string | null) ?? null,
+      auteur: nomDuProfesseurLu(l.teachers),
+      matiere: (one(l.subjects as never) as { name?: string } | undefined)?.name ?? null,
+      publieLe: String(l.created_at),
+      lien: `/professeurs/${l.teacher_id}#seances`,
+    })),
+    ...(quiz.data ?? []).map((q) => ({
+      genre: 'QUIZ' as GenreRelu,
+      id: String(q.id),
+      titre: String(q.title ?? ''),
+      detail: null,
+      auteur: nomDuProfesseurLu(q.teachers),
+      matiere: (one(q.subjects as never) as { name?: string } | undefined)?.name ?? null,
+      publieLe: String(q.created_at),
+      lien: `/quiz/${q.id}`,
+    })),
+    ...(offres.data ?? []).map((o) => ({
+      genre: 'OFFRE' as GenreRelu,
+      id: String(o.id),
+      titre: String(o.title ?? ''),
+      detail: (o.city as string | null) ?? null,
+      auteur: (one(o.institutions as never) as { name?: string } | undefined)?.name ?? 'Établissement',
+      matiere: null,
+      publieLe: String(o.published_at ?? o.created_at),
+      lien: `/offres/${o.id}`,
+    })),
+  ]
+    .filter((p) => !validees.has(`${p.genre}:${p.id}`))
+    .sort((a, b) => Date.parse(a.publieLe) - Date.parse(b.publieLe))
+  return c.json({
+    aRelire,
+    decidees: (relues.data ?? []).slice(0, 40).map((r) => ({
+      genre: r.kind as GenreRelu,
+      id: String(r.objet_id),
+      titre: (r.titre as string | null) ?? null,
+      decision: r.decision as 'VALIDEE' | 'RETIREE',
+      motif: (r.motif as string | null) ?? null,
+      decideeLe: String(r.decided_at),
+    })),
+  })
+})
+
+app.post('/operations/publications/:genre/:id/decision', async (c) => {
+  const operateur = await operateurOf(c.get('userId'))
+  if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
+  const genre = c.req.param('genre') as GenreRelu
+  if (!GENRES_RELUS.includes(genre)) return c.json({ error: 'Ce genre de publication n’existe pas.' }, 400)
+  const corps = z
+    .object({ decision: z.enum(['VALIDEE', 'RETIREE']), motif: z.string().trim().max(300).optional() })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez « Valider » ou « Retirer ».' }, 400)
+  if (corps.data.decision === 'RETIREE' && !corps.data.motif) {
+    return c.json({ error: 'Dites à l’auteur pourquoi, en une phrase.' }, 400)
+  }
+  const id = c.req.param('id')
+  const service = asService()
+
+  // La publication, telle qu'elle est en ligne, et qui la tient.
+  const table = genre === 'COURS_DIRECT' ? 'live_courses' : genre === 'QUIZ' ? 'quizzes' : 'jobs'
+  const { data: lue } = await service
+    .from(table)
+    .select(genre === 'OFFRE' ? 'id, title, institution_id' : 'id, title, teacher_id, teachers ( user_id )')
+    .eq('id', id)
+    .eq('status', 'PUBLISHED')
+    .maybeSingle()
+  const publication = lue as unknown as Record<string, unknown> | null
+  if (!publication) return c.json({ error: 'Cette publication n’est plus en ligne.' }, 409)
+  const titre = String(publication.title ?? '').slice(0, 200)
+
+  if (corps.data.decision === 'RETIREE') {
+    const horsLigne = genre === 'COURS_DIRECT' ? 'DRAFT' : genre === 'QUIZ' ? 'HIDDEN' : 'CLOSED'
+    const { error } = await service.from(table).update({ status: horsLigne }).eq('id', id)
+    if (error) {
+      console.error('[publications] retrait impossible', error.message)
+      return c.json({ error: 'Le retrait n’a pas abouti. Réessayez dans un instant.' }, 503)
+    }
+    const auteur = genre === 'OFFRE'
+      ? await proprietaireDe(String(publication.institution_id))
+      : ((one(publication.teachers as never) as { user_id?: string } | undefined)?.user_id ?? null)
+    if (auteur) {
+      const quoi = genre === 'COURS_DIRECT' ? 'Votre cours en direct' : genre === 'QUIZ' ? 'Votre quiz' : 'Votre offre d’emploi'
+      await service
+        .from('notifications')
+        .insert({
+          id: crypto.randomUUID(),
+          user_id: auteur,
+          kind: 'MESSAGE',
+          title: `${quoi} « ${titre} » a été retiré`,
+          body: `${corps.data.motif} Corrigez-le, puis publiez-le de nouveau.`,
+          route: genre === 'COURS_DIRECT' ? '/direct/mes-seances' : genre === 'QUIZ' ? '/quiz/mes-quiz' : '/offres',
+        })
+        .then(() => undefined, () => undefined)
+    }
+  }
+
+  const { error } = await service.from('relectures').upsert({
+    kind: genre,
+    objet_id: id,
+    decision: corps.data.decision,
+    titre,
+    motif: corps.data.decision === 'RETIREE' ? corps.data.motif : null,
+    decided_by: c.get('userId'),
+    decided_at: new Date().toISOString(),
+  })
+  if (error) {
+    console.error('[publications] décision non enregistrée', error.message)
+    return c.json({ error: 'La décision n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ genre, id, decision: corps.data.decision })
+})
+
 const ameliorationSchema = z.object({
   instruction: z.string().min(3).max(1000),
 })
