@@ -2,6 +2,55 @@
 
 Liste tenue depuis le 19/12/2026. Un lot se termine par les tests, le build, un commit, un push et le déploiement (`wrangler pages deploy` pour le site, branches `main` et `admin` ; `npm run deploy` pour l'API ; `npm run db:push -- --poser` pour les migrations). Les cases cochées sont livrées. **Ce qui reste est en tête de [documentation/ROADMAP.md](documentation/ROADMAP.md).**
 
+## Série du 30/12 — performance et sécurité *(en cours)*
+
+Tirée des deux revues de code du 29/12 et des mesures réelles (dépôt de deux vidéos, lecture sous EDGE, 3G et sans bride, vitesse des pages). Le constat critique (clés du dépôt via quiz et annonces) est corrigé et en ligne (`3983e35`).
+
+**Lot A — Sécurité urgente**
+- [x] 1. Plafond de requêtes : compter par `cf-connecting-ip` sans session vérifiée ; plafond par compte après l'authentification.
+- [x] 2. Fichiers déposés : vérifier taille, type et premiers octets après le dépôt ; types forcés à la lecture.
+- [x] 3. Effacer l'original R2 d'une vidéo une fois encodée par Stream.
+- [x] 4. Un avis masqué le reste quand il est republié ; une décision de retrait ne s'efface pas.
+- [x] 5. SMS : plafond par établissement et par jour, un SMS par numéro et par 24 h, envoi en arrière-plan.
+
+**Lot B — Sécurité, le reste**
+- [ ] 6. Labo à soi : en-tête construit par nous (CSP toujours appliquée), `form-action 'none'`.
+- [ ] 7. Test des droits : exiger un vrai refus ; déclarer les cinq routes publiques oubliées.
+- [ ] 8. Base injoignable : abonnement d'école fermé, pas ouvert.
+- [ ] 9. Djomy : refuser un paiement sans montant transmis.
+- [ ] 10. Curseur du catalogue en date stricte ; préfixe des images de quiz vérifié aussi en base.
+
+**Lot C — Serveur et base**
+- [ ] 11. Quatre index (points, établissements, élèves des classes, frais).
+- [ ] 12. Points de l'élève dans le panneau : colonne `owner_id`.
+- [ ] 13. Ouvrir une vidéo : étapes en parallèle, signature Stream en cache.
+- [ ] 14. Adresses signées stables une heure, images mises en cache.
+- [ ] 15. Un client de base par requête, lectures en parallèle avant l'IA, étapes de quiz en un appel.
+
+**Lot D — Site**
+- [ ] 16. Fiche de cours sans tout le catalogue ; catalogue par pages, cache partagé.
+- [ ] 17. Images réduites avant l'envoi ; plafond serveur 500 Ko.
+- [ ] 18. Annuaire : colonnes de la carte, par pages.
+- [ ] 19. Pastilles : un compteur, sans relecture à chaque page.
+- [ ] 20. Moyenne des notes tenue en base.
+- [ ] 21. Labo et animations de l'accueil chargés à l'approche.
+- [ ] 22. Miniature de cours stockée une fois.
+
+**Lot E — Chantiers plus lourds**
+- [ ] 23. Accueils élève et professeur en une requête.
+- [ ] 24. Feuille de style découpée par écran.
+- [ ] 25. Session vérifiée localement *(à décider : un compte suspendu garde l'accès jusqu'à une heure)*.
+- [ ] 26. Envoi des vidéos : adresses des parties en une fois, temps restant.
+
+**Lot F — Tiré des mesures**
+- [ ] 27. Écrans connectés : chercher les 600 Ko de JavaScript partis trop tôt.
+- [ ] 28. Enveloppe et blocs d'attente pendant le chargement des écrans connectés.
+- [ ] 29. Vidéo : démarrer en basse qualité quand le réseau est faible.
+- [ ] 30. Miniature affichée à la place de la vidéo pendant le chargement.
+- [ ] 31. Télécharger le MP4 pour plus tard, aussi sur le site.
+- [ ] 32. Temps d'envoi annoncé au professeur, conseil 720p.
+- [ ] 33. Compression avant l'envoi *(chantier long, à décider)*.
+
 ## Série des 28 et 29/12 *(livrée)*
 
 | Lot | Commit | Contenu |

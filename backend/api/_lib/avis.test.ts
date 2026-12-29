@@ -52,3 +52,16 @@ describe('les avis sur les cours', () => {
     assert.equal(initialesDe('', null), 'Élève')
   })
 })
+
+describe('un avis masqué le reste (revue de sécurité, 29/12)', () => {
+  it('republier ne lève pas le masquage, et le retrait ne s’efface pas', () => {
+    const corps = route("app.post('/courses/:id/avis'")
+    assert.match(corps, /const masque = existant\?\.masque === true/)
+    assert.doesNotMatch(corps, /masque: false,/)
+    assert.match(corps, /\.eq\('decision', 'VALIDEE'\)/)
+  })
+  it('un avis masqué puis republié revient dans la file, et seule l’équipe le rouvre', () => {
+    assert.match(worker, /!a\.masque \|\| Date\.parse\(String\(a\.updated_at\)\) > \(retraits\.get\(String\(a\.id\)\) \?\? Infinity\)/)
+    assert.match(worker, /if \(genre === 'AVIS' && corps\.data\.decision === 'VALIDEE'\) \{\n\s+await service\.from\('avis_cours'\)\.update\(\{ masque: false \}\)/)
+  })
+})

@@ -211,9 +211,20 @@ export function identify(
     // compter, et ne reconstitue pas un identifiant de session.
     return `t:${fingerprint(token)}`
   }
+  return `ip:${adresseDe(headers)}`
+}
+
+/**
+ * L'adresse de l'appelant, telle que Cloudflare l'a vue (revue de sécurité,
+ * 29/12). `cf-connecting-ip` est posé par Cloudflare et le client ne peut pas
+ * le forger ; le premier élément de `x-forwarded-for`, si — il ne sert plus
+ * qu'en local, où l'en-tête de Cloudflare n'existe pas.
+ */
+export function adresseDe(headers: { get(name: string): string | null | undefined }): string {
+  const cloudflare = headers.get('cf-connecting-ip')?.trim()
+  if (cloudflare) return cloudflare
   const forwarded = headers.get('x-forwarded-for') ?? ''
-  const ip = forwarded.split(',')[0]?.trim() || 'inconnu'
-  return `ip:${ip}`
+  return forwarded.split(',')[0]?.trim() || 'inconnu'
 }
 
 /** Empreinte non reversible et compacte (FNV-1a 32 bits). */

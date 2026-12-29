@@ -188,3 +188,19 @@ describe('hitPartage — le plafond partage', () => {
     assert.equal(p.vues.length, limit)
   })
 })
+
+describe('l’adresse vient de Cloudflare (revue de sécurité, 29/12)', () => {
+  const entetes = (h: Record<string, string>) => ({ get: (n: string) => h[n.toLowerCase()] ?? null })
+  it('cf-connecting-ip prime sur un x-forwarded-for fourni par le client', () => {
+    assert.equal(identify(undefined, entetes({ 'cf-connecting-ip': '41.1.1.1', 'x-forwarded-for': '1.2.3.4' })), 'ip:41.1.1.1')
+  })
+  it('sans Cloudflare (en local), on lit encore x-forwarded-for', () => {
+    assert.equal(identify(undefined, entetes({ 'x-forwarded-for': '41.0.0.9, 10.0.0.1' })), 'ip:41.0.0.9')
+  })
+  it('les routes /auth et les jetons invalides comptent par adresse', async () => {
+    const { readFileSync } = await import('node:fs')
+    const worker = readFileSync(new URL('../[[...route]].ts', import.meta.url), 'utf-8')
+    assert.match(worker, /identify\(regle === 'auth' \? undefined : tokenOf\(c\), c\.req\.raw\.headers\)/)
+    assert.match(worker, /if \(!c\.get\('userId'\)\) \{\n\s+const verdict = await hitPartage\(/)
+  })
+})

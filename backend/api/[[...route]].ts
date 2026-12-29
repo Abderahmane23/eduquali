@@ -33,6 +33,7 @@ import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
 import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
 import { essaiDuDepot } from './_lib/controle-stockage'
+import { GENRES_IMAGE, GENRES_VIDEO, verifierDepot } from './_lib/depot-verifie'
 import { ecoleQuiCouvre } from './_lib/seance-comprise'
 import { tarifsParProfesseur } from './_lib/tarif-carte'
 import { colonnesDesPreferences } from './_lib/preferences-professeur'
@@ -310,10 +311,13 @@ app.use('*', async (c, next) => {
   const path = c.req.path.replace('/api/v1', '') || '/'
   if (path === '/health') return next()
 
+  // `/auth` compte toujours par adresse (29/12) : on s'y présente sans
+  // session, et un jeton inventé à chaque requête repartait d'un compteur neuf.
+  const regle = ruleFor(c.req.method, path)
   const verdict = await hitPartage(
     c.env as PlafondEnv | undefined,
-    identify(tokenOf(c), c.req.raw.headers),
-    ruleFor(c.req.method, path),
+    identify(regle === 'auth' ? undefined : tokenOf(c), c.req.raw.headers),
+    regle,
   )
 
   c.header('X-RateLimit-Limit', String(verdict.limit))
@@ -378,6 +382,20 @@ app.use('*', async (c, next) => {
     // reconnectera. L'echec reste dans les journaux, l'appelant recoit le refus
     // de la route qu'il visait.
     console.warn('[auth] jeton non verifiable', cause)
+  }
+
+  // Un jeton qui ne correspond à aucun compte se recompte par adresse (29/12) :
+  // sinon, un jeton inventé à chaque requête contournait le plafond.
+  if (!c.get('userId')) {
+    const verdict = await hitPartage(
+      c.env as PlafondEnv | undefined,
+      identify(undefined, c.req.raw.headers),
+      ruleFor(c.req.method, c.req.path.replace('/api/v1', '') || '/'),
+    )
+    if (!verdict.allowed) {
+      c.header('Retry-After', String(verdict.retryAfter))
+      return c.json({ error: `Trop de requêtes. Réessayez dans ${verdict.retryAfter} seconde(s).` }, 429)
+    }
   }
   return next()
 })
@@ -10775,11 +10793,62 @@ async function prevenirLesInscrits(classeId: string, depuis: string) {
  * Tant que Nimba n'est pas configuré, rien ne part : la route le dit, et
  * l'écran propose le lien par WhatsApp.
  */
+/* --- Les SMS d'un établissement : plafonnés et en parallèle (29/12, 0131) --- */
+
+const SMS_PAR_JOUR_ET_ETABLISSEMENT = 200
+
+/**
+ * Les numéros qu'on peut prévenir maintenant : aucun déjà prévenu dans les
+ * 24 dernières heures (par qui que ce soit), et 200 par établissement et par
+ * jour au plus. Sans ce filtre, un établissement envoyait du pourriel à nos
+ * frais (revue de sécurité, 29/12).
+ */
+async function numerosAPrevenir(institutionId: string, numeros: readonly string[]): Promise<string[]> {
+  if (numeros.length === 0) return []
+  const service = asService()
+  const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+  const [{ count }, { data: recents }] = await Promise.all([
+    service.from('sms_envois').select('id', { count: 'exact', head: true }).eq('institution_id', institutionId).gte('created_at', depuis),
+    service.from('sms_envois').select('numero').in('numero', [...numeros]).gte('created_at', depuis),
+  ])
+  const deja = new Set((recents ?? []).map((r) => String(r.numero)))
+  const reste = Math.max(0, SMS_PAR_JOUR_ET_ETABLISSEMENT - (count ?? 0))
+  return numeros.filter((n) => !deja.has(n)).slice(0, reste)
+}
+
+/**
+ * Envoie par lots de huit, en parallèle, et note chaque SMS parti. Un par un,
+ * quarante élèves faisaient attendre l'école 20 à 40 secondes — en 3G, elle
+ * relançait, et l'envoi se doublait.
+ */
+async function envoyerLesSms(institutionId: string, envois: readonly { numero: string; texte: string }[]): Promise<number> {
+  const env = process.env as Record<string, string | undefined>
+  let envoyes = 0
+  for (let i = 0; i < envois.length; i += 8) {
+    const lot = envois.slice(i, i + 8)
+    const resultats = await Promise.allSettled(lot.map((e) => envoyerSms(env, e.numero, e.texte)))
+    const partis = lot.filter((_, k) => {
+      const r = resultats[k]
+      return r.status === 'fulfilled' && r.value.envoye
+    })
+    if (partis.length > 0) {
+      await asService()
+        .from('sms_envois')
+        .insert(partis.map((e) => ({ institution_id: institutionId, numero: e.numero })))
+        .then(() => undefined, () => undefined)
+    }
+    envoyes += partis.length
+    // Non configuré : inutile d'essayer les lots suivants.
+    if (resultats.some((r) => r.status === 'fulfilled' && !r.value.envoye && r.value.raison === 'non-configure')) break
+  }
+  return envoyes
+}
+
 async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ envoyes: number; sansSms: number }> {
   const service = asService()
   const { data } = await service
     .from('institution_class_students')
-    .select('student_name, student_phone, institution_classes ( institutions ( name ) )')
+    .select('student_name, student_phone, institution_classes ( institution_id, institutions ( name ) )')
     .eq('class_id', classeId)
     .eq('status', 'INVITED')
     .is('student_user_id', null)
@@ -10789,20 +10858,21 @@ async function inviterLesNouveaux(classeId: string, depuis: string): Promise<{ e
   const lignes = (data ?? []) as unknown as Record<string, unknown>[]
   if (!lignes.length) return { envoyes: 0, sansSms: 0 }
   type Lie = Record<string, unknown> | Record<string, unknown>[] | null
-  const ecole = String(one(one(lignes[0].institution_classes as Lie)?.institutions as Lie)?.name ?? 'Votre école')
-  const env = process.env as Record<string, string | undefined>
-  let envoyes = 0
-  for (const l of lignes) {
-    const prenom = String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour'
-    const resultat = await envoyerSms(
-      env,
-      String(l.student_phone),
-      invitationDEleve({ prenom, ecole, lien: `${SITE_PUBLIC}/inscription/eleve` }),
-    )
-    if (resultat.envoye) envoyes += 1
-    // Non configuré : inutile d'essayer les suivants.
-    else if (resultat.raison === 'non-configure') break
-  }
+  const classe = one(lignes[0].institution_classes as Lie)
+  const ecole = String(one(classe?.institutions as Lie)?.name ?? 'Votre école')
+  const institutionId = String(classe?.institution_id ?? '')
+  const permis = new Set(await numerosAPrevenir(institutionId, lignes.map((l) => String(l.student_phone))))
+  const envois = lignes
+    .filter((l) => permis.has(String(l.student_phone)))
+    .map((l) => ({
+      numero: String(l.student_phone),
+      texte: invitationDEleve({
+        prenom: String(l.student_name ?? '').trim().split(/\s+/)[0] || 'Bonjour',
+        ecole,
+        lien: `${SITE_PUBLIC}/inscription/eleve`,
+      }),
+    }))
+  const envoyes = await envoyerLesSms(institutionId, envois)
   return { envoyes, sansSms: lignes.length - envoyes }
 }
 
@@ -12324,13 +12394,9 @@ app.post('/institution/classes/:id/lien', async (c) => {
       refuses.push(brut.trim())
     }
   }
-  const env = process.env as Record<string, string | undefined>
-  let envoyes = 0
-  for (const numero of valides) {
-    const resultat = await envoyerSms(env, numero, lienDeClasse({ ecole, classe: String(classe.name ?? ''), lien }))
-    if (resultat.envoye) envoyes += 1
-    else if (resultat.raison === 'non-configure') break
-  }
+  const texte = lienDeClasse({ ecole, classe: String(classe.name ?? ''), lien })
+  const permis = await numerosAPrevenir(institutionId, valides)
+  const envoyes = await envoyerLesSms(institutionId, permis.map((numero) => ({ numero, texte })))
   return c.json({ lien, envoyes, sansSms: valides.length - envoyes, refuses })
 })
 
@@ -14962,6 +15028,11 @@ app.post('/teacher/photo', async (c) => {
   if (corps.data.cle) {
     // Seule une clé déposée par ce compte : une adresse extérieure ne passe pas.
     if (!corps.data.cle.startsWith(`photos/${userId}/`)) return c.json({ error: 'Cette photo n’est pas la vôtre.' }, 403)
+    // Une vraie image, de moins de 3 Mo (29/12) : relue, pas seulement déclarée.
+    if (documents) {
+      const verdict = await verifierDepot(documents, corps.data.cle, { genres: GENRES_IMAGE, maxOctets: 3 * 1024 * 1024 })
+      if (!verdict.ok) return c.json({ error: verdict.motif }, 422)
+    }
     const { error } = await service.from('profiles').update({ photo_path: corps.data.cle }).eq('id', userId)
     if (error) return c.json({ error: 'La photo n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
   }
@@ -15048,6 +15119,16 @@ app.post('/promotions', async (c) => {
   // clé choisie à la main ferait signer n'importe quel fichier du dépôt fermé.
   if (!recu.data.mediaKeys.every((cle) => cleDuDepot(cle, `promotions/${institutionId}/`))) {
     return c.json({ error: 'Ces médias n’ont pas été déposés par votre établissement.' }, 403)
+  }
+  // De vraies images (5 Mo) ou une vraie vidéo MP4 (50 Mo), relues (29/12).
+  if (documents) {
+    for (const cle of recu.data.mediaKeys) {
+      const estVideo = cle.endsWith('.mp4')
+      const verdict = await verifierDepot(documents, cle, estVideo
+        ? { genres: ['mp4'], maxOctets: 50 * 1024 * 1024 }
+        : { genres: GENRES_IMAGE, maxOctets: 5 * 1024 * 1024 })
+      if (!verdict.ok) return c.json({ error: verdict.motif }, 422)
+    }
   }
 
   const jours = recu.data.durationDays ?? 30
@@ -17806,6 +17887,23 @@ app.post('/teacher/documents/:id/uploaded', async (c) => {
 
   const teacherId = await teacherIdOf(userId)
   if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+
+  // Une vraie image ou un vrai PDF, de 12 Mo au plus (29/12) : relu avant que
+  // la pièce passe « déposée » et arrive devant l'équipe.
+  if (documents) {
+    const { data: piece } = await asService()
+      .from('teacher_documents')
+      .select('storage_path')
+      .eq('id', c.req.param('id'))
+      .eq('teacher_id', teacherId)
+      .eq('status', 'PENDING_UPLOAD')
+      .maybeSingle()
+    const cle = (piece?.storage_path as string | null) ?? null
+    if (cle) {
+      const verdict = await verifierDepot(documents, cle, { genres: [...GENRES_IMAGE, 'pdf'], maxOctets: 12 * 1024 * 1024 })
+      if (!verdict.ok) return c.json({ error: verdict.motif }, 422)
+    }
+  }
 
   const { data, error } = await asService()
     .from('teacher_documents')
@@ -21909,8 +22007,7 @@ app.get('/operations/publications', async (c) => {
     // Les avis avec un commentaire (lot 7) : une note seule ne se relit pas.
     service
       .from('avis_cours')
-      .select('id, course_id, note, commentaire, updated_at, video_courses ( title ), profiles!avis_cours_user_id_fkey ( first_name, last_name )')
-      .eq('masque', false)
+      .select('id, course_id, note, commentaire, masque, updated_at, video_courses ( title ), profiles!avis_cours_user_id_fkey ( first_name, last_name )')
       .not('commentaire', 'is', null)
       .order('updated_at', { ascending: false })
       .limit(200),
@@ -21930,6 +22027,14 @@ app.get('/operations/publications', async (c) => {
   const validees = new Set(
     (relues.data ?? []).filter((r) => r.decision === 'VALIDEE').map((r) => `${r.kind}:${r.objet_id}`),
   )
+  // Un avis masqué ne revient que s'il a été republié après son retrait.
+  const retraits = new Map(
+    (relues.data ?? [])
+      .filter((r) => r.kind === 'AVIS' && r.decision === 'RETIREE')
+      .map((r) => [String(r.objet_id), Date.parse(String(r.decided_at))]),
+  )
+  const avisARelire = (avis.data ?? []).filter((a) =>
+    !a.masque || Date.parse(String(a.updated_at)) > (retraits.get(String(a.id)) ?? Infinity))
   const aRelire = [
     ...(cours.data ?? []).map((l) => ({
       genre: 'COURS_DIRECT' as GenreRelu,
@@ -21961,7 +22066,7 @@ app.get('/operations/publications', async (c) => {
       publieLe: String(o.published_at ?? o.created_at),
       lien: `/offres/${o.id}`,
     })),
-    ...(avis.data ?? []).map((a) => {
+    ...avisARelire.map((a) => {
       const profil = one(a.profiles as never) as { first_name?: string; last_name?: string } | undefined
       return {
         genre: 'AVIS' as GenreRelu,
@@ -22014,7 +22119,7 @@ app.post('/operations/publications/:genre/:id/decision', async (c) => {
       ? 'id, user_id, course_id, video_courses ( title )'
       : 'id, title, teacher_id, teachers ( user_id )'
   const requete = service.from(table).select(colonnes).eq('id', id)
-  const { data: lue } = await (genre === 'AVIS' ? requete.eq('masque', false) : requete.eq('status', 'PUBLISHED')).maybeSingle()
+  const { data: lue } = await (genre === 'AVIS' ? requete : requete.eq('status', 'PUBLISHED')).maybeSingle()
   const publication = lue as unknown as Record<string, unknown> | null
   if (!publication) return c.json({ error: 'Cette publication n’est plus en ligne.' }, 409)
   const titre = String(
@@ -22061,6 +22166,11 @@ app.post('/operations/publications/:genre/:id/decision', async (c) => {
         })
         .then(() => undefined, () => undefined)
     }
+  }
+
+  // Valider un avis masqué puis republié le rouvre au public.
+  if (genre === 'AVIS' && corps.data.decision === 'VALIDEE') {
+    await service.from('avis_cours').update({ masque: false }).eq('id', id)
   }
 
   const { error } = await service.from('relectures').upsert({
@@ -23144,6 +23254,15 @@ app.post('/courses/:id/avis', async (c) => {
     return c.json({ error: 'Seuls les élèves qui ont acheté ce cours peuvent le noter.' }, 403)
   }
   const service = asService()
+  // Un avis masqué par l'équipe le reste quand on le republie (revue de
+  // sécurité, 29/12) : il revient dans la file, et seule l'équipe le rouvre.
+  const { data: existant } = await service
+    .from('avis_cours')
+    .select('id, masque')
+    .eq('course_id', courseId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  const masque = existant?.masque === true
   const { data, error } = await service
     .from('avis_cours')
     .upsert(
@@ -23152,7 +23271,7 @@ app.post('/courses/:id/avis', async (c) => {
         user_id: userId,
         note: corps.data.note,
         commentaire: corps.data.commentaire || null,
-        masque: false,
+        masque,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'course_id,user_id' },
@@ -23163,8 +23282,11 @@ app.post('/courses/:id/avis', async (c) => {
     console.error('[avis] enregistrement impossible', error?.message)
     return c.json({ error: 'Votre avis n’a pas été enregistré. Réessayez dans un instant.' }, 503)
   }
-  // Un avis modifié se relit de nouveau (0128).
-  await service.from('relectures').delete().eq('kind', 'AVIS').eq('objet_id', String(data.id))
+  // Un avis modifié se relit de nouveau (0128) ; une décision de retrait, elle,
+  // ne s'efface jamais : l'avis masqué revient dans la file par sa date.
+  if (!masque) {
+    await service.from('relectures').delete().eq('kind', 'AVIS').eq('objet_id', String(data.id)).eq('decision', 'VALIDEE')
+  }
   return c.json(await avisDuCours(courseId, userId), 201)
 })
 
@@ -23589,7 +23711,7 @@ app.get('/courses/:id/content', async (c) => {
     .from('course_items')
     .select(
       'id, chapter_id, kind, title, position, duration_seconds, '
-        + 'provider_status, provider_video_id, subtitles_lang',
+        + 'provider_status, provider_video_id, subtitles_lang, local_path',
     )
     .in('chapter_id', ids)
     .order('position', { ascending: true })
@@ -23666,6 +23788,14 @@ app.get('/courses/:id/content', async (c) => {
         .from('course_items')
         .update({ provider_status: etat })
         .eq('id', element.id as string)
+
+      // Encodée : Stream a sa copie, l'original R2 n'a plus de raison d'être
+      // (revue de sécurité, 29/12). Le garder, c'était laisser la vidéo entière
+      // dans le dépôt, et la payer deux fois. La clé reste en base pour qu'un
+      // nouveau dépôt sur le même élément reste possible.
+      if (etat === 'READY' && documents && typeof element.local_path === 'string') {
+        await documents.remove(element.local_path).catch(() => false)
+      }
     }
   }
 
@@ -24486,6 +24616,15 @@ app.post('/courses/items/:id/envoi/fermer', async (c) => {
     return c.json({ error: 'Les parties n’ont pas pu être assemblées.' }, 502)
   }
 
+  // Une vraie vidéo, du poids annoncé (29/12) : une partie peut être plus
+  // lourde que déclaré, et rien d'autre ne le verrait avant Stream.
+  const conforme = await verifierDepot(documents, cle, { genres: GENRES_VIDEO, maxOctets: Math.max(octets, 1) + 1024 * 1024 })
+  if (!conforme.ok) {
+    await service.from('course_items').update({ upload_id: null, provider_status: 'FAILED', updated_at: new Date().toISOString() }).eq('id', element.id as string)
+    await service.from('course_item_parts').delete().eq('item_id', element.id as string)
+    return c.json({ error: conforme.motif }, 422)
+  }
+
   // L'envoi est fini : on efface son etat. Le garder ferait croire a un envoi
   // en cours, et un nouveau depot sur le meme element reprendrait un envoi
   // que R2 a deja ferme.
@@ -24560,6 +24699,10 @@ app.post('/courses/items/:id/uploaded', async (c) => {
 
   const cle = element.local_path as string | null
   if (!cle) return c.json({ error: 'Aucun fichier attendu.' }, 409)
+
+  // Une vraie vidéo, de 600 Mo au plus (29/12).
+  const conforme = await verifierDepot(documents, cle, { genres: GENRES_VIDEO, maxOctets: 600 * 1000 * 1000 })
+  if (!conforme.ok) return c.json({ error: conforme.motif }, 422)
 
   const lecture = await documents.presign({
     method: 'GET',
@@ -26505,6 +26648,10 @@ app.post('/quiz/:id/etapes', async (c) => {
     const auteur = await teacherIdOf(userId)
     if (!auteur || !cleDuDepot(corps.data.imagePath, `quiz/${auteur}/`)) {
       return c.json({ error: 'Cette image n’a pas été déposée par vous.' }, 403)
+    }
+    if (documents) {
+      const verdict = await verifierDepot(documents, corps.data.imagePath, { genres: GENRES_IMAGE, maxOctets: 2 * 1024 * 1024 })
+      if (!verdict.ok) return c.json({ error: verdict.motif }, 422)
     }
   }
 
