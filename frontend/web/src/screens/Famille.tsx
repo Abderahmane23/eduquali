@@ -513,7 +513,9 @@ export function AccueilFamille() {
   return (
     // L'accueil a sa chouette : une place payée ici se confirme par un bandeau.
     <ChouetteDejaLa.Provider value={CHOUETTE_DE_L_ACCUEIL}>
-      <div className="screen tb">
+      {/* La bande violette foncée en haut, pour l'élève seulement (lot 8) :
+          sa carte se pose à cheval dessus. */}
+      <div className={eleve ? 'screen tb tb--bande' : 'screen tb'}>
         <CarteDeLEleve
           nom={session?.displayName ?? ''}
           classe={classe}
@@ -791,7 +793,7 @@ function JeMePrepare({
       <h2 id="je-me-prepare" className="tb-section__titre">Je me prépare</h2>
       <div className="je-me-prepare">
         {tuiles.map((t) => (
-          <Link key={t.vers} className="tuile-preparer" to={t.vers}>
+          <Link key={t.vers} className="tuile-preparer" data-ton={t.ton} to={t.vers}>
             <TuileIcone icone={t.icone} ton={t.ton} />
             <strong className="tuile-preparer__titre">{t.titre}</strong>
             <span className="tuile-preparer__detail">{t.detail}</span>

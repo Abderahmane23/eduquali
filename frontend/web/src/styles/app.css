@@ -18682,3 +18682,97 @@ a.tb-ligne {
   align-items: center;
   gap: var(--espace-2);
 }
+
+/* =====================================================================
+   Le design de l'accueil de l'élève (29/12, lot 8)
+   =====================================================================
+
+   Trois propositions retenues : une bande violette foncée en haut, sous la
+   carte de l'élève ; les tuiles « Je me prépare » teintées de leur couleur ;
+   le Q de la marque en filigrane, à deux endroits (la carte « Maintenant »,
+   les écrans vides à icône) ; dans la bande, la carte de l'élève le
+   cachait. Le filigrane est un masque : sa couleur vient d'un jeton. */
+
+:root {
+  --filigrane-q: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 100'%3E%3Ccircle cx='50' cy='47' r='26' fill='none' stroke='black' stroke-width='22'/%3E%3Cpath d='M39 52H69L107 90H77Z'/%3E%3C/svg%3E");
+}
+
+/* La bande : elle déborde largement, et la colonne principale la rogne à
+   ses bords. Elle va donc de la barre latérale au bord de l'écran, sans
+   élargir la page. Le rognage ne vaut que pour cet accueil. */
+main:has(> .tb--bande) {
+  overflow-x: clip;
+}
+
+.tb--bande {
+  position: relative;
+  isolation: isolate;
+}
+
+.tb--bande::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  inset-inline: -100vmax;
+  height: calc(var(--espace-5) + 88px);
+  background: var(--violette-fonce);
+  content: '';
+}
+
+/* La carte « Maintenant » : le Q, grand et à peine visible, dans son coin. */
+.maintenant {
+  position: relative;
+  isolation: isolate;
+}
+
+.maintenant::after {
+  position: absolute;
+  z-index: -1;
+  right: calc(var(--espace-5) * -1);
+  bottom: calc(var(--espace-6) * -1);
+  width: 180px;
+  height: 160px;
+  background: var(--sur-violette);
+  opacity: 0.07;
+  content: '';
+  mask: var(--filigrane-q) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Un écran vide à icône (la chouette a déjà sa place) : le Q derrière. */
+.empty:has(> .empty__icon) {
+  position: relative;
+  isolation: isolate;
+}
+
+.empty:has(> .empty__icon)::before {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--espace-8) - 28px);
+  left: 50%;
+  width: 104px;
+  height: 93px;
+  background: var(--violette);
+  opacity: 0.05;
+  content: '';
+  transform: translateX(-50%);
+  mask: var(--filigrane-q) center / contain no-repeat;
+}
+
+/* Les tuiles « Je me prépare », teintées de leur couleur ; leur icône passe
+   sur la feuille, pour rester visible. */
+.tuile-preparer[data-ton='violette'] {
+  background: var(--violette-pale);
+}
+
+.tuile-preparer[data-ton='jaune'] {
+  background: var(--surligneur-pale);
+}
+
+.tuile-preparer[data-ton='vert'] {
+  background: var(--vert-pale);
+}
+
+.tuile-preparer[data-ton] .tuile-icone {
+  background: var(--feuille);
+}

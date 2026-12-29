@@ -95,7 +95,9 @@ describe('les tableaux de bord du 27/12 au soir', () => {
 
   it('LES TROIS TABLEAUX ONT LA MÊME GRILLE', () => {
     for (const source of [eleve, prof, ecole]) {
-      for (const classe of ['className="screen tb"', 'className="tb-grille"', 'className="tb-principale"', 'className="tb-cote"']) {
+      // « screen tb » sans `className="` : chez l'élève, la classe porte aussi
+      // la bande violette du lot 8 (29/12).
+      for (const classe of ['screen tb', 'className="tb-grille"', 'className="tb-principale"', 'className="tb-cote"']) {
         expect(source).toContain(classe)
       }
     }
