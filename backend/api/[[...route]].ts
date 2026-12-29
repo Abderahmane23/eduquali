@@ -14835,6 +14835,20 @@ async function mettreEnLigneSiPrete(promotionId: string): Promise<boolean> {
  * octets — une image de deux mega qui traverserait un Worker coute du temps
  * de calcul facture pour rien.
  */
+/**
+ * Une clé du dépôt fermé appartient-elle à ce préfixe ? (revue de sécurité,
+ * 29/12). Toute clé reçue d'un client se vérifie avant d'être enregistrée ou
+ * signée : sinon, un compte fait signer n'importe quel fichier — la vidéo
+ * d'origine d'un cours payant, une pièce d'identité.
+ */
+function cleDuDepot(cle: unknown, prefixe: string): cle is string {
+  return typeof cle === 'string'
+    && cle.startsWith(prefixe)
+    && !cle.includes('..')
+    && !cle.includes('//')
+    && cle.length <= 300
+}
+
 app.post('/promotions/media', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -14984,7 +14998,7 @@ const promotionSchema = z.object({
   message: z.string().trim().max(400).optional(),
   // Les cles rendues par `/promotions/media`. On ne prend pas d'URL : une
   // adresse exterieure sortirait du depot ferme, et rien ne la signerait.
-  mediaKeys: z.array(z.string().trim().min(1)).min(1).max(4),
+  mediaKeys: z.array(z.string().trim().min(1).max(200)).min(1).max(4),
   // De un à quatre-vingt-dix jours (28/12) : le simulateur compte au jour.
   durationDays: z.number().int().min(1).max(90).optional(),
   /*
@@ -15029,6 +15043,11 @@ app.post('/promotions', async (c) => {
       { error: 'Donnez un titre et au moins une image.', details: recu.error.issues },
       422,
     )
+  }
+  // Des médias déposés par CET établissement (revue de sécurité, 29/12) : une
+  // clé choisie à la main ferait signer n'importe quel fichier du dépôt fermé.
+  if (!recu.data.mediaKeys.every((cle) => cleDuDepot(cle, `promotions/${institutionId}/`))) {
+    return c.json({ error: 'Ces médias n’ont pas été déposés par votre établissement.' }, 403)
   }
 
   const jours = recu.data.durationDays ?? 30
@@ -16362,7 +16381,9 @@ app.get('/promotions/feed', async (c) => {
   if (documents) {
     for (const p of (data ?? []) as unknown as Record<string, unknown>[]) {
       const cle = String(p.media_paths ?? '').split(',')[0]
-      if (!cle) continue
+      // Seulement une clé d'annonce (29/12) : une ligne ancienne qui en
+      // porterait une autre ne se signe pas.
+      if (!cleDuDepot(cle, 'promotions/')) continue
       const url = await documents
         .presign({ method: 'GET', key: cle, expiresInSeconds: 3600 })
         .catch(() => null)
@@ -19002,7 +19023,7 @@ app.get('/operations/annonces', async (c) => {
   for (const p of annonces) {
     const ecole = one(p.institutions as LiePanneau)
     const cle = String(p.media_paths ?? '').split(',')[0]
-    const url = cle && documents
+    const url = cleDuDepot(cle, 'promotions/') && documents
       ? await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
       : null
     const debut = Date.parse(String(p.starts_at ?? ''))
@@ -26352,7 +26373,9 @@ async function signerImagesDuQuiz(quiz: unknown): Promise<unknown> {
       const cle = etape.imagePath
       delete etape.imagePath
 
-      if (typeof cle !== 'string' || cle.length === 0 || !documents) {
+      // Seulement une clé de quiz (29/12) : une ligne ancienne qui en porterait
+      // une autre ne se signe pas.
+      if (typeof cle !== 'string' || !cleDuDepot(cle, 'quiz/') || !documents) {
         return { ...etape, imageUrl: null }
       }
 
@@ -26474,6 +26497,16 @@ app.post('/quiz/:id/etapes', async (c) => {
 
   const corps = etapeSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+
+  // Une image déposée par CE professeur (revue de sécurité, 29/12) : une clé
+  // choisie à la main ferait signer n'importe quel fichier du dépôt fermé —
+  // la vidéo d'origine d'un cours payant, une pièce d'identité.
+  if (corps.data.imagePath) {
+    const auteur = await teacherIdOf(userId)
+    if (!auteur || !cleDuDepot(corps.data.imagePath, `quiz/${auteur}/`)) {
+      return c.json({ error: 'Cette image n’a pas été déposée par vous.' }, 403)
+    }
+  }
 
   /*
    * Ce qui vaut pour une étape dépend du type du quiz.
