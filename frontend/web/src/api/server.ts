@@ -1,4 +1,5 @@
 import { avancement, bornesDeLaPartie } from '../lib/envoi'
+import { reduireImage } from '../lib/reduireImage'
 import { ApiError } from './client'
 import { fetchGarde } from '../lib/garde'
 
@@ -644,7 +645,9 @@ export const dossier = {
    * serveur facturé au temps de calcul reviendrait à payer pour recopier un
    * fichier d'un tuyau dans un autre.
    */
-  async deposer(type: TypePiece, fichier: File): Promise<Piece> {
+  async deposer(type: TypePiece, choisi: File): Promise<Piece> {
+    // Une photo de diplôme reste lisible à 2 200 px ; un PDF part tel quel.
+    const fichier = await reduireImage(choisi, { cote: 2200, maxOctets: 1_500_000 })
     const { id, uploadUrl } = await appel<{ id: string; uploadUrl: string }>(
       '/teacher/documents',
       {
@@ -3387,6 +3390,8 @@ export const quiz = {
 
   /** Le catalogue : les quiz publiés et publics. */
   catalogue: () => appel<{ quizzes: QuizDuCatalogue[] }>('/quiz'),
+  /** Le nombre de quiz pas encore passés, pour la pastille de la barre. */
+  aFaire: () => appel<{ nombre: number }>('/eleve/quiz-a-faire'),
 
   /**
    * Le résultat de l'élève connecté sur un quiz qu'il a déjà passé (24/12).
@@ -3405,15 +3410,16 @@ export const quiz = {
    * paramètres, et R2 calcule sa signature **sur les en-têtes**. En ajouter un
    * fait refuser la requête avec un 403 qui ressemble à un problème de droits.
    */
-  deposerImage: async (fichier: File): Promise<string> => {
+  deposerImage: async (choisi: File): Promise<string> => {
     const types: Record<string, true> = {
       'image/jpeg': true,
       'image/png': true,
       'image/webp': true,
     }
-    if (!types[fichier.type]) {
+    if (!types[choisi.type]) {
       throw new ApiError('Choisissez une image JPEG, PNG ou WebP.', 422)
     }
+    const fichier = await reduireImage(choisi, { cote: 1280 })
 
     const { key, uploadUrl } = await appel<{
       key: string
@@ -4008,7 +4014,8 @@ export interface PageDesAnnonces {
 export const documentsDeLEcole = {
   liste: () => appel<{ documents: DocumentDEcole[] }>('/institution/documents'),
 
-  deposer: async (fichier: File, type: DocumentDEcole['type']): Promise<{ id: string }> => {
+  deposer: async (choisi: File, type: DocumentDEcole['type']): Promise<{ id: string }> => {
+    const fichier = await reduireImage(choisi, { cote: 2200, maxOctets: 1_500_000 })
     const { key, uploadUrl } = await appel<{ key: string; uploadUrl: string }>('/institution/documents/depot', {
       method: 'POST',
       body: { contentType: fichier.type, sizeBytes: fichier.size },

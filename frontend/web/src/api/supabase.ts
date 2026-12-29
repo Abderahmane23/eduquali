@@ -81,6 +81,11 @@ import type {
  * une securite — et le croire serait la meilleure facon de s'en remettre a
  * un controle que le premier `curl` contourne.
  */
+/** Le catalogue lu une fois pour tous les écrans, une minute. */
+const DUREE_DU_CATALOGUE = 60_000
+let catalogueEnMemoire: { quand: number; promesse: Promise<VideoCourse[]> } | null = null
+let niveauxEnMemoire: Promise<RefItem[]> | null = null
+
 export class SupabaseApi implements VeriprofApi {
   constructor(private readonly db: SupabaseClient) {}
 
@@ -553,6 +558,15 @@ export class SupabaseApi implements VeriprofApi {
   }
 
   async levels(): Promise<RefItem[]> {
+    // Les niveaux ne changent pas pendant une visite : lus une fois.
+    niveauxEnMemoire ??= this.lireLesNiveaux()
+    niveauxEnMemoire.catch(() => {
+      niveauxEnMemoire = null
+    })
+    return niveauxEnMemoire
+  }
+
+  private async lireLesNiveaux(): Promise<RefItem[]> {
     const rows = await this.rows(() =>
       this.db
         .from('levels')
@@ -1619,6 +1633,23 @@ export class SupabaseApi implements VeriprofApi {
    * (migration 0007) : c'est une vitrine, et elle doit se lire sans compte.
    */
   async videoCourses(query: { subjectId?: string } = {}): Promise<VideoCourse[]> {
+    if (query.subjectId) return this.lireLesCours({ subjectId: query.subjectId })
+    // Une lecture pour tous les écrans pendant une minute (revue de
+    // performance, 29/12) : la vitrine, la famille et la fiche d'un
+    // professeur lisaient chacune tout le catalogue.
+    if (catalogueEnMemoire && Date.now() - catalogueEnMemoire.quand < DUREE_DU_CATALOGUE) {
+      return catalogueEnMemoire.promesse
+    }
+    const promesse = this.lireLesCours({})
+    catalogueEnMemoire = { quand: Date.now(), promesse }
+    promesse.catch(() => {
+      if (catalogueEnMemoire?.promesse === promesse) catalogueEnMemoire = null
+    })
+    return promesse
+  }
+
+  private async lireLesCours(filtre: { subjectId?: string; id?: string }): Promise<VideoCourse[]> {
+    const query = filtre
     const rows = await this.rows(() => {
       /*
        * `*` et non la liste des colonnes, depuis le 23/10.
@@ -1658,6 +1689,7 @@ export class SupabaseApi implements VeriprofApi {
         )
         .eq('status', 'PUBLISHED')
       if (query.subjectId) request = request.eq('subject_id', query.subjectId)
+      if (query.id) request = request.eq('id', query.id)
       return request
     })
     if (rows.length === 0) return []
@@ -1787,8 +1819,14 @@ export class SupabaseApi implements VeriprofApi {
   }
 
   async videoCourse(id: string): Promise<VideoCourse | null> {
-    const rows = await this.videoCourses()
-    return rows.find((course) => course.id === id) ?? null
+    // Le catalogue déjà lu sert ; sinon une seule ligne, et non tout le
+    // catalogue pour en garder une.
+    if (catalogueEnMemoire && Date.now() - catalogueEnMemoire.quand < DUREE_DU_CATALOGUE) {
+      const lu = (await catalogueEnMemoire.promesse.catch(() => [])).find((course) => course.id === id)
+      if (lu) return lu
+    }
+    const rows = await this.lireLesCours({ id })
+    return rows[0] ?? null
   }
 
   /**
@@ -1935,10 +1973,28 @@ export class SupabaseApi implements VeriprofApi {
    * surtout une valeur **constante** que la sonde des jointures sait relire.
    */
   private readonly teacherColumnsParMatiere = `
-    id, user_id, headline, bio, city, years_experience, availability,
+    id, user_id, headline, city, years_experience, availability,
     identity_status, diploma_status, photo_publique,
     profiles!teachers_user_id_fkey ( id, first_name, last_name, photo_path ),
     teacher_subjects!inner ( subjects ( id, name, code ) ),
+    teacher_levels ( levels ( id, name, code, category ) ),
+    teacher_certifications ( id, score, issued_at,
+                             subjects ( id, name, code ),
+                             levels ( id, name, code, category ) ),
+    teacher_experiences ( id, institution_name, position, city,
+                          start_date, end_date, verification_status )
+  `
+
+  /**
+   * Les colonnes de la carte de l'annuaire : la fiche, sans la présentation,
+   * que seule la page du professeur affiche et relit (revue de performance,
+   * 29/12). Le reste sert au classement.
+   */
+  private readonly teacherColumnsDeLaCarte = `
+    id, user_id, headline, city, years_experience, availability,
+    identity_status, diploma_status, photo_publique,
+    profiles!teachers_user_id_fkey ( id, first_name, last_name, photo_path ),
+    teacher_subjects ( subjects ( id, name, code ) ),
     teacher_levels ( levels ( id, name, code, category ) ),
     teacher_certifications ( id, score, issued_at,
                              subjects ( id, name, code ),
@@ -2079,7 +2135,7 @@ export class SupabaseApi implements VeriprofApi {
        */
       let request = query.subjectId
         ? this.db.from('teachers').select(this.teacherColumnsParMatiere)
-        : this.db.from('teachers').select(this.teacherColumns)
+        : this.db.from('teachers').select(this.teacherColumnsDeLaCarte)
       if (query.subjectId) {
         request = request.eq('teacher_subjects.subject_id', query.subjectId)
       }

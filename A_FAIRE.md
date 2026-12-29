@@ -28,13 +28,13 @@ Tirée des deux revues de code du 29/12 et des mesures réelles (dépôt de deux
 - [x] 15. Un client de base par requête, lectures en parallèle avant l'IA *(les étapes de quiz en un appel restent à faire)*.
 
 **Lot D — Site**
-- [ ] 16. Fiche de cours sans tout le catalogue ; catalogue par pages, cache partagé.
-- [ ] 17. Images réduites avant l'envoi ; plafond serveur 500 Ko.
-- [ ] 18. Annuaire : colonnes de la carte, par pages.
-- [ ] 19. Pastilles : un compteur, sans relecture à chaque page.
-- [ ] 20. Moyenne des notes tenue en base.
-- [ ] 21. Labo et animations de l'accueil chargés à l'approche.
-- [ ] 22. Miniature de cours stockée une fois.
+- [x] 16. Fiche de cours sans tout le catalogue ; catalogue et niveaux lus une fois pour tous les écrans *(les pages du catalogue, quand il dépassera une cinquantaine de cours)*.
+- [x] 17. Images réduites avant l'envoi (photo 800 px, documents 2 200 px) ; photo de profil plafonnée à 1 Mo *(annonces et quiz gardent leur plafond : le mobile envoie encore sans réduire)*.
+- [x] 18. Annuaire : la carte sans la présentation *(les pages, quand le classement passera au serveur)*.
+- [x] 19. Pastille des quiz : un compteur gardé cinq minutes ; la cloche inutilisée retirée.
+- [x] 20. Moyenne des notes calculée par la base (0133) ; l'avis du lecteur lu à part.
+- [x] 21. Labo et animations de l'accueil chargés à l'approche.
+- [x] 22. Couverture d'un cours gardée au bord du réseau dix minutes.
 
 **Lot E — Chantiers plus lourds**
 - [ ] 23. Accueils élève et professeur en une requête.

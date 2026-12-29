@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, type CSSProperties } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Affiche, Surlignage } from '../components/kit'
@@ -8,6 +8,33 @@ import { Section } from './PagePublique'
 import { VisuelDuSite } from './Visuels'
 
 const LaboTableau = lazy(() => import('../labo/LaboTableau').then((m) => ({ default: m.LaboTableau })))
+
+/**
+ * Monte son contenu quand la section approche de l'écran (revue de
+ * performance, 29/12) : le labo et ses animations pèsent plus que le reste
+ * de la page, et la plupart des visiteurs lisent le haut sans descendre.
+ */
+function AlApproche({ children }: { children: ReactNode }) {
+  const repere = useRef<HTMLDivElement>(null)
+  const [proche, setProche] = useState(false)
+  useEffect(() => {
+    const el = repere.current
+    if (!el || proche) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setProche(true)
+      return
+    }
+    const veilleur = new IntersectionObserver(
+      (entrees) => {
+        if (entrees.some((e) => e.isIntersecting)) setProche(true)
+      },
+      { rootMargin: '600px 0px' },
+    )
+    veilleur.observe(el)
+    return () => veilleur.disconnect()
+  }, [proche])
+  return <div ref={repere}>{proche ? children : null}</div>
+}
 
 /**
  * La page d'accueil du site (28/12, soir).
@@ -159,9 +186,11 @@ export function AccueilDuSite() {
             {page.labo.texte} <Link to={page.labo.lien.vers}>{page.labo.lien.texte}</Link>.
           </p>
         </div>
-        <Suspense fallback={null}>
-          <LaboTableau mode="visiteur" />
-        </Suspense>
+        <AlApproche>
+          <Suspense fallback={null}>
+            <LaboTableau mode="visiteur" />
+          </Suspense>
+        </AlApproche>
       </Section>
 
       {/* --- 5. Professeurs ou formateurs --------------------------------- */}

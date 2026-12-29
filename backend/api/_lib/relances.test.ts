@@ -117,7 +117,8 @@ describe('les routes de la série du 20/12', () => {
   })
 
   it('UNE ÉPREUVE : HORS CATALOGUE, UN QUIZ NEUF, JAMAIS DEUX FOIS', () => {
-    assert.match(bloc("app.get('/quiz'"), /olympiades_epreuves/)
+    // La liste vit dans `quizDuCatalogue` depuis le 29/12 (la pastille compte avec elle).
+    assert.match(bloc('async function quizDuCatalogue'), /olympiades_epreuves/)
     const b = bloc("app.post('/olympiades/epreuves'")
     assert.match(b, /déjà été passé/)
     assert.match(b, /visibility: 'PRIVATE'/)

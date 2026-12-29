@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 
 import { photoDuProfil } from '../api/server'
+import { reduireImage } from '../lib/reduireImage'
 import { useAsync } from '../lib/useAsync'
 import { Banner, Button, Card } from './ui'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const TROIS_MO = 3 * 1024 * 1024
+const UN_MO = 1024 * 1024
 
 /**
  * La photo de profil du professeur (29/12, lot 9).
@@ -20,17 +21,20 @@ export function PhotoDuProfil() {
   const [erreur, setErreur] = useState<string>()
   const p = lecture.data
 
-  const deposer = async (choisi: File) => {
+  const deposer = async (original: File) => {
     setErreur(undefined)
-    if (!TYPES.includes(choisi.type)) {
+    if (!TYPES.includes(original.type)) {
       setErreur('Une photo JPEG, PNG ou WebP est attendue.')
       return
     }
-    if (choisi.size > TROIS_MO) {
-      setErreur('La photo doit peser moins de 3 Mo.')
+    setEnvoi(true)
+    // Affichée en 400 px au plus : réduite à 800 avant l'envoi.
+    const choisi = await reduireImage(original, { cote: 800, maxOctets: 300_000 })
+    if (choisi.size > UN_MO) {
+      setErreur('La photo doit peser moins de 1 Mo.')
+      setEnvoi(false)
       return
     }
-    setEnvoi(true)
     try {
       const depot = await photoDuProfil.depot(choisi.type, choisi.size)
       const envoye = await fetch(depot.uploadUrl, { method: 'PUT', body: choisi, headers: { 'Content-Type': choisi.type } })

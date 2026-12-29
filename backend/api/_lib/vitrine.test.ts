@@ -353,7 +353,9 @@ describe('la vitrine a une vignette, tiree de la video', () => {
      * de calcul, pour un fichier que Cloudflare sert deja mieux que nous
      * depuis son reseau.
      */
-    assert.match(cover, /c\.redirect\(lecture\.thumbnail, 302\)/)
+    // Une redirection écrite à la main depuis le 29/12, pour être gardée au
+    // bord du réseau : c'est toujours une 302 vers la capture de Stream.
+    assert.match(cover, /status: 302,\s*headers: \{ Location: lecture\.thumbnail/)
     assert.doesNotMatch(
       cover,
       /arrayBuffer|\.body|fetch\(/,

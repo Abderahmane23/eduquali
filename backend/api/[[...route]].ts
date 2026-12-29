@@ -4702,6 +4702,14 @@ app.get('/eleve/cours/avancement', async (c) => {
 app.get('/courses/:id/cover', async (c) => {
   if (!video) return c.json({ error: 'Vidéo non configurée.' }, 503)
 
+  // La redirection est gardée au bord du réseau dix minutes (revue de
+  // performance, 29/12) : une vitrine de vingt cartes refaisait vingt fois
+  // deux lectures de base et une signature Stream.
+  const bord = (globalThis as unknown as { caches?: { default?: CacheDeBord } }).caches?.default
+  const cle = new Request(`${new URL(c.req.url).origin}/couverture/${encodeURIComponent(c.req.param('id'))}`)
+  const gardee = bord ? await bord.match(cle).catch(() => undefined) : undefined
+  if (gardee) return new Response(null, gardee)
+
   const service = asService()
 
   // Le premier element video **pret** du cours, dans l'ordre des chapitres
@@ -4731,8 +4739,18 @@ app.get('/courses/:id/cover', async (c) => {
 
   try {
     const lecture = await video.playbackUrls(videoId, { ttlSeconds: 3600 })
-    c.header('Cache-Control', 'public, max-age=600')
-    return c.redirect(lecture.thumbnail, 302)
+    const reponse = new Response(null, {
+      status: 302,
+      headers: { Location: lecture.thumbnail, 'Cache-Control': 'public, max-age=600' },
+    })
+    if (bord) {
+      try {
+        c.executionCtx.waitUntil(bord.put(cle, reponse.clone()).catch(() => undefined))
+      } catch {
+        // Hors de Workers (épreuves), pas de cache de bord : rien à garder.
+      }
+    }
+    return reponse
   } catch (cause) {
     console.error('[vitrine] vignette indisponible', cause)
     // 404 et non 500 : pour un client qui charge une image, les deux se
@@ -4741,6 +4759,12 @@ app.get('/courses/:id/cover', async (c) => {
     return c.json({ error: 'Vignette indisponible.' }, 404)
   }
 })
+
+/** Le cache de bord de Cloudflare, réduit à ce que la couverture en utilise. */
+interface CacheDeBord {
+  match(cle: Request): Promise<Response | undefined>
+  put(cle: Request, reponse: Response): Promise<void>
+}
 
 app.get('/courses/counters', async (c) => {
   const brut = c.req.query('ids') ?? ''
@@ -15017,7 +15041,7 @@ app.post('/teacher/photo/depot', async (c) => {
   const extension = TYPES_DE_PHOTO[String(corps.contentType ?? '')]
   if (!extension) return c.json({ error: 'Une photo JPEG, PNG ou WebP est attendue.' }, 422)
   const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
-  if (taille <= 0 || taille > 3 * 1024 * 1024) return c.json({ error: 'La photo doit peser moins de 3 Mo.' }, 422)
+  if (taille <= 0 || taille > 1024 * 1024) return c.json({ error: 'La photo doit peser moins de 1 Mo.' }, 422)
   const cle = `photos/${userId}/${Date.now()}.${extension}`
   const url = await documents.presign({ method: 'PUT', key: cle, expiresInSeconds: 600 })
   return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
@@ -15057,7 +15081,7 @@ app.post('/teacher/photo', async (c) => {
     if (!corps.data.cle.startsWith(`photos/${userId}/`)) return c.json({ error: 'Cette photo n’est pas la vôtre.' }, 403)
     // Une vraie image, de moins de 3 Mo (29/12) : relue, pas seulement déclarée.
     if (documents) {
-      const verdict = await verifierDepot(documents, corps.data.cle, { genres: GENRES_IMAGE, maxOctets: 3 * 1024 * 1024 })
+      const verdict = await verifierDepot(documents, corps.data.cle, { genres: GENRES_IMAGE, maxOctets: 1024 * 1024 })
       if (!verdict.ok) return c.json({ error: verdict.motif }, 422)
     }
     const { error } = await service.from('profiles').update({ photo_path: corps.data.cle }).eq('id', userId)
@@ -23229,41 +23253,44 @@ function initialesDe(prenom: unknown, nom: unknown): string {
 async function notesDesCours(ids: readonly string[]) {
   const notes = new Map<string, { moyenne: number; nombre: number }>()
   if (ids.length === 0) return notes
+  // Une ligne par cours, calculée par la base (0133) : lire chaque avis
+  // coupait la liste à 1 000 lignes, et faussait les moyennes au-delà.
   const { data } = await asService()
-    .from('avis_cours')
-    .select('course_id, note')
+    .from('avis_cours_moyennes')
+    .select('course_id, moyenne, nombre')
     .in('course_id', [...ids])
-    .eq('masque', false)
-  const sommes = new Map<string, { total: number; nombre: number }>()
-  for (const a of data ?? []) {
-    const cle = String(a.course_id)
-    const s = sommes.get(cle) ?? { total: 0, nombre: 0 }
-    sommes.set(cle, { total: s.total + Number(a.note), nombre: s.nombre + 1 })
-  }
-  for (const [cle, s] of sommes) {
-    notes.set(cle, { moyenne: Math.round((s.total / s.nombre) * 10) / 10, nombre: s.nombre })
+  for (const m of data ?? []) {
+    notes.set(String(m.course_id), { moyenne: Number(m.moyenne), nombre: Number(m.nombre) })
   }
   return notes
 }
 
 /** Les avis d'un cours, et ce que le lecteur peut en faire. */
 async function avisDuCours(courseId: string, userId: string | null) {
-  const [{ data: lus }, achetes] = await Promise.all([
-    asService()
+  const service = asService()
+  // Les trente derniers avis visibles ; la moyenne et le nombre viennent de
+  // la base (0133), sur tous les avis, et l'avis du lecteur se lit à part :
+  // tiré des 200 derniers, il disparaissait d'un cours très noté.
+  const [{ data: lus }, { data: resume }, { data: lemien }, achetes] = await Promise.all([
+    service
       .from('avis_cours')
-      .select('id, user_id, note, commentaire, masque, updated_at, profiles!avis_cours_user_id_fkey ( first_name, last_name )')
+      .select('note, commentaire, masque, updated_at, profiles!avis_cours_user_id_fkey ( first_name, last_name )')
       .eq('course_id', courseId)
+      .eq('masque', false)
       .order('updated_at', { ascending: false })
-      .limit(200),
+      .limit(30),
+    service.from('avis_cours_moyennes').select('moyenne, nombre').eq('course_id', courseId).maybeSingle(),
+    userId
+      ? service.from('avis_cours').select('note, commentaire, masque').eq('course_id', courseId).eq('user_id', userId).maybeSingle()
+      : Promise.resolve({ data: null }),
     userId ? coursAchetesPar(userId, [courseId]) : Promise.resolve(new Set<string>()),
   ])
   const tous = (lus ?? []) as unknown as Record<string, unknown>[]
   const visibles = tous.filter((a) => !a.masque)
-  const mien = userId ? tous.find((a) => a.user_id === userId) : undefined
-  const total = visibles.reduce((n, a) => n + Number(a.note), 0)
+  const mien = (lemien ?? undefined) as Record<string, unknown> | undefined
   return {
-    moyenne: visibles.length > 0 ? Math.round((total / visibles.length) * 10) / 10 : null,
-    nombre: visibles.length,
+    moyenne: resume ? Number(resume.moyenne) : null,
+    nombre: resume ? Number(resume.nombre) : 0,
     avis: visibles.slice(0, 30).map((a) => {
       const profil = one(a.profiles as never) as { first_name?: string; last_name?: string } | undefined
       return {
@@ -27215,14 +27242,39 @@ app.get('/quiz', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
+  const quizzes = await quizDuCatalogue(userId, c.req.query('subjectId') ?? null, c.req.query('levelId') ?? null)
+  if (!quizzes) {
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ quizzes })
+})
+
+/**
+ * Le nombre de quiz pas encore passés, pour la pastille de la barre (revue
+ * de performance, 29/12) : la barre relisait tout le catalogue pour un
+ * chiffre.
+ */
+app.get('/eleve/quiz-a-faire', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+
+  const quizzes = await quizDuCatalogue(userId, null, null)
+  if (!quizzes) {
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ nombre: quizzes.filter((q) => !('passe' in q)).length })
+})
+
+/** Les quiz du catalogue, marqués de ce que l'élève a déjà passé ; `null` si illisible. */
+async function quizDuCatalogue(userId: string, matiere: string | null, niveau: string | null) {
   const { data, error } = await asService().rpc('quiz_catalogue', {
-    p_matiere: c.req.query('subjectId') ?? null,
-    p_niveau: c.req.query('levelId') ?? null,
+    p_matiere: matiere,
+    p_niveau: niveau,
   })
 
   if (error) {
     console.error('[quiz] catalogue illisible', error.message)
-    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+    return null
   }
 
   // Les examens blancs ont leur page (20/12) : un examen chronométré au
@@ -27256,10 +27308,8 @@ app.get('/quiz', async (c) => {
     if (t.juste) p.justes += 1
     passes.set(t.quiz_id, p)
   }
-  return c.json({
-    quizzes: quizzes.map((q) => (passes.has(q.id) ? { ...q, passe: passes.get(q.id) } : q)),
-  })
-})
+  return quizzes.map((q) => (passes.has(q.id) ? { ...q, passe: passes.get(q.id) } : q))
+}
 
 /**
  * Les quiz du professeur, brouillons compris.

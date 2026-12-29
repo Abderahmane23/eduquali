@@ -12,6 +12,7 @@ import { useSession } from '../app/session'
 import { Tile } from './kit'
 import { Banner, Icon, Skeleton } from './ui'
 import { iconeDe, sousTitre } from '../lib/groupes'
+import { reduireImage } from '../lib/reduireImage'
 
 /**
  * Un fil de discussion (refait le 25/12).
@@ -71,22 +72,6 @@ export function texteDeLaPiece(type: TypeDePiece, nom?: string): string {
 const taille = (octets: number | null) =>
   octets === null ? '' : octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} ko` : `${(octets / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`
 
-/** Une photo de téléphone, réduite avant l'envoi : 1 600 px au plus, en JPEG. */
-async function reduire(fichier: File): Promise<Blob> {
-  try {
-    const image = await createImageBitmap(fichier)
-    const echelle = Math.min(1, 1600 / Math.max(image.width, image.height))
-    if (echelle === 1 && fichier.size < 900_000) return fichier
-    const toile = document.createElement('canvas')
-    toile.width = Math.round(image.width * echelle)
-    toile.height = Math.round(image.height * echelle)
-    toile.getContext('2d')?.drawImage(image, 0, 0, toile.width, toile.height)
-    const blob = await new Promise<Blob | null>((r) => toile.toBlob(r, 'image/jpeg', 0.82))
-    return blob ?? fichier
-  } catch {
-    return fichier
-  }
-}
 
 export function FilDeDiscussion({
   groupe,
@@ -300,7 +285,7 @@ function Composer({ onEnvoyer }: { onEnvoyer: (corps: string, piece?: { fichier:
     if (!f) return
     setErreur(undefined)
     const max = type === 'FICHIER' ? 10 : 5
-    const blob = type === 'IMAGE' ? await reduire(f) : f
+    const blob = type === 'IMAGE' ? await reduireImage(f) : f
     if (blob.size > max * 1024 * 1024) {
       setErreur(`Le fichier doit peser moins de ${max} Mo.`)
       return

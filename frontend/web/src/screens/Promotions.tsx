@@ -24,6 +24,7 @@ import { formatDate } from '../lib/format'
 import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 import { useGainDepuis } from '../lib/gainDepuis'
+import { reduireImage } from '../lib/reduireImage'
 import { PaiementDeFacture } from '../components/PaiementDeFacture'
 import { FactureDAnnonce, designation, etatDeLaFacture } from '../components/FactureDAnnonce'
 
@@ -275,8 +276,9 @@ function Publier({
     setErreur(undefined)
     try {
       // Le média part d'abord, directement vers le dépôt, par une adresse signée.
-      const depot = await annonces.depot(fichier.type, fichier.size)
-      const envoye = await fetch(depot.uploadUrl, { method: 'PUT', body: fichier, headers: { 'Content-Type': fichier.type } })
+      const media = await reduireImage(fichier, { maxOctets: 800_000 })
+      const depot = await annonces.depot(media.type, media.size)
+      const envoye = await fetch(depot.uploadUrl, { method: 'PUT', body: media, headers: { 'Content-Type': media.type } })
       if (!envoye.ok) throw new Error('Le fichier n’a pas pu être envoyé. Réessayez dans un instant.')
       const resultat = await annonces.publier({
         title: titre.trim(),
