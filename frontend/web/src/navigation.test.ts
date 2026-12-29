@@ -642,8 +642,9 @@ describe('chaque profil voit ce qui le concerne', () => {
     // Le recrutement ouvre sur les professeurs depuis le 19/12.
     // 28/12 : « Élèves » est retiré (les élèves se gèrent dans leurs
     // classes) ; le recrutement revient dans la barre.
+    // 29/12 (lot 4) : Professeurs et Élèves entrent ; Présence et Recrutement passent au menu.
     expect(barre('INSTITUTION')).toEqual([
-      '/tableau', '/configuration', '/presence', '/messages', '/professeurs',
+      '/tableau', '/configuration', '/etablissement/professeurs', '/etablissement/eleves', '/messages',
     ])
     // 19/12 : « Mes cours » réunit le direct, le domicile et les vidéos ;
     // le catalogue passe deuxième ; l'assistant s'ouvre depuis Messages.
@@ -699,9 +700,10 @@ describe('chaque profil voit ce qui le concerne', () => {
     const texte = app.slice(app.indexOf('  INSTITUTION: ['))
     const menu = [...texte.slice(0, texte.indexOf('\n  ],')).matchAll(/to: '([^']+)'/g)]
       .map((m) => m[1])
+    // 29/12 (lot 4) : ses professeurs, ses élèves, ses vidéos et son profil.
     expect(menu).toEqual([
-      '/tableau', '/configuration', '/presence', '/messages', '/professeurs',
-      '/mises-en-avant',
+      '/tableau', '/configuration', '/etablissement/professeurs', '/etablissement/eleves', '/messages',
+      '/presence', '/etablissement/videos', '/professeurs', '/mises-en-avant', '/profil',
     ])
   })
 

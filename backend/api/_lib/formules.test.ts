@@ -9,6 +9,9 @@ import {
   PRIX_COURS_VIDEO,
   PRIX_SEANCE_DIRECT,
   STUDIO,
+  FORMULES_ECOLE,
+  montantEcole,
+  prixMoyenParEleve,
   dansLEssai,
   debutDePeriode,
   estLEssai,
@@ -589,5 +592,22 @@ describe('Le Studio IA (28/12, 0124)', () => {
     assert.equal(studio.creationsParMois, STUDIO.creationsParMois)
     assert.equal(studio.labosCompris, STUDIO.labosCompris)
     assert.equal(studio.prixLaboGnf, STUDIO.prixLaboGnf)
+  })
+})
+
+describe('Les trois formules des établissements (29/12, 0126)', () => {
+  it('LES PRIX ET LES LIMITES SONT CEUX DU FICHIER PARTAGE', () => {
+    const partage = (PARTAGE as unknown as { ecole: { formules: Record<string, unknown>[] } }).ecole.formules
+    assert.deepEqual(partage.map((f) => f.code), ['BASIC', 'PRO', 'ULTIME'])
+    for (const f of partage) {
+      const ici = FORMULES_ECOLE[f.code as 'BASIC' | 'PRO' | 'ULTIME'] as unknown as Record<string, unknown>
+      for (const [cle, valeur] of Object.entries(f)) assert.deepEqual(ici[cle], valeur, `${f.code}.${cle}`)
+    }
+  })
+  it('LE MINIMUM, PUIS LE PLAFOND D’ULTIME', () => {
+    assert.equal(montantEcole(FORMULES_ECOLE.PRO, 10), 210_000)
+    assert.equal(montantEcole(FORMULES_ECOLE.BASIC, 100), 400_000)
+    assert.equal(montantEcole(FORMULES_ECOLE.ULTIME, 1000), 5_000_000)
+    assert.equal(prixMoyenParEleve(FORMULES_ECOLE.ULTIME, 1000), 5000)
   })
 })

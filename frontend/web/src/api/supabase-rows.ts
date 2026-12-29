@@ -177,6 +177,8 @@ export const toInstitution = (row: Row): Institution => ({
   city: text(row, 'city'),
   address: maybeText(row, 'address'),
   description: maybeText(row, 'description'),
+  phone: maybeText(row, 'phone'),
+  website: maybeText(row, 'website'),
   // `verification_status` porte tout le cycle ; le domaine n'a besoin que du
   // fait accompli, et « en cours de verification » n'est pas « verifie ».
   verified: row.verification_status === 'VERIFIED',

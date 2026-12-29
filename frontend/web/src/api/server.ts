@@ -469,6 +469,8 @@ export interface EtatDuStudio {
   /** Les labos qu'il peut encore créer : le compris du mois, plus ses crédits. */
   labosRestants: number
   labosComprisRestants: number
+  /** Le Studio commun de l'école du professeur (0126), quand c'est lui qui ouvre. */
+  parLEcole: string | null
   creationsCeMois: number
   creationsParMois: number
   essaisRestants: number
@@ -596,6 +598,26 @@ export interface LaboASoi {
   statut: 'BROUILLON' | 'A_VALIDER' | 'VALIDE' | 'REFUSE'
   motif?: string | null
   creeLe: string
+}
+
+export type CodeFormuleEcole = 'BASIC' | 'PRO' | 'ULTIME'
+
+/** Une formule d'établissement, telle que le serveur la rend (0126). */
+export interface FormuleEcoleLue {
+  code: CodeFormuleEcole
+  nom: string
+  prixParEleveGnf: number
+  minimumEleves: number
+  maximumEleves: number
+  plafondGnf: number | null
+  professeurs: number
+  assistantParJour: number
+  seancesParMois: number
+  studioCreations: number
+  attestations: boolean
+  paiements: boolean
+  annoncesParMois: number | null
+  labosPersonnalises: number
 }
 
 export const dossier = {
@@ -2150,8 +2172,16 @@ export const ecole = {
       { method: 'POST' },
     ),
 
-  /** Le profil de l'établissement : nom, type, ville, description. */
-  modifierProfil: (input: { name?: string; type?: string; city?: string; description?: string }) =>
+  /** Le profil de l'établissement : nom, type, ville, description ; adresse, téléphone, site (lot 4). */
+  modifierProfil: (input: {
+    name?: string
+    type?: string
+    city?: string
+    description?: string
+    address?: string
+    phone?: string
+    website?: string
+  }) =>
     appel<{ ok: boolean }>('/institution/profil', { method: 'PATCH', body: input }),
 
   /**
@@ -2233,10 +2263,46 @@ export const ecole = {
       essai?: { enCours: boolean; finitLe: string | null }
       formule: 'MOIS' | 'ANNEE' | null
       eleves: number
+      /** La formule de l'établissement (0126), et les trois pour en changer. */
+      offre: CodeFormuleEcole
+      offres: (FormuleEcoleLue & { montantMoisGnf: number })[]
       prixParEleveGnf: number
       mois: { jours: number; montantGnf: number }
       annee: { jours: number; remise: number; montantGnf: number }
     }>('/institution/abonnement'),
+
+  /** Changer de formule : Basic, Pro ou Ultime (0126). */
+  changerFormule: (formule: CodeFormuleEcole) =>
+    appel<{ formule: CodeFormuleEcole }>('/institution/formule', { method: 'POST', body: { formule } }),
+
+  /** Tous les élèves de l'établissement (lot 4). */
+  eleves: () =>
+    appel<{
+      eleves: {
+        id: string
+        nom: string
+        numero: string | null
+        classeId: string | null
+        classe: string
+        statut: string
+        compte: boolean
+        ajouteLe: string
+      }[]
+    }>('/institution/eleves'),
+
+  /** Les cours vidéo de ses professeurs (lot 4). */
+  videos: () =>
+    appel<{
+      videos: {
+        id: string
+        titre: string
+        statut: string
+        prix: number
+        matiere: string | null
+        professeur: string
+        creeLe: string
+      }[]
+    }>('/institution/videos'),
 
   souscrire: (formule: 'MOIS' | 'ANNEE') =>
     appel<{

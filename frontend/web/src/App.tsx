@@ -287,6 +287,16 @@ const Rejoindre = lazy(() =>
   import('./screens/Rejoindre').then((m) => ({ default: m.Rejoindre })),
 )
 // La fiche d'un élève pour son école (27/12) : ses cours, son temps suivi, ses quiz.
+// L'espace de l'établissement, réorganisé (29/12, lot 4).
+const ProfesseursDeLEtablissement = lazy(() =>
+  import('./screens/EspaceEtablissement').then((m) => ({ default: m.ProfesseursDeLEtablissement })),
+)
+const ElevesDeLEtablissement = lazy(() =>
+  import('./screens/EspaceEtablissement').then((m) => ({ default: m.ElevesDeLEtablissement })),
+)
+const VideosDeLEtablissement = lazy(() =>
+  import('./screens/EspaceEtablissement').then((m) => ({ default: m.VideosDeLEtablissement })),
+)
 const FicheEleve = lazy(() =>
   import('./screens/FicheEleve').then((m) => ({ default: m.FicheEleve })),
 )
@@ -793,6 +803,9 @@ export default function App() {
               />
               <Route path="/mon-ecole" element={<Guard><MonEcole /></Guard>} />
               <Route path="/mon-etablissement" element={<Guard><MonEtablissement /></Guard>} />
+              <Route path="/etablissement/professeurs" element={<Guard><ProfesseursDeLEtablissement /></Guard>} />
+              <Route path="/etablissement/eleves" element={<Guard><ElevesDeLEtablissement /></Guard>} />
+              <Route path="/etablissement/videos" element={<Guard><VideosDeLEtablissement /></Guard>} />
               <Route
                 path="/presence/eleves/:id"
                 element={<Guard><FicheEleve /></Guard>}
@@ -1455,12 +1468,15 @@ const TABS_BY_ROLE = {
      */
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
     { to: '/configuration', label: 'Classes', icon: 'users' as const },
-    // Les élèves, rangés par classes, et leurs demandes d'inscription (28/12).
-    // « Élèves » retiré le 28/12 : la page publique /eleves passait devant
-    // et l'onglet ouvrait le site ; les élèves se gèrent dans leurs classes.
-    { to: '/presence', label: 'Présence', icon: 'check' as const },
-    // Les messages restent dans la barre du téléphone (28/12) ; le recrutement passe au menu.
+    // Ses professeurs et tous ses élèves (29/12, lot 4) : de vraies listes
+    // dans l'espace, et non plus la page publique /eleves.
+    { to: '/etablissement/professeurs', label: 'Professeurs', icon: 'diploma' as const },
+    { to: '/etablissement/eleves', label: 'Élèves', icon: 'user' as const, aussi: ['/presence/eleves'] },
+    // Les messages restent dans la barre du téléphone (28/12).
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
+    { to: '/presence', label: 'Présence', icon: 'check' as const },
+    // Les cours vidéo de ses professeurs (lot 4).
+    { to: '/etablissement/videos', label: 'Vidéos', icon: 'play' as const },
     {
       // Ouvre sur les professeurs (19/12) : c'est le premier onglet.
       to: '/professeurs',
@@ -1474,6 +1490,8 @@ const TABS_BY_ROLE = {
      * endroits. « Recrutement » reste allume sur elles (`aussi`).
      */
     { to: '/mises-en-avant', label: 'Annonces', icon: 'gift' as const },
+    // Le profil de l'établissement : adresse, téléphone, site (lot 4).
+    { to: '/profil', label: 'Profil', icon: 'file' as const },
   ],
   /*
    * L'ordre suit la journee d'une famille : ce qui se passe aujourd'hui,

@@ -168,6 +168,14 @@ export function Studio() {
 /* --- L'état : essai, abonnement, compteur ---------------------------------- */
 
 function EtatDuStudioBandeau({ etat, onSAbonner }: { etat: EtatDuStudio; onSAbonner: () => void }) {
+  if (etat.actif && etat.parLEcole) {
+    return (
+      <p className="studio__etat">
+        Studio de {etat.parLEcole} · {etat.creationsCeMois} création{etat.creationsCeMois > 1 ? 's' : ''} sur{' '}
+        {etat.creationsParMois} ce mois-ci, pour tous ses professeurs
+      </p>
+    )
+  }
   if (etat.actif) {
     return (
       <p className="studio__etat">

@@ -120,6 +120,9 @@ export interface Institution {
   city: string
   address?: string
   description?: string
+  /** Le téléphone et le site de l'établissement (29/12, lot 4). */
+  phone?: string
+  website?: string
   verified: boolean
 }
 

@@ -12,6 +12,8 @@ import {
   type ProfesseurCree,
   type ClasseEcole,
   type FicheClasse,
+  type CodeFormuleEcole,
+  type FormuleEcoleLue,
 } from '../api/server'
 import { numeroEnForme, numeroNational } from '../api/numero'
 import { PageHead, RowItem, SegmentedToggle, gnf } from '../components/kit'
@@ -73,7 +75,8 @@ export function Configuration() {
     'classe' | 'professeur' | 'abonnement' | 'visibilite' | null
   >(() => {
     const demande = (state as { ouvrir?: string } | null)?.ouvrir
-    return demande === 'abonnement' || demande === 'visibilite' ? demande : null
+    // « Ajouter un professeur » s'ouvre aussi depuis l'onglet Professeurs (lot 4).
+    return demande === 'abonnement' || demande === 'visibilite' || demande === 'professeur' ? demande : null
   })
   const [dejaInscrit, setDejaInscrit] = useState(false)
   // La classe qui vient d'être créée : la chouette la nomme (21/12). Le
@@ -365,8 +368,10 @@ function Abonnement() {
 
         {a ? (
           <>
+            {/* Les trois formules (29/12, lot 4) : Basic, Pro, Ultime. */}
+            <ChoixDeLaFormule offre={a.offre} offres={a.offres} onFait={etat.reload} />
             <p className="muted small measure">
-              {gnf(a.prixParEleveGnf)} par élève. Vous en avez {a.eleves}{' '}
+              {gnf(a.prixParEleveGnf)} par élève en moyenne. Vous en avez {a.eleves}{' '}
               aujourd’hui.
             </p>
 
@@ -471,6 +476,63 @@ function Abonnement() {
  * tout, et c'est déjà beaucoup pour une école qui recrute. Promettre plus
  * ferait découvrir moins.
  */
+/**
+ * Le choix de la formule (29/12, lot 4) : trois cartes, chacune avec son prix
+ * par apprenant, son montant pour l'effectif réel et ses limites.
+ */
+function ChoixDeLaFormule({
+  offre,
+  offres,
+  onFait,
+}: {
+  offre: CodeFormuleEcole
+  offres: (FormuleEcoleLue & { montantMoisGnf: number })[]
+  onFait: () => void
+}) {
+  const [envoi, setEnvoi] = useState<CodeFormuleEcole>()
+  const [erreur, setErreur] = useState<string>()
+  const choisir = async (code: CodeFormuleEcole) => {
+    setEnvoi(code)
+    setErreur(undefined)
+    try {
+      await ecole.changerFormule(code)
+      onFait()
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Le changement n’a pas abouti.')
+    } finally {
+      setEnvoi(undefined)
+    }
+  }
+  return (
+    <div className="stack stack--tight">
+      <div className="formules-ecole">
+        {offres.map((f) => (
+          <div key={f.code} className="formule-ecole" aria-current={f.code === offre ? 'true' : undefined}>
+            <strong>{f.nom}</strong>
+            <span className="formule-ecole__prix">{gnf(f.prixParEleveGnf)} par apprenant</span>
+            <span className="muted small">{gnf(f.montantMoisGnf)} par mois pour vos apprenants</span>
+            <ul className="formule-ecole__lignes">
+              <li>{`${f.professeurs} professeurs, ${f.maximumEleves} apprenants au plus`}</li>
+              <li>{`${f.assistantParJour} questions à l’assistant par apprenant et par jour`}</li>
+              <li>{`${f.seancesParMois} séances en direct comprises par apprenant et par mois`}</li>
+              {f.studioCreations > 0 ? <li>{`Studio IA commun : ${f.studioCreations} créations par mois`}</li> : null}
+              {f.plafondGnf ? <li>{`Jamais plus de ${gnf(f.plafondGnf)} par mois`}</li> : null}
+            </ul>
+            {f.code === offre ? (
+              <span className="formule-ecole__actuelle">Votre abonnement</span>
+            ) : (
+              <Button variant="ghost" occupe={envoi === f.code} disabled={envoi !== undefined} onClick={() => void choisir(f.code)}>
+                {`Passer à ${f.nom}`}
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+    </div>
+  )
+}
+
 function Visibilite() {
   const etat = useAsync(() => ecole.visibilite())
   const [occupe, setOccupe] = useState(false)

@@ -23,6 +23,23 @@ interface Fichier {
   ecole: {
     prixParEleveGnf: number
     periodes: { annee: { mois: number; remise: number } }
+    /** Les trois formules (29/12, 0126). */
+    formules: {
+      code: 'BASIC' | 'PRO' | 'ULTIME'
+      nom: string
+      prixParEleveGnf: number
+      minimumEleves: number
+      maximumEleves: number
+      plafondGnf: number | null
+      professeurs: number
+      assistantParJour: number
+      seancesParMois: number
+      studioCreations: number
+      attestations: boolean
+      paiements: boolean
+      annoncesParMois: number | null
+      labosPersonnalises: number
+    }[]
   }
   /** Le Studio IA du professeur (28/12). */
   studio: {
@@ -83,9 +100,12 @@ export const POURCENT_COMMISSION = `${Math.round(TARIFS.commissionVente * 100)}�
 export const POURCENT_PROFESSEUR = `${Math.round((1 - TARIFS.commissionVente) * 100)} %`
 
 /** Le prix d'une année pour un élève : douze mois, moins la remise. */
-export const prixAnnuelParEleve = (): number =>
+export const prixAnnuelParEleve = (prixMois: number = TARIFS.ecole.prixParEleveGnf): number =>
   Math.round(
-    TARIFS.ecole.prixParEleveGnf
+    prixMois
       * TARIFS.ecole.periodes.annee.mois
       * (1 - TARIFS.ecole.periodes.annee.remise),
   )
+
+/** Les trois abonnements des établissements (29/12, 0126), du moins cher au plus complet. */
+export const FORMULES_ECOLE = TARIFS.ecole.formules

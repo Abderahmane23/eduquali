@@ -598,8 +598,10 @@ describe('la revue par page du 19/12', () => {
     // La bascule Mois / Année, et plus de « et par mois ».
     expect(tarifs).toContain('<SegmentedToggle')
     expect(cartes).not.toContain('et par mois')
-    // Une seule section : le détail des abonnements et les exemples sont partis.
-    expect(tarifs.match(/<section/g)?.length).toBe(1)
+    // Le tableau des lecteurs, puis, depuis le 29/12, celui des trois
+    // abonnements des établissements : deux tableaux, aucun paragraphe.
+    expect(tarifs.match(/<section/g)?.length).toBe(2)
+    expect(tarifs).toContain('FORMULES_ECOLE.map((f) => (')
     expect(tarifs).toMatch(/Rien n’est prélevé automatiquement/)
     expect(tarifs).toMatch(/EduQuali prélève \$?\{POURCENT_COMMISSION\}/)
   })

@@ -18169,3 +18169,76 @@ a.tb-ligne {
   border-radius: var(--rayon-champ);
   background: #000;
 }
+
+/* --- L'espace de l'établissement (29/12, lot 4) ------------------------- */
+/* Autant de colonnes que la place le permet : une dans le dialogue de
+   l'abonnement, trois sur une page large. */
+.formules-ecole {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--espace-3);
+}
+
+.formule-ecole {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  padding: var(--espace-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--feuille);
+}
+
+.formule-ecole[aria-current='true'] {
+  border: 2px solid var(--violette);
+  background: var(--violette-pale);
+}
+
+.formule-ecole__prix {
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-carte);
+  font-weight: 800;
+}
+
+.formule-ecole__lignes {
+  margin: var(--espace-2) 0;
+  padding-inline-start: var(--espace-5);
+  font-size: var(--t-secondaire);
+}
+
+.formule-ecole__actuelle {
+  align-self: flex-start;
+  padding: var(--espace-1) var(--espace-3);
+  border-radius: var(--rayon-pastille);
+  background: var(--violette);
+  color: var(--sur-violette);
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+}
+
+.ligne-eleve {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  padding: var(--espace-3) 0;
+  border-bottom: 1px solid var(--filet);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Les abonnements des établissements, sous les trois cartes (29/12, lot 4). */
+.site-prix__ecoles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  margin-top: var(--espace-8);
+}
+
+.site-prix__soustitre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: var(--t-titre-ecran);
+  line-height: var(--lh-titre);
+}

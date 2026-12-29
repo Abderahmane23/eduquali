@@ -678,7 +678,7 @@ export class SupabaseApi implements VeriprofApi {
     const rows = await this.rows(() => {
       let request = this.db
         .from('institutions')
-        .select('id, name, type, city, address, description, verification_status')
+        .select('id, name, type, city, address, description, phone, website, verification_status')
         .order('name')
       if (query.city) request = request.eq('city', query.city)
       if (query.type) request = request.eq('type', query.type)

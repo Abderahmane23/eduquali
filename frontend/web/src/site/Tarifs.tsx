@@ -8,6 +8,7 @@ import {
   TARIFS,
   lignesDe,
   prixAnnuelParEleve,
+  FORMULES_ECOLE,
 } from '../lib/formules'
 import { pageDe, typographie, type PageDuSite } from './contenu'
 import { LiensDuSite } from './LiensDuSite'
@@ -48,11 +49,11 @@ const premierPrix = Math.min(
  */
 export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
   if (cle === 'ecoles') {
+    // Trois abonnements depuis le 29/12 : le moins cher dit « dès ».
     return typographie(
-      `Après ${jours} jours gratuits : ${gnf(TARIFS.ecole.prixParEleveGnf)} par `
-        + `élève et par mois, ou ${gnf(prixAnnuelParEleve())} par élève à `
-        + 'l’année, séances en direct de vos professeurs comprises. Rien '
-        + 'n’est prélevé automatiquement.',
+      `Après ${jours} jours gratuits : dès ${gnf(FORMULES_ECOLE[0].prixParEleveGnf)} par `
+        + `apprenant et par mois, selon l’abonnement (${FORMULES_ECOLE.map((f) => f.nom).join(', ')}). `
+        + 'Rien n’est prélevé automatiquement.',
     )
   }
   if (cle === 'eleves' || cle === 'parents') {
@@ -128,17 +129,17 @@ function cartesDePrix(periode: Periode): CarteDePrix[] {
     },
     {
       cle: 'ecoles',
-      nom: 'Établissements',
-      pour: 'Écoles, centres et universités',
-      montant: gnf(
-        periode === 'mois' ? TARIFS.ecole.prixParEleveGnf : prixAnnuelParEleve(),
-      ),
-      unite: periode === 'mois' ? 'par élève / mois' : 'par élève / an',
+      nom: 'Établissements et cabinets',
+      pour: 'Écoles, centres et cabinets de formation',
+      // Trois abonnements depuis le 29/12 (0126) : le moins cher, avec « dès ».
+      montant: `dès ${gnf(
+        periode === 'mois' ? FORMULES_ECOLE[0].prixParEleveGnf : prixAnnuelParEleve(FORMULES_ECOLE[0].prixParEleveGnf),
+      )}`,
+      unite: periode === 'mois' ? 'par apprenant / mois' : 'par apprenant / an',
       lignes: [
         `${jours} jours gratuits, sans carte bancaire`,
-        // Décision du 19/12 : l'abonnement comprend les séances de l'école.
-        'Les séances en direct de vos professeurs comprises',
-        'Classes, présence, recrutement et assistant IA',
+        `Trois abonnements : ${FORMULES_ECOLE.map((f) => f.nom).join(', ')}`,
+        'Classes, présence, séances en direct et assistant IA',
         'Rien n’est prélevé automatiquement',
       ],
       appel: pageDe('ecoles').appel,
@@ -202,6 +203,45 @@ export function Tarifs() {
               </li>
             ))}
           </ul>
+
+          {/* Les trois abonnements des établissements (29/12, 0126). */}
+          <section className="site-prix__ecoles" aria-labelledby="abonnements-ecoles">
+            <h2 id="abonnements-ecoles" className="site-prix__soustitre">
+              Les abonnements des établissements et cabinets
+            </h2>
+            <ul className="site-prix__cartes">
+              {FORMULES_ECOLE.map((f) => (
+                <li className="site-prix__carte" key={f.code}>
+                  <div className="site-prix__entete">
+                    <h3 className="site-prix__nom">{f.nom}</h3>
+                    <p className="site-prix__pour">{`De ${f.minimumEleves} à ${f.maximumEleves} apprenants`}</p>
+                  </div>
+                  <p className="site-prix__montant">
+                    <strong>
+                      {gnf(periode === 'mois' ? f.prixParEleveGnf : prixAnnuelParEleve(f.prixParEleveGnf))}
+                    </strong>
+                    <span>{periode === 'mois' ? 'par apprenant / mois' : 'par apprenant / an'}</span>
+                  </p>
+                  {f.plafondGnf ? (
+                    <p className="site-prix__sous">{`Jamais plus de ${gnf(f.plafondGnf)} par mois`}</p>
+                  ) : null}
+                  <ul className="site-prix__lignes">
+                    {[
+                      `${f.professeurs} professeurs`,
+                      `${f.assistantParJour} questions à l’assistant par apprenant et par jour`,
+                      `${f.seancesParMois} séances en direct comprises par apprenant et par mois`,
+                      ...(f.studioCreations > 0 ? [`Studio IA commun : ${f.studioCreations} créations par mois`] : []),
+                    ].map((ligne) => (
+                      <li key={ligne}>
+                        <Icon name="check" size={16} />
+                        <span>{ligne}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </section>
     </div>

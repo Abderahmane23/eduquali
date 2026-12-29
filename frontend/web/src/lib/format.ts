@@ -223,7 +223,8 @@ export const institutionTypeLabel = (code: string): string =>
     HIGH_SCHOOL: 'Lycée',
     UNIVERSITY: 'Université',
     INSTITUTE: 'Institut',
-    TRAINING_CENTER: 'Centre de formation',
+    // Les cabinets de formation sont des clients (28/12) : ils se rangent ici.
+    TRAINING_CENTER: 'Cabinet ou centre de formation',
     OTHER: 'Établissement',
   })[code] ?? code
 

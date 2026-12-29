@@ -169,8 +169,12 @@ import {
   ECOLE_PERIODES,
   PRIX_COURS_VIDEO,
   PRIX_SEANCE_DIRECT,
-  TARIF_ECOLE_PAR_ELEVE,
   STUDIO,
+  FORMULES_ECOLE,
+  formuleEcole,
+  montantEcole,
+  prixMoyenParEleve,
+  type FormuleEcole,
   verdict,
   type Ressource,
 } from './_lib/formules'
@@ -6114,15 +6118,32 @@ app.post('/live/enrol', async (c) => {
    * de ses propres professeurs. Son élève est inscrit tout de suite, sans
    * paiement ; la règle vit dans `ecoleQuiCouvre`, éprouvée hors ligne.
    */
-  const couverte = await ecoleQuiCouvreLaPlace(
+  let couverte = await ecoleQuiCouvreLaPlace(
     String(cours.teacher_id ?? ''),
     String(c.get('userId') ?? ''),
   )
+  // Les séances comprises de la formule (0126) : au-delà, la place se paie.
+  if (couverte) {
+    const debutDuMois = new Date()
+    debutDuMois.setUTCDate(1)
+    debutDuMois.setUTCHours(0, 0, 0, 0)
+    const [formule, { count: dejaComprises }] = await Promise.all([
+      formuleDeLEtablissement(couverte),
+      service
+        .from('session_enrolments')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', studentId)
+        .eq('comprise_par', couverte)
+        .neq('status', 'CANCELLED')
+        .gte('created_at', debutDuMois.toISOString()),
+    ])
+    if ((dejaComprises ?? 0) >= formule.seancesParMois) couverte = null
+  }
   if (couverte) {
     const ecrite = deja
       ? await service
           .from('session_enrolments')
-          .update({ status: 'CONFIRMED', updated_at: new Date().toISOString() })
+          .update({ status: 'CONFIRMED', comprise_par: couverte, updated_at: new Date().toISOString() })
           .eq('id', deja.id as string)
           .select('id')
           .single()
@@ -6133,6 +6154,7 @@ app.post('/live/enrol', async (c) => {
             session_id: seance.id as string,
             student_id: studentId,
             status: 'CONFIRMED',
+            comprise_par: couverte,
           })
           .select('id')
           .single()
@@ -6297,6 +6319,57 @@ app.post('/live/enrol', async (c) => {
  * `null` (19/12). Lit les écoles du professeur, les classes de l'élève et les
  * abonnements ; c'est `ecoleQuiCouvre` qui décide.
  */
+/** Les écoles ouvertes d'un élève (une classe non close, et l'accès d'`ecole_a_acces`). */
+async function ecolesOuvertesDeLEleve(userId: string): Promise<string[]> {
+  const service = asService()
+  const { data } = await service
+    .from('institution_class_students')
+    .select('id, institution_classes!inner ( institution_id )')
+    .eq('student_user_id', userId)
+    .neq('status', 'ENDED')
+  const ecoles = [...new Set((data ?? [])
+    .map((l) => {
+      const lie = (l as { institution_classes?: unknown }).institution_classes
+      const classe = (Array.isArray(lie) ? lie[0] : lie) as { institution_id?: string } | null
+      return classe?.institution_id ?? null
+    })
+    .filter((id): id is string => Boolean(id)))]
+  const ouvertes: string[] = []
+  for (const ecole of ecoles) {
+    const { data: acces } = await service.rpc('ecole_a_acces', { p_institution: ecole })
+    if (acces === true) ouvertes.push(ecole)
+  }
+  return ouvertes
+}
+
+/**
+ * Les questions à l'assistant par jour d'un élève (29/12, 0126) : celles de
+ * sa formule, relevées par celles de la formule de son école. `null` : pas
+ * d'autre limite que le plafond commun de cent par jour. Un professeur ou un
+ * établissement n'est pas concerné.
+ */
+async function assistantDuJour(userId: string): Promise<number | null> {
+  const { data: profil } = await asService()
+    .from('profiles')
+    .select('role, plan, plan_renews_at, created_at')
+    .eq('id', userId)
+    .maybeSingle()
+  if (profil?.role !== 'STUDENT') return null
+  const formule = formuleEffective({
+    plan: profil.plan as string | null,
+    renouvelleLe: profil.plan_renews_at ? new Date(profil.plan_renews_at as string) : null,
+    creeLe: new Date(String(profil.created_at ?? Date.now())),
+    maintenant: new Date(),
+  })
+  const base = formule.quotas.assistant.max
+  if (base === null) return null
+  let parLEcole = 0
+  for (const ecole of await ecolesOuvertesDeLEleve(userId)) {
+    parLEcole = Math.max(parLEcole, (await formuleDeLEtablissement(ecole)).assistantParJour)
+  }
+  return Math.max(base, parLEcole)
+}
+
 async function ecoleQuiCouvreLaPlace(
   teacherId: string,
   userId: string,
@@ -7193,8 +7266,12 @@ app.post('/abonnement', async (c) => {
   if ((corps.data.plan === 'STUDIO' || corps.data.plan === 'LABO') && qui?.role !== 'TEACHER') {
     return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
   }
-  if (corps.data.plan === 'LABO' && !(await etatDuStudio(userId)).actif) {
-    return c.json({ error: 'Un labo de plus s’achète avec un abonnement Studio IA en cours.' }, 409)
+  if (corps.data.plan === 'LABO') {
+    // Un abonnement à soi : le Studio commun d'une école ne comprend pas de labo à soi.
+    const etatStudio = await etatDuStudio(userId)
+    if (!etatStudio.actif || etatStudio.parLEcole) {
+      return c.json({ error: 'Un labo de plus s’achète avec un abonnement Studio IA à vous.' }, 409)
+    }
   }
 
   const formule: { nom: string; prixGnf: number } =
@@ -10167,6 +10244,49 @@ app.post('/contests/:id/close', async (c) => {
 // et c'est de ces lignes que se deduit l'appartenance au groupe.
 
 /** L'identifiant etablissement de l'appelant, ou null. */
+/** La formule d'un établissement (0126), Pro par défaut. */
+async function formuleDeLEtablissement(institutionId: string): Promise<FormuleEcole> {
+  const { data } = await asService().from('institutions').select('formule').eq('id', institutionId).maybeSingle()
+  return formuleEcole((data?.formule as string | undefined) ?? null)
+}
+
+/**
+ * Le plafond de professeurs de la formule (0126) : les actifs et les
+ * invités comptent, une invitation acceptée ne doit pas le dépasser.
+ */
+async function refusDeProfesseurs(institutionId: string): Promise<string | null> {
+  const [formule, { count }] = await Promise.all([
+    formuleDeLEtablissement(institutionId),
+    asService()
+      .from('institution_teachers')
+      .select('id', { count: 'exact', head: true })
+      .eq('institution_id', institutionId)
+      .in('status', ['ACTIVE', 'INVITED']),
+  ])
+  if ((count ?? 0) < formule.professeurs) return null
+  return `L’abonnement ${formule.nom} accueille ${formule.professeurs} professeurs au plus. `
+    + 'Passez à l’abonnement supérieur pour en ajouter.'
+}
+
+/** Les apprenants d'un établissement : ceux de ses classes, non retirés. C'est ce qui est facturé. */
+async function apprenantsDeLEtablissement(institutionId: string): Promise<number> {
+  const { count } = await asService()
+    .from('institution_class_students')
+    .select('id, institution_classes!inner ( institution_id )', { count: 'exact', head: true })
+    .eq('institution_classes.institution_id', institutionId)
+    .neq('status', 'ENDED')
+  return count ?? 0
+}
+
+/** Le prix par apprenant passé à la base : la formule, son minimum et son plafond (0126). */
+async function prixDeLEtablissement(institutionId: string): Promise<number> {
+  const [formule, eleves] = await Promise.all([
+    formuleDeLEtablissement(institutionId),
+    apprenantsDeLEtablissement(institutionId),
+  ])
+  return prixMoyenParEleve(formule, eleves)
+}
+
 async function institutionIdOf(userId: string): Promise<string | null> {
   const { data } = await asService()
     .from('institutions')
@@ -10564,7 +10684,11 @@ app.get('/institution/classes', async (c) => {
     // Le total facture, calcule ici et pas a l'ecran : deux additions de la
     // meme chose finissent par differer, et celle-ci porte sur de l'argent.
     elevesFactures: classes.reduce((n, cl) => n + cl.eleves, 0),
-    prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
+    // Le prix moyen de la formule (0126) : minimum et plafond compris.
+    prixParEleveGnf: prixMoyenParEleve(
+      await formuleDeLEtablissement(institutionId),
+      classes.reduce((n, cl) => n + cl.eleves, 0),
+    ),
   })
 })
 
@@ -10694,6 +10818,25 @@ app.post('/institution/classes/:id/eleves', async (c) => {
     return c.json(await refusDeLEcole(institutionId), 402)
   }
 
+  // Le plafond d'apprenants de la formule (0126).
+  {
+    const [formule, deja] = await Promise.all([
+      formuleDeLEtablissement(institutionId),
+      apprenantsDeLEtablissement(institutionId),
+    ])
+    if (deja + corps.data.eleves.length > formule.maximumEleves) {
+      return c.json(
+        {
+          error:
+            `L’abonnement ${formule.nom} accueille ${formule.maximumEleves} apprenants au plus `
+            + `(vous en avez ${deja}). Passez à l’abonnement supérieur pour en ajouter.`,
+          formule: formule.code,
+        },
+        409,
+      )
+    }
+  }
+
   // Quelques secondes de marge : l'horloge du Worker et celle de la base.
   const depuis = new Date(Date.now() - 5000).toISOString()
 
@@ -10739,7 +10882,7 @@ app.post('/institution/classes/:id/eleves', async (c) => {
    */
   const { data: facture, error: erreurFacture } = await asService().rpc(
     'facturer_ecole',
-    { p_institution: institutionId, p_prix: TARIF_ECOLE_PAR_ELEVE },
+    { p_institution: institutionId, p_prix: await prixDeLEtablissement(institutionId) },
   )
 
   if (erreurFacture) {
@@ -10804,7 +10947,7 @@ app.post('/institution/facturation/cycle', async (c) => {
   for (const institutionId of uniques) {
     const { data, error: echec } = await service.rpc('facturer_ecole', {
       p_institution: institutionId,
-      p_prix: TARIF_ECOLE_PAR_ELEVE,
+      p_prix: await prixDeLEtablissement(institutionId),
     })
     // Une ecole qui echoue ne doit pas arreter les autres : la boucle
     // continue, et le journal dit laquelle.
@@ -10852,7 +10995,7 @@ app.post('/institution/abonnement', async (c) => {
   const { data, error } = await asService().rpc('souscrire_ecole', {
     p_institution: institutionId,
     p_formule: corps.data.formule,
-    p_prix: TARIF_ECOLE_PAR_ELEVE,
+    p_prix: await prixDeLEtablissement(institutionId),
     p_jours_mois: ECOLE_PERIODES.MOIS.jours,
     p_jours_annee: ECOLE_PERIODES.ANNEE.jours,
     p_remise: ECOLE_PERIODES.ANNEE.remise,
@@ -10903,6 +11046,7 @@ app.get('/institution/abonnement', async (c) => {
     .neq('status', 'ENDED')
 
   const eleves = count ?? 0
+  const offreEcole = await formuleDeLEtablissement(institutionId)
 
   /*
    * L'essai, dit au dialogue (16/12). `ecole_a_acces` ouvre tout pendant
@@ -10928,21 +11072,132 @@ app.get('/institution/abonnement', async (c) => {
     essai,
     formule: courant ? String(courant.formule) : null,
     eleves,
-    prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
+    // La formule de l'établissement (0126), et les trois pour en changer.
+    offre: offreEcole.code,
+    offres: Object.values(FORMULES_ECOLE).map((f) => ({
+      ...f,
+      montantMoisGnf: montantEcole(f, eleves),
+    })),
+    prixParEleveGnf: prixMoyenParEleve(offreEcole, eleves),
     // Les deux cote a cote, sur le nombre d'eleves reel.
     mois: {
       jours: ECOLE_PERIODES.MOIS.jours,
-      montantGnf: eleves * TARIF_ECOLE_PAR_ELEVE,
+      montantGnf: montantEcole(offreEcole, eleves),
     },
     annee: {
       jours: ECOLE_PERIODES.ANNEE.jours,
       remise: ECOLE_PERIODES.ANNEE.remise,
       montantGnf: Math.ceil(
-        eleves * TARIF_ECOLE_PAR_ELEVE * ECOLE_PERIODES.ANNEE.mois
+        montantEcole(offreEcole, eleves) * ECOLE_PERIODES.ANNEE.mois
           * (1 - ECOLE_PERIODES.ANNEE.remise),
       ),
     },
   })
+})
+
+/** Tous les élèves de l'établissement, toutes classes confondues (29/12, lot 4). */
+app.get('/institution/eleves', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const { data, error } = await asService()
+    .from('institution_class_students')
+    .select('id, student_name, student_phone, student_user_id, status, created_at, institution_classes!inner ( id, name, institution_id )')
+    .eq('institution_classes.institution_id', institutionId)
+    .neq('status', 'ENDED')
+    .order('student_name')
+    .limit(2000)
+  if (error) {
+    console.error('[eleves] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({
+    eleves: (data ?? []).map((l) => {
+      const classe = one(l.institution_classes as never) as { id?: string; name?: string } | undefined
+      return {
+        id: l.id,
+        nom: l.student_name,
+        numero: l.student_phone ?? null,
+        classeId: classe?.id ?? null,
+        classe: classe?.name ?? '',
+        statut: l.status,
+        compte: l.student_user_id != null,
+        ajouteLe: l.created_at,
+      }
+    }),
+  })
+})
+
+/** Les cours vidéo des professeurs de l'établissement (29/12, lot 4). */
+app.get('/institution/videos', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const service = asService()
+  const { data: liens } = await service
+    .from('institution_teachers')
+    .select('teacher_id')
+    .eq('institution_id', institutionId)
+    .eq('status', 'ACTIVE')
+  const professeurs = (liens ?? []).map((l) => String(l.teacher_id))
+  if (professeurs.length === 0) return c.json({ videos: [] })
+  const { data, error } = await service
+    .from('video_courses')
+    .select('id, title, status, price, created_at, teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) ), subjects ( name )')
+    .in('teacher_id', professeurs)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) {
+    console.error('[videos] lecture impossible', error.message)
+    return c.json({ error: 'Ces informations n’ont pas pu être lues. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({
+    videos: (data ?? []).map((v) => {
+      const prof = one(v.teachers as never) as { profiles?: unknown } | undefined
+      const profil = one(prof?.profiles as never) as { first_name?: string; last_name?: string } | undefined
+      const matiere = one(v.subjects as never) as { name?: string } | undefined
+      return {
+        id: v.id,
+        titre: v.title,
+        statut: v.status,
+        prix: v.price,
+        matiere: matiere?.name ?? null,
+        professeur: [profil?.first_name, profil?.last_name].filter(Boolean).join(' ') || 'Professeur',
+        creeLe: v.created_at,
+      }
+    }),
+  })
+})
+
+/** Changer de formule (0126) : Basic, Pro ou Ultime. Le prochain mois se facture au nouveau prix. */
+app.post('/institution/formule', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
+  const corps = z.object({ formule: z.enum(['BASIC', 'PRO', 'ULTIME']) }).safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Choisissez Basic, Pro ou Ultime.' }, 400)
+  const cible = FORMULES_ECOLE[corps.data.formule]
+  const service = asService()
+  const [eleves, { count: professeurs }] = await Promise.all([
+    apprenantsDeLEtablissement(institutionId),
+    service
+      .from('institution_teachers')
+      .select('id', { count: 'exact', head: true })
+      .eq('institution_id', institutionId)
+      .eq('status', 'ACTIVE'),
+  ])
+  if (eleves > cible.maximumEleves) {
+    return c.json({ error: `L’abonnement ${cible.nom} accueille ${cible.maximumEleves} apprenants au plus ; vous en avez ${eleves}.` }, 409)
+  }
+  if ((professeurs ?? 0) > cible.professeurs) {
+    return c.json({ error: `L’abonnement ${cible.nom} accueille ${cible.professeurs} professeurs au plus ; vous en avez ${professeurs}.` }, 409)
+  }
+  const { error } = await service.from('institutions').update({ formule: cible.code }).eq('id', institutionId)
+  if (error) return c.json({ error: 'Le changement n’a pas pu être enregistré. Réessayez.' }, 503)
+  return c.json({ formule: cible.code })
 })
 
 /**
@@ -10997,7 +11252,7 @@ app.get('/institution/facturation', async (c) => {
     moisEnCoursGnf: lignes
       .filter((l) => l.periode === periode)
       .reduce((n, l) => n + l.montantGnf, 0),
-    prixParEleveGnf: TARIF_ECOLE_PAR_ELEVE,
+    prixParEleveGnf: await prixDeLEtablissement(institutionId),
   })
 })
 
@@ -11036,6 +11291,8 @@ app.post('/institution/teachers/inviter', async (c) => {
 
   const corps = inviterSchema.safeParse(await c.req.json().catch(() => ({})))
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const tropDeProfesseurs = await refusDeProfesseurs(institutionId)
+  if (tropDeProfesseurs) return c.json({ error: tropDeProfesseurs }, 409)
 
   /*
    * La porte, posée sur les **écritures** seulement.
@@ -11329,6 +11586,8 @@ app.post('/institution/teachers', async (c) => {
     await c.req.json().catch(() => ({})),
   )
   if (!corps.success) return c.json({ error: 'Demande illisible.' }, 400)
+  const tropDeProfesseurs = await refusDeProfesseurs(institutionId)
+  if (tropDeProfesseurs) return c.json({ error: tropDeProfesseurs }, 409)
   const { firstName, lastName, phone, email } = corps.data
 
   const numero = numeroNational(phone)
@@ -11891,7 +12150,7 @@ app.post('/institution/demandes/:id', async (c) => {
       return c.json({ error: 'L’élève n’a pas pu entrer dans la classe. Réessayez dans un instant.' }, 503)
     }
     await service
-      .rpc('facturer_ecole', { p_institution: institutionId, p_prix: TARIF_ECOLE_PAR_ELEVE })
+      .rpc('facturer_ecole', { p_institution: institutionId, p_prix: await prixDeLEtablissement(institutionId) })
       .then(() => undefined, () => undefined)
   }
 
@@ -12179,6 +12438,19 @@ app.patch('/institution/profil', async (c) => {
   }
   if (corps.city !== undefined) champs.city = texteCourt(corps.city, 80) || null
   if (corps.description !== undefined) champs.description = texteCourt(corps.description, 1000) || null
+  // L'adresse, le téléphone et le site (29/12, lot 4) : le profil de l'établissement.
+  if (corps.address !== undefined) champs.address = texteCourt(corps.address, 200) || null
+  if (corps.phone !== undefined) {
+    const tel = texteCourt(corps.phone, 30)
+    if (tel && !/^[+0-9 ().-]{6,30}$/.test(tel)) return c.json({ error: 'Le numéro de téléphone n’est pas lisible.' }, 400)
+    champs.phone = tel || null
+  }
+  if (corps.website !== undefined) {
+    let site = texteCourt(corps.website, 200)
+    if (site && !/^https?:\/\//i.test(site)) site = `https://${site}`
+    if (site && !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(site)) return c.json({ error: 'L’adresse du site n’est pas lisible.' }, 400)
+    champs.website = site || null
+  }
   if (Object.keys(champs).length === 0) return c.json({ error: 'Rien à modifier.' }, 400)
 
   const { error } = await asService()
@@ -19689,6 +19961,20 @@ app.get('/entitlements', async (c) => {
     }
     droits[ressource] = verdict(formule, ressource, consomme)
   }
+  // L'assistant d'un élève couvert par son école (0126) : la formule de
+  // l'école relève la sienne, et l'écran doit le savoir.
+  const parJour = await assistantDuJour(userId)
+  const assistant = droits.assistant as { max: number | null } | undefined
+  if (parJour !== null && assistant?.max != null && parJour > assistant.max) {
+    const consomme = Number(messages ?? 0)
+    droits.assistant = {
+      permis: consomme < parJour,
+      restant: Math.max(0, parJour - consomme),
+      max: parJour,
+      periode: 'jour',
+      ...(consomme < parJour ? {} : { message: `Vous avez posé vos ${parJour} questions du jour. Le compteur repart demain.` }),
+    }
+  }
 
   return c.json({
     formule: {
@@ -20176,9 +20462,34 @@ async function etatDuStudio(userId: string) {
     labosCompris = Math.max(0, STUDIO.labosCompris - (faits ?? 0))
   }
   const credits = Number((abo as { labos_credits?: number } | null)?.labos_credits ?? 0)
+
+  // Le Studio commun d'un établissement Pro ou Ultime (0126) : sans
+  // abonnement à lui, un professeur actif de l'école crée sur le quota de
+  // l'école, partagé par tous ses professeurs. Pas de labo à soi par l'école.
+  if (!actif) {
+    const commun = await studioDeLEcole(userId, debutDuMois)
+    if (commun) {
+      return {
+        actif: true,
+        jusqua: null,
+        parLEcole: commun.nom,
+        labosRestants: 0,
+        labosComprisRestants: 0,
+        creationsCeMois: commun.creationsCeMois,
+        creationsParMois: commun.creationsParMois,
+        essaisRestants: 0,
+        prixGnf: STUDIO.prixGnf,
+        jours: STUDIO.jours,
+        labosCompris: STUDIO.labosCompris,
+        prixLaboGnf: STUDIO.prixLaboGnf,
+      }
+    }
+  }
+
   return {
     actif,
     jusqua,
+    parLEcole: null as string | null,
     labosRestants: actif ? labosCompris + credits : 0,
     labosComprisRestants: labosCompris,
     creationsCeMois: ceMois ?? 0,
@@ -20191,6 +20502,53 @@ async function etatDuStudio(userId: string) {
     labosCompris: STUDIO.labosCompris,
     prixLaboGnf: STUDIO.prixLaboGnf,
   }
+}
+
+/**
+ * Le Studio commun de l'école d'un professeur (0126) : la première école
+ * ouverte dont la formule en comprend un, avec ses créations du mois,
+ * comptées sur tous ses professeurs actifs. `null` sinon.
+ */
+async function studioDeLEcole(
+  userId: string,
+  debutDuMois: Date,
+): Promise<{ nom: string; creationsParMois: number; creationsCeMois: number } | null> {
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return null
+  const service = asService()
+  const { data: liens } = await service
+    .from('institution_teachers')
+    .select('institution_id, institutions ( name, formule )')
+    .eq('teacher_id', teacherId)
+    .eq('status', 'ACTIVE')
+  for (const lien of liens ?? []) {
+    const ecole = one(lien.institutions as never) as { name?: string; formule?: string } | undefined
+    const formule = formuleEcole(ecole?.formule ?? null)
+    if (formule.studioCreations <= 0) continue
+    const { data: acces } = await service.rpc('ecole_a_acces', { p_institution: String(lien.institution_id) })
+    if (acces !== true) continue
+    const { data: collegues } = await service
+      .from('institution_teachers')
+      .select('teachers ( user_id )')
+      .eq('institution_id', String(lien.institution_id))
+      .eq('status', 'ACTIVE')
+    const comptes = (collegues ?? [])
+      .map((l) => (one(l.teachers as never) as { user_id?: string } | undefined)?.user_id)
+      .filter((id): id is string => Boolean(id))
+    const { count } = await service
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .in('owner_id', comptes)
+      .in('feature', [...CREATIONS_STUDIO])
+      .is('error', null)
+      .gte('created_at', debutDuMois.toISOString())
+    return {
+      nom: String(ecole?.name ?? 'votre établissement'),
+      creationsParMois: formule.studioCreations,
+      creationsCeMois: count ?? 0,
+    }
+  }
+  return null
 }
 
 /** Pourquoi ce professeur ne peut pas créer maintenant, ou `null`. */
@@ -21425,6 +21783,23 @@ app.post('/ai/chat', async (c) => {
         error:
           `Vous avez atteint ${AI_MESSAGES_PAR_JOUR} messages aujourd’hui. `
           + 'Le compteur repart demain.',
+      },
+      429,
+    )
+  }
+
+  // --- Garde-fou 3 : la formule de l'élève, et celle de son école (0126) --
+  //
+  // Elle n'était tenue que par l'écran : le serveur laissait cent questions
+  // par jour à un compte gratuit. Un élève couvert par une école Pro ou
+  // Ultime en a dix.
+  const parJour = await assistantDuJour(userId)
+  if (parJour !== null && Number(utilises ?? 0) >= parJour) {
+    return c.json(
+      {
+        error: `Vous avez posé vos ${parJour} questions du jour. Le compteur repart demain.`,
+        reason: 'QUOTA_ASSISTANT',
+        max: parJour,
       },
       429,
     )

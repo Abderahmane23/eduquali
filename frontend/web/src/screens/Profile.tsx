@@ -252,7 +252,15 @@ function ModifierEtablissement({
   actuel,
   onFait,
 }: {
-  actuel: { name: string; type: string; city: string; description: string }
+  actuel: {
+    name: string
+    type: string
+    city: string
+    description: string
+    address: string
+    phone: string
+    website: string
+  }
   onFait: () => void
 }) {
   const [ouvert, setOuvert] = useState(false)
@@ -305,6 +313,16 @@ function ModifierEtablissement({
             value={valeurs.description}
             onChange={(e) => setValeurs({ ...valeurs, description: e.target.value })}
           />
+        </Field>
+        {/* L'adresse, le téléphone et le site (29/12, lot 4). */}
+        <Field label="Adresse">
+          <TextInput value={valeurs.address} maxLength={200} onChange={(e) => setValeurs({ ...valeurs, address: e.target.value })} />
+        </Field>
+        <Field label="Téléphone">
+          <TextInput inputMode="tel" value={valeurs.phone} maxLength={30} onChange={(e) => setValeurs({ ...valeurs, phone: e.target.value })} />
+        </Field>
+        <Field label="Site web">
+          <TextInput inputMode="url" value={valeurs.website} maxLength={200} placeholder="www.votre-ecole.com" onChange={(e) => setValeurs({ ...valeurs, website: e.target.value })} />
         </Field>
         {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
         <Button occupe={envoi} libelleOccupe="Enregistrement…" onClick={enregistrer}>
@@ -369,6 +387,9 @@ function InstitutionProfile() {
                   type: mine.type,
                   city: mine.city ?? '',
                   description: mine.description ?? '',
+                  address: mine.address ?? '',
+                  phone: mine.phone ?? '',
+                  website: mine.website ?? '',
                 }}
                 onFait={schools.reload}
               />

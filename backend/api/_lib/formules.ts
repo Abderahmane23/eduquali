@@ -200,6 +200,57 @@ export const ECOLE_PERIODES = {
 export type PeriodeEcole = keyof typeof ECOLE_PERIODES
 
 /**
+ * Les trois formules des établissements (29/12, lot 4, 0126). Comparées à
+ * `shared/formules/formules.json` par l'épreuve, comme le reste.
+ */
+export type CodeFormuleEcole = 'BASIC' | 'PRO' | 'ULTIME'
+
+export interface FormuleEcole {
+  readonly code: CodeFormuleEcole
+  readonly nom: string
+  readonly prixParEleveGnf: number
+  readonly minimumEleves: number
+  readonly maximumEleves: number
+  /** Le montant mensuel ne dépasse jamais ce plafond (Ultime). */
+  readonly plafondGnf: number | null
+  readonly professeurs: number
+  readonly assistantParJour: number
+  readonly seancesParMois: number
+  readonly studioCreations: number
+  readonly attestations: boolean
+  readonly paiements: boolean
+  /** `null` : l'abonnement aux annonces est compris. */
+  readonly annoncesParMois: number | null
+  readonly labosPersonnalises: number
+}
+
+export const FORMULES_ECOLE: Readonly<Record<CodeFormuleEcole, FormuleEcole>> = {
+  BASIC: { code: 'BASIC', nom: 'Basic', prixParEleveGnf: 4000, minimumEleves: 20, maximumEleves: 300, plafondGnf: null, professeurs: 5, assistantParJour: 3, seancesParMois: 4, studioCreations: 0, attestations: false, paiements: false, annoncesParMois: 0, labosPersonnalises: 0 },
+  PRO: { code: 'PRO', nom: 'Pro', prixParEleveGnf: 7000, minimumEleves: 30, maximumEleves: 600, plafondGnf: null, professeurs: 15, assistantParJour: 10, seancesParMois: 8, studioCreations: 10, attestations: true, paiements: true, annoncesParMois: 1, labosPersonnalises: 0 },
+  ULTIME: { code: 'ULTIME', nom: 'Ultime', prixParEleveGnf: 10000, minimumEleves: 50, maximumEleves: 1000, plafondGnf: 5_000_000, professeurs: 30, assistantParJour: 10, seancesParMois: 10, studioCreations: 30, attestations: true, paiements: true, annoncesParMois: null, labosPersonnalises: 1 },
+}
+
+/** La formule d'un établissement, Pro quand la valeur est inconnue. */
+export function formuleEcole(code: string | null | undefined): FormuleEcole {
+  return FORMULES_ECOLE[(code ?? '') as CodeFormuleEcole] ?? FORMULES_ECOLE.PRO
+}
+
+/** Le montant d'un mois : le minimum facturé, puis le plafond. */
+export function montantEcole(formule: FormuleEcole, eleves: number): number {
+  const brut = Math.max(eleves, formule.minimumEleves) * formule.prixParEleveGnf
+  return formule.plafondGnf != null ? Math.min(brut, formule.plafondGnf) : brut
+}
+
+/**
+ * Le prix moyen par apprenant que les fonctions de facturation de la base
+ * reçoivent : elles multiplient par le nombre d'élèves, et c'est ainsi que
+ * le minimum et le plafond y entrent sans les réécrire.
+ */
+export function prixMoyenParEleve(formule: FormuleEcole, eleves: number): number {
+  return eleves > 0 ? Math.ceil(montantEcole(formule, eleves) / eleves) : formule.prixParEleveGnf
+}
+
+/**
  * Le Studio IA du professeur (28/12, 0124). Un abonnement à part : il ne
  * touche pas à la formule de l'élève, et son échéance vit dans
  * `studio_abonnements`. Comparé à `shared/formules/formules.json` par
