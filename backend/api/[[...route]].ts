@@ -6799,6 +6799,17 @@ const djomyConfig = {
 const djomy = Djomy.isConfigured(djomyConfig) ? new Djomy(djomyConfig) : null
 
 /**
+ * Djomy confirme-t-il, de serveur à serveur, qu'une transaction a réussi ?
+ * Sert quand un événement signé arrive sans montant (revue de sécurité,
+ * 29/12) : on n'ouvre rien sur un événement qu'on ne peut pas recouper.
+ */
+async function paiementConfirmeParDjomy(transactionId: unknown): Promise<boolean> {
+  if (!djomy || typeof transactionId !== 'string' || transactionId === '') return false
+  const statut = await djomy.paymentStatus(transactionId).catch(() => null)
+  return statut === 'SUCCESS'
+}
+
+/**
  * Des cles sans environnement declare : on refuse d'encaisser.
  *
  * C'est le cas qui merite un refus plutot qu'un defaut. Choisir « production »
@@ -7563,7 +7574,12 @@ async function webhookDAnnonce(
       console.error('[annonces] montant insuffisant', { facture: f.id, du: f.montant_gnf, paye: e.paiement.paidAmount })
       return { corps: { received: true, underpaid: true }, code: 200 }
     }
-    if (verdict === 'inconnu') console.warn('[annonces] montant payé absent de l’événement', { facture: f.id })
+    if (verdict === 'inconnu') {
+      console.warn('[annonces] montant payé absent de l’événement', { facture: f.id })
+      if (!(await paiementConfirmeParDjomy(e.transactionId))) {
+        return { corps: { received: true, unconfirmed: true }, code: 200 }
+      }
+    }
     maj.statut = 'PAYEE'
     maj.paiement_etat = null
     maj.paye_le = maintenant
@@ -7752,6 +7768,11 @@ app.post('/payments/djomy/webhook', async (c) => {
         console.warn('[abonnement] montant paye absent de l’evenement', {
           achat: achatDeFormule.id,
         })
+        // Sans montant, on demande à Djomy si la transaction a réussi avant
+        // d'ouvrir quoi que ce soit (revue de sécurité, 29/12).
+        if (!(await paiementConfirmeParDjomy(paiement.transactionId))) {
+          return c.json({ received: true, unconfirmed: true })
+        }
       }
     }
 
@@ -7839,11 +7860,16 @@ app.post('/payments/djomy/webhook', async (c) => {
       return c.json({ received: true, underpaid: true })
     }
     if (verdict === 'inconnu') {
-      // Pas un refus : une alerte. Si elle paraît à chaque paiement, c'est
-      // que le champ du montant ne porte pas le nom qu'on lui suppose.
+      // Une alerte : si elle paraît à chaque paiement, c'est que le champ du
+      // montant ne porte pas le nom qu'on lui suppose.
       console.warn('[paiement] montant paye absent de l’evenement', {
         achat: achat.id,
       })
+      // Sans montant, on demande à Djomy si la transaction a réussi avant
+      // d'ouvrir quoi que ce soit (revue de sécurité, 29/12).
+      if (!(await paiementConfirmeParDjomy(paiement.transactionId))) {
+        return c.json({ received: true, unconfirmed: true })
+      }
     }
   }
 
@@ -10392,15 +10418,14 @@ async function ecoleAbonnee(institutionId: string): Promise<boolean> {
 
   if (error) {
     /*
-     * Une panne **laisse passer**.
-     *
-     * Le sens du refus suit la même règle que pour les trois appareils :
-     * entre laisser une école travailler une journée de trop et fermer le
-     * produit à un client qui a payé, le choix n'est pas difficile. La
-     * facturation, elle, est tenue par les lignes, pas par cette porte.
+     * Une panne **ne laisse plus passer** (revue de sécurité, 29/12) : une
+     * fonction qui répond mal ouvrait la porte à une école échue, qui créait
+     * des classes et envoyait des SMS. On ne lui dit pas non plus « abonnement
+     * expiré », qui serait faux : l'erreur remonte, et `app.onError` répond
+     * « réessayez dans un instant ».
      */
     console.error('[abonnement] etat illisible', error.message)
-    return true
+    throw new Error('etat de l’abonnement illisible')
   }
 
   return data === true
@@ -21728,7 +21753,8 @@ const laboSchema = z.object({
 
 const CSP_DU_LABO =
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-  + 'script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:">'
+  + 'script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; '
+  + 'form-action \'none\'; base-uri \'none\'">'
 
 /** Le document rendu par le modèle, nettoyé ; ou `null` s'il n'est pas sûr. */
 function documentDuLabo(brut: string): string | null {
@@ -21746,13 +21772,27 @@ function documentDuLabo(brut: string): string | null {
     /\bimport\s*\(/,
     /document\.cookie/,
     /(?:href|action)\s*=\s*["']?\s*(?:https?:)?\/\//i,
+    // Partir ailleurs (29/12) : la CSP ne bloque pas une navigation du cadre.
+    /\blocation\b/,
+    /\bwindow\s*\.\s*open\b|\bopen\s*\(/,
+    /http-equiv\s*=\s*["']?\s*refresh/i,
   ]
   if (interdits.some((motif) => motif.test(html))) return null
   if (html.length > 190_000) return null
-  // La règle de sécurité, en tête du document.
-  return /<head[^>]*>/i.test(html)
-    ? html.replace(/<head[^>]*>/i, (tete) => `${tete}${CSP_DU_LABO}`)
-    : `${CSP_DU_LABO}${html}`
+  /*
+   * Le document est reconstruit autour de ce que le modèle a écrit (revue de
+   * sécurité, 29/12) : la règle de sécurité se posait par une expression qui
+   * prenait `<header>` pour `<head>`, et, dans un document sans `<head>`,
+   * elle atterrissait dans le corps, où le navigateur l'ignore. Elle est
+   * maintenant toujours la première chose du `<head>`.
+   */
+  const tete = html.match(/<head(?:\s[^>]*)?>([\s\S]*?)<\/head>/i)?.[1] ?? ''
+  const corps = html.match(/<body(?:\s[^>]*)?>([\s\S]*?)<\/body>/i)?.[1]
+    ?? html
+      .replace(/<!doctype[^>]*>/i, '')
+      .replace(/<head(?:\s[^>]*)?>[\s\S]*?<\/head>/i, '')
+      .replace(/<\/?(?:html|body)(?:\s[^>]*)?>/gi, '')
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8">${CSP_DU_LABO}${tete}</head><body>${corps}</body></html>`
 }
 
 app.post('/studio/labo', async (c) => {

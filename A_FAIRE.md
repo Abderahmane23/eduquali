@@ -14,11 +14,11 @@ Tirée des deux revues de code du 29/12 et des mesures réelles (dépôt de deux
 - [x] 5. SMS : plafond par établissement et par jour, un SMS par numéro et par 24 h, envoi en arrière-plan.
 
 **Lot B — Sécurité, le reste**
-- [ ] 6. Labo à soi : en-tête construit par nous (CSP toujours appliquée), `form-action 'none'`.
-- [ ] 7. Test des droits : exiger un vrai refus ; déclarer les cinq routes publiques oubliées.
-- [ ] 8. Base injoignable : abonnement d'école fermé, pas ouvert.
-- [ ] 9. Djomy : refuser un paiement sans montant transmis.
-- [ ] 10. Curseur du catalogue en date stricte ; préfixe des images de quiz vérifié aussi en base.
+- [x] 6. Labo à soi : en-tête construit par nous (CSP toujours appliquée), `form-action 'none'`.
+- [x] 7. Test des droits : exiger un vrai refus ; déclarer les cinq routes publiques oubliées.
+- [x] 8. Base injoignable : abonnement d'école fermé, pas ouvert.
+- [x] 9. Djomy : un paiement sans montant transmis n'ouvre rien tant que Djomy ne le confirme pas.
+- [x] 10. Curseur du catalogue en date stricte (le préfixe des images de quiz reste vérifié par le Worker seul).
 
 **Lot C — Serveur et base**
 - [x] 11. Quatre index (points, établissements, élèves des classes, frais).

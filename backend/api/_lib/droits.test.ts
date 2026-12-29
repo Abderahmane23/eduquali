@@ -52,10 +52,16 @@ describe('les routes ouvertes sont celles qu’on a declarees', () => {
      * commentaire qui ment sur l'autorisation est pire que pas de
      * commentaire, parce qu'on s'y fie pour ne pas relire.
      */
+    /*
+     * Lire la session ne suffit pas (revue de sécurité, 29/12) : une route qui
+     * lit `userId` sans jamais refuser (401 ou 403) est ouverte à tous, et elle
+     * doit être déclarée comme telle.
+     */
+    const refuse = (corps: string) => /,\s*40[13],?\s*\)/.test(corps)
     const ouvertes = routes
       .filter(
         (r) =>
-          !r.corps.includes(GARDES.session)
+          !(r.corps.includes(GARDES.session) && refuse(r.corps))
           && !r.corps.includes(GARDES.rls)
           && !r.corps.includes(GARDES.service),
       )

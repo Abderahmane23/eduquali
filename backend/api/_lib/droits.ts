@@ -131,6 +131,15 @@ export const ROUTES_OUVERTES: readonly string[] = [
   'GET /attestations/:numero',
   // La note moyenne des cours du catalogue, sans nom ni commentaire (lot 7).
   'GET /avis-des-cours',
+  // La vitrine des cours, lue sans compte (déclarées le 29/12 : elles lisent
+  // la session pour savoir ce que le lecteur a acheté, sans jamais refuser).
+  'GET /courses',
+  'GET /courses/:id/detail',
+  'GET /courses/:id/counters',
+  // Les avis d'un cours : initiales seules ; la session dit si l'on peut noter.
+  'GET /courses/:id/avis',
+  // Un labo à soi validé par l'équipe, lisible par un visiteur.
+  'GET /labos/perso/:id',
   // La photo d'un professeur, seulement s'il a choisi de la montrer (lot 9).
   'GET /photos/professeurs/:teacherId',
 
@@ -204,6 +213,13 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   // Une attestation : la table est fermée à tous les clients ; le numéro tiré
   // au hasard est la clé de lecture (lot 5).
   'GET /attestations/:numero',
+  // La vitrine des cours et un labo validé (29/12) : elles joignent des
+  // tables fermées aux clients (achats, compteurs, labos à soi) et n'en
+  // rendent que la part publique.
+  'GET /courses',
+  'GET /courses/:id/detail',
+  'GET /courses/:id/counters',
+  'GET /labos/perso/:id',
   // La photo montrée par un professeur : la signer demande un secret (lot 9).
   'GET /photos/professeurs/:teacherId',
 ]

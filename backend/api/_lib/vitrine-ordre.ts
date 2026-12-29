@@ -56,6 +56,8 @@ export function ecrireCurseur(groupe: Groupe, avant: string): string {
  * recommence donc la liste au début, ce qui est visible et correct, plutôt que
  * de recevoir une page prise dans le mauvais groupe.
  */
+const DATE_ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/
+
 export function lireCurseur(brut: string | undefined): Curseur | null {
   if (!brut) return null
   const coupe = brut.indexOf('|')
@@ -64,10 +66,12 @@ export function lireCurseur(brut: string | undefined): Curseur | null {
   const groupe = brut.slice(0, coupe)
   const avant = brut.slice(coupe + 1)
   if (groupe !== 'PUBLIC' && groupe !== 'PRIVATE') return null
-  // Une date lisible : sans ce contrôle, une chaîne quelconque passerait en
-  // `lt('created_at', …)` et PostgREST rendrait un 400 que l'écran lirait
-  // « catalogue indisponible ».
-  if (avant === '' || Number.isNaN(Date.parse(avant))) return null
+  // Une date ISO, et rien d'autre : la valeur entre telle quelle dans un
+  // filtre `or=(…)`, où une virgule ou une parenthèse ajouterait une
+  // condition (revue de sécurité, 29/12). La chaîne n'est pas réécrite :
+  // `toISOString` couperait les microsecondes que Postgres garde, et la page
+  // suivante sauterait des lignes.
+  if (!DATE_ISO.test(avant) || Number.isNaN(Date.parse(avant))) return null
 
   return { groupe, avant }
 }

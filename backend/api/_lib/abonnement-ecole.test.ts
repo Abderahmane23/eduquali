@@ -198,19 +198,21 @@ describe('l’acces se ferme a l’echeance', () => {
     assert.match(brut, /402/)
   })
 
-  it('et une panne de la porte laisse passer', () => {
+  it('et une panne de la porte ne laisse plus passer', () => {
     /*
-     * Meme regle que pour les trois appareils : entre laisser une ecole
-     * travailler une journee de trop et fermer le produit a un client qui a
-     * paye, le choix n'est pas difficile. La facturation est tenue par les
-     * lignes, pas par cette porte.
+     * Revue de securite du 29/12 : la regle d'avant (laisser passer) ouvrait
+     * la porte a une ecole echue, qui creait des classes et envoyait des SMS.
+     * Une panne de cette fonction veut dire que la base ne repond pas :
+     * l'ecriture qui suit echouerait de toute facon, et le client lit
+     * « reessayez dans un instant », pas « abonnement expire ».
      */
     const aide = brut.slice(
       brut.indexOf('async function ecoleAbonnee'),
       brut.indexOf('const REFUS_ABONNEMENT'),
     )
     assert.match(aide, /console\.error/)
-    assert.match(aide, /return true/)
+    assert.match(aide, /throw new Error/)
+    assert.doesNotMatch(aide, /return true/)
   })
 })
 
