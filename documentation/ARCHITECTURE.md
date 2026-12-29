@@ -191,7 +191,7 @@ VERIPROF/
 │   │       ├── numero.ts           les numéros guinéens, un seul format
 │   │       ├── domain.ts           les types partagés des routes
 │   │       └── operations.ts       les lots de l'exploitation
-│   ├── supabase/migrations/      ★ 130 fichiers (0001 → 0130), chaîne
+│   ├── supabase/migrations/      ★ 133 fichiers (0001 → 0133), chaîne
 │   │                               linéaire, JAMAIS modifiés une fois posés.
 │   │                               Posés par `npm run db:push -- --poser`
 │   └── scripts/
@@ -233,6 +233,11 @@ VERIPROF/
 │   │   │                           `avisDesCours`, `photoDuProfil`…)
 │   │   ├── supabase.ts             les lectures directes de la base (catalogue,
 │   │   │                           annuaire) — rejouées par `check:jointures`
+│   │   ├── clientSupabase.ts     ★ la connexion (auth-js) et les lectures
+│   │   │                           (postgrest-js) seules, sans supabase-js :
+│   │   │                           100 Ko de moins. Même clé de session
+│   │   │                           `sb-<projet>-auth-token` : la changer
+│   │   │                           déconnecte tout le monde
 │   │   └── adresse.ts              les adresses publiques du Worker, sans
 │   │                               dépendance (photo d'un professeur)
 │   ├── site/                       le site public : accueil, Fonctionnalités,
