@@ -109,7 +109,9 @@ describe('Fiche enseignant', () => {
   it('assemble le nom depuis le profil joint', () => {
     const profil = toTeacherProfile(ligne)
     expect(profil.fullName).toBe('Mariama Diallo')
-    expect(profil.photoUrl).toBe('photos/u1.jpg')
+    // La clé du dépôt fermé n'est jamais une adresse (lot 9) : sans
+    // `photo_publique`, aucune photo.
+    expect(profil.photoUrl).toBeUndefined()
   })
 
   it('aplatit les relations imbriquees', () => {

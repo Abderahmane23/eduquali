@@ -25,6 +25,7 @@ import {
 } from '../lib/abonnement'
 import { AllerA } from '../components/ActionVide'
 import { noterDernierCours } from '../components/Reprendre'
+import { FORMULES_EN_VENTE } from '../lib/formules'
 
 /**
  * Lire un cours vidéo acheté.
@@ -477,9 +478,16 @@ function CoursVerrouille({ message }: { message: string }) {
       <div className="stack stack--tight">
         <strong>Ce cours est verrouillé</strong>
         <span className="muted small">{message}</span>
-        <a className="btn btn--primary" href="/formules">
-          Voir les abonnements
-        </a>
+        {/* Sans abonnement en vente (29/12), on revient aux cours. */}
+        {FORMULES_EN_VENTE.length > 0 ? (
+          <a className="btn btn--primary" href="/formules">
+            Voir les abonnements
+          </a>
+        ) : (
+          <a className="btn btn--primary" href="/cours">
+            Voir les cours
+          </a>
+        )}
       </div>
     </Card>
   )
@@ -542,9 +550,15 @@ function MurDeFinDAbonnement({ fin }: { fin: FinDAbonnement }) {
           déconnecter » : rien à renouveler. Le mur disait quoi faire et
           envoyait là où on ne peut pas le faire.
         */}
-        <a className="btn btn--primary" href="/formules">
-          Voir les abonnements
-        </a>
+        {FORMULES_EN_VENTE.length > 0 ? (
+          <a className="btn btn--primary" href="/formules">
+            Voir les abonnements
+          </a>
+        ) : (
+          <a className="btn btn--primary" href="/cours">
+            Voir les cours
+          </a>
+        )}
       </div>
     </Card>
   )

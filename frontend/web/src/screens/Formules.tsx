@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
-import { TARIFS, lignesDe, type FormuleDuFichier } from '../lib/formules'
+import { FORMULES_EN_VENTE, lignesDe, type FormuleDuFichier } from '../lib/formules'
 import {
   abonnement,
   droits,
@@ -48,7 +48,8 @@ import { AideAuPaiement } from '../components/AideAuPaiement'
 
 type CodeVendu = 'PRO' | 'MASTER'
 
-const VENDUES = TARIFS.formules.filter(
+// Seuls les abonnements en vente (29/12) : aucun aujourd'hui.
+const VENDUES = FORMULES_EN_VENTE.filter(
   (f): f is FormuleDuFichier & { code: CodeVendu } =>
     f.code === 'PRO' || f.code === 'MASTER',
 )
@@ -198,11 +199,25 @@ export function Formules() {
         <Banner tone="violette">
           Votre essai court encore {essai.joursRestants}{' '}
           {essai.joursRestants > 1 ? 'jours' : 'jour'}. Une séance en direct
-          se règle à sa réservation ; le reste est ouvert. Vous pouvez prendre
-          un abonnement dès maintenant, ou attendre.
+          se règle à sa réservation ; le reste est ouvert.
+          {VENDUES.length > 0 ? ' Vous pouvez prendre un abonnement dès maintenant, ou attendre.' : ''}
         </Banner>
       ) : enCours && enCours.code !== 'FREE' ? (
         <Banner tone="violette">Votre abonnement actuel : {enCours.nom}.</Banner>
+      ) : null}
+
+      {VENDUES.length === 0 ? (
+        <Card>
+          <div className="stack stack--tight">
+            <strong>Pas d’abonnement à prendre</strong>
+            <p className="muted small">
+              Les cours et les séances s’achètent un par un, sans limite. Un cours gratuit s’ouvre chaque mois.
+            </p>
+            <Link className="btn btn--primary" to="/cours">
+              Voir les cours
+            </Link>
+          </div>
+        </Card>
       ) : null}
 
       <div className="stack grid-cards">

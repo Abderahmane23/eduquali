@@ -18776,3 +18776,46 @@ main:has(> .tb--bande) {
 .tuile-preparer[data-ton] .tuile-icone {
   background: var(--feuille);
 }
+
+/* --- La photo du professeur (29/12, lot 9) --------------------------------- */
+
+.carte-video__avatar--photo {
+  object-fit: cover;
+}
+
+.photo-profil {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-4);
+}
+
+.photo-profil__image {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--violette-pale);
+}
+
+.photo-profil__choix {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+  font-size: var(--t-secondaire);
+  cursor: pointer;
+}
+
+.photo-profil__choix input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--violette);
+}
+
+/* Sans photo : un rond pâle, à la place qu'elle prendra. */
+.photo-profil__image--vide {
+  display: inline-block;
+}

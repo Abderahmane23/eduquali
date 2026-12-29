@@ -14,6 +14,8 @@ export interface FormuleDuFichier {
   quotas: Record<string, { max: number | null; periode: string }>
   questionsEnDirect: boolean
   exercicesCorriges: boolean
+  /** Proposé à la vente (29/12) : un nouvel abonnement s'ajoute en le passant à `true`. */
+  enVente?: boolean
 }
 
 interface Fichier {
@@ -75,7 +77,8 @@ export function lignesDe(formule: FormuleDuFichier): string[] {
       : `${quota.max} ${quota.max > 1 ? plusieurs : un} ${PERIODE[quota.periode] ?? ''}`.trim()
 
   const lignes = [
-    dire(formule.quotas.cours!, 'cours enregistré', 'cours enregistrés', 'Cours enregistrés sans limite'),
+    // Le quota ne compte que les cours gratuits ; les cours payés n'ont pas de plafond (29/12).
+    dire(formule.quotas.cours!, 'cours gratuit', 'cours gratuits', 'Cours gratuits sans limite'),
     // « Réservation » et non « cours » (revue du 19/12) : l'abonnement ouvre
     // le droit de réserver ; la séance, elle, se paie à part.
     dire(
@@ -132,3 +135,12 @@ export function servicesDeLaFormule(f: {
   }
   return lignes
 }
+
+/**
+ * Les abonnements d'élève qu'on peut acheter (29/12) : aucun depuis le
+ * retrait de Découverte et d'Illimité. Les pages les lisent ici : un nouvel
+ * abonnement paraît partout dès qu'il passe `enVente` dans le fichier.
+ */
+export const FORMULES_EN_VENTE: FormuleDuFichier[] = TARIFS.formules.filter(
+  (f) => f.prixGnf > 0 && f.enVente === true,
+)

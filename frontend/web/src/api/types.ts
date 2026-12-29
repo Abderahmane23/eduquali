@@ -465,6 +465,8 @@ export interface VideoCourse {
   labo?: string
   teacherId: string
   teacherName: string
+  /** La photo que le professeur montre (lot 9), absente sinon. */
+  teacherPhotoUrl?: string
   subject?: RefItem
   levels: RefItem[]
   price: number

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { droits, serveurDisponible } from '../api/server'
+import { FORMULES_EN_VENTE } from '../lib/formules'
 import { useSession } from '../app/session'
 import { useFenetreModale } from './ui'
 
@@ -39,8 +40,11 @@ export function RelanceEssai() {
 
   const compte = session?.userId
 
+  // Sans abonnement d'élève en vente (29/12), le rappel ne parle qu'aux écoles.
+  const aProposer = session?.role === 'INSTITUTION' || FORMULES_EN_VENTE.length > 0
+
   useEffect(() => {
-    if (!compte || !serveurDisponible) return
+    if (!compte || !serveurDisponible || !aProposer) return
     let vivant = true
 
     droits
@@ -55,7 +59,7 @@ export function RelanceEssai() {
     return () => {
       vivant = false
     }
-  }, [compte])
+  }, [compte, aProposer])
 
   if (jours === undefined) return null
 

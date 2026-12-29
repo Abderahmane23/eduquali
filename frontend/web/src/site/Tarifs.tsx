@@ -10,6 +10,7 @@ import {
   prixAnnuelParEleve,
   servicesDeLaFormule,
   FORMULES_ECOLE,
+  FORMULES_EN_VENTE,
 } from '../lib/formules'
 import { pageDe, typographie, type PageDuSite } from './contenu'
 import { LiensDuSite } from './LiensDuSite'
@@ -33,13 +34,11 @@ const JOURS_D_ABONNEMENT = 30
 const jours = TARIFS.joursEssai
 const formuleGratuite = TARIFS.formules.find((f) => f.code === 'FREE')
 const gratuit = formuleGratuite?.nom
-/** « 1 cours enregistré par mois » : ce que le gratuit lit (19/12). */
+/** « 1 cours gratuit par mois » : ce que le gratuit lit sans payer (29/12). */
 const coursDuGratuit = formuleGratuite ? lignesDe(formuleGratuite)[0] : null
 
-/** Le prix du moins cher des abonnements payants. */
-const premierPrix = Math.min(
-  ...TARIFS.formules.filter((f) => f.prixGnf > 0).map((f) => f.prixGnf),
-)
+/** Le prix du moins cher des abonnements en vente ; aucun depuis le 29/12. */
+const premierPrix = FORMULES_EN_VENTE.length > 0 ? Math.min(...FORMULES_EN_VENTE.map((f) => f.prixGnf)) : null
 
 /**
  * Les tarifs en deux phrases, au bas d'une page de lecteur (19/12).
@@ -60,9 +59,12 @@ export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
   if (cle === 'eleves' || cle === 'parents') {
     // Deux phrases (19/12) : « un paragraphe ne dépasse pas deux phrases ».
     return typographie(
-      `${jours} jours d’essai, puis le compte ${gratuit} ou un abonnement dès `
-        + `${gnf(premierPrix)} / ${JOURS_D_ABONNEMENT} jours. Chaque séance en `
-        + 'direct se paie à la réservation, au prix fixé par le professeur.',
+      premierPrix !== null
+        ? `${jours} jours d’essai, puis le compte ${gratuit} ou un abonnement dès `
+          + `${gnf(premierPrix)} / ${JOURS_D_ABONNEMENT} jours. Chaque séance en `
+          + 'direct se paie à la réservation, au prix fixé par le professeur.'
+        : `${jours} jours d’essai, puis le compte ${gratuit}. Les cours et les séances `
+          + 'se paient un par un, au prix fixé par le professeur, sans limite.',
     )
   }
   return null
@@ -95,7 +97,6 @@ type Periode = 'mois' | 'annee'
  * Aucune carte n'est dite « la plus choisie » : ce serait un chiffre inventé.
  */
 function cartesDePrix(periode: Periode): CarteDePrix[] {
-  const payantes = TARIFS.formules.filter((f) => f.prixGnf > 0)
   return [
     {
       cle: 'eleves',
@@ -106,7 +107,10 @@ function cartesDePrix(periode: Periode): CarteDePrix[] {
       sous: `${jours} jours d’essai, sans carte bancaire`,
       lignes: [
         ...(coursDuGratuit ? [`Ensuite, ${coursDuGratuit}`] : []),
-        `${payantes.map((f) => f.nom).join(' ou ')} dès ${gnf(premierPrix)} / ${JOURS_D_ABONNEMENT} jours`,
+        // Un abonnement ne s'annonce que s'il est en vente (29/12).
+        ...(premierPrix !== null
+          ? [`${FORMULES_EN_VENTE.map((f) => f.nom).join(' ou ')} dès ${gnf(premierPrix)} / ${JOURS_D_ABONNEMENT} jours`]
+          : ['Les cours que vous payez, sans limite']),
         'Chaque séance en direct se paie à la réservation',
       ],
       appel: pageDe('eleves').appel,

@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import {
   ESSAI,
   FORMULES,
+  FORMULES_EN_VENTE,
   JOURS_DE_RELANCE,
   JOURS_ESSAI,
   PRIX_COURS_VIDEO,
@@ -227,7 +228,9 @@ describe('L’essai de soixante jours', () => {
       maintenant: LE('2026-12-20T10:00:00Z'),
     })
     assert.equal(formule.nom, 'Gratuit')
-    assert.equal(formule.quotas.direct.max, 1)
+    // Les séances se paient toujours : plus de plafond (29/12). Un cours
+    // gratuit par mois ; les cours payés ne comptent pas.
+    assert.equal(formule.quotas.direct.max, null)
     assert.equal(formule.quotas.cours.max, 1)
   })
 })
@@ -442,10 +445,18 @@ describe('Le verdict', () => {
     assert.ok(v.message?.includes('Découverte'))
   })
 
-  it('nomme la quinzaine du compte gratuit', () => {
-    const v = verdict(FORMULES.FREE, 'direct', 1)
+  it('le compte gratuit réserve ses séances sans limite : elles se paient (29/12)', () => {
+    const v = verdict(FORMULES.FREE, 'direct', 50)
+    assert.equal(v.permis, true)
+    assert.equal(v.restant, null)
+  })
+
+  it('SANS ABONNEMENT EN VENTE, LE REFUS NE RENVOIE PAS VERS UN ABONNEMENT (29/12)', () => {
+    assert.equal(FORMULES_EN_VENTE.length, 0)
+    const v = verdict(FORMULES.FREE, 'assistant', 3)
     assert.equal(v.permis, false)
-    assert.ok(v.message?.includes('quinze derniers jours'))
+    assert.doesNotMatch(v.message ?? '', /abonnement pour continuer/)
+    assert.match(v.message ?? '', /Le compteur repart demain/)
   })
 
   it('ne refuse jamais sur une formule sans limite', () => {

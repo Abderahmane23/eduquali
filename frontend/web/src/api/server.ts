@@ -83,6 +83,18 @@ export function adresseDeLaVignette(coursId: string): string | null {
   return racine ? `${racine}/courses/${encodeURIComponent(coursId)}/cover` : null
 }
 
+/** La photo de profil du professeur (lot 9) : la déposer, et choisir de la montrer. */
+export const photoDuProfil = {
+  lire: () => appel<{ photo: string | null; publique: boolean; teacherId: string }>('/teacher/photo'),
+  depot: (contentType: string, sizeBytes: number) =>
+    appel<{ key: string; uploadUrl: string }>('/teacher/photo/depot', {
+      method: 'POST',
+      body: { contentType, sizeBytes },
+    }),
+  enregistrer: (corps: { cle?: string; publique: boolean }) =>
+    appel<{ teacherId: string; publique: boolean }>('/teacher/photo', { method: 'POST', body: corps }),
+}
+
 /** Vrai quand il y a un serveur à qui parler. */
 export const serveurDisponible = base() !== null
 

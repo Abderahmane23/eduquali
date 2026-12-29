@@ -1,3 +1,4 @@
+import { PhotoDuProfil } from '../components/PhotoDuProfil'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
@@ -601,6 +602,8 @@ function TeacherProfileView() {
             </div>
           </div>
         </div>
+        {/* La photo, et le choix de la montrer (lot 9). */}
+        <PhotoDuProfil />
         {/* Compte personnel ou rattaché à un établissement (28/12). */}
         <Rattachement role="TEACHER" />
 

@@ -597,6 +597,7 @@ function CoursDuProfesseur({
       coursId={c.id}
       titre={c.title}
       auteur={c.teacherName}
+      photo={c.teacherPhotoUrl}
       sujet={c.subject?.name}
       secondes={c.totalSeconds}
       details={[money(c.price), c.subject?.name].filter(Boolean).join(' · ')}

@@ -79,6 +79,13 @@ export interface Formule {
   readonly questionsEnDirect: boolean
   /** Faire corriger ses exercices par le professeur. */
   readonly exercicesCorriges: boolean
+  /**
+   * Proposé à la vente (29/12) : Découverte et Illimité sont retirés, et un
+   * nouvel abonnement s'ajoute en passant ce champ à `true`, ici et dans
+   * `shared/formules/formules.json`. Un abonné en cours garde ses droits
+   * jusqu'à la fin de sa période.
+   */
+  readonly enVente: boolean
 }
 
 /**
@@ -274,11 +281,14 @@ export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
     prixGnf: 0,
     quotas: {
       assistant: { max: ASSISTANT_PAR_JOUR, periode: 'jour' },
-      direct: { max: 1, periode: 'quinzaine' },
+      // Une séance se paie toujours : ce qu'on paie n'a pas de plafond (29/12).
+      direct: SANS_LIMITE,
+      // Un cours GRATUIT par mois ; un cours payé ne compte jamais (29/12).
       cours: { max: 1, periode: 'mois' },
     },
     questionsEnDirect: false,
     exercicesCorriges: false,
+    enVente: false,
   },
   PRO: {
     code: 'PRO',
@@ -291,6 +301,7 @@ export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
     },
     questionsEnDirect: false,
     exercicesCorriges: false,
+    enVente: false,
   },
   MASTER: {
     code: 'MASTER',
@@ -303,8 +314,14 @@ export const FORMULES: Readonly<Record<CodeFormule, Formule>> = {
     },
     questionsEnDirect: true,
     exercicesCorriges: true,
+    enVente: false,
   },
 }
+
+/** Les abonnements d'élève qu'on peut acheter aujourd'hui ; aucun depuis le 29/12. */
+export const FORMULES_EN_VENTE: readonly Formule[] = Object.values(FORMULES).filter(
+  (f) => f.enVente && f.prixGnf > 0,
+)
 
 /**
  * L'essai : **tout ouvert**, soixante jours.
@@ -336,6 +353,7 @@ export const ESSAI: Formule = {
   },
   questionsEnDirect: true,
   exercicesCorriges: true,
+  enVente: false,
 }
 
 /**
@@ -599,7 +617,9 @@ export function verdict(
     periode: quota.periode,
     message:
       `${compte} ${quand}, c’est la limite de l’abonnement ${formule.nom}. `
-      + 'Changez d’abonnement pour continuer.',
+      + (FORMULES_EN_VENTE.length > 0
+        ? 'Changez d’abonnement pour continuer.'
+        : `Le compteur repart ${REPART[quota.periode]}.`),
   }
 }
 
@@ -661,19 +681,23 @@ export function lectureDuCours(input: {
   if (input.dejaCompte) return { permis: true, compter: false }
   if (Math.max(0, input.consomme) < quota.max) return { permis: true, compter: true }
 
-  const cours = quota.max === 1 ? 'cours enregistré' : 'cours enregistrés'
+  // Le quota ne compte que les cours gratuits (29/12) : un cours payé ne
+  // passe jamais par ici.
+  const cours = quota.max === 1 ? 'cours gratuit' : 'cours gratuits'
   const utilise = quota.max === 1 ? 'déjà utilisé' : 'déjà utilisés'
-  const suite = estPayante(input.formule)
-    ? 'Changez d’abonnement pour lire celui-ci dès maintenant.'
-    : 'Prenez un abonnement pour lire celui-ci dès maintenant.'
+  const suite = FORMULES_EN_VENTE.length === 0
+    ? ''
+    : estPayante(input.formule)
+      ? 'Changez d’abonnement pour lire celui-ci dès maintenant. Sinon, un'
+      : 'Prenez un abonnement pour lire celui-ci dès maintenant. Sinon, un'
   return {
     permis: false,
     compter: false,
     message:
       `Votre abonnement ${input.formule.nom} ouvre ${quota.max} ${cours} `
-      + `${PAR[quota.periode]}, ${utilise} ${QUAND[quota.periode]}. ${suite} `
-      + `Sinon, un autre cours s’ouvre ${REPART[quota.periode]}. Vos cours `
-      + 'achetés restent à vous.',
+      + `${PAR[quota.periode]}, ${utilise} ${QUAND[quota.periode]}. `
+      + `${suite ? `${suite} ` : 'Un '}autre cours gratuit s’ouvre ${REPART[quota.periode]}. `
+      + 'Les cours que vous payez ne sont jamais limités.',
   }
 }
 

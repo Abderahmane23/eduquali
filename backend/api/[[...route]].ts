@@ -3790,7 +3790,9 @@ app.get('/videos/:itemId/url', async (c) => {
       .maybeSingle()
     const coursId = (chapitre?.course_id as string | undefined) ?? null
 
-    if (coursId) {
+    // Un cours que l'élève a payé ne compte jamais (29/12, décision du
+    // propriétaire) : le quota ne vaut que pour les cours gratuits.
+    if (coursId && !(await coursPayePar(userId, coursId))) {
       const maintenant = new Date()
       const depuis = debutDePeriode(quota.periode, maintenant)
       const { data: trace } = await service
@@ -7265,6 +7267,14 @@ app.post('/abonnement', async (c) => {
   }
   if ((corps.data.plan === 'STUDIO' || corps.data.plan === 'LABO') && qui?.role !== 'TEACHER') {
     return c.json({ error: 'Le Studio IA est réservé aux professeurs et aux formateurs.' }, 403)
+  }
+  // Un abonnement d'élève qui n'est plus proposé ne s'achète plus (29/12) ;
+  // l'application mobile en pause le propose encore.
+  if ((corps.data.plan === 'PRO' || corps.data.plan === 'MASTER') && !FORMULES[corps.data.plan].enVente) {
+    return c.json(
+      { error: 'Cet abonnement n’est plus proposé. Les cours et les séances s’achètent un par un, sans limite.' },
+      410,
+    )
   }
   if (corps.data.plan === 'LABO') {
     // Un abonnement à soi : le Studio commun d'une école ne comprend pas de labo à soi.
@@ -14877,6 +14887,96 @@ app.post('/promotions/media', async (c) => {
   })
 
   return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
+/* --- La photo publique du professeur (29/12, lot 9, 0130) ------------------
+ *
+ * La photo reste une clé du dépôt fermé. Le professeur la dépose, puis
+ * choisit de la montrer ; la route publique ne la sert qu'à cette condition,
+ * par une adresse signée une heure.
+ */
+
+const TYPES_DE_PHOTO: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
+/** Une adresse signée dix minutes pour déposer sa photo de profil. */
+app.post('/teacher/photo/depot', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!documents) return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
+  if (!(await teacherIdOf(userId))) return c.json({ error: 'Réservé au professeur.' }, 403)
+  const corps = await c.req
+    .json<{ contentType?: unknown; sizeBytes?: unknown }>()
+    .catch(() => ({}) as { contentType?: unknown; sizeBytes?: unknown })
+  const extension = TYPES_DE_PHOTO[String(corps.contentType ?? '')]
+  if (!extension) return c.json({ error: 'Une photo JPEG, PNG ou WebP est attendue.' }, 422)
+  const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
+  if (taille <= 0 || taille > 3 * 1024 * 1024) return c.json({ error: 'La photo doit peser moins de 3 Mo.' }, 422)
+  const cle = `photos/${userId}/${Date.now()}.${extension}`
+  const url = await documents.presign({ method: 'PUT', key: cle, expiresInSeconds: 600 })
+  return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
+/** Sa photo, telle qu'il la voit, et si elle est montrée. */
+app.get('/teacher/photo', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  const service = asService()
+  const [{ data: profil }, { data: prof }] = await Promise.all([
+    service.from('profiles').select('photo_path').eq('id', userId).maybeSingle(),
+    service.from('teachers').select('photo_publique').eq('id', teacherId).maybeSingle(),
+  ])
+  const cle = (profil?.photo_path as string | null) ?? null
+  const url = cle && documents
+    ? await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
+    : null
+  return c.json({ photo: url, publique: Boolean(prof?.photo_publique), teacherId })
+})
+
+/** Poser la photo déposée, et choisir de la montrer ou non. */
+app.post('/teacher/photo', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const teacherId = await teacherIdOf(userId)
+  if (!teacherId) return c.json({ error: 'Réservé au professeur.' }, 403)
+  const corps = z
+    .object({ cle: z.string().max(200).optional(), publique: z.boolean() })
+    .safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Dites si la photo est montrée.' }, 400)
+  const service = asService()
+  if (corps.data.cle) {
+    // Seule une clé déposée par ce compte : une adresse extérieure ne passe pas.
+    if (!corps.data.cle.startsWith(`photos/${userId}/`)) return c.json({ error: 'Cette photo n’est pas la vôtre.' }, 403)
+    const { error } = await service.from('profiles').update({ photo_path: corps.data.cle }).eq('id', userId)
+    if (error) return c.json({ error: 'La photo n’a pas été enregistrée. Réessayez dans un instant.' }, 503)
+  }
+  const { data: profil } = await service.from('profiles').select('photo_path').eq('id', userId).maybeSingle()
+  if (corps.data.publique && !profil?.photo_path) return c.json({ error: 'Déposez d’abord une photo.' }, 409)
+  const { error } = await service.from('teachers').update({ photo_publique: corps.data.publique }).eq('id', teacherId)
+  if (error) return c.json({ error: 'Le choix n’a pas été enregistré. Réessayez dans un instant.' }, 503)
+  return c.json({ teacherId, publique: corps.data.publique })
+})
+
+/**
+ * La photo publique d'un professeur, sans compte : sa page, l'annuaire, ses
+ * cours. Une redirection vers une adresse signée une heure ; 404 tant que le
+ * professeur ne la montre pas.
+ */
+app.get('/photos/professeurs/:teacherId', async (c) => {
+  if (!documents) return c.json({ error: 'Photo indisponible.' }, 404)
+  const service = asService()
+  const { data: prof } = await service
+    .from('teachers')
+    .select('photo_publique, profiles!teachers_user_id_fkey ( photo_path )')
+    .eq('id', c.req.param('teacherId'))
+    .maybeSingle()
+  const cle = (one(prof?.profiles as never) as { photo_path?: string | null } | undefined)?.photo_path ?? null
+  if (!prof?.photo_publique || !cle) return c.json({ error: 'Photo indisponible.' }, 404)
+  const url = await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
+  if (!url) return c.json({ error: 'Photo indisponible.' }, 404)
+  c.header('Cache-Control', 'public, max-age=600')
+  return c.redirect(url, 302)
 })
 
 const promotionSchema = z.object({
@@ -23212,6 +23312,22 @@ app.get('/courses/:id/detail', async (c) => {
  * Nommer la cle etrangere leve l'ambiguite pour de bon : la jointure ne
  * depend plus de ce qu'on ajoutera a cote.
  */
+/** L'élève a-t-il payé ce cours, plus que zéro ? Un cours offert ne compte pas. */
+async function coursPayePar(userId: string, coursId: string): Promise<boolean> {
+  const service = asService()
+  const { data: eleve } = await service.from('students').select('id').eq('user_id', userId).maybeSingle()
+  if (!eleve) return false
+  const { data } = await service
+    .from('course_purchases')
+    .select('id')
+    .eq('student_id', eleve.id as string)
+    .eq('course_id', coursId)
+    .eq('status', 'PAID')
+    .gt('amount', 0)
+    .limit(1)
+  return (data ?? []).length > 0
+}
+
 async function coursAchetesPar(
   userId: string | undefined,
   ids: readonly string[],

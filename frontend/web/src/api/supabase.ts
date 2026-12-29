@@ -6,6 +6,7 @@ import { stockageDeSession } from '../lib/souvenir'
 import { fetchGarde } from '../lib/garde'
 import { scoreMatch } from './matching'
 import { adresseDuCompte, numeroNational } from './numero'
+import { photoDuProfesseur } from './adresse'
 import {
   maybeText,
   number as nombre,
@@ -1653,7 +1654,7 @@ export class SupabaseApi implements VeriprofApi {
         .select(
           `*,
            subjects ( id, name, code ),
-           teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )`,
+           teachers ( id, photo_publique, profiles!teachers_user_id_fkey ( first_name, last_name ) )`,
         )
         .eq('status', 'PUBLISHED')
       if (query.subjectId) request = request.eq('subject_id', query.subjectId)
@@ -1759,6 +1760,9 @@ export class SupabaseApi implements VeriprofApi {
               maybeText(identite, 'last_name') ?? ''
             }`.trim()
           : '',
+        // La photo montrée par le professeur (lot 9), sur la carte du cours.
+        teacherPhotoUrl:
+          nested(row, 'teachers')?.photo_publique === true ? photoDuProfesseur(text(row, 'teacher_id')) : undefined,
         subject: nested(row, 'subjects')
           ? toRefItem(nested(row, 'subjects') as Row)
           : undefined,
@@ -1932,7 +1936,7 @@ export class SupabaseApi implements VeriprofApi {
    */
   private readonly teacherColumnsParMatiere = `
     id, user_id, headline, bio, city, years_experience, availability,
-    identity_status, diploma_status,
+    identity_status, diploma_status, photo_publique,
     profiles!teachers_user_id_fkey ( id, first_name, last_name, photo_path ),
     teacher_subjects!inner ( subjects ( id, name, code ) ),
     teacher_levels ( levels ( id, name, code, category ) ),
@@ -1945,7 +1949,7 @@ export class SupabaseApi implements VeriprofApi {
 
   private readonly teacherColumns = `
     id, user_id, headline, bio, city, years_experience, availability,
-    identity_status, diploma_status,
+    identity_status, diploma_status, photo_publique,
     profiles!teachers_user_id_fkey ( id, first_name, last_name, photo_path ),
     teacher_subjects ( subjects ( id, name, code ) ),
     teacher_levels ( levels ( id, name, code, category ) ),
@@ -2025,7 +2029,6 @@ export class SupabaseApi implements VeriprofApi {
       profile.firstName = maybeText(identite, 'first_name') ?? ''
       profile.lastName = maybeText(identite, 'last_name') ?? ''
       profile.fullName = `${profile.firstName} ${profile.lastName}`.trim()
-      profile.photoUrl = maybeText(identite, 'photo_path') ?? profile.photoUrl
       profile.city = profile.city ?? maybeText(identite, 'city')
     }
     return profiles

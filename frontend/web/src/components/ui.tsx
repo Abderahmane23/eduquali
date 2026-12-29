@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TRACES } from './icones'
@@ -319,7 +319,9 @@ export function Avatar({
   last: string
   src?: string
 }) {
-  if (src) return <img className="avatar" src={src} alt="" />
+  // Une photo qui ne charge pas (retirée, plus montrée) rend les initiales.
+  const [ratee, setRatee] = useState(false)
+  if (src && !ratee) return <img className="avatar" src={src} alt="" onError={() => setRatee(true)} />
   const label = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase()
   return (
     <span className="avatar" aria-hidden>

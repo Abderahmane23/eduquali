@@ -142,6 +142,7 @@ export function Courses() {
                       coursId={course.id}
                       titre={course.title}
                       auteur={course.teacherName}
+                      photo={course.teacherPhotoUrl}
                       sujet={course.subject?.name}
                       secondes={course.totalSeconds}
                       details={[

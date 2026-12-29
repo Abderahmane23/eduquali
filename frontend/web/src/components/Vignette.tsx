@@ -75,6 +75,7 @@ export function CarteVideo({
   secondes,
   details,
   vers,
+  photo,
 }: {
   coursId: string
   titre: string
@@ -83,7 +84,10 @@ export function CarteVideo({
   secondes?: number
   details?: string
   vers: string
+  /** La photo que le professeur montre (lot 9) ; les initiales sinon. */
+  photo?: string
 }) {
+  const [photoRatee, setPhotoRatee] = useState(false)
   const initiales = (auteur ?? '')
     .split(/\s+/)
     .filter(Boolean)
@@ -95,7 +99,15 @@ export function CarteVideo({
     <Link className="carte-video" to={vers}>
       <VignetteDeCours coursId={coursId} sujet={sujet} secondes={secondes} />
       <span className="carte-video__corps">
-        {initiales ? (
+        {photo && !photoRatee ? (
+          <img
+            className="carte-video__avatar carte-video__avatar--photo"
+            src={photo}
+            alt=""
+            loading="lazy"
+            onError={() => setPhotoRatee(true)}
+          />
+        ) : initiales ? (
           <span className="carte-video__avatar" aria-hidden="true">
             {initiales}
           </span>

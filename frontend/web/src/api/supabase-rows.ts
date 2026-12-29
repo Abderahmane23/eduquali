@@ -1,3 +1,4 @@
+import { photoDuProfesseur } from './adresse'
 import type {
   Application,
   ApplicationStatus,
@@ -266,7 +267,9 @@ export function toTeacherProfile(row: Row): TeacherProfile {
     headline: text(row, 'headline'),
     bio: maybeText(row, 'bio'),
     city: maybeText(row, 'city'),
-    photoUrl: maybeText(profile, 'photo_path'),
+    // La photo n'est montrée que si le professeur l'a choisi (0130) ; la
+    // clé du dépôt fermé ne sert jamais d'adresse.
+    photoUrl: row.photo_publique === true ? photoDuProfesseur(text(row, 'id')) : undefined,
     yearsExperience: number(row, 'years_experience'),
     availability: oneOf(row.availability, AVAILABILITY, 'AVAILABLE'),
     identityStatus: oneOf(row.identity_status, VERIFICATION, 'NONE'),

@@ -21,14 +21,22 @@ describe('un cours enregistré se lit-il ?', () => {
     assert.deepEqual(relu, { permis: true, compter: false })
   })
 
-  it('UN SECOND COURS RESTE FERMÉ, et le refus dit quoi faire', () => {
+  it('UN SECOND COURS GRATUIT RESTE FERMÉ, et le refus dit quand il s’ouvre', () => {
     const second = lectureDuCours({ formule: FORMULES.FREE, dejaCompte: false, consomme: 1 })
     assert.equal(second.permis, false)
     assert.equal(second.compter, false)
-    assert.match(second.message ?? '', /1 cours enregistré par mois/)
-    assert.match(second.message ?? '', /Prenez un abonnement/)
+    assert.match(second.message ?? '', /1 cours gratuit par mois/)
+    // Aucun abonnement d'élève n'est en vente (29/12) : le refus n'en propose pas.
+    assert.doesNotMatch(second.message ?? '', /abonnement pour lire/)
     assert.match(second.message ?? '', /1er du mois prochain/)
-    assert.match(second.message ?? '', /achetés restent à vous/)
+    assert.match(second.message ?? '', /Les cours que vous payez ne sont jamais limités/)
+  })
+
+  it('UN COURS PAYÉ NE PASSE JAMAIS PAR LE QUOTA (29/12)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const worker = readFileSync(new URL('../[[...route]].ts', import.meta.url), 'utf-8')
+    assert.match(worker, /if \(coursId && !\(await coursPayePar\(userId, coursId\)\)\) \{/)
+    assert.match(worker, /\.gt\('amount', 0\)/)
   })
 
   it('Découverte ouvre quatre cours, puis renvoie vers un autre abonnement', () => {
@@ -40,7 +48,8 @@ describe('un cours enregistré se lit-il ?', () => {
     )
     const refus = lectureDuCours({ formule: FORMULES.PRO, dejaCompte: false, consomme: max })
     assert.equal(refus.permis, false)
-    assert.match(refus.message ?? '', /Changez d’abonnement/)
+    // Découverte n'est plus en vente (29/12) : son abonné en cours lit la date.
+    assert.match(refus.message ?? '', /autre cours gratuit s’ouvre/)
   })
 
   it('L’ESSAI ET ILLIMITÉ NE COMPTENT RIEN', () => {

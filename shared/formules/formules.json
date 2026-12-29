@@ -10,6 +10,7 @@
   "joursAvantPurge": 7,
   "assistantParJour": 3,
   "commissionVente": 0.2,
+  "_enVente": "Un abonnement d'élève ne se propose et ne s'achète que si enVente vaut true (29/12). Découverte et Illimité sont retirés ; les abonnés en cours gardent leurs droits jusqu'à la fin de leur période. Pour en vendre un nouveau : changer son nom, son prix et ses quotas, passer enVente à true, ici et dans backend/api/_lib/formules.ts. Le compte Gratuit n'a plus de plafond de séances, qui se paient toujours, et son cours du mois ne compte que les cours gratuits.",
   "formules": [
     {
       "code": "FREE",
@@ -21,8 +22,8 @@
           "periode": "jour"
         },
         "direct": {
-          "max": 1,
-          "periode": "quinzaine"
+          "max": null,
+          "periode": "jamais"
         },
         "cours": {
           "max": 1,
@@ -31,6 +32,7 @@
       },
       "questionsEnDirect": false,
       "exercicesCorriges": false,
+      "enVente": false,
       "nomMobile": "Basic",
       "_pourquoiNomMobile": "Le mot parait sur l'ecran de l'assistant, a cote du titre, et « Gratuit » s'y lisait comme la promesse que l'assistant l'etait. Le serveur dit « Gratuit » a qui compare les formules ; le telephone dit « Basic » a qui regarde son compte. C'est la seule difference admise entre les deux, et elle porte sur un mot affiche, jamais sur un prix ni sur un quota."
     },
@@ -53,7 +55,8 @@
         }
       },
       "questionsEnDirect": false,
-      "exercicesCorriges": false
+      "exercicesCorriges": false,
+      "enVente": false
     },
     {
       "code": "MASTER",
@@ -74,7 +77,8 @@
         }
       },
       "questionsEnDirect": true,
-      "exercicesCorriges": true
+      "exercicesCorriges": true,
+      "enVente": false
     }
   ],
   "essai": {
