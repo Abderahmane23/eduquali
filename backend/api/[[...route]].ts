@@ -3735,11 +3735,25 @@ app.get('/videos/:itemId/url', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
-  const { data: profil } = await asService()
-    .from('profiles')
-    .select('plan, plan_renews_at, created_at')
-    .eq('id', userId)
-    .maybeSingle()
+  const itemId = c.req.param('itemId')
+
+  // Trois lectures indépendantes, en parallèle (revue de performance, 29/12) :
+  // elles se suivaient avant la première image de chaque vidéo. L'élément
+  // passe par le jeton de l'appelant : c'est RLS qui decide s'il a le droit
+  // de le voir (migration 0010).
+  const [{ data: profil }, teacherIdLu, { data: element, error }] = await Promise.all([
+    asService()
+      .from('profiles')
+      .select('plan, plan_renews_at, created_at')
+      .eq('id', userId)
+      .maybeSingle(),
+    teacherIdOf(userId),
+    asUser(tokenOf(c))
+      .from('course_items')
+      .select('id, title, chapter_id, provider_video_id, provider_status, subtitles_lang')
+      .eq('id', itemId)
+      .maybeSingle(),
+  ])
 
   /*
    * L'essai compte comme un abonnement : un compte de moins de soixante
@@ -3763,19 +3777,7 @@ app.get('/videos/:itemId/url', async (c) => {
    * perdrait l'acces a son propre travail. La vente de cours demande deja la
    * formule Illimite (`PaidFeature.sellCourses`) ; la relecture, non.
    */
-  const estProfesseur = (await teacherIdOf(userId)) != null
-
-  const itemId = c.req.param('itemId')
-
-  // La lecture passe par le jeton de l'appelant : c'est RLS qui decide s'il a
-  // le droit de voir cet element, et `course_items` est fermee a qui n'a pas
-  // achete (migration 0010). On ne contourne pas cette regle avec la cle de
-  // service — ce serait la defaire.
-  const { data: element, error } = await asUser(tokenOf(c))
-    .from('course_items')
-    .select('id, title, chapter_id, provider_video_id, provider_status, subtitles_lang')
-    .eq('id', itemId)
-    .maybeSingle()
+  const estProfesseur = teacherIdLu != null
 
   if (error || !element) {
     // Indistinguable d'un element inexistant, volontairement : dire « vous
@@ -15058,7 +15060,8 @@ app.get('/photos/professeurs/:teacherId', async (c) => {
     .maybeSingle()
   const cle = (one(prof?.profiles as never) as { photo_path?: string | null } | undefined)?.photo_path ?? null
   if (!prof?.photo_publique || !cle) return c.json({ error: 'Photo indisponible.' }, 404)
-  const url = await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
+  // Adresse stable une heure (29/12) : le navigateur garde la photo.
+  const url = await documents.lectureEnCache(cle).catch(() => null)
   if (!url) return c.json({ error: 'Photo indisponible.' }, 404)
   c.header('Cache-Control', 'public, max-age=600')
   return c.redirect(url, 302)
@@ -16465,9 +16468,8 @@ app.get('/promotions/feed', async (c) => {
       // Seulement une clé d'annonce (29/12) : une ligne ancienne qui en
       // porterait une autre ne se signe pas.
       if (!cleDuDepot(cle, 'promotions/')) continue
-      const url = await documents
-        .presign({ method: 'GET', key: cle, expiresInSeconds: 3600 })
-        .catch(() => null)
+      // Adresse stable une heure (29/12) : le navigateur garde le média.
+      const url = await documents.lectureEnCache(cle).catch(() => null)
       if (url) medias.set(String(p.id), { url, type: cle.endsWith('.mp4') ? 'video' : 'image' })
     }
   }
@@ -18825,7 +18827,9 @@ app.get('/operations/eleves/:userId', async (c) => {
     service.from('students').select('level_id, school_name, city, district, levels ( name )').eq('user_id', userId).maybeSingle(),
     service.from('institution_class_students').select('status, institution_classes ( name, institutions ( name ) )').eq('student_user_id', userId).neq('status', 'ENDED'),
     service.from('quiz_attempts').select('quiz_id', { count: 'exact', head: true }).eq('user_id', userId),
-    service.from('point_ledger').select('delta').eq('user_id', userId).limit(5000),
+    // `owner_id`, et non `user_id` (29/12) : la colonne n'existe pas, et la
+    // fiche de l'élève au panneau affichait toujours zéro point.
+    service.from('point_ledger').select('delta').eq('owner_id', userId).limit(5000),
   ])
   return c.json({
     userId,
@@ -19122,7 +19126,7 @@ app.get('/operations/annonces', async (c) => {
     const ecole = one(p.institutions as LiePanneau)
     const cle = String(p.media_paths ?? '').split(',')[0]
     const url = cleDuDepot(cle, 'promotions/') && documents
-      ? await documents.presign({ method: 'GET', key: cle, expiresInSeconds: 3600 }).catch(() => null)
+      ? await documents.lectureEnCache(cle).catch(() => null)
       : null
     const debut = Date.parse(String(p.starts_at ?? ''))
     const fin = Date.parse(String(p.ends_at ?? ''))
@@ -22571,6 +22575,15 @@ const aiSchema = z.object({
     .optional(),
 })
 
+/** Le coût IA du mois, gardé cinq minutes par isolat (29/12). */
+let coutDuMois: { valeur: number; lu: number } | null = null
+async function coutDuMoisEnCache(): Promise<number> {
+  if (coutDuMois && Date.now() - coutDuMois.lu < 5 * 60 * 1000) return coutDuMois.valeur
+  const { data } = await asService().rpc('ai_cout_du_mois')
+  coutDuMois = { valeur: Number(data ?? 0), lu: Date.now() }
+  return coutDuMois.valeur
+}
+
 app.post('/ai/chat', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
@@ -22599,7 +22612,14 @@ app.post('/ai/chat', async (c) => {
   // Lu avant la limite par compte, et avant tout appel : c'est le seul qui
   // protege l'argent, et il doit s'appliquer meme au premier message d'un
   // compte neuf.
-  const { data: cout } = await service.rpc('ai_cout_du_mois')
+  // Les trois garde-fous se lisent ensemble (revue de performance, 29/12) :
+  // ils se suivaient avant chaque message. Le coût du mois additionne toutes
+  // les lignes du mois : il se garde cinq minutes.
+  const [cout, { data: utilises }, parJour] = await Promise.all([
+    coutDuMoisEnCache(),
+    service.rpc('ai_messages_du_jour', { qui: userId }),
+    assistantDuJour(userId),
+  ])
   if (Number(cout ?? 0) >= AI_PLAFOND_USD) {
     return c.json(
       {
@@ -22612,9 +22632,6 @@ app.post('/ai/chat', async (c) => {
   }
 
   // --- Garde-fou 2 : la limite du jour ----------------------------------
-  const { data: utilises } = await service.rpc('ai_messages_du_jour', {
-    qui: userId,
-  })
   if (Number(utilises ?? 0) >= AI_MESSAGES_PAR_JOUR) {
     return c.json(
       {
@@ -22631,7 +22648,6 @@ app.post('/ai/chat', async (c) => {
   // Elle n'était tenue que par l'écran : le serveur laissait cent questions
   // par jour à un compte gratuit. Un élève couvert par une école Pro ou
   // Ultime en a dix.
-  const parJour = await assistantDuJour(userId)
   if (parJour !== null && Number(utilises ?? 0) >= parJour) {
     return c.json(
       {
@@ -26483,8 +26499,6 @@ app.post('/quiz/images', async (c) => {
   return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
 })
 
-/** Quinze minutes : le temps de passer un quiz, pas celui de le partager. */
-const QUIZ_IMAGE_SECONDES = 900
 
 /**
  * Remplace `imagePath` par une adresse de lecture signée, étape par étape.
@@ -26525,11 +26539,9 @@ async function signerImagesDuQuiz(quiz: unknown): Promise<unknown> {
       try {
         return {
           ...etape,
-          imageUrl: await documents.presign({
-            method: 'GET',
-            key: cle,
-            expiresInSeconds: QUIZ_IMAGE_SECONDES,
-          }),
+          // Adresse stable une heure (29/12) : une image de quiz ne se
+          // retélécharge plus à chaque passage.
+          imageUrl: await documents.lectureEnCache(cle),
         }
       } catch (erreur) {
         /*
@@ -27040,6 +27052,7 @@ app.post('/quiz/etapes/:id/corriger', async (c) => {
     const { data: ligne } = await asService()
       .from('point_ledger')
       .select('delta')
+      .eq('owner_id', userId)
       .eq('reference', `quiz:${quizDeLEtape}:${userId}`)
       .gte('created_at', debutDeLaReponse)
       .maybeSingle()
@@ -27735,7 +27748,7 @@ app.post('/eleve/questions-du-jour', async (c) => {
   let points = 0
   if (juste) {
     const reference = referenceDesPoints(q.id, userId)
-    const { data: deja } = await service.from('point_ledger').select('id').eq('reference', reference).maybeSingle()
+    const { data: deja } = await service.from('point_ledger').select('id').eq('owner_id', userId).eq('reference', reference).maybeSingle()
     if (!deja) {
       const { error: refus } = await service.rpc('crediter_points', {
         beneficiaire: userId,

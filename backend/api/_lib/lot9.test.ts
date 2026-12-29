@@ -46,7 +46,8 @@ describe('la photo publique du professeur', () => {
   it('LA ROUTE PUBLIQUE NE SERT QU’UNE PHOTO MONTRÉE, PAR UNE ADRESSE SIGNÉE', () => {
     const corps = route("app.get('/photos/professeurs/:teacherId'")
     assert.match(corps, /if \(!prof\?\.photo_publique \|\| !cle\) return c\.json\(\{ error: 'Photo indisponible\.' \}, 404\)/)
-    assert.match(corps, /documents\.presign\(\{ method: 'GET', key: cle, expiresInSeconds: 3600 \}\)/)
+    // Une adresse signée, stable une heure depuis le 30/12 (mise en cache).
+    assert.match(corps, /documents\.lectureEnCache\(cle\)/)
     assert.doesNotMatch(corps, /c\.get\('userId'\)/)
   })
 

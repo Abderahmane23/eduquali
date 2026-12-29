@@ -462,9 +462,24 @@ export class CloudflareStream {
     signed: boolean
     expiresAt: number
   }> {
+    // Un jeton se réutilise tant qu'il lui reste plus de la moitié de sa vie
+    // (29/12) : chaque miniature du catalogue et chaque ouverture de vidéo
+    // payaient un appel à l'API Stream, 0,3 à 1 s avant la première image.
+    const ttl = options.ttlSeconds ?? 4 * 3600
+    const cle = `${videoId}:${ttl}`
+    const maintenant = Math.floor(Date.now() / 1000)
+    const garde = this.jetons.get(cle)
+    if (garde && garde.expiresAt - maintenant > ttl / 2) {
+      return { ...this.urlsForToken(garde.token), signed: true, expiresAt: garde.expiresAt }
+    }
     const { token, expiresAt } = await this.playbackToken(videoId, options)
+    if (this.jetons.size > 2000) this.jetons.clear()
+    this.jetons.set(cle, { token, expiresAt })
     return { ...this.urlsForToken(token), signed: true, expiresAt }
   }
+
+  /** Les jetons de lecture déjà émis, par vidéo et par durée (le temps d'un isolat). */
+  private readonly jetons = new Map<string, { token: string; expiresAt: number }>()
 
   /**
    * La forme des adresses, à partir d'un jeton déjà obtenu.

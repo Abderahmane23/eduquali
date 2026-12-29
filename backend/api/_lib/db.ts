@@ -41,15 +41,23 @@ export function asUser(accessToken?: string): SupabaseClient {
  * Client privilegie. A n'employer que pour une raison explicite, jamais par
  * commodite : il ouvre l'ensemble des donnees.
  */
+/*
+ * Un seul client de service par isolat (revue de performance, 29/12) : il ne
+ * porte aucune session, donc rien à protéger entre deux requêtes, et en créer
+ * un à chacun des 400 appels coûtait du temps de calcul pour rien.
+ */
+let clientDeService: SupabaseClient | null = null
+
 export function asService(): SupabaseClient {
   if (!url || !serviceKey) {
     throw new Error(
       'Operation privilegiee indisponible : SUPABASE_SERVICE_ROLE_KEY manquante.',
     )
   }
-  return createClient(url, serviceKey, {
+  clientDeService ??= createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+  return clientDeService
 }
 
 /** Jeton porte par la requete, le cas echeant. */

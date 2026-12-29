@@ -257,6 +257,26 @@ export class R2 {
    * pas bloquante — un fichier orphelin coûte quelques centimes, pas un cours —
    * donc elle est rendue, pas levée.
    */
+  /**
+   * Une adresse de lecture qui ne change pas pendant une heure (29/12).
+   *
+   * Signée sur l'heure ronde et valable deux heures, avec
+   * `response-cache-control` (vérifié : R2 l'honore). Le navigateur garde
+   * l'image au lieu de la retélécharger à chaque ouverture d'un quiz, d'une
+   * annonce ou de l'annuaire. Les clés portent un horodatage : un fichier
+   * ne change jamais sous la même clé.
+   */
+  async lectureEnCache(key: string): Promise<string> {
+    const heure = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000)
+    return this.presign({
+      method: 'GET',
+      key,
+      expiresInSeconds: 7200,
+      now: heure,
+      query: [['response-cache-control', 'private, max-age=3600']],
+    })
+  }
+
   async remove(key: string): Promise<boolean> {
     try {
       const url = await this.presign({

@@ -21,11 +21,11 @@ Tirée des deux revues de code du 29/12 et des mesures réelles (dépôt de deux
 - [ ] 10. Curseur du catalogue en date stricte ; préfixe des images de quiz vérifié aussi en base.
 
 **Lot C — Serveur et base**
-- [ ] 11. Quatre index (points, établissements, élèves des classes, frais).
-- [ ] 12. Points de l'élève dans le panneau : colonne `owner_id`.
-- [ ] 13. Ouvrir une vidéo : étapes en parallèle, signature Stream en cache.
-- [ ] 14. Adresses signées stables une heure, images mises en cache.
-- [ ] 15. Un client de base par requête, lectures en parallèle avant l'IA, étapes de quiz en un appel.
+- [x] 11. Quatre index (points, établissements, élèves des classes, frais).
+- [x] 12. Points de l'élève dans le panneau : colonne `owner_id`.
+- [x] 13. Ouvrir une vidéo : étapes en parallèle, signature Stream en cache.
+- [x] 14. Adresses signées stables une heure, images mises en cache.
+- [x] 15. Un client de base par requête, lectures en parallèle avant l'IA *(les étapes de quiz en un appel restent à faire)*.
 
 **Lot D — Site**
 - [ ] 16. Fiche de cours sans tout le catalogue ; catalogue par pages, cache partagé.
