@@ -353,6 +353,13 @@ describe('les repères de modules dans la rediffusion', () => {
     // echouer un controle qui visait la rediffusion.
     worker.indexOf("app.get('/videos/:itemId/url'"),
   )
+    // Les reperes vivent dans `chapitresDeLaSeance` depuis le 31/12 : les deux
+    // chemins de lecture (Stream et R2) les partagent. La fonction precede la
+    // route ; on la lit avec elle.
+    + worker.slice(
+      worker.indexOf('async function chapitresDeLaSeance('),
+      worker.indexOf("app.get('/live/sessions/:id/replay'"),
+    )
 
   it('ne découpe pas la vidéo', () => {
     // Le plan prévoyait quatre segments et autant de `course_items`. Découper

@@ -181,7 +181,7 @@ export class R2 {
      * elle-même la clé et la garde courte : un client ne peut pas écrire
      * ailleurs que là où le serveur a décidé.
      */
-    method: 'GET' | 'PUT' | 'POST' | 'DELETE'
+    method: 'GET' | 'HEAD' | 'PUT' | 'POST' | 'DELETE'
     key: string
     expiresInSeconds: number
     /**
@@ -275,6 +275,63 @@ export class R2 {
       now: heure,
       query: [['response-cache-control', 'private, max-age=3600']],
     })
+  }
+
+  /**
+   * La taille d'un objet, en octets, ou `null` s'il n'existe pas (31/12).
+   *
+   * Sert de constat de repli : si le webhook de fin d'enregistrement n'est
+   * jamais arrive, le fichier dans le depot suffit a dire qu'il est pret.
+   */
+  async taille(key: string): Promise<number | null> {
+    try {
+      const url = await this.presign({ method: 'HEAD', key, expiresInSeconds: 60 })
+      const reponse = await fetch(url, { method: 'HEAD' })
+      if (!reponse.ok) return null
+      const octets = Number(reponse.headers.get('content-length'))
+      return Number.isFinite(octets) && octets > 0 ? octets : null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * L'adresse de lecture d'un enregistrement (31/12).
+   *
+   * Signée sur l'heure ronde et valable cinq heures : il en reste toujours au
+   * moins quatre, et l'adresse ne change pas pendant l'heure. Le navigateur
+   * peut donc garder les octets déjà reçus (`response-cache-control`) au lieu
+   * de les retélécharger quand l'élève revient sur la séance — c'est son
+   * forfait qui paie chaque Mo.
+   *
+   * `telechargerSous` en fait une adresse de téléchargement : le fichier
+   * s'enregistre sous ce nom au lieu de s'ouvrir dans le navigateur.
+   */
+  async lectureDEnregistrement(
+    key: string,
+    options: { type: string; telechargerSous?: string; now?: Date },
+  ): Promise<{ url: string; expiresAt: number }> {
+    const maintenant = options.now ?? new Date()
+    const heure = new Date(Math.floor(maintenant.getTime() / 3_600_000) * 3_600_000)
+    const duree = 5 * 3600
+    const query: Array<[string, string]> = [
+      ['response-cache-control', 'private, max-age=14400'],
+      ['response-content-type', options.type],
+    ]
+    if (options.telechargerSous) {
+      query.push([
+        'response-content-disposition',
+        `attachment; filename="${options.telechargerSous.replace(/[^A-Za-z0-9._-]/g, '-')}"`,
+      ])
+    }
+    const url = await this.presign({
+      method: 'GET',
+      key,
+      expiresInSeconds: duree,
+      now: heure,
+      query,
+    })
+    return { url, expiresAt: Math.floor(heure.getTime() / 1000) + duree }
   }
 
   async remove(key: string): Promise<boolean> {

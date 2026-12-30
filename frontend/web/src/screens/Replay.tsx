@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { api } from '../api'
 import type { SessionReplay } from '../api/types'
 import { AppBar, Banner, Button, Skeleton } from '../components/ui'
+import { SegmentedToggle } from '../components/kit'
 import { MotDeChouette } from '../components/Chouette'
+import { connexionDuNavigateur, formatParDefaut, poidsLisible } from '../lib/donnees'
 
 /**
  * La rediffusion d'une séance.
@@ -29,6 +31,15 @@ import { MotDeChouette } from '../components/Chouette'
  * place : **vérifier le paiement avant de signer l'adresse**. C'est le serveur
  * qui s'en charge, et cet écran ne reçoit un lien que lorsque le droit est
  * établi.
+ *
+ * --- Depuis le 31/12 : un MP4 léger, sans lecteur -----------------------
+ *
+ * Les nouvelles séances restent dans R2, déjà au poids d'un téléphone :
+ * 360p vers 300 kb/s, et une piste audio seule à 48 kb/s. Un `<video>` les
+ * lit sans bibliothèque, et `preload="none"` ne télécharge rien avant
+ * l'appui sur lecture. L'élève voit le poids de chaque format avant de
+ * choisir : c'est son forfait qui paie. Les séances plus anciennes gardent
+ * le lecteur de Stream.
  */
 export function Replay() {
   const { id = '' } = useParams()
@@ -76,7 +87,9 @@ export function Replay() {
 
         {!etat && !erreur ? <Skeleton height={200} count={1} /> : null}
 
-        {etat?.available && etat.embed ? (
+        {etat?.available && etat.mp4 ? <LecteurLeger etat={etat} /> : null}
+
+        {etat?.available && !etat.mp4 && etat.embed ? (
           <>
             <div className="replay">
               <iframe
@@ -140,6 +153,118 @@ export function Replay() {
           <Attente etat={etat.status} onRelire={() => setRelecture((n) => n + 1)} />
         ) : null}
       </div>
+    </>
+  )
+}
+
+/**
+ * La rediffusion d'une séance enregistrée dans R2 (31/12).
+ *
+ * Deux formats, et le poids de chacun dans son bouton : « Vidéo · 134 Mo »,
+ * « Audio seul · 22 Mo ». L'audio est proposé d'abord quand le navigateur dit
+ * que l'élève économise ses données ou qu'il est en 2G (`lib/donnees.ts`).
+ */
+function LecteurLeger({ etat }: { etat: SessionReplay }) {
+  const audioDisponible = Boolean(etat.audio)
+  const [format, setFormat] = useState<'video' | 'audio'>(() =>
+    formatParDefaut({ audioDisponible, connexion: connexionDuNavigateur() }),
+  )
+  const media = useRef<HTMLMediaElement | null>(null)
+
+  const poids = {
+    video: etat.sizes?.video ? poidsLisible(etat.sizes.video) : null,
+    audio: etat.sizes?.audio ? poidsLisible(etat.sizes.audio) : null,
+  }
+  const avecPoids = (mot: string, valeur: string | null) => (valeur ? `${mot} · ${valeur}` : mot)
+  const telechargement = format === 'video' ? etat.downloads?.video : etat.downloads?.audio
+  const poidsDuFormat = format === 'video' ? poids.video : poids.audio
+
+  /*
+   * Un repère de module déplace la lecture, sans recharger le fichier : le
+   * navigateur demande seulement les octets à partir de là.
+   */
+  const allerA = (secondes: number) => {
+    const element = media.current
+    if (!element) return
+    element.currentTime = secondes
+    void element.play().catch(() => undefined)
+  }
+
+  return (
+    <>
+      {audioDisponible ? (
+        <SegmentedToggle
+          label="Format de l’enregistrement"
+          labels={[avecPoids('Vidéo', poids.video), avecPoids('Audio seul', poids.audio)]}
+          selected={format === 'video' ? 0 : 1}
+          onSelect={(index) => setFormat(index === 0 ? 'video' : 'audio')}
+        />
+      ) : null}
+
+      {format === 'video' ? (
+        <div className="replay">
+          <video
+            key="video"
+            ref={(element) => {
+              media.current = element
+            }}
+            className="replay__cadre"
+            src={etat.mp4}
+            controls
+            preload="none"
+            playsInline
+            title={etat.title ?? 'Enregistrement de la séance'}
+          />
+        </div>
+      ) : (
+        <audio
+          key="audio"
+          ref={(element) => {
+            media.current = element
+          }}
+          className="replay__audio"
+          src={etat.audio}
+          controls
+          preload="none"
+          title={etat.title ?? 'Enregistrement de la séance'}
+        />
+      )}
+
+      {!audioDisponible && poids.video ? (
+        <p className="faint micro">Vidéo · {poids.video}</p>
+      ) : null}
+
+      {etat.chapters && etat.chapters.length > 0 ? (
+        <div className="stack stack--tight">
+          <strong className="small">Reprendre à</strong>
+          <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+            {etat.chapters.map((chapitre) => (
+              <Button
+                key={chapitre.index}
+                variant="ghost"
+                onClick={() => allerA(chapitre.startSeconds)}
+              >
+                {chapitre.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {telechargement ? (
+        <a className="lien-bouton" href={telechargement} download>
+          {poidsDuFormat
+            ? `Télécharger pour revoir sans connexion (${poidsDuFormat})`
+            : 'Télécharger pour revoir sans connexion'}
+        </a>
+      ) : null}
+
+      {etat.startsAt ? (
+        <p className="faint micro">Séance du {dateLisible(etat.startsAt)}.</p>
+      ) : null}
+      <p className="faint micro">
+        Ce lien est personnel et expire au bout de quelques heures.
+      </p>
     </>
   )
 }

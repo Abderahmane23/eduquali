@@ -191,7 +191,7 @@ VERIPROF/
 │   │       ├── numero.ts           les numéros guinéens, un seul format
 │   │       ├── domain.ts           les types partagés des routes
 │   │       └── operations.ts       les lots de l'exploitation
-│   ├── supabase/migrations/      ★ 134 fichiers (0001 → 0134), chaîne
+│   ├── supabase/migrations/      ★ 135 fichiers (0001 → 0135), chaîne
 │   │                               linéaire, JAMAIS modifiés une fois posés.
 │   │                               Posés par `npm run db:push -- --poser`
 │   └── scripts/
@@ -502,16 +502,48 @@ voyage, seule la résolution est exercée.
 
 ---
 
+## Les enregistrements des séances (31/12/2026)
+
+Les séances ne passent plus par Cloudflare Stream. LiveKit écrit deux
+fichiers directement dans R2, déjà au poids d'un téléphone guinéen, et
+l'élève les lit tels quels (la sortie de R2 est gratuite).
+
+```
+ouverture ──▶ egress vidéo 360p, ~300 kb/s ──▶ R2  seances/<id>.mp4
+          └─▶ egress audio seul, 48 kb/s ────▶ R2  seances/<id>-audio.m4a
+fermeture, salle vide ou passage du quart d'heure ──▶ arrêt
+egress_ended ──▶ READY + poids + durée ──▶ alerte « prête »
+/live/sessions/:id/replay ──▶ deux liens signés (5 h, stables pendant l'heure)
+```
+
+- `recording_storage` dit où lire chaque séance : `r2` pour les nouvelles,
+  nul ou `stream` pour les anciennes, qui gardent le lecteur de Stream.
+- L'arrêt automatique (`_lib/enregistrement.ts`) : trente minutes après la
+  fin prévue si le professeur est parti, une heure après dans tous les cas.
+- Repli : si `egress_ended` n'arrive pas, la présence du fichier dans R2
+  suffit, trois minutes après la fin.
+- Limite connue : l'extrait public de 15 minutes se découpe chez Stream ;
+  une séance enregistrée dans R2 n'en a pas.
+- Coût LiveKit (Ship) : 0,02 $/min la vidéo, 0,005 $/min l'audio seul.
+  L'offre gratuite (Build) ne donne que 60 minutes d'enregistrement par mois.
+
+La page publique `/mesure` relève, depuis les téléphones des élèves, le
+point Cloudflare qui répond et les temps de réponse vers le site, l'API,
+la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
+`mesures_reseau` (ni IP ni compte) et décident du fournisseur du direct.
+
+---
+
 ## Ce qui tourne aujourd'hui
 
-*Au 29/12/2026.*
+*Au 31/12/2026.*
 
 | | État |
 |---|---|
 | Worker | en ligne, à jour (version `c1a52b90`) |
 | Site et espaces | à jour, `eduquali.com` (Pages, branche `main`) |
 | Panneau de l'équipe | à jour, `admin.eduquali.pages.dev` (branche `admin`) ; `admin.eduquali.com` à rattacher dans Cloudflare |
-| Base | migrations 0001 → 0134 posées |
+| Base | migrations 0001 → 0135 posées |
 | APK | 1.5.0+42, signé ; **en pause** |
 | Encaissement | Djomy en **bac à sable** (`DJOMY_ENVIRONMENT = "sandbox"`) |
 | IA | Gemini : `gemini-3.6-flash` pour construire, `gemini-3.5-flash-lite` pour discuter ; plafond de 100 $ par mois |

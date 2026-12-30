@@ -16,3 +16,8 @@ export function photoDuProfesseur(teacherId: string): string | undefined {
   const r = racine()
   return r && teacherId ? `${r}/photos/professeurs/${encodeURIComponent(teacherId)}` : undefined
 }
+
+/** La racine de l'API (`…/api/v1`), ou `null` sans serveur (31/12, mesure du réseau). */
+export function racineDeLAPI(): string | null {
+  return racine()
+}

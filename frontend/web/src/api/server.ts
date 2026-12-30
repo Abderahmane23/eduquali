@@ -3893,6 +3893,8 @@ export interface DirectEnregistre {
   minutes: number
   etat: string
   lecture?: string | null
+  /** Le MP4 d'un direct enregistré dans R2 (31/12), à la place de `lecture`. */
+  video?: string | null
 }
 
 export const panneau = {

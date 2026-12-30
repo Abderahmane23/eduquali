@@ -361,16 +361,24 @@ export class LiveKit {
   /**
    * Démarre l'enregistrement d'une séance vers un stockage compatible S3.
    *
-   * **Pourquoi un dépôt et non l'hébergeur vidéo directement :** l'egress de
-   * LiveKit écrit vers du stockage compatible S3, GCP, Azure ou Alibaba — jamais
-   * vers un service de diffusion. Cloudflare R2 parle S3 nativement, donc le
-   * fichier y atterrit, puis Cloudflare Stream vient l'ingérer par URL
-   * (`_lib/stream.ts`).
+   * --- Ce qui change le 31/12 -------------------------------------------
    *
-   * Deux étapes, et elles ne coûtent rien de plus : R2 et Stream sont sur le même
-   * réseau Cloudflare, donc le transfert ne traverse pas Internet. Le découpage
-   * HLS multi-débits reste chez Stream, qui le fait mieux que nous — un `.mp4`
-   * monolithique de 90 minutes s'arrête à chaque creux de réseau.
+   * L'enregistrement partait en 1080p à 4,5 Mb/s, puis Cloudflare Stream
+   * l'ingérait et le redécoupait. Stream facture chaque minute stockée et
+   * vue, et son plus petit format tourne vers 450 kb/s. Le fichier reste
+   * désormais dans R2, déjà au poids d'un téléphone guinéen (`ENCODAGE`), et
+   * l'élève le lit tel quel : sortie de R2 gratuite, aucun redécoupage.
+   *
+   * Deux formats, deux egress indépendants :
+   *
+   *   * `video` : 360p, 15 images/s, environ 300 kb/s en tout. Diapositives
+   *     et professeur face caméra n'ont pas besoin de plus ;
+   *   * `audio` : la salle mixée, seule, à 48 kb/s — six fois moins de
+   *     données, pour l'élève qui économise son forfait. LiveKit le facture
+   *     0,005 $ la minute, contre 0,02 $ pour la vidéo (Ship, 31/12).
+   *
+   * L'audio seul suppose `layout` vide : c'est la condition du tarif audio
+   * (référence de l'API egress).
    *
    * Rend l'identifiant d'egress, à conserver pour pouvoir arrêter.
    */
@@ -384,15 +392,23 @@ export class LiveKit {
       region?: string
     }
     filename: string
+    format?: FormatDEnregistrement
   }): Promise<string> {
+    const format = input.format ?? 'video'
     const reponse = await this.call('livekit.Egress', 'StartRoomCompositeEgress', {
       room_name: LiveKit.roomFor(input.sessionId),
-      // Mise en page « orateur » : le professeur occupe l'écran. Une grille de
-      // quinze vignettes ne se regarde pas en rediffusion.
-      layout: 'speaker',
+      ...(format === 'audio'
+        ? { audio_only: true, advanced: ENCODAGE.audio }
+        : {
+            // Mise en page « orateur » : le professeur occupe l'écran. Une
+            // grille de quinze vignettes ne se regarde pas en rediffusion.
+            layout: 'speaker',
+            advanced: ENCODAGE.video,
+          }),
       file_outputs: [
         {
           filepath: input.filename,
+          file_type: 'MP4',
           s3: {
             access_key: input.s3.accessKey,
             secret: input.s3.secret,
@@ -505,6 +521,83 @@ export class LiveKit {
   }
 }
 
+/** Les deux enregistrements d'une séance. */
+export type FormatDEnregistrement = 'video' | 'audio'
+
+/**
+ * L'encodage des enregistrements, au poids d'un forfait guinéen.
+ *
+ * Les noms de champs sont ceux de `EncodingOptions` dans l'API egress ; les
+ * débits sont en kb/s. H.264 « main » et AAC : tout téléphone les décode en
+ * matériel, ce qui n'est pas vrai de l'AV1 ou du HEVC sur l'entrée de gamme.
+ *
+ * Poids d'une heure : environ 135 Mo pour la vidéo, 22 Mo pour l'audio seul.
+ * `enregistrement-leger.test.ts` tient ces chiffres.
+ */
+export const ENCODAGE = {
+  video: {
+    width: 640,
+    height: 360,
+    framerate: 15,
+    video_codec: 'H264_MAIN',
+    video_bitrate: 250,
+    audio_codec: 'AAC',
+    audio_bitrate: 48,
+    audio_frequency: 44100,
+    // Une image clé toutes les quatre secondes : reprendre au module 3, ou
+    // avancer d'une minute, ne recharge pas plus de quatre secondes.
+    key_frame_interval: 4,
+  },
+  audio: {
+    audio_codec: 'AAC',
+    audio_bitrate: 48,
+    audio_frequency: 44100,
+  },
+} as const
+
+/** Ce que pèse une seconde d'enregistrement, en octets, d'après `ENCODAGE`. */
+export function octetsParSeconde(format: FormatDEnregistrement): number {
+  const kbps =
+    format === 'video'
+      ? ENCODAGE.video.video_bitrate + ENCODAGE.video.audio_bitrate
+      : ENCODAGE.audio.audio_bitrate
+  return (kbps * 1000) / 8
+}
+
+/** Un fichier écrit par un egress, tel que le webhook le décrit. */
+export interface FichierDEgress {
+  filename?: string
+  location?: string
+  /** Octets ; protojson rend les entiers 64 bits en chaîne. */
+  size?: string | number
+  /** Nanosecondes ; en chaîne pour la même raison. */
+  duration?: string | number
+}
+
+/**
+ * Le fichier d'un egress terminé, ou `null` s'il n'a rien produit.
+ *
+ * `EGRESS_LIMIT_REACHED` (trois heures chez LiveKit Cloud) n'est pas un
+ * échec : le fichier existe jusqu'à la limite, et il se regarde.
+ */
+export function fichierTermine(info: LiveKitEvent['egressInfo']):
+  | { octets: number | null; secondes: number | null }
+  | null {
+  if (!info) return null
+  const statut = info.status ?? ''
+  if (statut === 'EGRESS_FAILED' || statut === 'EGRESS_ABORTED') return null
+  const fichiers = info.fileResults ?? info.file_results ?? (info.file ? [info.file] : [])
+  const premier = fichiers[0]
+  const octets = premier?.size != null ? Number(premier.size) : null
+  if (octets === 0) return null
+  const nanos = premier?.duration != null ? Number(premier.duration) : null
+  return {
+    octets: octets != null && Number.isFinite(octets) ? octets : null,
+    secondes:
+      nanos != null && Number.isFinite(nanos) ? Math.round(nanos / 1e9) : null,
+  }
+}
+
 /** Les évènements que nous traitons ; LiveKit en envoie d'autres. */
 export interface LiveKitEvent {
   event: string
@@ -515,9 +608,9 @@ export interface LiveKitEvent {
     egress_id?: string
     egressId?: string
     status?: string
-    file?: { filename?: string; location?: string }
-    file_results?: Array<{ filename?: string; location?: string }>
-    fileResults?: Array<{ filename?: string; location?: string }>
+    file?: FichierDEgress
+    file_results?: FichierDEgress[]
+    fileResults?: FichierDEgress[]
   }
   /** Horodatage LiveKit, en secondes. Absent sur certains évènements. */
   createdAt?: number | string

@@ -173,9 +173,14 @@ describe('l’enregistrement et la rediffusion', () => {
       "app.post('/live/sessions/:id/close'",
       'async function closeDanglingAttendance',
     )
-    expect(fermeture.indexOf('stopRecording')).toBeLessThan(
+    // L'arret vit dans `arreterLesEnregistrements` depuis le 31/12 (video et
+    // audio, et le passage du quart d'heure s'en sert aussi).
+    expect(fermeture.indexOf('arreterLesEnregistrements(seance)')).toBeGreaterThan(-1)
+    expect(fermeture.indexOf('arreterLesEnregistrements(seance)')).toBeLessThan(
       fermeture.indexOf('closeRoom'),
     )
+    expect(bloc('async function arreterLesEnregistrements(', 'async function closeDanglingAttendance'))
+      .toContain('stopRecording')
   })
 
   it('ouvrir deux fois ne lance pas deux enregistrements', () => {
@@ -185,7 +190,10 @@ describe('l’enregistrement et la rediffusion', () => {
       "app.post('/live/sessions/:id/open'",
       "app.post('/live/sessions/:id/close'",
     )
-    expect(ouverture).toContain('if (!egressId && recordings && video)')
+    // Stream n'est plus une condition pour enregistrer (31/12) : la seance
+    // reste dans R2. L'audio seul a sa propre garde.
+    expect(ouverture).toContain('if (!egressId && recordings)')
+    expect(ouverture).toContain('if (!audioEgressId && recordings')
     expect(ouverture).toContain('alreadyOpen')
   })
 

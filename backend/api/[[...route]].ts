@@ -31,7 +31,15 @@ import { envoyerSms, invitationDEleve, lienDeClasse } from './_lib/sms'
 import { adresseDuCompte, numeroNational } from './_lib/numero'
 import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
-import { LiveKit, LiveKitError, sessionFromRoom, type LiveKitEvent } from './_lib/livekit'
+import { doitArreterLEnregistrement, presenceUtile } from './_lib/enregistrement'
+import {
+  LiveKit,
+  LiveKitError,
+  fichierTermine,
+  octetsParSeconde,
+  sessionFromRoom,
+  type LiveKitEvent,
+} from './_lib/livekit'
 import { aQuiLaReprendre, droitsDeLEleve, placeDeLIdentite } from './_lib/parole'
 import { essaiDuDepot } from './_lib/controle-stockage'
 import { GENRES_IMAGE, GENRES_VIDEO, verifierDepot } from './_lib/depot-verifie'
@@ -502,9 +510,9 @@ app.get('/health', (c) =>
     // video. Un seul manquant et la rediffusion n'existe pas — autant le lire
     // ici que le decouvrir une semaine plus tard, quand un eleve la reclame.
     recording: {
-      // Les trois a la fois : la salle, le depot R2, l'hote video. Un seul
-      // manquant et la rediffusion n'existe pas.
-      configured: Boolean(livekit && recordings && video),
+      // La salle et le depot R2 (31/12) : les nouvelles seances restent dans
+      // R2, Stream ne sert plus qu'aux anciennes.
+      configured: Boolean(livekit && recordings),
       storage: recordings ? 'configured' : 'missing',
     },
     // Les points de controle marchent sans Gemini ; seul le resume manque. Le
@@ -513,6 +521,100 @@ app.get('/health', (c) =>
     aiSummary: gemini ? 'configured' : 'missing',
   }),
 )
+
+/*
+ * --- La mesure du reseau (31/12) -------------------------------------
+ *
+ * Avant de choisir un fournisseur pour le direct, on mesure depuis les
+ * telephones des eleves : quel point Cloudflare leur repond, et en combien de
+ * temps, chez Orange, MTN et Cellcom. La page `/mesure` du site fait les
+ * mesures et envoie un releve ici.
+ *
+ * Sans compte, parce que la page se partage par un lien. Rien de personnel
+ * n'est garde : ni adresse IP, ni compte — l'operateur, la ville que l'eleve
+ * ecrit s'il veut, et des chiffres. Le plafond `write` du fichier
+ * `_lib/ratelimit.ts` limite un meme appareil a trente releves par minute.
+ */
+
+/** Les adresses que la page mesure, en plus du site et de l'API. */
+app.get('/mesures/cibles', (c) => {
+  const hoteDe = (adresse: string): string | null => {
+    try {
+      const url = new URL(adresse.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:'))
+      return url.protocol === 'https:' ? url.origin : null
+    } catch {
+      return null
+    }
+  }
+  return c.json({
+    base: hoteDe(process.env.SUPABASE_URL ?? ''),
+    livekit: hoteDe(process.env.LIVEKIT_URL ?? ''),
+    // Le point d'entree du direct de Cloudflare, servi par tout son reseau.
+    realtime: 'https://rtc.live.cloudflare.com',
+    r2: hoteDe(process.env.R2_ENDPOINT ?? ''),
+  })
+})
+
+/**
+ * Un envoi de 256 Ko, pour mesurer le debit montant : celui du professeur qui
+ * publie sa camera. Le corps est lu puis oublie.
+ */
+app.post('/mesures/envoi', async (c) => {
+  const corps = await c.req.arrayBuffer().catch(() => new ArrayBuffer(0))
+  if (corps.byteLength > 512 * 1024) return c.json({ error: 'Trop lourd.' }, 413)
+  return c.json({ recu: corps.byteLength })
+})
+
+const schemaMesure = z.object({
+  operateur: z.enum(['orange', 'mtn', 'cellcom', 'wifi', 'autre']),
+  ville: z.string().trim().max(60).optional().nullable(),
+  colo: z.string().regex(/^[A-Z]{3}$/).optional().nullable(),
+  pays: z.string().regex(/^[A-Z]{2}$/).optional().nullable(),
+  typeReseau: z.string().max(12).optional().nullable(),
+  rtt: z
+    .object({
+      site: z.number().int().min(0).max(60000).nullable().optional(),
+      api: z.number().int().min(0).max(60000).nullable().optional(),
+      base: z.number().int().min(0).max(60000).nullable().optional(),
+      livekit: z.number().int().min(0).max(60000).nullable().optional(),
+      realtime: z.number().int().min(0).max(60000).nullable().optional(),
+      r2: z.number().int().min(0).max(60000).nullable().optional(),
+    })
+    .strict(),
+  descendantKbps: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  montantKbps: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  navigateur: z.string().max(400).optional().nullable(),
+}).strict()
+
+app.post('/mesures', async (c) => {
+  const brut = await c.req.json().catch(() => null)
+  const lu = schemaMesure.safeParse(brut)
+  if (!lu.success) return c.json({ error: 'Relevé illisible.' }, 400)
+  const m = lu.data
+  const { error } = await asService().from('mesures_reseau').insert({
+    operateur: m.operateur,
+    ville: m.ville || null,
+    colo: m.colo ?? null,
+    pays: m.pays ?? null,
+    type_reseau: m.typeReseau ?? null,
+    rtt_site_ms: m.rtt.site ?? null,
+    rtt_api_ms: m.rtt.api ?? null,
+    rtt_base_ms: m.rtt.base ?? null,
+    rtt_livekit_ms: m.rtt.livekit ?? null,
+    rtt_realtime_ms: m.rtt.realtime ?? null,
+    rtt_r2_ms: m.rtt.r2 ?? null,
+    debit_descendant_kbps: m.descendantKbps ?? null,
+    debit_montant_kbps: m.montantKbps ?? null,
+    // Coupe a 120 caracteres : le modele du telephone et la version
+    // d'Android suffisent, le reste de la chaine n'apprend rien.
+    navigateur: m.navigateur ? m.navigateur.slice(0, 120) : null,
+  })
+  if (error) {
+    console.error('[mesures] releve non enregistre', error.message)
+    return c.json({ error: 'Le relevé n’a pas pu être enregistré.' }, 500)
+  }
+  return c.json({ enregistre: true }, 201)
+})
 
 /*
  * --- « Ce numéro a-t-il déjà un compte ? » (28/10) --------------------
@@ -2175,6 +2277,14 @@ app.post('/live/sessions/:id/token', async (c) => {
 const recordingKey = (sessionId: string) => `seances/${sessionId}.mp4`
 
 /**
+ * La piste audio seule d'une seance (31/12).
+ *
+ * `.m4a` : AAC dans un conteneur MP4, que tout navigateur et tout telephone
+ * lisent sans bibliotheque. Voir `ENCODAGE` dans `_lib/livekit.ts`.
+ */
+const audioKey = (sessionId: string) => `seances/${sessionId}-audio.m4a`
+
+/**
  * La seance et son professeur, pour les routes qui exigent d'etre le professeur.
  *
  * Rend `null` plutot que de lever : les appelants repondent tous par un code
@@ -2191,7 +2301,7 @@ async function sessionForTeacher(
   const { data: seance } = await service
     .from('live_sessions')
     .select(
-      'id, starts_at, duration_minutes, status, opened_at, closed_at, egress_id, recording_video_id, recording_status, live_courses ( id, teacher_id, title, subject_id )',
+      'id, starts_at, duration_minutes, status, opened_at, closed_at, egress_id, audio_egress_id, audio_status, recording_storage, recording_video_id, recording_status, live_courses ( id, teacher_id, title, subject_id )',
     )
     .eq('id', sessionId)
     .maybeSingle()
@@ -2269,22 +2379,50 @@ app.post('/live/sessions/:id/open', async (c) => {
   let egressId = (seance.egress_id as string | null) ?? null
   let etatEnregistrement =
     (seance.recording_status as string | null) ?? null
+  let audioEgressId = (seance.audio_egress_id as string | null) ?? null
+  let etatAudio = (seance.audio_status as string | null) ?? null
+  /*
+   * Ou l'enregistrement est lu (31/12). Toute nouvelle seance reste dans R2,
+   * au poids d'un telephone : Stream n'est plus necessaire pour enregistrer.
+   * Une seance deja commencee garde le chemin de son debut.
+   */
+  let stockage = (seance.recording_storage as string | null) ?? null
 
-  if (!egressId && recordings && video) {
+  if (!egressId && recordings) {
     // L'enregistrement est un confort, pas la seance. Si l'egress refuse de
     // demarrer, le cours a lieu quand meme : l'erreur est journalisee et la
     // salle s'ouvre. L'inverse — refuser d'ouvrir parce qu'on ne peut pas
     // enregistrer — annulerait un cours paye pour une rediffusion.
+    stockage = 'r2'
     try {
       egressId = await livekit.startRecording({
         sessionId,
         s3: recordings.egressTarget,
         filename: recordingKey(sessionId),
+        format: 'video',
       })
       etatEnregistrement = 'RECORDING'
     } catch (cause) {
       console.error('[live] egress non demarre', sessionId, cause)
       etatEnregistrement = 'FAILED'
+    }
+  }
+
+  // La piste audio seule, a part : son echec ne touche ni la video ni la
+  // salle. Elle n'est tentee que si la video tourne — un audio sans video
+  // laisserait l'eleve devant un enregistrement « en echec » qui s'ecoute.
+  if (!audioEgressId && recordings && stockage === 'r2' && etatEnregistrement === 'RECORDING') {
+    try {
+      audioEgressId = await livekit.startRecording({
+        sessionId,
+        s3: recordings.egressTarget,
+        filename: audioKey(sessionId),
+        format: 'audio',
+      })
+      etatAudio = 'RECORDING'
+    } catch (cause) {
+      console.error('[live] egress audio non demarre', sessionId, cause)
+      etatAudio = 'FAILED'
     }
   }
 
@@ -2296,6 +2434,9 @@ app.post('/live/sessions/:id/open', async (c) => {
       room_name: LiveKit.roomFor(sessionId),
       egress_id: egressId,
       recording_status: etatEnregistrement,
+      recording_storage: stockage,
+      audio_egress_id: audioEgressId,
+      audio_status: etatAudio,
       updated_at: new Date().toISOString(),
     })
     .eq('id', sessionId)
@@ -2327,20 +2468,7 @@ app.post('/live/sessions/:id/close', async (c) => {
 
   const seance = acces.session
   const sessionId = String(seance.id)
-  const egressId = (seance.egress_id as string | null) ?? null
-  let etat = (seance.recording_status as string | null) ?? null
-
-  if (egressId && etat === 'RECORDING') {
-    try {
-      await livekit.stopRecording(egressId)
-      // `TRANSFERRING` et non `READY` : le fichier existe, mais il n'est pas
-      // encore chez Stream. C'est le webhook `egress_ended` qui declenchera
-      // copie, et ce peut etre une minute plus tard.
-      etat = 'TRANSFERRING'
-    } catch (cause) {
-      console.error('[live] egress non arrete', sessionId, cause)
-    }
-  }
+  const etat = await arreterLesEnregistrements(seance)
 
   try {
     await livekit.closeRoom(sessionId)
@@ -2357,13 +2485,116 @@ app.post('/live/sessions/:id/close', async (c) => {
     .update({
       status: 'DONE',
       closed_at: new Date().toISOString(),
-      recording_status: etat,
       updated_at: new Date().toISOString(),
     })
     .eq('id', sessionId)
 
+  // A part, et seulement depuis `RECORDING` (31/12) : le webhook
+  // `egress_ended` peut arriver avant cette ligne et poser `READY`. L'ecraser
+  // par `TRANSFERRING` laisserait un enregistrement pret affiche « en
+  // preparation ».
+  if (etat === 'TRANSFERRING') {
+    await asService()
+      .from('live_sessions')
+      .update({ recording_status: 'TRANSFERRING' })
+      .eq('id', sessionId)
+      .eq('recording_status', 'RECORDING')
+  }
+
   return c.json({ status: 'DONE', recording: etat })
 })
+
+/**
+ * Ce qu'un ecran doit dire de la rediffusion, sans en donner l'adresse.
+ *
+ * L'etat seul : l'identifiant de la video n'est pas lisible sans signature, et
+ * le donner inviterait a le faire fuir. Pendant la seance, rien — il n'y a pas
+ * encore de rediffusion a annoncer.
+ */
+function etatDeRediffusion(seance: Record<string, unknown>): string | null {
+  const etat = (seance.recording_status as string | null) ?? null
+  if (seance.recording_storage === 'r2') {
+    return etat && etat !== 'RECORDING' ? etat : null
+  }
+  return seance.recording_video_id ? (etat ?? 'TRANSFERRING') : null
+}
+
+/**
+ * Arrete les enregistrements qui depassent la fin prevue (31/12).
+ *
+ * Appele chaque quart d'heure par `/live/rappels`. Les regles sont dans
+ * `_lib/enregistrement.ts` ; ici, seulement les lectures et l'arret.
+ */
+async function arreterLesEnregistrementsOublies(): Promise<void> {
+  if (!livekit) return
+  const maintenant = new Date()
+  const { data } = await asService()
+    .from('live_sessions')
+    .select(
+      'id, starts_at, duration_minutes, egress_id, audio_egress_id, audio_status, recording_status',
+    )
+    .eq('recording_status', 'RECORDING')
+    // Une seance commencee il y a moins d'une demi-heure ne depasse rien.
+    .lt('starts_at', new Date(maintenant.getTime() - 30 * 60_000).toISOString())
+    .limit(50)
+
+  for (const seance of data ?? []) {
+    const debut = new Date(String(seance.starts_at))
+    const dureeMinutes = Number(seance.duration_minutes ?? 90)
+    let professeurPresent = false
+    if (presenceUtile({ debut, dureeMinutes, maintenant })) {
+      const presents = await livekit
+        .participants(String(seance.id))
+        .catch(() => [] as string[])
+      professeurPresent = presents.some((identite) => identite.startsWith('prof-'))
+    }
+    if (!doitArreterLEnregistrement({ debut, dureeMinutes, maintenant, professeurPresent })) {
+      continue
+    }
+    const etat = await arreterLesEnregistrements(seance as Record<string, unknown>)
+    if (etat === 'TRANSFERRING') {
+      await asService()
+        .from('live_sessions')
+        .update({ recording_status: 'TRANSFERRING' })
+        .eq('id', String(seance.id))
+        .eq('recording_status', 'RECORDING')
+    }
+  }
+}
+
+/**
+ * Arrete les deux enregistrements d'une seance, video puis audio.
+ *
+ * Rend l'etat de la video apres l'arret : `TRANSFERRING` et non `READY`, parce
+ * que le fichier n'est pas encore ecrit. C'est le webhook `egress_ended` qui le
+ * constate, et ce peut etre une minute plus tard.
+ *
+ * Un echec d'arret n'arrete rien d'autre : la salle se ferme quand meme, et
+ * LiveKit coupe de lui-meme un egress dont la salle est vide.
+ */
+async function arreterLesEnregistrements(
+  seance: Record<string, unknown>,
+): Promise<string | null> {
+  const sessionId = String(seance.id)
+  let etat = (seance.recording_status as string | null) ?? null
+  const egressId = (seance.egress_id as string | null) ?? null
+  const audioEgressId = (seance.audio_egress_id as string | null) ?? null
+
+  if (livekit && egressId && etat === 'RECORDING') {
+    try {
+      await livekit.stopRecording(egressId)
+      etat = 'TRANSFERRING'
+    } catch (cause) {
+      console.error('[live] egress non arrete', sessionId, cause)
+    }
+  }
+  if (livekit && audioEgressId && seance.audio_status === 'RECORDING') {
+    await livekit.stopRecording(audioEgressId).catch((cause: unknown) => {
+      console.error('[live] egress audio non arrete', sessionId, cause)
+    })
+  }
+  return etat
+}
 
 /**
  * Ferme les lignes de presence restees ouvertes sur une seance.
@@ -2637,17 +2868,72 @@ async function accountBehind(
 async function handleEgressEnded(evenement: LiveKitEvent): Promise<void> {
   const info = evenement.egressInfo ?? {}
   const egressId = info.egress_id ?? info.egressId
-  if (!egressId) return
+  // Le webhook est signe, mais l'identifiant entre dans un filtre `or` :
+  // on n'y laisse passer que la forme d'un identifiant LiveKit.
+  if (!egressId || !/^[A-Za-z0-9_-]{1,64}$/.test(egressId)) return
 
   const service = asService()
   const { data: seance } = await service
     .from('live_sessions')
-    .select('id, recording_status, recording_video_id, live_courses ( title )')
-    .eq('egress_id', egressId)
+    .select(
+      'id, egress_id, audio_egress_id, recording_storage, recording_status, recording_video_id, live_courses ( id, title )',
+    )
+    .or(`egress_id.eq.${egressId},audio_egress_id.eq.${egressId}`)
     .maybeSingle()
   if (!seance) return
 
   const sessionId = String(seance.id)
+
+  /*
+   * Le chemin de R2 (31/12) : le fichier est deja au bon poids, il n'y a rien
+   * a transferer. L'egress fini suffit a le declarer pret.
+   *
+   * Rejouable : LiveKit reessaie un webhook non acquitte, et une seconde
+   * reception ne fait que reposer les memes valeurs. L'alerte « prete » ne
+   * part qu'a la bascule, comme sur le chemin de Stream.
+   */
+  if (seance.recording_storage === 'r2') {
+    const fichier = fichierTermine(info)
+
+    if (egressId === seance.audio_egress_id) {
+      await service
+        .from('live_sessions')
+        .update(
+          fichier
+            ? { audio_status: 'READY', audio_bytes: fichier.octets }
+            : { audio_status: 'FAILED' },
+        )
+        .eq('id', sessionId)
+      return
+    }
+
+    if (seance.recording_status === 'READY') return
+    if (!fichier) {
+      console.error('[live] egress en echec', sessionId, info.status)
+      await service
+        .from('live_sessions')
+        .update({ recording_status: 'FAILED' })
+        .eq('id', sessionId)
+      return
+    }
+    await service
+      .from('live_sessions')
+      .update({
+        recording_status: 'READY',
+        recording_bytes: fichier.octets,
+        recording_seconds: fichier.secondes,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sessionId)
+    const cours = one(seance.live_courses as never) as
+      | Record<string, unknown>
+      | undefined
+    await prevenirRediffusionPrete(sessionId, cours)
+    return
+  }
+
+  // L'audio seul n'existe que sur le chemin de R2 : rien a faire ici.
+  if (egressId !== seance.egress_id) return
 
   // Rejouabilite : LiveKit reessaie un webhook non acquitte, et une deuxieme
   // copie creerait une deuxieme video facturee chez Stream.
@@ -3158,7 +3444,7 @@ app.get('/live/my-sessions', async (c) => {
   const { data, error } = await service
     .from('session_enrolments')
     .select(
-      'id, status, holds_until, live_sessions ( id, slot_id, starts_at, duration_minutes, status, seats_taken, recording_status, recording_video_id, live_courses ( id, title, price, seats, labo, teacher_id, subjects ( id, name, code ), levels ( id, name, code, category ) ) )',
+      'id, status, holds_until, live_sessions ( id, slot_id, starts_at, duration_minutes, status, seats_taken, recording_status, recording_storage, recording_video_id, live_courses ( id, title, price, seats, labo, teacher_id, subjects ( id, name, code ), levels ( id, name, code, category ) ) )',
     )
     .eq('student_id', parent.id as string)
     .order('created_at', { ascending: false })
@@ -3198,9 +3484,7 @@ app.get('/live/my-sessions', async (c) => {
         // une rediffusion ou expliquer qu'il n'y en aura pas. **Pas
         // l'identifiant de la video** : il n'est pas lisible sans signature, et
         // le donner inviterait a le faire fuir.
-        replay: seance.recording_video_id
-          ? ((seance.recording_status as string | null) ?? 'TRANSFERRING')
-          : null,
+        replay: etatDeRediffusion(seance as Record<string, unknown>),
         courseId: cours ? String(cours.id) : '',
         title: (cours?.title as string | null) ?? null,
         // L'exercice de labo joint par le professeur (0123), ou null.
@@ -3478,10 +3762,217 @@ async function prevenirRediffusionPrete(
   }
 }
 
-app.get('/live/sessions/:id/replay', async (c) => {
-  if (!video) {
-    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
+/**
+ * La rediffusion d'une seance enregistree dans R2 (31/12).
+ *
+ * Deux fichiers au poids d'un telephone : la video (360p, environ 300 kb/s)
+ * et l'audio seul (48 kb/s). L'eleve choisit avant de lancer, en voyant le
+ * poids de chacun : c'est son forfait qui paie.
+ *
+ * --- Le constat de repli ------------------------------------------------
+ *
+ * L'etat `READY` est pose par le webhook `egress_ended`. S'il n'arrive pas —
+ * webhook mal declare, coupure du Worker au mauvais moment —, la seance
+ * resterait « en preparation » pour toujours, la panne la plus frequente de
+ * ce projet. Trois minutes apres la fin, la presence du fichier dans le
+ * depot suffit donc a la declarer prete.
+ */
+async function rediffusionDepuisR2(
+  seance: Record<string, unknown>,
+  cours: Record<string, unknown> | undefined,
+  placeDeLEleve: string | null,
+): Promise<Record<string, unknown>> {
+  const sessionId = String(seance.id)
+  if (!recordings) return { status: 'FAILED', available: false }
+
+  let etat = (seance.recording_status as string | null) ?? 'NONE'
+  let octetsVideo = seance.recording_bytes != null ? Number(seance.recording_bytes) : null
+
+  // Fermee il y a plus de trois minutes, ou jamais fermee mais arretee par le
+  // passage du quart d'heure : dans les deux cas, LiveKit a eu le temps.
+  const fermeeDepuis = seance.closed_at
+    ? Date.now() - new Date(String(seance.closed_at)).getTime()
+    : Date.now() -
+      (new Date(String(seance.starts_at)).getTime() +
+        Number(seance.duration_minutes ?? 90) * 60_000 +
+        30 * 60_000)
+  if (etat === 'TRANSFERRING' && fermeeDepuis > 3 * 60_000) {
+    const taille = await recordings.taille(recordingKey(sessionId))
+    if (taille != null) {
+      etat = 'READY'
+      octetsVideo = taille
+      const { data: basculee } = await asService()
+        .from('live_sessions')
+        .update({ recording_status: 'READY', recording_bytes: taille })
+        .eq('id', sessionId)
+        .eq('recording_status', 'TRANSFERRING')
+        .select('id')
+      if ((basculee ?? []).length > 0) await prevenirRediffusionPrete(sessionId, cours)
+    }
   }
+
+  if (etat !== 'READY') return { status: etat, available: false }
+
+  const jour = String(seance.starts_at ?? '').slice(0, 10) || 'seance'
+  const [lectureVideo, videoATelecharger] = await Promise.all([
+    recordings.lectureDEnregistrement(recordingKey(sessionId), { type: 'video/mp4' }),
+    recordings.lectureDEnregistrement(recordingKey(sessionId), {
+      type: 'video/mp4',
+      telechargerSous: `eduquali-${jour}.mp4`,
+    }),
+  ])
+  const audioPret = seance.audio_status === 'READY'
+  const [audio, audioATelecharger] = audioPret
+    ? await Promise.all([
+        recordings.lectureDEnregistrement(audioKey(sessionId), { type: 'audio/mp4' }),
+        recordings.lectureDEnregistrement(audioKey(sessionId), {
+          type: 'audio/mp4',
+          telechargerSous: `eduquali-${jour}-audio.m4a`,
+        }),
+      ])
+    : [null, null]
+
+  /*
+   * Le poids, mesure quand LiveKit l'a rendu, estime sinon : la duree fois le
+   * debit de `ENCODAGE`. Une estimation vaut mieux qu'un bouton muet — l'eleve
+   * decide sur ce chiffre s'il lance maintenant ou ce soir sur le Wi-Fi.
+   */
+  const secondes =
+    seance.recording_seconds != null ? Number(seance.recording_seconds) : null
+  const poids = (format: 'video' | 'audio', mesure: number | null) =>
+    mesure ?? (secondes != null ? Math.round(secondes * octetsParSeconde(format)) : null)
+
+  return {
+    status: 'READY',
+    available: true,
+    // Pas de lecteur de Stream ici : un `<video>` lit le MP4 directement.
+    embed: null,
+    mp4: lectureVideo.url,
+    // L'application Flutter lit `hls` avec ExoPlayer, qui reconnait aussi un
+    // MP4 : la meme cle la garde fonctionnelle sans nouvelle version.
+    hls: lectureVideo.url,
+    audio: audio?.url ?? null,
+    downloads: {
+      video: videoATelecharger.url,
+      audio: audioATelecharger?.url ?? null,
+    },
+    sizes: {
+      video: poids('video', octetsVideo),
+      audio: audioPret
+        ? poids('audio', seance.audio_bytes != null ? Number(seance.audio_bytes) : null)
+        : null,
+    },
+    durationSeconds: secondes,
+    signed: true,
+    expiresAt: lectureVideo.expiresAt,
+    title: (cours?.title as string) ?? null,
+    startsAt: seance.starts_at,
+    chapters: await chapitresDeLaSeance(
+      sessionId,
+      seance.opened_at as string | null,
+      placeDeLEleve,
+    ),
+  }
+}
+
+/**
+ * Les reperes des modules d'une seance, pour sa rediffusion.
+ *
+ * Communs aux deux chemins de lecture (Stream et R2, 31/12) : les bornes
+ * viennent des points de controle, pas de la video.
+ */
+async function chapitresDeLaSeance(
+  sessionId: string,
+  openedAt: string | null,
+  placeDeLEleve: string | null,
+): Promise<
+  Array<{ index: number; label: string; startSeconds: number; answered: boolean | null }>
+> {
+  const service = asService()
+  const chapitres: Array<{
+    index: number
+    label: string
+    startSeconds: number
+    /**
+     * B3 : « reperes des points de controle ».
+     *
+     * `null` pour le professeur, qui n'a repondu a rien — c'est lui qui
+     * demande. Pour un eleve : vrai s'il a repondu, faux sinon.
+     *
+     * La difference compte : un repere qui ne dit pas s'il est fait oblige a
+     * y aller pour le savoir, et c'est exactement ce qu'un eleve qui revise
+     * ne veut pas faire.
+     */
+    answered: boolean | null
+  }> = []
+
+  const ouverture = openedAt ? new Date(String(openedAt)).getTime() : null
+
+  if (ouverture != null) {
+    const { data: points } = await service
+      .from('session_checkpoints')
+      .select('id, module_index, opened_at')
+      .eq('session_id', sessionId)
+      .order('module_index', { ascending: true })
+
+    /*
+     * Les points de controle auxquels CET eleve a repondu (B3).
+     *
+     * Une requete, pas une par module : quatre allers-retours pour quatre
+     * booleens sur une seance qu'on ouvre d'un coup.
+     */
+    const repondus = new Set<string>()
+    if (placeDeLEleve != null && (points ?? []).length > 0) {
+      const { data: reponses } = await service
+        .from('checkpoint_answers')
+        .select('checkpoint_id')
+        .eq('enrolment_id', placeDeLEleve)
+        .in(
+          'checkpoint_id',
+          (points ?? []).map((p) => String(p.id)),
+        )
+      for (const r of reponses ?? []) repondus.add(String(r.checkpoint_id))
+    }
+
+    let debut = 0
+    for (const point of points ?? []) {
+      chapitres.push({
+        index: Number(point.module_index ?? 0),
+        label: `Module ${Number(point.module_index ?? 0) + 1}`,
+        startSeconds: debut,
+        answered:
+          placeDeLEleve == null ? null : repondus.has(String(point.id)),
+      })
+      const fin = Math.max(
+        0,
+        Math.round(
+          (new Date(String(point.opened_at)).getTime() - ouverture) / 1000,
+        ),
+      )
+      // Cinq secondes avant la bascule : l'egress demarre une seconde ou deux
+      // apres l'ouverture de la salle, et un eleve qui atterrit apres la
+      // premiere phrase du module croit avoir manque quelque chose.
+      debut = Math.max(0, fin - 5)
+    }
+
+    // Le dernier module n'a pas de point de controle apres lui : il va de la
+    // derniere bascule a la fin de l'enregistrement.
+    if (chapitres.length > 0 && chapitres.length < 4) {
+      chapitres.push({
+        index: chapitres.length,
+        label: `Module ${chapitres.length + 1}`,
+        startSeconds: debut,
+        // Pas de point de controle apres le dernier module : il n'y avait
+        // rien a repondre, et une case vide ferait lire « manque ».
+        answered: null,
+      })
+    }
+  }
+
+  return chapitres
+}
+
+app.get('/live/sessions/:id/replay', async (c) => {
   const userId = c.get('userId')
   if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
 
@@ -3490,7 +3981,7 @@ app.get('/live/sessions/:id/replay', async (c) => {
   const { data: seance } = await service
     .from('live_sessions')
     .select(
-      'id, starts_at, status, opened_at, recording_video_id, recording_status, live_courses ( id, teacher_id, title )',
+      'id, starts_at, duration_minutes, status, opened_at, closed_at, recording_video_id, recording_status, recording_storage, recording_bytes, recording_seconds, audio_status, audio_bytes, live_courses ( id, teacher_id, title )',
     )
     .eq('id', sessionId)
     .maybeSingle()
@@ -3534,6 +4025,14 @@ app.get('/live/sessions/:id/replay', async (c) => {
 
   if (!autorise) {
     return c.json({ error: 'Cette séance n’est pas accessible.' }, 403)
+  }
+
+  if (seance.recording_storage === 'r2') {
+    return c.json(await rediffusionDepuisR2(seance, cours, placeDeLEleve))
+  }
+
+  if (!video) {
+    return c.json({ error: 'Les vidéos sont indisponibles pour le moment.' }, 503)
   }
 
   const videoId = seance.recording_video_id as string | null
@@ -3611,87 +4110,11 @@ app.get('/live/sessions/:id/replay', async (c) => {
    * 45 et 67 minutes. Mieux vaut une rediffusion sans chapitres qu'une
    * rediffusion dont les chapitres mentent.
    */
-  const chapitres: Array<{
-    index: number
-    label: string
-    startSeconds: number
-    /**
-     * B3 : « reperes des points de controle ».
-     *
-     * `null` pour le professeur, qui n'a repondu a rien — c'est lui qui
-     * demande. Pour un eleve : vrai s'il a repondu, faux sinon.
-     *
-     * La difference compte : un repere qui ne dit pas s'il est fait oblige a
-     * y aller pour le savoir, et c'est exactement ce qu'un eleve qui revise
-     * ne veut pas faire.
-     */
-    answered: boolean | null
-  }> = []
-
-  const ouverture = seance.opened_at
-    ? new Date(String(seance.opened_at)).getTime()
-    : null
-
-  if (ouverture != null) {
-    const { data: points } = await service
-      .from('session_checkpoints')
-      .select('id, module_index, opened_at')
-      .eq('session_id', sessionId)
-      .order('module_index', { ascending: true })
-
-    /*
-     * Les points de controle auxquels CET eleve a repondu (B3).
-     *
-     * Une requete, pas une par module : quatre allers-retours pour quatre
-     * booleens sur une seance qu'on ouvre d'un coup.
-     */
-    const repondus = new Set<string>()
-    if (placeDeLEleve != null && (points ?? []).length > 0) {
-      const { data: reponses } = await service
-        .from('checkpoint_answers')
-        .select('checkpoint_id')
-        .eq('enrolment_id', placeDeLEleve)
-        .in(
-          'checkpoint_id',
-          (points ?? []).map((p) => String(p.id)),
-        )
-      for (const r of reponses ?? []) repondus.add(String(r.checkpoint_id))
-    }
-
-    let debut = 0
-    for (const point of points ?? []) {
-      chapitres.push({
-        index: Number(point.module_index ?? 0),
-        label: `Module ${Number(point.module_index ?? 0) + 1}`,
-        startSeconds: debut,
-        answered:
-          placeDeLEleve == null ? null : repondus.has(String(point.id)),
-      })
-      const fin = Math.max(
-        0,
-        Math.round(
-          (new Date(String(point.opened_at)).getTime() - ouverture) / 1000,
-        ),
-      )
-      // Cinq secondes avant la bascule : l'egress demarre une seconde ou deux
-      // apres l'ouverture de la salle, et un eleve qui atterrit apres la
-      // premiere phrase du module croit avoir manque quelque chose.
-      debut = Math.max(0, fin - 5)
-    }
-
-    // Le dernier module n'a pas de point de controle apres lui : il va de la
-    // derniere bascule a la fin de l'enregistrement.
-    if (chapitres.length > 0 && chapitres.length < 4) {
-      chapitres.push({
-        index: chapitres.length,
-        label: `Module ${chapitres.length + 1}`,
-        startSeconds: debut,
-        // Pas de point de controle apres le dernier module : il n'y avait
-        // rien a repondre, et une case vide ferait lire « manque ».
-        answered: null,
-      })
-    }
-  }
+  const chapitres = await chapitresDeLaSeance(
+    sessionId,
+    seance.opened_at as string | null,
+    placeDeLEleve,
+  )
 
   /*
    * Quatre heures : de quoi regarder 90 minutes en s'interrompant, sans qu'un
@@ -5123,6 +5546,10 @@ app.get('/live/courses/:id/preview', async (c) => {
     .eq('live_course_id', coursId)
     .eq('status', 'DONE')
     .eq('recording_status', 'READY')
+    // L'extrait se decoupe chez Stream : une seance enregistree dans R2
+    // (31/12) n'en a pas, et la prendre masquerait l'extrait d'une plus
+    // ancienne qui en a un.
+    .not('recording_video_id', 'is', null)
     .order('starts_at', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -5293,6 +5720,11 @@ app.post('/live/rappels', async (c) => {
    */
   await releaseExpiredSeats().catch((e: unknown) =>
     console.error('[places] liberation', e),
+  )
+
+  // Les enregistrements oublies (31/12) : voir `_lib/enregistrement.ts`.
+  await arreterLesEnregistrementsOublies().catch((e: unknown) =>
+    console.error('[live] arret des enregistrements oublies', e),
   )
 
   const maintenant = new Date()
@@ -19424,7 +19856,7 @@ app.get('/operations/directs/:id', async (c) => {
   if (!operateur) return c.json({ error: 'Réservé à l’exploitation.' }, 403)
   const { data: seance } = await asService()
     .from('live_sessions')
-    .select('id, starts_at, duration_minutes, recording_status, recording_video_id, live_courses ( title, teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) ) )')
+    .select('id, starts_at, duration_minutes, recording_status, recording_storage, recording_video_id, live_courses ( title, teachers ( profiles!teachers_user_id_fkey ( first_name, last_name ) ) )')
     .eq('id', c.req.param('id'))
     .maybeSingle()
   if (!seance) return c.json({ error: 'Séance introuvable.' }, 404)
@@ -19432,6 +19864,13 @@ app.get('/operations/directs/:id', async (c) => {
   const lecture = seance.recording_video_id && video
     ? (await video.playbackUrls(String(seance.recording_video_id), { ttlSeconds: 3600 }).catch(() => null))?.iframe ?? null
     : null
+  // Un direct enregistre dans R2 (31/12) se lit en MP4, sans lecteur de Stream.
+  const fichier =
+    seance.recording_storage === 'r2' && seance.recording_status === 'READY' && recordings
+      ? (await recordings
+          .lectureDEnregistrement(recordingKey(String(seance.id)), { type: 'video/mp4' })
+          .catch(() => null))?.url ?? null
+      : null
   return c.json({
     id: seance.id,
     titre: (cours?.title as string | null) ?? 'Séance en direct',
@@ -19440,6 +19879,7 @@ app.get('/operations/directs/:id', async (c) => {
     minutes: seance.duration_minutes,
     etat: seance.recording_status,
     lecture,
+    video: fichier,
   })
 })
 
@@ -25136,7 +25576,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
     .from('live_sessions')
     .select(
       'id, starts_at, duration_minutes, status, recording_status, '
-        + 'recording_video_id, '
+        + 'recording_video_id, recording_storage, '
         + 'live_courses!inner ( id, title, teacher_id, subjects ( name ), '
         + 'levels ( name ) )',
     )
@@ -25246,9 +25686,7 @@ app.get('/live/sessions/:id/presence', async (c) => {
      * sont sur l'enregistrement » — et la charte en fait une regle : une
      * absence se dit avec le moyen de rattraper.
      */
-    replay: lue.recording_video_id
-      ? ((lue.recording_status as string | null) ?? 'TRANSFERRING')
-      : null,
+    replay: etatDeRediffusion(lue as Record<string, unknown>),
   })
 })
 

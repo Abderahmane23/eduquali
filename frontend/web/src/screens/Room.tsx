@@ -5,9 +5,11 @@ import {
   Room,
   RoomEvent,
   Track,
+  VideoPresets,
   createLocalTracks,
   type LocalTrack,
   type RemoteParticipant,
+  type RemoteTrackPublication,
 } from 'livekit-client'
 import { Link, useParams } from 'react-router-dom'
 
@@ -18,6 +20,7 @@ import { useSession } from '../app/session'
 import { DiscussionDeSalle } from '../components/DiscussionDeSalle'
 import { AlerteVingtMinutes, BullesDAide, LigneDeDuree, useHoraire } from '../components/SalleAides'
 import { AppBar, Banner, Button, Card, Skeleton } from '../components/ui'
+import { doitRecevoir } from '../lib/donnees'
 import {
   ajouter,
   estLeProfesseur,
@@ -56,7 +59,29 @@ export function LiveRoom() {
   const [erreur, setErreur] = useState<string>()
   const [role, setRole] = useState<'teacher' | 'student'>('student')
 
-  const [room] = useState(() => new Room({ adaptiveStream: true, dynacast: true }))
+  /*
+   * La caméra du professeur part en 540p au plus (31/12), en trois couches
+   * (180p, 360p, 540p). En 720p, elle demandait environ 2,3 Mb/s en envoi ;
+   * chez Cellcom et MTN, l'envoi plafonne entre 1,6 et 3 Mb/s (MedUX, fin
+   * 2024). Un élève sur téléphone ne voit de toute façon pas la différence.
+   */
+  const [room] = useState(
+    () =>
+      new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
+        publishDefaults: { videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360] },
+      }),
+  )
+  /*
+   * Le mode économie (31/12) : ne plus recevoir les caméras. L'élève garde le
+   * son de tout le monde et l'écran partagé (`lib/donnees.ts`). Avant, « audio
+   * seul » coupait seulement sa propre caméra — qu'un élève n'allume pas —
+   * et la vidéo du professeur arrivait quand même.
+   */
+  const [econome, setEconome] = useState(false)
+  const economeRef = useRef(false)
   const [participants, setParticipants] = useState<RemoteParticipant[]>([])
   const [mainsLevees, setMainsLevees] = useState<string[]>([])
   const { session } = useSession()
@@ -116,7 +141,13 @@ export function LiveRoom() {
         setDebutIso(acces.startsAt)
         setDuree(acces.durationMinutes)
 
-        await room.connect(acces.url, acces.token)
+        // En mode économie, rien ne s'abonne tout seul : la caméra du
+        // professeur ne commence même pas à arriver.
+        const sansVideo = !avecCamera
+        economeRef.current = sansVideo
+        setEconome(sansVideo)
+        await room.connect(acces.url, acces.token, { autoSubscribe: !sansVideo })
+        appliquerEconomie(sansVideo)
 
         // Le professeur publie d'emblée ; un élève n'y a pas droit, et le
         // serveur l'a déjà décidé dans le jeton. On ne tente donc pas.
@@ -158,6 +189,27 @@ export function LiveRoom() {
     },
     [id, room],
   )
+
+  /** Abonne ou désabonne chaque piste reçue selon le mode économie. */
+  const appliquerEconomie = useCallback(
+    (actif: boolean) => {
+      for (const participant of room.remoteParticipants.values()) {
+        for (const publication of participant.trackPublications.values()) {
+          publication.setSubscribed(
+            doitRecevoir({ kind: publication.kind, source: publication.source, econome: actif }),
+          )
+        }
+      }
+    },
+    [room],
+  )
+
+  const basculerEconomie = () => {
+    const suivant = !economeRef.current
+    economeRef.current = suivant
+    setEconome(suivant)
+    appliquerEconomie(suivant)
+  }
 
   // --- Les événements de la salle -----------------------------------------
 
@@ -270,7 +322,20 @@ export function LiveRoom() {
     const surQualite = () =>
       setQualite(String(room.localParticipant.connectionQuality))
 
+    // Une piste publiée en cours de séance suit le mode du moment : sans cela,
+    // la caméra d'un élève qui reçoit la parole arriverait en mode économie.
+    const surPublication = (publication: RemoteTrackPublication) => {
+      publication.setSubscribed(
+        doitRecevoir({
+          kind: publication.kind,
+          source: publication.source,
+          econome: economeRef.current,
+        }),
+      )
+    }
+
     room
+      .on(RoomEvent.TrackPublished, surPublication)
       .on(RoomEvent.ParticipantConnected, rafraichir)
       .on(RoomEvent.ParticipantDisconnected, rafraichir)
       .on(RoomEvent.TrackSubscribed, rafraichir)
@@ -701,10 +766,18 @@ export function LiveRoom() {
           </Banner>
         ) : null}
 
-        {qualite && qualite !== 'excellent' ? (
+        {qualite && qualite !== 'excellent' && !(role === 'student' && econome) ? (
           <Banner tone="attente">
-            Connexion {qualite === 'poor' ? 'faible' : 'moyenne'}. Coupez votre caméra pour alléger.
+            {role === 'teacher'
+              ? `Connexion ${qualite === 'poor' ? 'faible' : 'moyenne'}. Coupez votre caméra pour alléger.`
+              : `Connexion ${qualite === 'poor' ? 'faible' : 'moyenne'}. Économisez les données pour garder le son.`}
           </Banner>
+        ) : null}
+
+        {econome ? (
+          <p className="muted small">
+            Vidéo coupée pour économiser vos données. Vous entendez le cours et voyez l’écran partagé.
+          </p>
         ) : null}
 
         <div className="salle">
@@ -962,6 +1035,10 @@ export function LiveRoom() {
               {maMain ? 'Baisser la main' : 'Lever la main'}
             </Button>
           )}
+
+          <Button variant="ghost" onClick={basculerEconomie}>
+            {econome ? 'Recevoir la vidéo' : 'Économiser les données'}
+          </Button>
 
           <Button variant="ghost" onClick={() => room.disconnect()}>
             Quitter

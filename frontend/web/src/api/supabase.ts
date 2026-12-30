@@ -1234,6 +1234,12 @@ export class SupabaseApi implements VeriprofApi {
       status: etat,
       available: Boolean(corps.available),
       embed: typeof corps.embed === 'string' ? corps.embed : undefined,
+      mp4: typeof corps.mp4 === 'string' ? corps.mp4 : undefined,
+      audio: typeof corps.audio === 'string' ? corps.audio : undefined,
+      downloads: lireAdresses(corps.downloads),
+      sizes: lireTailles(corps.sizes),
+      durationSeconds:
+        typeof corps.durationSeconds === 'number' ? corps.durationSeconds : undefined,
       expiresAt:
         typeof corps.expiresAt === 'number' ? corps.expiresAt : undefined,
       title: typeof corps.title === 'string' ? corps.title : undefined,
@@ -2355,4 +2361,22 @@ export function createSupabaseApi(
       fetch: fetchGarde,
     }),
   )
+}
+
+/** Deux adresses, vidéo et audio, telles que le serveur les rend (31/12). */
+function lireAdresses(brut: unknown): { video?: string; audio?: string } | undefined {
+  if (!brut || typeof brut !== 'object') return undefined
+  const objet = brut as Record<string, unknown>
+  return {
+    video: typeof objet.video === 'string' ? objet.video : undefined,
+    audio: typeof objet.audio === 'string' ? objet.audio : undefined,
+  }
+}
+
+/** Deux poids en octets, vidéo et audio (31/12). */
+function lireTailles(brut: unknown): { video?: number; audio?: number } | undefined {
+  if (!brut || typeof brut !== 'object') return undefined
+  const objet = brut as Record<string, unknown>
+  const nombre = (v: unknown) => (typeof v === 'number' && v > 0 ? v : undefined)
+  return { video: nombre(objet.video), audio: nombre(objet.audio) }
 }

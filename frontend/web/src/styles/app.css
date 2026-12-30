@@ -3627,6 +3627,32 @@ a:focus-visible,
   width: 100%;
 }
 
+/* La mesure du réseau (31/12) : un nom, un chiffre, par ligne. */
+.mesure {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+}
+
+.mesure__ligne {
+  display: flex;
+  gap: var(--espace-3);
+  justify-content: space-between;
+}
+
+.mesure__ligne dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+  text-align: end;
+}
+
+/* L'audio seul (31/12) : la barre du navigateur, sur toute la largeur. */
+.replay__audio {
+  display: block;
+  width: 100%;
+}
+
 /* Le chiffre du temps de cours. Gros parce que c'est la reponse : le reste de
  * la carte n'est que du detail autour de lui. */
 .chiffre {

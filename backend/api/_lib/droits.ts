@@ -80,6 +80,16 @@ export const ROUTES_OUVERTES: readonly string[] = [
   // La sonde. Rien d'intime : elle ping la base et rend `ok`.
   'GET /health',
 
+  /*
+   * La mesure du réseau (31/12). La page `/mesure` se partage par un lien à
+   * des élèves qui n'ont pas forcément de compte. Les cibles sont des
+   * adresses déjà publiques ; l'envoi est lu puis oublié ; le relevé ne garde
+   * ni adresse IP ni compte, et le plafond `write` le borne.
+   */
+  'GET /mesures/cibles',
+  'POST /mesures/envoi',
+  'POST /mesures',
+
   // Avant la connexion, par définition.
   'GET /auth/numero-libre',
   'POST /auth/mot-de-passe/oublie',
@@ -184,6 +194,10 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   // Elle lit `reinitialisations`, table fermee a tous les clients, et pose
   // le mot de passe par l'API d'administration : les deux demandent la cle.
   'POST /auth/mot-de-passe/reinitialiser',
+
+  // Le relevé de mesure du réseau (31/12) : `mesures_reseau` n'a aucune
+  // politique, donc seule la clé de service y écrit. La route n'en lit rien.
+  'POST /mesures',
 
   // La vitrine. Signer une adresse Cloudflare Stream demande un secret, et
   // les compteurs agregent des tables que personne n'a le droit de lire ligne

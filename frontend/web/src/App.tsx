@@ -202,6 +202,10 @@ const MesSeances = lazy(() =>
 const Contact = lazy(() =>
   import('./screens/Legal').then((m) => ({ default: m.Contact })),
 )
+// La mesure du réseau (31/12) : une page qu'on envoie par lien aux élèves.
+const Mesure = lazy(() =>
+  import('./site/Mesure').then((m) => ({ default: m.Mesure })),
+)
 const MentionsLegales = lazy(() =>
   import('./screens/Legal').then((m) => ({ default: m.MentionsLegales })),
 )
@@ -675,6 +679,8 @@ export default function App() {
               {/* Le rapport de la semaine, lu par un parent sans compte. */}
               <Route path="/r/:jeton" element={<RapportParent />} />
               <Route path="/mentions-legales" element={<MentionsLegales />} />
+              {/* Publique, sans compte : un élève l'ouvre depuis un lien (31/12). */}
+              <Route path="/mesure" element={<Mesure />} />
               <Route path="/inscription" element={<SignupRoute />} />
               {/* Entrees directes : le lien « Publier une offre » saute la
                   decouverte et le choix du profil. */}

@@ -651,7 +651,18 @@ export interface ReplayChapter {
 export interface SessionReplay {
   status: 'NONE' | 'RECORDING' | 'TRANSFERRING' | 'READY' | 'FAILED'
   available: boolean
+  /** Le lecteur de Stream, pour les séances enregistrées avant le 31/12. */
   embed?: string
+  /**
+   * Les séances enregistrées dans R2 (31/12) : le MP4 en 360p et l'audio
+   * seul, lus directement par `<video>` et `<audio>`, sans lecteur à charger.
+   */
+  mp4?: string
+  audio?: string
+  downloads?: { video?: string; audio?: string }
+  /** Poids en octets, mesuré par LiveKit ou estimé d'après la durée. */
+  sizes?: { video?: number; audio?: number }
+  durationSeconds?: number
   /**
    * Vide quand la séance n'a eu aucun point de contrôle : on ne coupe pas au
    * hasard. Mieux vaut pas de chapitres que des chapitres qui mentent.

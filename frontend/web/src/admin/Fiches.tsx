@@ -763,7 +763,11 @@ export function FicheDirect() {
                   <Statut ton={etat(d.etat).ton}>{etat(d.etat).mot}</Statut>
                   <span className="muted small">{d.professeur} · {formatDate(d.le)} · {d.minutes} min</span>
                 </span>
-                {d.lecture ? (
+                {d.video ? (
+                  <div className="replay">
+                    <video className="replay__cadre" src={d.video} controls preload="none" playsInline title={d.titre} />
+                  </div>
+                ) : d.lecture ? (
                   <div className="replay">
                     <iframe className="replay__cadre" src={d.lecture} title={d.titre} allow="accelerometer; gyroscope; encrypted-media; picture-in-picture;" allowFullScreen />
                   </div>
