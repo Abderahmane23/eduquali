@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { classe as classeApi, ecole } from '../api/server'
-import { PageHead, gnf } from '../components/kit'
+import { PageHead } from '../components/kit'
 import { Banner, Card, Chip, EmptyState, Skeleton, TextInput } from '../components/ui'
-import { formatDate } from '../lib/format'
+import { formatDate, prixDuCours } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 /**
@@ -149,7 +149,7 @@ export function VideosDeLEtablissement() {
             <div className="stack stack--tight" style={{ minWidth: 0 }}>
               <strong>{v.titre}</strong>
               <span className="muted small">
-                {[v.professeur, v.matiere, v.prix === 0 ? 'Offert' : gnf(v.prix), formatDate(v.creeLe)].filter(Boolean).join(' · ')}
+                {[v.professeur, v.matiere, prixDuCours(v.prix), formatDate(v.creeLe)].filter(Boolean).join(' · ')}
               </span>
             </div>
             <Chip tone={v.statut === 'PUBLISHED' ? 'ok' : 'attente'}>{STATUTS_VIDEO[v.statut] ?? v.statut}</Chip>

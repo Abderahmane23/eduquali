@@ -19,7 +19,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { dureeSecondes, money } from '../lib/format'
+import { dureeSecondes, money, prixDuCours } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { useAttente } from '../lib/attente'
 import { AideAuPaiement } from '../components/AideAuPaiement'
@@ -149,7 +149,7 @@ export function Courses() {
                         notes.data?.notes[course.id]
                           ? `★ ${noteLue(notes.data.notes[course.id].moyenne)} (${notes.data.notes[course.id].nombre})`
                           : null,
-                        money(course.price),
+                        prixDuCours(course.price),
                         volume(course.chapterCount, course.videoCount),
                       ]
                         .filter(Boolean)
@@ -265,7 +265,7 @@ export function CourseDetail() {
             <h1 className="page-title">{c.title}</h1>
             <p className="muted small">Par {c.teacherName}</p>
             <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-              <Chip tone="violette">{money(c.price)}</Chip>
+              <Chip tone="violette">{prixDuCours(c.price)}</Chip>
               {c.subject ? <Chip>{c.subject.name}</Chip> : null}
               {c.levels.length > 0 ? (
                 <Chip>{c.levels.map((l) => l.name).join(' · ')}</Chip>
@@ -442,6 +442,13 @@ function BuyCourse({ course }: { course: VideoCourse }) {
     } finally {
       setEnvoi(false)
     }
+  }
+
+  // Un cours gratuit ne s'achète pas (30/12) : il s'ouvre à tout compte
+  // connecté, et la fiche montre alors « Ouvrir ». Ici, il ne reste que le
+  // visiteur, à qui l'on demande un compte, jamais un paiement.
+  if (course.price <= 0) {
+    return session ? null : <AppGate action="ouvrir ce cours gratuit" />
   }
 
   if (!peutAcheter) {

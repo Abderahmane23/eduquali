@@ -19,7 +19,7 @@ import { Money, gnf, gnfCourt } from '../components/kit'
 import { InvitationsEcole } from '../components/Invitations'
 import { Banner, Dialogue, Icon, Progress, Skeleton } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
-import { dureeEnMots } from '../lib/format'
+import { dureeEnMots, prixDuCours } from '../lib/format'
 import { BasculeMontant, Etat, Kpi, Kpis, MiniBarres, TuileIcone } from '../components/Kpi'
 import { MONTANT_MASQUE, useMontantVisible } from '../lib/montant'
 import { timeLabel } from '../lib/slots'
@@ -788,8 +788,8 @@ function MesCoursVideo({ cours, chargement }: { cours: MonCoursVideo[]; chargeme
                   <span className="tb-ligne__sous">
                     <Etat ton={statut.ton}>{statut.mot}</Etat>{' '}
                     {c.status === 'PUBLISHED'
-                      ? `${pluriel(c.purchaseCount, 'achat', 'achats')} · ${gnf(c.price)}`
-                      : `${pluriel(c.chapters, 'chapitre', 'chapitres')} · ${gnf(c.price)}`}
+                      ? `${pluriel(c.purchaseCount, 'achat', 'achats')} · ${prixDuCours(c.price)}`
+                      : `${pluriel(c.chapters, 'chapitre', 'chapitres')} · ${prixDuCours(c.price)}`}
                   </span>
                 </span>
                 <Link className="btn btn--ghost" to={`/cours/${c.id}/contenu`}>

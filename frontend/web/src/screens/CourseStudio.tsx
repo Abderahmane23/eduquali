@@ -19,7 +19,7 @@ import {
   Skeleton,
   TextInput,
 } from '../components/ui'
-import { COMMISSION_VENTE, netVente } from '../lib/format'
+import { COMMISSION_VENTE, netVente, prixDuCours } from '../lib/format'
 import { PRIX_COURS_VIDEO, PRIX_SEANCE_DIRECT, prixHorsBornes } from '../lib/prix'
 import { useAsync } from '../lib/useAsync'
 import { useSession } from '../app/session'
@@ -146,7 +146,7 @@ export function MesCours() {
                   <span className="rowitem__title">{cours.title}</span>
                   <span className="rowitem__sub">
                     {cours.subject ?? 'Matière inconnue'} ·{' '}
-                    {cours.price === 0 ? 'offert' : gnf(cours.price)} ·{' '}
+                    {prixDuCours(cours.price)} ·{' '}
                     {cours.chapters} chapitre{cours.chapters > 1 ? 's' : ''},{' '}
                     {cours.items} vidéo{cours.items > 1 ? 's' : ''}
                     {cours.purchaseCount > 0
@@ -781,7 +781,7 @@ export function ContenuCours() {
 
         <div className="row row--between">
           <span className="muted small">
-            {cours.price === 0 ? 'Offert' : gnf(cours.price)} ·{' '}
+            {prixDuCours(cours.price)} ·{' '}
             {pretes} vidéo{pretes > 1 ? 's' : ''} prête{pretes > 1 ? 's' : ''}
             {enPreparation > 0 ? `, ${enPreparation} en préparation` : ''}
           </span>
@@ -857,7 +857,7 @@ export function ContenuCours() {
             {vientDEtreMisEnVente && cours.status === 'PUBLISHED' ? (
               <MotDeChouette pose="bravo">
                 {cours.price === 0
-                  ? 'Votre cours est en ligne, offert à vos élèves.'
+                  ? 'Votre cours est en ligne, gratuit pour tous les élèves.'
                   : `Votre cours est en vente. Chaque vente vous rapporte ${gnf(netVente(cours.price))}.`}
               </MotDeChouette>
             ) : null}

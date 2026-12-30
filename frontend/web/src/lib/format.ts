@@ -45,6 +45,13 @@ const longDate = new Intl.DateTimeFormat('fr-FR', {
 export const money = (value: number): string =>
   `${number.format(value)} ${CURRENCY}`
 
+/**
+ * Le prix d'un cours vidéo (30/12) : « Gratuit » à zéro, jamais « 0 GNF ».
+ * Une seule fonction pour tous les écrans, élève, professeur et école.
+ */
+export const prixDuCours = (prix: number): string =>
+  prix > 0 ? money(prix) : 'Gratuit'
+
 /** Fourchette de rémunération, ou `null` si l'offre ne la publié pas. */
 export function salaryRange(
   min: number | undefined,

@@ -24,7 +24,7 @@ import {
 import { availabilityLabel, experienceLabel, hourlyRange } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { mentionDeVerification } from '../lib/verification'
-import { money } from '../lib/format'
+import { prixDuCours } from '../lib/format'
 import { CarteVideo } from '../components/Vignette'
 import { DemanderAuProfesseur } from '../components/Demander'
 import { SeancesDuProfesseur } from './Live'
@@ -600,7 +600,7 @@ function CoursDuProfesseur({
       photo={c.teacherPhotoUrl}
       sujet={c.subject?.name}
       secondes={c.totalSeconds}
-      details={[money(c.price), c.subject?.name].filter(Boolean).join(' · ')}
+      details={[prixDuCours(c.price), c.subject?.name].filter(Boolean).join(' · ')}
       vers={`/cours/${c.id}`}
     />
   )

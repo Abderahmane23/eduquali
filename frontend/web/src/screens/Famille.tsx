@@ -53,6 +53,7 @@ import { TuileIcone, type TonDeTuile } from '../components/Kpi'
 import { Creneau, SeptJours, jourCourt, minuitUTC } from '../components/Agenda'
 import { dernierCours } from '../components/Reprendre'
 import { codeARejoindre } from './Rejoindre'
+import { prixDuCours } from '../lib/format'
 
 /*
  * L'espace d'une famille.
@@ -914,7 +915,7 @@ function CarteCours({ cours, nouveau }: { cours: VideoCourse; nouveau: boolean }
           .join(' · ')}
       </span>
       <span className="carte-cours__prix">
-        {cours.price > 0 ? gnf(cours.price) : 'Gratuit'}
+        {prixDuCours(cours.price)}
         {cours.sales > 0 ? (
           <span className="muted small">
             {cours.sales} achat{cours.sales > 1 ? 's' : ''}
