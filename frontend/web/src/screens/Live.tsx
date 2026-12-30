@@ -1126,7 +1126,7 @@ export function LiveCourseForm() {
           <TextInput
             value={title}
             maxLength={120}
-            placeholder="Les fonctions affines, de A à Z"
+            placeholder="Ex. : Les fonctions affines, de A à Z"
             onChange={(e) => setTitle(e.target.value)}
           />
         </Field>
@@ -1144,7 +1144,7 @@ export function LiveCourseForm() {
             rows={3}
             value={description}
             maxLength={2000}
-            placeholder="Trois exercices corrigés, puis les questions de la classe."
+            placeholder="Ex. : Trois exercices corrigés, puis les questions de la classe."
             onChange={(e) => setDescription(e.target.value)}
           />
         </Field>

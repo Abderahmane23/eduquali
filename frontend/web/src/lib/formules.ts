@@ -78,7 +78,7 @@ export function lignesDe(formule: FormuleDuFichier): string[] {
 
   const lignes = [
     // Le quota ne compte que les cours gratuits ; les cours payés n'ont pas de plafond (29/12).
-    dire(formule.quotas.cours!, 'cours gratuit', 'cours gratuits', 'Cours gratuits sans limite'),
+    dire(formule.quotas.cours!, 'cours gratuit du catalogue', 'cours gratuits du catalogue', 'Cours gratuits sans limite'),
     // « Réservation » et non « cours » (revue du 19/12) : l'abonnement ouvre
     // le droit de réserver ; la séance, elle, se paie à part.
     dire(

@@ -17,7 +17,7 @@ describe('lot 9 (29/12)', () => {
 
   it('LE COMPTE GRATUIT : UN COURS GRATUIT PAR MOIS, DES SÉANCES SANS LIMITE', () => {
     const gratuit = TARIFS.formules.find((f) => f.code === 'FREE')!
-    expect(lignesDe(gratuit).slice(0, 2)).toEqual(['1 cours gratuit par mois', 'Réservations de cours en direct sans limite'])
+    expect(lignesDe(gratuit).slice(0, 2)).toEqual(['1 cours gratuit du catalogue par mois', 'Réservations de cours en direct sans limite'])
   })
 
   it('UN NOUVEL ABONNEMENT S’AJOUTE PAR LE FICHIER : LES PAGES LISENT FORMULES_EN_VENTE', () => {
