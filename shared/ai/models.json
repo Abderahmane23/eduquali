@@ -43,8 +43,8 @@
     "chat": {
       "id": "gemini-3.5-flash-lite",
       "usage": "Discussion et résumés courts : le moins cher qui reste utilisable.",
-      "usdPerMillionIn": 0.25,
-      "usdPerMillionOut": 1.5
+      "usdPerMillionIn": 0.3,
+      "usdPerMillionOut": 2.5
     }
   },
 

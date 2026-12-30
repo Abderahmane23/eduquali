@@ -4,6 +4,7 @@ import { handle } from 'hono/vercel'
 import { z } from 'zod'
 import { parseOrigins, resolveOrigin } from './_lib/cors'
 import { asService, asUser, bearer, isConfigured } from './_lib/db'
+import { verificationComplete, verifierJeton } from './_lib/jeton'
 import { isAuditable, writeEvent, type AuditRow } from './_lib/audit'
 import {
   deciderLot,
@@ -375,8 +376,22 @@ app.use('*', async (c, next) => {
   if (!jeton) return next()
 
   try {
-    const { data } = await asUser(jeton).auth.getUser(jeton)
-    if (data.user?.id) c.set('userId', data.user.id)
+    /*
+     * n° 25 (30/12, décision du propriétaire) : une lecture se vérifie sur
+     * place, par la signature ES256 du jeton (`_lib/jeton.ts`). Toute
+     * écriture — paiement, réservation, salle du direct, retrait — repasse
+     * par Supabase, qui voit un compte suspendu ou une session révoquée. Au
+     * moindre doute, on retombe sur Supabase.
+     */
+    let id: string | null = null
+    if (!verificationComplete(c.req.method)) {
+      id = await verifierJeton(jeton, process.env.SUPABASE_URL ?? '').catch(() => null)
+    }
+    if (!id) {
+      const { data } = await asUser(jeton).auth.getUser(jeton)
+      id = data.user?.id ?? null
+    }
+    if (id) c.set('userId', id)
   } catch (cause) {
     // Un jeton expire est le cas courant, pas une anomalie : le client se
     // reconnectera. L'echec reste dans les journaux, l'appelant recoit le refus

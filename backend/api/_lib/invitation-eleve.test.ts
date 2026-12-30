@@ -77,7 +77,8 @@ describe('à l’écran', () => {
   it('ce que l’école verra est dit AVANT d’accepter', () => {
     const phrase = carte.indexOf('votre école voit votre présence')
     assert.ok(phrase > 0)
-    assert.ok(phrase < carte.indexOf('Rejoindre\n'))
+    // Le bouton nomme la classe depuis le 30/12 : « Rejoindre la 10e année A ».
+    assert.ok(phrase < carte.indexOf('Rejoindre la '))
   })
 
   it('elle est sur l’accueil de l’élève et du professeur', () => {
@@ -85,7 +86,7 @@ describe('à l’écran', () => {
     const prof = lire('../../../frontend/web/src/screens/Dashboard.tsx')
     // Un seul accueil élève depuis le 20/12, avec ou sans séance.
     assert.equal(
-      (eleve.match(/<InvitationsEcole role="STUDENT" \/>/g) ?? []).length,
+      (eleve.match(/<InvitationsEcole role="STUDENT"[^>]*\/>/g) ?? []).length,
       1,
     )
     assert.match(prof, /<InvitationsEcole role="TEACHER" \/>/)

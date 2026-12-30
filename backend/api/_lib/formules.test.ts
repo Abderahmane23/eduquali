@@ -52,6 +52,7 @@ const PARTAGE = JSON.parse(
   joursEssai: number
   joursDeRelance: number
   assistantParJour: number
+  essai: { quotas: Record<string, { max: number | null; periode: string }> }
   prix: {
     coursVideo: { minGnf: number; maxGnf: number }
     seanceEnDirect: { minGnf: number; maxGnf: number }
@@ -76,7 +77,8 @@ describe('Le fichier partage et le code disent la meme chose', () => {
      * passes — mais elle se compare a `FORMULES.FREE`, et non a `ESSAI`.
      */
     assert.equal(FORMULES.FREE.quotas.assistant.max, PARTAGE.assistantParJour)
-    assert.equal(ESSAI.quotas.assistant.max, null)
+    // Depuis le 30/12, l'essai a son plafond : celui de `essai.quotas` du fichier.
+    assert.deepEqual(ESSAI.quotas.assistant, PARTAGE.essai.quotas.assistant)
   })
 
   it('et la fenetre de relance', () => {
@@ -206,7 +208,9 @@ describe('L’essai de soixante jours', () => {
      */
     assert.equal(ESSAI.quotas.direct.max, null)
     assert.equal(ESSAI.quotas.cours.max, null)
-    assert.equal(ESSAI.quotas.assistant.max, null)
+    // L'assistant, lui, revient à trois questions par jour (30/12).
+    assert.equal(ESSAI.quotas.assistant.max, 3)
+    assert.equal(ESSAI.quotas.assistant.periode, 'jour')
   })
 
   it('s’applique a un compte neuf, meme s’il a demande une formule payante', () => {

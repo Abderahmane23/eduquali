@@ -337,17 +337,20 @@ export const FORMULES_EN_VENTE: readonly Formule[] = Object.values(FORMULES).fil
  * une discussion au support, un compte a la fois, et le premier qui tombe
  * sur le plafond ecrit pour demander pourquoi on lui a promis « tout ».
  *
- * ⚠ **Ce que cela coute.** Soixante jours d'assistant sans plafond par
- * compte cree, et chaque question part chez un fournisseur facture au
- * jeton. La barriere restante est `AI_MONTHLY_BUDGET_USD`, qui est
- * globale : elle protege la facture, pas le compte. A surveiller.
+ * --- L'assistant plafonné, le 30/12 -------------------------------------
+ *
+ * Decision du proprietaire, en preparant 1 000 eleves : l'assistant de
+ * l'essai revient a trois questions par jour, la valeur de `essai.quotas`
+ * dans `formules.json`. Soixante jours sans plafond par compte cree, chaque
+ * question facturee au jeton, ne tenaient pas a cette echelle. Le reste de
+ * l'essai reste ouvert : direct et cours sans plafond.
  */
 export const ESSAI: Formule = {
   code: 'ESSAI',
   nom: 'Essai',
   prixGnf: 0,
   quotas: {
-    assistant: SANS_LIMITE,
+    assistant: { max: 3, periode: 'jour' },
     direct: SANS_LIMITE,
     cours: SANS_LIMITE,
   },

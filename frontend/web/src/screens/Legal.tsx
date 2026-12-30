@@ -131,8 +131,10 @@ export function MentionsLegales() {
         </p>
         <p>
           <strong>Les paiements.</strong> Chaque nouveau compte dispose de
-          soixante jours d’essai, pendant lesquels tout est ouvert. Une séance
-          en direct se règle à sa réservation, essai compris. Ensuite,
+          soixante jours d’essai, pendant lesquels toutes les fonctions sont
+          ouvertes, l’assistant dans la limite de trois questions par jour.
+          Une séance en direct se règle à sa réservation, essai compris, sauf
+          si votre école l’inclut dans son abonnement. Ensuite,
           chaque paiement est demandé et validé par vous, sur votre
           téléphone : rien n’est prélevé automatiquement. La part retenue par
           EduQuali sur la vente d’un cours est indiquée au professeur avant
