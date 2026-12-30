@@ -191,7 +191,7 @@ VERIPROF/
 │   │       ├── numero.ts           les numéros guinéens, un seul format
 │   │       ├── domain.ts           les types partagés des routes
 │   │       └── operations.ts       les lots de l'exploitation
-│   ├── supabase/migrations/      ★ 133 fichiers (0001 → 0133), chaîne
+│   ├── supabase/migrations/      ★ 134 fichiers (0001 → 0134), chaîne
 │   │                               linéaire, JAMAIS modifiés une fois posés.
 │   │                               Posés par `npm run db:push -- --poser`
 │   └── scripts/
@@ -508,14 +508,14 @@ voyage, seule la résolution est exercée.
 
 | | État |
 |---|---|
-| Worker | en ligne, à jour (version `9ec00d74`) |
+| Worker | en ligne, à jour (version `c1a52b90`) |
 | Site et espaces | à jour, `eduquali.com` (Pages, branche `main`) |
 | Panneau de l'équipe | à jour, `admin.eduquali.pages.dev` (branche `admin`) ; `admin.eduquali.com` à rattacher dans Cloudflare |
-| Base | migrations 0001 → 0130 posées |
+| Base | migrations 0001 → 0134 posées |
 | APK | 1.5.0+42, signé ; **en pause** |
 | Encaissement | Djomy en **bac à sable** (`DJOMY_ENVIRONMENT = "sandbox"`) |
 | IA | Gemini : `gemini-3.6-flash` pour construire, `gemini-3.5-flash-lite` pour discuter ; plafond de 100 $ par mois |
-| Épreuves | serveur 1 059, site 1 357 — toutes vertes |
+| Épreuves | serveur 1 094, site 1 372 — toutes vertes |
 | Descente de synchro | **supprimée** — ça monte par `push`, ça descend par HTTP |
 
 ---
