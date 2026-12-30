@@ -11,7 +11,6 @@ import {
   numeroAffiche,
 } from '../lib/contact'
 import { type Atout, type PageDuSite, type Visuel } from './contenu'
-import { DemoParProfil } from './DemoParProfil'
 import { LiensDuSite } from './LiensDuSite'
 import { resumeDesTarifs } from './Tarifs'
 import { VisuelDuSite } from './Visuels'
@@ -257,10 +256,6 @@ export function PagePublique({ page }: { page: PageDuSite }) {
           </div>
         </div>
       </header>
-
-      {/* --- 1 bis. La démo par profil (18/12), sur l'accueil seulement :
-          les pages de lecteur savent déjà à qui elles parlent. ---------- */}
-      {page.cle === 'ecoles' ? <DemoParProfil /> : null}
 
       {/* --- 1 ter. Un laboratoire à essayer, sur la page des élèves
           (21/12) : on règle, on voit, avant d'ouvrir un compte. --------- */}

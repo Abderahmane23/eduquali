@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { PAGES } from './contenu'
@@ -85,19 +85,11 @@ describe('la grille', () => {
   })
 })
 
-describe('la démo par profil (18/12)', () => {
-  const demo = readFileSync('src/site/DemoParProfil.tsx', 'utf-8')
-
-  it('trois onglets qui se parcourent aux flèches, sur l’accueil seulement', () => {
-    expect(demo).toContain('role="tablist"')
-    expect(demo).toContain('role="tab"')
-    expect(demo).toContain('role="tabpanel"')
-    expect(demo).toContain("e.key === 'ArrowRight'")
-    expect(gabarit).toContain("page.cle === 'ecoles' ? <DemoParProfil /> : null")
-  })
-
-  it('rien ne s’ouvre seul : ni fenêtre, ni minuterie', () => {
-    expect(demo).not.toMatch(/role="dialog"|setTimeout|setInterval/)
+describe('la démo par profil, retirée (30/12)', () => {
+  // Un reste de l'ancien accueil : la page des établissements sait à qui elle parle.
+  it('ni composant, ni rendu, ni style', () => {
+    expect(existsSync('src/site/DemoParProfil.tsx')).toBe(false)
+    expect(gabarit).not.toContain('DemoParProfil')
   })
 })
 

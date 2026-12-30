@@ -64,7 +64,8 @@ export function entreesDuCompte(role: Session['role']): Entree[] {
         { vers: '/seances', mot: 'Mes séances', icone: 'clock' },
         { vers: '/fiches', mot: 'Mes fiches', icone: 'file' },
         { vers: '/olympiades', mot: 'Olympiades', icone: 'gift' },
-        { vers: '/boutique', mot: 'Boutique des points', icone: 'gift' },
+        // La boutique est masquée de l'interface depuis le 20/12 (décision du
+        // propriétaire) ; la page reste, pour la remettre d'un geste.
       ]
     default:
       return communes

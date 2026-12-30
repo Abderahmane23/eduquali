@@ -609,10 +609,4 @@ describe('la revue par page du 19/12', () => {
     expect(tarifs).toMatch(/Rien n’est prélevé automatiquement/)
     expect(tarifs).toMatch(/EduQuali prélève \$?\{POURCENT_COMMISSION\}/)
   })
-
-  it('le sélecteur de l’accueil : une phrase et un lien par profil', () => {
-    const demo = readFileSync('src/site/DemoParProfil.tsx', 'utf-8')
-    expect(demo).toContain('profil.resume')
-    expect(demo).not.toContain('profil.etapes')
-  })
 })

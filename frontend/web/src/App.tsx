@@ -24,7 +24,6 @@ import {
   PageParents,
 } from './screens/Accueil'
 import { PiedDuSite } from './site/PiedDuSite'
-import { EleveOuParent } from './site/EleveOuParent'
 import { Tarifs } from './site/Tarifs'
 import { LiensDuSite } from './site/LiensDuSite'
 import { MenuDuSite } from './site/MenuDuSite'
@@ -652,7 +651,9 @@ export default function App() {
                 session ouverte peut les lire aussi — un professeur montre
                 la page des parents a une famille.
               */}
-              <Route path="/eleves-et-parents" element={<EleveOuParent />} />
+              {/* Le choix « élève ou parent » a perdu son onglet le 28/12 et sa
+                  dernière porte avec la démo (30/12) : l'adresse mène aux élèves. */}
+              <Route path="/eleves-et-parents" element={<Navigate to="/eleves" replace />} />
               <Route path="/tarifs" element={<Tarifs />} />
               {/* Les Olympiades EduQuali (20/12), publiques. */}
               <Route path="/olympiades" element={<PageOlympiades />} />

@@ -49,7 +49,6 @@ describe('la revue du 30/12, lot 1', () => {
 
   it('7-8. LE LIEN ENSEIGNANTS ET « ENREGISTREMENTS »', () => {
     const contenu = lire('site/contenu.ts')
-    expect(contenu).toContain("lien: { texte: 'Voir la page enseignants', vers: '/enseignants' }")
     expect(contenu).not.toMatch(/rediffusion[s]?'/)
   })
 
@@ -218,5 +217,17 @@ describe('la revue du 30/12, lots 3 à 5', () => {
     expect(app).toContain("{ to: '/configuration', label: 'Classes', icon: 'chalkboard' as const }")
     expect(app).not.toMatch(/label: 'Direct', icon: '(play|clock)'/)
     expect(css).not.toContain('border-inline-start: 4px solid var(--couleur-matiere);')
+  })
+})
+
+describe('la revue du 30/12, suites', () => {
+  it('LA BOUTIQUE RESTE MASQUÉE DU MENU (DÉCISION DU 20/12)', () => {
+    expect(lire('components/MenuDuCompte.tsx')).not.toContain("vers: '/boutique'")
+  })
+
+  it('LES EXAMENS BLANCS SONT DITS « PRÉPARÉS PAR LES PROFESSEURS » TANT QUE CEUX D’EDUQUALI SONT MASQUÉS', () => {
+    const contenu = lire('site/contenu.ts')
+    expect(contenu).not.toContain('Des examens blancs pour le BEPC et le BAC.')
+    expect(contenu).toContain('préparés par vos professeurs')
   })
 })

@@ -930,61 +930,6 @@ export const PAGES: PageDuSite[] = [ECOLES, ELEVES, PARENTS, PROFESSEURS].map(
   habiller,
 )
 
-/** Un profil de la démo de l'accueil. */
-export interface ProfilDeDemo {
-  cle: 'ecole' | 'cours' | 'enseigner'
-  onglet: string
-  /** Un vrai écran du produit, marqué « Exemple ». */
-  visuel: Visuel
-  /** Ce que ce profil y fait, en une phrase. */
-  resume: string
-  /** La suite pour ce profil, et pour lui seul. */
-  lien: { texte: string; vers: string }
-}
-
-/**
- * Le sélecteur de profil de l'accueil (18/12, resserré le 19/12).
- *
- * « En quelques secondes, la personne comprend que le service est pour elle,
- * voit ce qu'il lui apporte et sait quoi faire ensuite. » Trois profils, un
- * écran réel marqué « Exemple », une phrase, un lien. Les trois étapes de
- * l'école répétaient « Comment créer vos classes virtuelles », plus bas :
- * elles sont restées là-bas (revue du 19/12). Pas de fenêtre qui s'ouvre à
- * l'arrivée : c'est le visiteur qui choisit.
- */
-export const DEMO: { titre: string; profils: ProfilDeDemo[] } = habiller({
-  titre: 'Que voulez-vous faire avec EduQuali ?',
-  profils: [
-    {
-      cle: 'ecole',
-      onglet: 'Gérer mon établissement',
-      visuel: 'classe',
-      resume:
-        'Créez vos classes, ajoutez vos professeurs et retrouvez la présence de '
-        + 'chaque élève après chaque séance.',
-      lien: { texte: ECOLES.appel, vers: ECOLES.inscription },
-    },
-    {
-      cle: 'cours',
-      onglet: 'Trouver un cours',
-      visuel: 'preuve',
-      resume:
-        'Choisissez un cours en direct, réservez votre place par Orange Money '
-        + 'ou MTN MoMo, et retrouvez la présence dans le compte de l’élève.',
-      lien: { texte: 'Voir la page élèves et parents', vers: '/eleves-et-parents' },
-    },
-    {
-      cle: 'enseigner',
-      onglet: 'Enseigner',
-      visuel: 'direct',
-      resume:
-        'Programmez vos séances au prix que vous fixez : les élèves réservent, '
-        + 'et vous voyez qui est attendu.',
-      lien: { texte: 'Voir la page enseignants', vers: '/enseignants' },
-    },
-  ],
-})
-
 /**
  * La page des laboratoires (21/12) : on essaie avant de s'inscrire. Les
  * labos eux-mêmes portent leurs mots ; la page n'en ajoute que trois.
@@ -1077,7 +1022,7 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
     colonnes: [
       {
         titre: 'Élèves',
-        texte: 'Les cours de la 10e année, chapitre par chapitre. Des examens blancs pour le BEPC et le BAC.',
+        texte: 'Les cours de la 10e année, chapitre par chapitre. Des examens blancs du BEPC et du BAC, préparés par vos professeurs.',
       },
       {
         titre: 'Professionnels',
@@ -1232,7 +1177,7 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
     {
       cle: 'examens',
       titre: 'Examens et quiz',
-      resume: 'Des examens blancs pour le BEPC et le BAC.',
+      resume: 'Des examens blancs du BEPC et du BAC, préparés par les professeurs.',
       texte:
         'Chronométrés et notés sur 20, comme le jour de l’examen. '
         + 'Les quiz se corrigent après chaque réponse.',
