@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { invitations, serveurDisponible } from '../api/server'
 import { useAsync } from '../lib/useAsync'
@@ -21,7 +21,14 @@ import { Banner, Button, Card } from './ui'
  *
  * Rien à montrer, rien à l'écran : ni titre, ni carte vide.
  */
-export function InvitationsEcole({ role }: { role: 'TEACHER' | 'STUDENT' }) {
+export function InvitationsEcole({
+  role,
+  onCompte,
+}: {
+  role: 'TEACHER' | 'STUDENT'
+  /** Combien d'invitations attendent, une fois lues (30/12). */
+  onCompte?: (n: number) => void
+}) {
   const lecture = useAsync(
     () =>
       serveurDisponible
@@ -33,6 +40,9 @@ export function InvitationsEcole({ role }: { role: 'TEACHER' | 'STUDENT' }) {
   const [erreur, setErreur] = useState<string>()
 
   const liste = lecture.data?.invitations ?? []
+  useEffect(() => {
+    if (!lecture.loading) onCompte?.(liste.length)
+  }, [lecture.loading, liste.length, onCompte])
   if (liste.length === 0) return null
 
   const repondre = async (id: string, accepte: boolean) => {
@@ -60,7 +70,7 @@ export function InvitationsEcole({ role }: { role: 'TEACHER' | 'STUDENT' }) {
           <div className="stack stack--tight">
             <strong className="carte-titre">
               {role === 'STUDENT' && invitation.classe
-                ? `${invitation.ecole.nom} vous a inscrit en ${invitation.classe}`
+                ? `${invitation.ecole.nom} vous invite en ${invitation.classe}`
                 : `${invitation.ecole.nom} vous invite à rejoindre ses professeurs`}
             </strong>
             <p className="small">
@@ -80,7 +90,7 @@ export function InvitationsEcole({ role }: { role: 'TEACHER' | 'STUDENT' }) {
                 disabled={occupee === invitation.id}
                 onClick={() => repondre(invitation.id, true)}
               >
-                Rejoindre
+                {role === 'STUDENT' && invitation.classe ? `Rejoindre la ${invitation.classe}` : 'Rejoindre l’école'}
               </Button>
             </div>
           </div>

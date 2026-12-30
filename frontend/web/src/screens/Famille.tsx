@@ -197,6 +197,8 @@ export function AccueilFamille() {
   // Avant tout retour anticipé : un crochet après un `return` casse l'ordre
   // des crochets (erreur React n° 310).
   const [olympiadesVues, setOlympiadesVues] = useState(false)
+  // Les invitations qui attendent (30/12) : la Question du jour ne s'ouvre pas par-dessus.
+  const [invitationsEnAttente, setInvitationsEnAttente] = useState<number | null>(null)
   const finOlympiades = useCallback(() => setOlympiadesVues(true), [])
   // Ce que dit la chouette de l'accueil (21/12) : une seule par vue, et ce
   // qu'elle annonce ne se répète pas dans les cartes d'en dessous.
@@ -525,7 +527,7 @@ export function AccueilFamille() {
           minutesSemaine={minutesSemaine}
         />
         {/* L'invitation d'une école, juste sous la carte : elle demande une réponse. */}
-        <InvitationsEcole role="STUDENT" />
+        <InvitationsEcole role="STUDENT" onCompte={setInvitationsEnAttente} />
         {/* La chouette (21/12) : le rang qui monte, l'épreuve de la semaine,
             le retour — une phrase vraie, ou rien. La salle ouverte est dite
             par la carte « Maintenant ». */}
@@ -577,7 +579,7 @@ export function AccueilFamille() {
               on la ferme avant la fin.
             */}
             {eleve ? <InvitationOlympiades moi={moi} onFermee={finOlympiades} /> : null}
-            {eleve && olympiadesVues ? <QuestionDuJour /> : null}
+            {eleve && olympiadesVues ? <QuestionDuJour ouvrirSeule={invitationsEnAttente === 0} /> : null}
             <MesCoursAchetes avancement={parCours} />
             {demarrage}
           </aside>

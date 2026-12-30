@@ -375,10 +375,13 @@ describe('ce que la passe critique a relevé', () => {
     expect(q?.reponse).toMatch(/enregistrement regardé plus tard ne s’ajoute pas/)
   })
 
-  it('un numéro sous l’appel du haut, en lien et non en second bouton', () => {
+  it('le numéro, dans « Vos questions » et en bas de page, plus sous l’appel du haut (30/12)', () => {
+    // Sous le premier bouton, la rassurance seule (décision du 20/12).
     const gabarit = readFileSync('src/site/PagePublique.tsx', 'utf-8')
     const haut = gabarit.slice(gabarit.indexOf('<header className="site-hero">'), gabarit.indexOf('</header>'))
-    expect(haut).toMatch(/<a href=\{lienTelephone\(NUMEROS\[0\]\)\}>/)
+    expect(haut).not.toMatch(/lienTelephone\(NUMEROS/)
+    const bas = gabarit.slice(gabarit.indexOf('</header>'))
+    expect(bas.match(/lienTelephone\(/g)?.length).toBeGreaterThanOrEqual(2)
   })
 
   it('LE HAUT DE PAGE TIENT EN 30 MOTS, et un bloc en deux phrases', () => {

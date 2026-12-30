@@ -229,7 +229,7 @@ export function CarteSecours({ eleve }: { eleve?: boolean }) {
           choisir un nouveau.
         </p>
         <div className="gestes">
-          <Button onClick={() => setOuvert(true)}>Ajouter une adresse</Button>
+          <Button variant="ghost" onClick={() => setOuvert(true)}>Ajouter une adresse</Button>
           {etat.obligatoire ? null : (
             <Button
               variant="quiet"

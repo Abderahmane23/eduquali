@@ -1056,7 +1056,8 @@ export function LiveCourseForm() {
 
   return (
     <>
-      <AppBar title="Ouvrir un cours en direct" onBack />
+      {/* Le même nom que le bouton qui ouvre cet écran (30/12, revue). */}
+      <AppBar title="Programmer une séance" onBack />
       <div className="screen stack stack--loose">
         <BandeauDossier pour="direct" />
         {reprise ? (
@@ -1381,7 +1382,7 @@ export function LiveCourseForm() {
           occupe={envoi}
           libelleOccupe="Publication…"
         >
-          Publier le cours
+          Publier vos séances
         </Button>
       </div>
     </>

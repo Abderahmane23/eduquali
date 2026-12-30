@@ -219,6 +219,9 @@ export function PagePublique({ page }: { page: PageDuSite }) {
             <p className="site-hero__promesse">{page.hero.texte}</p>
             <div className="site-gestes">
               <Appel page={page} />
+              {/* Sous le bouton, la rassurance seule (décision du 20/12, revue du
+                  30/12) : le numéro est dans « Vos questions » et en bas de page. */}
+              <p className="site-rassure">{page.hero.rassure}</p>
               {/* Un lien et non un second bouton : on peut regarder les cours
                   avant de créer un compte (revue du 19/12). */}
               {page.hero.lien ? (
@@ -231,13 +234,6 @@ export function PagePublique({ page }: { page: PageDuSite }) {
                   )}
                 </p>
               ) : null}
-              <p className="site-rassure">{page.hero.rassure}</p>
-              {/* Un numéro, en lien et non en second bouton (panel du 18/12) :
-                  « qui est derrière ? » se demandait avant de cliquer. */}
-              <p className="site-rassure">
-                Vous avez une question&nbsp;? Appelez-nous au{' '}
-                <a href={lienTelephone(NUMEROS[0])}>{numeroAffiche(NUMEROS[0])}</a>.
-              </p>
             </div>
           </div>
           <div

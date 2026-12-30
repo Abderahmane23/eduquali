@@ -1856,7 +1856,10 @@ export function MesQuiz() {
         title="Mes quiz"
         action={
           <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
-            <Button onClick={() => navigate('/quiz/types')}>Nouveau quiz</Button>
+            {/* Liste vide : l'écran vide porte déjà « Créer un quiz » (30/12). */}
+            {liste.loading || quizzes.length > 0 ? (
+              <Button onClick={() => navigate('/quiz/types')}>Nouveau quiz</Button>
+            ) : null}
             {/* Les examens blancs du BEPC et du BAC (20/12). */}
             <Button variant="ghost" onClick={() => navigate('/examens/nouveau')}>
               Préparer un examen blanc

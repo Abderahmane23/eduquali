@@ -202,7 +202,8 @@ export function Tarifs() {
                     </li>
                   ))}
                 </ul>
-                <Link className="btn btn--primary site-prix__bouton" to={carte.vers}>
+                {/* Un seul aplat (30/12) : les établissements, mis en avant ; les deux autres en contour. */}
+                <Link className={`btn ${carte.cle === 'ecoles' ? 'btn--primary' : 'btn--ghost'} site-prix__bouton`} to={carte.vers}>
                   {carte.appel}
                 </Link>
               </li>

@@ -149,6 +149,54 @@ export function Dashboard() {
   // Le temps suivi à chaque séance des trente jours, pour le petit dessin.
   const parSeance = Object.values(minutes.data?.parSeance ?? {}).map((m) => m.suivies)
 
+  const dossierVerifie =
+    fiche.data?.identityStatus === 'VERIFIED' && fiche.data?.diplomaStatus === 'VERIFIED'
+  const demarrage = fiche.data && seances.data ? (
+            <Demarrage
+              etapes={[
+                { titre: 'Créer votre compte', fait: true },
+                {
+                  titre: 'Faire vérifier votre identité et votre diplôme',
+                  fait:
+                    fiche.data.identityStatus === 'VERIFIED'
+                    && fiche.data.diplomaStatus === 'VERIFIED',
+                  vers: '/profil/dossier',
+                  action: 'Ouvrir mon dossier',
+                  precision: [fiche.data.identityStatus, fiche.data.diplomaStatus].every(
+                    (s) => s === 'PENDING' || s === 'IN_REVIEW' || s === 'VERIFIED',
+                  )
+                    ? `Vos pièces sont déposées : l’équipe les vérifie. Complété à ${fiche.data.completionRate} %.`
+                    : `Complété à ${fiche.data.completionRate} %.`,
+                },
+                {
+                  titre: 'Publier votre premier cours en direct',
+                  fait: liste.length > 0 || (argent.data?.earned.total ?? 0) > 0,
+                  vers: '/direct/nouveau',
+                  action: 'Publier un cours',
+                },
+                // Deux étapes de plus (19/12) : un quiz, et une offre d'emploi.
+                {
+                  titre: 'Créer votre premier quiz',
+                  fait: mesQuiz.length > 0,
+                  vers: '/quiz/nouveau',
+                  action: 'Créer un quiz',
+                },
+                {
+                  titre: 'Postuler à une offre d’emploi',
+                  fait: (candidatures.data ?? []).length > 0,
+                  vers: '/offres',
+                  action: 'Voir les offres',
+                },
+              ]}
+              bravo={(i) =>
+                i === 2
+                  ? 'Votre dossier est vérifié. Publiez maintenant votre premier cours en direct.'
+                  : undefined
+              }
+              sansChouette={placesEnPlus > 0 || achatsEnPlus > 0}
+            />
+          ) : null
+
   return (
     <div className="screen tb">
       {/*
@@ -238,6 +286,9 @@ export function Dashboard() {
 
       <div className="tb-grille">
         <div className="tb-principale">
+          {/* Le dossier bloque la publication (30/12, revue) : tant qu'il n'est pas
+              vérifié, « Pour bien commencer » passe avant l'agenda. */}
+          {dossierVerifie ? null : demarrage}
           <AgendaProf
             seances={agenda}
             ouvrable={ouvrable}
@@ -255,51 +306,7 @@ export function Dashboard() {
               une seule liste, filtrée. */}
           <AFaire attentes={attentes.data} />
           <DOuVientVotreArgent argent={argent.data} />
-          {fiche.data && seances.data ? (
-            <Demarrage
-              etapes={[
-                { titre: 'Créer votre compte', fait: true },
-                {
-                  titre: 'Faire vérifier votre identité et votre diplôme',
-                  fait:
-                    fiche.data.identityStatus === 'VERIFIED'
-                    && fiche.data.diplomaStatus === 'VERIFIED',
-                  vers: '/profil/dossier',
-                  action: 'Ouvrir mon dossier',
-                  precision: [fiche.data.identityStatus, fiche.data.diplomaStatus].every(
-                    (s) => s === 'PENDING' || s === 'IN_REVIEW' || s === 'VERIFIED',
-                  )
-                    ? `Vos pièces sont déposées : l’équipe les vérifie. Complété à ${fiche.data.completionRate} %.`
-                    : `Complété à ${fiche.data.completionRate} %.`,
-                },
-                {
-                  titre: 'Publier votre premier cours en direct',
-                  fait: liste.length > 0 || (argent.data?.earned.total ?? 0) > 0,
-                  vers: '/direct/nouveau',
-                  action: 'Publier un cours',
-                },
-                // Deux étapes de plus (19/12) : un quiz, et une offre d'emploi.
-                {
-                  titre: 'Créer votre premier quiz',
-                  fait: mesQuiz.length > 0,
-                  vers: '/quiz/nouveau',
-                  action: 'Créer un quiz',
-                },
-                {
-                  titre: 'Postuler à une offre d’emploi',
-                  fait: (candidatures.data ?? []).length > 0,
-                  vers: '/offres',
-                  action: 'Voir les offres',
-                },
-              ]}
-              bravo={(i) =>
-                i === 2
-                  ? 'Votre dossier est vérifié. Publiez maintenant votre premier cours en direct.'
-                  : undefined
-              }
-              sansChouette={placesEnPlus > 0 || achatsEnPlus > 0}
-            />
-          ) : null}
+          {dossierVerifie ? demarrage : null}
         </aside>
       </div>
 

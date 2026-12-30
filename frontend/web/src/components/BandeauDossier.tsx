@@ -50,6 +50,13 @@ export function BandeauDossier({ pour }: { pour: 'direct' | 'retrait' }) {
             ? 'Votre pièce est déposée : l’équipe la vérifie.'
             : 'Déposez votre pièce depuis votre dossier.'}
       </Banner>
+      {/* Pendant la vérification, un geste qui ne l'attend pas (30/12) : un quiz
+          se publie sans dossier vérifié, seul le direct l'exige. */}
+      {pour === 'direct' && enCours ? (
+        <Link className="btn btn--ghost" to="/quiz/types">
+          En attendant, créer un quiz
+        </Link>
+      ) : null}
       {enCours ? null : (
         <Link className="btn btn--ghost" to="/profil/dossier">
           Ouvrir mon dossier

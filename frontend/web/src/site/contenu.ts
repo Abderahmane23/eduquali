@@ -180,7 +180,6 @@ const ECOLES: PageDuSite = {
     // cours », dans la FAQ et sur la page Tarifs.
     rassure: '60 jours gratuits, sans carte bancaire.',
     visuel: 'tableau',
-    eventail: ['tableau', 'classe', 'assistant'],
   },
   // Revue du 19/12 : trois bénéfices après le sélecteur, à la place des
   // trois questions d'un directeur.

@@ -335,6 +335,8 @@
    couleur de marque. */
 .btn--ghost {
   background: var(--feuille);
+  /* 1,5 px (30/12, revue) : à 2,5 px, « Refuser » pesait autant que « Rejoindre ». */
+  border-width: var(--trait-fin);
   border-color: var(--encre);
   color: var(--encre);
   /* Pose sur la page comme une carte : sans ombre, un bouton a contour se
@@ -638,9 +640,10 @@
 }
 
 .tag[aria-pressed='true'] {
-  background: var(--violette);
+  /* Choisi, pas bouton (30/12) : l'aplat violet est réservé à l'action. */
+  background: var(--violette-pale);
   border-color: var(--violette);
-  color: var(--sur-violette);
+  color: var(--violette-fonce);
 }
 
 /* Le plafond d'une liste est atteint : l'option reste lisible, elle ne se
@@ -956,6 +959,9 @@
   flex: none;
   display: inline-flex;
   align-items: center;
+  /* 44 px au doigt (30/12) : le logo seul en faisait 26 de large. */
+  min-width: var(--cible);
+  min-height: var(--cible);
   gap: var(--espace-2);
   color: var(--violette);
   font-family: var(--font-titre);
@@ -2034,6 +2040,14 @@
   font-size: var(--t-secondaire);
 }
 
+/* Les petits liens « Tout voir », « Voir les inscrits » : 44 px au doigt (30/12). */
+.tb-carte__tete > a.small,
+a.agenda-ligne__lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+}
+
 .micro {
   font-size: var(--t-secondaire);
 }
@@ -2064,7 +2078,10 @@
 }
 
 /* La chouette d'un écran vide (21/12) : centrée, à la place de l'icône. */
-.empty > .chouette {
+.empty > /* Deux tours, puis la chouette se pose (30/12, revue) : elle bougeait sans fin
+   pendant qu'on lisait. Seuls les points de « réfléchit » tournent, le temps
+   que l'assistant travaille. */
+.chouette {
   align-self: center;
   margin-inline: auto;
 }
@@ -2201,7 +2218,7 @@
   width: 72px;
   height: 72px;
   border-radius: var(--rayon-carte);
-  animation: respire 1.8s ease-in-out infinite;
+  animation: respire 1.8s ease-in-out 2;
 }
 
 /* Le rail du surligneur : un creux, pas une ombre. */
@@ -2222,7 +2239,7 @@
   width: 45%;
   border-radius: 99px;
   background: var(--surligneur);
-  animation: coup-de-surligneur 1.5s ease-in-out infinite;
+  animation: coup-de-surligneur 1.5s ease-in-out 2;
 }
 
 .chargement__mot {
@@ -3495,7 +3512,7 @@ a:focus-visible,
  * pulsation permanente en haut de chaque page est exactement ce qu'elle existe
  * pour eteindre. */
 .presence__point {
-  animation: presence-pouls 2.4s ease-in-out infinite;
+  animation: presence-pouls 2.4s ease-in-out 2;
   background: var(--violette);
   border-radius: 50%;
   flex: 0 0 auto;
@@ -4167,7 +4184,8 @@ h3,
   align-items: center;
   justify-content: center;
   gap: var(--espace-2);
-  min-height: 40px;
+  /* 44 px au doigt (30/12) ; c'était 40. */
+  min-height: var(--cible);
   padding: 0 var(--espace-3);
   border: 0;
   border-radius: var(--rayon-pastille);
@@ -5069,7 +5087,7 @@ h3,
   height: 7px;
   border-radius: 50%;
   background: var(--crayon);
-  animation: pense 1.2s ease-in-out infinite;
+  animation: pense 1.2s ease-in-out 2;
 }
 
 .tour__attente i:nth-child(2) {
@@ -5506,8 +5524,9 @@ h3,
 }
 
 .steps__item[data-state='current'] {
-  background: var(--violette);
-  color: var(--sur-violette);
+  background: var(--violette-pale);
+  box-shadow: inset 0 0 0 var(--trait-fin) var(--violette);
+  color: var(--violette-fonce);
   font-weight: 700;
 }
 
@@ -6672,7 +6691,7 @@ h3,
   height: 8px;
   border-radius: var(--rayon-pastille);
   background: var(--violette);
-  animation: respire 1.2s ease-in-out infinite;
+  animation: respire 1.2s ease-in-out 2;
 }
 
 /* La panne se lit, elle ne se peint pas : meme taille, meme place, et le
@@ -6939,8 +6958,13 @@ h3,
   flex: 1 1 0;
   flex-wrap: wrap;
   align-content: flex-start;
+  box-sizing: content-box;
   height: 28px;
   min-width: 28px;
+  /* 44 px au doigt (30/12) sans changer la hauteur qui cache le nom : la
+     marge intérieure agrandit la zone, la marge négative rend la place. */
+  padding-block: 8px;
+  margin-block: -8px;
 }
 
 .entete__marque span {
@@ -9015,7 +9039,8 @@ html:has(.shell--public) {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  will-change: transform;
+  /* Les voiles restent, immobiles (30/12, revue) : leur glissement sans fin
+     faisait travailler le processeur d'un petit téléphone pour un décor. */
 }
 
 .site-demo::before {
@@ -9066,8 +9091,8 @@ html:has(.shell--public) {
 /* L'onglet choisi : rempli, et dit par l'attribut, pas par la couleur seule. */
 .site-demo__onglet[aria-selected='true'] {
   border-color: var(--violette);
-  background: var(--violette);
-  color: var(--sur-violette);
+  background: var(--violette-pale);
+  color: var(--violette-fonce);
 }
 
 .site-demo__onglet:focus-visible {
@@ -9092,14 +9117,6 @@ html:has(.shell--public) {
 /* Le mouvement de soie : le fond ondule, le panneau glisse à chaque onglet.
    Rien pour qui demande moins de mouvement, et jamais un texte masqué. */
 @media (prefers-reduced-motion: no-preference) {
-  .site-demo::before {
-    animation: site-soie 24s ease-in-out infinite alternate;
-  }
-
-  .site-demo::after {
-    animation: site-soie 31s ease-in-out infinite alternate-reverse;
-  }
-
   .site-demo__panneau {
     animation: site-glisser var(--duree-celebration) var(--courbe-sortie) backwards;
   }
@@ -9413,7 +9430,8 @@ html:has(.shell--public) {
 /* Sur la violette, un mot a l'encre attendrait son trait sans se lire : celui
    de l'appel final est donc pose d'emblee. */
 @media (prefers-reduced-motion: no-preference) {
-  .site-hero__texte > * {
+  /* Le titre est là dès le premier affichage (30/12, revue) : le reste monte. */
+  .site-hero__texte > :not(h1) {
     animation: site-monter var(--duree-celebration) var(--courbe-sortie) backwards;
   }
 
@@ -10000,8 +10018,9 @@ html:has(.shell--public) {
 
 /* Deux reponses cote a cote, de meme largeur. */
 .reponses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--espace-3);
 }
 
@@ -10127,8 +10146,10 @@ html:has(.shell--public) {
     --t-corps: 1rem;
     --t-corps-fort: 1rem;
     --t-bouton: 1rem;
-    --t-donnee: 0.9375rem;
-    --t-secondaire: 0.9375rem;
+    /* 14 px et non 13,1 (30/12, revue) : sous 14 px, un texte secondaire ne se
+       lit plus sur un portable à 125 %. Les titres gardent leur réduction. */
+    --t-donnee: 1rem;
+    --t-secondaire: 1rem;
     --t-etiquette: 0.875rem;
   }
 
@@ -11241,7 +11262,7 @@ main:has(> .auth) {
 
 .quizclock[data-urgent='true'] .quizclock__n,
 .examen-chrono--urgent {
-  animation: battement 1s var(--courbe-sortie) infinite;
+  animation: battement 1s var(--courbe-sortie) 2;
 }
 
 /* « +80 points » s'envole une fois, puis reste lisible (20/12). */
@@ -11782,13 +11803,13 @@ main:has(> .auth) {
 }
 
 .chouette__corps {
-  animation: chouette-flotte 3.2s ease-in-out infinite;
+  animation: chouette-flotte 3.2s ease-in-out 2;
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
 .chouette__yeux {
-  animation: chouette-cligne 4.5s infinite;
+  animation: chouette-cligne 4.5s 2;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -11797,17 +11818,17 @@ main:has(> .auth) {
 .chouette--bravo .chouette__corps {
   animation:
     chouette-saut 0.7s cubic-bezier(0.23, 1, 0.32, 1),
-    chouette-flotte 3.2s ease-in-out 0.7s infinite;
+    chouette-flotte 3.2s ease-in-out 0.7s 2;
 }
 
 .chouette__signe {
-  animation: chouette-signe 1.2s ease-in-out infinite;
+  animation: chouette-signe 1.2s ease-in-out 2;
   transform-box: fill-box;
   transform-origin: 20% 90%;
 }
 
 .chouette__z {
-  animation: chouette-z 2.4s ease-in-out infinite;
+  animation: chouette-z 2.4s ease-in-out 2;
 }
 
 .chouette__points circle {
@@ -11827,29 +11848,29 @@ main:has(> .auth) {
 .chouette--fete .chouette__corps {
   animation:
     chouette-saut 0.7s cubic-bezier(0.23, 1, 0.32, 1),
-    chouette-flotte 3.2s ease-in-out 0.7s infinite;
+    chouette-flotte 3.2s ease-in-out 0.7s 2;
 }
 
 .chouette__pointe {
-  animation: chouette-pointe 1.4s ease-in-out infinite;
+  animation: chouette-pointe 1.4s ease-in-out 2;
 }
 
 .chouette__goutte {
-  animation: chouette-goutte 2.2s ease-in infinite;
+  animation: chouette-goutte 2.2s ease-in 2;
 }
 
 .chouette__aiguille {
   transform-box: view-box;
   transform-origin: 100px 152px;
-  animation: chouette-aiguille 4s linear infinite;
+  animation: chouette-aiguille 4s linear 2;
 }
 
 .chouette__ondes {
-  animation: chouette-point 1.2s ease-in-out infinite;
+  animation: chouette-point 1.2s ease-in-out 2;
 }
 
 .chouette__cotillons {
-  animation: chouette-cotillons 1.8s ease-in-out infinite;
+  animation: chouette-cotillons 1.8s ease-in-out 2;
 }
 
 @keyframes chouette-pointe {
@@ -14011,6 +14032,17 @@ main:has(> .auth) {
   flex-wrap: wrap;
 }
 
+.anim__revoir {
+  margin-top: var(--espace-4);
+}
+
+.tdb-tete__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
 .tdb-tete__sur {
   margin: 0;
   color: var(--crayon);
@@ -14088,7 +14120,7 @@ main:has(> .auth) {
 
 .kpi__sous {
   color: var(--crayon);
-  font-size: var(--t-etiquette);
+  font-size: var(--t-secondaire);
 }
 
 /* Une carte de lignes : un titre court, une ligne par élément, l'état à droite. */
@@ -16713,8 +16745,19 @@ a.tb-ligne {
    soulève et s'enfonce ; une barre qui se remplit à l'arrivée. Le bloc
    `prefers-reduced-motion` de `tokens.css` ramène toutes les durées à 1 ms. */
 
-.agenda-ligne__case[data-matiere] {
-  border-inline-start: 4px solid var(--couleur-matiere);
+/* Une pastille avant le titre, et non un bord coloré (30/12, revue) : le bord
+   à gauche est un motif que la charte refuse, et la chimie, en jaune, n'y
+   faisait que 2,3:1. Le contour d'encre garde la pastille visible. */
+.agenda-ligne__case[data-matiere] > :first-child::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: var(--espace-2);
+  border: 1px solid var(--encre);
+  border-radius: 50%;
+  background: var(--couleur-matiere);
+  vertical-align: 0.05em;
 }
 
 [data-matiere='maths'] {
@@ -16838,10 +16881,12 @@ a.tb-ligne {
    textes des exercices de 3 ») : chaque palier de la charte perd environ
    3 px dans le labo, et seulement là. Plus compact, moins de défilement. */
 .labo {
-  --t-corps: 0.8125rem;
-  --t-donnee: 0.75rem;
-  --t-secondaire: 0.75rem;
-  --t-etiquette: 0.6875rem;
+  /* Un plancher (30/12, revue) : sur portable, la base réduite et ces 3 px
+     s'additionnaient, et le texte tombait à 10,5 px. */
+  --t-corps: max(13px, 0.8125rem);
+  --t-donnee: max(12px, 0.75rem);
+  --t-secondaire: max(12px, 0.75rem);
+  --t-etiquette: max(12px, 0.6875rem);
   --t-bouton: 0.875rem;
   --t-titre-carte: 1.0625rem;
   --t-titre-ecran: 1.375rem;

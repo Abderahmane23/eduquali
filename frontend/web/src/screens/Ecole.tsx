@@ -132,7 +132,14 @@ export function TableauEcole() {
           <h1 className="tdb-tete__titre">Tableau de bord</h1>
         </div>
         {tableau ? (
-          <SegmentedToggle label="Période" labels={MOTS_DES_FENETRES} selected={choix} onSelect={setChoix} />
+          <div className="tdb-tete__actions">
+            {/* L'action principale de l'école, en haut (30/12, revue) : le seul
+                bouton plein du tableau était « Ajouter une adresse », en bas. */}
+            <Link className="btn btn--primary" to="/configuration" state={{ ouvrir: 'classe' }}>
+              Créer une classe
+            </Link>
+            <SegmentedToggle label="Période" labels={MOTS_DES_FENETRES} selected={choix} onSelect={setChoix} />
+          </div>
         ) : null}
       </header>
 

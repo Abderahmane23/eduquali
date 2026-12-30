@@ -154,3 +154,69 @@ describe('la revue du 30/12, lot copie', () => {
     expect(tete).not.toContain('Enseignez à votre façon')
   })
 })
+
+/** Revue du 30/12, lots 3 à 5 : lisibilité, hiérarchie, mouvement. */
+describe('la revue du 30/12, lots 3 à 5', () => {
+  it('3. LE TEXTE SECONDAIRE NE DESCEND PLUS SOUS 14 PX SUR PORTABLE ; LE LABO A UN PLANCHER', () => {
+    expect(css).toMatch(/--t-donnee: 1rem;\s*--t-secondaire: 1rem;/)
+    expect(css).toContain('--t-corps: max(13px, 0.8125rem);')
+    expect(css).toContain('--t-etiquette: max(12px, 0.6875rem);')
+  })
+
+  it('3. LES CIBLES AU DOIGT ; UN SEUL TÉLÉPHONE SUR LA PAGE DES ÉTABLISSEMENTS', () => {
+    expect(css).toMatch(/\.topbar__brand \{[^}]*min-width: var\(--cible\);/)
+    expect(css).toMatch(/a\.agenda-ligne__lien \{[^}]*min-height: var\(--cible\);/)
+    expect(lire('site/contenu.ts')).not.toContain("eventail: ['tableau', 'classe', 'assistant']")
+  })
+
+  it('4. UN SEUL APLAT : LES ÉTATS CHOISIS EN PÂLE, UN SEUL BOUTON PLEIN AUX TARIFS', () => {
+    expect(css).toMatch(/\.tag\[aria-pressed='true'\] \{[^}]*background: var\(--violette-pale\)/)
+    expect(css).toMatch(/\.steps__item\[data-state='current'\] \{[^}]*background: var\(--violette-pale\)/)
+    expect(lire('site/Tarifs.tsx')).toContain("carte.cle === 'ecoles' ? 'btn--primary' : 'btn--ghost'")
+    expect(css).toMatch(/\.btn--ghost \{[^}]*border-width: var\(--trait-fin\);/)
+  })
+
+  it('4. LE DOSSIER PASSE AVANT L’AGENDA ; L’ÉCOLE A « CRÉER UNE CLASSE » EN HAUT', () => {
+    expect(lire('screens/Dashboard.tsx')).toContain('{dossierVerifie ? null : demarrage}')
+    expect(lire('screens/Ecole.tsx')).toContain("to=\"/configuration\" state={{ ouvrir: 'classe' }}")
+    expect(lire('screens/Configuration.tsx')).toContain("demande === 'classe'")
+  })
+
+  it('4. SOUS LE PREMIER BOUTON, LA RASSURANCE SEULE ; DES NOMS QUI SE SUIVENT', () => {
+    const page = lire('site/PagePublique.tsx')
+    expect(page).not.toContain('Vous avez une question&nbsp;? Appelez-nous au')
+    expect(lire('screens/Live.tsx')).toContain('<AppBar title="Programmer une séance" onBack />')
+    expect(lire('components/BandeauDossier.tsx')).toContain('En attendant, créer un quiz')
+    expect(lire('components/Invitations.tsx')).toContain('vous invite en')
+  })
+
+  it('5. L’ANIMATION DE L’ACCUEIL JOUE UN TOUR, PUIS « REVOIR LA DÉMONSTRATION »', () => {
+    const anim = lire('site/AnimationDuHero.tsx')
+    expect(anim).not.toContain('% SCENES.length')
+    expect(anim).toContain('Revoir la démonstration')
+    expect(anim).toContain('new IntersectionObserver')
+  })
+
+  it('5. LA QUESTION DU JOUR NE SE FERME PLUS SEULE, NI NE COUVRE UNE INVITATION', () => {
+    const q = lire('components/QuestionDuJour.tsx')
+    expect(q).not.toContain('LECTURE_AVANT_DE_FERMER')
+    expect(q).toContain('>Terminer</Button>')
+    expect(lire('screens/Famille.tsx')).toContain('<QuestionDuJour ouvrirSeule={invitationsEnAttente === 0} />')
+  })
+
+  it('5. LA CHOUETTE SE POSE, LA SOIE NE GLISSE PLUS, LE TITRE NE MONTE PLUS', () => {
+    const debut = css.indexOf('.chouette {')
+    const bloc = css.slice(debut, css.indexOf('@keyframes chouette-pointe', debut))
+    expect(bloc.match(/infinite;/g)?.length).toBe(1)
+    expect(css).not.toContain('animation: site-soie')
+    expect(css).toContain('.site-hero__texte > :not(h1) {')
+  })
+
+  it('5. DES ICÔNES QUI NE TROMPENT PLUS ; UNE PASTILLE AU LIEU DU BORD DANS L’AGENDA', () => {
+    const app = lire('App.tsx')
+    expect(app).toContain("label: 'Mes cours vidéo',\n      icon: 'video' as const")
+    expect(app).toContain("{ to: '/configuration', label: 'Classes', icon: 'chalkboard' as const }")
+    expect(app).not.toMatch(/label: 'Direct', icon: '(play|clock)'/)
+    expect(css).not.toContain('border-inline-start: 4px solid var(--couleur-matiere);')
+  })
+})

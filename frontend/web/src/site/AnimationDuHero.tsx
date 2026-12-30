@@ -53,21 +53,40 @@ export function AnimationDuHero() {
     () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   )
   const cours = useRef<HTMLDivElement>(null)
+  const cadre = useRef<HTMLDivElement>(null)
+  // Un seul tour (30/12, revue) : une animation sans fin ne se met pas en pause
+  // (WCAG 2.2.2), et elle tournait même hors de l'écran.
+  const [fini, setFini] = useState(false)
+  const [tour, setTour] = useState(0)
+  const [visible, setVisible] = useState(true)
   const scene = SCENES[rang]!
 
-  // La scène suivante, après un fondu.
   useEffect(() => {
-    if (calme) return
+    const zone = cadre.current
+    if (!zone || typeof IntersectionObserver === 'undefined') return
+    const vue = new IntersectionObserver(([entree]) => setVisible(entree?.isIntersecting ?? true))
+    vue.observe(zone)
+    return () => vue.disconnect()
+  }, [])
+
+  // La scène suivante, après un fondu ; après la dernière, on se pose.
+  useEffect(() => {
+    if (calme || fini || !visible) return
     const fondu = window.setTimeout(() => setSortie(true), scene.duree - SORTIE)
     const suite = window.setTimeout(() => {
       setSortie(false)
-      setRang((r) => (r + 1) % SCENES.length)
+      if (rang === SCENES.length - 1) {
+        setFini(true)
+        setRang(0)
+      } else {
+        setRang((r) => r + 1)
+      }
     }, scene.duree)
     return () => {
       window.clearTimeout(fondu)
       window.clearTimeout(suite)
     }
-  }, [rang, calme, scene.duree])
+  }, [rang, calme, fini, visible, scene.duree])
 
   // Le cours se lit jusqu'en bas, doucement, avant le bouton des exercices.
   useEffect(() => {
@@ -89,7 +108,7 @@ export function AnimationDuHero() {
   }, [scene.id, calme])
 
   return (
-    <div className="anim">
+    <div className="anim" ref={cadre}>
       <p className="sr-only">
         Démonstration : l’assistant explique la chute libre et ouvre l’exercice du labo, puis donne le lien du
         chapitre « L’énergie mécanique » ; le chapitre se lit jusqu’en bas, un exercice est réussi, et un cours
@@ -103,7 +122,7 @@ export function AnimationDuHero() {
           </span>
         </div>
 
-        <div key={scene.id} className={sortie ? 'anim__ecran anim__ecran--sortie' : 'anim__ecran'}>
+        <div key={`${scene.id}-${tour}`} className={sortie ? 'anim__ecran anim__ecran--sortie' : 'anim__ecran'}>
           {scene.id === 'chat' ? (
             <div className="anim__chat">
               <p className="anim__bulle anim__bulle--eleve" style={temps({ de: 700 })}>
@@ -239,6 +258,18 @@ export function AnimationDuHero() {
           <li key={s.id} className={i === rang ? 'anim__etape anim__etape--active' : 'anim__etape'} />
         ))}
       </ol>
+      {fini && !calme ? (
+        <button
+          type="button"
+          className="btn btn--ghost anim__revoir"
+          onClick={() => {
+            setTour((n) => n + 1)
+            setFini(false)
+          }}
+        >
+          Revoir la démonstration
+        </button>
+      ) : null}
     </div>
   )
 }

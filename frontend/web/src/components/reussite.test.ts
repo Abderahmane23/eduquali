@@ -25,7 +25,7 @@ describe('les réussites et l’accueil de l’élève (20/12)', () => {
     // 27/12, soir : la carte, « Maintenant », l'après-séance, « Je me prépare »,
     // « Continuer », les cours ; puis la colonne : les séances, la question du
     // jour, mes cours. Sur un téléphone, `order` les intercale.
-    const ordre = ['<CarteDeLEleve', '<Maintenant', '<ApresLaSeance />', '<JeMePrepare', '<Continuer', '<PourVotreClasse', '<AgendaEleve', '<QuestionDuJour />', '<MesCoursAchetes']
+    const ordre = ['<CarteDeLEleve', '<Maintenant', '<ApresLaSeance />', '<JeMePrepare', '<Continuer', '<PourVotreClasse', '<AgendaEleve', '<QuestionDuJour ', '<MesCoursAchetes']
     const places = ordre.map((m) => a.indexOf(m))
     places.forEach((p, i) => expect(p, ordre[i]).toBeGreaterThan(-1))
     expect([...places].sort((x, y) => x - y)).toEqual(places)

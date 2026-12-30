@@ -469,6 +469,10 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 
 export type IconName =
   | 'alert'
+  | 'broadcast'
+  | 'video'
+  | 'chalkboard'
+  | 'student'
   | 'back'
   | 'chat'
   | 'wallet'

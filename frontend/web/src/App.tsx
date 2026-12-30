@@ -1416,7 +1416,7 @@ const TABS_BY_ROLE = {
     {
       to: '/cours/mes-cours',
       label: 'Mes cours vidéo',
-      icon: 'clock' as const,
+      icon: 'video' as const,
       aussi: ['/direct', '/domicile', '/direct/mes-seances'],
     },
     /*
@@ -1486,11 +1486,11 @@ const TABS_BY_ROLE = {
      * La page d'arrivee etait `/offres` — les annonces des autres ecoles.
      */
     { to: '/tableau', label: 'Tableau', icon: 'gauge' as const },
-    { to: '/configuration', label: 'Classes', icon: 'users' as const },
+    { to: '/configuration', label: 'Classes', icon: 'chalkboard' as const },
     // Ses professeurs et tous ses élèves (29/12, lot 4) : de vraies listes
     // dans l'espace, et non plus la page publique /eleves.
     { to: '/etablissement/professeurs', label: 'Professeurs', icon: 'diploma' as const },
-    { to: '/etablissement/eleves', label: 'Élèves', icon: 'user' as const, aussi: ['/presence/eleves'] },
+    { to: '/etablissement/eleves', label: 'Élèves', icon: 'student' as const, aussi: ['/presence/eleves'] },
     // Les messages restent dans la barre du téléphone (28/12).
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
     { to: '/presence', label: 'Présence', icon: 'check' as const },
@@ -1529,7 +1529,7 @@ const TABS_BY_ROLE = {
   PARENT: [
     { to: '/accueil', label: 'Accueil', icon: 'home' as const },
     { to: '/seances', label: 'Mes séances', icon: 'clock' as const },
-    { to: '/direct', label: 'Direct', icon: 'play' as const },
+    { to: '/direct', label: 'Direct', icon: 'broadcast' as const },
     { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
     { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
     { to: '/messages', label: 'Messages', icon: 'chat' as const },
@@ -1555,7 +1555,7 @@ const TABS_BY_ROLE = {
     { to: '/labo', label: 'Labo', icon: 'flask' as const },
     // « Mes séances » et « Direct » en un onglet (19/12) : la page porte
     // deux sous-onglets (`EnteteDirectEleve`).
-    { to: '/direct', label: 'Direct', icon: 'play' as const, aussi: ['/seances'] },
+    { to: '/direct', label: 'Direct', icon: 'broadcast' as const, aussi: ['/seances'] },
     /*
      * « Messages » a quitté la barre le 21/12 pour le Labo : c'est une icône
      * en haut de chaque écran, à côté de la cloche, avec ses non-lus
@@ -1597,7 +1597,7 @@ const TABS_BY_ROLE = {
 const PUBLIC_TABS = [
   { to: '/professeurs', label: 'Professeurs', icon: 'diploma' as const },
   { to: '/domicile', label: 'À domicile', icon: 'pin' as const },
-  { to: '/direct', label: 'Direct', icon: 'clock' as const },
+  { to: '/direct', label: 'Direct', icon: 'broadcast' as const },
   { to: '/cours', label: 'Cours', icon: 'play' as const },
   /*
    * Plus d'onglet « Écoles » (06/11).

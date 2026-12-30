@@ -77,7 +77,8 @@ export function Configuration() {
   >(() => {
     const demande = (state as { ouvrir?: string } | null)?.ouvrir
     // « Ajouter un professeur » s'ouvre aussi depuis l'onglet Professeurs (lot 4).
-    return demande === 'abonnement' || demande === 'visibilite' || demande === 'professeur' ? demande : null
+    // « Créer une classe » s'ouvre aussi depuis le tableau de bord (30/12).
+    return demande === 'abonnement' || demande === 'visibilite' || demande === 'professeur' || demande === 'classe' ? demande : null
   })
   const [dejaInscrit, setDejaInscrit] = useState(false)
   // La classe qui vient d'être créée : la chouette la nomme (21/12). Le

@@ -11,13 +11,11 @@ import { Chouette } from './Chouette'
  *
  * Trois questions, l'une après l'autre. Après chaque réponse : la bonne en
  * vert, l'explication, « +10 points » la première fois, et « Continuer ».
- * Après la dernière explication, la fenêtre se ferme seule au bout de quatre
- * secondes — le temps de lire — ou d'un geste. Fermée avant la fin, elle
+ * Après la dernière explication, « Terminer » la ferme : elle ne se ferme plus
+ * seule (30/12, revue — quatre secondes ne suffisaient pas). Fermée avant la fin, elle
  * revient à la prochaine ouverture de l'accueil, là où l'élève s'était
  * arrêté ; les trois répondues, elle ne s'ouvre plus de la journée.
  */
-const LECTURE_AVANT_DE_FERMER = 4000
-
 interface Reponse {
   choisie: string | null
   juste: boolean
@@ -26,7 +24,7 @@ interface Reponse {
   points: number
 }
 
-export function QuestionDuJour() {
+export function QuestionDuJour({ ouvrirSeule = true }: { ouvrirSeule?: boolean }) {
   const etat = useAsync(() => api.lire(), [])
   const [ouvert, setOuvert] = useState(false)
   const [index, setIndex] = useState(0)
@@ -37,24 +35,18 @@ export function QuestionDuJour() {
   const questions: QuestionDuJour[] = etat.data?.questions ?? []
 
   // On s'ouvre sur la première question sans réponse, s'il en reste une.
+  // Pas par-dessus une invitation qui attend (30/12) : la petite carte reste.
   useEffect(() => {
-    if (questions.length === 0) return
+    if (questions.length === 0 || !ouvrirSeule) return
     const premiere = questions.findIndex((q) => !q.repondue)
     if (premiere === -1) return
     setIndex(premiere)
     setOuvert(true)
-  }, [questions])
+  }, [questions, ouvrirSeule])
 
   const q = questions[index]
   const derniere = index === questions.length - 1
   const reponse = q ? reponses[q.id] : undefined
-
-  // Après la dernière explication : quatre secondes pour lire, puis on ferme.
-  useEffect(() => {
-    if (!ouvert || !derniere || !reponse) return
-    const t = window.setTimeout(() => setOuvert(false), LECTURE_AVANT_DE_FERMER)
-    return () => window.clearTimeout(t)
-  }, [ouvert, derniere, reponse])
 
   if (!q) return null
 
@@ -143,10 +135,7 @@ export function QuestionDuJour() {
           </p>
           <p className="question-du-jour__explication">{reponse.explication}</p>
           {derniere ? (
-            <>
-              <div className="question-du-jour__minuterie" aria-hidden="true" />
-              <Button variant="ghost" onClick={() => setOuvert(false)}>Fermer</Button>
-            </>
+            <Button onClick={() => setOuvert(false)}>Terminer</Button>
           ) : (
             <Button onClick={() => setIndex((n) => n + 1)}>Continuer</Button>
           )}
