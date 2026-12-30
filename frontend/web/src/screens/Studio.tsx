@@ -1139,10 +1139,10 @@ function AbonnementStudio({
         />
       </Field>
       {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
-      <Button block occupe={envoi === 'OM'} disabled={envoi !== undefined} libelleOccupe="Envoi…" onClick={() => void payer('OM')}>
+      <Button block occupe={envoi === 'OM'} disabled={envoi !== undefined} libelleOccupe="Envoi de la demande…" onClick={() => void payer('OM')}>
         {`Payer ${gnf(prix)} par Orange Money`}
       </Button>
-      <Button variant="ghost" block occupe={envoi === 'MOMO'} disabled={envoi !== undefined} libelleOccupe="Envoi…" onClick={() => void payer('MOMO')}>
+      <Button variant="ghost" block occupe={envoi === 'MOMO'} disabled={envoi !== undefined} libelleOccupe="Envoi de la demande…" onClick={() => void payer('MOMO')}>
         {`Payer ${gnf(prix)} par MTN MoMo`}
       </Button>
       <p className="muted small">Sans carte bancaire. Votre téléphone vous demandera votre code : rien n’est débité avant.</p>

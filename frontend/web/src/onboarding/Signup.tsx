@@ -53,6 +53,10 @@ export function Signup({
     return (
       <OnboardingFlow
         flow="intro"
+        // Un retour et « Se connecter » dès le choix du profil (30/12) :
+        // qui avait déjà un compte restait bloqué ici.
+        onBackOut={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        connexion
         onDone={(answers) => {
           setIntroAnswers(answers)
           setRole(roleReel(answers))
@@ -74,7 +78,7 @@ export function Signup({
       // (« Créer un compte » d'une page du site) y ramene aussi (19/12) :
       // sans cela, son premier ecran n'avait aucun retour.
       onBackOut={
-        presetRole ? () => navigate('/inscription') : () => setRole(undefined)
+        presetRole ? () => navigate('/inscription', { replace: true }) : () => setRole(undefined)
       }
       onDone={(answers) => onDone(role, answers)}
     />

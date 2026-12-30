@@ -639,6 +639,9 @@ function Depot({
           type="file"
           accept={demande.accept}
           aria-label={demande.titre}
+          // Hors du parcours au clavier (30/12) : le bouton visible l'ouvre.
+          tabIndex={-1}
+          aria-hidden="true"
           className="sr-only"
           onChange={(event) => {
             const fichier = event.target.files?.[0]

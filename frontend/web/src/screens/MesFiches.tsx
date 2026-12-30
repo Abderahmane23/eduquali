@@ -71,6 +71,8 @@ export function MesFiches() {
               ref={fichier}
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
+              tabIndex={-1}
+              aria-hidden="true"
               className="sr-only"
               onChange={(e) => {
                 const f = e.target.files?.[0]

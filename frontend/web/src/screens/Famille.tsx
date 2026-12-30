@@ -538,7 +538,7 @@ export function AccueilFamille() {
             onVoix={setVoix}
           />
         ) : null}
-        {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
+        {etat.error ? <Banner tone="ko" onReessayer={etat.reload}>{etat.error}</Banner> : null}
 
         <div className="tb-grille">
           <div className="tb-principale">
@@ -765,7 +765,7 @@ function JeMePrepare({
       vers: '/examens',
       titre: 'Examens blancs',
       icone: 'clock',
-      ton: 'jaune',
+      ton: 'violette',
       detail:
         liste === undefined
           ? '…'
@@ -779,7 +779,7 @@ function JeMePrepare({
       vers: '/labo',
       titre: 'Labos',
       icone: 'flask',
-      ton: 'vert',
+      ton: 'violette',
       detail:
         defis === undefined
           ? '…'
@@ -1114,7 +1114,7 @@ export function MesSeances() {
       {/* Une rubrique « Direct » depuis le 19/12 : ses séances et la grille. */}
       <EnteteDirectEleve />
 
-      {etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}
+      {etat.error ? <Banner tone="ko" onReessayer={etat.reload}>{etat.error}</Banner> : null}
 
       {seances.length === 0 ? (
         <EmptyState

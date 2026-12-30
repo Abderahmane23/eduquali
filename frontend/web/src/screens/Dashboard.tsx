@@ -212,7 +212,6 @@ export function Dashboard() {
         <Kpi
           libelle="Élèves"
           icone="users"
-          ton="jaune"
           valeur={eleves.data ? String(contacts.length) : '—'}
           sous="Voir la liste"
           extra={<Initiales noms={contacts.map((c) => c.name)} />}
@@ -221,7 +220,6 @@ export function Dashboard() {
         <Kpi
           libelle="Places vendues"
           icone="place"
-          ton="vert"
           valeur={argent.data ? String(argent.data.seats) : '—'}
           sous={argent.data ? `et ${pluriel(argent.data.purchases, 'cours vidéo acheté', 'cours vidéo achetés')}` : undefined}
           vers="/revenus"

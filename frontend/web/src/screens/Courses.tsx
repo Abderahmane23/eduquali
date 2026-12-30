@@ -99,7 +99,7 @@ export function Courses() {
         {courses.loading ? (
           <Skeleton height={120} count={3} />
         ) : courses.error ? (
-          <Banner tone="ko">{courses.error}</Banner>
+          <Banner tone="ko" onReessayer={courses.reload}>{courses.error}</Banner>
         ) : affiches.length === 0 ? (
           <EmptyState
             chouette={eleve ? 'dort' : undefined}
@@ -222,7 +222,7 @@ export function CourseDetail() {
       <>
         <AppBar title="Cours" onBack />
         <div className="screen">
-          <Banner tone="ko">{course.error}</Banner>
+          <Banner tone="ko" onReessayer={course.reload}>{course.error}</Banner>
         </div>
       </>
     )
@@ -251,7 +251,7 @@ export function CourseDetail() {
 
   return (
     <>
-      <AppBar title={c.title} onBack />
+      <AppBar title={c.title} onBack titreDansLaPage />
       {/* Le programme a gauche, le prix et l'action a droite : sur un
           programme de dix chapitres, le prix doit rester sous les yeux. */}
       <div className="screen detail stack stack--loose">

@@ -269,20 +269,22 @@ export function Formules() {
             Le montant est dans le bouton. Cacher le paiement derrière un
             verbe vague coûte la confiance au moment exact où on en a besoin.
           */}
-          <div className="row">
+          <div className="stack stack--tight">
             <Button
+              block
               occupe={envoi === 'OM'}
               disabled={envoi !== undefined}
-              libelleOccupe="Envoi…"
+              libelleOccupe="Envoi de la demande…"
               onClick={() => void payer('OM')}
             >
               {`Payer ${gnf(prixDe(choisie))} par Orange Money`}
             </Button>
             <Button
               variant="ghost"
+              block
               occupe={envoi === 'MOMO'}
               disabled={envoi !== undefined}
-              libelleOccupe="Envoi…"
+              libelleOccupe="Envoi de la demande…"
               onClick={() => void payer('MOMO')}
             >
               {`Payer ${gnf(prixDe(choisie))} par MTN MoMo`}

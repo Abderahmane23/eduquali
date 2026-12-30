@@ -207,7 +207,7 @@ export function TestRunner() {
   if (!started) {
     return (
       <>
-        <AppBar title="Test" onBack />
+        <AppBar title="Test" onBack titreDansLaPage />
         <div className="screen stack stack--loose">
           <h1 className="page-title">{test?.title ?? 'Test'}</h1>
           <div className="stack stack--tight">

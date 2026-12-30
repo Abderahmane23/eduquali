@@ -125,23 +125,27 @@ export function PaiementDeFacture({
         />
       </Field>
       {erreur || demande?.paymentError ? <Banner tone="ko">{erreur ?? demande?.paymentError}</Banner> : null}
-      <div className="gestes">
+      {/* Pleine largeur, l'un sous l'autre (30/12) : pendant l'envoi, le
+          bouton ne rétrécit plus et son voisin ne saute plus. */}
+      <div className="stack stack--tight">
         <Button
+          block
           occupe={envoi === 'OM'}
           disabled={envoi !== undefined}
-          libelleOccupe="Envoi…"
+          libelleOccupe="Envoi de la demande…"
           onClick={() => void payer('OM')}
         >
           {`Payer ${gnf(montantGnf)} par Orange Money`}
         </Button>
         <Button
           variant="ghost"
+          block
           occupe={envoi === 'MOMO'}
           disabled={envoi !== undefined}
-          libelleOccupe="Envoi…"
+          libelleOccupe="Envoi de la demande…"
           onClick={() => void payer('MOMO')}
         >
-          {`Payer par MTN MoMo`}
+          {`Payer ${gnf(montantGnf)} par MTN MoMo`}
         </Button>
       </div>
       <p className="muted small">

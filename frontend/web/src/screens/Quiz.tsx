@@ -412,14 +412,18 @@ export function NouveauQuiz() {
 
   return (
     <div className="screen screen--narrow">
+      {/* Le titre dit ce qu'on fait, la pastille où l'on en est (30/12) :
+          « Étape 1/1 » ne disait ni l'un ni l'autre. */}
       <PageHead
-        title={`Étape ${position}/${total}`}
+        title={quizId ? 'Modifier le quiz' : 'Créer un quiz'}
       />
 
-      <Steps
-        labels={Array.from({ length: total }, (_, i) => `${i + 1}`)}
-        current={position - 1}
-      />
+      {total > 1 ? (
+        <Steps
+          labels={Array.from({ length: total }, (_, i) => `${i + 1}`)}
+          current={position - 1}
+        />
+      ) : null}
 
       <Card>
         {!quizId && (
@@ -615,12 +619,12 @@ export function NouveauQuiz() {
                     <input
                       type="checkbox"
                       checked={reponse.correcte}
+                      aria-label={`Réponse ${i + 1} : bonne réponse`}
                       onChange={() => maj({ correcte: !reponse.correcte })}
                     />
-                    {/* Le mot en clair, et pas qu'une case : sur un écran où
-                        la question aussi se saisit, « vraie » évite
-                        l'hésitation sur ce qu'on coche. */}
-                    <span>{reponse.correcte ? 'Vraie' : 'Fausse'}</span>
+                    {/* Un libellé fixe (30/12) : « Fausse » devenait « Vraie »
+                        en cochant, et la case changeait de nom sous le doigt. */}
+                    <span aria-hidden="true">Bonne réponse</span>
                   </label>
                   <TextInput
                     value={reponse.libelle}

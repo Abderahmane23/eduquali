@@ -222,7 +222,7 @@ export function OfferDetail() {
 
   return (
     <>
-      <AppBar title={job.institution.name} onBack />
+      <AppBar title={job.institution.name} onBack titreDansLaPage />
       <div className="screen stack stack--loose">
         <div className="stack stack--tight">
           <h1 className="page-title">{job.title}</h1>

@@ -1114,7 +1114,7 @@ function ScreenFallback() {
    * le texte ne porte deja.
    */
   return (
-    <div className="chargement" role="status" aria-busy="true">
+    <div className="chargement chargement--differe" role="status" aria-busy="true">
       <img className="chargement__marque" src="/favicon.svg" alt="" />
       <span className="chargement__trait" aria-hidden="true" />
       <span className="chargement__mot">Un instant…</span>

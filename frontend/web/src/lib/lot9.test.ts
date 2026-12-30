@@ -56,7 +56,9 @@ describe('le parcours du professeur arrive au bout (19/12)', () => {
   })
 
   it('UNE ENTRÉE DIRECTE DE L’INSCRIPTION REVIENT AU CHOIX DU PROFIL', () => {
-    expect(lire('../onboarding/Signup.tsx')).toContain("navigate('/inscription')")
+    // Remplacée et non empilée (30/12) : le retour du choix du profil ne
+    // renvoie plus vers le profil qu'on vient de quitter.
+    expect(lire('../onboarding/Signup.tsx')).toContain("navigate('/inscription', { replace: true })")
   })
 
   it('« Mettre en vente » attend l’identité vérifiée', () => {

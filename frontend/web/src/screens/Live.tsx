@@ -262,7 +262,7 @@ export function LiveGrid() {
         {seances.loading ? (
           <Skeleton height={96} count={3} />
         ) : seances.error ? (
-          <Banner tone="ko">{seances.error}</Banner>
+          <Banner tone="ko" onReessayer={seances.reload}>{seances.error}</Banner>
         ) : jours.length === 0 && niveauFiltre ? (
           <>
             {/* La classe de l'élève n'a rien (21/12) : la chouette cherche, et

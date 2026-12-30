@@ -88,7 +88,7 @@ export function ClasseEcole() {
         </span>
         <span>
           <span className="carte-classe__libelle">Présence</span>
-          <b>{places > 0 ? `${Math.round((presents / places) * 100)} %` : '—'}</b>
+          <b>{places > 0 ? `${presents} sur ${places}` : '—'}</b>
         </span>
         <span>
           <span className="carte-classe__libelle">Temps suivi</span>

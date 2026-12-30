@@ -981,7 +981,7 @@ export const DEMO: { titre: string; profils: ProfilDeDemo[] } = habiller({
       resume:
         'Programmez vos séances au prix que vous fixez : les élèves réservent, '
         + 'et vous voyez qui est attendu.',
-      lien: { texte: 'Voir la page enseignants', vers: '/' },
+      lien: { texte: 'Voir la page enseignants', vers: '/enseignants' },
     },
   ],
 })
@@ -1085,7 +1085,7 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
         texte: 'L’assistant IA vous guide pas à pas. Les labos vous font pratiquer.',
       },
     ],
-    fonctions: ['Cours vidéo', 'Examens et quiz', 'Labos', 'Cartes mentales', 'Cours en direct et rediffusions'],
+    fonctions: ['Cours vidéo', 'Examens et quiz', 'Labos', 'Cartes mentales', 'Cours en direct et enregistrements'],
     lien: { texte: 'Voir toutes les fonctionnalités', vers: '/fonctionnalites' },
   },
   labo: {

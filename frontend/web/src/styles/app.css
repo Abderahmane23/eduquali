@@ -257,7 +257,6 @@
    */
   .card--tap:hover {
     box-shadow: var(--ombre-survol);
-    transform: translateY(-1px);
   }
 }
 
@@ -313,7 +312,8 @@
   color: var(--sur-violette);
   min-height: var(--cible-principale);
   transition: transform var(--duree-instant) var(--courbe-sortie),
-    box-shadow var(--duree-instant) var(--courbe-sortie);
+    box-shadow var(--duree-instant) var(--courbe-sortie),
+    background-color var(--duree-instant) var(--courbe-sortie);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -348,7 +348,6 @@
 @media (hover: hover) and (pointer: fine) {
   .btn--ghost:hover:not(:disabled) {
     box-shadow: var(--ombre-survol);
-    transform: translateY(-1px);
   }
 }
 
@@ -579,9 +578,14 @@
   cursor: pointer;
 }
 
-.mot-de-passe__oeil:hover,
 .mot-de-passe__oeil[aria-pressed='true'] {
   color: var(--violette);
+}
+
+@media (hover: hover) {
+  .mot-de-passe__oeil:hover {
+    color: var(--violette);
+  }
 }
 
 .mot-de-passe__oeil:focus-visible {
@@ -820,6 +824,14 @@
    */
   background: var(--feuille);
   border-top: var(--trait-fin) solid var(--ligne);
+}
+
+.flow__connexion {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  font-weight: 600;
+  color: var(--violette);
 }
 
 .flow__counter {
@@ -1209,8 +1221,10 @@
   cursor: pointer;
 }
 
-.menu-compte__lien:hover {
-  background: var(--violette-pale);
+@media (hover: hover) {
+  .menu-compte__lien:hover {
+    background: var(--violette-pale);
+  }
 }
 
 .menu-compte__lien:focus-visible {
@@ -1350,8 +1364,10 @@
   text-decoration: none;
 }
 
-.carte-video:hover .carte-video__titre {
-  color: var(--violette);
+@media (hover: hover) {
+  .carte-video:hover .carte-video__titre {
+    color: var(--violette);
+  }
 }
 
 .carte-video:focus-visible {
@@ -1681,8 +1697,10 @@
   cursor: pointer;
 }
 
-.ia__fermer:hover {
-  background: var(--violette-pale);
+@media (hover: hover) {
+  .ia__fermer:hover {
+    background: var(--violette-pale);
+  }
 }
 
 /* La conversation, a la hauteur de la carte et non de l'ecran. */
@@ -1733,8 +1751,10 @@
   transition: background var(--duree-courte) var(--courbe-sortie);
 }
 
-.chiffre-carte__corps:hover {
-  background: var(--violette-pale);
+@media (hover: hover) {
+  .chiffre-carte__corps:hover {
+    background: var(--violette-pale);
+  }
 }
 
 .chiffre-carte__corps:focus-visible {
@@ -2062,6 +2082,31 @@
   background: var(--violette-pale);
   color: var(--violette-fonce);
 }
+
+/* Le texte prend la place ; l'icône et « Réessayer » restent à leur taille (30/12). */
+.banner__texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.banner__reessayer {
+  flex: none;
+  align-self: center;
+  min-height: var(--cible);
+  padding: 0 var(--espace-3);
+  border: var(--trait-fin) solid currentColor;
+  border-radius: var(--rayon-bouton);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 /*
  * Un avertissement : quelque chose demande de l'attention, rien n'est
  * casse. Le bon point convient — il attire sans alarmer.
@@ -2140,6 +2185,16 @@
   gap: var(--espace-5);
   min-height: 55vh;
   padding: var(--espace-7) var(--gouttiere);
+}
+
+/* Entre deux écrans (30/12) : rien pendant 300 ms, pour qu'un écran rapide
+   ne fasse pas clignoter l'attente. La page d'avant le JavaScript n'attend pas. */
+.chargement--differe {
+  animation: chargement-apparait var(--duree-courte) var(--courbe-sortie) var(--delai-indicateur) both;
+}
+
+@keyframes chargement-apparait {
+  from { opacity: 0; }
 }
 
 .chargement__marque {
@@ -2599,10 +2654,16 @@ a:focus-visible,
   cursor: pointer;
 }
 
-.chat__outil:hover,
 .chat__outil[aria-pressed='true'] {
   color: var(--violette);
   background: var(--violette-pale);
+}
+
+@media (hover: hover) {
+  .chat__outil:hover {
+    color: var(--violette);
+    background: var(--violette-pale);
+  }
 }
 
 .chat__principal {
@@ -2634,8 +2695,10 @@ a:focus-visible,
   cursor: pointer;
 }
 
-.chat__emoji:hover {
-  background: var(--violette-pale);
+@media (hover: hover) {
+  .chat__emoji:hover {
+    background: var(--violette-pale);
+  }
 }
 
 .chat__compose-erreur {
@@ -2698,8 +2761,10 @@ a:focus-visible,
   cursor: pointer;
 }
 
-.olympiades-eleve:hover {
-  background: var(--violette-pale);
+@media (hover: hover) {
+  .olympiades-eleve:hover {
+    background: var(--violette-pale);
+  }
 }
 
 .olympiades-eleve input {
@@ -2846,8 +2911,10 @@ a:focus-visible,
   opacity: 0.85;
 }
 
-.labo3d__astre:hover {
-  border-color: var(--surligneur);
+@media (hover: hover) {
+  .labo3d__astre:hover {
+    border-color: var(--surligneur);
+  }
 }
 
 .labo3d__astre:focus-visible,
@@ -4111,7 +4178,8 @@ h3,
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--duree-courte) var(--courbe-sortie), color var(--duree-courte) var(--courbe-sortie);
+  transition: background var(--duree-courte) var(--courbe-sortie), color var(--duree-courte) var(--courbe-sortie),
+    transform var(--duree-instant) var(--courbe-sortie);
 }
 
 .segmented__item[aria-pressed='true'],
@@ -4399,8 +4467,10 @@ h3,
   text-align: left;
   color: inherit;
   /* Plus d'ombre a animer : la charte n'en laisse aucune, et la regle qui
-   * en posait une a disparu avec le theme d'avant. */
-  transition: border-color var(--duree-courte) var(--courbe-sortie);
+   * en posait une a disparu avec le theme d'avant. L'appui garde sa
+   * transition (30/12) : celle-ci l'écrasait. */
+  transition: border-color var(--duree-courte) var(--courbe-sortie),
+    transform var(--duree-instant) var(--courbe-sortie);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -5934,6 +6004,13 @@ h3,
  * d'une liste s'alignent : « Vraie » et « Fausse » n'ont pas la meme
  * longueur, et les champs danseraient d'une ligne a l'autre.
  */
+/* La case elle-même, lisible et facile à toucher (30/12) : elle faisait 13 px. */
+.quizrep__marque input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
 .quizrep__marque {
   align-items: center;
   cursor: pointer;
@@ -6943,6 +7020,7 @@ h3,
   flex-direction: column;
   gap: var(--espace-3);
   max-height: calc(100dvh - var(--hauteur-entete));
+  overscroll-behavior: contain;
   padding: var(--espace-2)
     max(var(--site-marge), calc((100% - var(--site-largeur)) / 2))
     var(--espace-5);
@@ -6972,8 +7050,10 @@ h3,
   text-decoration: none;
 }
 
-.entete__volet-lien:hover {
-  color: var(--violette);
+@media (hover: hover) {
+  .entete__volet-lien:hover {
+    color: var(--violette);
+  }
 }
 
 /* Les pages d'une liste, sous son nom. Le trait dit ou la liste finit :
@@ -7439,8 +7519,10 @@ html {
   transition: box-shadow var(--duree-courte) var(--courbe-sortie);
 }
 
-.indicateur--lien:hover {
-  box-shadow: var(--ombre-survol);
+@media (hover: hover) {
+  .indicateur--lien:hover {
+    box-shadow: var(--ombre-survol);
+  }
 }
 
 .indicateur--lien:focus-visible {
@@ -7734,9 +7816,11 @@ html {
   line-height: 1;
 }
 
-.dialogue__fermer:hover {
-  background: var(--ligne);
-  color: var(--encre);
+@media (hover: hover) {
+  .dialogue__fermer:hover {
+    background: var(--ligne);
+    color: var(--encre);
+  }
 }
 
 .dialogue__fermer:focus-visible {
@@ -7808,8 +7892,10 @@ html {
   overflow-wrap: anywhere;
 }
 
-.contact-lien:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .contact-lien:hover {
+    text-decoration: underline;
+  }
 }
 
 /* Un texte qu'on lit : l'encre principale, et une mesure de lecture. */
@@ -7959,9 +8045,11 @@ html:has(.shell--public) {
   white-space: nowrap;
 }
 
-.site-lecteurs__lien:hover,
-.entete__lien:hover {
-  color: var(--violette);
+@media (hover: hover) {
+  .site-lecteurs__lien:hover,
+  .entete__lien:hover {
+    color: var(--violette);
+  }
 }
 
 /* La page ouverte ne se dit pas par la couleur seule : elle est soulignee.
@@ -8077,9 +8165,11 @@ html:has(.shell--public) {
   white-space: nowrap;
 }
 
-.site-groupe__lien:hover {
-  background: var(--violette-pale);
-  color: var(--violette);
+@media (hover: hover) {
+  .site-groupe__lien:hover {
+    background: var(--violette-pale);
+    color: var(--violette);
+  }
 }
 
 .site-groupe__lien[aria-current='page'] {
@@ -9191,8 +9281,10 @@ html:has(.shell--public) {
   text-decoration: none;
 }
 
-.site-pied a:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .site-pied a:hover {
+    text-decoration: underline;
+  }
 }
 
 .site-pied__marque a {
@@ -9931,8 +10023,10 @@ html:has(.shell--public) {
   cursor: pointer;
 }
 
-.titre-lien:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .titre-lien:hover {
+    text-decoration: underline;
+  }
 }
 
 @media (min-width: 840px) {
@@ -11586,8 +11680,10 @@ main:has(> .auth) {
   cursor: pointer;
 }
 
-.rejoindre__fermer:hover {
-  background: var(--violette-pale);
+@media (hover: hover) {
+  .rejoindre__fermer:hover {
+    background: var(--violette-pale);
+  }
 }
 
 .clans {
@@ -11927,9 +12023,11 @@ main:has(> .auth) {
   color: var(--crayon);
 }
 
-.fermer-page:hover {
-  background: var(--violette-pale);
-  color: var(--encre);
+@media (hover: hover) {
+  .fermer-page:hover {
+    background: var(--violette-pale);
+    color: var(--encre);
+  }
 }
 
 /* Le labo sur le site public : le banc, puis le geste (21/12). */
@@ -12069,8 +12167,10 @@ main:has(> .auth) {
   cursor: default;
 }
 
-.equipe__fixe:hover {
-  background: none;
+@media (hover: hover) {
+  .equipe__fixe:hover {
+    background: none;
+  }
 }
 
 .equipe__plus {
@@ -13957,9 +14057,11 @@ main:has(> .auth) {
   transition: box-shadow var(--duree-courte) var(--courbe-sortie), border-color var(--duree-courte) var(--courbe-sortie);
 }
 
-.kpi--lien:hover {
-  border-color: var(--ligne);
-  box-shadow: var(--ombre-repos);
+@media (hover: hover) {
+  .kpi--lien:hover {
+    border-color: var(--ligne);
+    box-shadow: var(--ombre-repos);
+  }
 }
 
 .kpi--lien:focus-visible {
@@ -14034,8 +14136,10 @@ main:has(> .auth) {
   text-decoration: none;
 }
 
-a.tdb-ligne:hover .tdb-ligne__nom {
-  text-decoration: underline;
+@media (hover: hover) {
+  a.tdb-ligne:hover .tdb-ligne__nom {
+    text-decoration: underline;
+  }
 }
 
 a.tdb-ligne:focus-visible {
@@ -15441,8 +15545,10 @@ ul.tdb-carte > li.tdb-ligne:first-child {
   box-shadow: var(--ombre-repos);
 }
 
-.kpi--lien:hover {
-  box-shadow: var(--ombre-survol);
+@media (hover: hover) {
+  .kpi--lien:hover {
+    box-shadow: var(--ombre-survol);
+  }
 }
 
 .kpi__libelle {
@@ -17100,8 +17206,10 @@ a.tb-ligne {
   transition: border-color var(--duree-courte) var(--courbe-sortie);
 }
 
-.accueil__porte:hover {
-  border-color: var(--violette);
+@media (hover: hover) {
+  .accueil__porte:hover {
+    border-color: var(--violette);
+  }
 }
 
 .accueil__porte:focus-visible {
@@ -18637,9 +18745,6 @@ a.tb-ligne {
    les écrans vides à icône) ; dans la bande, la carte de l'élève le
    cachait. Le filigrane est un masque : sa couleur vient d'un jeton. */
 
-:root {
-  --filigrane-q: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 100'%3E%3Ccircle cx='50' cy='47' r='26' fill='none' stroke='black' stroke-width='22'/%3E%3Cpath d='M39 52H69L107 90H77Z'/%3E%3C/svg%3E");
-}
 
 /* La bande : elle déborde largement, et la colonne principale la rogne à
    ses bords. Elle va donc de la barre latérale au bord de l'écran, sans
@@ -18663,58 +18768,13 @@ main:has(> .tb--bande) {
   content: '';
 }
 
-/* La carte « Maintenant » : le Q, grand et à peine visible, dans son coin. */
-.maintenant {
-  position: relative;
-  isolation: isolate;
-}
-
-.maintenant::after {
-  position: absolute;
-  z-index: -1;
-  right: calc(var(--espace-5) * -1);
-  bottom: calc(var(--espace-6) * -1);
-  width: 180px;
-  height: 160px;
-  background: var(--sur-violette);
-  opacity: 0.07;
-  content: '';
-  mask: var(--filigrane-q) center / contain no-repeat;
-  pointer-events: none;
-}
-
-/* Un écran vide à icône (la chouette a déjà sa place) : le Q derrière. */
-.empty:has(> .empty__icon) {
-  position: relative;
-  isolation: isolate;
-}
-
-.empty:has(> .empty__icon)::before {
-  position: absolute;
-  z-index: -1;
-  top: calc(var(--espace-8) - 28px);
-  left: 50%;
-  width: 104px;
-  height: 93px;
-  background: var(--violette);
-  opacity: 0.05;
-  content: '';
-  transform: translateX(-50%);
-  mask: var(--filigrane-q) center / contain no-repeat;
-}
+/* Le Q en filigrane est retiré (30/12, revue) : un décor qui ne disait rien,
+   et qui chevauchait le titre d'un écran vide. */
 
 /* Les tuiles « Je me prépare », teintées de leur couleur ; leur icône passe
    sur la feuille, pour rester visible. */
 .tuile-preparer[data-ton='violette'] {
   background: var(--violette-pale);
-}
-
-.tuile-preparer[data-ton='jaune'] {
-  background: var(--surligneur-pale);
-}
-
-.tuile-preparer[data-ton='vert'] {
-  background: var(--vert-pale);
 }
 
 .tuile-preparer[data-ton] .tuile-icone {

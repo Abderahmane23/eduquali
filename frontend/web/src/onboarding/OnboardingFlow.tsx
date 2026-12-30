@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { numeroEnForme, numeroNational } from '../api/numero'
 import { numero as numeroApi, serveurDisponible } from '../api/server'
 import { api } from '../api'
@@ -85,6 +86,7 @@ export function OnboardingFlow({
   portion = 'inscription',
   onDone,
   onBackOut,
+  connexion = false,
 }: {
   flow: FlowName
   /** Reponses deja collectees par un parcours precedent (l'intro). */
@@ -94,6 +96,8 @@ export function OnboardingFlow({
   onDone: (answers: Answers) => void
   /** Appele quand l'utilisateur revient en arriere depuis le premier ecran. */
   onBackOut?: () => void
+  /** Un lien « Se connecter » dans l'en-tête, pour qui a déjà un compte (30/12). */
+  connexion?: boolean
 }) {
   const flow = useAsync(() => loadFlow(name), [name])
   const [index, setIndex] = useState(0)
@@ -435,12 +439,22 @@ export function OnboardingFlow({
         ) : (
           <span style={{ width: 44 }} />
         )}
+        {/* Une seule étape : pas de barre ni de « 1/1 » (30/12). */}
         <div style={{ flex: 1 }}>
-          <Progress value={(position + 1) / steps.length} label={`Question ${position + 1} sur ${steps.length}`} />
+          {steps.length > 1 ? (
+            <Progress value={(position + 1) / steps.length} label={`Question ${position + 1} sur ${steps.length}`} />
+          ) : null}
         </div>
-        <span className="flow__counter">
-          {position + 1}/{steps.length}
-        </span>
+        {steps.length > 1 ? (
+          <span className="flow__counter">
+            {position + 1}/{steps.length}
+          </span>
+        ) : null}
+        {connexion ? (
+          <Link className="flow__connexion" to="/connexion">
+            Se connecter
+          </Link>
+        ) : null}
       </div>
 
       <div className="flow__body">

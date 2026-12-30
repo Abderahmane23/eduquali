@@ -23,15 +23,18 @@ export function AppBar({
   title,
   onBack,
   action,
+  titreDansLaPage = false,
 }: {
   title: string
   onBack?: boolean | (() => void)
   action?: ReactNode
+  /** La page porte son propre `h1` plus bas : la barre n'en pose pas un second. */
+  titreDansLaPage?: boolean
 }) {
   const navigate = useNavigate()
-  // Sans retour, c'est LE titre de la page. Avec, la page en porte un
-  // plus bas, et deux `h1` se contrediraient pour un lecteur d'écran.
-  const Titre = onBack ? 'span' : 'h1'
+  // C'est LE titre de la page (30/12) : dix-sept écrans avec retour n'en
+  // avaient aucun. Les quatre qui ont le leur le disent par `titreDansLaPage`.
+  const Titre = titreDansLaPage ? 'span' : 'h1'
   const handleBack =
     typeof onBack === 'function' ? onBack : () => navigate(-1)
 
@@ -371,9 +374,11 @@ export function EmptyState({
         // Plus petite (27/12) : « réduire la taille de la chouette dans Exam et autres ».
         <Chouette pose={chouette} taille={56} />
       ) : (
-        <div className="empty__icon" aria-hidden>
-          {icon ? <Icon name={icon} size={28} /> : '—'}
-        </div>
+        icon ? (
+          <div className="empty__icon" aria-hidden>
+            <Icon name={icon} size={28} />
+          </div>
+        ) : null
       )}
       <h3>{title}</h3>
       {action}
@@ -384,9 +389,12 @@ export function EmptyState({
 export function Banner({
   children,
   tone = 'neutre',
+  onReessayer,
 }: {
   children: ReactNode
   tone?: 'neutre' | 'violette' | 'attente' | 'ko'
+  /** Une lecture qui a échoué se relance d'ici (30/12). */
+  onReessayer?: () => void
 }) {
   /*
    * Un avertissement ou une erreur est annonce au lecteur d'ecran : sans
@@ -404,7 +412,14 @@ export function Banner({
       className={`banner${tone === 'neutre' ? '' : ` banner--${tone}`}`}
       role={alerting ? 'alert' : undefined}
     >
-      {children}
+      {/* Une erreur se lit aussi par la forme, pas par la couleur seule (30/12). */}
+      {tone === 'ko' ? <Icon name="alert" size={20} /> : null}
+      <div className="banner__texte">{children}</div>
+      {onReessayer ? (
+        <button type="button" className="banner__reessayer" onClick={onReessayer}>
+          Réessayer
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -453,6 +468,7 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 export type IconName =
+  | 'alert'
   | 'back'
   | 'chat'
   | 'wallet'

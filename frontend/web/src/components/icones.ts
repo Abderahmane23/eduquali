@@ -11,6 +11,8 @@
 import type { IconName } from './ui'
 
 export const TRACES: Record<IconName, string[]> = {
+  // WarningCircle (30/12) : l'erreur se lit aussi par la forme.
+  alert: ["M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"],
   // CaretLeft
   back: ["M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"],
   // ChatCircle

@@ -181,7 +181,7 @@ export function Competences() {
 
   return (
     <>
-      <AppBar title="Ce que j’enseigne" onBack />
+      <AppBar title="Ce que j’enseigne" onBack titreDansLaPage />
       <div className="screen stack stack--loose">
         <PageHead
           title="Ce que j’enseigne"

@@ -28,6 +28,8 @@ interface Entree {
   vers: string
   mot: string
   icone: IconName
+  /** L'état passé à la page (30/12) : ouvrir directement un panneau. */
+  etat?: unknown
 }
 
 /** Ce que chaque profil fait en dehors de ses onglets. */
@@ -52,7 +54,9 @@ export function entreesDuCompte(role: Session['role']): Entree[] {
         ...communes,
         { vers: '/olympiades/equipe', mot: 'Olympiades : nos dix élèves', icone: 'gift' },
         { vers: '/recruter', mot: 'Recruter un professeur', icone: 'diploma' },
-        { vers: '/formules', mot: 'Abonnement et factures', icone: 'wallet' },
+        // Une école a ses trois abonnements dans sa configuration (30/12) :
+        // « /formules » est la page des abonnements d'un élève.
+        { vers: '/configuration', etat: { ouvrir: 'abonnement' }, mot: 'Abonnement et factures', icone: 'wallet' },
       ]
     case 'STUDENT':
       return [
@@ -156,7 +160,7 @@ export function MenuDuCompte() {
           <ul className="menu-compte__liste menu-compte__liste--groupe">
             {entreesDuCompte(session.role).map((e) => (
               <li key={e.vers}>
-                <Link to={e.vers} className="menu-compte__lien">
+                <Link to={e.vers} state={e.etat} className="menu-compte__lien">
                   <Icon name={e.icone} size={18} />
                   <span>{e.mot}</span>
                 </Link>

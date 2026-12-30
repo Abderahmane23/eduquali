@@ -88,8 +88,9 @@
   /* Texte secondaire, couleur de crayon à papier. 5,8:1 sur papier, 6,7:1 sur
      feuille. Jamais sous 14 px. */
   --crayon: #5e5873;
-  /* Contour d'un champ, d'une place libre, d'une case. Jamais d'une carte. */
-  --ligne: #8f89a6;
+  /* Contour d'un champ, d'une place libre, d'une case. Jamais d'une carte.
+     3,3:1 sur papier, 3,8:1 sur feuille (30/12) : #8f89a6 faisait 2,9:1. */
+  --ligne: #857f9c;
   /* Séparateur entre deux lignes, et contour des cartes en thème Tableau. */
   --filet: #e8e4f0;
 
@@ -291,14 +292,9 @@
   --courbe-sortie: cubic-bezier(0.23, 1, 0.32, 1);
   --courbe-deplacement: cubic-bezier(0.77, 0, 0.175, 1);
   --courbe-celebration: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --courbe-lineaire: linear;
 
   --decalage-liste: 40ms;
   --delai-indicateur: 300ms;
-  --duree-minimale-indicateur: 500ms;
-  --delai-expiration: 12s;
-  --duree-message: 4s;
-  --delai-infobulle: 150ms;
 
   /* === Formats ========================================================
    *

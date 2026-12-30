@@ -60,8 +60,8 @@ export function FicheEleve() {
             />
             <Kpi
               libelle="Présence"
-              valeur={f.total.places > 0 ? `${Math.round((f.total.presences / f.total.places) * 100)} %` : '—'}
-              sous={f.total.places > 0 ? `${f.total.presences} séances suivies sur ${f.total.places}` : 'Aucune séance'}
+              valeur={f.total.places > 0 ? `${f.total.presences} sur ${f.total.places}` : '—'}
+              sous={f.total.places > 0 ? 'séances suivies' : 'Aucune séance'}
             />
             <Kpi libelle="Cours suivis" valeur={String(f.cours.length)} sous="chez vos professeurs" />
             <Kpi libelle="Quiz terminés" valeur={String(f.quiz.termines)} sous="90 derniers jours" />

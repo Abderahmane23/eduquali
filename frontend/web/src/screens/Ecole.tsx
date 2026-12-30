@@ -136,7 +136,7 @@ export function TableauEcole() {
         ) : null}
       </header>
 
-      {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
+      {lecture.error ? <Banner tone="ko" onReessayer={lecture.reload}>{lecture.error}</Banner> : null}
       {!tableau && lecture.loading ? <Skeleton count={3} /> : null}
 
       {/*
@@ -166,7 +166,6 @@ export function TableauEcole() {
           <Kpi
             libelle="Classes"
             icone="users"
-            ton="jaune"
             valeur={String(tableau.ecole.classes)}
             sous={
               tableau.ecole.demandes
@@ -178,7 +177,6 @@ export function TableauEcole() {
           <Kpi
             libelle="Élèves"
             icone="user"
-            ton="vert"
             valeur={String(tableau.ecole.elevesSaisis)}
             sous={`${tableau.ecole.elevesInscrits} comptes ouverts · ${tableau.ecole.elevesInvites} invités`}
             vers="/configuration"
@@ -186,8 +184,8 @@ export function TableauEcole() {
           <Kpi
             libelle="Présence"
             icone="check"
-            valeur={places > 0 ? `${Math.round(part(presences, places) * 100)} %` : '—'}
-            sous={places > 0 ? `par séance · ${tableau.seances.tenues} séances tenues` : 'Aucune séance tenue'}
+            valeur={places > 0 ? `${presences} sur ${places}` : '—'}
+            sous={places > 0 ? `présences · ${tableau.seances.tenues} séances tenues` : 'Aucune séance tenue'}
             extra={<MiniBarres valeurs={semainesAffichees(tableau).map((s) => Math.round(part(s.presences, s.places) * 100))} />}
             vers="/presence?vue=seances"
           />
@@ -657,7 +655,7 @@ export function PresenceEcole() {
         }
       />
 
-      {lecture.error ? <Banner tone="ko">{lecture.error}</Banner> : null}
+      {lecture.error ? <Banner tone="ko" onReessayer={lecture.reload}>{lecture.error}</Banner> : null}
       {!donnees && lecture.loading ? <Skeleton count={4} /> : null}
 
       {sansClasse ? (

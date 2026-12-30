@@ -110,7 +110,8 @@ describe('l’élève', () => {
     // lecture a échoué ; le bandeau d'erreur parle seul.
     expect(accueil).toMatch(/\{etat\.error \? null : \(\s*<Maintenant/)
     expect(accueil).toMatch(/\{etat\.error \? null : \(\s*<AgendaEleve/)
-    expect(accueil).toContain('{etat.error ? <Banner tone="ko">{etat.error}</Banner> : null}')
+    // Depuis le 30/12, le bandeau propose aussi de relire.
+    expect(accueil).toContain('{etat.error ? <Banner tone="ko" onReessayer={etat.reload}>{etat.error}</Banner> : null}')
   })
 
   it('« Mettre de côté » envoie un PUT, comme la route', () => {
