@@ -173,8 +173,8 @@ const ECOLES: PageDuSite = {
       apres: '',
     },
     texte:
-      'Offrez à vos apprenants et à vos formateurs des comptes dédiés : cours '
-      + 'en direct, exercices partagés et un assistant IA.',
+      'Cours en direct enregistrés, labos et présence à la minute, sur des '
+      + 'comptes dédiés à vos apprenants et formateurs.',
     // La seconde phrase, sur les séances payées à la réservation, est
     // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
     // cours », dans la FAQ et sur la page Tarifs.
@@ -217,8 +217,8 @@ const ECOLES: PageDuSite = {
       // ses professeurs (`ecoleQuiCouvre`, côté serveur).
       texte:
         'Vos enseignants donnent leurs cours en direct à toute une classe, et '
-        + 'chaque séance est enregistrée. Ces séances sont comprises dans '
-        + 'l’abonnement.',
+        + 'chaque séance est enregistrée. De 4 à 10 séances par apprenant et par '
+        + 'mois sont comprises dans l’abonnement, selon le niveau choisi.',
       visuel: 'direct',
     },
     {
@@ -249,7 +249,7 @@ const ECOLES: PageDuSite = {
     },
     {
       rubrique: 'L’assistant IA',
-      titre: 'Un assistant pour bâtir les cours et résoudre les exercices',
+      titre: 'Un assistant pour préparer les cours et guider les exercices',
       texte:
         'Il aide l’enseignant à préparer ses cours, et guide l’élève sur ses '
         + 'exercices sans donner la réponse.',
@@ -268,7 +268,7 @@ const ECOLES: PageDuSite = {
       rubrique: 'Le classement',
       titre: 'Des points pour chaque effort',
       texte:
-        'Chaque quiz, séance ou cours acheté rapporte des points, et une '
+        'Chaque quiz, séance ou défi de labo rapporte des points, et une '
         + 'place au classement des élèves.',
     },
   ],
@@ -292,8 +292,8 @@ const ECOLES: PageDuSite = {
         // un message à ses propres familles (19/12).
         titre: 'Faites connaître votre établissement aux élèves d’EduQuali',
         texte:
-          'Votre annonce paraît chez tous les élèves de l’application, et un '
-          + 'compteur dit combien de fois elle a été vue.',
+          'Votre annonce paraît chez tous les élèves de l’application, avec un '
+          + 'compteur de vues. Une par mois est comprise avec Pro, dix avec Ultime.',
         visuel: 'annonce',
       },
     ],
@@ -301,7 +301,7 @@ const ECOLES: PageDuSite = {
   // L'offre en clair (revue du 19/12) : un paiement mensuel par élève, et ce
   // que chacun y trouve.
   roles: {
-    titre: 'Un abonnement par élève, et tout est compris',
+    titre: 'Ce que chacun trouve dans votre espace',
     vues: [
       {
         qui: 'L’établissement',
@@ -389,14 +389,14 @@ const ECOLES: PageDuSite = {
       // Décision du 19/12 : les séances de l'école sont comprises.
       question: 'Les séances en direct sont-elles comprises ?',
       reponse:
-        'Oui, celles de vos professeurs, pendant l’essai comme avec '
-        + 'l’abonnement. Les séances d’autres professeurs se paient à la '
-        + 'réservation.',
+        'Oui, celles de vos professeurs, de 4 à 10 par apprenant et par mois '
+        + 'selon l’abonnement. Au-delà, ou avec un autre professeur, la séance '
+        + 'se paie à la réservation.',
     },
     {
       question: 'Que se passe-t-il après les soixante jours ?',
       reponse:
-        'Vous réglez un tarif par élève, au mois ou à l’année, depuis votre '
+        'Vous réglez un tarif par apprenant, au mois ou à l’année, depuis votre '
         + 'espace : rien n’est prélevé automatiquement. Sans abonnement, vos '
         + 'classes restent lisibles.',
     },
@@ -432,20 +432,20 @@ const ELEVES: PageDuSite = {
   appel: 'Trouver un cours',
   appelVers: '/direct',
   hero: {
-    surTitre: 'Pour les élèves et leurs parents',
+    surTitre: 'Pour les élèves',
     titre: {
       avant: 'Apprenez à votre rythme. ',
       surligne: 'Progressez à chaque cours.',
       apres: '',
     },
     texte:
-      'Des cours en ligne, des séances en direct ou un professeur à domicile, '
-      + 'avec un assistant IA pour vos exercices.',
+      'Un professeur vérifié en direct, l’enregistrement pour revoir, et '
+      + 'l’assistant quand vous bloquez.',
     // Le compte gratuit, sans école (19/12) : on regarde des cours et on
     // réserve soi-même un cours en direct.
     rassure:
       'Compte gratuit, même sans école, et sans carte bancaire. Une séance en '
-      + 'direct se paie à la réservation.',
+      + 'direct se paie à la réservation, sauf si votre école l’inclut.',
     lien: { texte: 'Créer un compte', vers: '/inscription/eleve' },
     visuel: 'seances',
   },
@@ -455,7 +455,7 @@ const ELEVES: PageDuSite = {
   atouts: [
     {
       rubrique: 'Le direct',
-      titre: 'Un vrai cours, avec un professeur présent',
+      titre: 'Un professeur vérifié, en direct',
       texte:
         'Vous levez la main pour poser votre question, et le professeur '
         + 'vérifie que chacun a compris.',
@@ -481,7 +481,7 @@ const ELEVES: PageDuSite = {
       rubrique: 'Le classement',
       titre: 'Des points pour chaque effort',
       texte:
-        'Chaque quiz, séance ou cours acheté rapporte des points, et une '
+        'Chaque quiz, séance ou défi de labo rapporte des points, et une '
         + 'place au classement des élèves.',
       visuel: 'classement',
     },
@@ -526,14 +526,14 @@ const ELEVES: PageDuSite = {
     rubrique: 'Olympiades EduQuali',
     titre: 'Préparez le BEPC et le BAC en équipe.',
     texte:
-      'Une épreuve par semaine, dans l’équipe de votre école à Conakry. '
+      'Une épreuve par semaine, si votre école de Conakry vous choisit parmi ses dix élèves. '
       + 'Chaque semaine gagnée fait avancer votre équipe sur le tour de Guinée.',
   },
   final: {
-    titre: { avant: 'Votre place est ', surligne: 'dans la classe.', apres: '' },
+    titre: { avant: 'Trouvez votre cours. ', surligne: 'Entrez dans la classe.', apres: '' },
     texte:
-      'Soixante jours d’essai : l’assistant et les quiz sans limite. Une '
-      + 'séance en direct se paie à la réservation.',
+      'Soixante jours d’essai, sans carte bancaire. Une séance en direct se '
+      + 'paie à la réservation, sauf si votre école l’inclut.',
   },
 }
 
@@ -559,7 +559,7 @@ const PARENTS: PageDuSite = {
     // Le compte et le paiement, dits dès le haut (revue du 19/12).
     rassure:
       'Sans carte bancaire et sans compte parent. Chaque séance se paie à la '
-      + 'réservation, depuis le numéro de votre choix.',
+      + 'réservation, depuis le numéro de votre choix, sauf si son école l’inclut.',
     visuel: 'preuve',
   },
   constat: {
@@ -590,10 +590,10 @@ const PARENTS: PageDuSite = {
     },
     {
       rubrique: 'Le professeur',
-      titre: 'Vous savez qui enseigne',
+      titre: 'Un professeur vérifié à chaque cours en direct',
       texte:
-        'Chaque professeur a sa fiche, avec la mention « Identité et diplôme '
-        + 'vérifiés » quand ces contrôles ont eu lieu.',
+        'Un cours en direct ne se lance qu’après le contrôle de l’identité et '
+        + 'du diplôme du professeur. Sa fiche l’indique.',
       visuel: 'fiche',
       ardoise: true,
     },
@@ -658,10 +658,10 @@ const PARENTS: PageDuSite = {
   ],
   final: {
     // « Vous payez, vous savez » ne disait pas quoi (revue du 18/12).
-    titre: { avant: 'Après chaque séance, ', surligne: 'sa présence s’affiche.', apres: '' },
+    titre: { avant: 'Créez son compte. ', surligne: 'Suivez sa présence.', apres: '' },
     texte:
       'Soixante jours d’essai, sans carte bancaire. Chaque séance se paie à '
-      + 'la réservation.',
+      + 'la réservation, sauf si son école l’inclut.',
   },
 }
 
@@ -769,10 +769,10 @@ const PROFESSEURS: PageDuSite = {
     },
     {
       rubrique: 'La vérification',
-      titre: 'Un profil vérifié vous distingue',
+      titre: 'Vérifié, vous donnez vos cours en direct',
       texte:
         'Déposez votre pièce d’identité et votre diplôme. Une fois contrôlés, '
-        + 'votre fiche indique « Identité et diplôme vérifiés ».',
+        + 'le direct s’ouvre et votre fiche l’indique.',
       visuel: 'fiche',
     },
   ],
@@ -813,8 +813,8 @@ const PROFESSEURS: PageDuSite = {
   ],
   final: {
     titre: {
-      avant: 'Enseignez à toute une classe, ',
-      surligne: 'depuis chez vous.',
+      avant: 'Publiez votre cours. ',
+      surligne: 'Fixez votre prix.',
       apres: '',
     },
     // Revue du 19/12 : pas d'essai à promettre à qui ne paie rien.
@@ -1064,8 +1064,8 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
   hero: {
     surTitre: 'Notre mission',
     titre: { avant: 'Le savoir, par des Guinéens, ', surligne: 'pour les Guinéens.', apres: '' },
-    texte: 'Élève, professionnel ou formateur : apprenez, enseignez et formez au même endroit.',
-    rassure: 'Gratuit, sans carte bancaire.',
+    texte: 'Cours en direct, labos et assistant IA pour apprendre. Un espace pour enseigner ou gérer votre école.',
+    rassure: 'Sans carte bancaire.',
     portes: [
       { texte: 'J’apprends', vers: '#apprendre' },
       { texte: 'J’enseigne', vers: '#enseigner' },
@@ -1082,7 +1082,7 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
       },
       {
         titre: 'Professionnels',
-        texte: 'L’assistant IA vous guide pas à pas. Les labos vous font pratiquer.',
+        texte: 'Les cours en direct et en vidéo de votre formateur. L’assistant IA vous guide pas à pas.',
       },
     ],
     fonctions: ['Cours vidéo', 'Examens et quiz', 'Labos', 'Cartes mentales', 'Cours en direct et enregistrements'],
@@ -1128,11 +1128,11 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
     colonnes: [
       {
         titre: 'Écoles',
-        texte: 'Vos classes, vos professeurs et la présence comptée à la minute. Des attestations que chacun vérifie en ligne.',
+        texte: 'Vos classes, vos professeurs et la présence comptée à la minute. Dès l’abonnement Pro, des attestations vérifiables en ligne.',
       },
       {
         titre: 'Cabinets de formation',
-        texte: 'Vos formations, vos formateurs et vos apprenants au même endroit. Le suivi de leurs paiements, et leurs attestations.',
+        texte: 'Vos formations, vos formateurs et vos apprenants. Dès l’abonnement Pro, le suivi de leurs paiements et leurs attestations.',
       },
     ],
     visuel: 'tableau',
@@ -1140,7 +1140,7 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
   },
   final: {
     titre: { avant: 'Commencez aujourd’hui. ', surligne: 'C’est gratuit.', apres: '' },
-    texte: 'Un compte, et tout est là : l’assistant, les labos, les cours.',
+    texte: 'Les labos et l’assistant dès l’inscription. Chaque cours payant affiche son prix avant l’achat.',
   },
 })
 
@@ -1169,9 +1169,9 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
   titreDeLaPage: 'EduQuali — Toutes les fonctionnalités',
   hero: {
     surTitre: 'Fonctionnalités',
-    titre: { avant: 'Huit outils. ', surligne: 'Ouvrez celui qui vous intéresse.', apres: '' },
+    titre: { avant: 'Apprenez et enseignez. ', surligne: 'Huit outils, un compte.', apres: '' },
     texte: 'Pour les élèves, les apprenants, les professeurs et les établissements.',
-    rassure: 'Gratuit, sans carte bancaire.',
+    rassure: 'Compte gratuit, sans carte bancaire.',
   },
   liste: [
     {
@@ -1251,7 +1251,7 @@ export const FONCTIONNALITES: PageFonctionnalites = habiller<PageFonctionnalites
     },
   ],
   final: {
-    titre: { avant: 'Essayez tout. ', surligne: 'C’est gratuit.', apres: '' },
+    titre: { avant: 'Créez votre compte. ', surligne: 'C’est gratuit.', apres: '' },
     texte: 'Un compte suffit, sans carte bancaire.',
   },
 })

@@ -498,8 +498,8 @@ describe('la revue du 15/12', () => {
     const tete = readFileSync('index.html', 'utf-8').replace(/<!--[\s\S]*?-->/g, '')
     // Faux : un professeur s'inscrit sans dossier vérifié.
     expect(tete).not.toMatch(/trois contrôles/)
-    // La première page est celle des professeurs depuis le 19/12.
-    expect(tete).toMatch(/Enseignez à votre façon/)
+    // L'accueil commun depuis le 28/12 : l'aperçu suit la première page (30/12).
+    expect(tete).toMatch(/Le savoir, par des Guinéens, pour les Guinéens/)
     // Une adresse relative ne s'affiche ni dans WhatsApp ni dans Facebook.
     expect(tete).toContain('content="https://eduquali.com/og.png"')
     expect(existsSync('public/og.png')).toBe(true)

@@ -14,12 +14,12 @@ describe('lot 5, les services aux établissements (29/12)', () => {
     expect(servicesDeLaFormule(pro)).toEqual([
       'Attestations vérifiables en ligne',
       'Suivi des paiements des apprenants (cabinets)',
-      '1 annonce pour toute la communauté par mois',
+      '1 annonce par mois, vue par tous les élèves',
     ])
     expect(servicesDeLaFormule(ultime)).toEqual([
       'Attestations vérifiables en ligne',
       'Suivi des paiements des apprenants (cabinets)',
-      'Abonnement annonces compris',
+      'Abonnement annonces compris : 10 annonces par mois',
       '1 labo personnalisé par EduQuali',
     ])
     // Les tarifs publics et le choix de l'abonnement lisent la même fonction.

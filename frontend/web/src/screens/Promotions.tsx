@@ -116,7 +116,7 @@ export function Promotions() {
         title="Annonces"
         stats={[
           { value: enLigne.length, label: 'en ligne' },
-          { value: vues, label: 'familles atteintes' },
+          { value: vues, label: 'vues' },
         ]}
       />
 
@@ -669,7 +669,7 @@ function Carte({
           <p className="row row--baseline">
             <span className="chiffre chiffre--petit">{promo.views}</span>
             <span className="muted">
-              {promo.views > 1 ? 'familles atteintes' : 'famille atteinte'}
+              {promo.views > 1 ? 'vues' : 'vue'}
             </span>
           </p>
         )}

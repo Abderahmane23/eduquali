@@ -128,3 +128,29 @@ describe('la revue du 30/12, lot 1', () => {
     }
   })
 })
+
+/** Revue du 30/12, lot copie : chaque promesse est vraie aujourd'hui. */
+describe('la revue du 30/12, lot copie', () => {
+  const contenu = lire('site/contenu.ts')
+
+  it('LES ATTESTATIONS ET LES PAIEMENTS SONT DITS « DÈS L’ABONNEMENT PRO »', () => {
+    expect(contenu).not.toContain('Des attestations que chacun vérifie en ligne.')
+    expect(contenu.match(/Dès l’abonnement Pro/g)?.length).toBe(2)
+  })
+
+  it('UNE SÉANCE SE PAIE À LA RÉSERVATION, SAUF SI L’ÉCOLE L’INCLUT', () => {
+    expect(contenu.match(/sauf si (votre|son) école l’inclut/g)?.length).toBeGreaterThanOrEqual(4)
+    expect(contenu).toContain('De 4 à 10 séances par apprenant et par')
+  })
+
+  it('PLUS DE « TOUT EST COMPRIS » NI DE « TOUT EST LÀ »', () => {
+    expect(contenu).not.toMatch(/tout est compris|tout est là|Essayez tout\. /)
+    expect(lire('screens/Promotions.tsx')).not.toContain('familles atteintes')
+  })
+
+  it('L’APERÇU DE PARTAGE SUIT L’ACCUEIL', () => {
+    const tete = readFileSync(new URL('../../index.html', import.meta.url), 'utf-8')
+    expect(tete).toContain('<title>EduQuali — Le savoir, par des Guinéens, pour les Guinéens</title>')
+    expect(tete).not.toContain('Enseignez à votre façon')
+  })
+})

@@ -1120,9 +1120,9 @@ export function MesSeances() {
         <EmptyState
           icon="clock"
           chouette="dort"
-          title="Aucune séance"
+          title="Aucune séance réservée"
           description="Vos séances passées et à venir s’afficheront ici."
-          action={<AllerA vers="/direct">Voir les cours en direct</AllerA>}
+          action={<AllerA vers="/direct">Trouver une séance en direct</AllerA>}
         />
       ) : null}
 

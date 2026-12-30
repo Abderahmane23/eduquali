@@ -126,9 +126,9 @@ export function servicesDeLaFormule(f: {
   const lignes: string[] = []
   if (f.attestations) lignes.push('Attestations vérifiables en ligne')
   if (f.paiements) lignes.push('Suivi des paiements des apprenants (cabinets)')
-  if (f.annoncesParMois === null) lignes.push('Abonnement annonces compris')
+  if (f.annoncesParMois === null) lignes.push('Abonnement annonces compris : 10 annonces par mois')
   else if (f.annoncesParMois > 0) {
-    lignes.push(`${f.annoncesParMois} annonce${f.annoncesParMois > 1 ? 's' : ''} pour toute la communauté par mois`)
+    lignes.push(`${f.annoncesParMois} annonce${f.annoncesParMois > 1 ? 's' : ''} par mois, vue${f.annoncesParMois > 1 ? 's' : ''} par tous les élèves`)
   }
   if (f.labosPersonnalises > 0) {
     lignes.push(`${f.labosPersonnalises} labo${f.labosPersonnalises > 1 ? 's' : ''} personnalisé${f.labosPersonnalises > 1 ? 's' : ''} par EduQuali`)

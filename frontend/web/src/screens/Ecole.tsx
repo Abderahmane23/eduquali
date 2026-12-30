@@ -527,9 +527,10 @@ function Visibilite({ tableau }: { tableau: Tableau }) {
             icon="gift"
             title={pluriel(visibilite.misesEnAvant, 'annonce en ligne', 'annonces en ligne')}
             sub={pluriel(
+              // La somme des vues de ses annonces (0080) : des vues, pas des familles.
               visibilite.famillesAtteintes,
-              'famille atteinte',
-              'familles atteintes',
+              'vue',
+              'vues',
             )}
             onClick={() => navigate('/mises-en-avant')}
           />

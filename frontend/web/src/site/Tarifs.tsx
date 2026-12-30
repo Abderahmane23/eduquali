@@ -62,7 +62,7 @@ export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
       premierPrix !== null
         ? `${jours} jours d’essai, puis le compte ${gratuit} ou un abonnement dès `
           + `${gnf(premierPrix)} / ${JOURS_D_ABONNEMENT} jours. Chaque séance en `
-          + 'direct se paie à la réservation, au prix fixé par le professeur.'
+          + 'direct se paie à la réservation, au prix fixé par le professeur, sauf si votre école l’inclut.'
         : `${jours} jours d’essai, puis le compte ${gratuit}. Les cours et les séances `
           + 'se paient un par un, au prix fixé par le professeur, sans limite.',
     )
@@ -110,8 +110,8 @@ function cartesDePrix(periode: Periode): CarteDePrix[] {
         // Un abonnement ne s'annonce que s'il est en vente (29/12).
         ...(premierPrix !== null
           ? [`${FORMULES_EN_VENTE.map((f) => f.nom).join(' ou ')} dès ${gnf(premierPrix)} / ${JOURS_D_ABONNEMENT} jours`]
-          : ['Les cours que vous payez, sans limite']),
-        'Chaque séance en direct se paie à la réservation',
+          : ['Les autres cours, au prix fixé par le professeur']),
+        'Séances en direct : payées à la réservation, ou incluses par votre école',
       ],
       appel: pageDe('eleves').appel,
       vers: pageDe('eleves').inscription,
@@ -174,7 +174,7 @@ export function Tarifs() {
         <div className="site-grille">
           <header className="site-prix__tete">
             <p className="etiquette">Tarifs</p>
-            <h1 className="site-prix__titre">Ce que coûte EduQuali, pour chacun.</h1>
+            <h1 className="site-prix__titre">Un compte gratuit pour chacun. Un abonnement pour les établissements.</h1>
             <SegmentedToggle
               label="Période de l’abonnement des établissements"
               labels={['Mois', `Année · −${remise} %`]}
@@ -219,7 +219,7 @@ export function Tarifs() {
                 <li className="site-prix__carte" key={f.code}>
                   <div className="site-prix__entete">
                     <h3 className="site-prix__nom">{f.nom}</h3>
-                    <p className="site-prix__pour">{`De ${f.minimumEleves} à ${f.maximumEleves} apprenants`}</p>
+                    <p className="site-prix__pour">{`Facturé pour ${f.minimumEleves} apprenants au moins, jusqu’à ${f.maximumEleves}`}</p>
                   </div>
                   <p className="site-prix__montant">
                     <strong>
