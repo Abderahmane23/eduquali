@@ -955,6 +955,63 @@
   display: block;
 }
 
+/* La marque blanche (31/12) : le réglage du directeur et le lien de classe. */
+.marque__logo {
+  align-items: center;
+  background: var(--papier);
+  border: 1px dashed var(--ligne);
+  border-radius: var(--rayon-carte);
+  display: flex;
+  justify-content: center;
+  min-height: 88px;
+  padding: var(--espace-3);
+}
+
+.marque__apercu-logo,
+.rejoindre__logo {
+  display: block;
+  max-height: 64px;
+  max-width: 200px;
+  object-fit: contain;
+}
+
+.rejoindre__logo {
+  margin-block-end: var(--espace-2);
+}
+
+.marque__nuancier {
+  background: none;
+  block-size: 44px;
+  border: 1px solid var(--ligne);
+  border-radius: 10px;
+  cursor: pointer;
+  flex: none;
+  inline-size: 56px;
+  padding: 2px;
+}
+
+.marque__apercu {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}
+
+.marque__bouton {
+  border-radius: 999px;
+  font-weight: 700;
+  padding: 10px 18px;
+}
+
+/* Le logo d'un établissement (31/12) : sa forme à lui, jamais rognée. */
+.topbar__marque--ecole {
+  width: auto;
+  max-width: 96px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
 .topbar__brand {
   flex: none;
   display: inline-flex;
@@ -7035,6 +7092,26 @@ h3,
 
 .entete__actions .entete__connexion {
   display: inline-flex;
+}
+
+/* Le libellé court sur un téléphone, l'entier dès 600 px (31/12). L'autre
+   est retiré par `display: none`, donc absent pour un lecteur d'écran. */
+.entete__long {
+  display: none;
+}
+
+.entete__court {
+  display: inline;
+}
+
+@media (min-width: 600px) {
+  .entete__long {
+    display: inline;
+  }
+
+  .entete__court {
+    display: none;
+  }
 }
 
 .entete__volet-connexion {
@@ -18760,4 +18837,159 @@ main:has(> .tb--bande) {
 /* Sans photo : un rond pâle, à la place qu'elle prendra. */
 .photo-profil__image--vide {
   display: inline-block;
+}
+
+/* --- La vitrine de l'accueil (31/12) ------------------------------------- */
+/*
+ * Deux rangées de cours, trois cartes par rangée sur un ordinateur, une par
+ * ligne sur un téléphone. Chaque carte : la vignette (sa durée en bas à
+ * droite), le titre, l'établissement, le formateur.
+ */
+.vitrine__rangee + .vitrine__rangee {
+  margin-block-start: var(--espace-7);
+}
+
+.vitrine__tete {
+  margin-block-end: var(--espace-4);
+}
+
+.vitrine__cartes,
+.accueil__fonctions-cartes {
+  display: grid;
+  gap: var(--espace-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 840px) {
+  .vitrine__cartes,
+  .accueil__fonctions-cartes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.vitrine__carte {
+  min-width: 0;
+}
+
+.vitrine__lien {
+  border-radius: var(--rayon-carte);
+  color: inherit;
+  display: block;
+  text-decoration: none;
+}
+
+.vitrine__lien:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.vitrine__vignette {
+  aspect-ratio: 16 / 9;
+  background: color-mix(in srgb, var(--teinte) 14%, var(--feuille));
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  position: relative;
+}
+
+.vitrine__vignette img {
+  block-size: 100%;
+  inline-size: 100%;
+  inset: 0;
+  object-fit: cover;
+  position: absolute;
+}
+
+/* Le signe de lecture, assombri d'un quart : il garde 3:1 sur le blanc même
+   sur la couleur claire de la chimie. */
+.vitrine__lecture {
+  background: color-mix(in srgb, var(--teinte), #000 25%);
+  block-size: 56px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: grid;
+  inline-size: 56px;
+  place-items: center;
+}
+
+.vitrine__matiere {
+  background: var(--feuille);
+  border-radius: 999px;
+  color: var(--encre);
+  font-size: var(--t-secondaire);
+  font-weight: 600;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  padding: 2px 10px;
+  position: absolute;
+}
+
+.vitrine__duree {
+  background: rgba(17, 14, 40, 0.85);
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  padding: 2px 8px;
+  position: absolute;
+}
+
+.vitrine__titre {
+  font-size: var(--t-titre-carte);
+  line-height: 1.3;
+  margin: var(--espace-3) 0 var(--espace-1);
+}
+
+.vitrine__ecole {
+  font-weight: 600;
+  margin: 0;
+}
+
+.vitrine__formateur {
+  color: var(--crayon);
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .vitrine__lien:hover .vitrine__titre {
+    color: var(--violette);
+  }
+}
+
+/* Les exemples du Studio IA, sous le troisième bénéfice. */
+.accueil__exemples {
+  display: grid;
+  gap: var(--espace-1);
+  margin: 0;
+  padding-inline-start: 1.1em;
+}
+
+/* Les fonctions : une carte chacune, l'icône, le titre, une phrase. */
+.accueil__fonction {
+  align-content: start;
+  background: var(--feuille);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  display: grid;
+  gap: var(--espace-2);
+  min-width: 0;
+  padding: var(--espace-5);
+}
+
+.accueil__fonction h3 {
+  font-size: var(--t-titre-carte);
+  margin: 0;
+}
+
+.accueil__fonction p {
+  color: var(--crayon);
+  margin: 0;
 }

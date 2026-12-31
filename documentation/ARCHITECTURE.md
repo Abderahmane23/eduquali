@@ -191,7 +191,7 @@ VERIPROF/
 │   │       ├── numero.ts           les numéros guinéens, un seul format
 │   │       ├── domain.ts           les types partagés des routes
 │   │       └── operations.ts       les lots de l'exploitation
-│   ├── supabase/migrations/      ★ 135 fichiers (0001 → 0135), chaîne
+│   ├── supabase/migrations/      ★ 136 fichiers (0001 → 0136), chaîne
 │   │                               linéaire, JAMAIS modifiés une fois posés.
 │   │                               Posés par `npm run db:push -- --poser`
 │   └── scripts/
@@ -527,6 +527,27 @@ egress_ended ──▶ READY + poids + durée ──▶ alerte « prête »
 - Coût LiveKit (Ship) : 0,02 $/min la vidéo, 0,005 $/min l'audio seul.
   L'offre gratuite (Build) ne donne que 60 minutes d'enregistrement par mois.
 
+## La marque blanche et le site des établissements (31/12/2026)
+
+- **Marque blanche.** Un établissement pose son logo (PNG, JPEG ou WebP,
+  512 Ko au plus, relu par `verifierDepot`) et sa couleur
+  (`institutions.couleur_marque`, migration 0136). La couleur doit porter un
+  texte blanc et se lire sur son fond pâle (contraste 4,5) : le serveur
+  refuse sinon et propose une couleur voisine (`_lib/marque.ts`, même calcul
+  dans `frontend/web/src/lib/marque.ts`, comparé par un test).
+- `GET /marque` rend la marque du compte : le directeur, puis le professeur
+  rattaché (`institution_teachers`), puis l'élève d'une classe
+  (`institution_class_students`). L'ossature connectée la pose sur le thème
+  (`app/marque.tsx`) ; la vitrine publique reste aux couleurs d'EduQuali. Le
+  lien de classe (`/rejoindre/:code`) porte aussi le logo et la couleur.
+- **Site.** L'accueil sert d'abord les cabinets de formation et les écoles ;
+  `/cabinets` et `/ecoles` ont chacune leur page, les élèves et les
+  professeurs sont sous « Professeurs et élèves ». `GET /vitrine/cours`
+  (public) rend les cours publiés et publics avec leur durée, leur formateur
+  et leur établissement ; les formations professionnelles sont celles des
+  formateurs d'un `TRAINING_CENTER`. Des exemples aux noms fictifs ne
+  complètent une rangée que s'il manque de vrais cours.
+
 La page publique `/mesure` relève, depuis les téléphones des élèves, le
 point Cloudflare qui répond et les temps de réponse vers le site, l'API,
 la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
@@ -543,7 +564,7 @@ la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
 | Worker | en ligne, à jour (version `c1a52b90`) |
 | Site et espaces | à jour, `eduquali.com` (Pages, branche `main`) |
 | Panneau de l'équipe | à jour, `admin.eduquali.pages.dev` (branche `admin`) ; `admin.eduquali.com` à rattacher dans Cloudflare |
-| Base | migrations 0001 → 0135 posées |
+| Base | migrations 0001 → 0136 posées |
 | APK | 1.5.0+42, signé ; **en pause** |
 | Encaissement | Djomy en **bac à sable** (`DJOMY_ENVIRONMENT = "sandbox"`) |
 | IA | Gemini : `gemini-3.6-flash` pour construire, `gemini-3.5-flash-lite` pour discuter ; plafond de 100 $ par mois |

@@ -96,6 +96,56 @@ export const photoDuProfil = {
     appel<{ teacherId: string; publique: boolean }>('/teacher/photo', { method: 'POST', body: corps }),
 }
 
+/** La marque d'un établissement (31/12) : son nom, sa couleur, son logo. */
+export interface Marque {
+  institutionId: string
+  nom: string
+  couleur: string | null
+  logo: string | null
+}
+
+/** Ce que le directeur règle : la couleur et le logo de son établissement. */
+export interface ReglagesDeMarque {
+  nom: string
+  couleur: string | null
+  logo: string | null
+}
+
+/**
+ * La marque blanche (31/12) : l'établissement pose son logo et sa couleur,
+ * et ses élèves, ses professeurs et son lien de classe s'y affichent.
+ */
+export const marqueBlanche = {
+  /** La marque qui s'applique au compte connecté, ou `null`. */
+  duCompte: () => appel<{ marque: Marque | null }>('/marque'),
+  reglages: () => appel<ReglagesDeMarque>('/institution/marque'),
+  depot: (contentType: string, sizeBytes: number) =>
+    appel<{ key: string; uploadUrl: string }>('/institution/marque/depot', {
+      method: 'POST',
+      body: { contentType, sizeBytes },
+    }),
+  enregistrer: (corps: { couleur?: string | null; cle?: string; retirerLogo?: boolean }) =>
+    appel<ReglagesDeMarque>('/institution/marque', { method: 'PUT', body: corps }),
+}
+
+/** Un cours de la vitrine de l'accueil (31/12). */
+export interface CoursDeLaVitrine {
+  id: string
+  titre: string
+  minutes: number
+  etablissement: string | null
+  formateur: string
+  matiere: string | null
+}
+
+/** La vitrine de l'accueil : tous les cours publics, puis les formations professionnelles. */
+export const vitrineDesCours = {
+  lire: () =>
+    appel<{ tous: CoursDeLaVitrine[]; professionnels: CoursDeLaVitrine[] }>('/vitrine/cours', {
+      public: true,
+    }),
+}
+
 /** Vrai quand il y a un serveur à qui parler. */
 export const serveurDisponible = base() !== null
 
@@ -1831,7 +1881,8 @@ export const rattachement = {
 /** Ce que la page d'un lien de classe montre, avant tout compte. */
 export interface ClasseDuLien {
   classe: { nom: string; niveau: string | null }
-  ecole: { nom: string; ville: string }
+  /** `couleur` et `logo` : la marque de l'établissement (31/12), ou `null`. */
+  ecole: { nom: string; ville: string; couleur?: string | null; logo?: string | null }
 }
 
 /**

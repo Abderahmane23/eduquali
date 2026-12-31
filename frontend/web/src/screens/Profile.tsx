@@ -420,6 +420,14 @@ function InstitutionProfile() {
                 navigate('/configuration', { state: { ouvrir: 'visibilite' } })
               }
             />
+            {/* La marque blanche (31/12). */}
+            <RowItem
+              icon="sparkle"
+              title="Votre logo et vos couleurs"
+              onClick={() =>
+                navigate('/configuration', { state: { ouvrir: 'marque' } })
+              }
+            />
           </div>
         </Card>
 

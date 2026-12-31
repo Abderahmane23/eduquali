@@ -48,7 +48,7 @@ const premierPrix = FORMULES_EN_VENTE.length > 0 ? Math.min(...FORMULES_EN_VENTE
  * professeurs : leur page dit déjà la commission, dans « Vos revenus ».
  */
 export function resumeDesTarifs(cle: PageDuSite['cle']): string | null {
-  if (cle === 'ecoles') {
+  if (cle === 'ecoles' || cle === 'cabinets') {
     // Trois abonnements depuis le 29/12 : le moins cher dit « dès ».
     return typographie(
       `Après ${jours} jours gratuits : dès ${gnf(FORMULES_ECOLE[0].prixParEleveGnf)} par `

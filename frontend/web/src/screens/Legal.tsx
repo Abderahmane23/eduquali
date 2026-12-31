@@ -117,11 +117,17 @@ export function MentionsLegales() {
           compte s’ouvre sur trois appareils au plus.
         </p>
         <p>
-          <strong>Ce que vous y publiez.</strong> Un professeur reste l’auteur
-          de ses cours, de ses vidéos et de ses quiz. En les publiant, il
-          autorise EduQuali à les diffuser aux élèves inscrits ou acheteurs,
-          sur le site et dans l’application. Une école est responsable des
-          listes d’élèves et de professeurs qu’elle saisit.
+          {/* Décision du propriétaire, le 31/12 : « leurs contenus sont
+              100 % à eux ». L'accueil et la page des cabinets le promettent ;
+              cette phrase le tient. */}
+          <strong>Ce que vous y publiez.</strong> Vos cours, vos vidéos, vos
+          quiz et vos documents restent à vous : le professeur, le formateur
+          ou l’établissement qui les publie en garde la propriété. En les
+          publiant, vous autorisez EduQuali à les diffuser aux apprenants
+          inscrits ou acheteurs, sur le site et dans l’application ; vous
+          pouvez les retirer de la vente à tout moment. Une école ou un
+          cabinet est responsable des listes d’apprenants et de formateurs
+          qu’il saisit.
         </p>
         <p>
           <strong>L’usage attendu.</strong> La présence est comptée pour être

@@ -87,6 +87,10 @@ export const ROUTES_OUVERTES: readonly string[] = [
    * ni adresse IP ni compte, et le plafond `write` le borne.
    */
   'GET /mesures/cibles',
+
+  // La vitrine de l'accueil (31/12) : les cours publiés et publics, avec leur
+  // durée, leur formateur et leur établissement. Rien d'autre ne sort.
+  'GET /vitrine/cours',
   'POST /mesures/envoi',
   'POST /mesures',
 
@@ -198,6 +202,9 @@ export const OUVERTES_AVEC_CLE_DE_SERVICE: readonly string[] = [
   // Le relevé de mesure du réseau (31/12) : `mesures_reseau` n'a aucune
   // politique, donc seule la clé de service y écrit. La route n'en lit rien.
   'POST /mesures',
+  // Le rattachement d'un professeur à un établissement ne se lit pas ligne à
+  // ligne par un visiteur : la clé de service en tire le seul nom.
+  'GET /vitrine/cours',
 
   // La vitrine. Signer une adresse Cloudflare Stream demande un secret, et
   // les compteurs agregent des tables que personne n'a le droit de lire ligne

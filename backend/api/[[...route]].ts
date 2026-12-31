@@ -32,6 +32,7 @@ import { adresseDuCompte, numeroNational } from './_lib/numero'
 import schemaCours from '../../shared/cours-ia/schema.json' with { type: 'json' }
 import { Gemini, GeminiError, MODELS, coutUsd } from './_lib/gemini'
 import { doitArreterLEnregistrement, presenceUtile } from './_lib/enregistrement'
+import { POIDS_MAXIMAL_DU_LOGO, TYPES_DE_LOGO, lireCouleur, verdictDeCouleur } from './_lib/marque'
 import {
   LiveKit,
   LiveKitError,
@@ -5137,6 +5138,88 @@ app.get('/eleve/cours/avancement', async (c) => {
  * moyen de le corriger. Dix minutes est assez pour une session de defilement,
  * et assez court pour qu'une correction se voie le jour meme.
  */
+/**
+ * Les cours de la vitrine de l'accueil (31/12).
+ *
+ * Deux rangées : tous les cours publics, puis les formations
+ * professionnelles — les cours des formateurs rattachés à un cabinet ou un
+ * centre de formation (`TRAINING_CENTER`). Pour chaque carte : le titre, la
+ * durée, le nom de l'établissement et celui du formateur.
+ *
+ * Sans compte, et sous la clé de service : le rattachement d'un professeur
+ * à un établissement ne se lit pas ligne à ligne par un visiteur. Seul ce
+ * qui est publié et public sort, et rien d'autre que ces quatre champs.
+ */
+app.get('/vitrine/cours', async (c) => {
+  const service = asService()
+  const { data: cours } = await service
+    .from('video_courses')
+    .select(
+      'id, title, teacher_id, created_at, subjects ( name ), '
+        + 'teachers ( id, profiles!teachers_user_id_fkey ( first_name, last_name ) )',
+    )
+    .eq('status', 'PUBLISHED')
+    .eq('visibility', 'PUBLIC')
+    .order('created_at', { ascending: false })
+    .limit(60)
+  const liste = (cours ?? []) as unknown as Array<Record<string, unknown>>
+  c.header('Cache-Control', 'public, max-age=300')
+  if (liste.length === 0) return c.json({ tous: [], professionnels: [] })
+
+  const ids = liste.map((r) => String(r.id))
+  const professeurs = [...new Set(liste.map((r) => String(r.teacher_id)))]
+  const [{ data: chapitres }, { data: rattachements }] = await Promise.all([
+    service.from('course_chapters').select('id, course_id').in('course_id', ids),
+    service
+      .from('institution_teachers')
+      .select('teacher_id, created_at, institutions ( name, type )')
+      .in('teacher_id', professeurs)
+      .eq('status', 'ACTIVE')
+      .order('created_at', { ascending: false }),
+  ])
+  const coursDuChapitre = new Map((chapitres ?? []).map((ch) => [String(ch.id), String(ch.course_id)]))
+  const { data: elements } = coursDuChapitre.size > 0
+    ? await service
+        .from('course_item_titles')
+        .select('chapter_id, duration_seconds')
+        .in('chapter_id', [...coursDuChapitre.keys()])
+    : { data: [] as Array<{ chapter_id: string; duration_seconds: number | null }> }
+
+  const secondes = new Map<string, number>()
+  for (const e of elements ?? []) {
+    const id = coursDuChapitre.get(String(e.chapter_id))
+    if (id) secondes.set(id, (secondes.get(id) ?? 0) + Number(e.duration_seconds ?? 0))
+  }
+  // Le rattachement le plus récent de chaque professeur.
+  const etablissement = new Map<string, { nom: string; type: string }>()
+  for (const r of rattachements ?? []) {
+    const ecole = one(r.institutions as never) as { name?: string; type?: string } | undefined
+    if (ecole?.name && !etablissement.has(String(r.teacher_id))) {
+      etablissement.set(String(r.teacher_id), { nom: ecole.name, type: ecole.type ?? '' })
+    }
+  }
+
+  const cartes = liste.map((r) => {
+    const prof = one(r.teachers as never) as { profiles?: unknown } | undefined
+    const profil = one(prof?.profiles as never) as { first_name?: string; last_name?: string } | undefined
+    const ecole = etablissement.get(String(r.teacher_id))
+    return {
+      id: String(r.id),
+      titre: String(r.title ?? ''),
+      minutes: Math.round((secondes.get(String(r.id)) ?? 0) / 60),
+      etablissement: ecole?.nom ?? null,
+      formateur: [profil?.first_name, profil?.last_name].filter(Boolean).join(' '),
+      matiere: (one(r.subjects as never) as { name?: string } | undefined)?.name ?? null,
+      professionnelle: ecole?.type === 'TRAINING_CENTER',
+    }
+  })
+  const sansDrapeau = ({ professionnelle: _pro, ...carte }: (typeof cartes)[number]) => carte
+  return c.json({
+    tous: cartes.slice(0, 6).map(sansDrapeau),
+    professionnels: cartes.filter((carte) => carte.professionnelle).slice(0, 6).map(sansDrapeau),
+  })
+})
+
 app.get('/courses/:id/cover', async (c) => {
   if (!video) return c.json({ error: 'Vidéo non configurée.' }, 503)
 
@@ -12909,7 +12992,7 @@ async function classeDuLien(code: string) {
   if (!/^[0-9A-Z]{6,12}$/.test(propre)) return null
   const { data } = await asService()
     .from('institution_classes')
-    .select('id, name, institution_id, levels ( name ), institutions ( name, city, owner_id )')
+    .select('id, name, institution_id, levels ( name ), institutions ( name, city, owner_id, couleur_marque, logo_path )')
     .eq('invitation_code', propre)
     .maybeSingle()
   return data
@@ -12918,13 +13001,22 @@ async function classeDuLien(code: string) {
 app.get('/classes/rejoindre/:code', async (c) => {
   const classe = await classeDuLien(c.req.param('code'))
   if (!classe) return c.json({ error: 'Ce lien n’existe pas, ou la classe a été supprimée.' }, 404)
-  const ecole = one(classe.institutions as never) as { name?: string; city?: string } | undefined
+  const ecole = one(classe.institutions as never) as
+    | { name?: string; city?: string; couleur_marque?: string | null; logo_path?: string | null }
+    | undefined
   return c.json({
     classe: {
       nom: classe.name,
       niveau: (one(classe.levels as never) as { name?: string } | undefined)?.name ?? null,
     },
-    ecole: { nom: ecole?.name ?? '', ville: ecole?.city ?? '' },
+    ecole: {
+      nom: ecole?.name ?? '',
+      ville: ecole?.city ?? '',
+      // La marque (31/12) : le lien partagé est la première chose qu'un
+      // apprenant voit de l'établissement. Il la voit à ses couleurs.
+      couleur: lireCouleur(ecole?.couleur_marque),
+      logo: await adresseDuLogo(ecole?.logo_path ?? null),
+    },
   })
 })
 
@@ -15465,6 +15557,187 @@ app.post('/promotions/media', async (c) => {
   })
 
   return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
+/* --- La marque blanche d'un établissement (31/12, 0136) --------------------
+ *
+ * L'établissement pose son logo et sa couleur ; ses élèves, ses professeurs
+ * et la page de son lien de classe s'affichent à ses couleurs. Les règles de
+ * couleur sont dans `_lib/marque.ts`.
+ *
+ * Le logo suit le chemin de la photo du professeur : le serveur signe une
+ * adresse de dépôt, le navigateur y envoie le fichier, puis le serveur relit
+ * qu'il s'agit bien d'une image avant de l'adopter.
+ */
+
+/** L'adresse de lecture d'un logo, stable une heure pour que le navigateur le garde. */
+async function adresseDuLogo(cle: string | null): Promise<string | null> {
+  if (!cle || !documents) return null
+  return documents.lectureEnCache(cle).catch(() => null)
+}
+
+/**
+ * La marque qui s'applique à un compte, ou `null`.
+ *
+ * Le directeur voit la sienne ; un professeur, celle de l'établissement qui
+ * l'a rattaché en dernier ; un élève, celle de sa classe la plus récente. Un
+ * professeur indépendant ou un élève sans classe garde EduQuali.
+ */
+async function marqueDuCompte(userId: string): Promise<{
+  institutionId: string
+  nom: string
+  couleur: string | null
+  logo: string | null
+} | null> {
+  const service = asService()
+  const colonnes = 'id, name, couleur_marque, logo_path'
+  let ecole: Record<string, unknown> | null = null
+
+  const { data: propre } = await service.from('institutions').select(colonnes).eq('owner_id', userId).maybeSingle()
+  ecole = propre as Record<string, unknown> | null
+
+  if (!ecole) {
+    const teacherId = await teacherIdOf(userId)
+    if (teacherId) {
+      const { data } = await service
+        .from('institution_teachers')
+        .select('institution_id')
+        .eq('teacher_id', teacherId)
+        .eq('status', 'ACTIVE')
+        .order('created_at', { ascending: false })
+        .limit(1)
+      const id = (data ?? [])[0]?.institution_id as string | undefined
+      if (id) {
+        const { data: lue } = await service.from('institutions').select(colonnes).eq('id', id).maybeSingle()
+        ecole = lue as Record<string, unknown> | null
+      }
+    }
+  }
+
+  if (!ecole) {
+    const { data } = await service
+      .from('institution_class_students')
+      .select('institution_classes ( institution_id )')
+      .eq('student_user_id', userId)
+      .eq('status', 'ACTIVE')
+      .order('created_at', { ascending: false })
+      .limit(1)
+    const classe = one((data ?? [])[0]?.institution_classes as never) as { institution_id?: string } | undefined
+    if (classe?.institution_id) {
+      const { data: lue } = await service.from('institutions').select(colonnes).eq('id', classe.institution_id).maybeSingle()
+      ecole = lue as Record<string, unknown> | null
+    }
+  }
+
+  if (!ecole) return null
+  const couleur = lireCouleur(ecole.couleur_marque)
+  const logo = await adresseDuLogo((ecole.logo_path as string | null) ?? null)
+  if (!couleur && !logo) return null
+  return { institutionId: String(ecole.id), nom: String(ecole.name ?? ''), couleur, logo }
+}
+
+/** La marque de l'espace de l'appelant : l'écran l'applique dès la connexion. */
+app.get('/marque', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  return c.json({ marque: await marqueDuCompte(userId) })
+})
+
+/** La marque de son établissement, telle que le directeur la règle. */
+app.get('/institution/marque', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const { data: ecole } = await asService()
+    .from('institutions')
+    .select('id, name, couleur_marque, logo_path')
+    .eq('owner_id', userId)
+    .maybeSingle()
+  if (!ecole) return c.json({ error: 'Réservé à l’établissement.' }, 403)
+  return c.json({
+    nom: ecole.name,
+    couleur: lireCouleur(ecole.couleur_marque),
+    logo: await adresseDuLogo((ecole.logo_path as string | null) ?? null),
+  })
+})
+
+/** Une adresse signée dix minutes pour déposer son logo. */
+app.post('/institution/marque/depot', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!documents) return c.json({ error: 'Le dépôt de fichiers est indisponible pour le moment.' }, 503)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à l’établissement.' }, 403)
+  const corps = await c.req
+    .json<{ contentType?: unknown; sizeBytes?: unknown }>()
+    .catch(() => ({}) as { contentType?: unknown; sizeBytes?: unknown })
+  const extension = TYPES_DE_LOGO[String(corps.contentType ?? '')]
+  if (!extension) return c.json({ error: 'Un logo PNG, JPEG ou WebP est attendu.' }, 422)
+  const taille = typeof corps.sizeBytes === 'number' ? corps.sizeBytes : 0
+  if (taille <= 0 || taille > POIDS_MAXIMAL_DU_LOGO) {
+    return c.json({ error: 'Le logo doit peser moins de 512 Ko.' }, 422)
+  }
+  const cle = `logos/${institutionId}/${Date.now()}.${extension}`
+  const url = await documents.presign({ method: 'PUT', key: cle, expiresInSeconds: 600 })
+  return c.json({ key: cle, uploadUrl: url, expiresInSeconds: 600 })
+})
+
+const marqueSchema = z.object({
+  // `null` rend la violette d'EduQuali.
+  couleur: z.string().max(7).nullable().optional(),
+  cle: z.string().max(200).optional(),
+  retirerLogo: z.boolean().optional(),
+}).strict()
+
+/** Poser la couleur, adopter le logo déposé, ou retirer l'un ou l'autre. */
+app.put('/institution/marque', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const institutionId = await institutionIdOf(userId)
+  if (!institutionId) return c.json({ error: 'Réservé à l’établissement.' }, 403)
+  const corps = marqueSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: 'Ces réglages sont illisibles.' }, 400)
+
+  const changement: Record<string, unknown> = {}
+  if (corps.data.couleur !== undefined) {
+    if (corps.data.couleur === null) {
+      changement.couleur_marque = null
+    } else {
+      const verdict = verdictDeCouleur(corps.data.couleur)
+      if (!verdict.ok) return c.json({ error: verdict.motif, suggestion: verdict.suggestion ?? null }, 422)
+      changement.couleur_marque = verdict.couleur
+    }
+  }
+  if (corps.data.retirerLogo) changement.logo_path = null
+  if (corps.data.cle) {
+    // Seule une clé déposée pour cet établissement : une adresse extérieure ne passe pas.
+    if (!corps.data.cle.startsWith(`logos/${institutionId}/`)) {
+      return c.json({ error: 'Ce logo n’est pas le vôtre.' }, 403)
+    }
+    // Une vraie image, relue et non seulement déclarée.
+    if (documents) {
+      const verdict = await verifierDepot(documents, corps.data.cle, {
+        genres: GENRES_IMAGE,
+        maxOctets: POIDS_MAXIMAL_DU_LOGO,
+      })
+      if (!verdict.ok) return c.json({ error: verdict.motif }, 422)
+    }
+    changement.logo_path = corps.data.cle
+  }
+  if (Object.keys(changement).length === 0) return c.json({ error: 'Rien à enregistrer.' }, 400)
+
+  changement.updated_at = new Date().toISOString()
+  const { data: ecole, error } = await asService()
+    .from('institutions')
+    .update(changement)
+    .eq('id', institutionId)
+    .select('name, couleur_marque, logo_path')
+    .maybeSingle()
+  if (error || !ecole) return c.json({ error: 'Vos réglages n’ont pas été enregistrés. Réessayez dans un instant.' }, 503)
+  return c.json({
+    nom: ecole.name,
+    couleur: lireCouleur(ecole.couleur_marque),
+    logo: await adresseDuLogo((ecole.logo_path as string | null) ?? null),
+  })
 })
 
 /* --- La photo publique du professeur (29/12, lot 9, 0130) ------------------

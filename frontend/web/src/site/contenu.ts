@@ -100,7 +100,7 @@ export interface Atout {
 }
 
 export interface PageDuSite {
-  cle: 'ecoles' | 'eleves' | 'parents' | 'professeurs'
+  cle: 'ecoles' | 'cabinets' | 'eleves' | 'parents' | 'professeurs'
   chemin: string
   /** Le nom du lecteur dans la navigation. */
   onglet: string
@@ -159,12 +159,15 @@ const ECOLES: PageDuSite = {
   // La première page est celle des professeurs depuis le 19/12 ; celle-ci
   // passe à `/ecoles`.
   chemin: '/ecoles',
-  onglet: 'Établissements et cabinets',
-  titreDeLaPage: 'EduQuali pour les établissements et cabinets — Créez vos classes virtuelles',
+  // Les cabinets ont leur page depuis le 31/12 : celle-ci parle aux écoles.
+  onglet: 'Écoles',
+  titreDeLaPage: 'EduQuali pour les écoles — Créez vos classes virtuelles',
   inscription: '/inscription/etablissement',
-  appel: 'Créer l’espace de mon établissement',
+  // Le même appel sur l'accueil, les cabinets et les écoles (31/12), et dans
+  // l'en-tête : l'essai de soixante jours d'un établissement.
+  appel: 'Essayer gratuitement',
   hero: {
-    surTitre: 'Pour les écoles, centres et cabinets de formation',
+    surTitre: 'Pour les écoles',
     // Revue du 19/12 : l'offre complète de l'école d'abord ; la présence
     // devient un bénéfice parmi d'autres.
     titre: {
@@ -174,7 +177,7 @@ const ECOLES: PageDuSite = {
     },
     texte:
       'Cours en direct enregistrés, labos et présence à la minute, sur des '
-      + 'comptes dédiés à vos apprenants et formateurs.',
+      + 'comptes dédiés à vos élèves et à vos professeurs.',
     // La seconde phrase, sur les séances payées à la réservation, est
     // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
     // cours », dans la FAQ et sur la page Tarifs.
@@ -294,6 +297,14 @@ const ECOLES: PageDuSite = {
           'Votre annonce paraît chez tous les élèves de l’application, avec un '
           + 'compteur de vues. Une par mois est comprise avec Pro, dix avec Ultime.',
         visuel: 'annonce',
+      },
+      // La marque blanche (31/12).
+      {
+        rubrique: 'Votre marque',
+        titre: 'Votre logo et vos couleurs',
+        texte:
+          'Vos élèves et vos professeurs retrouvent votre école dans leur espace '
+          + 'et sur le lien de vos classes.',
       },
     ],
   },
@@ -418,6 +429,193 @@ const ECOLES: PageDuSite = {
     texte:
       'Soixante jours pour créer vos classes, ajouter vos professeurs et '
       + 'suivre la présence, sans rien payer.',
+  },
+}
+
+/**
+ * La page des cabinets et centres de formation (31/12).
+ *
+ * Ils sont des clients au même titre que les écoles (décision du 28/12) :
+ * ils forment des professionnels à une certification. Ce qui les décide :
+ * toucher des apprenants hors de leur salle, vendre un cours enregistré sans
+ * le redonner, et garder leurs contenus à leur nom.
+ */
+const CABINETS: PageDuSite = {
+  cle: 'cabinets',
+  chemin: '/cabinets',
+  onglet: 'Cabinets',
+  titreDeLaPage: 'EduQuali pour les cabinets de formation — Vendez vos formations en ligne',
+  inscription: '/inscription/etablissement',
+  appel: 'Essayer gratuitement',
+  hero: {
+    surTitre: 'Pour les cabinets et centres de formation',
+    titre: {
+      avant: 'Vendez vos formations en ligne. ',
+      surligne: 'Formez dans toute la Guinée.',
+      apres: '',
+    },
+    texte:
+      'Cours en direct, vidéos, quiz et labos, à votre nom et à vos couleurs. '
+      + 'Vos apprenants vous suivent depuis leur téléphone.',
+    rassure: '60 jours gratuits, sans carte bancaire.',
+    visuel: 'tableau',
+  },
+  constat: {
+    titre: 'Ce qui change pour votre cabinet',
+    scenes: [
+      {
+        question: 'De nouveaux apprenants',
+        texte:
+          'Vos formations ne dépendent plus d’une salle : on les suit de '
+          + 'Conakry, de Kankan ou de Labé.',
+      },
+      {
+        question: 'Un cours enregistré une fois',
+        texte:
+          'Une vidéo publiée se vend autant de fois qu’on l’achète, sans '
+          + 'nouvelle séance à donner.',
+      },
+      {
+        question: 'Vos contenus restent à vous',
+        texte:
+          'Gardez-les privés pour vos apprenants, ou vendez-les à toute la '
+          + 'communauté EduQuali.',
+      },
+    ],
+  },
+  atouts: [
+    {
+      rubrique: 'Les cours en direct',
+      titre: 'Le direct et son enregistrement, au même endroit',
+      texte:
+        'Vos formateurs donnent leurs cours en direct, et chaque séance est '
+        + 'enregistrée. Vos apprenants la revoient à leur rythme.',
+      visuel: 'direct',
+    },
+    {
+      rubrique: 'Les cours vidéo',
+      titre: 'Enregistrez une fois, vendez sans limite',
+      texte:
+        'Publiez vos cours vidéo au prix que vous fixez. Un cours privé reste '
+        + 'à vos apprenants ; un cours public s’ouvre à toute la communauté.',
+      visuel: 'catalogue',
+      ardoise: true,
+    },
+    {
+      rubrique: 'Le Studio IA',
+      titre: 'Créez plus vite avec l’IA',
+      texte:
+        'Un cours, un quiz ou le script d’une vidéo, écrits avec l’IA et relus '
+        + 'par vous. Et vos propres laboratoires interactifs, à partir de nos modèles.',
+      visuel: 'studio',
+    },
+    {
+      rubrique: 'Les groupes',
+      titre: 'Un groupe d’échange pour chaque formation',
+      texte:
+        'Formateurs et apprenants y partagent les exercices, les documents et '
+        + 'leurs questions.',
+      visuel: 'groupe',
+    },
+    {
+      rubrique: 'Le suivi',
+      titre: 'Vous savez qui a suivi, à la minute près',
+      texte:
+        'Chaque séance compte les minutes de chaque apprenant. '
+        + 'Dès l’abonnement Pro, le suivi de leurs paiements et leurs attestations vérifiables en ligne.',
+      visuel: 'preuve',
+    },
+  ],
+  aussi: {
+    titre: 'Se faire connaître, à son nom',
+    atouts: [
+      {
+        rubrique: 'Votre marque',
+        titre: 'Votre logo et vos couleurs',
+        texte:
+          'Vos apprenants retrouvent votre cabinet dans leur espace et sur le '
+          + 'lien de vos formations.',
+      },
+      {
+        rubrique: 'Les annonces',
+        titre: 'Faites connaître vos formations aux apprenants d’EduQuali',
+        texte:
+          'Votre annonce paraît chez tous les apprenants de l’application, avec '
+          + 'un compteur de vues. Une par mois est comprise avec Pro, dix avec Ultime.',
+        visuel: 'annonce',
+      },
+    ],
+  },
+  roles: {
+    titre: 'Ce que chacun trouve dans votre espace',
+    vues: [
+      {
+        qui: 'Le cabinet',
+        icone: 'gauge',
+        texte: 'Les formations, la présence par semaine, les paiements des apprenants et les annonces.',
+      },
+      {
+        qui: 'Le formateur',
+        icone: 'diploma',
+        texte: 'Le Studio IA pour ses cours et ses quiz, et un groupe d’échange avec ses apprenants.',
+      },
+      {
+        qui: 'L’apprenant',
+        icone: 'user',
+        texte: 'Les cours en direct, leurs enregistrements, les vidéos et l’assistant IA.',
+      },
+    ],
+  },
+  etapes: {
+    titre: 'Comment mettre vos formations en ligne',
+    liste: [
+      {
+        titre: 'Créez votre compte',
+        texte: 'Votre numéro, un mot de passe et le nom de votre cabinet.',
+      },
+      {
+        titre: 'Ajoutez vos formateurs et vos formations',
+        texte: 'Vous créez le compte de chaque formateur, puis vous publiez vos cours.',
+      },
+      {
+        titre: 'Partagez un lien',
+        texte:
+          'Un lien par formation, envoyé par SMS ou sur WhatsApp : chaque '
+          + 'apprenant crée son compte et vous rejoint.',
+      },
+    ],
+  },
+  questions: [
+    {
+      question: 'Mes cours et mes vidéos m’appartiennent-ils ?',
+      reponse:
+        'Oui. Vous restez propriétaire de vos contenus, et vous pouvez les '
+        + 'retirer quand vous voulez.',
+    },
+    {
+      question: 'Mes apprenants peuvent-ils suivre avec une connexion faible ?',
+      reponse:
+        'Oui, sur un téléphone. Un mode économie garde le son et l’écran '
+        + 'partagé, et chaque séance se rattrape sur son enregistrement.',
+    },
+    {
+      question: 'Les séances en direct sont-elles comprises ?',
+      reponse:
+        'Oui, celles de vos formateurs, de 4 à 10 par apprenant et par mois '
+        + 'selon l’abonnement. Au-delà, la séance se paie à la réservation.',
+    },
+    {
+      question: 'Que se passe-t-il après les soixante jours ?',
+      reponse:
+        'Vous réglez un tarif par apprenant, au mois ou à l’année, depuis votre '
+        + 'espace : rien n’est prélevé automatiquement.',
+    },
+  ],
+  final: {
+    titre: { avant: 'Mettez vos formations ', surligne: 'en ligne.', apres: '' },
+    texte:
+      'Soixante jours pour ajouter vos formateurs, publier vos cours et '
+      + 'inviter vos apprenants, sans rien payer.',
   },
 }
 
@@ -926,7 +1124,7 @@ export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
   },
 })
 
-export const PAGES: PageDuSite[] = [ECOLES, ELEVES, PARENTS, PROFESSEURS].map(
+export const PAGES: PageDuSite[] = [ECOLES, CABINETS, ELEVES, PARENTS, PROFESSEURS].map(
   habiller,
 )
 
@@ -963,128 +1161,193 @@ export const LABORATOIRES: PageLaboratoires = habiller<PageLaboratoires>({
  * Rien d'inventé : « Seize labos » et « cinq défis » sont comparés à
  * `LABOS` et à `DEFIS_PAR_JOUR` par une épreuve.
  */
-export interface Colonne {
+/* --- L'accueil : les cabinets de formation et les écoles (31/12) ----------
+ *
+ * Décision du propriétaire, le 31/12 : le site sert d'abord les cabinets de
+ * formation professionnelle et les écoles. Les élèves et les professeurs
+ * gardent leur page (`/eleves`, `/enseignants`), sous « Professeurs et
+ * élèves » dans le menu.
+ *
+ * Ce que le directeur se demande avant de cliquer : vais-je toucher plus
+ * d'apprenants, est-ce du travail en plus, mes contenus restent-ils à moi ?
+ * Chaque section répond à l'une des trois. L'ancienne version : le
+ * scratchpad du 31/12 (`avant-site-b2b`).
+ */
+
+/** Une carte de cours de la vitrine : un vrai cours, ou un exemple. */
+export interface CarteDeCours {
   titre: string
-  texte: string
+  minutes: number
+  /** Le cabinet ou l'école ; `null` pour un professeur indépendant. */
+  etablissement: string | null
+  formateur: string
+  matiere: string | null
 }
 
 export interface PageDAccueil {
   titreDeLaPage: string
   appel: string
-  hero: {
-    surTitre: string
-    titre: Titre
-    texte: string
-    rassure: string
-    portes: { texte: string; vers: string }[]
-  }
-  apprendre: {
-    etiquette: string
-    titre: Titre
-    colonnes: Colonne[]
-    fonctions: string[]
+  inscription: string
+  hero: { surTitre: string; titre: Titre; texte: string; rassure: string }
+  cours: {
+    tous: string
+    professionnels: string
     lien: { texte: string; vers: string }
+    /**
+     * Les exemples, tant que le catalogue public n'a pas trois cours dans
+     * une rangée. Des noms visiblement fictifs (« Cabinet Exemple ») : une
+     * carte inventée ne doit jamais se lire comme un client.
+     */
+    exemples: { tous: CarteDeCours[]; professionnels: CarteDeCours[] }
   }
-  labo: { titre: Titre; texte: string; lien: { texte: string; vers: string } }
-  enseigner: {
-    etiquette: string
+  benefices: {
     titre: Titre
-    blocs: (Colonne & { visuel: Visuel })[]
-    lien: { texte: string; vers: string }
+    liste: { titre: string; texte: string; exemples?: string[] }[]
   }
-  etablissements: {
-    etiquette: string
+  fonctions: {
     titre: Titre
-    colonnes: Colonne[]
-    visuel: Visuel
-    lien: { texte: string; vers: string }
+    cartes: { titre: string; texte: string; icone: IconName }[]
   }
+  etapes: { titre: string; liste: { titre: string; texte: string }[] }
+  questions: { question: string; reponse: string }[]
   final: { titre: Titre; texte: string }
 }
 
 export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
-  titreDeLaPage: 'EduQuali — Le savoir, par des Guinéens, pour les Guinéens',
-  appel: 'Créer un compte gratuit',
+  titreDeLaPage: 'EduQuali — Mettez vos formations en ligne, touchez toute la Guinée',
+  appel: 'Essayer gratuitement',
+  inscription: '/inscription/etablissement',
   hero: {
-    surTitre: 'Notre mission',
-    titre: { avant: 'Le savoir, par des Guinéens, ', surligne: 'pour les Guinéens.', apres: '' },
-    texte: 'Cours en direct, labos et assistant IA pour apprendre. Un espace pour enseigner ou gérer votre école.',
-    rassure: 'Sans carte bancaire.',
-    portes: [
-      { texte: 'J’apprends', vers: '#apprendre' },
-      { texte: 'J’enseigne', vers: '#enseigner' },
-      { texte: 'Je dirige une école ou un cabinet', vers: '#etablissements' },
-    ],
+    surTitre: 'Pour les cabinets de formation et les écoles',
+    titre: { avant: 'Mettez vos formations en ligne. ', surligne: 'Touchez toute la Guinée.', apres: '' },
+    texte: 'Cours en direct, vidéos, quiz, labos et assistant IA, à votre nom. Vos contenus restent à vous.',
+    rassure: '60 jours gratuits, sans carte bancaire.',
   },
-  apprendre: {
-    etiquette: 'Élèves et apprenants',
-    titre: { avant: 'Apprenez à votre rythme. ', surligne: 'Progressez à chaque cours.', apres: '' },
-    colonnes: [
+  cours: {
+    tous: 'Tous les cours',
+    professionnels: 'Formations professionnelles',
+    lien: { texte: 'Voir tout le catalogue', vers: '/cours' },
+    exemples: {
+      tous: [
+        { titre: 'Les fonctions, chapitre par chapitre', minutes: 145, etablissement: 'Groupe scolaire Exemple', formateur: 'Mamadou Diallo', matiere: 'Mathématiques' },
+        { titre: 'Électricité : la loi d’Ohm en exercices', minutes: 95, etablissement: 'Groupe scolaire Exemple', formateur: 'Ibrahima Condé', matiere: 'Physique' },
+        { titre: 'Préparer le BAC : les probabilités', minutes: 120, etablissement: 'Lycée Exemple', formateur: 'Kadiatou Sow', matiere: 'Mathématiques' },
+      ],
+      professionnels: [
+        { titre: 'Gestion de la maintenance industrielle', minutes: 380, etablissement: 'Cabinet Exemple', formateur: 'Alpha Barry', matiere: 'Maintenance' },
+        { titre: 'Auxiliaire de vie sociale : les gestes du quotidien', minutes: 240, etablissement: 'Centre de formation Exemple', formateur: 'Aminata Touré', matiere: 'Santé' },
+        { titre: 'Accompagner une personne en situation de handicap', minutes: 210, etablissement: 'Cabinet Exemple', formateur: 'Fatoumata Bah', matiere: 'Accompagnement' },
+      ],
+    },
+  },
+  benefices: {
+    titre: { avant: 'Formez plus d’apprenants. ', surligne: 'Sans travailler plus.', apres: '' },
+    liste: [
       {
-        titre: 'Élèves',
-        texte: 'Les cours de la 10e année, chapitre par chapitre. Des examens blancs du BEPC et du BAC, préparés par vos professeurs.',
+        titre: 'Touchez toute la Guinée',
+        texte:
+          'Vos apprenants vous suivent depuis Conakry, Kankan ou Labé, sur leur téléphone. '
+          + 'Gardez un cours privé pour vos classes, ou vendez-le à toute la communauté EduQuali.',
       },
       {
-        titre: 'Professionnels',
-        texte: 'Les cours en direct et en vidéo de votre formateur. L’assistant IA vous guide pas à pas.',
+        titre: 'Gardez tout à votre nom',
+        texte:
+          'Votre logo et votre couleur dans l’espace de vos apprenants et sur le lien de vos classes. '
+          + 'Vos cours et vos vidéos restent à vous.',
+      },
+      {
+        titre: 'Créez plus vite avec l’IA',
+        texte: 'Le Studio IA prépare vos contenus ; vous les relisez, puis vous les publiez.',
+        exemples: [
+          'Un cours complet : le plan, les chapitres, les exercices et leurs corrigés.',
+          'Le script d’une vidéo, scène par scène.',
+          'Un quiz, rangé dans vos quiz pour relecture.',
+          'Vos propres laboratoires interactifs, créés avec le Studio IA à partir de nos modèles.',
+          'Des clips courts tirés de vos vidéos, pour les réseaux.',
+          'Et vos apprenants transforment un PDF en carte mentale, fiches et QCM.',
+        ],
       },
     ],
-    fonctions: ['Cours vidéo', 'Examens et quiz', 'Labos', 'Cartes mentales', 'Cours en direct et enregistrements'],
-    lien: { texte: 'Voir toutes les fonctionnalités', vers: '/fonctionnalites' },
   },
-  labo: {
-    titre: { avant: 'Essayez un labo. ', surligne: 'Sans compte.', apres: '' },
-    texte: 'Seize labos, et cinq nouveaux défis chaque jour.',
-    lien: { texte: 'Voir tous les laboratoires', vers: '/laboratoires' },
-  },
-  enseigner: {
-    etiquette: 'Professeurs ou formateurs',
-    titre: { avant: 'Créez vos cours avec l’IA. ', surligne: 'Vendez-les à votre prix.', apres: '' },
-    blocs: [
-      // Le Studio IA, depuis qu'il existe (lot 2) : sa vraie capture.
+  fonctions: {
+    titre: { avant: 'Tout ce qu’il vous faut. ', surligne: 'Dans un seul espace.', apres: '' },
+    cartes: [
       {
+        icone: 'chat',
+        titre: 'Des groupes d’échange',
+        texte: 'Un groupe par classe ou par formation, entre le formateur et ses apprenants : exercices, fichiers et questions.',
+      },
+      {
+        icone: 'video',
+        titre: 'Enregistrez une fois, vendez sans limite',
+        texte: 'Chaque séance en direct est enregistrée pour vos apprenants. Vos cours vidéo se vendent autant de fois qu’on les achète.',
+      },
+      {
+        icone: 'flask',
+        titre: 'Des laboratoires interactifs',
+        texte: 'Vos apprenants expérimentent sur leur téléphone, avec cinq défis par jour dans chaque labo.',
+      },
+      {
+        icone: 'users',
+        titre: 'La gestion de vos apprenants',
+        texte: 'Classes, formations et inscriptions : vous ajoutez, modifiez et retirez vos apprenants en quelques gestes.',
+      },
+      {
+        icone: 'gauge',
+        titre: 'Un tableau de bord',
+        texte: 'La présence de chaque apprenant à la minute, par classe et par semaine.',
+      },
+      {
+        icone: 'send',
+        titre: 'Un seul lien',
+        texte: 'Un lien par classe, à partager sur WhatsApp : l’apprenant l’ouvre et rejoint la classe dès votre accord.',
+      },
+      {
+        icone: 'bell',
+        titre: 'L’invitation par SMS',
+        texte: 'Collez la liste de vos apprenants : chacun reçoit un SMS avec le lien pour s’inscrire.',
+      },
+      {
+        icone: 'broadcast',
+        titre: 'Un réseau d’apprenants élargi',
+        texte: 'Vos cours publics et vos annonces paraissent chez les apprenants d’EduQuali. De quoi vous faire connaître au-delà de votre ville.',
+      },
+      {
+        icone: 'sparkle',
         titre: 'Le Studio IA',
-        texte:
-          'Écrivez un cours, un quiz ou le script d’une vidéo, créez votre labo, tirez des clips courts de vos vidéos. '
-          + 'Votre première création est offerte.',
-        visuel: 'studio',
-      },
-      {
-        titre: 'Votre catalogue',
-        texte:
-          'Vos cours vidéo, vos séances et vos quiz, sur une page à votre nom. '
-          + 'Vous partagez son lien sur WhatsApp.',
-        visuel: 'page-prof',
-      },
-      {
-        titre: 'Vos gains',
-        texte:
-          `Vous gardez ${PART_DU_PROFESSEUR} de chaque vente. `
-          + 'Vous retirez votre argent par Orange Money ou MTN.',
-        visuel: 'tableau-prof',
+        texte: 'Cours, quiz, scripts, labos et clips, préparés avec l’IA et relus par vous.',
       },
     ],
-    lien: { texte: 'Découvrir l’espace enseignant', vers: '/enseignants' },
   },
-  etablissements: {
-    etiquette: 'Écoles et cabinets de formation',
-    titre: { avant: 'Créez vos classes virtuelles. ', surligne: 'Suivez chaque apprenant.', apres: '' },
-    colonnes: [
-      {
-        titre: 'Écoles',
-        texte: 'Vos classes, vos professeurs et la présence comptée à la minute. Dès l’abonnement Pro, des attestations vérifiables en ligne.',
-      },
-      {
-        titre: 'Cabinets de formation',
-        texte: 'Vos formations, vos formateurs et vos apprenants. Dès l’abonnement Pro, le suivi de leurs paiements et leurs attestations.',
-      },
+  etapes: {
+    titre: 'Comment commencer',
+    liste: [
+      { titre: 'Créez votre espace', texte: 'Votre numéro, un mot de passe et le nom de votre établissement.' },
+      { titre: 'Ajoutez vos formateurs et vos cours', texte: 'Vous créez le compte de chaque formateur, puis vous publiez vos cours.' },
+      { titre: 'Partagez un lien', texte: 'Un lien par classe, par SMS ou sur WhatsApp : vos apprenants vous rejoignent.' },
     ],
-    visuel: 'tableau',
-    lien: { texte: 'Voir l’offre établissements et cabinets', vers: '/ecoles' },
   },
+  questions: [
+    {
+      question: 'Mes contenus m’appartiennent-ils ?',
+      reponse: 'Oui. Vos cours, vos vidéos et vos documents restent à vous, et vous pouvez les retirer quand vous voulez.',
+    },
+    {
+      question: 'Combien cela coûte-t-il ?',
+      reponse: 'Soixante jours gratuits, puis un tarif par apprenant et par mois, selon l’abonnement. Rien n’est prélevé automatiquement.',
+    },
+    {
+      question: 'Et si la connexion de mes apprenants est faible ?',
+      reponse: 'Un mode économie garde le son et l’écran partagé. Chaque séance se rattrape sur son enregistrement, en vidéo légère ou en audio seul.',
+    },
+    {
+      question: 'Les séances en direct sont-elles comprises ?',
+      reponse: 'Oui, celles de vos formateurs, de 4 à 10 par apprenant et par mois selon l’abonnement. Au-delà, la séance se paie à la réservation.',
+    },
+  ],
   final: {
-    titre: { avant: 'Commencez aujourd’hui. ', surligne: 'C’est gratuit.', apres: '' },
-    texte: 'Les labos et l’assistant dès l’inscription. Chaque cours payant affiche son prix avant l’achat.',
+    titre: { avant: 'Essayez EduQuali. ', surligne: '60 jours gratuits.', apres: '' },
+    texte: 'Ajoutez vos formateurs, publiez vos cours et invitez vos apprenants.',
   },
 })
 

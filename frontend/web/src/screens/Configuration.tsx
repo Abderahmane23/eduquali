@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { api } from '../api'
@@ -8,7 +8,9 @@ import {
   // mal — meme quand le compilateur s'y retrouve.
   classe as classeApi,
   ecole,
+  marqueBlanche,
   serveurDisponible,
+  type ReglagesDeMarque,
   type ProfesseurCree,
   type ClasseEcole,
   type FicheClasse,
@@ -39,6 +41,9 @@ import { celebrer } from '../components/Reussite'
 import { MotDeChouette } from '../components/Chouette'
 import { NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
 import { servicesDeLaFormule } from '../lib/formules'
+import { couleurLisible, estLisible, lireCouleur } from '../lib/marque'
+import { useMarque } from '../app/marque'
+import { ApiError } from '../api/client'
 
 /**
  * La page de configuration d'un établissement.
@@ -73,12 +78,13 @@ export function Configuration() {
   // mènent droit au dialogue d'abonnement ou de visibilité.
   const { state } = useLocation()
   const [ouvert, setOuvert] = useState<
-    'classe' | 'professeur' | 'abonnement' | 'visibilite' | null
+    'classe' | 'professeur' | 'abonnement' | 'visibilite' | 'marque' | null
   >(() => {
     const demande = (state as { ouvrir?: string } | null)?.ouvrir
     // « Ajouter un professeur » s'ouvre aussi depuis l'onglet Professeurs (lot 4).
     // « Créer une classe » s'ouvre aussi depuis le tableau de bord (30/12).
-    return demande === 'abonnement' || demande === 'visibilite' || demande === 'professeur' || demande === 'classe' ? demande : null
+    // « Votre logo et vos couleurs » s'ouvre depuis « Mon établissement » (31/12).
+    return demande === 'abonnement' || demande === 'visibilite' || demande === 'professeur' || demande === 'classe' || demande === 'marque' ? demande : null
   })
   const [dejaInscrit, setDejaInscrit] = useState(false)
   // La classe qui vient d'être créée : la chouette la nomme (21/12). Le
@@ -263,6 +269,197 @@ export function Configuration() {
           <Visibilite />
         </Dialogue>
       ) : null}
+
+      {ouvert === 'marque' ? (
+        <Dialogue titre="Votre logo et vos couleurs" onFermer={fermer}>
+          <VotreMarque />
+        </Dialogue>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * La marque blanche (31/12) : le logo et la couleur de l'établissement.
+ *
+ * Ses élèves, ses professeurs et la page de son lien de classe s'affichent à
+ * ses couleurs. L'aperçu montre un bouton dans la couleur choisie ; une
+ * couleur trop claire pour un texte blanc est refusée, avec la couleur
+ * voisine qui se lit proposée en un geste (`lib/marque.ts`, même calcul que
+ * le serveur).
+ */
+function VotreMarque() {
+  const { relire } = useMarque()
+  const reglages = useAsync(() => marqueBlanche.reglages(), [])
+  const [actuels, setActuels] = useState<ReglagesDeMarque>()
+  const [couleur, setCouleur] = useState('#3a2fc9')
+  const [envoi, setEnvoi] = useState<'logo' | 'couleur' | null>(null)
+  const [erreur, setErreur] = useState<string>()
+  const [enregistre, setEnregistre] = useState<string>()
+
+  useEffect(() => {
+    if (!reglages.data) return
+    setActuels(reglages.data)
+    if (reglages.data.couleur) setCouleur(reglages.data.couleur)
+  }, [reglages.data])
+
+  const lue = lireCouleur(couleur)
+  const lisible = lue ? estLisible(lue) : false
+  const proposee = lue && !lisible ? couleurLisible(lue) : null
+
+  const appliquer = (suivants: ReglagesDeMarque, message: string) => {
+    setActuels(suivants)
+    setEnregistre(message)
+    relire()
+  }
+
+  const enregistrer = async (corps: { couleur?: string | null; cle?: string; retirerLogo?: boolean }, message: string) => {
+    setErreur(undefined)
+    setEnregistre(undefined)
+    try {
+      appliquer(await marqueBlanche.enregistrer(corps), message)
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Vos réglages n’ont pas été enregistrés.')
+      const suggestion = cause instanceof ApiError ? lireCouleur(cause.details?.suggestion) : null
+      if (suggestion) setCouleur(suggestion)
+    }
+  }
+
+  const deposerLogo = async (fichier: File) => {
+    setErreur(undefined)
+    setEnregistre(undefined)
+    if (fichier.size > 512 * 1024) {
+      setErreur('Le logo doit peser moins de 512 Ko.')
+      return
+    }
+    setEnvoi('logo')
+    try {
+      const { key, uploadUrl } = await marqueBlanche.depot(fichier.type, fichier.size)
+      const reponse = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': fichier.type },
+        body: fichier,
+      })
+      if (!reponse.ok) throw new Error('Le logo n’a pas pu être envoyé. Réessayez.')
+      await enregistrer({ cle: key }, 'Votre logo est enregistré.')
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Le logo n’a pas pu être envoyé. Réessayez.')
+    } finally {
+      setEnvoi(null)
+    }
+  }
+
+  if (reglages.loading && !actuels) return <Skeleton height={180} count={1} />
+  if (reglages.error && !actuels) {
+    return <Banner tone="ko" onReessayer={reglages.reload}>{reglages.error}</Banner>
+  }
+
+  return (
+    <div className="stack">
+      <p className="muted small">
+        Vos élèves et vos professeurs voient votre logo et votre couleur dans leur
+        espace, et sur le lien de vos classes.
+      </p>
+
+      {erreur ? <Banner tone="ko">{erreur}</Banner> : null}
+      {enregistre ? <Banner tone="violette">{enregistre}</Banner> : null}
+
+      <Field label="Logo" hint="PNG, JPEG ou WebP, moins de 512 Ko. Un fond transparent rend mieux.">
+        <div className="marque__logo">
+          {actuels?.logo ? (
+            <img src={actuels.logo} alt={`Logo de ${actuels.nom}`} className="marque__apercu-logo" />
+          ) : (
+            <span className="faint small">Aucun logo pour l’instant.</span>
+          )}
+        </div>
+      </Field>
+      <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+        <label className="btn btn--ghost">
+          {envoi === 'logo' ? 'Envoi du logo…' : actuels?.logo ? 'Changer le logo' : 'Déposer votre logo'}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+            tabIndex={-1}
+            aria-hidden
+            disabled={envoi !== null}
+            onChange={(e) => {
+              const fichier = e.target.files?.[0]
+              e.target.value = ''
+              if (fichier) void deposerLogo(fichier)
+            }}
+          />
+        </label>
+        {actuels?.logo ? (
+          <Button variant="ghost" onClick={() => void enregistrer({ retirerLogo: true }, 'Le logo est retiré.')}>
+            Retirer le logo
+          </Button>
+        ) : null}
+      </div>
+
+      <Field label="Couleur principale">
+        <div className="row" style={{ gap: 'var(--espace-2)', alignItems: 'center' }}>
+          <input
+            type="color"
+            className="marque__nuancier"
+            value={lue ?? '#3a2fc9'}
+            aria-label="Choisir la couleur"
+            onChange={(e) => setCouleur(e.target.value)}
+          />
+          <TextInput
+            id="marque-couleur"
+            value={couleur}
+            maxLength={7}
+            spellCheck={false}
+            onChange={(e) => setCouleur(e.target.value)}
+          />
+        </div>
+      </Field>
+
+      {/* L'aperçu : un bouton dans la couleur, tel que les élèves le verront. */}
+      <div className="marque__apercu">
+        <span
+          className="marque__bouton"
+          style={{ background: lue ?? 'transparent', color: '#ffffff' }}
+        >
+          Rejoindre la séance
+        </span>
+        {!lue ? (
+          <span className="small muted">Écrivez la couleur au format #1f7a4d.</span>
+        ) : lisible ? (
+          <span className="small">Lisible : le texte blanc s’y lit bien.</span>
+        ) : (
+          <span className="small">
+            Trop claire pour un texte blanc.{' '}
+            {proposee ? (
+              <button type="button" className="lien-bouton" onClick={() => setCouleur(proposee)}>
+                Utiliser {proposee}
+              </button>
+            ) : null}
+          </span>
+        )}
+      </div>
+
+      <div className="row" style={{ gap: 'var(--espace-2)', flexWrap: 'wrap' }}>
+        <Button
+          disabled={!lue || !lisible || envoi !== null || lue === actuels?.couleur}
+          onClick={async () => {
+            setEnvoi('couleur')
+            await enregistrer({ couleur: lue }, 'Votre couleur est enregistrée.')
+            setEnvoi(null)
+          }}
+        >
+          {envoi === 'couleur' ? 'Enregistrement…' : 'Enregistrer la couleur'}
+        </Button>
+        {actuels?.couleur ? (
+          <Button
+            variant="ghost"
+            onClick={() => void enregistrer({ couleur: null }, 'La couleur d’EduQuali est rétablie.')}
+          >
+            Rétablir le violet
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }

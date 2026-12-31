@@ -21,6 +21,9 @@ export function PiedDuSite() {
         <div className="site-pied__marque">
           <strong>EduQuali</strong>
           <p>Conakry, République de Guinée</p>
+          {/* L'ouverture prévue (31/12), dite une fois, ici : le paiement ne
+              passe aujourd'hui qu'en francs guinéens. */}
+          <p>Bientôt au Sénégal, au Mali, au Burkina Faso et en Côte d’Ivoire.</p>
           <a href={LIEN_COURRIEL}>{COURRIEL}</a>
         </div>
         <nav className="site-pied__menu" aria-label="EduQuali pour">
@@ -30,8 +33,9 @@ export function PiedDuSite() {
             navigation cherche une porte vers chaque route déclarée, et elle
             lit des adresses, pas des variables.
           */}
+          <Link to="/cabinets">Les cabinets de formation</Link>
+          <Link to="/ecoles">Les écoles</Link>
           <Link to="/enseignants">Les professeurs</Link>
-          <Link to="/ecoles">Les établissements</Link>
           <Link to="/eleves">Les élèves</Link>
           <Link to="/parents">Les parents</Link>
         </nav>

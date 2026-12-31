@@ -1,81 +1,121 @@
-import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 
+import { adresseDeLaVignette, serveurDisponible, vitrineDesCours } from '../api/server'
 import { Affiche, Surlignage } from '../components/kit'
-import { AnimationDuHero } from './AnimationDuHero'
+import { Icon } from '../components/ui'
+import { COURRIEL, LIEN_COURRIEL, NUMEROS, lienTelephone, numeroAffiche } from '../lib/contact'
+import { useAsync } from '../lib/useAsync'
 import { ACCUEIL, TEMOIGNAGES, type Titre } from './contenu'
 import { Section } from './PagePublique'
 import { VisuelDuSite } from './Visuels'
-
-const LaboTableau = lazy(() => import('../labo/LaboTableau').then((m) => ({ default: m.LaboTableau })))
-
-/**
- * Monte son contenu quand la section approche de l'écran (revue de
- * performance, 29/12) : le labo et ses animations pèsent plus que le reste
- * de la page, et la plupart des visiteurs lisent le haut sans descendre.
- */
-function AlApproche({ children }: { children: ReactNode }) {
-  const repere = useRef<HTMLDivElement>(null)
-  const [proche, setProche] = useState(false)
-  useEffect(() => {
-    const el = repere.current
-    if (!el || proche) return
-    if (typeof IntersectionObserver === 'undefined') {
-      setProche(true)
-      return
-    }
-    const veilleur = new IntersectionObserver(
-      (entrees) => {
-        if (entrees.some((e) => e.isIntersecting)) setProche(true)
-      },
-      { rootMargin: '600px 0px' },
-    )
-    veilleur.observe(el)
-    return () => veilleur.disconnect()
-  }, [proche])
-  return <div ref={repere}>{proche ? children : null}</div>
-}
+import { dureeCourte, rangeeDeCours, teinteDeLaVignette, type CarteAffichee } from './vitrine'
 
 /**
- * La page d'accueil du site (28/12, soir).
+ * La page d'accueil du site : les cabinets de formation et les écoles (31/12).
  *
- * Un message pour tous, trois portes, puis une section par public — élèves
- * et apprenants, professeurs ou formateurs, écoles et cabinets — chacune
- * avec un vrai écran. Le texte vit dans `contenu.ts` (`ACCUEIL`), où les
- * épreuves le relisent. L'ancienne version : le scratchpad du 28/12.
+ * Décision du propriétaire : le site les sert d'abord. Les élèves et les
+ * professeurs gardent leur page, sous « Professeurs et élèves » dans le menu.
+ *
+ * L'ordre répond aux trois questions d'un directeur, dans l'ordre où il se
+ * les pose : à quoi ressemble un catalogue en ligne (les cours), qu'est-ce
+ * que j'y gagne (trois bénéfices), qu'est-ce que j'y trouve (les fonctions),
+ * puis comment commencer et ce que ça coûte. Le texte vit dans `contenu.ts`
+ * (`ACCUEIL`) ; l'ancienne page, dans le scratchpad du 31/12.
  */
 const rang = (n: number) => ({ '--rang': n }) as CSSProperties
 
-/**
- * Le drapeau de la Guinée (28/12) : trois bandes verticales, rouge, jaune et
- * vert. Ses couleurs sont celles du drapeau, pas de la charte : elles vivent
- * ici, et non dans `app.css`.
- */
-function DrapeauGuineen() {
+function TitreEnDeuxTemps({ titre }: { titre: Titre }) {
   return (
-    <svg className="accueil__drapeau" viewBox="0 0 3 2" width="24" height="16" role="img" aria-label="Drapeau de la Guinée">
-      <rect width="1" height="2" x="0" fill="#ce1126" />
-      <rect width="1" height="2" x="1" fill="#fcd116" />
-      <rect width="1" height="2" x="2" fill="#009460" />
-    </svg>
+    <h2 className="site-titre">
+      {titre.avant}
+      <Surlignage>{titre.surligne}</Surlignage>
+      {titre.apres}
+    </h2>
   )
 }
 
-/** Le titre d'une section : son public au-dessus, deux temps dessous. */
-function TeteDeSection({ etiquette, titre }: { etiquette: string; titre: Titre }) {
+/** Le bouton de la page : l'essai d'un établissement, le même en haut et en bas. */
+function Appel({ inverse }: { inverse?: boolean }) {
   return (
-    <div className="accueil__tete site-monte">
-      <p className="etiquette">{etiquette}</p>
-      <h2 className="site-titre">
-        {titre.avant}
-        <Surlignage>{titre.surligne}</Surlignage>
+    <Link
+      className={`btn ${inverse ? 'btn--inverse' : 'btn--primary'} btn--grand site-appel`}
+      to={ACCUEIL.inscription}
+    >
+      {ACCUEIL.appel}
+    </Link>
+  )
+}
+
+/**
+ * La vignette d'un cours : la couverture du vrai cours quand elle existe,
+ * sinon la couleur de sa matière et le signe de lecture. Rien de lourd :
+ * l'image ne se charge qu'à l'approche (`loading="lazy"`), et une vignette
+ * dessinée ne pèse rien sur un forfait guinéen.
+ */
+function Vignette({ carte, numero }: { carte: CarteAffichee; numero: number }) {
+  const [sansImage, setSansImage] = useState(false)
+  const couverture = carte.id && !sansImage ? adresseDeLaVignette(carte.id) : null
+  const duree = dureeCourte(carte.minutes)
+  return (
+    <div className="vitrine__vignette" style={{ '--teinte': teinteDeLaVignette(carte.matiere, numero) } as CSSProperties}>
+      {couverture ? (
+        <img src={couverture} alt="" loading="lazy" decoding="async" onError={() => setSansImage(true)} />
+      ) : (
+        <span className="vitrine__lecture" aria-hidden="true">
+          <Icon name="play" size={28} />
+        </span>
+      )}
+      {carte.matiere ? <span className="vitrine__matiere">{carte.matiere}</span> : null}
+      {duree ? <span className="vitrine__duree">{duree}</span> : null}
+    </div>
+  )
+}
+
+function CarteDeCours({ carte, numero }: { carte: CarteAffichee; numero: number }) {
+  const corps = (
+    <>
+      <Vignette carte={carte} numero={numero} />
+      <h3 className="vitrine__titre">{carte.titre}</h3>
+      {carte.etablissement ? <p className="vitrine__ecole">{carte.etablissement}</p> : null}
+      <p className="vitrine__formateur">{carte.formateur}</p>
+    </>
+  )
+  return (
+    <li className="vitrine__carte site-monte" style={rang(numero)}>
+      {/* Un vrai cours ouvre sa fiche ; un exemple ne mène nulle part. */}
+      {carte.id ? (
+        <Link to={`/cours/${encodeURIComponent(carte.id)}`} className="vitrine__lien">
+          {corps}
+        </Link>
+      ) : (
+        corps
+      )}
+    </li>
+  )
+}
+
+function RangeeDeCours({ titre, cartes, id }: { titre: string; cartes: CarteAffichee[]; id: string }) {
+  return (
+    <div className="vitrine__rangee" aria-labelledby={id}>
+      <h2 className="site-titre vitrine__tete" id={id}>
+        {titre}
       </h2>
+      <ul className="vitrine__cartes">
+        {cartes.map((carte, numero) => (
+          <CarteDeCours key={carte.id ?? carte.titre} carte={carte} numero={numero} />
+        ))}
+      </ul>
     </div>
   )
 }
 
 export function AccueilDuSite() {
   const page = ACCUEIL
+  const vitrine = useAsync(
+    () => (serveurDisponible ? vitrineDesCours.lire() : Promise.resolve({ tous: [], professionnels: [] })),
+    [],
+  )
 
   useEffect(() => {
     const avant = document.title
@@ -85,71 +125,84 @@ export function AccueilDuSite() {
     }
   }, [page.titreDeLaPage])
 
+  const tous = rangeeDeCours(vitrine.data?.tous ?? [], page.cours.exemples.tous)
+  const professionnels = rangeeDeCours(vitrine.data?.professionnels ?? [], page.cours.exemples.professionnels)
+
   return (
     <div className="site">
-      {/* --- 1. La mission, pour tous, et trois portes ---------------------- */}
+      {/* --- 1. La promesse ---------------------------------------------- */}
       <header className="site-hero">
         <div className="site-grille">
           <div className="site-hero__texte">
-            <p className="etiquette accueil__mission">
-              <DrapeauGuineen />
-              {page.hero.surTitre}
-            </p>
+            <p className="etiquette">{page.hero.surTitre}</p>
             <Affiche before={page.hero.titre.avant} accented={page.hero.titre.surligne} after={page.hero.titre.apres} />
             <p className="site-hero__promesse">{page.hero.texte}</p>
             <div className="site-gestes">
-              <Link className="btn btn--primary btn--grand site-appel" to="/inscription">
-                {page.appel}
-              </Link>
+              <Appel />
               <p className="site-rassure">{page.hero.rassure}</p>
             </div>
-            <nav className="accueil__portes" aria-label="Pour qui">
-              {page.hero.portes.map((porte) => (
-                <a key={porte.vers} className="accueil__porte" href={porte.vers}>
-                  {porte.texte}
-                </a>
-              ))}
-            </nav>
           </div>
-          <div className="site-hero__ecran site-ecran site-ecran--violette accueil__animation">
-            <AnimationDuHero />
+          <div className="site-hero__ecran site-ecran site-ecran--violette">
+            <VisuelDuSite nom="tableau" prioritaire />
           </div>
         </div>
       </header>
 
-      {/* --- 2. Élèves et apprenants ---------------------------------------- */}
-      <Section className="site-bande site-bande--feuille accueil__bande" id="apprendre">
-        <div className="accueil__public">
-          <div className="accueil__public-texte">
-            <TeteDeSection etiquette={page.apprendre.etiquette} titre={page.apprendre.titre} />
-            <div className="accueil__colonnes">
-              {page.apprendre.colonnes.map((c, index) => (
-                <div key={c.titre} className="accueil__colonne site-monte" style={rang(index)}>
-                  <strong>{c.titre}</strong>
-                  <p>{c.texte}</p>
-                </div>
-              ))}
-            </div>
-            <ul className="accueil__fonctions" aria-label="Ce que vous y trouvez">
-              {page.apprendre.fonctions.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <Link to={page.apprendre.lien.vers}>{page.apprendre.lien.texte}</Link>
-          </div>
-          <div className="site-ecran site-ecran--violette accueil__ecrans">
-            <div className="eventail">
-              {(['classement', 'lecon', 'quiz'] as const).map((nom, i) => (
-                <div className={`eventail__ecran eventail__ecran--${i}`} key={nom}>
-                  <VisuelDuSite nom={nom} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {/* --- 2. Les cours : tous, puis les formations professionnelles ---- */}
+      <Section className="site-bande site-bande--feuille">
+        {/* Les vrais cours, quand la vitrine en a ; des exemples sinon. Pas
+            d'attente visible : les exemples tiennent la place. */}
+        <RangeeDeCours titre={page.cours.tous} cartes={tous} id="vitrine-tous" />
+        <RangeeDeCours titre={page.cours.professionnels} cartes={professionnels} id="vitrine-pro" />
+        <p className="site-lien">
+          <Link to={page.cours.lien.vers}>{page.cours.lien.texte}</Link>
+        </p>
       </Section>
 
-      {/* --- 3. Ce qu'en disent ceux qui l'utilisent ---------------------- */}
+      {/* --- 3. Trois bénéfices ------------------------------------------ */}
+      <Section className="site-bande site-bande--pale">
+        <div className="site-tete site-monte">
+          <TitreEnDeuxTemps titre={page.benefices.titre} />
+        </div>
+        <ul className="site-trois">
+          {page.benefices.liste.map((b, index) => (
+            <li key={b.titre} className="site-point site-monte" style={rang(index)}>
+              <h3>{b.titre}</h3>
+              <p>{b.texte}</p>
+              {b.exemples ? (
+                <ul className="accueil__exemples">
+                  {b.exemples.map((exemple) => (
+                    <li key={exemple}>{exemple}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* --- 4. Les fonctions, une carte chacune ------------------------- */}
+      <Section className="site-bande site-bande--feuille" id="fonctions">
+        <div className="site-tete site-monte">
+          <TitreEnDeuxTemps titre={page.fonctions.titre} />
+        </div>
+        <ul className="accueil__fonctions-cartes">
+          {page.fonctions.cartes.map((carte, index) => (
+            <li key={carte.titre} className="accueil__fonction site-monte" style={rang(index % 3)}>
+              <span className="tile" aria-hidden="true">
+                <Icon name={carte.icone} size={22} />
+              </span>
+              <h3>{carte.titre}</h3>
+              <p>{carte.texte}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="site-lien">
+          <Link to="/fonctionnalites">Voir toutes les fonctionnalités</Link>
+        </p>
+      </Section>
+
+      {/* --- 5. Ce qu'en disent les apprenants --------------------------- */}
       <Section className="site-bande site-bande--pale accueil__bande">
         <h2 className="site-titre site-tete site-monte">{TEMOIGNAGES.titre}</h2>
         <ul className="site-temoignages">
@@ -175,67 +228,51 @@ export function AccueilDuSite() {
         </ul>
       </Section>
 
-      {/* --- 4. Un labo à essayer, ici ------------------------------------ */}
-      <Section className="site-bande site-bande--feuille accueil__bande accueil__labo" id="labo">
-        <div className="site-tete-gauche site-monte">
-          <h2 className="site-titre">
-            {page.labo.titre.avant}
-            <Surlignage>{page.labo.titre.surligne}</Surlignage>
-          </h2>
-          <p>
-            {page.labo.texte} <Link to={page.labo.lien.vers}>{page.labo.lien.texte}</Link>.
-          </p>
-        </div>
-        <AlApproche>
-          <Suspense fallback={null}>
-            <LaboTableau mode="visiteur" />
-          </Suspense>
-        </AlApproche>
-      </Section>
-
-      {/* --- 5. Professeurs ou formateurs --------------------------------- */}
-      <Section className="site-bande site-bande--pale accueil__bande" id="enseigner">
-        <TeteDeSection etiquette={page.enseigner.etiquette} titre={page.enseigner.titre} />
-        <ul className="accueil__blocs">
-          {page.enseigner.blocs.map((b, index) => (
-            <li key={b.titre} className="accueil__bloc site-monte" style={rang(index)}>
-              <div className="accueil__bloc-texte">
-                <h3>{b.titre}</h3>
-                <p>{b.texte}</p>
-              </div>
-              <div className="site-ecran site-ecran--violette accueil__bloc-ecran">
-                <VisuelDuSite nom={b.visuel} />
+      {/* --- 6. Les trois étapes ----------------------------------------- */}
+      <Section className="site-bande site-bande--jaune">
+        <h2 className="site-titre site-tete site-monte">{page.etapes.titre}</h2>
+        <ol className="site-trois">
+          {page.etapes.liste.map((etape, index) => (
+            <li className="site-etape site-monte" style={rang(index)} key={etape.titre}>
+              <span className="site-etape__rang" aria-hidden="true">
+                {index + 1}
+              </span>
+              <div>
+                <h3>{etape.titre}</h3>
+                <p>{etape.texte}</p>
               </div>
             </li>
           ))}
-        </ul>
-        <p className="accueil__suite">
-          <Link to={page.enseigner.lien.vers}>{page.enseigner.lien.texte}</Link>
-        </p>
-      </Section>
-
-      {/* --- 6. Écoles et cabinets de formation --------------------------- */}
-      <Section className="site-bande site-bande--feuille accueil__bande" id="etablissements">
-        <div className="accueil__public">
-          <div className="accueil__public-texte">
-            <TeteDeSection etiquette={page.etablissements.etiquette} titre={page.etablissements.titre} />
-            <div className="accueil__colonnes">
-              {page.etablissements.colonnes.map((c, index) => (
-                <div key={c.titre} className="accueil__colonne site-monte" style={rang(index)}>
-                  <strong>{c.titre}</strong>
-                  <p>{c.texte}</p>
-                </div>
-              ))}
-            </div>
-            <Link to={page.etablissements.lien.vers}>{page.etablissements.lien.texte}</Link>
-          </div>
-          <div className="site-ecran site-ecran--violette accueil__ecran-seul">
-            <VisuelDuSite nom={page.etablissements.visuel} />
-          </div>
+        </ol>
+        <div className="site-gestes">
+          <Appel />
         </div>
       </Section>
 
-      {/* --- 7. L'appel ---------------------------------------------------- */}
+      {/* --- 7. Vos questions -------------------------------------------- */}
+      <Section className="site-bande site-bande--feuille">
+        <div className="site-tete-gauche site-tete-gauche--colle">
+          <h2 className="site-titre">Vos questions</h2>
+          <p>
+            Une autre question&nbsp;? Appelez le{' '}
+            <a href={lienTelephone(NUMEROS[0])}>{numeroAffiche(NUMEROS[0])}</a>{' '}
+            ou écrivez à <a href={LIEN_COURRIEL}>{COURRIEL}</a>.
+          </p>
+        </div>
+        <div className="site-suite">
+          {page.questions.map((q) => (
+            <details className="site-question" key={q.question}>
+              <summary>{q.question}</summary>
+              <p>{q.reponse}</p>
+            </details>
+          ))}
+          <p className="site-lien">
+            <Link to="/tarifs">Voir tous les tarifs</Link>
+          </p>
+        </div>
+      </Section>
+
+      {/* --- 8. L'appel, le même qu'en haut ------------------------------ */}
       <Section className="site-bande site-final">
         <div className="site-final__corps site-monte">
           <h2>
@@ -244,10 +281,16 @@ export function AccueilDuSite() {
           </h2>
           <p>{page.final.texte}</p>
           <div className="site-gestes">
-            <Link className="btn btn--inverse btn--grand site-appel" to="/inscription">
-              {page.appel}
-            </Link>
+            <Appel inverse />
           </div>
+          <p className="site-final__contact">
+            <span>Vous préférez en parler&nbsp;?</span>
+            {NUMEROS.map((numero) => (
+              <a key={numero} href={lienTelephone(numero)}>
+                {numeroAffiche(numero)}
+              </a>
+            ))}
+          </p>
         </div>
       </Section>
     </div>

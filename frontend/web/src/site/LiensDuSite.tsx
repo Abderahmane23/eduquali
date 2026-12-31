@@ -29,21 +29,31 @@ type Groupe = { libelle: string; liens: readonly Lien[] }
 export const ONGLETS_AU_PLUS = 5
 
 export const MENU_DU_SITE: readonly (Lien | Groupe)[] = [
-  // L'accueil (28/12) : une page pour les élèves et les enseignants ; les
-  // pages « Élèves et parents » quittent le menu (elles restent au pied).
-  { libelle: 'Accueil', chemin: '/', aussi: ['/enseignants'] },
-  // Toutes les fonctions sur une page (28/12, soir) ; les laboratoires et
-  // les Olympiades, qui formaient « Activités », y sont présentés.
-  {
-    libelle: 'Fonctionnalités',
-    chemin: '/fonctionnalites',
-    aussi: ['/laboratoires', '/olympiades'],
-  },
-  // Les cabinets de formation sont des clients, comme les écoles (28/12).
-  { libelle: 'Établissements et cabinets', chemin: '/ecoles', aussi: [] },
+  /*
+   * Les cabinets de formation et les écoles d'abord (31/12) : le site les
+   * sert en premier. L'enseigne mène à l'accueil, qui leur parle à tous deux.
+   */
+  { libelle: 'Cabinets', chemin: '/cabinets', aussi: [] },
+  { libelle: 'Écoles', chemin: '/ecoles', aussi: [] },
+  // Toutes les fonctions sur une page (28/12, soir).
+  { libelle: 'Fonctionnalités', chemin: '/fonctionnalites', aussi: [] },
   // Les tarifs, visibles (18/12) : c'est la question qu'on se pose avant
   // de s'inscrire.
   { libelle: 'Tarifs', chemin: '/tarifs', aussi: [] },
+  /*
+   * Les élèves et les professeurs gardent leur page (31/12), sous une liste :
+   * ils ne sont plus les premiers lecteurs du site.
+   */
+  {
+    libelle: 'Professeurs et élèves',
+    liens: [
+      { libelle: 'Professeurs', chemin: '/enseignants', aussi: ['/enseigner'] },
+      { libelle: 'Élèves', chemin: '/eleves', aussi: ['/eleves-et-parents'] },
+      { libelle: 'Parents', chemin: '/parents', aussi: [] },
+      { libelle: 'Laboratoires', chemin: '/laboratoires', aussi: [] },
+      { libelle: 'Olympiades', chemin: '/olympiades', aussi: [] },
+    ],
+  },
 ]
 
 /** Toutes les pages du menu, à plat : celles des listes comprises. */

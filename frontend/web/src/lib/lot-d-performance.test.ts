@@ -44,9 +44,12 @@ describe('le lot D de la revue de performance', () => {
     expect(existsSync(new URL('../components/Cloche.tsx', import.meta.url))).toBe(false)
   })
 
-  it('LE LABO DE L’ACCUEIL SE MONTE À L’APPROCHE', () => {
+  it('L’ACCUEIL NE CHARGE NI LABO NI IMAGE AVANT L’APPROCHE', () => {
+    // Le labo a quitté l'accueil le 31/12 (page des cabinets et des écoles) :
+    // il reste sur la page des élèves. Les couvertures de cours ne se
+    // chargent qu'à l'approche.
     const src = lire('site/AccueilDuSite.tsx')
-    expect(src).toContain('<AlApproche>')
-    expect(src).toContain("rootMargin: '600px 0px'")
+    expect(src).not.toContain('LaboTableau')
+    expect(src).toContain('loading="lazy"')
   })
 })

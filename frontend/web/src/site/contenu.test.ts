@@ -37,18 +37,23 @@ const visuels = readFileSync('src/site/Visuels.tsx', 'utf-8')
   .replace(/\/\/[^\n]*/g, '')
 
 describe('les lecteurs, dans l’ordre décidé', () => {
-  it('L’ACCUEIL POUR LES ÉLÈVES ET LES ENSEIGNANTS (28/12), les établissements à /ecoles', () => {
+  it('L’ACCUEIL POUR LES CABINETS ET LES ÉCOLES (31/12), chacun avec sa page', () => {
+    // 31/12 : le site sert d'abord les cabinets de formation et les écoles ;
+    // les cabinets ont leur page, à /cabinets.
     expect(PAGES.map((p) => p.cle)).toEqual([
       'ecoles',
+      'cabinets',
       'eleves',
       'parents',
       'professeurs',
     ])
+    expect(pageDe('cabinets').chemin).toBe('/cabinets')
     // La première page est l'accueil (`AccueilDuSite`, 28/12) ; la page des
     // professeurs passe à /enseignants, les écoles gardent la leur.
     expect(pageDe('professeurs').chemin).toBe('/enseignants')
     expect(pageDe('ecoles').chemin).toBe('/ecoles')
-    expect(pageDe('ecoles').hero.surTitre).toMatch(/écoles, centres et cabinets de formation/)
+    expect(pageDe('ecoles').hero.surTitre).toBe('Pour les écoles')
+    expect(pageDe('cabinets').hero.surTitre).toMatch(/cabinets et centres de formation/)
   })
 
   it('chaque page mène à l’inscription de son lecteur', () => {
@@ -68,21 +73,30 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     // 28/12 au soir : « Fonctionnalités » remplace « Activités », et les
     // cabinets de formation rejoignent les établissements.
     // 29/12 : « Entreprises et services » ajouté au lot 5, retiré le soir même.
+    // 31/12 : les cabinets et les écoles d'abord ; les élèves et les
+    // professeurs sous une liste. L'enseigne mène à l'accueil.
     expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
-      'Accueil',
+      'Cabinets',
+      'Écoles',
       'Fonctionnalités',
-      'Établissements et cabinets',
       'Tarifs',
+      'Professeurs et élèves',
     ])
     expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
     expect(ONGLETS_AU_PLUS).toBe(5)
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
-      'Accueil',
+      'Cabinets',
+      'Écoles',
       'Fonctionnalités',
-      'Établissements et cabinets',
       'Tarifs',
+      'Professeurs',
+      'Élèves',
+      'Parents',
+      'Laboratoires',
+      'Olympiades',
     ])
-    expect(LIENS_DU_SITE[0].chemin).toBe('/')
+    // L'accueil n'a plus d'onglet : l'enseigne y mène.
+    expect(app).toContain('<Link to="/" className="entete__marque">')
     for (const lien of LIENS_DU_SITE) {
       expect(app, lien.chemin).toContain(`path="${lien.chemin}"`)
     }
@@ -111,8 +125,11 @@ describe('un seul appel à l’action', () => {
      * (revue de navigation). Un verbe d'abord, et le même trois fois sur
      * la page — c'est le gabarit qui le pose.
      */
+    // 31/12 : les écoles et les cabinets ont le même appel que l'accueil et
+    // l'en-tête, l'essai de soixante jours d'un établissement.
     expect(PAGES.map((p) => p.appel)).toEqual([
-      'Créer l’espace de mon établissement',
+      'Essayer gratuitement',
+      'Essayer gratuitement',
       'Trouver un cours',
       'Créer le compte de mon enfant',
       'Publier mon cours',
@@ -472,7 +489,8 @@ describe('la revue du 15/12', () => {
       'La présence',
       'Le classement',
     ])
-    expect(accueil.aussi?.atouts).toHaveLength(2)
+    // La marque blanche s'y ajoute le 31/12.
+    expect(accueil.aussi?.atouts).toHaveLength(3)
   })
 
   it('CHAQUE SECTION ÉCRITE EST AFFICHÉE', () => {
@@ -490,19 +508,20 @@ describe('la revue du 15/12', () => {
     }
   })
 
-  it('« Créer un compte », dans l’en-tête, mène toujours au choix du profil', () => {
-    // Revue du 19/12 : le bouton générique mène au choix ; ceux de la page,
-    // au parcours de son lecteur.
+  it('« Essayer gratuitement », dans l’en-tête, mène à l’inscription d’un établissement', () => {
+    // 31/12 : le site sert d'abord les cabinets et les écoles. Les élèves et
+    // les professeurs s'inscrivent depuis leur page (revue du 19/12 : le
+    // bouton générique menait au choix du profil).
     const app = readFileSync('src/App.tsx', 'utf-8')
-    expect(app).toContain('<Link className="btn btn--primary" to="/inscription">')
+    expect(app).toContain('<Link className="btn btn--primary" to="/inscription/etablissement">')
   })
 
   it('LE LIEN PARTAGÉ DIT CE QUE DIT LA PAGE', () => {
     const tete = readFileSync('index.html', 'utf-8').replace(/<!--[\s\S]*?-->/g, '')
     // Faux : un professeur s'inscrit sans dossier vérifié.
     expect(tete).not.toMatch(/trois contrôles/)
-    // L'accueil commun depuis le 28/12 : l'aperçu suit la première page (30/12).
-    expect(tete).toMatch(/Le savoir, par des Guinéens, pour les Guinéens/)
+    // L'aperçu suit la première page (30/12) : celle des cabinets et des écoles depuis le 31/12.
+    expect(tete).toMatch(/Mettez vos formations en ligne/)
     // Une adresse relative ne s'affiche ni dans WhatsApp ni dans Facebook.
     expect(tete).toContain('content="https://eduquali.com/og.png"')
     expect(existsSync('public/og.png')).toBe(true)

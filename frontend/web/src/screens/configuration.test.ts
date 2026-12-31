@@ -160,7 +160,8 @@ describe('les formulaires sont derrière leur bouton', () => {
 
   it('un seul dialogue à la fois', () => {
     // Une valeur unique, là où quatre booléens finiraient par en ouvrir deux.
-    expect(page).toMatch(/useState<\s*'classe' \| 'professeur' \| 'abonnement' \| 'visibilite' \| null\s*>/)
+    // « marque » depuis le 31/12 : le logo et les couleurs de l'établissement.
+    expect(page).toMatch(/useState<\s*'classe' \| 'professeur' \| 'abonnement' \| 'visibilite' \| 'marque' \| null\s*>/)
   })
 
   it('la liste d’élèves s’ouvre aussi derrière un bouton', () => {

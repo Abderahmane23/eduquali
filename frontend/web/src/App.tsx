@@ -12,12 +12,14 @@ import {
 import { isMockBackend } from './api/mode'
 import { useQuizAFaire } from './lib/quizAFaire'
 import { useSession } from './app/session'
+import { useCouleurDeMarque, useMarque } from './app/marque'
 import { useAsync } from './lib/useAsync'
 import { Chouette } from './components/Chouette'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon } from './components/ui'
 import {
   Accueil,
+  PageCabinets,
   PageEcoles,
   PageEnseignants,
   PageEleves,
@@ -667,6 +669,7 @@ export default function App() {
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
+              <Route path="/cabinets" element={<PageCabinets />} />
               {/* Vérifier une attestation, sans compte (lot 5). */}
               <Route path="/attestation" element={<VerifierAttestation />} />
               <Route path="/attestation/:numero" element={<VerifierAttestation />} />
@@ -1830,8 +1833,17 @@ function EnTetePublic() {
             de choisir « Trouver un cours » dans le sélecteur. Le bouton de
             l'en-tête est générique ; ceux de la page mènent à son parcours.
           */}
-          <Link className="btn btn--primary" to="/inscription">
-            Créer un compte
+          {/*
+            « Essayer gratuitement », vers l'inscription d'un établissement
+            (31/12) : le site sert d'abord les cabinets et les écoles, et leur
+            essai de soixante jours comprend les séances de leurs formateurs.
+            Les élèves et les professeurs s'inscrivent depuis leur page.
+          */}
+          {/* « Essai gratuit » sous 600 px : le libellé entier faisait passer
+              le bouton du menu à la ligne sur un téléphone de 390 px. */}
+          <Link className="btn btn--primary" to="/inscription/etablissement">
+            <span className="entete__long">Essayer gratuitement</span>
+            <span className="entete__court">Essai gratuit</span>
           </Link>
         </nav>
       )}
@@ -1863,6 +1875,14 @@ function TopBar({
   const tabs: readonly Onglet[] = session
     ? (TABS_BY_ROLE[session.role] ?? TABS_BY_ROLE.TEACHER)
     : PUBLIC_TABS
+  /*
+   * La marque blanche (31/12) : dans l'espace d'un établissement, sa couleur
+   * remplace la violette et son logo l'enseigne. Posée ici, dans l'ossature
+   * connectée : la vitrine publique garde les couleurs d'EduQuali.
+   */
+  const { marque } = useMarque()
+  useCouleurDeMarque(session ? marque?.couleur : null)
+  const enseigne = session && marque ? marque.nom : 'EduQuali'
 
   return (
     <header className={`topbar${repliee ? ' topbar--repliee' : ''}`}>
@@ -1910,14 +1930,18 @@ function TopBar({
           to={tabs[0]?.to ?? '/'}
           className="topbar__brand"
           aria-label={
-            session ? 'EduQuali, mon tableau de bord' : 'EduQuali, accueil'
+            session ? `${enseigne}, mon tableau de bord` : 'EduQuali, accueil'
           }
         >
-          <img className="topbar__marque" src="/favicon.svg" alt="" />
+          {session && marque?.logo ? (
+            <img className="topbar__marque topbar__marque--ecole" src={marque.logo} alt="" />
+          ) : (
+            <img className="topbar__marque" src="/favicon.svg" alt="" />
+          )}
           {/* Le nom, sur ordinateur seulement : l'en-tête y est une rangée
               et il a la place. Le lien le dit déjà par `aria-label`. */}
           <span className="topbar__nom" aria-hidden="true">
-            EduQuali
+            {enseigne}
           </span>
         </Link>
 

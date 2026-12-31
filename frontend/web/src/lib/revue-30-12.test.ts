@@ -134,7 +134,9 @@ describe('la revue du 30/12, lot copie', () => {
 
   it('LES ATTESTATIONS ET LES PAIEMENTS SONT DITS « DÈS L’ABONNEMENT PRO »', () => {
     expect(contenu).not.toContain('Des attestations que chacun vérifie en ligne.')
-    expect(contenu.match(/Dès l’abonnement Pro/g)?.length).toBe(2)
+    // Une seule mention depuis le 31/12 : la page des cabinets. L'ancien
+    // accueil, qui portait la seconde, a été remplacé.
+    expect(contenu.match(/Dès l’abonnement Pro/g)?.length).toBe(1)
   })
 
   it('UNE SÉANCE SE PAIE À LA RÉSERVATION, SAUF SI L’ÉCOLE L’INCLUT', () => {
@@ -149,7 +151,9 @@ describe('la revue du 30/12, lot copie', () => {
 
   it('L’APERÇU DE PARTAGE SUIT L’ACCUEIL', () => {
     const tete = readFileSync(new URL('../../index.html', import.meta.url), 'utf-8')
-    expect(tete).toContain('<title>EduQuali — Le savoir, par des Guinéens, pour les Guinéens</title>')
+    // L'accueil des cabinets et des écoles depuis le 31/12.
+    expect(tete).toContain('<title>EduQuali — Mettez vos formations en ligne, touchez toute la Guinée</title>')
+    expect(tete).toContain('content="Mettez vos formations en ligne. Touchez toute la Guinée."')
     expect(tete).not.toContain('Enseignez à votre façon')
   })
 })
@@ -228,6 +232,6 @@ describe('la revue du 30/12, suites', () => {
   it('LES EXAMENS BLANCS SONT DITS « PRÉPARÉS PAR LES PROFESSEURS » TANT QUE CEUX D’EDUQUALI SONT MASQUÉS', () => {
     const contenu = lire('site/contenu.ts')
     expect(contenu).not.toContain('Des examens blancs pour le BEPC et le BAC.')
-    expect(contenu).toContain('préparés par vos professeurs')
+    expect(contenu).toMatch(/préparés par (vos|les) professeurs/)
   })
 })

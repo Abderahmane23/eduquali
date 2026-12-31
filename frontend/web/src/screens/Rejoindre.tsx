@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 
 import { lienDeClasse } from '../api/server'
 import { useSession } from '../app/session'
+import { useCouleurDeMarque } from '../app/marque'
 import { AllerA } from '../components/ActionVide'
 import { Banner, Button, Field, Skeleton, TextInput } from '../components/ui'
 import { useAsync } from '../lib/useAsync'
@@ -48,6 +49,10 @@ export function Rejoindre() {
   const [envoi, setEnvoi] = useState(false)
   const [etat, setEtat] = useState<'en-attente' | 'accepte' | 'deja-dans-la-classe'>()
   const [erreur, setErreur] = useState<string>()
+  // La marque de l'établissement (31/12) : le lien partagé est la première
+  // chose que l'apprenant voit de lui. Avant les retours anticipés : un
+  // crochet ne se pose jamais sous une condition.
+  useCouleurDeMarque(lecture.data?.ecole.couleur)
 
   if (lecture.loading) {
     return (
@@ -85,6 +90,9 @@ export function Rejoindre() {
   return (
     <div className="screen screen--narrow stack stack--loose">
       <section className="rejoindre" aria-labelledby="rejoindre-titre">
+        {ecole.logo ? (
+          <img className="rejoindre__logo" src={ecole.logo} alt={`Logo de ${ecole.nom}`} />
+        ) : null}
         <p className="rejoindre__ecole">{[ecole.nom, ecole.ville].filter(Boolean).join(' · ')}</p>
         <h1 id="rejoindre-titre" className="rejoindre__titre">
           Rejoindre la classe {classe.nom}

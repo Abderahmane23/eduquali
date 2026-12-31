@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { estLEspaceAdmin } from './admin/hote'
 import { SessionProvider } from './app/session'
+import { FournisseurDeMarque } from './app/marque'
 import './styles/tokens.css'
 import './styles/app.css'
 import { noterLaProvenance } from './lib/provenance'
@@ -45,7 +46,11 @@ createRoot(container).render(
             <PanneauDeLEquipe />
           </Suspense>
         ) : (
-          <App />
+          // La marque blanche (31/12) : la couleur et le logo de
+          // l'établissement du compte connecté.
+          <FournisseurDeMarque>
+            <App />
+          </FournisseurDeMarque>
         )}
       </SessionProvider>
     </BrowserRouter>

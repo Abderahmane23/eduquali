@@ -31,9 +31,14 @@ export function PageEnseignants() {
   return <PagePublique page={pageDe('professeurs')} />
 }
 
-/** La page des établissements, à `/ecoles` depuis le 19/12. */
+/** La page des écoles, à `/ecoles` depuis le 19/12. */
 export function PageEcoles() {
   return <PagePublique page={pageDe('ecoles')} />
+}
+
+/** La page des cabinets et centres de formation (31/12). */
+export function PageCabinets() {
+  return <PagePublique page={pageDe('cabinets')} />
 }
 
 export function PageEleves() {
