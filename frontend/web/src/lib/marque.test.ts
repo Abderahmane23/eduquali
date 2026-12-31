@@ -31,6 +31,11 @@ describe('la couleur posée sur le thème', () => {
     expect(feuille).toMatch(/--violette: #1f7a4d;/)
     expect(feuille).toMatch(/--violette-pale: #/)
     expect(feuille).toMatch(/--violette-fonce: #/)
+    // Le socle des boutons suit la couleur (31/12) : il restait violet.
+    expect(feuille).toMatch(/--ombre-bouton: 0 4px 0 0 #/)
+    // Aucune autre couleur de la marque EduQuali n'est écrite en dur hors des jetons.
+    const css = source('../styles/app.css')
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/#3a2fc9|#2a2196/i)
     expect(feuille).toMatch(/:root\[data-theme='tableau'\]/)
   })
 

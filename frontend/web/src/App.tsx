@@ -19,7 +19,6 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon } from './components/ui'
 import {
   Accueil,
-  PageCabinets,
   PageEcoles,
   PageEnseignants,
   PageEleves,
@@ -669,7 +668,9 @@ export default function App() {
               <Route path="/eleves" element={<PageEleves />} />
               <Route path="/parents" element={<PageParents />} />
               <Route path="/ecoles" element={<PageEcoles />} />
-              <Route path="/cabinets" element={<PageCabinets />} />
+              {/* Les cabinets ont rejoint la page des écoles le 31/12 : une
+                  seule page « Écoles et cabinets ». L'adresse y mène encore. */}
+              <Route path="/cabinets" element={<Navigate to="/ecoles" replace />} />
               {/* Vérifier une attestation, sans compte (lot 5). */}
               <Route path="/attestation" element={<VerifierAttestation />} />
               <Route path="/attestation/:numero" element={<VerifierAttestation />} />

@@ -114,6 +114,9 @@ const ECRANS: Record<Visuel, Ecran> = {
   studio: {
     alt: 'Le Studio IA d’un professeur : un cours sur les fonctions affines, et le plan proposé par l’IA',
   },
+  'tableau-marque': {
+    alt: 'Le tableau de bord d’un établissement à ses couleurs : son logo, ses boutons et ses chiffres en vert',
+  },
   lecon: {
     alt: 'Un chapitre du cours de physique de 10e année, ouvert sur un téléphone',
   },

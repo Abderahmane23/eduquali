@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ACCUEIL, FONCTIONNALITES, TEMOIGNAGES, pageDe } from './contenu'
 import { MENU_DU_SITE, ONGLETS_AU_PLUS } from './LiensDuSite'
 import { dureeCourte, rangeeDeCours } from './vitrine'
+import { INTERVALLE_DU_CARROUSEL, suivant } from './CarrouselDuHero'
 
 /**
  * L'accueil du site (31/12) : les cabinets de formation et les écoles
@@ -16,7 +17,7 @@ const pied = readFileSync('src/site/PiedDuSite.tsx', 'utf-8')
 describe('l’accueil des cabinets et des écoles', () => {
   it('LES SECTIONS DANS L’ORDRE DEMANDÉ', () => {
     const reperes = [
-      '<VisuelDuSite nom="tableau" prioritaire />',
+      '<CarrouselDuHero ecrans={page.hero.carrousel} />',
       'id="vitrine-tous"',
       'id="vitrine-pro"',
       'page.benefices.liste',
@@ -31,7 +32,7 @@ describe('l’accueil des cabinets et des écoles', () => {
   })
 
   it('LE HAUT DE PAGE : À QUI ELLE PARLE, UN TITRE EN DEUX TEMPS, UN SEUL APPEL', () => {
-    expect(ACCUEIL.hero.surTitre).toBe('Pour les cabinets de formation et les écoles')
+    expect(ACCUEIL.hero.surTitre).toBe('Pour les établissements scolaires, les centres de formation et les cabinets')
     expect(ACCUEIL.hero.titre.avant).toBe('Mettez vos formations en ligne. ')
     expect(ACCUEIL.hero.titre.surligne).toBe('Touchez toute la Guinée.')
     expect(ACCUEIL.appel).toBe('Essayer gratuitement')
@@ -91,37 +92,49 @@ describe('l’accueil des cabinets et des écoles', () => {
   })
 
   it('RIEN D’INVENTÉ : NI CHIFFRE DE CLIENTS, NI PROMESSE DE CE QUI N’EXISTE PAS', () => {
-    const tout = JSON.stringify(ACCUEIL) + JSON.stringify(pageDe('cabinets'))
+    const tout = JSON.stringify(ACCUEIL) + JSON.stringify(pageDe('ecoles'))
     expect(tout).not.toMatch(/\d+\s*\+|\d+\s+(écoles|cabinets|clients|établissements)\b/)
     // Le PDF devient des fiches chez l'apprenant ; pas un cours écrit pour l'établissement.
     expect(tout).not.toMatch(/PDF[^"]*cours écrit/)
     expect(TEMOIGNAGES.liste.map((t) => t.nom)).toEqual(['Ibrahim Sylla', 'Mariam Condé', 'Mamadou Sako'])
   })
 
-  it('LE MENU : CINQ ONGLETS, LES ÉLÈVES ET LES PROFESSEURS SOUS UNE LISTE', () => {
+  it('LE MENU : QUATRE ONGLETS, DANS L’ORDRE DONNÉ (31/12)', () => {
     expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
-      'Cabinets',
-      'Écoles',
-      'Fonctionnalités',
+      'Écoles et cabinets',
+      'Labos',
+      'Professeurs',
       'Tarifs',
-      'Professeurs et élèves',
     ])
     expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
-    const liste = MENU_DU_SITE[4]
-    expect('liens' in liste && liste.liens.map((l) => l.chemin)).toEqual([
-      '/enseignants',
-      '/eleves',
-      '/parents',
-      '/laboratoires',
-      '/olympiades',
-    ])
+    // Les élèves, les parents, les fonctionnalités et les Olympiades gardent
+    // leur porte au pied de page.
+    for (const chemin of ['/eleves', '/parents', '/fonctionnalites', '/olympiades']) {
+      expect(pied, chemin).toContain(`to="${chemin}"`)
+    }
   })
 
-  it('LA PAGE DES CABINETS, ET L’OUVERTURE PRÉVUE DITE UNE FOIS EN PIED DE PAGE', () => {
-    expect(pageDe('cabinets').chemin).toBe('/cabinets')
-    expect(app).toContain('<Route path="/cabinets" element={<PageCabinets />} />')
-    expect(pageDe('ecoles').onglet).toBe('Écoles')
+  it('UNE SEULE PAGE POUR LES ÉCOLES ET LES CABINETS ; /cabinets Y MÈNE', () => {
+    expect(pageDe('ecoles').onglet).toBe('Écoles et cabinets')
+    expect(app).toContain('<Route path="/cabinets" element={<Navigate to="/ecoles" replace />} />')
     expect(pied).toContain('Bientôt au Sénégal, au Mali, au Burkina Faso et en Côte d’Ivoire.')
+  })
+
+  it('LE CARROUSEL : CINQ ÉCRANS, TROIS SECONDES, ARRÊTÉ AU SURVOL ET SANS ANIMATION SI DEMANDÉ', () => {
+    expect(ACCUEIL.hero.carrousel.map((e) => e.visuel)).toEqual([
+      'tableau-marque',
+      'labo',
+      'direct',
+      'studio',
+      'catalogue',
+    ])
+    expect(INTERVALLE_DU_CARROUSEL).toBe(3000)
+    expect(suivant(4, 5)).toBe(0)
+    const carrousel = readFileSync('src/site/CarrouselDuHero.tsx', 'utf-8')
+    expect(carrousel).toContain('onMouseEnter={() => setArret(true)}')
+    expect(carrousel).toContain("(prefers-reduced-motion: reduce)")
+    // Seul le premier écran se charge tout de suite.
+    expect(carrousel).toContain('prioritaire={index === 0}')
   })
 
   it('LA PAGE DES FONCTIONNALITÉS : HUIT BLOCS FERMÉS', () => {

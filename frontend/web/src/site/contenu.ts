@@ -65,6 +65,8 @@ export type Visuel =
   | 'tableau-prof'
   // Le Studio IA (28/12, lot 2).
   | 'studio'
+  // Le tableau d'un établissement à ses couleurs (31/12, marque blanche).
+  | 'tableau-marque'
   | 'lecon'
   | 'labo'
   | 'quiz'
@@ -100,7 +102,7 @@ export interface Atout {
 }
 
 export interface PageDuSite {
-  cle: 'ecoles' | 'cabinets' | 'eleves' | 'parents' | 'professeurs'
+  cle: 'ecoles' | 'eleves' | 'parents' | 'professeurs'
   chemin: string
   /** Le nom du lecteur dans la navigation. */
   onglet: string
@@ -154,46 +156,42 @@ export interface PageDuSite {
   donnees?: { titre: string; points: { titre: string; texte: string }[] }
 }
 
+/**
+ * La page des écoles et des cabinets de formation (31/12).
+ *
+ * Une seule page pour les deux, décision du propriétaire le 31/12 : les
+ * cabinets avaient eu la leur le matin même, puis elle a rejoint celle-ci.
+ * `/cabinets` y mène encore.
+ */
 const ECOLES: PageDuSite = {
   cle: 'ecoles',
-  // La première page est celle des professeurs depuis le 19/12 ; celle-ci
-  // passe à `/ecoles`.
   chemin: '/ecoles',
-  // Les cabinets ont leur page depuis le 31/12 : celle-ci parle aux écoles.
-  onglet: 'Écoles',
-  titreDeLaPage: 'EduQuali pour les écoles — Créez vos classes virtuelles',
+  onglet: 'Écoles et cabinets',
+  titreDeLaPage: 'EduQuali pour les écoles et les cabinets de formation — Créez vos classes virtuelles',
   inscription: '/inscription/etablissement',
-  // Le même appel sur l'accueil, les cabinets et les écoles (31/12), et dans
-  // l'en-tête : l'essai de soixante jours d'un établissement.
+  // Le même appel que l'accueil et l'en-tête : l'essai d'un établissement.
   appel: 'Essayer gratuitement',
   hero: {
-    surTitre: 'Pour les écoles',
-    // Revue du 19/12 : l'offre complète de l'école d'abord ; la présence
-    // devient un bénéfice parmi d'autres.
+    surTitre: 'Pour les établissements scolaires, les centres de formation et les cabinets',
     titre: {
       avant: 'Créez vos classes virtuelles. ',
       surligne: 'Suivez chaque apprenant.',
       apres: '',
     },
     texte:
-      'Cours en direct enregistrés, labos et présence à la minute, sur des '
-      + 'comptes dédiés à vos élèves et à vos professeurs.',
-    // La seconde phrase, sur les séances payées à la réservation, est
-    // retirée à la demande du propriétaire (19/12) : elle reste dans « Les
-    // cours », dans la FAQ et sur la page Tarifs.
+      'Cours en direct enregistrés, vidéos et labos, sur des comptes dédiés à '
+      + 'vos apprenants. À votre nom et à vos couleurs.',
     rassure: '60 jours gratuits, sans carte bancaire.',
     visuel: 'tableau',
   },
-  // Revue du 19/12 : trois bénéfices après le sélecteur, à la place des
-  // trois questions d'un directeur.
   constat: {
-    titre: 'Vos classes, la présence et les cours, au même endroit',
+    titre: 'Vos classes, vos formations et vos cours, au même endroit',
     scenes: [
       {
         question: 'Organiser vos classes',
         texte:
-          'Vos professeurs, vos classes et vos élèves sont saisis une seule '
-          + 'fois.',
+          'Vos professeurs ou formateurs, vos classes et vos apprenants sont '
+          + 'saisis une seule fois.',
       },
       {
         question: 'Suivre les présences',
@@ -201,22 +199,19 @@ const ECOLES: PageDuSite = {
           'Après chaque séance, vous savez qui a suivi, et combien de minutes.',
       },
       {
-        question: 'Garder les cours accessibles',
+        question: 'Vendre vos cours enregistrés',
         texte:
-          'Une séance interrompue par une coupure se reprend sur son '
-          + 'enregistrement.',
+          'Une vidéo publiée se vend autant de fois qu’on l’achète, sans '
+          + 'nouvelle séance à donner.',
       },
     ],
   },
-  // Revue du 19/12 : la suite complète — le direct et sa rediffusion, les
-  // quiz, les groupes de discussion, l'assistant IA, la présence, le
-  // classement. Une chose par rangée, deux phrases au plus.
   atouts: [
     {
       rubrique: 'Les cours',
       titre: 'Le direct et son enregistrement, au même endroit',
-      // Décision du 19/12 : l'abonnement de l'école comprend les séances de
-      // ses professeurs (`ecoleQuiCouvre`, côté serveur).
+      // Décision du 19/12 : l'abonnement comprend les séances de ses
+      // professeurs (`ecoleQuiCouvre`, côté serveur).
       texte:
         'Vos enseignants donnent leurs cours en direct à toute une classe, et '
         + 'chaque séance est enregistrée. De 4 à 10 séances par apprenant et par '
@@ -224,58 +219,57 @@ const ECOLES: PageDuSite = {
       visuel: 'direct',
     },
     {
-      rubrique: 'Les quiz',
-      titre: 'Des quiz pour vérifier ce qui est compris',
+      rubrique: 'Les cours vidéo',
+      titre: 'Enregistrez une fois, vendez sans limite',
       texte:
-        'Vos enseignants les créent en quelques minutes, et chaque quiz '
-        + 'terminé rapporte des points à l’élève.',
-      visuel: 'quiz',
+        'Publiez vos cours vidéo au prix que vous fixez. Un cours privé reste '
+        + 'à vos apprenants ; un cours public s’ouvre à toute la communauté.',
+      visuel: 'catalogue',
     },
-    // Les laboratoires (22/12) : demandés par le propriétaire avec leurs
-    // captures. Cinq défis par jour dans chaque labo.
+    {
+      rubrique: 'Le Studio IA',
+      titre: 'Créez plus vite avec l’IA',
+      texte:
+        'Un cours, un quiz ou le script d’une vidéo, écrits avec l’IA et relus '
+        + 'par vous. Et vos propres laboratoires interactifs, à partir de nos modèles.',
+      visuel: 'studio',
+    },
     {
       rubrique: 'Les laboratoires',
       titre: 'Des laboratoires pour expérimenter sur un téléphone',
       texte:
-        'Vos élèves règlent un circuit, tracent une courbe ou équilibrent une '
-        + 'équation. Chaque laboratoire propose cinq défis par jour.',
+        'Vos apprenants règlent un circuit, tracent une courbe ou équilibrent '
+        + 'une équation. Chaque laboratoire propose cinq défis par jour.',
       visuel: 'labo',
     },
     {
       rubrique: 'Les groupes',
-      titre: 'Un groupe de discussion pour chaque classe',
+      titre: 'Un groupe d’échange pour chaque classe',
       texte:
-        'Professeurs et élèves y partagent les exercices et les fichiers à '
-        + 'corriger.',
+        'Professeurs et apprenants y partagent les exercices, les documents et '
+        + 'leurs questions.',
       visuel: 'groupe',
-    },
-    {
-      rubrique: 'L’assistant IA',
-      titre: 'Un assistant pour préparer les cours et guider les exercices',
-      texte:
-        'Il aide l’enseignant à préparer ses cours, et guide l’élève sur ses '
-        + 'exercices sans donner la réponse.',
-      visuel: 'assistant',
     },
     {
       rubrique: 'La présence',
       titre: 'Vous savez qui a suivi, à la minute près',
       texte:
-        'Chaque séance compte les minutes de chaque élève, réunies par classe '
-        + 'et par semaine.',
+        'Chaque séance compte les minutes de chaque apprenant, par classe et par semaine. '
+        + 'Dès l’abonnement Pro, le suivi de leurs paiements et leurs attestations vérifiables en ligne.',
       visuel: 'preuve',
       ardoise: true,
     },
     {
-      rubrique: 'Le classement',
-      titre: 'Des points pour chaque effort',
+      rubrique: 'Les quiz',
+      titre: 'Des quiz pour vérifier ce qui est compris',
       texte:
-        'Chaque quiz, séance ou défi de labo rapporte des points, et une '
-        + 'place au classement des élèves.',
+        'Vos enseignants les créent en quelques minutes, et chaque quiz '
+        + 'terminé rapporte des points à l’apprenant.',
+      visuel: 'quiz',
     },
   ],
   aussi: {
-    titre: 'Recruter vos professeurs, faire connaître votre établissement',
+    titre: 'Votre marque, vos recrutements, vos annonces',
     atouts: [
       {
         rubrique: 'Le recrutement',
@@ -290,11 +284,11 @@ const ECOLES: PageDuSite = {
       {
         rubrique: 'Les annonces',
         // Une annonce publique paraît dans l'application, chez les élèves
-        // qui l'utilisent : c'est l'école qui se fait connaître d'eux, pas
-        // un message à ses propres familles (19/12).
-        titre: 'Faites connaître votre établissement aux élèves d’EduQuali',
+        // qui l'utilisent : c'est l'établissement qui se fait connaître
+        // d'eux, pas un message à ses propres familles (19/12).
+        titre: 'Faites connaître votre établissement aux apprenants d’EduQuali',
         texte:
-          'Votre annonce paraît chez tous les élèves de l’application, avec un '
+          'Votre annonce paraît chez tous les apprenants de l’application, avec un '
           + 'compteur de vues. Une par mois est comprise avec Pro, dix avec Ultime.',
         visuel: 'annonce',
       },
@@ -303,13 +297,12 @@ const ECOLES: PageDuSite = {
         rubrique: 'Votre marque',
         titre: 'Votre logo et vos couleurs',
         texte:
-          'Vos élèves et vos professeurs retrouvent votre école dans leur espace '
-          + 'et sur le lien de vos classes.',
+          'Vos apprenants et vos professeurs retrouvent votre établissement dans '
+          + 'leur espace et sur le lien de vos classes.',
+        visuel: 'tableau-marque',
       },
     ],
   },
-  // L'offre en clair (revue du 19/12) : un paiement mensuel par élève, et ce
-  // que chacun y trouve.
   roles: {
     titre: 'Ce que chacun trouve dans votre espace',
     vues: [
@@ -317,22 +310,22 @@ const ECOLES: PageDuSite = {
         qui: 'L’établissement',
         icone: 'gauge',
         texte:
-          'Les classes, la présence par classe et par semaine, le recrutement '
-          + 'et les annonces.',
+          'Les classes, la présence par semaine, les paiements des apprenants, '
+          + 'le recrutement et les annonces.',
       },
       {
-        qui: 'L’enseignant',
+        qui: 'Le professeur ou formateur',
         icone: 'diploma',
         texte:
-          'L’assistant IA pour ses cours et ses quiz, et un espace d’échange '
-          + 'avec ses élèves.',
+          'Le Studio IA pour ses cours et ses quiz, et un groupe d’échange avec '
+          + 'ses apprenants.',
       },
       {
-        qui: 'L’élève',
+        qui: 'L’apprenant',
         icone: 'user',
         texte:
-          'Les cours en direct de ses professeurs, leurs cours enregistrés, et '
-          + 'l’assistant IA pour ses exercices.',
+          'Les cours en direct, leurs enregistrements, les vidéos et l’assistant '
+          + 'IA pour ses exercices.',
       },
       {
         qui: 'Le parent',
@@ -343,15 +336,15 @@ const ECOLES: PageDuSite = {
     ],
   },
   donnees: {
-    titre: 'Ce que deviennent les données de vos élèves',
+    titre: 'Ce que deviennent les données de vos apprenants',
     points: [
       {
-        titre: 'Vous ne voyez que vos élèves',
+        titre: 'Vous ne voyez que vos apprenants',
         texte:
           'Et seulement dans les séances de vos professeurs.',
       },
       {
-        titre: 'L’élève rejoint sa classe lui-même',
+        titre: 'L’apprenant rejoint sa classe lui-même',
         texte:
           'En acceptant votre invitation ; un groupe de classe ne s’ouvre qu’à '
           + 'ses membres.',
@@ -374,29 +367,34 @@ const ECOLES: PageDuSite = {
       {
         titre: 'Ajoutez vos professeurs et vos classes',
         texte:
-          'Vous créez le compte de chaque professeur et vous lui remettez '
-          + 'ses identifiants.',
+          'Vous créez le compte de chaque professeur ou formateur, et vous lui '
+          + 'remettez ses identifiants.',
       },
       {
-        titre: 'Collez la liste de vos élèves',
+        titre: 'Invitez vos apprenants',
         texte:
-          'Un nom et un numéro par ligne ; chaque élève rejoint sa classe en '
-          + 'créant son compte.',
+          'Collez leur liste ou partagez un lien : chacun reçoit un SMS et '
+          + 'rejoint sa classe en créant son compte.',
       },
     ],
   },
-  // Cinq questions (19/12) : « les pages ont trop de texte ». Le compte des
-  // parents, la vérification, l'invitation et la carte bancaire se lisent
-  // déjà plus haut.
   questions: [
+    // La première objection d'un établissement : le courant (presse guinéenne).
     {
-      question: 'Un élève peut-il suivre le cours si sa connexion est instable ?',
+      question: 'Un apprenant peut-il suivre si la connexion ou le courant coupe ?',
       reponse:
-        'Oui, sur un téléphone. Si la connexion ou le courant coupe, la '
-        + 'séance se rattrape sur son enregistrement.',
+        'Oui, sur un téléphone : après une coupure de connexion ou de courant, '
+        + 'la séance se rattrape sur son enregistrement. Un mode économie garde '
+        + 'le son et l’écran partagé.',
     },
     {
-      // Décision du 19/12 : les séances de l'école sont comprises.
+      question: 'Mes cours et mes vidéos m’appartiennent-ils ?',
+      reponse:
+        'Oui. Vous restez propriétaire de vos contenus, et vous pouvez les '
+        + 'retirer de la vente quand vous voulez.',
+    },
+    {
+      // Décision du 19/12 : les séances de l'établissement sont comprises.
       question: 'Les séances en direct sont-elles comprises ?',
       reponse:
         'Oui, celles de vos professeurs, de 4 à 10 par apprenant et par mois '
@@ -413,7 +411,7 @@ const ECOLES: PageDuSite = {
     {
       question: 'Comment la présence est-elle comptée ?',
       reponse:
-        'La salle de cours note l’heure où l’élève entre et celle où il sort. '
+        'La salle de cours note l’heure où l’apprenant entre et celle où il sort. '
         + 'Un enregistrement regardé plus tard ne s’ajoute pas à sa présence.',
     },
   ],
@@ -428,193 +426,6 @@ const ECOLES: PageDuSite = {
     titre: { avant: 'Créez vos ', surligne: 'classes virtuelles.', apres: '' },
     texte:
       'Soixante jours pour créer vos classes, ajouter vos professeurs et '
-      + 'suivre la présence, sans rien payer.',
-  },
-}
-
-/**
- * La page des cabinets et centres de formation (31/12).
- *
- * Ils sont des clients au même titre que les écoles (décision du 28/12) :
- * ils forment des professionnels à une certification. Ce qui les décide :
- * toucher des apprenants hors de leur salle, vendre un cours enregistré sans
- * le redonner, et garder leurs contenus à leur nom.
- */
-const CABINETS: PageDuSite = {
-  cle: 'cabinets',
-  chemin: '/cabinets',
-  onglet: 'Cabinets',
-  titreDeLaPage: 'EduQuali pour les cabinets de formation — Vendez vos formations en ligne',
-  inscription: '/inscription/etablissement',
-  appel: 'Essayer gratuitement',
-  hero: {
-    surTitre: 'Pour les cabinets et centres de formation',
-    titre: {
-      avant: 'Vendez vos formations en ligne. ',
-      surligne: 'Formez dans toute la Guinée.',
-      apres: '',
-    },
-    texte:
-      'Cours en direct, vidéos, quiz et labos, à votre nom et à vos couleurs. '
-      + 'Vos apprenants vous suivent depuis leur téléphone.',
-    rassure: '60 jours gratuits, sans carte bancaire.',
-    visuel: 'tableau',
-  },
-  constat: {
-    titre: 'Ce qui change pour votre cabinet',
-    scenes: [
-      {
-        question: 'De nouveaux apprenants',
-        texte:
-          'Vos formations ne dépendent plus d’une salle : on les suit de '
-          + 'Conakry, de Kankan ou de Labé.',
-      },
-      {
-        question: 'Un cours enregistré une fois',
-        texte:
-          'Une vidéo publiée se vend autant de fois qu’on l’achète, sans '
-          + 'nouvelle séance à donner.',
-      },
-      {
-        question: 'Vos contenus restent à vous',
-        texte:
-          'Gardez-les privés pour vos apprenants, ou vendez-les à toute la '
-          + 'communauté EduQuali.',
-      },
-    ],
-  },
-  atouts: [
-    {
-      rubrique: 'Les cours en direct',
-      titre: 'Le direct et son enregistrement, au même endroit',
-      texte:
-        'Vos formateurs donnent leurs cours en direct, et chaque séance est '
-        + 'enregistrée. Vos apprenants la revoient à leur rythme.',
-      visuel: 'direct',
-    },
-    {
-      rubrique: 'Les cours vidéo',
-      titre: 'Enregistrez une fois, vendez sans limite',
-      texte:
-        'Publiez vos cours vidéo au prix que vous fixez. Un cours privé reste '
-        + 'à vos apprenants ; un cours public s’ouvre à toute la communauté.',
-      visuel: 'catalogue',
-      ardoise: true,
-    },
-    {
-      rubrique: 'Le Studio IA',
-      titre: 'Créez plus vite avec l’IA',
-      texte:
-        'Un cours, un quiz ou le script d’une vidéo, écrits avec l’IA et relus '
-        + 'par vous. Et vos propres laboratoires interactifs, à partir de nos modèles.',
-      visuel: 'studio',
-    },
-    {
-      rubrique: 'Les groupes',
-      titre: 'Un groupe d’échange pour chaque formation',
-      texte:
-        'Formateurs et apprenants y partagent les exercices, les documents et '
-        + 'leurs questions.',
-      visuel: 'groupe',
-    },
-    {
-      rubrique: 'Le suivi',
-      titre: 'Vous savez qui a suivi, à la minute près',
-      texte:
-        'Chaque séance compte les minutes de chaque apprenant. '
-        + 'Dès l’abonnement Pro, le suivi de leurs paiements et leurs attestations vérifiables en ligne.',
-      visuel: 'preuve',
-    },
-  ],
-  aussi: {
-    titre: 'Se faire connaître, à son nom',
-    atouts: [
-      {
-        rubrique: 'Votre marque',
-        titre: 'Votre logo et vos couleurs',
-        texte:
-          'Vos apprenants retrouvent votre cabinet dans leur espace et sur le '
-          + 'lien de vos formations.',
-      },
-      {
-        rubrique: 'Les annonces',
-        titre: 'Faites connaître vos formations aux apprenants d’EduQuali',
-        texte:
-          'Votre annonce paraît chez tous les apprenants de l’application, avec '
-          + 'un compteur de vues. Une par mois est comprise avec Pro, dix avec Ultime.',
-        visuel: 'annonce',
-      },
-    ],
-  },
-  roles: {
-    titre: 'Ce que chacun trouve dans votre espace',
-    vues: [
-      {
-        qui: 'Le cabinet',
-        icone: 'gauge',
-        texte: 'Les formations, la présence par semaine, les paiements des apprenants et les annonces.',
-      },
-      {
-        qui: 'Le formateur',
-        icone: 'diploma',
-        texte: 'Le Studio IA pour ses cours et ses quiz, et un groupe d’échange avec ses apprenants.',
-      },
-      {
-        qui: 'L’apprenant',
-        icone: 'user',
-        texte: 'Les cours en direct, leurs enregistrements, les vidéos et l’assistant IA.',
-      },
-    ],
-  },
-  etapes: {
-    titre: 'Comment mettre vos formations en ligne',
-    liste: [
-      {
-        titre: 'Créez votre compte',
-        texte: 'Votre numéro, un mot de passe et le nom de votre cabinet.',
-      },
-      {
-        titre: 'Ajoutez vos formateurs et vos formations',
-        texte: 'Vous créez le compte de chaque formateur, puis vous publiez vos cours.',
-      },
-      {
-        titre: 'Partagez un lien',
-        texte:
-          'Un lien par formation, envoyé par SMS ou sur WhatsApp : chaque '
-          + 'apprenant crée son compte et vous rejoint.',
-      },
-    ],
-  },
-  questions: [
-    {
-      question: 'Mes cours et mes vidéos m’appartiennent-ils ?',
-      reponse:
-        'Oui. Vous restez propriétaire de vos contenus, et vous pouvez les '
-        + 'retirer quand vous voulez.',
-    },
-    {
-      question: 'Mes apprenants peuvent-ils suivre avec une connexion faible ?',
-      reponse:
-        'Oui, sur un téléphone. Un mode économie garde le son et l’écran '
-        + 'partagé, et chaque séance se rattrape sur son enregistrement.',
-    },
-    {
-      question: 'Les séances en direct sont-elles comprises ?',
-      reponse:
-        'Oui, celles de vos formateurs, de 4 à 10 par apprenant et par mois '
-        + 'selon l’abonnement. Au-delà, la séance se paie à la réservation.',
-    },
-    {
-      question: 'Que se passe-t-il après les soixante jours ?',
-      reponse:
-        'Vous réglez un tarif par apprenant, au mois ou à l’année, depuis votre '
-        + 'espace : rien n’est prélevé automatiquement.',
-    },
-  ],
-  final: {
-    titre: { avant: 'Mettez vos formations ', surligne: 'en ligne.', apres: '' },
-    texte:
-      'Soixante jours pour ajouter vos formateurs, publier vos cours et '
       + 'inviter vos apprenants, sans rien payer.',
   },
 }
@@ -1124,7 +935,7 @@ export const OLYMPIADES: PageOlympiades = habiller<PageOlympiades>({
   },
 })
 
-export const PAGES: PageDuSite[] = [ECOLES, CABINETS, ELEVES, PARENTS, PROFESSEURS].map(
+export const PAGES: PageDuSite[] = [ECOLES, ELEVES, PARENTS, PROFESSEURS].map(
   habiller,
 )
 
@@ -1188,7 +999,14 @@ export interface PageDAccueil {
   titreDeLaPage: string
   appel: string
   inscription: string
-  hero: { surTitre: string; titre: Titre; texte: string; rassure: string }
+  hero: {
+    surTitre: string
+    titre: Titre
+    texte: string
+    rassure: string
+    /** Le carrousel de droite (31/12) : cinq écrans, un toutes les trois secondes. */
+    carrousel: { visuel: Visuel; legende: string }[]
+  }
   cours: {
     tous: string
     professionnels: string
@@ -1218,10 +1036,17 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
   appel: 'Essayer gratuitement',
   inscription: '/inscription/etablissement',
   hero: {
-    surTitre: 'Pour les cabinets de formation et les écoles',
+    surTitre: 'Pour les établissements scolaires, les centres de formation et les cabinets',
     titre: { avant: 'Mettez vos formations en ligne. ', surligne: 'Touchez toute la Guinée.', apres: '' },
     texte: 'Cours en direct, vidéos, quiz, labos et assistant IA, à votre nom. Vos contenus restent à vous.',
     rassure: '60 jours gratuits, sans carte bancaire.',
+    carrousel: [
+      { visuel: 'tableau-marque', legende: 'Votre espace, à vos couleurs' },
+      { visuel: 'labo', legende: 'Des laboratoires interactifs' },
+      { visuel: 'direct', legende: 'Les cours en direct' },
+      { visuel: 'studio', legende: 'Le Studio IA' },
+      { visuel: 'catalogue', legende: 'Votre catalogue de cours' },
+    ],
   },
   cours: {
     tous: 'Tous les cours',

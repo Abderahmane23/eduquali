@@ -33,14 +33,16 @@ export function PiedDuSite() {
             navigation cherche une porte vers chaque route déclarée, et elle
             lit des adresses, pas des variables.
           */}
-          <Link to="/cabinets">Les cabinets de formation</Link>
-          <Link to="/ecoles">Les écoles</Link>
+          <Link to="/ecoles">Les écoles et les cabinets</Link>
           <Link to="/enseignants">Les professeurs</Link>
           <Link to="/eleves">Les élèves</Link>
           <Link to="/parents">Les parents</Link>
         </nav>
         <nav className="site-pied__menu" aria-label="Parcourir">
           <strong>Parcourir</strong>
+          {/* Hors de l'en-tête depuis le 31/12 : elles gardent leur porte ici. */}
+          <Link to="/fonctionnalites">Les fonctionnalités</Link>
+          <Link to="/olympiades">Les Olympiades</Link>
           <Link to="/recherche">Chercher un professeur</Link>
           <Link to="/professeurs">Tous les professeurs</Link>
           <Link to="/direct">Les cours en direct</Link>

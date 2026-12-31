@@ -36,11 +36,6 @@ export function PageEcoles() {
   return <PagePublique page={pageDe('ecoles')} />
 }
 
-/** La page des cabinets et centres de formation (31/12). */
-export function PageCabinets() {
-  return <PagePublique page={pageDe('cabinets')} />
-}
-
 export function PageEleves() {
   return <PagePublique page={pageDe('eleves')} />
 }

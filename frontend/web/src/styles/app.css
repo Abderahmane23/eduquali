@@ -18993,3 +18993,84 @@ main:has(> .tb--bande) {
   color: var(--crayon);
   margin: 0;
 }
+
+/* --- Le carrousel du haut de l'accueil (31/12) --------------------------- */
+/*
+ * Les écrans s'empilent dans la même case ; seul le courant est visible. Un
+ * fondu court, que `prefers-reduced-motion` coupe : l'écran change alors
+ * d'un coup, et seulement si on le demande.
+ */
+.carrousel {
+  display: grid;
+  gap: var(--espace-3);
+  justify-items: center;
+}
+
+.carrousel__scene {
+  display: grid;
+}
+
+.carrousel__ecran {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--duree-moyenne) var(--courbe-sortie);
+  visibility: hidden;
+}
+
+.carrousel__ecran--courant {
+  opacity: 1;
+  visibility: visible;
+}
+
+.carrousel__legende {
+  color: var(--sur-violette);
+  font-weight: 600;
+  margin: 0;
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.carrousel__points {
+  display: flex;
+  gap: var(--espace-1);
+}
+
+/* Le point se voit à 10 px ; la cible, elle, fait 44 px (au doigt). */
+.carrousel__point {
+  background: none;
+  block-size: 44px;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  inline-size: 44px;
+  padding: 0;
+  place-items: center;
+}
+
+.carrousel__point::before {
+  background: var(--sur-violette);
+  border-radius: 999px;
+  block-size: 10px;
+  content: '';
+  inline-size: 10px;
+  opacity: 0.45;
+  transition: inline-size var(--duree-courte) var(--courbe-sortie), opacity var(--duree-courte) var(--courbe-sortie);
+}
+
+.carrousel__point[aria-current='true']::before {
+  inline-size: 22px;
+  opacity: 1;
+}
+
+.carrousel__point:focus-visible {
+  border-radius: 999px;
+  outline: 2px solid var(--sur-violette);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carrousel__ecran,
+  .carrousel__point::before {
+    transition: none;
+  }
+}

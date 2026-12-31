@@ -8,7 +8,7 @@ import { COURRIEL, LIEN_COURRIEL, NUMEROS, lienTelephone, numeroAffiche } from '
 import { useAsync } from '../lib/useAsync'
 import { ACCUEIL, TEMOIGNAGES, type Titre } from './contenu'
 import { Section } from './PagePublique'
-import { VisuelDuSite } from './Visuels'
+import { CarrouselDuHero } from './CarrouselDuHero'
 import { dureeCourte, rangeeDeCours, teinteDeLaVignette, type CarteAffichee } from './vitrine'
 
 /**
@@ -142,8 +142,9 @@ export function AccueilDuSite() {
               <p className="site-rassure">{page.hero.rassure}</p>
             </div>
           </div>
+          {/* Cinq écrans, un toutes les trois secondes (31/12). */}
           <div className="site-hero__ecran site-ecran site-ecran--violette">
-            <VisuelDuSite nom="tableau" prioritaire />
+            <CarrouselDuHero ecrans={page.hero.carrousel} />
           </div>
         </div>
       </header>

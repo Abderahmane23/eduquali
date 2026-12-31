@@ -83,16 +83,24 @@ export function versionSombre(hex: string): string {
 /** Les règles CSS qui posent une couleur à la place de la violette. */
 export function feuilleDeMarque(hex: string): string {
   const sombre = versionSombre(hex)
+  const foncee = fonce(hex)
+  const sombreFoncee = melange(sombre, '#000000', 0.8)
+  // Les ombres des boutons portent la violette foncée en dur dans
+  // `tokens.css` : sans elles, un bouton vert gardait un socle violet.
   return [
     `:root:not([data-theme='tableau']) {`,
     `  --violette: ${hex};`,
     `  --marque-violette: ${hex};`,
-    `  --violette-fonce: ${fonce(hex)};`,
+    `  --violette-fonce: ${foncee};`,
     `  --violette-pale: ${pale(hex)};`,
+    `  --ombre-bouton: 0 4px 0 0 ${foncee};`,
+    `  --ombre-bouton-survol: 0 2px 0 0 ${foncee};`,
     `}`,
     `:root[data-theme='tableau'] {`,
     `  --violette: ${sombre};`,
-    `  --violette-fonce: ${melange(sombre, '#000000', 0.8)};`,
+    `  --violette-fonce: ${sombreFoncee};`,
+    `  --ombre-bouton: 0 4px 0 0 ${sombreFoncee};`,
+    `  --ombre-bouton-survol: 0 2px 0 0 ${sombreFoncee};`,
     `}`,
   ].join('\n')
 }

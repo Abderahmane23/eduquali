@@ -37,23 +37,22 @@ const visuels = readFileSync('src/site/Visuels.tsx', 'utf-8')
   .replace(/\/\/[^\n]*/g, '')
 
 describe('les lecteurs, dans l’ordre décidé', () => {
-  it('L’ACCUEIL POUR LES CABINETS ET LES ÉCOLES (31/12), chacun avec sa page', () => {
-    // 31/12 : le site sert d'abord les cabinets de formation et les écoles ;
-    // les cabinets ont leur page, à /cabinets.
+  it('L’ACCUEIL POUR LES CABINETS ET LES ÉCOLES (31/12), une page commune à /ecoles', () => {
+    // 31/12 : le site sert d'abord les cabinets de formation et les écoles,
+    // sur une seule page (« Écoles et cabinets ») ; /cabinets y mène.
     expect(PAGES.map((p) => p.cle)).toEqual([
       'ecoles',
-      'cabinets',
       'eleves',
       'parents',
       'professeurs',
     ])
-    expect(pageDe('cabinets').chemin).toBe('/cabinets')
     // La première page est l'accueil (`AccueilDuSite`, 28/12) ; la page des
     // professeurs passe à /enseignants, les écoles gardent la leur.
     expect(pageDe('professeurs').chemin).toBe('/enseignants')
     expect(pageDe('ecoles').chemin).toBe('/ecoles')
-    expect(pageDe('ecoles').hero.surTitre).toBe('Pour les écoles')
-    expect(pageDe('cabinets').hero.surTitre).toMatch(/cabinets et centres de formation/)
+    expect(pageDe('ecoles').hero.surTitre).toBe(
+      'Pour les établissements scolaires, les centres de formation et les cabinets',
+    )
   })
 
   it('chaque page mène à l’inscription de son lecteur', () => {
@@ -75,25 +74,21 @@ describe('les lecteurs, dans l’ordre décidé', () => {
     // 29/12 : « Entreprises et services » ajouté au lot 5, retiré le soir même.
     // 31/12 : les cabinets et les écoles d'abord ; les élèves et les
     // professeurs sous une liste. L'enseigne mène à l'accueil.
+    // 31/12, soir : quatre onglets — Écoles et cabinets, Labos, Professeurs,
+    // Tarifs. Les élèves et les fonctionnalités passent au pied de page.
     expect(MENU_DU_SITE.map((e) => e.libelle)).toEqual([
-      'Cabinets',
-      'Écoles',
-      'Fonctionnalités',
+      'Écoles et cabinets',
+      'Labos',
+      'Professeurs',
       'Tarifs',
-      'Professeurs et élèves',
     ])
     expect(MENU_DU_SITE.length).toBeLessThanOrEqual(ONGLETS_AU_PLUS)
     expect(ONGLETS_AU_PLUS).toBe(5)
     expect(LIENS_DU_SITE.map((l) => l.libelle)).toEqual([
-      'Cabinets',
-      'Écoles',
-      'Fonctionnalités',
-      'Tarifs',
+      'Écoles et cabinets',
+      'Labos',
       'Professeurs',
-      'Élèves',
-      'Parents',
-      'Laboratoires',
-      'Olympiades',
+      'Tarifs',
     ])
     // L'accueil n'a plus d'onglet : l'enseigne y mène.
     expect(app).toContain('<Link to="/" className="entete__marque">')
@@ -128,7 +123,6 @@ describe('un seul appel à l’action', () => {
     // 31/12 : les écoles et les cabinets ont le même appel que l'accueil et
     // l'en-tête, l'essai de soixante jours d'un établissement.
     expect(PAGES.map((p) => p.appel)).toEqual([
-      'Essayer gratuitement',
       'Essayer gratuitement',
       'Trouver un cours',
       'Créer le compte de mon enfant',
@@ -239,7 +233,9 @@ describe('ce que chaque page contient', () => {
 })
 
 describe('les visuels', () => {
-  const ecrans = [...visuels.matchAll(/^  ([a-z]+): \{\s*alt: '([^']+)'/gm)].map(
+  // Les noms à tiret sont entre guillemets (« 'tableau-marque' ») : la
+  // lecture les prend aussi depuis le 31/12.
+  const ecrans = [...visuels.matchAll(/^  '?([a-z-]+)'?: \{\s*alt: '([^']+)'/gm)].map(
     (m) => ({ nom: m[1], alt: m[2] }),
   )
 
@@ -466,31 +462,26 @@ describe('la revue du 15/12', () => {
     }
   })
 
-  it('l’accueil porte les sections de la revue du 19/12', () => {
-    const accueil = pageDe('ecoles')
-    // Trois bénéfices : organiser, suivre, garder les cours accessibles.
-    expect(accueil.constat?.scenes.map((s) => s.question)).toEqual([
+  it('la page des écoles et des cabinets porte ses sections (31/12)', () => {
+    const page = pageDe('ecoles')
+    expect(page.constat?.scenes.map((s) => s.question)).toEqual([
       'Organiser vos classes',
       'Suivre les présences',
-      'Garder les cours accessibles',
+      'Vendre vos cours enregistrés',
     ])
-    expect(accueil.roles?.vues).toHaveLength(4)
-    expect(accueil.donnees?.points).toHaveLength(3)
-    // Trois piliers, et le reste en plus discret.
-    // La suite complète (19/12) : les cours, les quiz, les groupes,
-    // l'assistant, la présence, le classement. Les laboratoires, ouverts le
-    // 21/12, y entrent le 22/12 avec leur capture.
-    expect(accueil.atouts.map((a) => a.rubrique)).toEqual([
+    expect(page.roles?.vues).toHaveLength(4)
+    expect(page.donnees?.points).toHaveLength(3)
+    expect(page.atouts.map((a) => a.rubrique)).toEqual([
       'Les cours',
-      'Les quiz',
+      'Les cours vidéo',
+      'Le Studio IA',
       'Les laboratoires',
       'Les groupes',
-      'L’assistant IA',
       'La présence',
-      'Le classement',
+      'Les quiz',
     ])
-    // La marque blanche s'y ajoute le 31/12.
-    expect(accueil.aussi?.atouts).toHaveLength(3)
+    // La marque blanche, le recrutement et les annonces.
+    expect(page.aussi?.atouts).toHaveLength(3)
   })
 
   it('CHAQUE SECTION ÉCRITE EST AFFICHÉE', () => {
