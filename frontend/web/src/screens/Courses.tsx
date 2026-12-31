@@ -28,7 +28,7 @@ import { Partager } from '../components/Partager'
 import { cheminDuLabo, nomDuLabo } from './CoursEnDirect'
 import { CarteVideo, VignetteDeCours } from '../components/Vignette'
 import { AvisDuCours, noteLue } from '../components/AvisDuCours'
-import { avisDesCours } from '../api/server'
+import { avisDesCours, coursVideo } from '../api/server'
 import { derniereVisite, nouveaux, noterLaVisite } from '../lib/nouveautes'
 import type {
   CourseChapterPreview,
@@ -70,6 +70,15 @@ export function Courses() {
   const notes = useAsync(
     () => (idsDesCours ? avisDesCours.notes(idsDesCours.split(',')).catch(() => null) : Promise.resolve(null)),
     [idsDesCours],
+  )
+  // Ce que l'élève a vu de chaque cours (31/12) : la barre sous la miniature.
+  // Un appel pour tout le catalogue, et rien pour un visiteur.
+  const avancement = useAsync(
+    () => (eleve ? coursVideo.avancement().catch(() => null) : Promise.resolve(null)),
+    [eleve],
+  )
+  const vuDuCours = new Map(
+    (avancement.data?.cours ?? []).map((a) => [a.coursId, a.total > 0 ? a.vues / a.total : 0]),
   )
   const recents = nouveaux(courses.data ?? [], depuis)
   const affiches = seulementNouveaux ? recents : (courses.data ?? [])
@@ -145,6 +154,16 @@ export function Courses() {
                       photo={course.teacherPhotoUrl}
                       sujet={course.subject?.name}
                       secondes={course.totalSeconds}
+                      vues={course.views}
+                      publieLe={course.createdAt}
+                      avancement={vuDuCours.get(course.id)}
+                      actions={{
+                        coursId: course.id,
+                        titre: course.title,
+                        teacherId: course.teacherId,
+                        prix: course.price,
+                        commence: (vuDuCours.get(course.id) ?? 0) > 0,
+                      }}
                       details={[
                         notes.data?.notes[course.id]
                           ? `★ ${noteLue(notes.data.notes[course.id].moyenne)} (${notes.data.notes[course.id].nombre})`

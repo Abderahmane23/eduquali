@@ -131,7 +131,9 @@ export function relative(iso: string): string {
   if (days < 30) return `il y a ${days} j`
   const months = Math.floor(days / 30)
   if (months < 12) return `il y a ${months} mois`
-  return `il y a ${Math.floor(days / 365)} an(s)`
+  // « 1 an », « 2 ans » (31/12) : « an(s) » se lisait sous chaque vieux cours.
+  const ans = Math.floor(days / 365)
+  return ans <= 1 ? 'il y a 1 an' : `il y a ${ans} ans`
 }
 
 /** Chronomètre du test : « 14:05 ». */

@@ -600,6 +600,9 @@ function CoursDuProfesseur({
       photo={c.teacherPhotoUrl}
       sujet={c.subject?.name}
       secondes={c.totalSeconds}
+      vues={c.views}
+      publieLe={c.createdAt}
+      actions={{ coursId: c.id, titre: c.title, teacherId: c.teacherId, prix: c.price }}
       details={[prixDuCours(c.price), c.subject?.name].filter(Boolean).join(' · ')}
       vers={`/cours/${c.id}`}
     />

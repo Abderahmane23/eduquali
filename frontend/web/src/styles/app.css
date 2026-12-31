@@ -1423,8 +1423,17 @@
   flex-direction: column;
   gap: var(--espace-3);
   min-width: 0;
-  color: inherit;
-  text-decoration: none;
+  position: relative;
+}
+
+.carte-video__miniature {
+  /* Pas étirée sur la hauteur de la ligne : la barre de ce qui a été vu
+     reste au pied de la miniature. */
+  align-self: start;
+  border-radius: var(--rayon-carte);
+  display: block;
+  overflow: hidden;
+  position: relative;
 }
 
 @media (hover: hover) {
@@ -1433,13 +1442,14 @@
   }
 }
 
-.carte-video:focus-visible {
+.carte-video__texte:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 3px;
-  border-radius: var(--rayon-carte);
+  border-radius: var(--rayon-champ);
 }
 
 .carte-video__corps {
+  align-items: flex-start;
   display: flex;
   gap: var(--espace-3);
   min-width: 0;
@@ -1456,14 +1466,17 @@
   background: var(--violette-pale);
   color: var(--violette);
   font-size: var(--t-secondaire);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .carte-video__texte {
+  color: inherit;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  text-decoration: none;
 }
 
 /* Le titre sur deux lignes au plus, comme sous une video. */
@@ -1473,6 +1486,82 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-height: 1.3;
+}
+
+/* Les trois points (31/12) : 44 px au doigt, le signe à 22. */
+.carte-video__points {
+  align-items: center;
+  background: none;
+  block-size: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--crayon);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  inline-size: 44px;
+  justify-content: center;
+  margin-block-start: -10px;
+  margin-inline-end: -12px;
+}
+
+.carte-video__points:focus-visible {
+  outline: var(--focus-ring);
+}
+
+@media (hover: hover) {
+  .carte-video__points:hover {
+    background: var(--violette-pale);
+    color: var(--encre);
+  }
+}
+
+/* Ce que l'élève a vu, sous la miniature, comme la barre rouge de YouTube. */
+.carte-video__vu {
+  background: rgba(255, 255, 255, 0.55);
+  block-size: 4px;
+  inset-block-end: 0;
+  inset-inline: 0;
+  position: absolute;
+}
+
+.carte-video__vu > span {
+  background: var(--violette);
+  block-size: 100%;
+  display: block;
+}
+
+/* Le menu du cours : trois gestes, l'un sous l'autre. */
+.menu-cours {
+  display: grid;
+  gap: var(--espace-1);
+}
+
+.menu-cours__action {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--rayon-champ);
+  color: var(--encre);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-weight: 600;
+  gap: var(--espace-3);
+  min-height: var(--cible);
+  padding: var(--espace-2) var(--espace-3);
+  text-align: start;
+  text-decoration: none;
+}
+
+.menu-cours__action:focus-visible {
+  outline: var(--focus-ring);
+}
+
+@media (hover: hover) {
+  .menu-cours__action:hover {
+    background: var(--violette-pale);
+  }
 }
 
 .grille-videos {
@@ -11359,19 +11448,55 @@ main:has(> .auth) {
 
 /* La rangée défile à l'horizontale ; la carte suivante dépasse du bord pour
    dire qu'il y en a d'autres. */
+/*
+ * Sur un téléphone (31/12, croquis du propriétaire) : chaque matière est une
+ * liste, et chaque carte se couche — la miniature à gauche, le titre, le
+ * professeur et « ▷ vues · il y a… » à droite, les trois points en haut à
+ * droite. Dès 600 px, la rangée défile de côté comme avant.
+ */
 .rangee__defilement {
   display: flex;
+  flex-direction: column;
   gap: var(--espace-4);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  padding-bottom: var(--espace-2);
-  scrollbar-width: thin;
 }
 
 .rangee__defilement .carte-video {
-  flex: 0 0 min(78%, 260px);
-  scroll-snap-align: start;
+  display: grid;
+  gap: var(--espace-3);
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+}
+
+.rangee__defilement .carte-video__avatar {
+  display: none;
+}
+
+.rangee__defilement .carte-video__titre {
+  -webkit-line-clamp: 3;
+}
+
+@media (min-width: 600px) {
+  .rangee__defilement {
+    flex-direction: row;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding-bottom: var(--espace-2);
+    scrollbar-width: thin;
+  }
+
+  .rangee__defilement .carte-video {
+    display: flex;
+    flex: 0 0 min(78%, 260px);
+    scroll-snap-align: start;
+  }
+
+  .rangee__defilement .carte-video__avatar {
+    display: inline-flex;
+  }
+
+  .rangee__defilement .carte-video__titre {
+    -webkit-line-clamp: 2;
+  }
 }
 
 /* --- L'assistant tient dans l'écran (20/12) ---------------------------------
@@ -19131,4 +19256,18 @@ main:has(> .tb--bande) {
   gap: 2px;
   margin: 0;
   padding-inline-start: 1.1em;
+}
+
+/* La fiche d'import : ses parties s'empilent avec l'écart des fiches. */
+.import-tableur {
+  gap: var(--espace-3);
+}
+
+/* La ligne « ▷ vues · il y a… » ne passe pas à la ligne au milieu d'un morceau. */
+.carte-video__meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.carte-video__bout {
+  white-space: nowrap;
 }

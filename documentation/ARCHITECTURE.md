@@ -191,7 +191,7 @@ VERIPROF/
 │   │       ├── numero.ts           les numéros guinéens, un seul format
 │   │       ├── domain.ts           les types partagés des routes
 │   │       └── operations.ts       les lots de l'exploitation
-│   ├── supabase/migrations/      ★ 136 fichiers (0001 → 0136), chaîne
+│   ├── supabase/migrations/      ★ 137 fichiers (0001 → 0137), chaîne
 │   │                               linéaire, JAMAIS modifiés une fois posés.
 │   │                               Posés par `npm run db:push -- --poser`
 │   └── scripts/
@@ -548,6 +548,19 @@ egress_ended ──▶ READY + poids + durée ──▶ alerte « prête »
   formateurs d'un `TRAINING_CENTER`. Des exemples aux noms fictifs ne
   complètent une rangée que s'il manque de vrais cours.
 
+**Import Excel des élèves (31/12).** Dans « Créer une classe » et « Ajouter
+des élèves » : un `.xlsx` ou un `.csv` est lu dans le navigateur
+(`lib/tableur.ts`, sur fflate 0.8.4), ses colonnes devinées puis choisies
+(nom, prénom, téléphone, matricule), les numéros normalisés (+224, 00224,
+espaces) et la notation scientifique d'Excel signalée. Envoi par paquets de
+200 ; migration 0137 : `institution_class_students.matricule`, et
+`ajouter_eleves` retire aussi `00`.
+
+**Cartes vidéo (31/12).** Catalogue et page d'un professeur : « ▷ vues · il y
+a… » (vues à partir de 10), barre de ce que l'élève a vu, menu « ⋮ » centré
+(le cours, partager, le profil du professeur). Sur téléphone, chaque matière
+est une liste de cartes couchées ; dès 600 px, une rangée qui défile.
+
 La page publique `/mesure` relève, depuis les téléphones des élèves, le
 point Cloudflare qui répond et les temps de réponse vers le site, l'API,
 la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
@@ -564,7 +577,7 @@ la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
 | Worker | en ligne, à jour (version `c1a52b90`) |
 | Site et espaces | à jour, `eduquali.com` (Pages, branche `main`) |
 | Panneau de l'équipe | à jour, `admin.eduquali.pages.dev` (branche `admin`) ; `admin.eduquali.com` à rattacher dans Cloudflare |
-| Base | migrations 0001 → 0136 posées |
+| Base | migrations 0001 → 0137 posées |
 | APK | 1.5.0+42, signé ; **en pause** |
 | Encaissement | Djomy en **bac à sable** (`DJOMY_ENVIRONMENT = "sandbox"`) |
 | IA | Gemini : `gemini-3.6-flash` pour construire, `gemini-3.5-flash-lite` pour discuter ; plafond de 100 $ par mois |

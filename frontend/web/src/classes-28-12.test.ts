@@ -40,8 +40,11 @@ describe('l’établissement, le 28/12', () => {
     expect(config).toContain('Nom de la classe ou de la salle')
     expect(config).toContain('Créer sans élèves')
     const ajout = lire('components/AjoutDesEleves.tsx')
-    expect(ajout).toContain("useState<'un' | 'liste' | null>(null)")
-    expect(ajout).toContain('Importer une liste')
+    // 31/12 : trois portes — un élève, un fichier Excel, une liste collée —,
+    // toujours aucune fiche ouverte avant le clic.
+    expect(ajout).toContain("useState<'un' | 'excel' | 'liste' | null>(null)")
+    expect(ajout).toContain('Importer un fichier Excel')
+    expect(ajout).toContain('Coller une liste')
   })
 
   it('LA FENÊTRE D’UNE CLASSE : LE LIEN EN HAUT, LES ÉLÈVES, « AJOUTER DES ÉLÈVES » EN BAS', () => {

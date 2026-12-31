@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { DotsThreeVertical } from '@phosphor-icons/react/dist/csr/DotsThreeVertical'
 import { Link } from 'react-router-dom'
 
 import { adresseDeLaVignette } from '../api/server'
+import { relative } from '../lib/format'
+import { MenuDuCours, type ActionsDuCours } from './MenuDuCours'
 import { MotifDeMatiere } from './Motif'
 
 /** « 1:05:12 », « 12:04 » : la durée comme sous une vidéo. */
@@ -63,9 +66,29 @@ export function VignetteDeCours({
   )
 }
 
+/** Les vues ne s'affichent qu'à partir de dix (31/12) : « 2 vues » dessert un cours neuf. */
+export const VUES_AFFICHEES_DES = 10
+
+/** « 1 200 vues », « 1,2 k vues » au-delà de 10 000, ou rien sous le seuil. */
+export function vuesLisibles(vues: number): string | null {
+  if (!(vues >= VUES_AFFICHEES_DES)) return null
+  if (vues < 10_000) return `${vues.toLocaleString('fr-FR')} vues`
+  if (vues < 1_000_000) return `${(vues / 1000).toFixed(1).replace('.', ',').replace(',0', '')} k vues`
+  return `${(vues / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')} M vues`
+}
+
 /**
  * Une carte vidéo, à la manière de YouTube : la miniature, puis le titre sur
  * deux lignes, l'auteur et une ligne de détails.
+ *
+ * Depuis le 31/12, d'après le croquis du propriétaire :
+ *   * la ligne « ▷ 1 200 vues · il y a 5 j » (les vues à partir de dix) ;
+ *   * la barre de ce que l'élève a vu, sous la miniature ;
+ *   * les trois points en haut à droite, qui ouvrent le menu du cours. Le
+ *     bouton est à côté du lien, pas dedans : un bouton dans un lien ne se
+ *     lit pas au clavier ni au lecteur d'écran.
+ * Sur un téléphone, la carte se couche : la miniature à gauche, le texte à
+ * droite (`app.css`).
  */
 export function CarteVideo({
   coursId,
@@ -76,6 +99,10 @@ export function CarteVideo({
   details,
   vers,
   photo,
+  vues,
+  publieLe,
+  avancement,
+  actions,
 }: {
   coursId: string
   titre: string
@@ -86,19 +113,39 @@ export function CarteVideo({
   vers: string
   /** La photo que le professeur montre (lot 9) ; les initiales sinon. */
   photo?: string
+  vues?: number
+  /** La date de publication, en ISO : « il y a 5 j ». */
+  publieLe?: string
+  /** Ce que l'élève a vu, de 0 à 1. */
+  avancement?: number
+  /** Le menu « ⋮ » ; absent, pas de trois points. */
+  actions?: ActionsDuCours
 }) {
   const [photoRatee, setPhotoRatee] = useState(false)
+  const [menu, setMenu] = useState(false)
   const initiales = (auteur ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((mot) => mot[0]?.toUpperCase())
     .join('')
+  // Chaque morceau tient sur sa ligne : « il y a 5 min » ne se coupe pas.
+  const meta = [vuesLisibles(vues ?? 0), publieLe ? relative(publieLe) : null].filter((m): m is string => Boolean(m))
+  const vu = avancement !== undefined ? Math.max(0, Math.min(1, avancement)) : 0
 
   return (
-    <Link className="carte-video" to={vers}>
-      <VignetteDeCours coursId={coursId} sujet={sujet} secondes={secondes} />
-      <span className="carte-video__corps">
+    <div className="carte-video">
+      {/* La miniature mène au même cours ; hors du parcours du clavier, pour
+          que le cours ne se lise pas deux fois de suite. */}
+      <Link className="carte-video__miniature" to={vers} tabIndex={-1} aria-hidden="true">
+        <VignetteDeCours coursId={coursId} sujet={sujet} secondes={secondes} />
+        {vu > 0 ? (
+          <span className="carte-video__vu">
+            <span style={{ inlineSize: `${Math.round(vu * 100)}%` }} />
+          </span>
+        ) : null}
+      </Link>
+      <div className="carte-video__corps">
         {photo && !photoRatee ? (
           <img
             className="carte-video__avatar carte-video__avatar--photo"
@@ -112,12 +159,36 @@ export function CarteVideo({
             {initiales}
           </span>
         ) : null}
-        <span className="carte-video__texte">
+        <Link className="carte-video__texte" to={vers}>
           <strong className="carte-video__titre">{titre}</strong>
           {auteur ? <span className="muted small">{auteur}</span> : null}
+          {meta.length > 0 ? (
+            <span className="faint micro carte-video__meta">
+              {meta.map((morceau, i) => (
+                <span key={morceau} className="carte-video__bout">
+                  {/* Le signe tient avec le premier morceau : jamais seul sur sa ligne. */}
+                  {i === 0 ? <span aria-hidden="true">▷ </span> : ' · '}
+                  {morceau}
+                </span>
+              ))}
+            </span>
+          ) : null}
           {details ? <span className="faint micro">{details}</span> : null}
-        </span>
-      </span>
-    </Link>
+          {vu > 0 ? <span className="sr-only">{`Vu à ${Math.round(vu * 100)} %`}</span> : null}
+        </Link>
+        {actions ? (
+          <button
+            type="button"
+            className="carte-video__points"
+            aria-label={`Plus d’actions : ${titre}`}
+            aria-haspopup="dialog"
+            onClick={() => setMenu(true)}
+          >
+            <DotsThreeVertical size={22} weight="bold" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+      {actions && menu ? <MenuDuCours actions={actions} onFermer={() => setMenu(false)} /> : null}
+    </div>
   )
 }
