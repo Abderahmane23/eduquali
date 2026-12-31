@@ -1439,7 +1439,10 @@ function ClasseCard({
                       </span>
                       <span className="ajout-eleves__qui">
                         <strong>{e.nom}</strong>
-                        <span className="muted small">{e.numero ? numeroEnForme(e.numero) : '—'}</span>
+                        <span className="muted small">
+                          {e.numero ? numeroEnForme(e.numero) : '—'}
+                          {e.matricule ? ` · ${e.matricule}` : ''}
+                        </span>
                       </span>
                       <Chip tone={e.inscrit ? 'ok' : 'attente'}>{e.inscrit ? 'Inscrit' : 'Invité'}</Chip>
                     </li>

@@ -153,7 +153,10 @@ export function ClasseEcole() {
                   <Link className="small" to={`/presence/eleves/${e.id}`}>
                     <strong>{e.nom}</strong>
                   </Link>
-                  <span className="faint micro">{e.numero ?? ''}</span>
+                  <span className="faint micro">
+                    {e.numero ?? ''}
+                    {e.matricule ? ` · Matricule ${e.matricule}` : ''}
+                  </span>
                 </span>
                 <span className="row" style={{ gap: 'var(--espace-2)' }}>
                   <Chip tone={e.inscrit ? 'ok' : 'attente'}>

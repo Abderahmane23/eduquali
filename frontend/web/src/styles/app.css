@@ -19074,3 +19074,61 @@ main:has(> .tb--bande) {
     transition: none;
   }
 }
+
+/* --- L'import d'un fichier Excel d'élèves (31/12) ------------------------ */
+.import-tableur__titres {
+  align-items: center;
+  display: flex;
+  gap: var(--espace-2);
+  min-height: var(--cible);
+}
+
+.import-tableur__choix {
+  display: grid;
+  gap: var(--espace-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+/* L'aperçu défile de côté : un fichier a souvent plus de colonnes qu'un écran. */
+.import-tableur__apercu {
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-champ);
+  overflow-x: auto;
+}
+
+.import-tableur__apercu table {
+  border-collapse: collapse;
+  font-size: var(--t-secondaire);
+  min-width: 100%;
+}
+
+.import-tableur__apercu th,
+.import-tableur__apercu td {
+  border-bottom: 1px solid var(--filet);
+  padding: var(--espace-1) var(--espace-2);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.import-tableur__apercu th {
+  background: var(--papier);
+  color: var(--crayon);
+  font-weight: 600;
+}
+
+.import-tableur__bilan {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.import-tableur__bilan p {
+  margin: 0;
+}
+
+.import-tableur__fautes,
+.import-tableur__exemples {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-inline-start: 1.1em;
+}

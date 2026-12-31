@@ -11319,6 +11319,8 @@ const elevesSchema = z.object({
       z.object({
         nom: z.string().min(1).max(120),
         numero: z.string().min(1).max(20),
+        // Le matricule ou code de l'élève, lu dans un fichier Excel (31/12).
+        matricule: z.string().trim().max(40).optional(),
       }),
     )
     .min(1)
@@ -11764,7 +11766,7 @@ app.get('/institution/eleves', async (c) => {
   if (!institutionId) return c.json({ error: 'Réservé à un établissement.' }, 403)
   const { data, error } = await asService()
     .from('institution_class_students')
-    .select('id, student_name, student_phone, student_user_id, status, created_at, institution_classes!inner ( id, name, institution_id )')
+    .select('id, student_name, student_phone, student_user_id, status, created_at, matricule, institution_classes!inner ( id, name, institution_id )')
     .eq('institution_classes.institution_id', institutionId)
     .neq('status', 'ENDED')
     .order('student_name')
@@ -11780,6 +11782,7 @@ app.get('/institution/eleves', async (c) => {
         id: l.id,
         nom: l.student_name,
         numero: l.student_phone ?? null,
+        matricule: (l.matricule as string | null) ?? null,
         classeId: classe?.id ?? null,
         classe: classe?.name ?? '',
         statut: l.status,
@@ -12805,7 +12808,7 @@ app.get('/institution/classes/:id', async (c) => {
       .eq('class_id', classe.id as string),
     service
       .from('institution_class_students')
-      .select('id, student_name, student_phone, student_user_id, status, created_at')
+      .select('id, student_name, student_phone, student_user_id, status, created_at, matricule')
       .eq('class_id', classe.id as string)
       .neq('status', 'ENDED')
       .order('student_name'),
@@ -12875,6 +12878,7 @@ app.get('/institution/classes/:id', async (c) => {
       id: e.id,
       nom: e.student_name,
       numero: e.student_phone,
+      matricule: (e.matricule as string | null) ?? null,
       inscrit: e.student_user_id != null,
       statut: e.status,
     })),

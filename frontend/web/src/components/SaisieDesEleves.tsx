@@ -20,6 +20,8 @@ export interface EleveSaisi {
   nom: string
   prenom: string
   telephone: string
+  /** Le matricule ou le code de l'élève dans l'établissement (31/12), s'il en a un. */
+  matricule?: string
 }
 
 const vide = (): EleveSaisi => ({ nom: '', prenom: '', telephone: '' })
@@ -29,9 +31,13 @@ const numeroJuste = (e: EleveSaisi) => numeroNational(e.telephone).length === 9
 /** Une rangée prête : un nom ou un prénom, et un numéro guinéen de neuf chiffres. */
 export const pret = (e: EleveSaisi) => Boolean(e.nom.trim() || e.prenom.trim()) && numeroJuste(e)
 
-/** Ce que le serveur attend : le nom complet, prénom d'abord, et le numéro. */
-export function aEnvoyer(eleves: EleveSaisi[]): { nom: string; numero: string }[] {
-  return eleves.filter(pret).map((e) => ({ nom: `${e.prenom.trim()} ${e.nom.trim()}`.trim(), numero: numeroNational(e.telephone) }))
+/** Ce que le serveur attend : le nom complet, prénom d'abord, le numéro, et le matricule s'il y en a un. */
+export function aEnvoyer(eleves: EleveSaisi[]): { nom: string; numero: string; matricule?: string }[] {
+  return eleves.filter(pret).map((e) => ({
+    nom: `${e.prenom.trim()} ${e.nom.trim()}`.trim(),
+    numero: numeroNational(e.telephone),
+    ...(e.matricule?.trim() ? { matricule: e.matricule.trim().slice(0, 40) } : {}),
+  }))
 }
 
 /** Une liste collée devient des rangées : le dernier mot du nom est le nom de famille. */

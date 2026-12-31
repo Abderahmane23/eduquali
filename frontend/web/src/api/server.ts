@@ -2237,7 +2237,8 @@ export interface FicheClasse {
   seances?: SeanceDeClasse[] | null
   demandes?: DemandeDInscription[]
   matieres: { id: string; subjectId: string; matiere: string; teacherId: string; professeur: string }[]
-  eleves: { id: string; nom: string; numero: string | null; inscrit: boolean; statut: string }[]
+  /** `matricule` : le code de l'élève dans l'établissement (31/12), s'il en a un. */
+  eleves: { id: string; nom: string; numero: string | null; matricule?: string | null; inscrit: boolean; statut: string }[]
 }
 
 export const ecole = {
@@ -2372,6 +2373,7 @@ export const ecole = {
         id: string
         nom: string
         numero: string | null
+        matricule?: string | null
         classeId: string | null
         classe: string
         statut: string
@@ -2509,18 +2511,40 @@ export const ecole = {
    * annulé**. Tout annuler pour une faute de frappe ligne 57 ferait saisir
    * les élèves un par un — ce que cette page existe pour éviter.
    */
-  ajouterEleves: (classeId: string, eleves: { nom: string; numero: string }[]) =>
-    appel<{
+  ajouterEleves: async (classeId: string, eleves: { nom: string; numero: string; matricule?: string }[]) => {
+    type Reponse = {
       ajoutes: number
       refuses: { nom: string; numero: string; motif: string }[]
       facture: { eleves: number; montantGnf: number; motif: string } | null
       /** Les SMS d'inscription partis, et ceux qui n'ont pas pu partir (25/12). */
       sms?: { envoyes: number; sansSms: number }
       lienDInscription?: string
-    }>(`/institution/classes/${classeId}/eleves`, {
-      method: 'POST',
-      body: { eleves },
-    }),
+    }
+    /*
+     * Par paquets de 200 (31/12) : le serveur n'en prend pas plus à la fois,
+     * et un fichier Excel en porte souvent davantage. Les bilans s'ajoutent ;
+     * la facture est celle du dernier paquet, qui compte tous les élèves.
+     */
+    const PAQUET = 200
+    let total: Reponse = { ajoutes: 0, refuses: [], facture: null, sms: { envoyes: 0, sansSms: 0 } }
+    for (let debut = 0; debut < eleves.length; debut += PAQUET) {
+      const r = await appel<Reponse>(`/institution/classes/${classeId}/eleves`, {
+        method: 'POST',
+        body: { eleves: eleves.slice(debut, debut + PAQUET) },
+      })
+      total = {
+        ajoutes: total.ajoutes + r.ajoutes,
+        refuses: [...total.refuses, ...(r.refuses ?? [])],
+        facture: r.facture ?? total.facture,
+        sms: {
+          envoyes: (total.sms?.envoyes ?? 0) + (r.sms?.envoyes ?? 0),
+          sansSms: (total.sms?.sansSms ?? 0) + (r.sms?.sansSms ?? 0),
+        },
+        lienDInscription: r.lienDInscription ?? total.lienDInscription,
+      }
+    }
+    return total
+  },
 
   facturation: () =>
     appel<{

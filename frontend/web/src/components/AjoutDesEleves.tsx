@@ -1,7 +1,8 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 
 import { numeroEnForme, numeroNational } from '../api/numero'
 import { lireListeCollee } from '../lib/liste-collee'
+import { ImportDuTableur } from './ImportDuTableur'
 import { pret, rangeesDeLaListe, type EleveSaisi } from './SaisieDesEleves'
 import { Button, Icon } from './ui'
 
@@ -13,11 +14,12 @@ import { Button, Icon } from './ui'
  * cliqué sur ajouter ; éviter les doubles formulaires ». La saisie d'avant
  * ouvrait toujours une rangée vide, sous un formulaire déjà long.
  *
- * Deux boutons, et un seul des deux s'ouvre à la fois :
+ * Trois boutons, et un seul s'ouvre à la fois :
  *   * « Ajouter un élève » : une petite fiche (nom, prénom, téléphone) ; une
  *     fois ajouté, l'élève devient une carte et la fiche se referme ;
- *   * « Importer une liste » : un fichier .csv ou .txt, ou une liste collée,
- *     un nom et un numéro par ligne.
+ *   * « Importer un fichier Excel » (31/12) : un .xlsx ou un .csv, dont on
+ *     choisit les colonnes — nom, prénom, téléphone, matricule ;
+ *   * « Coller une liste » : un nom et un numéro par ligne.
  * Les élèves ajoutés s'empilent en cartes, chacune avec « Retirer ».
  */
 export function AjoutDesEleves({
@@ -27,7 +29,7 @@ export function AjoutDesEleves({
   eleves: EleveSaisi[]
   onChange: (eleves: EleveSaisi[]) => void
 }) {
-  const [ouvert, setOuvert] = useState<'un' | 'liste' | null>(null)
+  const [ouvert, setOuvert] = useState<'un' | 'excel' | 'liste' | null>(null)
   const [fiche, setFiche] = useState<EleveSaisi>({ nom: '', prenom: '', telephone: '' })
   const [colle, setColle] = useState('')
   const [erreur, setErreur] = useState<string>()
@@ -57,20 +59,6 @@ export function AjoutDesEleves({
     setOuvert(null)
   }
 
-  const fichierChoisi = (ev: ChangeEvent<HTMLInputElement>) => {
-    const fichier = ev.target.files?.[0]
-    ev.target.value = ''
-    if (!fichier) return
-    if (fichier.size > 512_000) {
-      setErreur('Ce fichier est trop lourd : 500 Ko au plus.')
-      return
-    }
-    const lecteur = new FileReader()
-    lecteur.onload = () => lireLaListe(String(lecteur.result ?? ''))
-    lecteur.onerror = () => setErreur('Ce fichier n’a pas pu être lu.')
-    lecteur.readAsText(fichier)
-  }
-
   return (
     <div className="ajout-eleves">
       {eleves.length > 0 ? (
@@ -82,7 +70,10 @@ export function AjoutDesEleves({
               </span>
               <span className="ajout-eleves__qui">
                 <strong>{`${e.prenom} ${e.nom}`.trim()}</strong>
-                <span className="muted small">{numeroEnForme(e.telephone)}</span>
+                <span className="muted small">
+                  {numeroEnForme(e.telephone)}
+                  {e.matricule ? ` · ${e.matricule}` : ''}
+                </span>
               </span>
               <button
                 type="button"
@@ -148,14 +139,21 @@ export function AjoutDesEleves({
         </div>
       ) : null}
 
+      {ouvert === 'excel' ? (
+        <ImportDuTableur
+          dejaSaisis={eleves}
+          onAnnuler={() => setOuvert(null)}
+          onAjouter={(lus) => {
+            onChange([...eleves, ...lus])
+            setErreur(undefined)
+            setOuvert(null)
+          }}
+        />
+      ) : null}
+
       {ouvert === 'liste' ? (
-        <div className="ajout-eleves__fiche" role="group" aria-label="Importer une liste">
-          <label className="btn btn--ghost ajout-eleves__fichier">
-            <Icon name="upload" size={18} />
-            Choisir un fichier .csv ou .txt
-            <input type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" onChange={fichierChoisi} />
-          </label>
-          <span className="muted small">Ou collez la liste : un nom et un numéro par ligne.</span>
+        <div className="ajout-eleves__fiche" role="group" aria-label="Coller une liste">
+          <span className="muted small">Un nom et un numéro par ligne.</span>
           <textarea
             className="field__input"
             rows={4}
@@ -183,9 +181,12 @@ export function AjoutDesEleves({
             <Icon name="plus" size={18} />
             Ajouter un élève
           </Button>
-          <Button variant="ghost" onClick={() => setOuvert('liste')}>
+          <Button variant="ghost" onClick={() => setOuvert('excel')}>
             <Icon name="upload" size={18} />
-            Importer une liste
+            Importer un fichier Excel
+          </Button>
+          <Button variant="quiet" onClick={() => setOuvert('liste')}>
+            Coller une liste
           </Button>
         </div>
       ) : null}
