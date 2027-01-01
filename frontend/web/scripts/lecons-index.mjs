@@ -1,23 +1,43 @@
-// L'index des cours de 10e (28/12) : les matières et leurs chapitres, sans
-// leur contenu, pour la page d'entrée de l'onglet « Cours ».
+// L'index des cours écrits (28/12, tous les niveaux depuis le 31/12) : pour
+// chaque niveau, les matières et leurs chapitres, sans leur contenu ; et la
+// liste des niveaux disponibles (`public/lecons/niveaux.json`).
 //
 // À relancer après chaque changement d'un fichier de matière :
 //   npm run lecons
 // L'épreuve `lecons.test.ts` refuse un index qui ne suit plus les fichiers.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const DOSSIER = fileURLToPath(new URL('../public/lecons/10e/', import.meta.url))
-export const ORDRE = ['maths', 'physique', 'chimie', 'svt', 'francais', 'anglais', 'histoire', 'geographie', 'ecm']
+import { NIVEAUX, ORDRE } from './niveaux-des-lecons.mjs'
 
-const matieres = ORDRE.filter((id) => existsSync(`${DOSSIER}${id}.json`)).map((id) => {
-  const cours = JSON.parse(readFileSync(`${DOSSIER}${id}.json`, 'utf-8'))
+const RACINE = fileURLToPath(new URL('../public/lecons/', import.meta.url))
+const disponibles = []
+
+const matiereDe = (dossier, id) => {
+  const cours = JSON.parse(readFileSync(`${RACINE}${dossier}/${id}.json`, 'utf-8'))
   return {
     id: cours.id,
     nom: cours.nom,
+    ...(cours.aRelire ? { aRelire: true } : {}),
+    // Le dossier, quand la matière vient du tronc commun de la Terminale.
+    ...(dossier.endsWith('-commun') ? { dossier } : {}),
     chapitres: cours.chapitres.map((c) => ({ id: c.id, titre: c.titre, resume: c.resume, duree: c.duree })),
   }
-})
+}
 
-writeFileSync(`${DOSSIER}index.json`, `${JSON.stringify({ niveau: '10e année', matieres }, null, 2)}\n`, 'utf-8')
-console.log(`${matieres.length} matières, ${matieres.reduce((n, m) => n + m.chapitres.length, 0)} chapitres`)
+for (const niveau of NIVEAUX) {
+  const dossier = `${RACINE}${niveau.id}/`
+  const matieres = ORDRE.flatMap((id) => {
+    if (existsSync(`${dossier}${id}.json`)) return [matiereDe(niveau.id, id)]
+    if (niveau.commun && existsSync(`${RACINE}${niveau.commun}/${id}.json`)) return [matiereDe(niveau.commun, id)]
+    return []
+  })
+  if (matieres.length === 0) continue
+  mkdirSync(dossier, { recursive: true })
+  writeFileSync(`${dossier}index.json`, `${JSON.stringify({ niveau: niveau.nom, ...(niveau.serie ? { serie: niveau.serie } : {}), matieres }, null, 2)}\n`, 'utf-8')
+  const chapitres = matieres.reduce((n, m) => n + m.chapitres.length, 0)
+  disponibles.push({ id: niveau.id, nom: niveau.nom, ...(niveau.serie ? { serie: niveau.serie } : {}), matieres: matieres.length, chapitres })
+  console.log(`${niveau.nom} : ${matieres.length} matières, ${chapitres} chapitres`)
+}
+
+writeFileSync(`${RACINE}niveaux.json`, `${JSON.stringify({ niveaux: disponibles }, null, 2)}\n`, 'utf-8')

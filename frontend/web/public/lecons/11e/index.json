@@ -1,0 +1,423 @@
+{
+  "niveau": "11e année",
+  "matieres": [
+    {
+      "id": "maths",
+      "nom": "Mathématiques",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "generalites-fonctions",
+          "titre": "Généralités sur les fonctions",
+          "resume": "Trouver l’ensemble de définition d’une fonction, calculer des images et des antécédents, lire son sens de variation et étudier sa parité.",
+          "duree": 10
+        },
+        {
+          "id": "fonctions-de-reference",
+          "titre": "Les fonctions de référence",
+          "resume": "Connaître les fonctions carré, inverse et racine carrée : leur sens de variation, leur courbe et leur usage pour comparer des nombres et résoudre des équations.",
+          "duree": 10
+        },
+        {
+          "id": "second-degre",
+          "titre": "Le trinôme du second degré",
+          "resume": "Écrire un trinôme sous forme canonique, calculer son discriminant, trouver ses racines, le factoriser et étudier son signe.",
+          "duree": 12
+        },
+        {
+          "id": "barycentre",
+          "titre": "Le barycentre",
+          "resume": "Définir le barycentre de points pondérés, le placer, calculer ses coordonnées et le relier au centre de gravité d’un triangle.",
+          "duree": 10
+        },
+        {
+          "id": "cercle-trigonometrique",
+          "titre": "Le cercle trigonométrique",
+          "resume": "Mesurer un angle en radians, placer un point sur le cercle trigonométrique et lire le cosinus et le sinus de n’importe quel réel.",
+          "duree": 11
+        },
+        {
+          "id": "statistiques",
+          "titre": "Statistiques : médiane, quartiles et écart type",
+          "resume": "Résumer une série statistique par sa médiane, ses quartiles, sa variance et son écart type, puis comparer deux séries.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "physique",
+      "nom": "Physique",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "grandeurs-et-dimensions",
+          "titre": "Grandeurs physiques et équations aux dimensions",
+          "resume": "Distinguer les grandeurs de base et les grandeurs dérivées, écrire la dimension d’une grandeur et vérifier qu’une formule est homogène.",
+          "duree": 9
+        },
+        {
+          "id": "mouvement",
+          "titre": "Le mouvement d’un point mobile",
+          "resume": "Choisir un référentiel, décrire une trajectoire, calculer une vitesse et reconnaître un mouvement rectiligne uniforme ou uniformément varié.",
+          "duree": 12
+        },
+        {
+          "id": "lois-des-gaz",
+          "titre": "Les lois des gaz",
+          "resume": "Relier la pression, le volume et la température d’un gaz quand l’une de ces grandeurs reste constante, puis avec l’équation d’état des gaz parfaits.",
+          "duree": 11
+        },
+        {
+          "id": "chaleur-et-travail",
+          "titre": "Chaleur, travail et premier principe",
+          "resume": "Calculer une quantité de chaleur, comprendre que chaleur et travail sont deux façons d’échanger de l’énergie, et appliquer le premier principe de la thermodynamique.",
+          "duree": 11
+        },
+        {
+          "id": "electrostatique",
+          "titre": "Électrostatique : charges et champ électrique",
+          "resume": "Électriser un corps, calculer la force entre deux charges avec la loi de Coulomb, et décrire le champ électrostatique et la différence de potentiel.",
+          "duree": 11
+        },
+        {
+          "id": "courant-et-dipoles",
+          "titre": "Le courant continu et les dipôles",
+          "resume": "Mesurer l’intensité et la tension, appliquer la loi d’Ohm à un conducteur ohmique, décrire un générateur et comprendre le rôle de la diode et du transistor.",
+          "duree": 12
+        }
+      ]
+    },
+    {
+      "id": "chimie",
+      "nom": "Chimie",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "melanges-corps-purs",
+          "titre": "Mélanges et corps purs",
+          "resume": "Distinguer un mélange d’un corps pur, séparer les constituants d’un mélange et vérifier la pureté d’une substance.",
+          "duree": 9
+        },
+        {
+          "id": "atome",
+          "titre": "La structure de l’atome",
+          "resume": "Décrire l’atome, son noyau et ses électrons, utiliser les nombres Z et A, et écrire la répartition des électrons en couches.",
+          "duree": 10
+        },
+        {
+          "id": "classification-periodique",
+          "titre": "La classification périodique des éléments",
+          "resume": "Lire le tableau périodique, relier la place d’un élément à sa structure électronique et reconnaître les grandes familles.",
+          "duree": 9
+        },
+        {
+          "id": "liaisons-chimiques",
+          "titre": "Ions, molécules et liaisons chimiques",
+          "resume": "Comprendre comment les atomes s’unissent : la liaison ionique entre des ions, la liaison covalente dans les molécules, et le schéma de Lewis.",
+          "duree": 10
+        },
+        {
+          "id": "mole",
+          "titre": "La mole et les grandeurs molaires",
+          "resume": "Compter la matière en moles, passer de la masse à la quantité de matière, utiliser le volume molaire des gaz et calculer une concentration.",
+          "duree": 11
+        },
+        {
+          "id": "reaction-chimique",
+          "titre": "La réaction chimique et son équation-bilan",
+          "resume": "Écrire et équilibrer l’équation-bilan d’une réaction, calculer les quantités de réactifs et de produits, et trouver le réactif limitant.",
+          "duree": 12
+        }
+      ]
+    },
+    {
+      "id": "svt",
+      "nom": "SVT",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "absorption-eau-sels",
+          "titre": "L’absorption de l’eau et des sels minéraux",
+          "resume": "Comprendre comment la racine puise dans le sol l’eau et les sels minéraux dont la plante a besoin.",
+          "duree": 9
+        },
+        {
+          "id": "seve-brute-transpiration",
+          "titre": "La sève brute et la transpiration",
+          "resume": "Suivre le trajet de la sève brute des racines aux feuilles et comprendre le rôle de la transpiration.",
+          "duree": 9
+        },
+        {
+          "id": "photosynthese",
+          "titre": "La photosynthèse",
+          "resume": "Comprendre comment la feuille fabrique de la matière organique à partir de l’eau, du dioxyde de carbone et de la lumière.",
+          "duree": 10
+        },
+        {
+          "id": "reproduction-plantes",
+          "titre": "La reproduction des plantes à fleurs",
+          "resume": "Décrire la fleur, la formation du pollen et du sac embryonnaire, la pollinisation, la double fécondation, puis la formation de la graine et du fruit.",
+          "duree": 12
+        },
+        {
+          "id": "classification-vivant",
+          "titre": "La classification du vivant",
+          "resume": "Comprendre comment on classe les êtres vivants selon des caractères communs, et nommer une espèce avec le système de Linné.",
+          "duree": 8
+        },
+        {
+          "id": "ecologie",
+          "titre": "Les êtres vivants dans leur milieu",
+          "resume": "Décrire un écosystème, les relations entre êtres vivants, les chaînes alimentaires et les menaces qui pèsent sur les équilibres naturels.",
+          "duree": 12
+        }
+      ]
+    },
+    {
+      "id": "francais",
+      "nom": "Français",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "litterature-et-genres",
+          "titre": "Littérature orale, littérature écrite et genres littéraires",
+          "resume": "Distinguer la littérature orale de la littérature écrite, et reconnaître les grands genres : récit, poésie, théâtre et essai.",
+          "duree": 9
+        },
+        {
+          "id": "resume-de-texte",
+          "titre": "Le résumé de texte",
+          "resume": "Réduire un texte au quart environ de sa longueur, en gardant ses idées, leur ordre et le point de vue de l’auteur, avec vos propres mots.",
+          "duree": 9
+        },
+        {
+          "id": "commentaire-compose",
+          "titre": "L’explication de texte et le commentaire composé",
+          "resume": "Lire un texte de près, relever ses procédés d’écriture et construire un commentaire composé organisé en centres d’intérêt.",
+          "duree": 10
+        },
+        {
+          "id": "dissertation",
+          "titre": "La dissertation et le devoir d’idées",
+          "resume": "Analyser un sujet, poser une problématique, choisir un plan et rédiger une réponse argumentée.",
+          "duree": 10
+        },
+        {
+          "id": "accord-participe-passe",
+          "titre": "L’accord du participe passé",
+          "resume": "Accorder le participe passé employé seul, avec être, avec avoir et dans les verbes pronominaux.",
+          "duree": 9
+        },
+        {
+          "id": "courants-litteraires",
+          "titre": "Les courants littéraires : humanisme, classicisme, romantisme",
+          "resume": "Situer trois grands courants de la littérature française, connaître leurs idées et leurs auteurs, et voir comment les écrivains africains ont dialogué avec eux.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "anglais",
+      "nom": "Anglais",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "narrative-tenses",
+          "titre": "Narrative tenses: past continuous and past perfect",
+          "resume": "Raconter au passé en anglais avec le past simple, le past continuous et le past perfect.",
+          "duree": 7
+        },
+        {
+          "id": "modals",
+          "titre": "Modal verbs: obligation, advice and possibility",
+          "resume": "Employer must, have to, should, can, may et might pour exprimer l’obligation, le conseil, la permission et la possibilité.",
+          "duree": 7
+        },
+        {
+          "id": "relative-clauses",
+          "titre": "Relative clauses",
+          "resume": "Relier deux phrases avec who, which, that, whose et where, et distinguer les relatives déterminatives et explicatives.",
+          "duree": 7
+        },
+        {
+          "id": "gerund-infinitive",
+          "titre": "Gerund or infinitive?",
+          "resume": "Choisir entre la forme en -ing et l’infinitif avec to après un verbe, une préposition ou un adjectif.",
+          "duree": 7
+        },
+        {
+          "id": "third-conditional",
+          "titre": "Third conditional and wishes",
+          "resume": "Imaginer un passé différent avec le conditionnel de type 3, et exprimer un regret avec I wish et if only.",
+          "duree": 7
+        },
+        {
+          "id": "essay-writing",
+          "titre": "Writing an argumentative essay",
+          "resume": "Construire un court essai argumentatif en anglais, avec une introduction, des paragraphes reliés par des connecteurs et une conclusion.",
+          "duree": 7
+        }
+      ]
+    },
+    {
+      "id": "histoire",
+      "nom": "Histoire",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "objet-de-l-histoire",
+          "titre": "L’histoire : objet, sources et méthode",
+          "resume": "Comprendre ce qu’étudie l’historien, quelles sources il utilise et comment il les critique, en particulier pour l’histoire africaine.",
+          "duree": 8
+        },
+        {
+          "id": "empires-ouest-africains",
+          "titre": "Les grands empires de l’Afrique de l’Ouest",
+          "resume": "Connaître les empires du Ghana, du Mali et du Songhaï : leur territoire, leurs souverains, leurs richesses et leur déclin.",
+          "duree": 11
+        },
+        {
+          "id": "fouta-djalon",
+          "titre": "Le Fouta-Djalon, un État théocratique",
+          "resume": "Comprendre comment naît au XVIIIe siècle l’État théocratique du Fouta-Djalon, comment il est organisé et comment il perd son indépendance.",
+          "duree": 9
+        },
+        {
+          "id": "revolution-industrielle",
+          "titre": "La révolution industrielle en Europe",
+          "resume": "Comprendre comment, à partir de la fin du XVIIIe siècle, la machine à vapeur, le charbon et l’usine transforment la production en Europe.",
+          "duree": 9
+        },
+        {
+          "id": "societe-industrielle",
+          "titre": "La société industrielle et le mouvement ouvrier",
+          "resume": "Décrire la bourgeoisie et la classe ouvrière, les conditions de travail au XIXe siècle et les réponses du mouvement ouvrier.",
+          "duree": 9
+        },
+        {
+          "id": "imperialisme",
+          "titre": "L’impérialisme européen dans le monde",
+          "resume": "Comprendre pourquoi les puissances industrielles se partagent le monde à la fin du XIXe siècle, et sous quelles formes elles le dominent.",
+          "duree": 9
+        }
+      ]
+    },
+    {
+      "id": "geographie",
+      "nom": "Géographie",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "terre-systeme-solaire",
+          "titre": "La Terre dans le système solaire",
+          "resume": "Situer la Terre parmi les planètes du système solaire et comprendre ce qui la rend favorable à la vie.",
+          "duree": 8
+        },
+        {
+          "id": "mouvements-de-la-terre",
+          "titre": "Les mouvements de la Terre et leurs conséquences",
+          "resume": "Expliquer l’alternance des jours et des nuits par la rotation de la Terre, et les saisons par sa révolution autour du Soleil.",
+          "duree": 9
+        },
+        {
+          "id": "se-reperer-sur-la-terre",
+          "titre": "Latitude, longitude et fuseaux horaires",
+          "resume": "Se repérer sur le globe avec les parallèles et les méridiens, et calculer l’heure dans un autre pays grâce aux fuseaux horaires.",
+          "duree": 9
+        },
+        {
+          "id": "reliefs",
+          "titre": "La structure de la Terre et les reliefs",
+          "resume": "Décrire l’intérieur de la Terre, comprendre la tectonique des plaques et reconnaître les forces qui créent et usent les reliefs.",
+          "duree": 10
+        },
+        {
+          "id": "climats",
+          "titre": "L’atmosphère et les grands climats",
+          "resume": "Comprendre comment varient la température, la pression et les vents, et reconnaître les grands climats du monde.",
+          "duree": 10
+        },
+        {
+          "id": "population-mondiale",
+          "titre": "La population mondiale",
+          "resume": "Décrire la répartition de la population sur la Terre, mesurer sa croissance et comprendre la transition démographique.",
+          "duree": 9
+        }
+      ]
+    },
+    {
+      "id": "philosophie",
+      "nom": "Philosophie",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "qu-est-ce-que-la-philosophie",
+          "titre": "Qu’est-ce que la philosophie ?",
+          "resume": "Définir la philosophie, son objet et son statut, et comprendre pourquoi elle commence par l’étonnement.",
+          "duree": 9
+        },
+        {
+          "id": "methodes-de-la-philosophie",
+          "titre": "Les méthodes de la philosophie : intuition et raison",
+          "resume": "Distinguer la méthode intuitive et la méthode rationnelle, et découvrir les règles de la méthode de Descartes.",
+          "duree": 9
+        },
+        {
+          "id": "idealisme-et-materialisme",
+          "titre": "La question fondamentale : idéalisme et matérialisme",
+          "resume": "Comprendre la question du rapport entre la pensée et la matière, et les deux grandes réponses qu’on lui donne : l’idéalisme et le matérialisme.",
+          "duree": 9
+        },
+        {
+          "id": "branches-de-la-philosophie",
+          "titre": "Les branches de la philosophie",
+          "resume": "Connaître les grands domaines de la philosophie : la métaphysique, la logique, l’éthique, l’esthétique et la psychologie.",
+          "duree": 9
+        },
+        {
+          "id": "existence-sociale",
+          "titre": "Les fondements de l’existence sociale",
+          "resume": "Réfléchir à ce qui unit les êtres humains en société : la famille, le clan, l’ethnie, la caste, l’école, la nation et l’État.",
+          "duree": 10
+        }
+      ]
+    },
+    {
+      "id": "economie",
+      "nom": "Économie",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "introduction-economie",
+          "titre": "Qu’est-ce que l’économie ?",
+          "resume": "Comprendre que l’économie étudie comment les sociétés utilisent des ressources rares pour satisfaire des besoins multiples.",
+          "duree": 9
+        },
+        {
+          "id": "agents-et-circuit",
+          "titre": "Les agents économiques et le circuit économique",
+          "resume": "Identifier les agents économiques et leur fonction principale, et suivre les flux qui les relient.",
+          "duree": 9
+        },
+        {
+          "id": "production",
+          "titre": "La production",
+          "resume": "Comprendre comment on produit des richesses avec le travail et le capital, classer les activités en secteurs et mesurer la valeur ajoutée.",
+          "duree": 10
+        },
+        {
+          "id": "monnaie",
+          "titre": "La monnaie",
+          "resume": "Connaître les fonctions de la monnaie et ses formes, et comprendre le rôle de la banque centrale.",
+          "duree": 9
+        },
+        {
+          "id": "marche-et-prix",
+          "titre": "Le marché et la formation des prix",
+          "resume": "Comprendre comment l’offre et la demande se rencontrent sur un marché et fixent un prix d’équilibre.",
+          "duree": 9
+        }
+      ]
+    }
+  ]
+}

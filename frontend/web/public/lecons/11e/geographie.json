@@ -1,0 +1,484 @@
+{
+  "id": "geographie",
+  "nom": "Géographie",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "terre-systeme-solaire",
+      "titre": "La Terre dans le système solaire",
+      "resume": "Situer la Terre parmi les planètes du système solaire et comprendre ce qui la rend favorable à la vie.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Le système solaire",
+          "paragraphes": [
+            "Le système solaire est formé d’une étoile, le Soleil, et des corps qui tournent autour d’elle : huit planètes, leurs satellites, des planètes naines, des astéroïdes et des comètes.",
+            "Le Soleil est une étoile parmi des milliards d’autres dans notre galaxie, la Voie lactée. Il fournit à la Terre sa lumière et sa chaleur."
+          ]
+        },
+        {
+          "titre": "Les huit planètes",
+          "paragraphes": [
+            "Dans l’ordre, à partir du Soleil, on trouve Mercure, Vénus, la Terre, Mars, Jupiter, Saturne, Uranus et Neptune.",
+            "Les quatre premières sont des planètes telluriques, petites et rocheuses. Les quatre suivantes sont des planètes géantes, formées surtout de gaz et de glaces."
+          ]
+        },
+        {
+          "titre": "La Terre, une planète particulière",
+          "paragraphes": [
+            "La Terre est la troisième planète à partir du Soleil, dont elle est éloignée d’environ 150 millions de kilomètres. Elle a un satellite naturel, la Lune.",
+            "C’est la seule planète connue où l’eau est abondante à l’état liquide, avec une atmosphère riche en dioxygène et des températures modérées. C’est ce qui y permet la vie.",
+            "Sa forme est presque sphérique, légèrement aplatie aux pôles. Son rayon moyen est d’environ 6 400 km."
+          ]
+        },
+        {
+          "titre": "Les enveloppes de la Terre",
+          "paragraphes": [
+            "On distingue la lithosphère, la partie rocheuse ; l’hydrosphère, qui réunit les océans, les mers, les cours d’eau et les glaces ; l’atmosphère, l’enveloppe d’air ; et la biosphère, l’ensemble des êtres vivants.",
+            "Les océans couvrent environ 71 % de la surface du globe."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le système solaire compte huit planètes, qui tournent autour du Soleil.",
+        "Mercure, Vénus, la Terre et Mars sont des planètes telluriques ; Jupiter, Saturne, Uranus et Neptune sont des planètes géantes.",
+        "La Terre, troisième planète, est à environ 150 millions de kilomètres du Soleil.",
+        "L’eau liquide et l’atmosphère font de la Terre la seule planète connue qui abrite la vie."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de planètes compte le système solaire ?",
+          "choix": ["Sept", "Huit", "Neuf", "Dix"],
+          "bonne": 1,
+          "explication": "Le système solaire compte huit planètes : Mercure, Vénus, la Terre, Mars, Jupiter, Saturne, Uranus et Neptune."
+        },
+        {
+          "question": "Quelle est la troisième planète à partir du Soleil ?",
+          "choix": ["Vénus", "Mars", "La Terre", "Jupiter"],
+          "bonne": 2,
+          "explication": "L’ordre commence par Mercure, Vénus, puis la Terre."
+        },
+        {
+          "question": "Laquelle de ces planètes est une planète géante ?",
+          "choix": ["Jupiter", "Mercure", "Mars", "Vénus"],
+          "bonne": 0,
+          "explication": "Jupiter est la plus grande planète du système solaire, formée surtout de gaz. Mercure, Mars et Vénus sont telluriques."
+        },
+        {
+          "question": "Quelle part de la surface du globe les océans couvrent-ils ?",
+          "choix": ["Environ 25 %", "Environ 50 %", "Environ 71 %", "Environ 95 %"],
+          "bonne": 2,
+          "explication": "Les océans couvrent environ 71 % de la surface de la Terre, soit près des trois quarts."
+        },
+        {
+          "question": "Quelle enveloppe de la Terre regroupe les êtres vivants ?",
+          "choix": ["La lithosphère", "La biosphère", "L’atmosphère", "L’hydrosphère"],
+          "bonne": 1,
+          "explication": "La biosphère est l’ensemble des êtres vivants et des milieux où ils vivent."
+        }
+      ]
+    },
+    {
+      "id": "mouvements-de-la-terre",
+      "titre": "Les mouvements de la Terre et leurs conséquences",
+      "resume": "Expliquer l’alternance des jours et des nuits par la rotation de la Terre, et les saisons par sa révolution autour du Soleil.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La rotation de la Terre",
+          "paragraphes": [
+            "La Terre tourne sur elle-même autour d’un axe qui passe par les pôles : c’est la rotation. Elle fait un tour en 24 heures environ, d’ouest en est.",
+            "Ce mouvement explique l’alternance des jours et des nuits : la moitié de la Terre tournée vers le Soleil est éclairée, l’autre moitié est dans la nuit. Il explique aussi que le Soleil semble se lever à l’est et se coucher à l’ouest."
+          ]
+        },
+        {
+          "titre": "La révolution autour du Soleil",
+          "paragraphes": [
+            "La Terre tourne aussi autour du Soleil, en environ 365 jours et 6 heures : c’est la révolution. Ces 6 heures, accumulées pendant quatre ans, donnent un jour de plus : l’année bissextile compte 366 jours.",
+            "Son axe de rotation est incliné d’environ 23,5° par rapport à la perpendiculaire au plan de son orbite, et il garde toujours la même direction."
+          ]
+        },
+        {
+          "titre": "Les saisons",
+          "paragraphes": [
+            "À cause de cette inclinaison, les rayons du Soleil n’arrivent pas avec la même inclinaison sur un même lieu tout au long de l’année. Quand un hémisphère est incliné vers le Soleil, les jours y sont plus longs et les rayons plus directs : c’est l’été.",
+            "Aux solstices, vers le 21 juin et le 21 décembre, le Soleil est au zénith à midi au-dessus d’un tropique : le tropique du Cancer en juin, le tropique du Capricorne en décembre. Aux équinoxes, vers le 21 mars et le 23 septembre, il est au zénith à l’équateur, et le jour dure environ 12 heures partout.",
+            "Les saisons ne viennent pas de la distance au Soleil : la Terre en est même un peu plus proche début janvier, pendant l’hiver de l’hémisphère Nord."
+          ]
+        },
+        {
+          "titre": "Les grandes zones de la Terre",
+          "paragraphes": [
+            "Les tropiques, vers 23,5° de latitude nord et sud, et les cercles polaires, vers 66,5°, délimitent de grandes zones. Entre les tropiques, la zone intertropicale reçoit beaucoup de chaleur toute l’année ; la Guinée, située entre environ 7° et 12,5° de latitude nord, en fait partie.",
+            "Dans la zone intertropicale, on distingue moins quatre saisons qu’une saison sèche et une saison des pluies."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La rotation de la Terre en 24 heures explique l’alternance des jours et des nuits.",
+        "La révolution de la Terre autour du Soleil dure environ 365 jours et 6 heures.",
+        "Les saisons s’expliquent par l’inclinaison de l’axe de la Terre, pas par sa distance au Soleil.",
+        "Aux équinoxes, le jour et la nuit durent environ 12 heures partout ; aux solstices, le Soleil est au zénith au-dessus d’un tropique."
+      ],
+      "exercices": [
+        {
+          "question": "Quel mouvement explique l’alternance des jours et des nuits ?",
+          "choix": ["La révolution", "La rotation", "L’inclinaison", "La marée"],
+          "bonne": 1,
+          "explication": "En tournant sur elle-même en 24 heures, la Terre présente tour à tour chaque face au Soleil."
+        },
+        {
+          "question": "Combien de temps dure la révolution de la Terre autour du Soleil ?",
+          "choix": ["24 heures", "Environ 30 jours", "Environ 365 jours et 6 heures", "Environ 100 ans"],
+          "bonne": 2,
+          "explication": "La révolution dure environ 365 jours et 6 heures : c’est la durée de l’année."
+        },
+        {
+          "question": "Qu’est-ce qui explique les saisons ?",
+          "choix": ["L’inclinaison de l’axe de rotation de la Terre", "La distance variable entre la Terre et le Soleil", "La rotation de la Lune"],
+          "bonne": 0,
+          "explication": "L’axe incliné fait varier, au cours de l’année, la hauteur du Soleil et la durée du jour. La distance au Soleil change peu et n’explique pas les saisons."
+        },
+        {
+          "question": "Vers le 21 juin, au-dessus de quel parallèle le Soleil est-il au zénith à midi ?",
+          "choix": ["L’équateur", "Le tropique du Cancer", "Le tropique du Capricorne", "Le cercle polaire arctique"],
+          "bonne": 1,
+          "explication": "Au solstice de juin, l’hémisphère Nord est incliné vers le Soleil, qui est au zénith au-dessus du tropique du Cancer."
+        },
+        {
+          "question": "Pourquoi le Soleil semble-t-il se lever à l’est ?",
+          "choix": ["Parce que le Soleil tourne autour de la Terre", "Parce que la Terre tourne d’est en ouest", "Parce que la Terre tourne d’ouest en est"],
+          "bonne": 2,
+          "explication": "La Terre tourne d’ouest en est : chaque lieu voit donc le Soleil apparaître du côté est de l’horizon."
+        }
+      ]
+    },
+    {
+      "id": "se-reperer-sur-la-terre",
+      "titre": "Latitude, longitude et fuseaux horaires",
+      "resume": "Se repérer sur le globe avec les parallèles et les méridiens, et calculer l’heure dans un autre pays grâce aux fuseaux horaires.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Parallèles et méridiens",
+          "paragraphes": [
+            "Les parallèles sont des cercles imaginaires parallèles à l’équateur. L’équateur, le plus grand d’entre eux, partage la Terre en hémisphère Nord et hémisphère Sud.",
+            "Les méridiens sont des demi-cercles qui vont d’un pôle à l’autre. Le méridien d’origine, qui passe par Greenwich, près de Londres, partage la Terre en hémisphère Est et hémisphère Ouest."
+          ]
+        },
+        {
+          "titre": "Latitude et longitude",
+          "paragraphes": [
+            "La latitude d’un lieu est sa distance angulaire à l’équateur, de 0° à 90° nord ou sud. La longitude est sa distance angulaire au méridien de Greenwich, de 0° à 180° est ou ouest.",
+            "Ces deux mesures forment les coordonnées géographiques d’un lieu. Conakry est située à environ 9,5° de latitude nord et 13,7° de longitude ouest."
+          ]
+        },
+        {
+          "titre": "Les fuseaux horaires",
+          "paragraphes": [
+            "La Terre fait un tour de 360° en 24 heures : elle tourne donc de 15° en une heure. On a ainsi découpé le globe en 24 fuseaux horaires d’environ 15° de longitude chacun.",
+            "Quand on va vers l’est, on ajoute une heure par fuseau ; vers l’ouest, on en retire une. L’heure de référence est le temps universel coordonné (UTC), celui du méridien de Greenwich.",
+            "La Guinée vit à l’heure UTC toute l’année, comme le Sénégal, le Mali ou la Côte d’Ivoire."
+          ],
+          "formule": "360° ÷ 24 h = 15° par heure",
+          "exemple": {
+            "enonce": "Il est 10 h à Conakry (UTC). Quelle heure est-il à Moscou (UTC + 3) et à Brasilia (UTC − 3) ?",
+            "solution": [
+              "Moscou est à l’est : on ajoute 3 heures, il est 13 h.",
+              "Brasilia est à l’ouest : on retire 3 heures, il est 7 h."
+            ]
+          }
+        },
+        {
+          "titre": "La ligne de changement de date",
+          "paragraphes": [
+            "Autour du méridien 180°, au milieu de l’océan Pacifique, passe la ligne de changement de date. En la traversant vers l’ouest, on avance d’un jour ; vers l’est, on recule d’un jour.",
+            "Cette ligne évite qu’un voyageur qui fait le tour du monde se trompe de date à son retour."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La latitude se mesure par rapport à l’équateur, la longitude par rapport au méridien de Greenwich.",
+        "Conakry est à environ 9,5° de latitude nord et 13,7° de longitude ouest.",
+        "La Terre compte 24 fuseaux horaires d’environ 15° chacun.",
+        "Vers l’est, on ajoute une heure par fuseau ; vers l’ouest, on en retire une."
+      ],
+      "exercices": [
+        {
+          "question": "Par rapport à quoi mesure-t-on la latitude ?",
+          "choix": ["Le méridien de Greenwich", "L’équateur", "Le pôle Sud", "Le tropique du Cancer"],
+          "bonne": 1,
+          "explication": "La latitude est la distance angulaire à l’équateur. La longitude, elle, se mesure par rapport au méridien de Greenwich."
+        },
+        {
+          "question": "De combien de degrés la Terre tourne-t-elle en une heure ?",
+          "choix": ["24°", "10°", "15°", "360°"],
+          "bonne": 2,
+          "explication": "360° ÷ 24 h = 15° par heure : c’est la largeur d’un fuseau horaire."
+        },
+        {
+          "question": "Il est 14 h à Conakry (UTC). Quelle heure est-il à Dubaï (UTC + 4) ?",
+          "choix": ["10 h", "14 h", "18 h", "16 h"],
+          "bonne": 2,
+          "explication": "Dubaï est à l’est, 4 fuseaux plus loin : on ajoute 4 heures, 14 h + 4 h = 18 h."
+        },
+        {
+          "question": "Dans quel hémisphère se trouve un lieu de longitude 13° O ?",
+          "choix": ["L’hémisphère Est", "L’hémisphère Ouest", "L’hémisphère Sud"],
+          "bonne": 1,
+          "explication": "Une longitude ouest place le lieu à l’ouest du méridien de Greenwich, dans l’hémisphère Ouest. Le Nord et le Sud dépendent de la latitude."
+        },
+        {
+          "question": "Quel méridien sert de méridien d’origine ?",
+          "choix": ["Celui de Greenwich", "Celui de Conakry", "Celui de Paris", "Celui de 180°"],
+          "bonne": 0,
+          "explication": "Le méridien de Greenwich, près de Londres, a la longitude 0° : c’est le méridien d’origine."
+        }
+      ]
+    },
+    {
+      "id": "reliefs",
+      "titre": "La structure de la Terre et les reliefs",
+      "resume": "Décrire l’intérieur de la Terre, comprendre la tectonique des plaques et reconnaître les forces qui créent et usent les reliefs.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "L’intérieur de la Terre",
+          "paragraphes": [
+            "La Terre est formée de couches emboîtées. La croûte, mince, forme la surface : elle mesure quelques kilomètres d’épaisseur sous les océans, et environ 30 à 70 km sous les continents.",
+            "En dessous se trouve le manteau, épais de près de 2 900 km, puis le noyau, formé surtout de fer et de nickel, en partie liquide."
+          ]
+        },
+        {
+          "titre": "La tectonique des plaques",
+          "paragraphes": [
+            "La lithosphère, formée de la croûte et de la partie supérieure du manteau, est découpée en grandes plaques. Elles se déplacent de quelques centimètres par an.",
+            "Quand deux plaques s’écartent, du magma monte et forme une nouvelle croûte, comme au milieu de l’océan Atlantique. Quand elles se rapprochent, l’une plonge sous l’autre, ou elles se plissent en chaînes de montagnes, comme l’Himalaya.",
+            "Les séismes et la plupart des volcans se concentrent le long des limites des plaques. L’Afrique de l’Ouest, au milieu de la plaque africaine, connaît peu de séismes, même si la Guinée a été frappée en 1983 par un séisme dans la région de Gaoual."
+          ]
+        },
+        {
+          "titre": "Les grands types de relief",
+          "paragraphes": [
+            "On distingue les montagnes, hautes et aux pentes fortes ; les plateaux, surfaces élevées et assez planes, souvent entaillées par des vallées ; et les plaines, basses et planes.",
+            "Le Fouta-Djalon est un ensemble de plateaux de grès découpés par des vallées profondes. Les monts Nimba s’étendent sur la Guinée, la Côte d’Ivoire et le Liberia ; leur sommet, sur la frontière avec la Côte d’Ivoire, culmine à 1 752 m : c’est le point le plus haut de la Guinée."
+          ]
+        },
+        {
+          "titre": "L’érosion façonne les reliefs",
+          "paragraphes": [
+            "L’eau, le vent, les variations de température et les êtres vivants usent lentement les roches : c’est l’érosion. Les matériaux arrachés sont transportés par les cours d’eau et déposés plus bas, dans les plaines et les deltas.",
+            "Sous un climat tropical humide, les roches s’altèrent en profondeur. C’est ainsi que s’est formée la bauxite de Guinée : une roche riche en aluminium, née de la longue altération de roches sous des pluies abondantes.",
+            "Le déboisement accélère l’érosion des sols, surtout sur les pentes."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La Terre comprend la croûte, le manteau et le noyau.",
+        "La lithosphère est découpée en plaques qui se déplacent de quelques centimètres par an.",
+        "Les séismes et les volcans se concentrent surtout aux limites des plaques.",
+        "L’érosion use les reliefs ; sous le climat tropical humide, l’altération des roches a formé la bauxite."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle couche forme la surface de la Terre ?",
+          "choix": ["Le noyau", "Le manteau", "La croûte", "Le magma"],
+          "bonne": 2,
+          "explication": "La croûte est la couche la plus externe et la plus mince. Le manteau et le noyau sont en profondeur."
+        },
+        {
+          "question": "Où se produisent surtout les séismes ?",
+          "choix": ["Au centre des plaques", "Aux limites des plaques", "Seulement dans les déserts"],
+          "bonne": 1,
+          "explication": "Les plaques frottent, s’écartent ou se rapprochent le long de leurs limites : c’est là que se produisent la plupart des séismes."
+        },
+        {
+          "question": "Quel est le point culminant de la Guinée ?",
+          "choix": ["Le mont Nimba", "Le mont Kakoulima", "Le mont Loura", "Le mont Gangan"],
+          "bonne": 0,
+          "explication": "Le mont Nimba, en Guinée forestière, culmine à 1 752 m : c’est le sommet le plus haut du pays."
+        },
+        {
+          "question": "Comment appelle-t-on l’usure des reliefs par l’eau, le vent et les variations de température ?",
+          "choix": ["La tectonique", "L’érosion", "Le volcanisme", "La sédimentation"],
+          "bonne": 1,
+          "explication": "L’érosion use et arrache les roches. La sédimentation est le dépôt des matériaux transportés."
+        },
+        {
+          "question": "Comment se forment les chaînes de montagnes comme l’Himalaya ?",
+          "choix": ["Par l’écartement de deux plaques", "Par l’érosion d’une plaine", "Par le rapprochement et la collision de deux plaques"],
+          "bonne": 2,
+          "explication": "L’Himalaya naît de la collision entre la plaque indienne et la plaque eurasiatique : les roches se plissent et s’élèvent."
+        }
+      ]
+    },
+    {
+      "id": "climats",
+      "titre": "L’atmosphère et les grands climats",
+      "resume": "Comprendre comment varient la température, la pression et les vents, et reconnaître les grands climats du monde.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "L’atmosphère",
+          "paragraphes": [
+            "L’atmosphère est l’enveloppe de gaz qui entoure la Terre : environ 78 % d’azote et 21 % de dioxygène, avec un peu d’argon, de dioxyde de carbone et de vapeur d’eau.",
+            "La couche la plus basse, la troposphère, est celle où se forment les nuages et la pluie. Plus haut, la couche d’ozone filtre une partie des rayons ultraviolets du Soleil et protège la vie."
+          ]
+        },
+        {
+          "titre": "Température, pression et vents",
+          "paragraphes": [
+            "La température diminue en général quand on s’éloigne de l’équateur, parce que les rayons du Soleil arrivent de plus en plus inclinés. Elle diminue aussi avec l’altitude : il fait plus frais à Labé, sur le plateau du Fouta-Djalon, qu’à Boké, près de la côte.",
+            "La pression atmosphérique est le poids de l’air ; elle se mesure avec un baromètre. Le vent souffle des hautes pressions vers les basses pressions.",
+            "En Afrique de l’Ouest, deux vents dominent : l’harmattan, chaud et sec, qui vient du Sahara en saison sèche, et la mousson, humide, qui vient de l’océan Atlantique et apporte les pluies."
+          ]
+        },
+        {
+          "titre": "Les climats chauds",
+          "paragraphes": [
+            "Le climat équatorial, autour de l’équateur, est chaud et humide toute l’année, avec des pluies abondantes. Il porte la forêt dense, comme dans le bassin du Congo.",
+            "Le climat tropical alterne une saison sèche et une saison des pluies. Plus on s’éloigne de l’équateur, plus la saison sèche s’allonge : on passe de la forêt à la savane, puis à la steppe. La Guinée a un climat tropical.",
+            "Le climat désertique, comme au Sahara, est très sec : il pleut très peu, et les écarts de température entre le jour et la nuit sont forts."
+          ]
+        },
+        {
+          "titre": "Les climats tempérés et froids",
+          "paragraphes": [
+            "Les climats tempérés, aux latitudes moyennes, ont quatre saisons. On distingue le climat océanique, doux et humide ; le climat continental, aux hivers froids et aux étés chauds ; et le climat méditerranéen, aux étés chauds et secs.",
+            "Les climats polaires, près des pôles, sont froids toute l’année. En montagne, le climat change avec l’altitude."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’atmosphère contient surtout de l’azote, environ 78 %, et du dioxygène, environ 21 %.",
+        "La température baisse quand on s’éloigne de l’équateur et quand on monte en altitude.",
+        "Le vent souffle des hautes vers les basses pressions ; en Afrique de l’Ouest, l’harmattan est sec et la mousson apporte les pluies.",
+        "Les grands climats sont chauds (équatorial, tropical, désertique), tempérés ou froids."
+      ],
+      "exercices": [
+        {
+          "question": "Quel gaz est le plus abondant dans l’atmosphère ?",
+          "choix": ["Le dioxygène", "L’azote", "Le dioxyde de carbone", "L’argon"],
+          "bonne": 1,
+          "explication": "L’azote représente environ 78 % de l’air, le dioxygène environ 21 %."
+        },
+        {
+          "question": "Quel vent chaud et sec souffle du Sahara en saison sèche ?",
+          "choix": ["L’harmattan", "La mousson", "L’alizé marin", "La brise de mer"],
+          "bonne": 0,
+          "explication": "L’harmattan vient du Sahara : il est chaud, sec et chargé de poussière. La mousson, elle, est humide et apporte les pluies."
+        },
+        {
+          "question": "Quel climat alterne une saison sèche et une saison des pluies ?",
+          "choix": ["Le climat équatorial", "Le climat polaire", "Le climat tropical", "Le climat océanique"],
+          "bonne": 2,
+          "explication": "Le climat tropical, celui de la Guinée, alterne une saison sèche et une saison des pluies."
+        },
+        {
+          "question": "Pourquoi fait-il plus frais à Labé qu’à Boké ?",
+          "choix": ["Labé est plus proche de la mer", "Labé est en altitude", "Labé est plus près de l’équateur"],
+          "bonne": 1,
+          "explication": "Labé est sur le plateau du Fouta-Djalon, en altitude, et la température baisse quand on monte."
+        },
+        {
+          "question": "Dans quel sens souffle le vent ?",
+          "choix": ["Toujours du nord vers le sud", "Des basses vers les hautes pressions", "Des hautes vers les basses pressions"],
+          "bonne": 2,
+          "explication": "L’air se déplace des zones de hautes pressions vers les zones de basses pressions : c’est le vent."
+        }
+      ]
+    },
+    {
+      "id": "population-mondiale",
+      "titre": "La population mondiale",
+      "resume": "Décrire la répartition de la population sur la Terre, mesurer sa croissance et comprendre la transition démographique.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Une population nombreuse",
+          "paragraphes": [
+            "Selon les Nations unies, la population mondiale a dépassé 8 milliards d’habitants en novembre 2022. Elle était d’environ 1 milliard vers 1800 et d’environ 2,5 milliards en 1950.",
+            "Cette croissance très rapide depuis 1950 est parfois appelée explosion démographique."
+          ]
+        },
+        {
+          "titre": "Une répartition inégale",
+          "paragraphes": [
+            "La population est très inégalement répartie. Plus de la moitié de l’humanité vit en Asie ; la Chine et l’Inde comptent chacune plus de 1,4 milliard d’habitants.",
+            "Les grands foyers de peuplement sont l’Asie de l’Est, l’Asie du Sud et l’Europe. Les déserts, les régions polaires, les hautes montagnes et les grandes forêts denses sont presque vides.",
+            "La densité de population est le nombre d’habitants par kilomètre carré."
+          ],
+          "formule": "densité = nombre d’habitants ÷ superficie (en hab./km²)",
+          "exemple": {
+            "enonce": "Un pays de 250 000 km² compte 12 500 000 habitants. Calculez sa densité.",
+            "solution": [
+              "densité = 12 500 000 ÷ 250 000.",
+              "densité = 50 hab./km²."
+            ]
+          }
+        },
+        {
+          "titre": "Mesurer la croissance",
+          "paragraphes": [
+            "Le taux de natalité est le nombre de naissances pour 1 000 habitants en un an ; le taux de mortalité, le nombre de décès pour 1 000 habitants. Leur différence est le taux d’accroissement naturel.",
+            "L’indice de fécondité est le nombre moyen d’enfants par femme. Il faut environ 2,1 enfants par femme pour que les générations se renouvellent."
+          ],
+          "formule": "taux d’accroissement naturel = taux de natalité − taux de mortalité",
+          "exemple": {
+            "enonce": "Un pays a un taux de natalité de 35 ‰ et un taux de mortalité de 9 ‰. Calculez son taux d’accroissement naturel.",
+            "solution": [
+              "35 ‰ − 9 ‰ = 26 ‰.",
+              "26 ‰ = 2,6 % : la population augmente de 2,6 % par an, sans compter les migrations."
+            ]
+          }
+        },
+        {
+          "titre": "La transition démographique",
+          "paragraphes": [
+            "La transition démographique est le passage d’une natalité et d’une mortalité élevées à une natalité et une mortalité faibles. La mortalité baisse d’abord, grâce aux progrès de la médecine et de l’alimentation ; la natalité baisse plus tard.",
+            "Entre les deux, la population augmente vite. L’Europe a connu cette transition aux XIXe et XXe siècles ; l’Afrique subsaharienne est aujourd’hui au milieu de la sienne, avec une population très jeune."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La population mondiale a dépassé 8 milliards d’habitants en 2022.",
+        "Plus de la moitié de l’humanité vit en Asie.",
+        "Taux d’accroissement naturel = taux de natalité − taux de mortalité.",
+        "La transition démographique fait passer d’une natalité et d’une mortalité fortes à une natalité et une mortalité faibles."
+      ],
+      "exercices": [
+        {
+          "question": "Quel continent regroupe plus de la moitié de la population mondiale ?",
+          "choix": ["L’Afrique", "L’Europe", "L’Asie", "L’Amérique"],
+          "bonne": 2,
+          "explication": "L’Asie, avec notamment la Chine et l’Inde, rassemble plus de la moitié de l’humanité."
+        },
+        {
+          "question": "Un pays a une natalité de 30 ‰ et une mortalité de 10 ‰. Quel est son taux d’accroissement naturel ?",
+          "choix": ["40 ‰", "20 ‰", "3 ‰", "10 ‰"],
+          "bonne": 1,
+          "explication": "Taux d’accroissement naturel = natalité − mortalité = 30 ‰ − 10 ‰ = 20 ‰, soit 2 %."
+        },
+        {
+          "question": "Comment calcule-t-on la densité de population ?",
+          "choix": ["Habitants ÷ superficie", "Habitants × superficie", "Superficie ÷ habitants", "Naissances ÷ décès"],
+          "bonne": 0,
+          "explication": "La densité est le nombre d’habitants divisé par la superficie : elle s’exprime en habitants par kilomètre carré."
+        },
+        {
+          "question": "Pendant la transition démographique, qu’est-ce qui baisse en premier ?",
+          "choix": ["La natalité", "La mortalité", "La population"],
+          "bonne": 1,
+          "explication": "La mortalité baisse d’abord, grâce aux progrès de la médecine et de l’alimentation ; la natalité ne baisse que plus tard."
+        },
+        {
+          "question": "Combien d’enfants par femme faut-il environ pour que les générations se renouvellent ?",
+          "choix": ["1", "4", "6", "2,1"],
+          "bonne": 3,
+          "explication": "Il faut environ 2,1 enfants par femme : deux pour remplacer les parents, et un peu plus pour compenser les décès avant l’âge adulte."
+        }
+      ]
+    }
+  ]
+}

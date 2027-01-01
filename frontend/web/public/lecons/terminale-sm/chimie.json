@@ -1,0 +1,539 @@
+{
+  "id": "chimie",
+  "nom": "Chimie",
+  "niveau": "Terminale SM",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "cinetique",
+      "titre": "La cinétique chimique",
+      "resume": "Suivre l’évolution d’une réaction, calculer sa vitesse volumique et expliquer le rôle des facteurs cinétiques et des catalyseurs.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Suivre une réaction",
+          "paragraphes": [
+            "On suit une réaction lente en mesurant, au cours du temps, une grandeur liée à la quantité d’une espèce : volume de gaz, pression, conductivité, ou couleur de la solution. Un tableau d’avancement relie ensuite cette mesure à l’avancement x.",
+            "On peut aussi prélever des échantillons et les doser. On les refroidit et on les dilue d’abord dans de l’eau glacée : cette trempe bloque presque la réaction pendant le dosage.",
+            "Par exemple, dans 2 I⁻ + S₂O₈²⁻ → I₂ + 2 SO₄²⁻, le diiode formé colore la solution en brun : un spectrophotomètre suit sa concentration."
+          ]
+        },
+        {
+          "titre": "Vitesse volumique et temps de demi-réaction",
+          "paragraphes": [
+            "La vitesse volumique est v = (1/V) dx/dt, en mol·L⁻¹·s⁻¹ ou mol·L⁻¹·min⁻¹. Pour un produit de coefficient 1, elle est égale à la dérivée de sa concentration.",
+            "Graphiquement, c’est le coefficient directeur de la tangente à la courbe x(t) ÷ V, ou [produit](t), à la date choisie. Le temps de demi-réaction t½ est la date à laquelle x vaut la moitié de l’avancement final."
+          ],
+          "formule": "v = (1/V) dx/dt = d[I₂]/dt",
+          "exemple": {
+            "enonce": "Sur la courbe [I₂](t), la tangente à l’origine passe par le point (5 min ; 6 mmol/L). Quelle est la vitesse initiale ?",
+            "solution": [
+              "La tangente passe aussi par l’origine (0 ; 0).",
+              "Son coefficient directeur vaut 6 ÷ 5 = 1,2.",
+              "Conclusion : v₀ = 1,2 mmol·L⁻¹·min⁻¹."
+            ]
+          }
+        },
+        {
+          "titre": "Facteurs cinétiques et catalyse",
+          "paragraphes": [
+            "Une réaction se produit lors de chocs efficaces entre réactifs. Plus les réactifs sont concentrés, plus les chocs sont fréquents ; plus la température est élevée, plus ils sont nombreux à être assez énergiques.",
+            "Un catalyseur accélère la réaction sans être consommé et sans modifier l’état final. La catalyse est homogène si le catalyseur est dans la même phase que les réactifs, comme les ions Fe²⁺ pour la réaction des ions iodure ; hétérogène sinon, comme le platine d’un pot catalytique.",
+            "Les enzymes sont des catalyseurs biologiques très spécifiques : la catalase du sang décompose l’eau oxygénée en eau et dioxygène."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La vitesse volumique vaut (1/V) dx/dt : la pente de la tangente à la courbe.",
+        "t½ est la date où l’avancement atteint la moitié de sa valeur finale.",
+        "La trempe ralentit fortement la réaction avant un dosage.",
+        "Concentration et température augmentent le nombre de chocs efficaces.",
+        "Un catalyseur, homogène, hétérogène ou enzymatique, accélère la réaction sans changer l’état final."
+      ],
+      "exercices": [
+        {
+          "question": "Dans quelle unité peut-on exprimer une vitesse volumique de réaction ?",
+          "choix": ["mol", "mol·L⁻¹·s⁻¹", "L·s⁻¹", "mol·s"],
+          "bonne": 1,
+          "explication": "v = (1/V) dx/dt : des moles divisées par un volume et par un temps."
+        },
+        {
+          "question": "Pourquoi fait-on une trempe avant de doser un prélèvement ?",
+          "choix": ["Pour accélérer la réaction", "Pour bloquer presque la réaction pendant le dosage", "Pour changer l’état final", "Pour ajouter un catalyseur"],
+          "bonne": 1,
+          "explication": "Le froid et la dilution ralentissent fortement la réaction : la composition mesurée est celle de la date du prélèvement."
+        },
+        {
+          "question": "La catalase qui décompose l’eau oxygénée est un exemple de quelle catalyse ?",
+          "choix": ["Homogène", "Hétérogène", "Enzymatique", "Ce n’est pas une catalyse"],
+          "bonne": 2,
+          "explication": "La catalase est une enzyme, un catalyseur produit par un être vivant."
+        },
+        {
+          "question": "La tangente à la courbe [P](t) en t = 0 passe par (0 ; 0) et (4 min ; 8 mmol/L). Quelle est la vitesse initiale ?",
+          "choix": ["0,5 mmol·L⁻¹·min⁻¹", "2 mmol·L⁻¹·min⁻¹", "4 mmol·L⁻¹·min⁻¹", "32 mmol·L⁻¹·min⁻¹"],
+          "bonne": 1,
+          "explication": "Le coefficient directeur de la tangente vaut 8 ÷ 4 = 2 mmol·L⁻¹·min⁻¹."
+        },
+        {
+          "question": "Pourquoi une hausse de température accélère-t-elle une réaction ?",
+          "choix": ["Elle augmente la quantité de réactifs", "Elle rend les chocs efficaces plus nombreux", "Elle change les produits", "Elle agit comme un catalyseur consommé"],
+          "bonne": 1,
+          "explication": "Les molécules sont plus agitées : elles se rencontrent plus souvent, et une plus grande part des chocs a l’énergie suffisante pour réagir."
+        }
+      ]
+    },
+    {
+      "id": "acides-bases",
+      "titre": "Couples acide-base et constante d’acidité",
+      "resume": "Mesurer la force d’un acide par son taux d’avancement et son pKa, et prévoir la réaction entre deux couples.",
+      "duree": 14,
+      "labo": "ph",
+      "sections": [
+        {
+          "titre": "pH et autoprotolyse de l’eau",
+          "paragraphes": [
+            "pH = −log[H₃O⁺], avec la concentration en mol/L. L’eau réagit très peu sur elle-même : 2 H₂O ⇌ H₃O⁺ + OH⁻, de constante Ke = [H₃O⁺][OH⁻].",
+            "À 25 °C, Ke = 10⁻¹⁴, soit pKe = 14, et une solution neutre a un pH de 7. Ke augmente avec la température : à 60 °C, l’eau pure a un pH voisin de 6,5 tout en restant neutre."
+          ],
+          "formule": "pH = −log[H₃O⁺] ; Ke = [H₃O⁺][OH⁻] = 10⁻¹⁴ à 25 °C"
+        },
+        {
+          "titre": "Le taux d’avancement",
+          "paragraphes": [
+            "Le taux d’avancement final τ = x_f ÷ x_max compare ce qui a réagi à ce qui aurait pu réagir. Pour un acide de concentration C mis dans l’eau, τ = [H₃O⁺] ÷ C.",
+            "Un acide fort réagit totalement avec l’eau : τ = 1. Pour un acide faible, τ < 1 : l’acide, sa base conjuguée et les ions H₃O⁺ coexistent à l’équilibre."
+          ],
+          "formule": "τ = x_f ÷ x_max = [H₃O⁺] ÷ C",
+          "exemple": {
+            "enonce": "Une solution d’acide éthanoïque à 10⁻² mol/L a un pH de 3,4. Calculez τ.",
+            "solution": [
+              "[H₃O⁺] = 10^(−3,4) ≈ 4,0 × 10⁻⁴ mol/L.",
+              "τ = 4,0 × 10⁻⁴ ÷ 10⁻² = 0,04.",
+              "Conclusion : seulement 4 % des molécules d’acide ont réagi avec l’eau."
+            ]
+          }
+        },
+        {
+          "titre": "Ka et pKa",
+          "paragraphes": [
+            "Pour le couple AH / A⁻, la constante d’acidité est Ka = [A⁻][H₃O⁺] ÷ [AH], et pKa = −log Ka. Plus l’acide est fort, plus Ka est grand et plus pKa est petit.",
+            "On en tire pH = pKa + log([A⁻] ÷ [AH]). La forme acide prédomine si pH < pKa, la forme basique si pH > pKa."
+          ],
+          "formule": "Ka = [A⁻][H₃O⁺] ÷ [AH] ; pH = pKa + log([A⁻] ÷ [AH])",
+          "exemple": {
+            "enonce": "Reprenez la solution précédente et calculez le pKa du couple acide éthanoïque / ion éthanoate.",
+            "solution": [
+              "[A⁻] = [H₃O⁺] = 4,0 × 10⁻⁴ mol/L, et [AH] = 10⁻² − 4,0 × 10⁻⁴ = 9,6 × 10⁻³ mol/L.",
+              "Ka = (4,0 × 10⁻⁴)² ÷ 9,6 × 10⁻³ ≈ 1,7 × 10⁻⁵.",
+              "Conclusion : pKa ≈ 4,8."
+            ]
+          }
+        },
+        {
+          "titre": "La réaction entre deux couples",
+          "paragraphes": [
+            "L’acide A₁H d’un couple réagit avec la base A₂⁻ d’un autre couple : A₁H + A₂⁻ ⇌ A₁⁻ + A₂H. La constante de cette réaction vaut K = Ka₁ ÷ Ka₂ = 10^(pKa₂ − pKa₁).",
+            "Si K est très grand, au-delà de 10⁴ environ, la réaction est pratiquement totale. C’est le cas quand l’acide réagit avec une base d’un couple de pKa nettement plus élevé."
+          ],
+          "formule": "K = 10^(pKa₂ − pKa₁)",
+          "exemple": {
+            "enonce": "Calculez la constante de la réaction entre l’acide éthanoïque (pKa₁ = 4,8) et l’ammoniac (pKa₂ = 9,2).",
+            "solution": [
+              "CH₃COOH + NH₃ ⇌ CH₃COO⁻ + NH₄⁺.",
+              "K = 10^(9,2 − 4,8) = 10^(4,4) ≈ 2,5 × 10⁴.",
+              "Conclusion : K dépasse 10⁴, la réaction est pratiquement totale."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "À 25 °C, Ke = 10⁻¹⁴ et une solution neutre a un pH de 7.",
+        "Taux d’avancement : τ = 1 pour un acide fort, τ < 1 pour un acide faible.",
+        "Ka = [A⁻][H₃O⁺] ÷ [AH] ; plus pKa est petit, plus l’acide est fort.",
+        "pH = pKa + log([A⁻] ÷ [AH]).",
+        "La réaction de A₁H sur A₂⁻ a pour constante K = 10^(pKa₂ − pKa₁)."
+      ],
+      "exercices": [
+        {
+          "question": "Une solution a [H₃O⁺] = 2 × 10⁻³ mol/L. Quel est son pH ?",
+          "choix": ["2", "2,7", "3", "3,3"],
+          "bonne": 1,
+          "explication": "pH = −log(2 × 10⁻³) = 3 − log 2 ≈ 3 − 0,3 = 2,7."
+        },
+        {
+          "question": "Quel est le taux d’avancement de la réaction d’un acide fort avec l’eau ?",
+          "choix": ["0", "0,5", "1", "Il dépend du pH"],
+          "bonne": 2,
+          "explication": "Un acide fort réagit totalement avec l’eau : x_f = x_max, donc τ = 1."
+        },
+        {
+          "question": "Une solution d’acide faible à 0,1 mol/L a un pH de 2,9. Quel est son taux d’avancement ?",
+          "choix": ["1,3 %", "13 %", "29 %", "100 %"],
+          "bonne": 0,
+          "explication": "[H₃O⁺] = 10^(−2,9) ≈ 1,26 × 10⁻³ mol/L, et τ = 1,26 × 10⁻³ ÷ 0,1 ≈ 0,013, soit 1,3 %."
+        },
+        {
+          "question": "Quel est le plus fort de ces acides ?",
+          "choix": ["L’acide méthanoïque, pKa = 3,8", "L’acide éthanoïque, pKa = 4,8", "L’ion ammonium, pKa = 9,2", "Ils ont la même force"],
+          "bonne": 0,
+          "explication": "Le plus fort est celui qui a le plus petit pKa, donc le plus grand Ka : l’acide méthanoïque."
+        },
+        {
+          "question": "Quelle est la constante de la réaction d’un acide de pKa 4,8 avec la base d’un couple de pKa 9,2 ?",
+          "choix": ["10^(−4,4)", "10^(4,4)", "4,4", "14"],
+          "bonne": 1,
+          "explication": "K = 10^(pKa₂ − pKa₁) = 10^(9,2 − 4,8) = 10^(4,4)."
+        }
+      ]
+    },
+    {
+      "id": "dosages-tampons",
+      "titre": "Dosages acido-basiques et solutions tampons",
+      "resume": "Exploiter une courbe de dosage, doser une base faible, choisir un indicateur et préparer une solution tampon.",
+      "duree": 13,
+      "labo": "ph",
+      "sections": [
+        {
+          "titre": "Repérer l’équivalence",
+          "paragraphes": [
+            "À l’équivalence, les réactifs ont été versés dans les proportions de l’équation du dosage. Pour un monoacide et une monobase : Cₐ Vₐ = C_b V_b à l’équivalence.",
+            "Sur la courbe pH = f(V), on repère l’équivalence par la méthode des tangentes parallèles, ou au maximum de la dérivée dpH/dV. Un indicateur convient si sa zone de virage contient le pH à l’équivalence."
+          ],
+          "formule": "À l’équivalence : Cₐ Vₐ = C_b V_b"
+        },
+        {
+          "titre": "Doser une base faible par un acide fort",
+          "paragraphes": [
+            "On dose par exemple l’ammoniac par l’acide chlorhydrique : NH₃ + H₃O⁺ → NH₄⁺ + H₂O. La réaction est totale et rapide.",
+            "À l’équivalence, la solution contient l’acide faible NH₄⁺ : le pH est inférieur à 7, vers 5 à 6. Le rouge de méthyle, qui vire entre 4,2 et 6,2, convient. À la demi-équivalence, pH = pKa = 9,2."
+          ],
+          "exemple": {
+            "enonce": "On dose 20 mL d’une solution d’ammoniac par de l’acide chlorhydrique à 0,1 mol/L. L’équivalence est atteinte pour 16 mL. Quelle est la concentration de l’ammoniac ?",
+            "solution": [
+              "À l’équivalence : C_b × 20 = 0,1 × 16.",
+              "C_b = 1,6 ÷ 20.",
+              "Conclusion : C_b = 0,08 mol/L."
+            ]
+          }
+        },
+        {
+          "titre": "Les solutions tampons",
+          "paragraphes": [
+            "Une solution tampon contient un acide faible et sa base conjuguée en quantités voisines. Son pH, proche du pKa, varie peu quand on ajoute un peu d’acide, un peu de base, ou quand on la dilue.",
+            "On la prépare en mélangeant l’acide et sa base conjuguée, ou en s’arrêtant à la demi-équivalence d’un dosage. Le sang est tamponné à pH 7,4, notamment par le couple CO₂,H₂O / HCO₃⁻."
+          ],
+          "formule": "pH = pKa + log(n(A⁻) ÷ n(AH))",
+          "exemple": {
+            "enonce": "On mélange 0,10 mol d’acide éthanoïque et 0,05 mol d’éthanoate de sodium (pKa = 4,8). Quel est le pH du mélange ?",
+            "solution": [
+              "Le rapport des quantités vaut n(A⁻) ÷ n(AH) = 0,05 ÷ 0,10 = 0,5.",
+              "pH = 4,8 + log 0,5 = 4,8 − 0,3.",
+              "Conclusion : pH = 4,5."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’équivalence se repère par les tangentes ou par le maximum de dpH/dV.",
+        "Base faible dosée par un acide fort : pH inférieur à 7 à l’équivalence ; rouge de méthyle.",
+        "À la demi-équivalence, pH = pKa.",
+        "Un mélange d’acide faible et de sa base conjuguée est un tampon : son pH varie peu."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le pH à l’équivalence du dosage de l’ammoniac par l’acide chlorhydrique ?",
+          "choix": ["Inférieur à 7", "Égal à 7", "Supérieur à 7", "Égal à 9,2"],
+          "bonne": 0,
+          "explication": "À l’équivalence, la solution contient l’ion ammonium NH₄⁺, un acide faible : elle est légèrement acide."
+        },
+        {
+          "question": "Quel indicateur convient à ce dosage ?",
+          "choix": ["La phénolphtaléine, qui vire entre 8,2 et 10", "Le rouge de méthyle, qui vire entre 4,2 et 6,2", "Le jaune d’alizarine, qui vire entre 10 et 12", "Aucun"],
+          "bonne": 1,
+          "explication": "Le pH à l’équivalence est compris entre 5 et 6 : il se trouve dans la zone de virage du rouge de méthyle."
+        },
+        {
+          "question": "Quelle est la propriété d’une solution tampon ?",
+          "choix": ["Son pH vaut toujours 7", "Son pH varie peu par ajout modéré d’acide, de base ou d’eau", "Elle neutralise n’importe quelle quantité d’acide", "Elle ne contient que des ions"],
+          "bonne": 1,
+          "explication": "Le couple acide faible / base conjuguée absorbe de petits ajouts d’acide ou de base : le pH reste proche du pKa."
+        },
+        {
+          "question": "Un mélange contient dix fois plus de base A⁻ que d’acide AH, avec pKa = 4,8. Quel est son pH ?",
+          "choix": ["3,8", "4,8", "5,8", "14,8"],
+          "bonne": 2,
+          "explication": "pH = pKa + log 10 = 4,8 + 1 = 5,8."
+        },
+        {
+          "question": "On dose 10 mL d’un acide par une base à 0,05 mol/L ; l’équivalence est à 8 mL. Quelle est la concentration de l’acide ?",
+          "choix": ["0,04 mol/L", "0,0625 mol/L", "0,4 mol/L", "0,004 mol/L"],
+          "bonne": 0,
+          "explication": "Cₐ = C_b × V_bE ÷ Vₐ = 0,05 × 8 ÷ 10 = 0,04 mol/L."
+        }
+      ]
+    },
+    {
+      "id": "esterification-equilibre",
+      "titre": "Estérification : équilibre et rendement",
+      "resume": "Calculer la composition à l’équilibre d’une estérification, prévoir son sens d’évolution et améliorer son rendement.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "La constante d’équilibre",
+          "paragraphes": [
+            "L’estérification R–COOH + R′–OH ⇌ R–COO–R′ + H₂O est lente et limitée. À l’équilibre, K = [ester][eau] ÷ ([acide][alcool]) ; avec un alcool primaire, K ≈ 4.",
+            "Comme le volume se simplifie, on peut calculer K avec les quantités de matière. Le quotient de réaction Qᵣ a la même forme, mais avec les quantités à un instant quelconque : si Qᵣ < K, le système évolue dans le sens de l’estérification."
+          ],
+          "formule": "K = n(ester) n(eau) ÷ [n(acide) n(alcool)] ≈ 4 (alcool primaire)",
+          "exemple": {
+            "enonce": "On mélange 1 mol d’acide éthanoïque et 1 mol d’éthanol. Calculez l’avancement à l’équilibre, avec K = 4.",
+            "solution": [
+              "À l’équilibre : x mol d’ester et d’eau, (1 − x) mol d’acide et d’alcool.",
+              "K = x² ÷ (1 − x)² = 4, donc x ÷ (1 − x) = 2.",
+              "x = 2 − 2x, d’où x = 2/3.",
+              "Conclusion : le rendement vaut environ 67 %."
+            ]
+          }
+        },
+        {
+          "titre": "Améliorer le rendement",
+          "paragraphes": [
+            "Mettre un réactif en excès déplace l’équilibre vers l’ester. On peut aussi éliminer l’eau ou l’ester au fur et à mesure, par distillation : Qᵣ reste inférieur à K et la réaction continue.",
+            "Le chauffage et l’acide sulfurique accélèrent la réaction, mais ne changent pas K : ils ne modifient pas le rendement final."
+          ],
+          "exemple": {
+            "enonce": "On mélange 1 mol d’acide éthanoïque et 2 mol d’éthanol. Calculez le rendement, avec K = 4.",
+            "solution": [
+              "K = x² ÷ [(1 − x)(2 − x)] = 4.",
+              "x² = 4(2 − 3x + x²), soit 3x² − 12x + 8 = 0.",
+              "La racine inférieure à 1 est x = (12 − √48) ÷ 6 ≈ 0,85.",
+              "Conclusion : le rendement, calculé sur l’acide, passe à environ 85 %."
+            ]
+          }
+        },
+        {
+          "titre": "Anhydrides et saponification",
+          "paragraphes": [
+            "En remplaçant l’acide par son anhydride, l’estérification devient rapide et totale : (CH₃CO)₂O + R′–OH → CH₃COO–R′ + CH₃COOH. On fabrique ainsi l’aspirine à partir de l’acide salicylique et de l’anhydride éthanoïque.",
+            "L’hydrolyse d’un ester en milieu basique, la saponification, est elle aussi totale : R–COO–R′ + OH⁻ → R–COO⁻ + R′–OH. Appliquée aux corps gras, elle donne le savon et le glycérol."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Estérification et hydrolyse mènent à un équilibre, de constante K ≈ 4 pour un alcool primaire.",
+        "Si Qᵣ < K, le système évolue dans le sens de l’estérification.",
+        "Un excès de réactif ou l’élimination d’un produit augmente le rendement ; un catalyseur ne le change pas.",
+        "Avec un anhydride d’acide, l’estérification est rapide et totale ; la saponification est totale."
+      ],
+      "exercices": [
+        {
+          "question": "Un mélange équimolaire d’acide et d’alcool primaire atteint l’équilibre, avec K = 4. Quel est le rendement ?",
+          "choix": ["33 %", "50 %", "67 %", "100 %"],
+          "bonne": 2,
+          "explication": "x² ÷ (1 − x)² = 4 donne x ÷ (1 − x) = 2, soit x = 2/3 ≈ 67 %."
+        },
+        {
+          "question": "À un instant donné, Qᵣ = 1 alors que K = 4. Dans quel sens le système évolue-t-il ?",
+          "choix": ["Dans le sens de l’estérification", "Dans le sens de l’hydrolyse", "Il est à l’équilibre", "On ne peut pas savoir"],
+          "bonne": 0,
+          "explication": "Qᵣ < K : le système évolue dans le sens direct, qui forme l’ester, jusqu’à ce que Qᵣ atteigne K."
+        },
+        {
+          "question": "Quel est l’effet d’un excès d’alcool sur une estérification ?",
+          "choix": ["Le rendement augmente", "Le rendement diminue", "La réaction devient totale et instantanée", "Aucun effet"],
+          "bonne": 0,
+          "explication": "L’excès d’un réactif déplace l’équilibre vers la formation de l’ester : le rendement, calculé sur l’acide, augmente."
+        },
+        {
+          "question": "Que change l’emploi d’un anhydride d’acide à la place de l’acide ?",
+          "choix": ["La réaction devient rapide et totale", "La réaction devient impossible", "Le rendement baisse", "On obtient un savon"],
+          "bonne": 0,
+          "explication": "Avec un anhydride, la réaction ne produit pas d’eau et n’est plus limitée : elle est rapide et totale."
+        },
+        {
+          "question": "Que fait le chauffage à reflux sur une estérification ?",
+          "choix": ["Il augmente K", "Il accélère la réaction sans changer le rendement", "Il rend la réaction totale", "Il arrête la réaction"],
+          "bonne": 1,
+          "explication": "La température accélère l’arrivée à l’équilibre. Le reflux évite de perdre des espèces par évaporation, mais K et le rendement ne changent pas."
+        }
+      ]
+    },
+    {
+      "id": "piles-electrolyse",
+      "titre": "Piles et électrolyse",
+      "resume": "Prévoir une réaction d’oxydoréduction spontanée, calculer la force électromotrice d’une pile et la masse déposée par une électrolyse.",
+      "duree": 14,
+      "labo": "pile",
+      "sections": [
+        {
+          "titre": "Couples oxydant-réducteur",
+          "paragraphes": [
+            "Un oxydant capte des électrons, un réducteur en cède ; ils forment un couple Ox/Red, comme Cu²⁺/Cu : Cu²⁺ + 2 e⁻ ⇌ Cu. On classe les couples par leur potentiel standard E°, en volts.",
+            "Quelques valeurs : Zn²⁺/Zn −0,76 V ; Fe²⁺/Fe −0,44 V ; H⁺/H₂ 0 V ; Cu²⁺/Cu +0,34 V ; Ag⁺/Ag +0,80 V. La réaction spontanée se fait entre l’oxydant du couple de plus haut potentiel et le réducteur du couple de plus bas potentiel."
+          ],
+          "formule": "Ox + n e⁻ ⇌ Red",
+          "exemple": {
+            "enonce": "On plonge une lame de zinc dans une solution de sulfate de cuivre. Que se passe-t-il ?",
+            "solution": [
+              "E°(Cu²⁺/Cu) = +0,34 V est supérieur à E°(Zn²⁺/Zn) = −0,76 V.",
+              "Les ions Cu²⁺ oxydent le zinc : Cu²⁺ + Zn → Cu + Zn²⁺.",
+              "Du cuivre rouge se dépose sur la lame, et la solution bleue se décolore peu à peu."
+            ]
+          }
+        },
+        {
+          "titre": "La pile",
+          "paragraphes": [
+            "Dans une pile, les deux couples sont séparés, et les électrons passent par le circuit extérieur. Dans la pile Daniell, Zn | Zn²⁺ || Cu²⁺ | Cu, le zinc s’oxyde : c’est l’anode, le pôle négatif. Les ions Cu²⁺ se réduisent sur le cuivre : c’est la cathode, le pôle positif.",
+            "Le pont salin ferme le circuit et garde chaque solution électriquement neutre. Dans les conditions standard, la force électromotrice vaut E° du pôle + moins E° du pôle −.",
+            "La quantité d’électricité débitée vaut Q = n(e⁻) × F, où F = 96 500 C/mol est le faraday."
+          ],
+          "formule": "E = E°(+) − E°(−) ; Q = n(e⁻) × F",
+          "exemple": {
+            "enonce": "Une pile Daniell fonctionne jusqu’à ce que 0,65 g de zinc soit consommé. Quelle quantité d’électricité a-t-elle débitée ? Données : M(Zn) = 65 g/mol.",
+            "solution": [
+              "n(Zn) = 0,65 ÷ 65 = 0,01 mol.",
+              "Zn → Zn²⁺ + 2 e⁻ : n(e⁻) = 0,02 mol.",
+              "Q = 0,02 × 96 500 = 1 930 C."
+            ]
+          }
+        },
+        {
+          "titre": "L’électrolyse",
+          "paragraphes": [
+            "Une électrolyse est une réaction forcée par un générateur. À l’anode, reliée au pôle +, se produit une oxydation ; à la cathode, reliée au pôle −, une réduction.",
+            "Elle sert à purifier le cuivre, à recouvrir un objet de métal, à recharger une batterie, et à produire l’aluminium par électrolyse de l’alumine fondue, tirée de la bauxite.",
+            "La quantité d’électricité Q = I × t fixe la quantité de métal déposée."
+          ],
+          "formule": "n(e⁻) = I × t ÷ F",
+          "exemple": {
+            "enonce": "On dépose du cuivre (Cu²⁺ + 2 e⁻ → Cu) avec un courant de 2 A pendant 965 s. Quelle masse obtient-on ? Données : M(Cu) = 63,5 g/mol.",
+            "solution": [
+              "Q = 2 × 965 = 1 930 C, donc n(e⁻) = 1 930 ÷ 96 500 = 0,02 mol.",
+              "Il faut 2 électrons par atome : n(Cu) = 0,01 mol.",
+              "m = 0,01 × 63,5 = 0,635 g."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La réaction spontanée oppose l’oxydant du plus haut E° au réducteur du plus bas E°.",
+        "Dans une pile, l’anode, siège de l’oxydation, est le pôle négatif.",
+        "E = E°(+) − E°(−) ; Q = n(e⁻) × F, avec F = 96 500 C/mol.",
+        "Une électrolyse est forcée par un générateur : oxydation à l’anode (+), réduction à la cathode (−).",
+        "n(e⁻) = I t ÷ F donne la quantité de métal déposée."
+      ],
+      "exercices": [
+        {
+          "question": "Dans une pile, où se produit l’oxydation ?",
+          "choix": ["Au pôle positif", "Au pôle négatif", "Dans le pont salin", "Dans le circuit extérieur"],
+          "bonne": 1,
+          "explication": "L’oxydation libère des électrons, qui partent dans le circuit extérieur : elle a lieu à l’anode, le pôle négatif."
+        },
+        {
+          "question": "Quelle est la force électromotrice standard d’une pile zinc-argent ?",
+          "choix": ["0,04 V", "1,10 V", "1,56 V", "0,80 V"],
+          "bonne": 2,
+          "explication": "E = E°(Ag⁺/Ag) − E°(Zn²⁺/Zn) = 0,80 − (−0,76) = 1,56 V."
+        },
+        {
+          "question": "Laquelle de ces réactions est spontanée ?",
+          "choix": ["Cu + Zn²⁺ → Cu²⁺ + Zn", "Cu²⁺ + Zn → Cu + Zn²⁺", "Ag + Cu²⁺ → Ag⁺ + Cu", "Aucune"],
+          "bonne": 1,
+          "explication": "Cu²⁺, oxydant du couple de plus haut potentiel, réagit avec Zn, réducteur du couple de plus bas potentiel."
+        },
+        {
+          "question": "Quelle quantité d’électricité correspond à 0,1 mol d’électrons ?",
+          "choix": ["965 C", "9 650 C", "96 500 C", "0,1 C"],
+          "bonne": 1,
+          "explication": "Q = n(e⁻) × F = 0,1 × 96 500 = 9 650 C."
+        },
+        {
+          "question": "On argente un objet (Ag⁺ + e⁻ → Ag) avec 2 A pendant 965 s. Quelle masse d’argent se dépose ? Donnée : M(Ag) = 108 g/mol.",
+          "choix": ["1,08 g", "2,16 g", "4,32 g", "0,54 g"],
+          "bonne": 1,
+          "explication": "n(e⁻) = 2 × 965 ÷ 96 500 = 0,02 mol, et un électron par atome : n(Ag) = 0,02 mol, soit 0,02 × 108 = 2,16 g."
+        }
+      ]
+    },
+    {
+      "id": "acide-sulfurique",
+      "titre": "L’industrie de l’acide sulfurique",
+      "resume": "Comprendre les choix du procédé de contact, les propriétés de l’acide sulfurique et ses grands usages industriels.",
+      "duree": 12,
+      "labo": "chimie",
+      "sections": [
+        {
+          "titre": "Les sources de dioxyde de soufre",
+          "paragraphes": [
+            "Le dioxyde de soufre SO₂ vient surtout de la combustion du soufre, S + O₂ → SO₂, dans un four à soufre. Ce soufre provient de gisements ou de la désulfuration du pétrole et du gaz naturel.",
+            "On l’obtient aussi en grillant des sulfures métalliques, ce qui valorise un gaz polluant de la métallurgie : 4 FeS₂ + 11 O₂ → 2 Fe₂O₃ + 8 SO₂ pour la pyrite, 2 ZnS + 3 O₂ → 2 ZnO + 2 SO₂ pour la blende."
+          ]
+        },
+        {
+          "titre": "Les choix du procédé de contact",
+          "paragraphes": [
+            "La conversion 2 SO₂ + O₂ ⇌ 2 SO₃ est exothermique et diminue le nombre de moles de gaz. Une basse température et une forte pression favorisent donc SO₃, mais à basse température la réaction est trop lente.",
+            "Le compromis : un catalyseur au pentoxyde de vanadium, vers 420 à 450 °C, un excès d’air, et plusieurs couches de catalyseur refroidies entre elles. La conversion dépasse alors 99 %.",
+            "SO₃ est absorbé dans l’acide à 98 %, ce qui donne l’oléum, puis dilué : SO₃ + H₂SO₄ → H₂S₂O₇, puis H₂S₂O₇ + H₂O → 2 H₂SO₄."
+          ],
+          "formule": "2 SO₂ + O₂ ⇌ 2 SO₃ (exothermique, catalyseur V₂O₅)",
+          "exemple": {
+            "enonce": "Quelle masse de soufre faut-il pour produire une tonne d’acide sulfurique, avec un rendement global de 98 % ? Données : M(S) = 32 g/mol, M(H₂SO₄) = 98 g/mol.",
+            "solution": [
+              "1 t d’acide représente 10⁶ ÷ 98 ≈ 10 204 mol.",
+              "Une mole de soufre donne une mole d’acide : il faut 10 204 × 32 ≈ 326 500 g, soit 326,5 kg, avec un rendement de 100 %.",
+              "Avec 98 % : 326,5 ÷ 0,98 ≈ 333 kg de soufre."
+            ]
+          }
+        },
+        {
+          "titre": "Propriétés et usages",
+          "paragraphes": [
+            "En solution diluée, l’acide sulfurique est un diacide fort. Concentré, il est déshydratant, au point de carboniser le sucre, et oxydant à chaud : il attaque même le cuivre, Cu + 2 H₂SO₄ → CuSO₄ + SO₂ + 2 H₂O.",
+            "Son premier usage est la fabrication d’engrais : Ca₃(PO₄)₂ + 2 H₂SO₄ → Ca(H₂PO₄)₂ + 2 CaSO₄ donne un superphosphate soluble. Il sert aussi au raffinage du pétrole, aux explosifs, aux colorants, aux fibres, aux plastiques et aux batteries au plomb."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "SO₂ vient de la combustion du soufre ou du grillage des sulfures.",
+        "2 SO₂ + O₂ ⇌ 2 SO₃ est exothermique : 420 à 450 °C est un compromis entre rendement et vitesse, grâce au catalyseur V₂O₅.",
+        "SO₃ est absorbé dans l’acide concentré, qui donne l’oléum, puis on dilue.",
+        "Concentré, l’acide sulfurique est déshydratant et oxydant ; il sert d’abord à fabriquer des engrais."
+      ],
+      "exercices": [
+        {
+          "question": "La conversion de SO₂ en SO₃ est exothermique. Quel est l’effet d’une baisse de température sur l’équilibre ?",
+          "choix": ["Il est déplacé vers SO₃", "Il est déplacé vers SO₂", "Aucun effet", "La réaction devient totale et rapide"],
+          "bonne": 0,
+          "explication": "Refroidir favorise le sens qui dégage de la chaleur, ici la formation de SO₃. Mais la réaction devient plus lente."
+        },
+        {
+          "question": "Pourquoi travaille-t-on vers 450 °C plutôt qu’à basse température ?",
+          "choix": ["Pour détruire le catalyseur", "C’est un compromis entre rendement et vitesse", "Pour fondre le soufre", "Pour obtenir de l’acide sulfureux"],
+          "bonne": 1,
+          "explication": "À basse température, le rendement serait meilleur, mais la réaction serait trop lente même avec le catalyseur."
+        },
+        {
+          "question": "Quel coefficient x équilibre Ca₃(PO₄)₂ + x H₂SO₄ → Ca(H₂PO₄)₂ + 2 CaSO₄ ?",
+          "choix": ["1", "2", "3", "4"],
+          "bonne": 1,
+          "explication": "À droite, il y a 2 atomes de soufre dans 2 CaSO₄ : il faut 2 H₂SO₄. Le calcium (3) et l’hydrogène (4) sont alors équilibrés."
+        },
+        {
+          "question": "Qu’obtient-on en versant de l’acide sulfurique concentré sur du sucre ?",
+          "choix": ["Un ester", "Du carbone noir, car l’acide retire l’eau du sucre", "Du dioxyde de soufre seulement", "Aucune réaction"],
+          "bonne": 1,
+          "explication": "L’acide concentré est déshydratant : il arrache au sucre les atomes d’hydrogène et d’oxygène sous forme d’eau, et il reste du carbone."
+        },
+        {
+          "question": "Quelle masse de soufre faut-il, au minimum, pour produire une tonne d’acide sulfurique ?",
+          "choix": ["32 kg", "98 kg", "327 kg", "1 000 kg"],
+          "bonne": 2,
+          "explication": "Une mole de soufre, 32 g, donne une mole d’acide, 98 g. Pour 1 000 kg d’acide : 1 000 × 32 ÷ 98 ≈ 327 kg."
+        }
+      ]
+    }
+  ]
+}

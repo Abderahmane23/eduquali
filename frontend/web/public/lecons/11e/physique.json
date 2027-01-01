@@ -1,0 +1,599 @@
+{
+  "id": "physique",
+  "nom": "Physique",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "grandeurs-et-dimensions",
+      "titre": "Grandeurs physiques et équations aux dimensions",
+      "resume": "Distinguer les grandeurs de base et les grandeurs dérivées, écrire la dimension d’une grandeur et vérifier qu’une formule est homogène.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Grandeurs de base et grandeurs dérivées",
+          "paragraphes": [
+            "Une grandeur physique est une propriété que l’on peut mesurer : une longueur, une masse, une durée, une température. Le Système international (SI) en choisit sept comme grandeurs de base, chacune avec son unité.",
+            "Ce sont la longueur (mètre, m), la masse (kilogramme, kg), le temps (seconde, s), l’intensité du courant électrique (ampère, A), la température (kelvin, K), la quantité de matière (mole, mol) et l’intensité lumineuse (candela, cd).",
+            "Les autres grandeurs sont dérivées : on les obtient par des formules à partir des grandeurs de base. La vitesse est une longueur divisée par une durée ; son unité SI est le mètre par seconde (m/s)."
+          ]
+        },
+        {
+          "titre": "La dimension d’une grandeur",
+          "paragraphes": [
+            "La dimension d’une grandeur indique comment elle se construit à partir des grandeurs de base. On la note entre crochets, avec L pour la longueur, M pour la masse et T pour le temps.",
+            "Une aire a pour dimension L², un volume L³, une vitesse L·T⁻¹ et une accélération L·T⁻². Un nombre sans unité, comme un indice de réfraction, est dit sans dimension."
+          ],
+          "formule": "[v] = L·T⁻¹ ; [a] = L·T⁻² ; [F] = M·L·T⁻²",
+          "exemple": {
+            "enonce": "Quelle est la dimension de l’énergie cinétique Ec = ½ m v² ?",
+            "solution": [
+              "Le nombre ½ est sans dimension.",
+              "[Ec] = [m] × [v]² = M × (L·T⁻¹)² = M·L²·T⁻².",
+              "Son unité SI est donc le kg·m²·s⁻², que l’on appelle le joule (J)."
+            ]
+          }
+        },
+        {
+          "titre": "Vérifier l’homogénéité d’une formule",
+          "paragraphes": [
+            "Une formule est homogène quand ses deux membres ont la même dimension. On ne peut additionner ou comparer que des grandeurs de même dimension : ajouter une longueur à une durée n’a pas de sens.",
+            "Vérifier l’homogénéité permet de repérer une formule fausse. Si les dimensions diffèrent, la formule est certainement fausse ; si elles sont les mêmes, elle peut encore être fausse d’un coefficient comme ½ ou 2."
+          ],
+          "exemple": {
+            "enonce": "Un élève écrit que la distance parcourue pendant une chute libre vaut d = ½ g t, avec g en m·s⁻². Vérifiez sa formule.",
+            "solution": [
+              "[g × t] = L·T⁻² × T = L·T⁻¹ : c’est la dimension d’une vitesse.",
+              "Or une distance a pour dimension L. La formule n’est pas homogène : elle est fausse.",
+              "La bonne formule est d = ½ g t² : [g × t²] = L·T⁻² × T² = L."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le SI compte sept grandeurs de base ; toutes les autres grandeurs en sont dérivées.",
+        "On note la dimension entre crochets : L pour la longueur, M pour la masse, T pour le temps.",
+        "Une vitesse a pour dimension L·T⁻¹, une accélération L·T⁻², une force M·L·T⁻².",
+        "Une formule juste est toujours homogène ; une formule non homogène est forcément fausse."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la dimension d’une vitesse ?",
+          "choix": ["L·T", "L·T⁻¹", "L·T⁻²", "M·L·T⁻¹"],
+          "bonne": 1,
+          "explication": "Une vitesse est une longueur divisée par une durée : [v] = L ÷ T = L·T⁻¹."
+        },
+        {
+          "question": "Laquelle de ces grandeurs est une grandeur de base du SI ?",
+          "choix": ["La vitesse", "La force", "La masse", "L’énergie"],
+          "bonne": 2,
+          "explication": "La masse, en kilogrammes, est l’une des sept grandeurs de base. La vitesse, la force et l’énergie sont des grandeurs dérivées."
+        },
+        {
+          "question": "Quelle est la dimension d’un volume ?",
+          "choix": ["L³", "L", "L²", "M·L⁻³"],
+          "bonne": 0,
+          "explication": "Un volume est le produit de trois longueurs, par exemple longueur × largeur × hauteur : [V] = L³."
+        },
+        {
+          "question": "La dimension d’une force est M·L·T⁻². Quelle est la dimension du travail W = F × d ?",
+          "choix": ["M·L·T⁻²", "M·L²·T⁻²", "M·L²·T⁻¹", "M·L⁻¹·T⁻²"],
+          "bonne": 1,
+          "explication": "[W] = [F] × [d] = M·L·T⁻² × L = M·L²·T⁻². C’est la même dimension que l’énergie cinétique : le travail est une énergie."
+        },
+        {
+          "question": "Un élève propose t = d × v, où t est une durée, d une distance et v une vitesse. Cette formule est-elle homogène ?",
+          "choix": ["Oui", "Non : d × v a pour dimension L²·T⁻¹", "Non : d × v est sans dimension"],
+          "bonne": 1,
+          "explication": "[d × v] = L × L·T⁻¹ = L²·T⁻¹, alors qu’une durée a pour dimension T. La formule est fausse ; la bonne est t = d ÷ v."
+        }
+      ]
+    },
+    {
+      "id": "mouvement",
+      "titre": "Le mouvement d’un point mobile",
+      "resume": "Choisir un référentiel, décrire une trajectoire, calculer une vitesse et reconnaître un mouvement rectiligne uniforme ou uniformément varié.",
+      "duree": 12,
+      "labo": "chute",
+      "sections": [
+        {
+          "titre": "Le mouvement est relatif",
+          "paragraphes": [
+            "Un objet est en mouvement ou au repos par rapport à un autre objet, appelé référentiel. Un passager assis dans un car qui roule vers Kindia est au repos par rapport au car, mais en mouvement par rapport à la route.",
+            "On choisit donc toujours un référentiel avant de décrire un mouvement. Pour les mouvements à la surface de la Terre, on prend souvent le référentiel terrestre : le sol et tout ce qui est fixe par rapport à lui.",
+            "Pour repérer la position du point mobile, on associe au référentiel un repère d’espace et une horloge, qui mesure les dates."
+          ]
+        },
+        {
+          "titre": "Trajectoire et vitesse",
+          "paragraphes": [
+            "La trajectoire est l’ensemble des positions successives occupées par le point mobile. Elle peut être rectiligne (une droite), circulaire (un cercle) ou curviligne (une courbe quelconque).",
+            "La vitesse moyenne est la distance parcourue divisée par la durée du parcours. La vitesse instantanée est la vitesse à une date précise : celle qu’affiche le compteur d’une moto."
+          ],
+          "formule": "v = d ÷ Δt (v en m/s, d en m, Δt en s)",
+          "exemple": {
+            "enonce": "Un taxi-moto parcourt 6 km en 12 min. Calculez sa vitesse moyenne en m/s, puis en km/h.",
+            "solution": [
+              "On convertit : d = 6 000 m et Δt = 12 × 60 = 720 s.",
+              "v = 6 000 ÷ 720 ≈ 8,3 m/s.",
+              "En km/h : 12 min = 0,2 h, donc v = 6 ÷ 0,2 = 30 km/h. On vérifie : 8,33 × 3,6 ≈ 30."
+            ]
+          }
+        },
+        {
+          "titre": "Le mouvement rectiligne uniforme",
+          "paragraphes": [
+            "Un mouvement est rectiligne uniforme quand la trajectoire est une droite et que la vitesse reste constante. Le point mobile parcourt alors des distances égales pendant des durées égales.",
+            "Sur un axe, sa position à la date t s’écrit x = v·t + x₀, où x₀ est la position à la date t = 0. Le graphique de x en fonction de t est une droite dont le coefficient directeur est la vitesse."
+          ],
+          "formule": "x(t) = v·t + x₀",
+          "exemple": {
+            "enonce": "Un cycliste part de la position x₀ = 200 m et roule à la vitesse constante de 5 m/s. Où est-il à t = 60 s ?",
+            "solution": [
+              "Le mouvement est rectiligne uniforme : x = v·t + x₀.",
+              "x = 5 × 60 + 200 = 300 + 200 = 500 m."
+            ]
+          }
+        },
+        {
+          "titre": "Le mouvement rectiligne uniformément varié",
+          "paragraphes": [
+            "Un mouvement rectiligne est uniformément varié quand la vitesse change de la même quantité à chaque seconde. Cette variation par seconde est l’accélération a, en m/s² : v = a·t + v₀.",
+            "La position s’écrit alors x = ½·a·t² + v₀·t + x₀. Une bille lâchée sans vitesse tombe ainsi, avec une accélération d’environ 9,8 m/s², si l’on néglige la résistance de l’air."
+          ],
+          "formule": "v(t) = a·t + v₀ et x(t) = ½·a·t² + v₀·t + x₀",
+          "exemple": {
+            "enonce": "Une bille est lâchée sans vitesse initiale. On prend g = 9,8 m/s². Quelle est sa vitesse après 2 s, et quelle distance a-t-elle parcourue ?",
+            "solution": [
+              "v₀ = 0 et a = g = 9,8 m/s².",
+              "v = 9,8 × 2 = 19,6 m/s.",
+              "d = ½ × 9,8 × 2² = 4,9 × 4 = 19,6 m."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le mouvement dépend du référentiel choisi : on le précise toujours.",
+        "La vitesse moyenne vaut la distance parcourue divisée par la durée : v = d ÷ Δt.",
+        "Mouvement rectiligne uniforme : vitesse constante et x = v·t + x₀.",
+        "Mouvement rectiligne uniformément varié : accélération constante, v = a·t + v₀ et x = ½·a·t² + v₀·t + x₀."
+      ],
+      "exercices": [
+        {
+          "question": "Un élève est assis dans un train qui roule. Il est :",
+          "choix": ["en mouvement par rapport au train", "au repos par rapport au train", "au repos par rapport aux rails", "au repos dans tous les référentiels"],
+          "bonne": 1,
+          "explication": "Sa position ne change pas par rapport au train : il y est au repos. Par rapport aux rails, il est en mouvement."
+        },
+        {
+          "question": "Une voiture parcourt 90 km en 1 h 30 min. Quelle est sa vitesse moyenne ?",
+          "choix": ["60 km/h", "90 km/h", "135 km/h", "45 km/h"],
+          "bonne": 0,
+          "explication": "1 h 30 min = 1,5 h. v = 90 ÷ 1,5 = 60 km/h."
+        },
+        {
+          "question": "Combien valent 72 km/h en m/s ?",
+          "choix": ["7,2 m/s", "20 m/s", "259,2 m/s", "36 m/s"],
+          "bonne": 1,
+          "explication": "1 m/s = 3,6 km/h, donc 72 km/h = 72 ÷ 3,6 = 20 m/s."
+        },
+        {
+          "question": "Un point a pour position x = 3t + 10 (x en m, t en s). Quel est son mouvement ?",
+          "choix": ["Rectiligne uniforme, à 10 m/s", "Uniformément accéléré, avec a = 3 m/s²", "Rectiligne uniforme, à 3 m/s", "Circulaire"],
+          "bonne": 2,
+          "explication": "L’équation est de la forme x = v·t + x₀ avec v = 3 m/s et x₀ = 10 m : le mouvement est rectiligne uniforme, à 3 m/s."
+        },
+        {
+          "question": "Une moto démarre sans vitesse avec une accélération constante de 2 m/s². Quelle est sa vitesse au bout de 5 s ?",
+          "choix": ["10 m/s", "2,5 m/s", "7 m/s", "25 m/s"],
+          "bonne": 0,
+          "explication": "v = a·t + v₀ = 2 × 5 + 0 = 10 m/s."
+        }
+      ]
+    },
+    {
+      "id": "lois-des-gaz",
+      "titre": "Les lois des gaz",
+      "resume": "Relier la pression, le volume et la température d’un gaz quand l’une de ces grandeurs reste constante, puis avec l’équation d’état des gaz parfaits.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Décrire l’état d’un gaz",
+          "paragraphes": [
+            "L’état d’une quantité donnée de gaz est décrit par trois grandeurs : sa pression P, son volume V et sa température T. Un gaz occupe tout le volume qu’on lui offre et se laisse comprimer.",
+            "La pression se mesure en pascals (Pa) ; la pression atmosphérique au niveau de la mer vaut environ 1,013 × 10⁵ Pa. Dans les lois des gaz, la température s’exprime en kelvins, la température absolue."
+          ],
+          "formule": "T (K) = θ (°C) + 273"
+        },
+        {
+          "titre": "À température constante : la loi de Boyle-Mariotte",
+          "paragraphes": [
+            "Quand on comprime un gaz sans changer sa température, sa pression augmente. Pour une même quantité de gaz à température constante, le produit P × V reste constant : c’est la loi de Boyle-Mariotte.",
+            "Si le volume est divisé par deux, la pression double. Vous le sentez en bouchant la sortie d’une pompe à vélo et en enfonçant le piston."
+          ],
+          "formule": "P₁ × V₁ = P₂ × V₂ (T constante)",
+          "exemple": {
+            "enonce": "Un gaz occupe 6 L sous une pression de 1,0 × 10⁵ Pa. On le comprime jusqu’à 2 L sans changer sa température. Quelle est sa nouvelle pression ?",
+            "solution": [
+              "La température est constante : P₁ × V₁ = P₂ × V₂.",
+              "P₂ = P₁ × V₁ ÷ V₂ = 1,0 × 10⁵ × 6 ÷ 2.",
+              "P₂ = 3,0 × 10⁵ Pa : le volume est divisé par 3, la pression est multipliée par 3."
+            ]
+          }
+        },
+        {
+          "titre": "À pression constante et à volume constant",
+          "paragraphes": [
+            "À pression constante, le volume d’une quantité de gaz est proportionnel à sa température absolue : V ÷ T reste constant. Les manuels francophones l’appellent loi de Gay-Lussac.",
+            "À volume constant, la pression est proportionnelle à la température absolue : P ÷ T reste constant. C’est la loi de Charles ; certains ouvrages inversent ces deux noms, mais les formules restent les mêmes.",
+            "C’est pourquoi on ne doit jamais chauffer une bouteille de gaz fermée : son volume ne change pas, et sa pression augmente avec la température."
+          ],
+          "formule": "V₁ ÷ T₁ = V₂ ÷ T₂ (P constante) ; P₁ ÷ T₁ = P₂ ÷ T₂ (V constant)",
+          "exemple": {
+            "enonce": "Une bouteille fermée contient un gaz à 2,0 × 10⁵ Pa et 27 °C. Laissée en plein soleil, elle atteint 57 °C. Quelle est la nouvelle pression ?",
+            "solution": [
+              "On convertit en kelvins : T₁ = 27 + 273 = 300 K et T₂ = 57 + 273 = 330 K.",
+              "Le volume est constant : P₂ = P₁ × T₂ ÷ T₁ = 2,0 × 10⁵ × 330 ÷ 300.",
+              "P₂ = 2,2 × 10⁵ Pa."
+            ]
+          }
+        },
+        {
+          "titre": "L’équation d’état des gaz parfaits",
+          "paragraphes": [
+            "Les trois lois se résument en une seule relation, l’équation d’état des gaz parfaits. Dans cette relation, n est la quantité de gaz en moles et R ≈ 8,31 J·mol⁻¹·K⁻¹ est la constante des gaz parfaits.",
+            "Les unités doivent être celles du SI : P en pascals, V en mètres cubes, T en kelvins. Cette loi décrit bien les gaz réels lorsque leur pression est faible."
+          ],
+          "formule": "P × V = n × R × T",
+          "exemple": {
+            "enonce": "Quel volume occupe 1 mol de gaz à 0 °C sous 1,013 × 10⁵ Pa ?",
+            "solution": [
+              "T = 0 + 273 = 273 K.",
+              "V = n × R × T ÷ P = 1 × 8,31 × 273 ÷ (1,013 × 10⁵).",
+              "V ≈ 0,0224 m³, soit 22,4 L : c’est le volume molaire que vous utiliserez en chimie."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’état d’un gaz est décrit par sa pression P, son volume V et sa température absolue T, en kelvins.",
+        "À température constante, P × V est constant (loi de Boyle-Mariotte).",
+        "À pression constante, V ÷ T est constant ; à volume constant, P ÷ T est constant.",
+        "Équation d’état des gaz parfaits : P × V = n × R × T, avec R ≈ 8,31 J·mol⁻¹·K⁻¹."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de kelvins valent 27 °C ?",
+          "choix": ["27 K", "246 K", "300 K", "327 K"],
+          "bonne": 2,
+          "explication": "T = θ + 273 = 27 + 273 = 300 K."
+        },
+        {
+          "question": "À température constante, on divise par 3 le volume d’un gaz. Que devient sa pression ?",
+          "choix": ["Elle est divisée par 3", "Elle est multipliée par 3", "Elle ne change pas", "Elle est multipliée par 9"],
+          "bonne": 1,
+          "explication": "D’après la loi de Boyle-Mariotte, P × V reste constant : si V est divisé par 3, P est multipliée par 3."
+        },
+        {
+          "question": "À pression constante, on chauffe un gaz de 300 K à 600 K. Son volume :",
+          "choix": ["double", "est divisé par deux", "ne change pas", "est multiplié par quatre"],
+          "bonne": 0,
+          "explication": "À pression constante, V ÷ T reste constant : la température absolue double, donc le volume double aussi."
+        },
+        {
+          "question": "Dans P × V = n × R × T, quelle unité faut-il utiliser pour le volume ?",
+          "choix": ["Le mètre cube", "Le litre", "Le centimètre cube", "Le millilitre"],
+          "bonne": 0,
+          "explication": "Toutes les grandeurs doivent être en unités SI : le volume en mètres cubes, la pression en pascals et la température en kelvins."
+        },
+        {
+          "question": "Une bouteille fermée contient un gaz à 2,0 × 10⁵ Pa et 300 K. On la chauffe à 450 K. Quelle est la nouvelle pression ?",
+          "choix": ["1,3 × 10⁵ Pa", "2,0 × 10⁵ Pa", "3,0 × 10⁵ Pa", "4,5 × 10⁵ Pa"],
+          "bonne": 2,
+          "explication": "À volume constant, P ÷ T reste constant : P₂ = 2,0 × 10⁵ × 450 ÷ 300 = 3,0 × 10⁵ Pa."
+        }
+      ]
+    },
+    {
+      "id": "chaleur-et-travail",
+      "titre": "Chaleur, travail et premier principe",
+      "resume": "Calculer une quantité de chaleur, comprendre que chaleur et travail sont deux façons d’échanger de l’énergie, et appliquer le premier principe de la thermodynamique.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "La quantité de chaleur",
+          "paragraphes": [
+            "La chaleur est un transfert d’énergie d’un corps chaud vers un corps plus froid. Elle se mesure en joules (J), comme toute énergie.",
+            "Pour chauffer un corps sans changer son état, il faut une quantité de chaleur proportionnelle à sa masse et à sa variation de température. Le coefficient c est la capacité thermique massique du corps : environ 4 180 J·kg⁻¹·°C⁻¹ pour l’eau liquide."
+          ],
+          "formule": "Q = m × c × Δθ",
+          "exemple": {
+            "enonce": "Quelle quantité de chaleur faut-il pour chauffer 1,5 kg d’eau de 25 °C à 100 °C ? (c = 4 180 J·kg⁻¹·°C⁻¹)",
+            "solution": [
+              "Δθ = 100 − 25 = 75 °C.",
+              "Q = 1,5 × 4 180 × 75 = 470 250 J.",
+              "Q ≈ 470 kJ, avant même que l’eau commence à bouillir."
+            ]
+          }
+        },
+        {
+          "titre": "Chaleur et travail sont équivalents",
+          "paragraphes": [
+            "En frottant vos mains, vous les réchauffez : un travail mécanique se transforme en chaleur. Au XIXe siècle, les expériences de James Joule ont montré qu’une même quantité de travail produit toujours la même quantité de chaleur.",
+            "On mesurait autrefois la chaleur en calories ; l’équivalence s’écrit 1 cal ≈ 4,18 J. Aujourd’hui, chaleur et travail s’expriment tous deux en joules."
+          ],
+          "formule": "1 cal ≈ 4,18 J"
+        },
+        {
+          "titre": "Le premier principe de la thermodynamique",
+          "paragraphes": [
+            "Un système, par exemple un gaz enfermé dans un cylindre, possède une énergie interne U. Il peut l’échanger avec l’extérieur sous forme de travail W et de chaleur Q.",
+            "Le premier principe affirme que la variation d’énergie interne est égale à la somme du travail et de la chaleur reçus. W et Q sont comptés positivement quand le système les reçoit, négativement quand il les cède.",
+            "C’est une loi de conservation : l’énergie ne se crée pas et ne disparaît pas, elle se transforme."
+          ],
+          "formule": "ΔU = W + Q",
+          "exemple": {
+            "enonce": "On comprime un gaz : il reçoit un travail de 500 J et cède 200 J de chaleur à l’extérieur. Quelle est la variation de son énergie interne ?",
+            "solution": [
+              "Le gaz reçoit le travail : W = +500 J.",
+              "Il cède la chaleur : Q = −200 J.",
+              "ΔU = 500 + (−200) = 300 J : son énergie interne augmente de 300 J."
+            ]
+          }
+        },
+        {
+          "titre": "Les machines thermiques",
+          "paragraphes": [
+            "Une machine thermique reçoit de la chaleur d’une source chaude et en transforme une partie en travail ; le reste est cédé à une source froide. Le moteur d’une voiture ou d’un groupe électrogène fonctionne ainsi, la source chaude étant la combustion du carburant.",
+            "Le rendement η est le travail fourni divisé par la chaleur reçue de la source chaude. Il est toujours inférieur à 1 : une partie de la chaleur est forcément cédée à la source froide."
+          ],
+          "formule": "η = W fourni ÷ Q reçue",
+          "exemple": {
+            "enonce": "Un moteur reçoit 1 000 kJ de chaleur et fournit 300 kJ de travail. Calculez son rendement et la chaleur cédée à la source froide.",
+            "solution": [
+              "η = 300 ÷ 1 000 = 0,30, soit 30 %.",
+              "La chaleur cédée à la source froide vaut 1 000 − 300 = 700 kJ."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Q = m × c × Δθ donne la chaleur reçue par un corps qui change de température sans changer d’état.",
+        "Chaleur et travail sont deux formes d’échange d’énergie, toutes deux en joules ; 1 cal ≈ 4,18 J.",
+        "Premier principe : ΔU = W + Q, avec W et Q positifs quand le système les reçoit.",
+        "Le rendement d’une machine thermique est toujours inférieur à 1."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle chaleur faut-il pour chauffer 2 kg d’eau de 20 °C à 30 °C ? (c = 4 180 J·kg⁻¹·°C⁻¹)",
+          "choix": ["8 360 J", "83 600 J", "41 800 J", "836 000 J"],
+          "bonne": 1,
+          "explication": "Q = m × c × Δθ = 2 × 4 180 × 10 = 83 600 J."
+        },
+        {
+          "question": "Un gaz reçoit 300 J de chaleur et fournit 100 J de travail à l’extérieur. Quelle est sa variation d’énergie interne ?",
+          "choix": ["400 J", "−200 J", "200 J", "300 J"],
+          "bonne": 2,
+          "explication": "Q = +300 J, reçue ; W = −100 J, fourni. ΔU = W + Q = −100 + 300 = 200 J."
+        },
+        {
+          "question": "Combien de joules valent environ 100 calories ?",
+          "choix": ["418 J", "24 J", "100 J", "4 180 J"],
+          "bonne": 0,
+          "explication": "1 cal ≈ 4,18 J, donc 100 cal ≈ 418 J."
+        },
+        {
+          "question": "Un moteur reçoit 500 kJ de chaleur et fournit 150 kJ de travail. Quel est son rendement ?",
+          "choix": ["15 %", "30 %", "50 %", "70 %"],
+          "bonne": 1,
+          "explication": "η = W ÷ Q = 150 ÷ 500 = 0,30, soit 30 %."
+        },
+        {
+          "question": "Pourquoi le rendement d’une machine thermique est-il toujours inférieur à 1 ?",
+          "choix": ["Une partie de la chaleur est cédée à la source froide", "L’énergie disparaît dans le moteur", "Le travail se mesure en calories"],
+          "bonne": 0,
+          "explication": "L’énergie se conserve, mais la machine ne peut pas transformer toute la chaleur reçue en travail : une partie repart vers la source froide, par exemple avec les gaz d’échappement."
+        }
+      ]
+    },
+    {
+      "id": "electrostatique",
+      "titre": "Électrostatique : charges et champ électrique",
+      "resume": "Électriser un corps, calculer la force entre deux charges avec la loi de Coulomb, et décrire le champ électrostatique et la différence de potentiel.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "L’électrisation",
+          "paragraphes": [
+            "Une règle en plastique frottée avec un chiffon attire de petits morceaux de papier : elle est électrisée. Le frottement a arraché des électrons à l’un des corps pour les déposer sur l’autre.",
+            "Il existe deux sortes de charges électriques : positives et négatives. Deux charges de même signe se repoussent ; deux charges de signes contraires s’attirent.",
+            "La charge se mesure en coulombs (C). Toute charge est un multiple de la charge élémentaire e = 1,6 × 10⁻¹⁹ C : l’électron porte −e et le proton +e."
+          ]
+        },
+        {
+          "titre": "La loi de Coulomb",
+          "paragraphes": [
+            "Deux charges ponctuelles qA et qB, séparées d’une distance d, exercent l’une sur l’autre des forces de même valeur, de même direction et de sens contraires. Cette valeur est proportionnelle au produit des charges et inversement proportionnelle au carré de la distance.",
+            "La constante k vaut environ 9 × 10⁹ N·m²·C⁻². Si la distance double, la force est divisée par quatre."
+          ],
+          "formule": "F = k × |qA × qB| ÷ d²",
+          "exemple": {
+            "enonce": "Deux charges de 2 × 10⁻⁶ C chacune sont placées à 0,3 m l’une de l’autre. Calculez la force qui s’exerce entre elles.",
+            "solution": [
+              "F = 9 × 10⁹ × (2 × 10⁻⁶)² ÷ 0,3².",
+              "F = 9 × 10⁹ × 4 × 10⁻¹² ÷ 0,09 = 0,036 ÷ 0,09.",
+              "F = 0,4 N. Les charges sont de même signe : la force est répulsive."
+            ]
+          }
+        },
+        {
+          "titre": "Le champ électrostatique",
+          "paragraphes": [
+            "Une charge crée autour d’elle un champ électrostatique E⃗ : toute autre charge q placée en un point de ce champ subit une force F⃗ = q·E⃗. La valeur du champ s’exprime en volts par mètre (V/m).",
+            "Si q est positive, la force a le sens du champ ; si q est négative, elle est de sens contraire. On représente le champ par des lignes de champ, qui partent des charges positives et vont vers les charges négatives.",
+            "Entre deux plaques parallèles chargées, l’une positivement, l’autre négativement, le champ est uniforme : il a la même direction, le même sens et la même valeur en tout point."
+          ],
+          "formule": "F⃗ = q·E⃗"
+        },
+        {
+          "titre": "La différence de potentiel",
+          "paragraphes": [
+            "Entre les deux plaques, il existe une différence de potentiel, ou tension, U, mesurée en volts. Dans un champ uniforme, elle est liée à la valeur du champ et à la distance d entre les plaques.",
+            "Le champ est dirigé dans le sens des potentiels décroissants : de la plaque positive vers la plaque négative."
+          ],
+          "formule": "E = U ÷ d",
+          "exemple": {
+            "enonce": "Deux plaques parallèles distantes de 2 cm sont soumises à une tension de 1 000 V. Calculez le champ, puis la force subie par un électron placé entre elles.",
+            "solution": [
+              "d = 0,02 m, donc E = 1 000 ÷ 0,02 = 5 × 10⁴ V/m.",
+              "F = e × E = 1,6 × 10⁻¹⁹ × 5 × 10⁴ = 8 × 10⁻¹⁵ N.",
+              "L’électron est négatif : la force est de sens contraire au champ, dirigée vers la plaque positive."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Deux charges de même signe se repoussent ; deux charges de signes contraires s’attirent.",
+        "Toute charge est un multiple de la charge élémentaire e = 1,6 × 10⁻¹⁹ C.",
+        "Loi de Coulomb : F = k × |qA × qB| ÷ d², avec k ≈ 9 × 10⁹ N·m²·C⁻².",
+        "Une charge q placée dans un champ E⃗ subit la force F⃗ = q·E⃗ ; entre deux plaques, E = U ÷ d."
+      ],
+      "exercices": [
+        {
+          "question": "Une règle frottée devient chargée négativement. Que s’est-il passé ?",
+          "choix": ["Elle a gagné des électrons", "Elle a perdu des électrons", "Elle a gagné des protons", "Elle a perdu des neutrons"],
+          "bonne": 0,
+          "explication": "Seuls les électrons se déplacent lors d’un frottement. Une charge négative signifie que la règle a reçu des électrons en plus."
+        },
+        {
+          "question": "Si la distance entre deux charges est multipliée par 2, la force de Coulomb est :",
+          "choix": ["multipliée par 2", "divisée par 2", "divisée par 4", "multipliée par 4"],
+          "bonne": 2,
+          "explication": "La force est inversement proportionnelle au carré de la distance : si d est multipliée par 2, d² est multiplié par 4 et F est divisée par 4."
+        },
+        {
+          "question": "Quelle est l’unité de la charge électrique ?",
+          "choix": ["Le volt", "Le coulomb", "L’ampère", "Le newton"],
+          "bonne": 1,
+          "explication": "La charge électrique se mesure en coulombs (C). Le volt mesure une tension, l’ampère une intensité et le newton une force."
+        },
+        {
+          "question": "Deux plaques distantes de 5 cm sont soumises à une tension de 500 V. Quelle est la valeur du champ entre elles ?",
+          "choix": ["25 V/m", "100 V/m", "2 500 V/m", "10 000 V/m"],
+          "bonne": 3,
+          "explication": "E = U ÷ d = 500 ÷ 0,05 = 10 000 V/m. Il faut convertir la distance en mètres."
+        },
+        {
+          "question": "Un électron est placé dans un champ E⃗. Dans quel sens est la force qu’il subit ?",
+          "choix": ["Dans le sens de E⃗", "En sens contraire de E⃗", "Perpendiculaire à E⃗"],
+          "bonne": 1,
+          "explication": "F⃗ = q·E⃗ avec q = −e, négative : la force a la direction du champ mais le sens opposé."
+        }
+      ]
+    },
+    {
+      "id": "courant-et-dipoles",
+      "titre": "Le courant continu et les dipôles",
+      "resume": "Mesurer l’intensité et la tension, appliquer la loi d’Ohm à un conducteur ohmique, décrire un générateur et comprendre le rôle de la diode et du transistor.",
+      "duree": 12,
+      "labo": "ohm",
+      "sections": [
+        {
+          "titre": "Intensité et tension",
+          "paragraphes": [
+            "Le courant électrique est un déplacement d’ensemble de porteurs de charge : les électrons dans les métaux. Par convention, il circule à l’extérieur du générateur de la borne + vers la borne −.",
+            "L’intensité I, en ampères (A), est la quantité de charge qui traverse une section du circuit par seconde. Elle se mesure avec un ampèremètre branché en série.",
+            "La tension U, en volts (V), est une différence de potentiel entre deux points. Elle se mesure avec un voltmètre branché en dérivation.",
+            "Dans un circuit en série, l’intensité est la même partout. Dans un circuit avec des dérivations, l’intensité du courant principal est la somme des intensités des branches : c’est la loi des nœuds."
+          ],
+          "formule": "I = Q ÷ Δt",
+          "exemple": {
+            "enonce": "Une charge de 30 C traverse un fil en 10 s. Quelle est l’intensité du courant ?",
+            "solution": [
+              "I = Q ÷ Δt = 30 ÷ 10.",
+              "I = 3 A."
+            ]
+          }
+        },
+        {
+          "titre": "Le conducteur ohmique et la loi d’Ohm",
+          "paragraphes": [
+            "Un dipôle passif ne produit pas d’énergie électrique : il en reçoit. Le conducteur ohmique, ou résistor, en est l’exemple le plus simple.",
+            "La tension à ses bornes est proportionnelle à l’intensité qui le traverse : c’est la loi d’Ohm. Le coefficient R est sa résistance, en ohms (Ω).",
+            "L’énergie électrique qu’il reçoit se transforme en chaleur : c’est l’effet Joule, utilisé dans un fer à repasser ou un chauffe-eau. Sa puissance vaut P = U × I."
+          ],
+          "formule": "U = R × I",
+          "exemple": {
+            "enonce": "Un résistor de 220 Ω est parcouru par un courant de 50 mA. Calculez la tension à ses bornes et la puissance qu’il reçoit.",
+            "solution": [
+              "On convertit : I = 50 mA = 0,05 A.",
+              "U = R × I = 220 × 0,05 = 11 V.",
+              "P = U × I = 11 × 0,05 = 0,55 W."
+            ]
+          }
+        },
+        {
+          "titre": "Le générateur, un dipôle actif",
+          "paragraphes": [
+            "Un dipôle actif, comme une pile ou une batterie, fournit de l’énergie électrique au circuit. Il est caractérisé par sa force électromotrice E, en volts, et sa résistance interne r, en ohms.",
+            "La tension à ses bornes diminue quand il débite plus de courant. À vide, quand I = 0, cette tension est égale à E."
+          ],
+          "formule": "U = E − r × I",
+          "exemple": {
+            "enonce": "Une batterie a une force électromotrice E = 12 V et une résistance interne r = 0,5 Ω. Elle débite 4 A. Quelle tension délivre-t-elle ?",
+            "solution": [
+              "U = E − r × I = 12 − 0,5 × 4.",
+              "U = 12 − 2 = 10 V."
+            ]
+          }
+        },
+        {
+          "titre": "La diode et le transistor",
+          "paragraphes": [
+            "La diode à semi-conducteur ne laisse passer le courant que dans un sens, appelé sens passant. Dans l’autre sens, dit bloquant, elle ne conduit pratiquement pas.",
+            "En sens passant, une diode au silicium ne conduit vraiment qu’au-delà d’une tension de seuil d’environ 0,6 V. On l’utilise pour protéger un appareil contre une pile montée à l’envers, ou pour redresser un courant alternatif.",
+            "Le transistor est un composant à trois bornes : un faible courant, appelé courant de base, commande un courant beaucoup plus intense. Il sert d’amplificateur ou d’interrupteur commandé, et il est à la base de toute l’électronique moderne."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’ampèremètre se branche en série, le voltmètre en dérivation.",
+        "Loi d’Ohm pour un conducteur ohmique : U = R × I.",
+        "Tension aux bornes d’un générateur : U = E − r × I.",
+        "Une diode ne laisse passer le courant que dans son sens passant ; un transistor commande un fort courant par un faible courant."
+      ],
+      "exercices": [
+        {
+          "question": "Comment branche-t-on un voltmètre ?",
+          "choix": ["En série", "En dérivation", "À la place du générateur"],
+          "bonne": 1,
+          "explication": "Le voltmètre mesure une tension entre deux points : on le branche en dérivation, entre les bornes du dipôle étudié."
+        },
+        {
+          "question": "Un résistor de 100 Ω est traversé par un courant de 0,2 A. Quelle est la tension à ses bornes ?",
+          "choix": ["20 V", "500 V", "0,002 V", "100,2 V"],
+          "bonne": 0,
+          "explication": "D’après la loi d’Ohm, U = R × I = 100 × 0,2 = 20 V."
+        },
+        {
+          "question": "Une pile a une force électromotrice de 4,5 V et une résistance interne de 1,5 Ω. Elle débite 1 A. Quelle tension délivre-t-elle ?",
+          "choix": ["4,5 V", "6 V", "3 V", "1,5 V"],
+          "bonne": 2,
+          "explication": "U = E − r × I = 4,5 − 1,5 × 1 = 3 V."
+        },
+        {
+          "question": "Une charge de 12 C traverse un fil en 4 s. Quelle est l’intensité du courant ?",
+          "choix": ["48 A", "3 A", "0,33 A", "16 A"],
+          "bonne": 1,
+          "explication": "I = Q ÷ Δt = 12 ÷ 4 = 3 A."
+        },
+        {
+          "question": "Que fait une diode branchée en sens bloquant ?",
+          "choix": ["Elle laisse passer un courant très intense", "Elle double la tension", "Elle ne laisse pratiquement pas passer le courant", "Elle produit toujours de la lumière"],
+          "bonne": 2,
+          "explication": "En sens bloquant, la diode ne conduit pratiquement pas : elle se comporte comme un interrupteur ouvert."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,525 @@
+{
+  "id": "chimie",
+  "nom": "Chimie",
+  "niveau": "Terminale SE",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "alcools",
+      "titre": "Les alcools et leur oxydation",
+      "resume": "Reconnaître et nommer un alcool, connaître sa classe et prévoir ce que donne son oxydation ménagée.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Le groupe hydroxyle et les classes",
+          "paragraphes": [
+            "Un alcool possède un groupe hydroxyle –OH fixé sur un carbone qui n’est lié qu’à des atomes de carbone ou d’hydrogène. Sa formule générale est R–OH.",
+            "On le nomme à partir de l’alcane de même chaîne : le « e » final devient « ol », précédé du numéro du carbone qui porte –OH. CH₃–CH₂–CH₂OH est le propan-1-ol ; CH₃–CHOH–CH₃ est le propan-2-ol.",
+            "La classe dépend du carbone fonctionnel, celui qui porte –OH. Lié à un seul carbone, ou à aucun, l’alcool est primaire ; à deux carbones, secondaire ; à trois carbones, tertiaire."
+          ],
+          "exemple": {
+            "enonce": "Quelle est la classe du butan-2-ol, CH₃–CHOH–CH₂–CH₃ ?",
+            "solution": [
+              "Le carbone qui porte –OH est le deuxième de la chaîne.",
+              "Il est lié à deux atomes de carbone : le premier et le troisième.",
+              "Conclusion : le butan-2-ol est un alcool secondaire."
+            ]
+          }
+        },
+        {
+          "titre": "Obtenir un alcool",
+          "paragraphes": [
+            "L’industrie prépare l’éthanol par hydratation de l’éthylène : CH₂=CH₂ + H₂O → CH₃–CH₂OH. La réaction demande un catalyseur acide.",
+            "La fermentation alcoolique transforme les sucres en éthanol, grâce aux levures. C’est elle qui rend le vin de palme alcoolisé quelques heures après la récolte."
+          ],
+          "formule": "C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂"
+        },
+        {
+          "titre": "L’oxydation ménagée",
+          "paragraphes": [
+            "Une oxydation ménagée modifie le groupe fonctionnel sans casser la chaîne carbonée. On l’obtient avec un oxydant comme le permanganate de potassium ou le dichromate de potassium, en milieu acide.",
+            "Un alcool primaire donne un aldéhyde, puis un acide carboxylique si l’oxydant est en excès. Un alcool secondaire donne une cétone. Un alcool tertiaire ne subit pas d’oxydation ménagée.",
+            "La 2,4-DNPH donne un précipité jaune avec les aldéhydes comme avec les cétones. La liqueur de Fehling, qui donne un précipité rouge brique à chaud, ne réagit qu’avec les aldéhydes."
+          ],
+          "exemple": {
+            "enonce": "Qu’obtient-on par oxydation ménagée de l’éthanol, avec un oxydant en excès ?",
+            "solution": [
+              "L’éthanol, CH₃–CH₂OH, est un alcool primaire.",
+              "Il s’oxyde d’abord en éthanal, CH₃–CHO, un aldéhyde.",
+              "L’éthanal s’oxyde à son tour en acide éthanoïque, CH₃–COOH.",
+              "C’est la réaction qui transforme le vin en vinaigre à l’air."
+            ]
+          }
+        },
+        {
+          "titre": "La combustion",
+          "paragraphes": [
+            "Dans le dioxygène en quantité suffisante, un alcool brûle complètement en dioxyde de carbone et en eau. La réaction dégage beaucoup de chaleur : l’éthanol sert de combustible."
+          ],
+          "formule": "C₂H₅OH + 3 O₂ → 2 CO₂ + 3 H₂O"
+        }
+      ],
+      "aRetenir": [
+        "Un alcool porte un groupe –OH ; son nom se termine par « ol ».",
+        "La classe se lit sur le carbone qui porte –OH : lié à 1, 2 ou 3 carbones.",
+        "Oxydation ménagée : primaire → aldéhyde → acide carboxylique ; secondaire → cétone ; tertiaire → rien.",
+        "La DNPH repère aldéhydes et cétones ; la liqueur de Fehling repère seulement les aldéhydes."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la classe du propan-2-ol ?",
+          "choix": ["Primaire", "Secondaire", "Tertiaire", "Ce n’est pas un alcool"],
+          "bonne": 1,
+          "explication": "Dans CH₃–CHOH–CH₃, le carbone qui porte –OH est lié à deux carbones : l’alcool est secondaire."
+        },
+        {
+          "question": "Que donne l’oxydation ménagée d’un alcool secondaire ?",
+          "choix": ["Un aldéhyde", "Une cétone", "Un acide carboxylique", "Rien"],
+          "bonne": 1,
+          "explication": "Un alcool secondaire s’oxyde en cétone, et la réaction s’arrête là."
+        },
+        {
+          "question": "Lequel de ces alcools est tertiaire ?",
+          "choix": ["Éthanol", "Propan-1-ol", "Propan-2-ol", "2-méthylpropan-2-ol"],
+          "bonne": 3,
+          "explication": "Dans le 2-méthylpropan-2-ol, (CH₃)₃C–OH, le carbone qui porte –OH est lié à trois carbones."
+        },
+        {
+          "question": "Quel test distingue un aldéhyde d’une cétone ?",
+          "choix": ["La 2,4-DNPH", "La liqueur de Fehling", "Le papier pH", "L’eau de chaux"],
+          "bonne": 1,
+          "explication": "La DNPH réagit avec les deux. La liqueur de Fehling donne un précipité rouge brique avec un aldéhyde seulement."
+        },
+        {
+          "question": "Combien de moles de dioxygène faut-il pour brûler complètement une mole d’éthanol ?",
+          "choix": ["1", "2", "3", "7"],
+          "bonne": 2,
+          "explication": "L’équation équilibrée est C₂H₅OH + 3 O₂ → 2 CO₂ + 3 H₂O : il faut 3 moles de dioxygène."
+        }
+      ]
+    },
+    {
+      "id": "cinetique",
+      "titre": "La cinétique chimique",
+      "resume": "Mesurer la vitesse d’une réaction, lire son temps de demi-réaction et connaître les facteurs qui l’accélèrent.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Réactions lentes et rapides",
+          "paragraphes": [
+            "Certaines réactions semblent instantanées, comme une précipitation ou la réaction d’un acide sur une base. D’autres durent des minutes, des jours ou des années, comme la formation de la rouille.",
+            "Pour suivre une réaction lente, on mesure régulièrement la quantité d’un réactif ou d’un produit. On trace alors l’avancement x en fonction du temps."
+          ]
+        },
+        {
+          "titre": "Vitesse et temps de demi-réaction",
+          "paragraphes": [
+            "La vitesse volumique de réaction est la dérivée de l’avancement par rapport au temps, divisée par le volume V. Sur la courbe x(t), c’est le coefficient directeur de la tangente, divisé par V.",
+            "En général, la vitesse est la plus grande au début, puis elle diminue, car les réactifs s’épuisent.",
+            "Le temps de demi-réaction t½ est la durée au bout de laquelle l’avancement atteint la moitié de sa valeur finale."
+          ],
+          "formule": "v = (1 ÷ V) × dx/dt",
+          "exemple": {
+            "enonce": "Une réaction a un avancement final de 2 mmol. On mesure x = 1 mmol au bout de 5 min. Que vaut t½ ?",
+            "solution": [
+              "La moitié de l’avancement final vaut 2 ÷ 2 = 1 mmol.",
+              "Cet avancement est atteint à t = 5 min.",
+              "Conclusion : t½ = 5 min."
+            ]
+          }
+        },
+        {
+          "titre": "Les facteurs cinétiques",
+          "paragraphes": [
+            "Une réaction est plus rapide quand la concentration des réactifs est plus grande, et quand la température est plus élevée. C’est pourquoi le froid d’un réfrigérateur ralentit la dégradation des aliments.",
+            "Un solide réagit plus vite quand il est divisé : la poudre de fer rouille plus vite qu’un clou, car sa surface de contact est plus grande.",
+            "Un catalyseur accélère une réaction sans être consommé et sans changer l’état final. Les enzymes sont les catalyseurs des êtres vivants."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La vitesse volumique vaut (1/V) dx/dt : la pente de la courbe x(t), divisée par V.",
+        "La vitesse diminue au cours du temps, car les réactifs s’épuisent.",
+        "t½ est la durée pour atteindre la moitié de l’avancement final.",
+        "Concentration, température, surface de contact et catalyseur accélèrent une réaction."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est l’effet d’une élévation de température sur une réaction ?",
+          "choix": ["Elle la ralentit", "Elle l’accélère", "Elle ne change rien", "Elle l’arrête"],
+          "bonne": 1,
+          "explication": "À plus haute température, les molécules se déplacent plus vite et se rencontrent plus souvent avec assez d’énergie : la réaction est plus rapide."
+        },
+        {
+          "question": "Qu’est-ce qu’un catalyseur ?",
+          "choix": ["Un réactif consommé par la réaction", "Une espèce qui accélère la réaction sans être consommée", "Un produit de la réaction", "Une espèce qui augmente la quantité de produit final"],
+          "bonne": 1,
+          "explication": "Un catalyseur accélère la réaction et se retrouve intact à la fin. Il ne change pas l’état final."
+        },
+        {
+          "question": "À quel moment la vitesse d’une réaction est-elle en général la plus grande ?",
+          "choix": ["Au début", "Au milieu", "À la fin", "Elle est constante"],
+          "bonne": 0,
+          "explication": "Au début, les réactifs sont les plus concentrés. La vitesse diminue ensuite à mesure qu’ils sont consommés."
+        },
+        {
+          "question": "L’avancement final d’une réaction vaut 4 mmol. Quand le temps de demi-réaction est-il atteint ?",
+          "choix": ["Quand x = 1 mmol", "Quand x = 2 mmol", "Quand x = 4 mmol", "Quand la réaction s’arrête"],
+          "bonne": 1,
+          "explication": "t½ correspond à un avancement égal à la moitié de l’avancement final : 4 ÷ 2 = 2 mmol."
+        },
+        {
+          "question": "Pourquoi la poudre de fer rouille-t-elle plus vite qu’un clou ?",
+          "choix": ["Elle est plus pure", "Sa surface de contact avec l’air est plus grande", "Elle est plus chaude", "Elle contient un catalyseur"],
+          "bonne": 1,
+          "explication": "Divisé en poudre, le fer offre une bien plus grande surface au dioxygène et à l’eau : la réaction va plus vite."
+        }
+      ]
+    },
+    {
+      "id": "acides-bases",
+      "titre": "Acides, bases et pH",
+      "resume": "Calculer le pH d’une solution, distinguer un acide fort d’un acide faible et utiliser le pKa d’un couple.",
+      "duree": 13,
+      "labo": "ph",
+      "sections": [
+        {
+          "titre": "Le pH et le produit ionique de l’eau",
+          "paragraphes": [
+            "Le pH mesure la concentration des ions oxonium H₃O⁺ dans une solution aqueuse diluée. [H₃O⁺] = 10⁻ᵖᴴ mol/L, et inversement pH = −log[H₃O⁺].",
+            "L’eau pure s’ionise très légèrement : 2 H₂O ⇌ H₃O⁺ + OH⁻. À 25 °C, le produit ionique Ke = [H₃O⁺] × [OH⁻] vaut 10⁻¹⁴.",
+            "Une solution est neutre à pH 7, acide en dessous, basique au-dessus, à 25 °C."
+          ],
+          "formule": "pH = −log[H₃O⁺] ; Ke = [H₃O⁺] × [OH⁻] = 10⁻¹⁴ à 25 °C",
+          "exemple": {
+            "enonce": "Une solution a [H₃O⁺] = 10⁻³ mol/L. Donnez son pH et sa concentration en ions OH⁻.",
+            "solution": [
+              "pH = −log(10⁻³) = 3 : la solution est acide.",
+              "[OH⁻] = Ke ÷ [H₃O⁺] = 10⁻¹⁴ ÷ 10⁻³.",
+              "Conclusion : [OH⁻] = 10⁻¹¹ mol/L."
+            ]
+          }
+        },
+        {
+          "titre": "Acides forts, acides faibles",
+          "paragraphes": [
+            "Selon Brønsted, un acide est une espèce capable de céder un proton H⁺, et une base une espèce capable d’en capter un. Un acide et sa base conjuguée forment un couple, comme CH₃COOH / CH₃COO⁻ ou NH₄⁺ / NH₃.",
+            "Un acide fort, comme le chlorure d’hydrogène HCl, réagit totalement avec l’eau : pour une concentration C, pH = −log C. Un acide faible, comme l’acide éthanoïque, ne réagit que partiellement : son pH est plus grand que −log C.",
+            "De même, une base forte comme la soude NaOH donne [OH⁻] = C, donc pH = 14 + log C. L’ammoniac est une base faible."
+          ],
+          "formule": "Acide fort : pH = −log C ; base forte : pH = 14 + log C",
+          "exemple": {
+            "enonce": "Calculez le pH d’une solution de soude à 10⁻² mol/L.",
+            "solution": [
+              "La soude est une base forte : [OH⁻] = 10⁻² mol/L.",
+              "[H₃O⁺] = 10⁻¹⁴ ÷ 10⁻² = 10⁻¹² mol/L.",
+              "Conclusion : pH = 12."
+            ]
+          }
+        },
+        {
+          "titre": "La constante d’acidité",
+          "paragraphes": [
+            "Pour un couple AH / A⁻, la constante d’acidité Ka mesure la force de l’acide. On utilise plutôt pKa = −log Ka : plus le pKa est petit, plus l’acide est fort.",
+            "Le pH d’une solution contenant le couple est relié au pKa. Si pH < pKa, la forme acide AH prédomine ; si pH > pKa, c’est la forme basique A⁻ ; si pH = pKa, les deux sont en même quantité."
+          ],
+          "formule": "Ka = [A⁻][H₃O⁺] ÷ [AH] ; pH = pKa + log([A⁻] ÷ [AH])",
+          "exemple": {
+            "enonce": "Le couple CH₃COOH / CH₃COO⁻ a un pKa de 4,8. Quelle forme prédomine dans une solution à pH 7 ?",
+            "solution": [
+              "pH = 7 est plus grand que pKa = 4,8.",
+              "La forme basique prédomine.",
+              "Conclusion : l’ion éthanoate CH₃COO⁻ est majoritaire."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "pH = −log[H₃O⁺], et [H₃O⁺] × [OH⁻] = 10⁻¹⁴ à 25 °C.",
+        "Un acide fort réagit totalement avec l’eau : pH = −log C. Un acide faible réagit partiellement.",
+        "Plus le pKa est petit, plus l’acide est fort.",
+        "Si pH < pKa, la forme acide prédomine ; si pH > pKa, la forme basique prédomine."
+      ],
+      "exercices": [
+        {
+          "question": "Une solution a [H₃O⁺] = 10⁻⁵ mol/L. Quel est son pH ?",
+          "choix": ["5", "9", "−5", "10⁻⁵"],
+          "bonne": 0,
+          "explication": "pH = −log(10⁻⁵) = 5. La solution est acide."
+        },
+        {
+          "question": "Quel est le pH d’une solution d’acide chlorhydrique à 10⁻³ mol/L ?",
+          "choix": ["1", "3", "7", "11"],
+          "bonne": 1,
+          "explication": "L’acide chlorhydrique est un acide fort : pH = −log C = −log(10⁻³) = 3."
+        },
+        {
+          "question": "Lequel de ces acides est un acide faible ?",
+          "choix": ["L’acide chlorhydrique", "L’acide nitrique", "L’acide éthanoïque", "L’acide sulfurique"],
+          "bonne": 2,
+          "explication": "L’acide éthanoïque, l’acide du vinaigre, ne réagit que partiellement avec l’eau. Les trois autres sont des acides forts."
+        },
+        {
+          "question": "On dilue 10 fois une solution d’acide fort. Comment varie son pH ?",
+          "choix": ["Il diminue de 1", "Il augmente de 1", "Il est multiplié par 10", "Il ne change pas"],
+          "bonne": 1,
+          "explication": "La concentration est divisée par 10, donc −log C augmente de 1 : le pH augmente de 1. La solution est moins acide."
+        },
+        {
+          "question": "Un couple a un pKa de 9,2. Quelle forme prédomine à pH 6 ?",
+          "choix": ["La forme acide", "La forme basique", "Les deux à égalité", "On ne peut pas savoir"],
+          "bonne": 0,
+          "explication": "pH = 6 est inférieur à pKa = 9,2 : la forme acide prédomine."
+        }
+      ]
+    },
+    {
+      "id": "dosages",
+      "titre": "Les dosages acido-basiques",
+      "resume": "Trouver la concentration d’un acide ou d’une base par un dosage, repérer l’équivalence et choisir un indicateur coloré.",
+      "duree": 12,
+      "labo": "ph",
+      "sections": [
+        {
+          "titre": "Le principe du dosage",
+          "paragraphes": [
+            "Doser une solution, c’est trouver sa concentration. On lui ajoute peu à peu, avec une burette, une solution de concentration connue qui réagit avec elle.",
+            "La réaction de dosage doit être totale, rapide et unique. À l’équivalence, les deux réactifs ont été mélangés dans les proportions de l’équation : aucun n’est en excès.",
+            "Pour un monoacide dosé par une monobase, l’équivalence donne une relation simple entre concentrations et volumes."
+          ],
+          "formule": "À l’équivalence : Cₐ × Vₐ = C_b × V_bE"
+        },
+        {
+          "titre": "Acide fort et base forte",
+          "paragraphes": [
+            "La réaction de dosage est H₃O⁺ + OH⁻ → 2 H₂O. La courbe pH = f(V_b) présente un saut de pH très net autour de l’équivalence.",
+            "À 25 °C, le pH à l’équivalence vaut 7. On repère ce point par la méthode des tangentes, ou avec un indicateur dont la zone de virage contient 7, comme le bleu de bromothymol."
+          ],
+          "exemple": {
+            "enonce": "On dose 20 mL d’acide chlorhydrique par de la soude à 0,1 mol/L. L’équivalence est atteinte pour 15 mL de soude. Quelle est la concentration de l’acide ?",
+            "solution": [
+              "À l’équivalence, Cₐ × Vₐ = C_b × V_bE.",
+              "Cₐ = C_b × V_bE ÷ Vₐ = 0,1 × 15 ÷ 20.",
+              "Conclusion : Cₐ = 0,075 mol/L."
+            ]
+          }
+        },
+        {
+          "titre": "Acide faible et base forte",
+          "paragraphes": [
+            "On dose par exemple l’acide éthanoïque par la soude : CH₃COOH + OH⁻ → CH₃COO⁻ + H₂O. À l’équivalence, la solution contient la base CH₃COO⁻ : le pH est supérieur à 7.",
+            "On choisit donc un indicateur qui vire en milieu basique, comme la phénolphtaléine.",
+            "À la demi-équivalence, quand on a versé la moitié de V_bE, il y a autant d’acide que de base conjuguée : le pH est égal au pKa du couple."
+          ],
+          "formule": "À la demi-équivalence : pH = pKa",
+          "exemple": {
+            "enonce": "Lors du dosage d’un vinaigre par la soude, l’équivalence est à 12 mL. Pour 6 mL versés, on lit pH = 4,8. Que peut-on en déduire ?",
+            "solution": [
+              "6 mL est la moitié de 12 mL : c’est la demi-équivalence.",
+              "À ce point, pH = pKa.",
+              "Conclusion : le pKa du couple acide éthanoïque / ion éthanoate vaut 4,8."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "À l’équivalence, les réactifs sont en proportions stœchiométriques : Cₐ Vₐ = C_b V_bE.",
+        "Acide fort et base forte : pH = 7 à l’équivalence, à 25 °C.",
+        "Acide faible et base forte : pH supérieur à 7 à l’équivalence ; phénolphtaléine.",
+        "À la demi-équivalence d’un acide faible, pH = pKa."
+      ],
+      "exercices": [
+        {
+          "question": "On dose 10 mL de soude à 0,2 mol/L par de l’acide chlorhydrique à 0,1 mol/L. Quel volume d’acide faut-il verser pour atteindre l’équivalence ?",
+          "choix": ["5 mL", "10 mL", "20 mL", "40 mL"],
+          "bonne": 2,
+          "explication": "Cₐ × Vₐ = C_b × V_b donne Vₐ = 0,2 × 10 ÷ 0,1 = 20 mL."
+        },
+        {
+          "question": "Quel est le pH à l’équivalence du dosage d’un acide fort par une base forte, à 25 °C ?",
+          "choix": ["Inférieur à 7", "Égal à 7", "Supérieur à 7", "Égal au pKa"],
+          "bonne": 1,
+          "explication": "À l’équivalence, la solution ne contient que de l’eau et des ions spectateurs : elle est neutre, pH = 7."
+        },
+        {
+          "question": "Lors du dosage d’un acide faible par une base forte, que vaut le pH à la demi-équivalence ?",
+          "choix": ["7", "Le pKa du couple", "14", "La moitié du pH initial"],
+          "bonne": 1,
+          "explication": "À la demi-équivalence, [AH] = [A⁻], donc log([A⁻] ÷ [AH]) = 0 et pH = pKa."
+        },
+        {
+          "question": "Quel indicateur convient au dosage de l’acide éthanoïque par la soude ?",
+          "choix": ["L’hélianthine, qui vire vers 3,1 à 4,4", "Le bleu de bromothymol, qui vire vers 6 à 7,6", "La phénolphtaléine, qui vire vers 8,2 à 10", "Aucun"],
+          "bonne": 2,
+          "explication": "Le pH à l’équivalence est basique, autour de 8 à 9. La zone de virage de la phénolphtaléine le contient."
+        },
+        {
+          "question": "On dose 25 mL d’un acide par de la soude à 0,1 mol/L ; l’équivalence est à 12,5 mL. Quelle est la concentration de l’acide ?",
+          "choix": ["0,02 mol/L", "0,05 mol/L", "0,2 mol/L", "0,5 mol/L"],
+          "bonne": 1,
+          "explication": "Cₐ = C_b × V_bE ÷ Vₐ = 0,1 × 12,5 ÷ 25 = 0,05 mol/L."
+        }
+      ]
+    },
+    {
+      "id": "esterification",
+      "titre": "Estérification, hydrolyse et saponification",
+      "resume": "Former un ester à partir d’un acide et d’un alcool, connaître les caractères de cette réaction et fabriquer un savon.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Les esters",
+          "paragraphes": [
+            "Un ester a pour formule R–COO–R′. Il se forme à partir d’un acide carboxylique R–COOH et d’un alcool R′–OH.",
+            "Son nom a deux parties : l’ion de l’acide, puis le groupe de l’alcool. CH₃–COO–CH₂–CH₃ est l’éthanoate d’éthyle.",
+            "Beaucoup d’esters ont une odeur fruitée : ils donnent leur parfum à la banane, à l’ananas ou à la mangue."
+          ]
+        },
+        {
+          "titre": "Estérification et hydrolyse",
+          "paragraphes": [
+            "L’estérification est la réaction d’un acide carboxylique avec un alcool. Elle produit un ester et de l’eau. La réaction inverse, l’hydrolyse, redonne l’acide et l’alcool.",
+            "Ces deux réactions sont lentes et limitées : elles mènent à un équilibre. Avec un mélange équimolaire d’acide et d’alcool primaire, le rendement vaut environ 67 % ; 60 % avec un alcool secondaire et 5 % avec un alcool tertiaire.",
+            "La chaleur et un peu d’acide sulfurique accélèrent la réaction sans changer ce rendement. Pour l’augmenter, on met un réactif en excès ou on retire un produit au fur et à mesure."
+          ],
+          "formule": "R–COOH + R′–OH ⇌ R–COO–R′ + H₂O",
+          "exemple": {
+            "enonce": "On mélange 1 mol d’acide éthanoïque et 1 mol d’éthanol, avec quelques gouttes d’acide sulfurique. Quelle quantité d’ester obtient-on à l’équilibre ?",
+            "solution": [
+              "CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O.",
+              "Le mélange est équimolaire et l’éthanol est un alcool primaire : le rendement vaut environ 67 %.",
+              "Conclusion : on obtient environ 0,67 mol d’éthanoate d’éthyle."
+            ]
+          }
+        },
+        {
+          "titre": "La saponification",
+          "paragraphes": [
+            "La saponification est la réaction d’un ester avec une base forte, comme la soude. Elle donne un ion carboxylate et un alcool. Contrairement à l’hydrolyse, elle est totale.",
+            "Les huiles et les graisses, comme l’huile de palme, sont des triesters du glycérol. Chauffées avec de la soude, elles donnent du glycérol et des carboxylates de sodium : c’est le savon.",
+            "L’ion carboxylate a une tête qui aime l’eau et une longue queue qui aime les graisses. Les queues entourent la saleté grasse, et l’eau emporte le tout."
+          ],
+          "formule": "R–COO–R′ + OH⁻ → R–COO⁻ + R′–OH"
+        }
+      ],
+      "aRetenir": [
+        "Acide carboxylique + alcool ⇌ ester + eau : l’estérification est lente et limitée.",
+        "Mélange équimolaire avec un alcool primaire : rendement d’environ 67 %.",
+        "Un catalyseur et la chaleur accélèrent l’estérification ; un excès de réactif augmente son rendement.",
+        "La saponification d’un ester par la soude est totale ; celle d’un corps gras donne du savon et du glycérol."
+      ],
+      "exercices": [
+        {
+          "question": "Quel ester obtient-on avec l’acide éthanoïque et le méthanol ?",
+          "choix": ["Méthanoate d’éthyle", "Éthanoate de méthyle", "Éthanoate d’éthyle", "Méthanoate de méthyle"],
+          "bonne": 1,
+          "explication": "La première partie du nom vient de l’acide, éthanoate ; la seconde vient de l’alcool, méthyle."
+        },
+        {
+          "question": "Quels sont les caractères de l’estérification ?",
+          "choix": ["Rapide et totale", "Lente et limitée", "Rapide et limitée", "Lente et totale"],
+          "bonne": 1,
+          "explication": "L’estérification dure des heures à température ambiante, et elle s’arrête à un équilibre avant d’avoir consommé tous les réactifs."
+        },
+        {
+          "question": "Quel est le rendement d’une estérification avec un mélange équimolaire d’acide et d’alcool primaire ?",
+          "choix": ["5 %", "33 %", "67 %", "100 %"],
+          "bonne": 2,
+          "explication": "L’équilibre est atteint quand environ deux tiers des réactifs ont réagi : le rendement vaut environ 67 %."
+        },
+        {
+          "question": "Quel est le rôle de l’acide sulfurique ajouté dans une estérification ?",
+          "choix": ["Il augmente le rendement", "Il accélère la réaction sans changer le rendement", "Il est le réactif principal", "Il arrête la réaction"],
+          "bonne": 1,
+          "explication": "L’acide sulfurique est un catalyseur : l’équilibre est atteint plus vite, mais il reste le même."
+        },
+        {
+          "question": "Que donne la saponification d’une huile par la soude ?",
+          "choix": ["Un ester et de l’eau", "Du savon et du glycérol", "Un acide et un alcool", "Du dioxyde de carbone et de l’eau"],
+          "bonne": 1,
+          "explication": "Une huile est un triester du glycérol. Avec la soude, elle donne des carboxylates de sodium, le savon, et du glycérol."
+        }
+      ]
+    },
+    {
+      "id": "acide-sulfurique",
+      "titre": "L’industrie de l’acide sulfurique",
+      "resume": "Suivre la fabrication de l’acide sulfurique par le procédé de contact, et connaître ses propriétés et ses usages.",
+      "duree": 11,
+      "labo": "chimie",
+      "sections": [
+        {
+          "titre": "Produire le dioxyde de soufre",
+          "paragraphes": [
+            "L’acide sulfurique H₂SO₄ est le produit chimique le plus fabriqué au monde. Sa production commence par le dioxyde de soufre SO₂, appelé aussi anhydride sulfureux.",
+            "On l’obtient en brûlant du soufre dans l’air, dans un four à soufre. On peut aussi griller des sulfures métalliques, comme la pyrite FeS₂."
+          ],
+          "formule": "S + O₂ → SO₂ ; 4 FeS₂ + 11 O₂ → 2 Fe₂O₃ + 8 SO₂"
+        },
+        {
+          "titre": "Le procédé de contact",
+          "paragraphes": [
+            "Le dioxyde de soufre, purifié et mélangé à de l’air, passe dans les caisses de contact. Il y est oxydé en trioxyde de soufre SO₃ sur un catalyseur, le pentoxyde de vanadium V₂O₅, vers 450 °C.",
+            "La réaction est exothermique et limitée : on refroidit le gaz entre les couches de catalyseur pour améliorer le rendement.",
+            "SO₃ n’est pas absorbé directement par l’eau : la réaction, trop violente, formerait un brouillard d’acide. On l’absorbe dans de l’acide sulfurique concentré, ce qui donne l’oléum, qu’on dilue ensuite."
+          ],
+          "formule": "2 SO₂ + O₂ ⇌ 2 SO₃ ; SO₃ + H₂SO₄ → H₂S₂O₇ ; H₂S₂O₇ + H₂O → 2 H₂SO₄",
+          "exemple": {
+            "enonce": "Quelle masse d’acide sulfurique peut-on fabriquer au plus avec 32 kg de soufre ? Données : M(S) = 32 g/mol, M(H₂SO₄) = 98 g/mol.",
+            "solution": [
+              "Chaque atome de soufre finit dans une molécule de H₂SO₄ : 1 mol de S donne 1 mol d’acide.",
+              "32 kg de soufre font 32 000 ÷ 32 = 1 000 mol.",
+              "On obtient 1 000 mol d’acide, soit 1 000 × 98 = 98 000 g.",
+              "Conclusion : au plus 98 kg d’acide sulfurique."
+            ]
+          }
+        },
+        {
+          "titre": "Propriétés et usages",
+          "paragraphes": [
+            "L’acide sulfurique concentré est très avide d’eau : il carbonise le sucre et brûle gravement la peau. Sa dilution dégage beaucoup de chaleur ; on verse toujours l’acide dans l’eau, lentement, jamais l’inverse.",
+            "Il sert à fabriquer les engrais phosphatés, à raffiner le pétrole, à produire des explosifs, des colorants, des fibres et des matières plastiques. On le trouve aussi dans les batteries des voitures."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le soufre ou la pyrite donnent d’abord le dioxyde de soufre SO₂.",
+        "Dans les caisses de contact, 2 SO₂ + O₂ ⇌ 2 SO₃, sur du pentoxyde de vanadium vers 450 °C.",
+        "SO₃ est absorbé dans l’acide concentré, qui donne l’oléum, puis on dilue.",
+        "Pour diluer, on verse l’acide dans l’eau, jamais l’eau dans l’acide."
+      ],
+      "exercices": [
+        {
+          "question": "Quel catalyseur utilise le procédé de contact ?",
+          "choix": ["Le fer", "Le platine seul", "Le pentoxyde de vanadium", "L’acide sulfurique"],
+          "bonne": 2,
+          "explication": "L’oxydation de SO₂ en SO₃ se fait sur du pentoxyde de vanadium V₂O₅, vers 450 °C."
+        },
+        {
+          "question": "Quelle équation est équilibrée ?",
+          "choix": ["SO₂ + O₂ → SO₃", "2 SO₂ + O₂ → 2 SO₃", "SO₂ + 2 O₂ → SO₃", "2 SO₂ + 2 O₂ → SO₃"],
+          "bonne": 1,
+          "explication": "À gauche : 2 S et 2 × 2 + 2 = 6 O. À droite : 2 S et 2 × 3 = 6 O. L’équation est équilibrée."
+        },
+        {
+          "question": "Pourquoi n’absorbe-t-on pas SO₃ directement dans l’eau ?",
+          "choix": ["SO₃ ne réagit pas avec l’eau", "La réaction est trop violente et forme un brouillard d’acide", "L’eau empoisonne le catalyseur", "Cela donnerait de l’acide sulfureux"],
+          "bonne": 1,
+          "explication": "SO₃ réagit avec l’eau de façon très exothermique : il se forme un brouillard d’acide difficile à récupérer. On l’absorbe dans l’acide concentré."
+        },
+        {
+          "question": "Comment dilue-t-on sans danger de l’acide sulfurique concentré ?",
+          "choix": ["On verse l’eau dans l’acide", "On verse lentement l’acide dans l’eau", "On mélange d’un coup", "On chauffe d’abord l’acide"],
+          "bonne": 1,
+          "explication": "La dilution dégage beaucoup de chaleur. En versant l’acide dans beaucoup d’eau, la chaleur se répartit et le mélange ne projette pas d’acide."
+        },
+        {
+          "question": "Quelle masse d’acide sulfurique peut-on obtenir au plus avec 64 kg de soufre ?",
+          "choix": ["64 kg", "98 kg", "196 kg", "32 kg"],
+          "bonne": 2,
+          "explication": "64 kg de soufre font 2 000 mol. Une mole de soufre donne une mole d’acide : 2 000 × 98 g = 196 kg."
+        }
+      ]
+    }
+  ]
+}

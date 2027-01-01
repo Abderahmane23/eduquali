@@ -1,0 +1,585 @@
+{
+  "id": "maths",
+  "nom": "Mathématiques",
+  "niveau": "Terminale SS",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "suites-arithmetiques",
+      "titre": "Les suites arithmétiques",
+      "resume": "Reconnaître une suite arithmétique, calculer un terme et la somme de plusieurs termes consécutifs.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "Une suite numérique est une liste de nombres rangés dans un ordre : u₀, u₁, u₂… Le nombre uₙ est le terme de rang n.",
+            "Une suite est arithmétique quand on passe d’un terme au suivant en ajoutant toujours le même nombre r, appelé la raison. Par exemple, 3, 7, 11, 15… est arithmétique de raison 4.",
+            "Une suite arithmétique de raison positive est croissante ; de raison négative, elle est décroissante."
+          ],
+          "formule": "uₙ₊₁ = uₙ + r"
+        },
+        {
+          "titre": "Le terme général",
+          "paragraphes": [
+            "Pour aller de u₀ à uₙ, on ajoute n fois la raison. On obtient ainsi directement n’importe quel terme, sans calculer tous les précédents.",
+            "Si la suite commence à u₁, on ajoute la raison n − 1 fois pour atteindre uₙ."
+          ],
+          "formule": "uₙ = u₀ + n·r   ·   uₙ = u₁ + (n − 1)·r",
+          "exemple": {
+            "enonce": "Une école de Kindia compte 400 élèves en 2024 et en gagne 25 chaque année. Combien en comptera-t-elle en 2032 ?",
+            "solution": [
+              "On pose u₀ = 400 pour l’année 2024, et r = 25.",
+              "2032 correspond au rang n = 2032 − 2024 = 8.",
+              "u₈ = 400 + 8 × 25 = 400 + 200 = 600.",
+              "L’école comptera 600 élèves en 2032."
+            ]
+          }
+        },
+        {
+          "titre": "La somme des termes",
+          "paragraphes": [
+            "La somme de termes consécutifs d’une suite arithmétique se calcule sans tout additionner. On multiplie le nombre de termes par la moyenne du premier et du dernier terme.",
+            "Comptez bien les termes : de u₀ à uₙ, il y en a n + 1 ; de u₁ à uₙ, il y en a n."
+          ],
+          "formule": "S = nombre de termes × (premier terme + dernier terme) ÷ 2",
+          "exemple": {
+            "enonce": "Calculez 1 + 2 + 3 + … + 100.",
+            "solution": [
+              "C’est la somme des termes d’une suite arithmétique de raison 1.",
+              "Il y a 100 termes ; le premier vaut 1 et le dernier 100.",
+              "S = 100 × (1 + 100) ÷ 2 = 100 × 101 ÷ 2 = 5 050."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une suite arithmétique ajoute toujours la même raison r : uₙ₊₁ = uₙ + r.",
+        "Son terme général est uₙ = u₀ + n·r.",
+        "La somme de termes consécutifs vaut le nombre de termes multiplié par la moyenne du premier et du dernier.",
+        "Si r > 0, la suite est croissante ; si r < 0, elle est décroissante."
+      ],
+      "exercices": [
+        {
+          "question": "La suite 5, 8, 11, 14… est arithmétique. Quelle est sa raison ?",
+          "choix": ["5", "3", "8", "−3"],
+          "bonne": 1,
+          "explication": "On passe d’un terme au suivant en ajoutant 3 : 8 − 5 = 3, 11 − 8 = 3. La raison est 3."
+        },
+        {
+          "question": "u₀ = 10 et r = 4. Combien vaut u₅ ?",
+          "choix": ["14", "24", "30", "50"],
+          "bonne": 2,
+          "explication": "u₅ = u₀ + 5 × r = 10 + 5 × 4 = 10 + 20 = 30."
+        },
+        {
+          "question": "Une suite arithmétique a u₁ = 2 et r = 3. Combien vaut u₁₀ ?",
+          "choix": ["29", "32", "30", "27"],
+          "bonne": 0,
+          "explication": "On part de u₁ : u₁₀ = u₁ + (10 − 1) × 3 = 2 + 27 = 29."
+        },
+        {
+          "question": "Combien vaut 2 + 4 + 6 + … + 20 ?",
+          "choix": ["100", "120", "220", "110"],
+          "bonne": 3,
+          "explication": "Il y a 10 termes, de 2 à 20. S = 10 × (2 + 20) ÷ 2 = 10 × 11 = 110."
+        },
+        {
+          "question": "Un salaire de 2 000 000 GNF augmente de 100 000 GNF par an. Que vaut-il après 6 ans ?",
+          "choix": ["2 100 000 GNF", "2 600 000 GNF", "2 700 000 GNF", "2 060 000 GNF"],
+          "bonne": 1,
+          "explication": "C’est une suite arithmétique de raison 100 000 : u₆ = 2 000 000 + 6 × 100 000 = 2 600 000 GNF."
+        }
+      ]
+    },
+    {
+      "id": "suites-geometriques",
+      "titre": "Les suites géométriques et les intérêts composés",
+      "resume": "Reconnaître une suite géométrique, calculer ses termes et l’appliquer aux pourcentages et aux placements.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "Une suite est géométrique quand on passe d’un terme au suivant en multipliant toujours par le même nombre q, appelé la raison. Par exemple, 2, 6, 18, 54… est géométrique de raison 3.",
+            "Pour vérifier qu’une suite à termes non nuls est géométrique, on calcule les quotients uₙ₊₁ ÷ uₙ : ils doivent être tous égaux."
+          ],
+          "formule": "uₙ₊₁ = q × uₙ   ·   uₙ = u₀ × qⁿ"
+        },
+        {
+          "titre": "Pourcentages et coefficient multiplicateur",
+          "paragraphes": [
+            "Augmenter une quantité de t % revient à la multiplier par 1 + t/100. La diminuer de t % revient à la multiplier par 1 − t/100.",
+            "Une hausse de 5 % correspond au coefficient 1,05 ; une baisse de 20 %, au coefficient 0,8. Des hausses successives de même taux forment donc une suite géométrique."
+          ],
+          "formule": "hausse de t % : × (1 + t/100)   ·   baisse de t % : × (1 − t/100)",
+          "exemple": {
+            "enonce": "Un sac de riz coûte 300 000 GNF. Son prix augmente de 10 %, puis baisse de 10 %. Revient-il à 300 000 GNF ?",
+            "solution": [
+              "Après la hausse : 300 000 × 1,1 = 330 000 GNF.",
+              "Après la baisse : 330 000 × 0,9 = 297 000 GNF.",
+              "Le prix final est de 297 000 GNF : une hausse puis une baisse de même taux ne se compensent pas."
+            ]
+          }
+        },
+        {
+          "titre": "Les intérêts composés",
+          "paragraphes": [
+            "Avec des intérêts composés, les intérêts de chaque année s’ajoutent au capital et rapportent à leur tour des intérêts. Le capital est donc multiplié chaque année par 1 + t/100.",
+            "Avec des intérêts simples, au contraire, les intérêts sont calculés chaque année sur le seul capital de départ : le capital suit alors une suite arithmétique."
+          ],
+          "formule": "Cₙ = C₀ × (1 + t/100)ⁿ",
+          "exemple": {
+            "enonce": "Vous placez 1 000 000 GNF à 10 % par an, à intérêts composés. De quelle somme disposerez-vous après 3 ans ?",
+            "solution": [
+              "Le coefficient annuel est 1 + 10/100 = 1,1.",
+              "C₃ = 1 000 000 × 1,1³ = 1 000 000 × 1,331.",
+              "C₃ = 1 331 000 GNF.",
+              "Avec des intérêts simples, vous auriez 1 300 000 GNF : la différence vient des intérêts produits par les intérêts."
+            ]
+          }
+        },
+        {
+          "titre": "La somme des termes",
+          "paragraphes": [
+            "Pour une suite géométrique de raison q différente de 1, la somme de n termes consécutifs se calcule avec une formule. Elle sert par exemple à calculer le total de versements qui augmentent d’un même pourcentage."
+          ],
+          "formule": "S = premier terme × (1 − qⁿ) ÷ (1 − q), où n est le nombre de termes",
+          "exemple": {
+            "enonce": "Calculez 1 + 2 + 4 + … + 512.",
+            "solution": [
+              "C’est une suite géométrique de premier terme 1 et de raison 2.",
+              "512 = 2⁹ : les termes vont de 2⁰ à 2⁹, il y en a 10.",
+              "S = 1 × (1 − 2¹⁰) ÷ (1 − 2) = (1 − 1 024) ÷ (−1) = 1 023."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une suite géométrique multiplie toujours par la même raison q : uₙ = u₀ × qⁿ.",
+        "Une hausse de t % multiplie par 1 + t/100 ; une baisse de t % multiplie par 1 − t/100.",
+        "Un capital placé à intérêts composés vaut Cₙ = C₀ × (1 + t/100)ⁿ.",
+        "Une hausse et une baisse de même taux ne se compensent pas."
+      ],
+      "exercices": [
+        {
+          "question": "La suite 3, 6, 12, 24… est géométrique. Quelle est sa raison ?",
+          "choix": ["2", "3", "6", "12"],
+          "bonne": 0,
+          "explication": "On passe d’un terme au suivant en multipliant par 2 : 6 ÷ 3 = 2, 12 ÷ 6 = 2. La raison est 2."
+        },
+        {
+          "question": "Par quel coefficient multiplie-t-on un prix qui baisse de 15 % ?",
+          "choix": ["0,15", "1,15", "0,85", "1,5"],
+          "bonne": 2,
+          "explication": "Une baisse de 15 % multiplie par 1 − 15/100 = 0,85."
+        },
+        {
+          "question": "u₀ = 5 et q = 2. Combien vaut u₄ ?",
+          "choix": ["13", "40", "160", "80"],
+          "bonne": 3,
+          "explication": "u₄ = u₀ × q⁴ = 5 × 2⁴ = 5 × 16 = 80."
+        },
+        {
+          "question": "Un capital de 2 000 000 GNF est placé à 5 % par an, à intérêts composés. Que vaut-il après 2 ans ?",
+          "choix": ["2 200 000 GNF", "2 205 000 GNF", "2 100 000 GNF", "2 250 000 GNF"],
+          "bonne": 1,
+          "explication": "C₂ = 2 000 000 × 1,05² = 2 000 000 × 1,1025 = 2 205 000 GNF. Avec des intérêts simples, on aurait 2 200 000 GNF."
+        },
+        {
+          "question": "Un prix augmente de 20 %, puis baisse de 20 %. Que se passe-t-il au total ?",
+          "choix": [
+            "Il revient à sa valeur de départ.",
+            "Il augmente de 4 %.",
+            "Il baisse de 4 %.",
+            "Il baisse de 40 %."
+          ],
+          "bonne": 2,
+          "explication": "Le coefficient global est 1,2 × 0,8 = 0,96, soit une baisse de 4 %."
+        }
+      ]
+    },
+    {
+      "id": "derivee-variations",
+      "titre": "La dérivée et le sens de variation",
+      "resume": "Calculer la dérivée d’une fonction simple et s’en servir pour trouver ses variations et son maximum.",
+      "duree": 12,
+      "labo": "tangente",
+      "sections": [
+        {
+          "titre": "Le nombre dérivé",
+          "paragraphes": [
+            "Le nombre dérivé de f en a, noté f′(a), est le coefficient directeur de la tangente à la courbe de f au point d’abscisse a. Il mesure la vitesse à laquelle f(x) change quand x passe par a.",
+            "Si f′(a) est positif, la courbe monte en ce point ; s’il est négatif, elle descend ; s’il est nul, la tangente est horizontale."
+          ],
+          "formule": "Tangente au point d’abscisse a : y = f′(a)(x − a) + f(a)"
+        },
+        {
+          "titre": "Les dérivées usuelles",
+          "paragraphes": [
+            "La dérivée d’une constante est 0 ; celle de x est 1 ; celle de x² est 2x ; celle de x³ est 3x². Plus généralement, la dérivée de xⁿ est n·xⁿ⁻¹.",
+            "La dérivée d’une somme est la somme des dérivées, et un coefficient se garde : la dérivée de k·u est k·u′. Ainsi, la dérivée de 3x² + 5x − 7 est 6x + 5."
+          ],
+          "formule": "(xⁿ)′ = n·xⁿ⁻¹   ·   (u + v)′ = u′ + v′   ·   (k·u)′ = k·u′"
+        },
+        {
+          "titre": "Dérivée et sens de variation",
+          "paragraphes": [
+            "Sur un intervalle, si f′(x) > 0, la fonction f est croissante ; si f′(x) < 0, elle est décroissante. Quand f′ s’annule en changeant de signe, f atteint un maximum ou un minimum.",
+            "On résume l’étude dans un tableau de variations : la ligne des valeurs de x, le signe de f′(x), puis des flèches qui montent ou descendent."
+          ],
+          "exemple": {
+            "enonce": "Une coopérative de Labé vend x centaines de pots de confiture. Son bénéfice, en milliers de GNF, est B(x) = −2x² + 40x − 50, pour x entre 0 et 20. Pour quelle production le bénéfice est-il maximal ?",
+            "solution": [
+              "B′(x) = −4x + 40.",
+              "B′(x) = 0 pour x = 10 ; B′(x) > 0 avant 10 et B′(x) < 0 après.",
+              "B est croissante sur [0 ; 10] puis décroissante sur [10 ; 20] : le maximum est atteint pour x = 10.",
+              "B(10) = −200 + 400 − 50 = 150 : le bénéfice maximal est de 150 000 GNF, pour 1 000 pots."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "f′(a) est le coefficient directeur de la tangente à la courbe au point d’abscisse a.",
+        "La dérivée de xⁿ est n·xⁿ⁻¹ ; la dérivée d’une somme est la somme des dérivées.",
+        "Si f′ > 0 sur un intervalle, f y est croissante ; si f′ < 0, f y est décroissante.",
+        "Quand f′ s’annule en changeant de signe, f atteint un maximum ou un minimum."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la dérivée de f(x) = x² + 3x ?",
+          "choix": ["2x + 3", "x + 3", "2x", "2x² + 3"],
+          "bonne": 0,
+          "explication": "La dérivée de x² est 2x et celle de 3x est 3 : f′(x) = 2x + 3."
+        },
+        {
+          "question": "Quelle est la dérivée de f(x) = 5x³ − 2 ?",
+          "choix": ["5x²", "15x² − 2", "15x²", "3x²"],
+          "bonne": 2,
+          "explication": "La dérivée de x³ est 3x², donc celle de 5x³ est 15x². La constante −2 a une dérivée nulle."
+        },
+        {
+          "question": "Sur un intervalle, f′(x) < 0. Que peut-on dire de f ?",
+          "choix": ["Elle est croissante.", "Elle est décroissante.", "Elle est constante.", "Elle est nulle."],
+          "bonne": 1,
+          "explication": "Une dérivée négative signifie que la courbe descend : f est décroissante sur cet intervalle."
+        },
+        {
+          "question": "f(x) = x² − 6x. Pour quelle valeur de x f atteint-elle son minimum ?",
+          "choix": ["0", "6", "−3", "3"],
+          "bonne": 3,
+          "explication": "f′(x) = 2x − 6 s’annule pour x = 3, négative avant et positive après : f atteint son minimum en x = 3."
+        },
+        {
+          "question": "Que représente f′(a) sur le graphique ?",
+          "choix": [
+            "L’ordonnée du point d’abscisse a",
+            "Le coefficient directeur de la tangente au point d’abscisse a",
+            "L’aire sous la courbe",
+            "Le point où la courbe coupe l’axe des abscisses"
+          ],
+          "bonne": 1,
+          "explication": "Le nombre dérivé est la pente de la tangente. L’ordonnée du point, elle, vaut f(a)."
+        }
+      ]
+    },
+    {
+      "id": "statistiques-une-variable",
+      "titre": "Statistiques : moyenne, médiane et écart type",
+      "resume": "Résumer une série statistique par sa moyenne, sa médiane, sa variance et son écart type.",
+      "duree": 11,
+      "labo": "stats",
+      "sections": [
+        {
+          "titre": "Vocabulaire",
+          "paragraphes": [
+            "Une série statistique décrit un caractère observé sur une population : les notes d’une classe, les salaires d’une entreprise. L’effectif d’une valeur est le nombre de fois où elle apparaît ; sa fréquence est son effectif divisé par l’effectif total.",
+            "Un caractère est quantitatif s’il se mesure par un nombre (âge, taille, note), qualitatif sinon (couleur, région d’origine)."
+          ],
+          "formule": "fréquence = effectif de la valeur ÷ effectif total"
+        },
+        {
+          "titre": "Moyenne et médiane",
+          "paragraphes": [
+            "La moyenne est la somme des valeurs, chacune multipliée par son effectif, divisée par l’effectif total. Elle est sensible aux valeurs extrêmes.",
+            "La médiane partage la série, rangée dans l’ordre croissant, en deux groupes de même effectif. Avec un nombre pair de valeurs, on prend la moyenne des deux valeurs du milieu."
+          ],
+          "formule": "x̄ = (n₁x₁ + n₂x₂ + … + nₚxₚ) ÷ N",
+          "exemple": {
+            "enonce": "Notes de 7 élèves : 8, 12, 10, 15, 9, 12, 18. Calculez la moyenne et la médiane.",
+            "solution": [
+              "Somme : 8 + 12 + 10 + 15 + 9 + 12 + 18 = 84.",
+              "Moyenne : 84 ÷ 7 = 12.",
+              "Série rangée : 8, 9, 10, 12, 12, 15, 18.",
+              "Il y a 7 valeurs : la médiane est la 4e, soit 12."
+            ]
+          }
+        },
+        {
+          "titre": "Variance et écart type",
+          "paragraphes": [
+            "La variance mesure la dispersion des valeurs autour de la moyenne : c’est la moyenne des carrés des écarts à la moyenne. L’écart type est la racine carrée de la variance ; il s’exprime dans la même unité que les valeurs.",
+            "Plus l’écart type est petit, plus les valeurs sont regroupées autour de la moyenne. Deux classes peuvent avoir la même moyenne et des écarts types très différents."
+          ],
+          "formule": "V = [n₁(x₁ − x̄)² + … + nₚ(xₚ − x̄)²] ÷ N   ·   σ = √V",
+          "exemple": {
+            "enonce": "Calculez la variance et l’écart type de la série 4, 6, 8, 10, 12.",
+            "solution": [
+              "Moyenne : (4 + 6 + 8 + 10 + 12) ÷ 5 = 40 ÷ 5 = 8.",
+              "Écarts à la moyenne : −4, −2, 0, 2, 4 ; leurs carrés : 16, 4, 0, 4, 16.",
+              "Variance : (16 + 4 + 0 + 4 + 16) ÷ 5 = 40 ÷ 5 = 8.",
+              "Écart type : σ = √8 ≈ 2,83."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La fréquence d’une valeur est son effectif divisé par l’effectif total.",
+        "La moyenne est sensible aux valeurs extrêmes ; la médiane partage la série rangée en deux moitiés.",
+        "La variance est la moyenne des carrés des écarts à la moyenne.",
+        "L’écart type, racine carrée de la variance, mesure la dispersion autour de la moyenne."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la moyenne de 10, 12 et 14 ?",
+          "choix": ["11", "13", "36", "12"],
+          "bonne": 3,
+          "explication": "(10 + 12 + 14) ÷ 3 = 36 ÷ 3 = 12."
+        },
+        {
+          "question": "Quelle est la médiane de 3, 7, 9, 12, 20 ?",
+          "choix": ["7", "9", "10,2", "12"],
+          "bonne": 1,
+          "explication": "La série est rangée et compte 5 valeurs : la médiane est la 3e, 9. Le nombre 10,2 est la moyenne, pas la médiane."
+        },
+        {
+          "question": "Quelle est la médiane de 2, 4, 6, 8 ?",
+          "choix": ["4", "5", "6", "20"],
+          "bonne": 1,
+          "explication": "Il y a 4 valeurs : on prend la moyenne des deux du milieu, (4 + 6) ÷ 2 = 5."
+        },
+        {
+          "question": "Dans une classe de 40 élèves, 10 ont plus de 15 sur 20. Quelle est la fréquence de ce groupe ?",
+          "choix": ["0,10", "0,40", "0,25", "4"],
+          "bonne": 2,
+          "explication": "Fréquence = 10 ÷ 40 = 0,25, soit 25 % de la classe."
+        },
+        {
+          "question": "Que mesure l’écart type ?",
+          "choix": [
+            "La dispersion des valeurs autour de la moyenne",
+            "La valeur la plus fréquente",
+            "Le nombre de valeurs",
+            "La valeur la plus grande"
+          ],
+          "bonne": 0,
+          "explication": "L’écart type dit si les valeurs sont regroupées autour de la moyenne (petit écart type) ou dispersées (grand écart type)."
+        }
+      ]
+    },
+    {
+      "id": "statistiques-deux-variables",
+      "titre": "Statistiques à deux variables",
+      "resume": "Représenter deux caractères par un nuage de points, trouver le point moyen et une droite d’ajustement pour faire une prévision.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Le nuage de points",
+          "paragraphes": [
+            "Une série statistique à deux variables associe à chaque individu deux nombres, xᵢ et yᵢ : par exemple les dépenses de publicité et les ventes d’une entreprise. Chaque couple est représenté par un point Mᵢ(xᵢ ; yᵢ) dans un repère.",
+            "L’ensemble de ces points forme le nuage de points. Si les points semblent à peu près alignés, on cherche une droite qui les résume : c’est l’ajustement affine."
+          ]
+        },
+        {
+          "titre": "Le point moyen",
+          "paragraphes": [
+            "Le point moyen G a pour coordonnées la moyenne des xᵢ et la moyenne des yᵢ. Les droites d’ajustement étudiées en Terminale passent toutes par ce point."
+          ],
+          "formule": "G(x̄ ; ȳ)",
+          "exemple": {
+            "enonce": "Une boutique de Conakry note ses ventes, en millions de GNF, sur quatre mois : rang du mois x = 1, 2, 3, 4 ; ventes y = 10, 14, 17, 19. Calculez le point moyen.",
+            "solution": [
+              "x̄ = (1 + 2 + 3 + 4) ÷ 4 = 10 ÷ 4 = 2,5.",
+              "ȳ = (10 + 14 + 17 + 19) ÷ 4 = 60 ÷ 4 = 15.",
+              "Le point moyen est G(2,5 ; 15)."
+            ]
+          }
+        },
+        {
+          "titre": "La méthode de Mayer",
+          "paragraphes": [
+            "On partage le nuage, rangé selon les x croissants, en deux groupes de même effectif, ou presque. On calcule le point moyen G₁ du premier groupe et le point moyen G₂ du second.",
+            "La droite de Mayer est la droite (G₁G₂). Elle passe aussi par le point moyen G du nuage entier."
+          ],
+          "exemple": {
+            "enonce": "Reprenez les ventes de la boutique (x = 1, 2, 3, 4 ; y = 10, 14, 17, 19). Trouvez la droite de Mayer et estimez les ventes du 6e mois.",
+            "solution": [
+              "G₁, moyenne des deux premiers points : (1,5 ; 12). G₂, moyenne des deux derniers : (3,5 ; 18).",
+              "Coefficient directeur : a = (18 − 12) ÷ (3,5 − 1,5) = 6 ÷ 2 = 3.",
+              "La droite passe par G₁ : 12 = 3 × 1,5 + b, donc b = 7,5. Équation : y = 3x + 7,5.",
+              "Prévision pour le 6e mois : y = 3 × 6 + 7,5 = 25,5, soit environ 25,5 millions de GNF."
+            ]
+          }
+        },
+        {
+          "titre": "Covariance et corrélation",
+          "paragraphes": [
+            "La covariance mesure la façon dont x et y varient ensemble : cov(x, y) = (1/N)·Σxᵢyᵢ − x̄·ȳ. La méthode des moindres carrés donne la droite de régression de y en x, y = ax + b, avec a = cov(x, y) ÷ V(x).",
+            "Le coefficient de corrélation linéaire r est toujours compris entre −1 et 1. Plus |r| est proche de 1, plus l’ajustement affine est justifié ; mais une corrélation ne prouve pas qu’une variable est la cause de l’autre."
+          ],
+          "formule": "a = cov(x, y) ÷ V(x)   ·   b = ȳ − a·x̄   ·   r = cov(x, y) ÷ (σₓ·σᵧ)"
+        }
+      ],
+      "aRetenir": [
+        "Un nuage de points représente une série à deux variables ; s’il est presque aligné, on fait un ajustement affine.",
+        "Le point moyen G(x̄ ; ȳ) appartient aux droites d’ajustement.",
+        "La droite de Mayer passe par les points moyens G₁ et G₂ des deux moitiés du nuage.",
+        "Le coefficient de corrélation r est compris entre −1 et 1 ; |r| proche de 1 justifie l’ajustement affine."
+      ],
+      "exercices": [
+        {
+          "question": "Par quel point passe toujours la droite de Mayer ?",
+          "choix": [
+            "L’origine du repère",
+            "Le premier point du nuage",
+            "Le point moyen G(x̄ ; ȳ)",
+            "Le point le plus haut"
+          ],
+          "bonne": 2,
+          "explication": "La droite (G₁G₂) passe par le point moyen G du nuage entier, comme la droite des moindres carrés."
+        },
+        {
+          "question": "Les x valent 2, 4, 6 et les y valent 5, 9, 13. Quel est le point moyen ?",
+          "choix": ["G(4 ; 9)", "G(12 ; 27)", "G(6 ; 13)", "G(2 ; 5)"],
+          "bonne": 0,
+          "explication": "x̄ = (2 + 4 + 6) ÷ 3 = 4 et ȳ = (5 + 9 + 13) ÷ 3 = 9. Le point moyen est G(4 ; 9)."
+        },
+        {
+          "question": "La droite d’ajustement est y = 2x + 3. Quelle valeur de y prévoit-on pour x = 10 ?",
+          "choix": ["13", "20", "30", "23"],
+          "bonne": 3,
+          "explication": "y = 2 × 10 + 3 = 23."
+        },
+        {
+          "question": "Le coefficient de corrélation vaut r = 0,98. Que peut-on dire ?",
+          "choix": [
+            "Il n’y a aucun lien entre x et y.",
+            "L’ajustement affine est très justifié.",
+            "x est forcément la cause de y.",
+            "Les points sont dispersés au hasard."
+          ],
+          "bonne": 1,
+          "explication": "r est très proche de 1 : les points sont presque alignés. Cela ne prouve pas pour autant un lien de cause à effet."
+        },
+        {
+          "question": "Entre quelles valeurs le coefficient de corrélation r est-il toujours compris ?",
+          "choix": ["0 et 1", "0 et 100", "−1 et 1", "−100 et 100"],
+          "bonne": 2,
+          "explication": "r est compris entre −1 et 1. Il est négatif quand y diminue lorsque x augmente."
+        }
+      ]
+    },
+    {
+      "id": "probabilites",
+      "titre": "Dénombrement et probabilités",
+      "resume": "Compter les issues possibles avec les arrangements et les combinaisons, puis calculer une probabilité.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Dénombrer",
+          "paragraphes": [
+            "Principe multiplicatif : si un choix se fait en deux étapes, avec p possibilités puis q possibilités, il y a p × q choix en tout. Un restaurant qui propose 3 entrées et 4 plats offre 3 × 4 = 12 menus.",
+            "Le nombre de façons de ranger n objets distincts est n! (factorielle n). Ainsi, 4 élèves peuvent s’asseoir sur un banc de 4 places de 4! = 4 × 3 × 2 × 1 = 24 façons."
+          ],
+          "formule": "n! = n × (n − 1) × … × 2 × 1"
+        },
+        {
+          "titre": "Arrangements et combinaisons",
+          "paragraphes": [
+            "Un arrangement est un choix ordonné de p objets parmi n : l’ordre compte, comme pour un podium. Une combinaison est un choix sans ordre : l’ordre ne compte pas, comme pour former une équipe.",
+            "Chaque combinaison de p objets correspond à p! arrangements : c’est pourquoi on divise par p!."
+          ],
+          "formule": "Aₙᵖ = n! ÷ (n − p)!   ·   Cₙᵖ = n! ÷ [p! × (n − p)!]",
+          "exemple": {
+            "enonce": "Dans une classe de 10 élèves, on choisit un délégué et un adjoint ; séparément, on choisit 2 élèves pour ranger la salle. Combien de choix dans chaque cas ?",
+            "solution": [
+              "Délégué et adjoint : l’ordre compte, c’est un arrangement. A₁₀² = 10 × 9 = 90.",
+              "Groupe de 2 : l’ordre ne compte pas, c’est une combinaison. C₁₀² = 90 ÷ 2 = 45.",
+              "On divise par 2! = 2, car chaque groupe correspond à deux ordres possibles."
+            ]
+          }
+        },
+        {
+          "titre": "Calculer une probabilité",
+          "paragraphes": [
+            "Une expérience aléatoire a des issues qu’on ne peut pas prévoir à l’avance. Un événement est un ensemble d’issues ; sa probabilité est un nombre compris entre 0 et 1.",
+            "Quand toutes les issues ont la même chance, la probabilité d’un événement est le nombre d’issues favorables divisé par le nombre d’issues possibles. La probabilité de l’événement contraire de A vaut 1 − P(A)."
+          ],
+          "formule": "P(A) = nombre d’issues favorables ÷ nombre d’issues possibles   ·   P(Ā) = 1 − P(A)",
+          "exemple": {
+            "enonce": "Une urne contient 5 boules rouges et 3 boules vertes. On tire au hasard 2 boules à la fois. Quelle est la probabilité d’obtenir 2 boules rouges ?",
+            "solution": [
+              "Nombre de tirages possibles : C₈² = 28.",
+              "Nombre de tirages de 2 boules rouges : C₅² = 10.",
+              "P = 10 ÷ 28 = 5/14 ≈ 0,36."
+            ]
+          }
+        },
+        {
+          "titre": "Réunion et intersection",
+          "paragraphes": [
+            "L’événement « A et B », noté A ∩ B, est réalisé quand A et B le sont tous les deux ; l’événement « A ou B », noté A ∪ B, quand au moins l’un des deux l’est. Deux événements sont incompatibles s’ils ne peuvent pas se produire en même temps."
+          ],
+          "formule": "P(A ∪ B) = P(A) + P(B) − P(A ∩ B)",
+          "exemple": {
+            "enonce": "On lance un dé équilibré à six faces. A : « obtenir un nombre pair » ; B : « obtenir un nombre supérieur ou égal à 5 ». Calculez P(A ∪ B).",
+            "solution": [
+              "A = {2, 4, 6}, donc P(A) = 3/6. B = {5, 6}, donc P(B) = 2/6.",
+              "A ∩ B = {6}, donc P(A ∩ B) = 1/6.",
+              "P(A ∪ B) = 3/6 + 2/6 − 1/6 = 4/6 = 2/3.",
+              "Vérification : A ∪ B = {2, 4, 5, 6}, soit 4 issues sur 6."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Principe multiplicatif : p possibilités puis q possibilités donnent p × q choix.",
+        "Un arrangement tient compte de l’ordre ; une combinaison ne le fait pas.",
+        "En situation d’équiprobabilité, P(A) = issues favorables ÷ issues possibles.",
+        "P(Ā) = 1 − P(A) et P(A ∪ B) = P(A) + P(B) − P(A ∩ B)."
+      ],
+      "exercices": [
+        {
+          "question": "Combien vaut 5! ?",
+          "choix": ["25", "120", "60", "15"],
+          "bonne": 1,
+          "explication": "5! = 5 × 4 × 3 × 2 × 1 = 120."
+        },
+        {
+          "question": "De combien de façons peut-on choisir 3 élèves parmi 6 pour former une équipe ?",
+          "choix": ["120", "18", "20", "216"],
+          "bonne": 2,
+          "explication": "L’ordre ne compte pas : C₆³ = 6! ÷ (3! × 3!) = 720 ÷ 36 = 20. Le nombre 120 serait le nombre d’arrangements."
+        },
+        {
+          "question": "On lance un dé équilibré. Quelle est la probabilité d’obtenir un 6 ?",
+          "choix": ["1/6", "1/2", "6", "1/3"],
+          "bonne": 0,
+          "explication": "Une issue favorable sur six issues également probables : P = 1/6. Une probabilité ne dépasse jamais 1."
+        },
+        {
+          "question": "P(A) = 0,3. Combien vaut la probabilité de l’événement contraire ?",
+          "choix": ["0,3", "1,3", "0", "0,7"],
+          "bonne": 3,
+          "explication": "P(Ā) = 1 − P(A) = 1 − 0,3 = 0,7."
+        },
+        {
+          "question": "Une course compte 8 coureurs. Combien de podiums différents (1er, 2e, 3e) sont possibles ?",
+          "choix": ["24", "56", "336", "512"],
+          "bonne": 2,
+          "explication": "L’ordre compte : A₈³ = 8 × 7 × 6 = 336. Le nombre 56 est C₈³, qui ne tient pas compte de l’ordre."
+        }
+      ]
+    }
+  ]
+}

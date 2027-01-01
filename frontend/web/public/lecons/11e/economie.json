@@ -1,0 +1,407 @@
+{
+  "id": "economie",
+  "nom": "Économie",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "introduction-economie",
+      "titre": "Qu’est-ce que l’économie ?",
+      "resume": "Comprendre que l’économie étudie comment les sociétés utilisent des ressources rares pour satisfaire des besoins multiples.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Des besoins illimités",
+          "paragraphes": [
+            "Un besoin est un sentiment de manque que l’on cherche à satisfaire : manger, se loger, se soigner, s’instruire, se déplacer. Les besoins primaires sont vitaux ; les besoins secondaires améliorent la vie.",
+            "Les besoins sont illimités : dès qu’un besoin est satisfait, un autre apparaît. Ils changent aussi avec l’époque, le revenu et la société : le téléphone portable est devenu un besoin pour beaucoup de personnes."
+          ]
+        },
+        {
+          "titre": "Des biens et des services",
+          "paragraphes": [
+            "Pour satisfaire leurs besoins, les gens utilisent des biens, qui sont matériels, comme un sac de riz ou une moto, et des services, qui ne le sont pas, comme une consultation médicale, un cours ou un trajet en taxi.",
+            "Les biens libres, comme l’air, existent en abondance et sont gratuits. Les biens économiques sont rares : il faut du travail pour les produire, et ils ont un prix.",
+            "On distingue les biens de consommation, utilisés par les ménages, et les biens de production, utilisés pour produire d’autres biens, comme un tracteur ou une machine."
+          ]
+        },
+        {
+          "titre": "La rareté et le choix",
+          "paragraphes": [
+            "Les ressources, comme la terre, le travail, l’argent ou le temps, sont limitées, alors que les besoins ne le sont pas : c’est le problème de la rareté. Il oblige à choisir.",
+            "Choisir, c’est renoncer. Le coût d’opportunité d’un choix est la valeur de la meilleure option à laquelle on renonce."
+          ],
+          "exemple": {
+            "enonce": "Un élève dispose de 20 000 GNF. Il hésite entre acheter un livre et aller au cinéma avec des amis. Il achète le livre. Quel est le coût d’opportunité de son choix ?",
+            "solution": [
+              "Il ne peut pas faire les deux : sa ressource est limitée.",
+              "En choisissant le livre, il renonce à la sortie au cinéma.",
+              "Le coût d’opportunité de son choix est cette sortie abandonnée."
+            ]
+          }
+        },
+        {
+          "titre": "La science économique",
+          "paragraphes": [
+            "L’économie est la science qui étudie comment les sociétés produisent, échangent, répartissent et consomment les richesses. Elle répond à trois questions : que produire, comment produire et pour qui produire ?",
+            "La microéconomie étudie les choix des individus et des entreprises. La macroéconomie étudie l’économie d’un pays dans son ensemble : la production, le chômage, les prix, le commerce extérieur."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Les besoins sont illimités et les ressources sont rares : il faut choisir.",
+        "Les biens sont matériels, les services immatériels ; les biens économiques ont un prix.",
+        "Le coût d’opportunité est la valeur de la meilleure option à laquelle on renonce.",
+        "L’économie répond à trois questions : que produire, comment produire et pour qui ?"
+      ],
+      "exercices": [
+        {
+          "question": "Lequel de ces éléments est un service ?",
+          "choix": ["Un sac de riz", "Une consultation chez le médecin", "Une moto", "Un cahier"],
+          "bonne": 1,
+          "explication": "La consultation est une prestation immatérielle : c’est un service. Les trois autres sont des biens matériels."
+        },
+        {
+          "question": "Pourquoi l’air est-il un bien libre ?",
+          "choix": ["Il est abondant et gratuit", "Il est fabriqué par des usines", "Il coûte très cher"],
+          "bonne": 0,
+          "explication": "L’air existe en abondance et personne n’a besoin de le produire : il n’a pas de prix."
+        },
+        {
+          "question": "Qu’est-ce que le coût d’opportunité ?",
+          "choix": ["Le prix affiché d’un bien", "La valeur de la meilleure option abandonnée", "Le bénéfice d’une entreprise"],
+          "bonne": 1,
+          "explication": "Chaque choix oblige à renoncer à autre chose : la meilleure option abandonnée est le coût d’opportunité."
+        },
+        {
+          "question": "Quelle branche de l’économie étudie le chômage d’un pays ?",
+          "choix": ["La macroéconomie", "La microéconomie", "La comptabilité"],
+          "bonne": 0,
+          "explication": "Le chômage concerne l’économie d’un pays dans son ensemble : c’est un sujet de macroéconomie."
+        },
+        {
+          "question": "Un tracteur acheté par un agriculteur est :",
+          "choix": ["un bien de consommation", "un bien libre", "un service", "un bien de production"],
+          "bonne": 3,
+          "explication": "Le tracteur sert à produire d’autres biens, les récoltes : c’est un bien de production."
+        }
+      ]
+    },
+    {
+      "id": "agents-et-circuit",
+      "titre": "Les agents économiques et le circuit économique",
+      "resume": "Identifier les agents économiques et leur fonction principale, et suivre les flux qui les relient.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Les agents économiques",
+          "paragraphes": [
+            "Un agent économique est une personne ou un groupe qui prend des décisions économiques. On en distingue cinq grandes catégories.",
+            "Les ménages consomment et fournissent leur travail. Les entreprises produisent des biens et des services pour les vendre. Les administrations publiques, comme l’État et les communes, fournissent des services non marchands, comme l’école publique, et prélèvent des impôts.",
+            "Les institutions financières, comme les banques, collectent l’épargne et accordent des crédits. Le reste du monde regroupe les agents étrangers avec lesquels le pays échange."
+          ]
+        },
+        {
+          "titre": "Le revenu des ménages : consommer ou épargner",
+          "paragraphes": [
+            "Les ménages reçoivent des revenus : salaires, bénéfices d’une activité, loyers, aides. Ils en consacrent une partie à la consommation et mettent le reste de côté : c’est l’épargne.",
+            "La part du revenu consacrée à la consommation s’appelle la propension moyenne à consommer. En général, plus un ménage est pauvre, plus cette part est élevée."
+          ],
+          "formule": "Revenu = consommation + épargne",
+          "exemple": {
+            "enonce": "Un ménage de Kindia gagne 3 000 000 GNF par mois et en dépense 2 400 000 GNF. Calculez son épargne et sa propension moyenne à consommer.",
+            "solution": [
+              "Épargne = revenu − consommation = 3 000 000 − 2 400 000 = 600 000 GNF.",
+              "Propension moyenne à consommer = consommation ÷ revenu = 2 400 000 ÷ 3 000 000 = 0,8.",
+              "Le ménage consomme 80 % de son revenu et en épargne 20 %."
+            ]
+          }
+        },
+        {
+          "titre": "Le circuit économique",
+          "paragraphes": [
+            "Les agents sont reliés par des flux. Les flux réels sont les biens, les services et le travail qui circulent ; les flux monétaires sont les paiements, qui vont en sens inverse.",
+            "Le ménage fournit son travail à l’entreprise, qui lui verse un salaire. Avec ce salaire, le ménage achète les produits de l’entreprise, et l’argent revient à l’entreprise : c’est le circuit économique.",
+            "L’État et les banques s’ajoutent au circuit. L’État prélève des impôts et fournit des services et des aides ; les banques transforment l’épargne en crédits."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Les agents économiques sont les ménages, les entreprises, les administrations publiques, les institutions financières et le reste du monde.",
+        "Le revenu se partage entre consommation et épargne.",
+        "Les flux réels, biens, services et travail, vont en sens inverse des flux monétaires, les paiements.",
+        "Le circuit économique montre comment le revenu circule entre les agents."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la fonction principale des entreprises ?",
+          "choix": ["Produire des biens et des services", "Voter les lois", "Collecter l’épargne"],
+          "bonne": 0,
+          "explication": "Les entreprises produisent des biens et des services pour les vendre. Voter les lois revient au Parlement, collecter l’épargne aux banques."
+        },
+        {
+          "question": "Un ménage gagne 2 000 000 GNF et épargne 300 000 GNF. Combien consomme-t-il ?",
+          "choix": ["300 000 GNF", "1 700 000 GNF", "2 300 000 GNF", "2 000 000 GNF"],
+          "bonne": 1,
+          "explication": "Consommation = revenu − épargne = 2 000 000 − 300 000 = 1 700 000 GNF."
+        },
+        {
+          "question": "Le salaire versé par une entreprise à un ménage est un flux :",
+          "choix": ["fiscal", "réel", "monétaire"],
+          "bonne": 2,
+          "explication": "Le salaire est un paiement en monnaie : c’est un flux monétaire. Le travail fourni en échange est un flux réel."
+        },
+        {
+          "question": "Quel agent collecte l’épargne et accorde des crédits ?",
+          "choix": ["Les ménages", "Les institutions financières", "Le reste du monde", "Les entreprises"],
+          "bonne": 1,
+          "explication": "Les banques et les autres institutions financières reçoivent l’épargne et la prêtent sous forme de crédits."
+        },
+        {
+          "question": "Qui fournit des services non marchands, comme l’école publique ?",
+          "choix": ["Les administrations publiques", "Les banques", "Les ménages"],
+          "bonne": 0,
+          "explication": "Les administrations publiques, financées surtout par les impôts, fournissent des services gratuits ou presque, comme l’école publique."
+        }
+      ]
+    },
+    {
+      "id": "production",
+      "titre": "La production",
+      "resume": "Comprendre comment on produit des richesses avec le travail et le capital, classer les activités en secteurs et mesurer la valeur ajoutée.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Les facteurs de production",
+          "paragraphes": [
+            "Produire, c’est créer des biens et des services destinés à satisfaire des besoins. La production marchande est vendue sur un marché ; la production non marchande, comme l’enseignement public, est fournie gratuitement ou presque.",
+            "Pour produire, on combine des facteurs de production. Le travail est l’activité humaine consacrée à la production ; le capital est l’ensemble des biens qui servent à produire : machines, bâtiments, outils.",
+            "Les ressources naturelles, comme la terre et le sous-sol, sont aussi indispensables. La Guinée possède ainsi d’importantes réserves de bauxite et de minerai de fer."
+          ]
+        },
+        {
+          "titre": "Capital fixe et consommations intermédiaires",
+          "paragraphes": [
+            "Le capital fixe sert pendant plusieurs cycles de production, comme un camion ou un four. Il s’use peu à peu, et il faut le renouveler.",
+            "Les consommations intermédiaires sont transformées ou détruites pendant la production : le carburant d’un taxi, la farine et le bois d’une boulangerie."
+          ]
+        },
+        {
+          "titre": "Les secteurs d’activité",
+          "paragraphes": [
+            "Le secteur primaire exploite directement la nature : agriculture, élevage, pêche, exploitation forestière. Le secteur secondaire transforme les matières premières : industrie, bâtiment, énergie. Le secteur tertiaire fournit des services : commerce, transport, banque, santé, éducation.",
+            "Selon les classements, l’extraction minière est rangée dans le primaire ou dans le secondaire. En Guinée, l’agriculture occupe une grande partie de la population active, tandis que les produits des mines fournissent l’essentiel des exportations."
+          ]
+        },
+        {
+          "titre": "La valeur ajoutée",
+          "paragraphes": [
+            "Une entreprise achète des consommations intermédiaires et vend sa production. La différence est la valeur ajoutée : la richesse réellement créée par l’entreprise.",
+            "La somme des valeurs ajoutées de tous les producteurs d’un pays forme l’essentiel de son produit intérieur brut, le PIB."
+          ],
+          "formule": "Valeur ajoutée = production − consommations intermédiaires",
+          "exemple": {
+            "enonce": "Une boulangerie de Kankan vend pour 50 000 000 GNF de pain en un mois. Elle a acheté pour 30 000 000 GNF de farine, de levure, de bois et d’électricité. Quelle est sa valeur ajoutée ?",
+            "solution": [
+              "Valeur ajoutée = 50 000 000 − 30 000 000 = 20 000 000 GNF.",
+              "Cette richesse créée sert à payer les salaires, les impôts et le renouvellement du matériel, et le reste forme le bénéfice du propriétaire."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Produire, c’est créer des biens et des services, marchands ou non marchands.",
+        "Les facteurs de production sont le travail et le capital, avec les ressources naturelles.",
+        "Le primaire exploite la nature, le secondaire transforme, le tertiaire fournit des services.",
+        "Valeur ajoutée = production − consommations intermédiaires ; la somme des valeurs ajoutées forme l’essentiel du PIB."
+      ],
+      "exercices": [
+        {
+          "question": "À quel secteur appartient une banque ?",
+          "choix": ["Au primaire", "Au secondaire", "Au tertiaire"],
+          "bonne": 2,
+          "explication": "Une banque fournit des services, comme les comptes et les crédits : elle appartient au secteur tertiaire."
+        },
+        {
+          "question": "Une entreprise vend pour 80 millions de GNF et achète pour 50 millions de GNF de consommations intermédiaires. Quelle est sa valeur ajoutée ?",
+          "choix": ["130 millions de GNF", "30 millions de GNF", "50 millions de GNF", "80 millions de GNF"],
+          "bonne": 1,
+          "explication": "Valeur ajoutée = production − consommations intermédiaires = 80 − 50 = 30 millions de GNF."
+        },
+        {
+          "question": "Lequel de ces éléments est une consommation intermédiaire pour un taxi ?",
+          "choix": ["Le carburant", "Le véhicule", "Le chauffeur", "Le garage"],
+          "bonne": 0,
+          "explication": "Le carburant est détruit pendant chaque course : c’est une consommation intermédiaire. Le véhicule est du capital fixe, et le chauffeur fournit le travail."
+        },
+        {
+          "question": "Quels sont les deux principaux facteurs de production ?",
+          "choix": ["L’impôt et la monnaie", "La consommation et l’épargne", "Le travail et le capital"],
+          "bonne": 2,
+          "explication": "On produit en combinant du travail humain et du capital, c’est-à-dire des machines, des bâtiments et des outils."
+        },
+        {
+          "question": "Une usine qui transforme la bauxite en alumine appartient au secteur :",
+          "choix": ["primaire", "secondaire", "tertiaire"],
+          "bonne": 1,
+          "explication": "L’usine transforme une matière première, la bauxite, en un produit nouveau, l’alumine : c’est une activité industrielle, du secteur secondaire."
+        }
+      ]
+    },
+    {
+      "id": "monnaie",
+      "titre": "La monnaie",
+      "resume": "Connaître les fonctions de la monnaie et ses formes, et comprendre le rôle de la banque centrale.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Du troc à la monnaie",
+          "paragraphes": [
+            "Sans monnaie, on échange directement un bien contre un autre : c’est le troc. Il suppose de trouver quelqu’un qui possède ce que l’on veut et qui veut ce que l’on a, ce qui est souvent difficile.",
+            "La monnaie résout ce problème : elle est acceptée par tous en échange de n’importe quel bien. Au cours de l’histoire, des objets très divers ont servi de monnaie, comme les cauris en Afrique de l’Ouest, le sel ou l’or."
+          ]
+        },
+        {
+          "titre": "Les trois fonctions de la monnaie",
+          "paragraphes": [
+            "La monnaie est d’abord un intermédiaire des échanges : on vend contre de la monnaie, puis on achète avec. Elle est aussi une unité de compte : elle permet de mesurer et de comparer la valeur de tous les biens.",
+            "Elle est enfin une réserve de valeur : on peut la garder pour dépenser plus tard. L’inflation, c’est-à-dire la hausse générale des prix, affaiblit cette fonction, car la monnaie perd alors de son pouvoir d’achat."
+          ]
+        },
+        {
+          "titre": "Les formes de la monnaie",
+          "paragraphes": [
+            "La monnaie fiduciaire comprend les billets et les pièces. Son nom vient du latin fides, la confiance : un billet n’a presque pas de valeur en lui-même, il vaut par la confiance qu’on lui accorde.",
+            "La monnaie scripturale est formée des sommes inscrites sur les comptes bancaires ; elle circule par chèque, virement ou carte. La monnaie électronique, utilisée par les services de paiement sur téléphone mobile, est de plus en plus répandue en Guinée."
+          ]
+        },
+        {
+          "titre": "La banque centrale et le franc guinéen",
+          "paragraphes": [
+            "La monnaie de la Guinée est le franc guinéen, noté GNF. Il est émis par la Banque centrale de la République de Guinée (BCRG), qui veille à la stabilité des prix et surveille les banques.",
+            "La Guinée a quitté la zone franc en 1960 pour créer sa propre monnaie. Les banques commerciales créent aussi de la monnaie scripturale quand elles accordent des crédits."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La monnaie remplace le troc : elle est acceptée par tous en échange de tout bien.",
+        "Elle a trois fonctions : intermédiaire des échanges, unité de compte, réserve de valeur.",
+        "Elle existe sous forme fiduciaire (billets et pièces), scripturale (comptes bancaires) et électronique.",
+        "Le franc guinéen est émis par la Banque centrale de la République de Guinée."
+      ],
+      "exercices": [
+        {
+          "question": "Comment appelle-t-on l’échange direct d’un bien contre un autre ?",
+          "choix": ["Le crédit", "Le troc", "L’épargne", "L’impôt"],
+          "bonne": 1,
+          "explication": "Le troc échange directement un bien contre un autre, sans monnaie."
+        },
+        {
+          "question": "Quand vous comparez en GNF les prix de deux motos, quelle fonction de la monnaie utilisez-vous ?",
+          "choix": ["L’unité de compte", "La réserve de valeur", "L’intermédiaire des échanges"],
+          "bonne": 0,
+          "explication": "Exprimer les deux prix dans la même monnaie permet de les comparer : c’est la fonction d’unité de compte."
+        },
+        {
+          "question": "Les billets et les pièces forment la monnaie :",
+          "choix": ["scripturale", "fiduciaire", "électronique"],
+          "bonne": 1,
+          "explication": "Les billets et les pièces forment la monnaie fiduciaire, qui repose sur la confiance. La monnaie scripturale est inscrite sur des comptes."
+        },
+        {
+          "question": "Quelle institution émet le franc guinéen ?",
+          "choix": ["Le ministère du Commerce", "Une banque commerciale", "La Banque centrale de la République de Guinée", "Le Fonds monétaire international"],
+          "bonne": 2,
+          "explication": "Les billets et les pièces en francs guinéens sont émis par la Banque centrale de la République de Guinée."
+        },
+        {
+          "question": "Quel phénomène affaiblit la fonction de réserve de valeur de la monnaie ?",
+          "choix": ["L’inflation", "Le troc", "L’épargne", "La production"],
+          "bonne": 0,
+          "explication": "Avec l’inflation, les prix montent : la même somme achète moins de biens qu’avant, et la monnaie conservée perd de sa valeur."
+        }
+      ]
+    },
+    {
+      "id": "marche-et-prix",
+      "titre": "Le marché et la formation des prix",
+      "resume": "Comprendre comment l’offre et la demande se rencontrent sur un marché et fixent un prix d’équilibre.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Qu’est-ce qu’un marché ?",
+          "paragraphes": [
+            "Un marché est le lieu, réel ou non, où se rencontrent ceux qui vendent, les offreurs, et ceux qui achètent, les demandeurs. Le marché Madina de Conakry est un marché au sens courant ; le marché du travail ou le marché mondial de la bauxite n’ont pas de lieu unique."
+          ]
+        },
+        {
+          "titre": "La demande et l’offre",
+          "paragraphes": [
+            "La demande est la quantité d’un bien que les acheteurs veulent acheter à un prix donné. En général, quand le prix baisse, la demande augmente.",
+            "L’offre est la quantité que les vendeurs veulent vendre à un prix donné. En général, quand le prix monte, l’offre augmente, car vendre devient plus intéressant."
+          ]
+        },
+        {
+          "titre": "Le prix d’équilibre",
+          "paragraphes": [
+            "Le prix d’équilibre est le prix pour lequel la quantité offerte est égale à la quantité demandée. Si le prix est plus haut, il reste des invendus, et les vendeurs baissent leurs prix ; s’il est plus bas, il y a pénurie, et le prix monte.",
+            "Le prix change quand l’offre ou la demande change. Si une mauvaise récolte réduit l’offre de riz, la demande restant la même, le prix du riz monte."
+          ],
+          "exemple": {
+            "enonce": "Sur un marché de tomates, à 5 000 GNF le kilo, on demande 300 kg et on offre 100 kg. À 10 000 GNF, on demande 200 kg et on offre 200 kg. À 15 000 GNF, on demande 100 kg et on offre 300 kg. Quel est le prix d’équilibre ?",
+            "solution": [
+              "À 10 000 GNF le kilo, la quantité demandée, 200 kg, est égale à la quantité offerte, 200 kg.",
+              "Le prix d’équilibre est donc de 10 000 GNF le kilo, pour 200 kg échangés.",
+              "À 15 000 GNF, il resterait 300 − 100 = 200 kg invendus : les vendeurs baisseraient leurs prix."
+            ]
+          }
+        },
+        {
+          "titre": "Les limites du marché",
+          "paragraphes": [
+            "Le marché ne fonctionne pas toujours bien. Un vendeur seul, en situation de monopole, peut imposer un prix élevé ; certains biens utiles à tous, comme l’éclairage public, ne seraient pas produits par le marché.",
+            "L’État intervient alors : il fixe parfois des prix, contrôle la qualité, produit des services publics ou taxe certains biens."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un marché est la rencontre entre des offreurs et des demandeurs.",
+        "En général, quand le prix monte, la demande baisse et l’offre augmente.",
+        "Au prix d’équilibre, la quantité offerte est égale à la quantité demandée.",
+        "L’État intervient quand le marché fonctionne mal, par exemple en cas de monopole ou pour les services publics."
+      ],
+      "exercices": [
+        {
+          "question": "En général, que devient la demande d’un bien quand son prix baisse ?",
+          "choix": ["Elle baisse", "Elle augmente", "Elle ne change jamais"],
+          "bonne": 1,
+          "explication": "Un prix plus bas rend le bien accessible à plus d’acheteurs : la demande augmente."
+        },
+        {
+          "question": "Au prix d’équilibre :",
+          "choix": ["la quantité offerte est égale à la quantité demandée", "il reste des invendus", "il y a une pénurie"],
+          "bonne": 0,
+          "explication": "Le prix d’équilibre est justement celui pour lequel offre et demande sont égales : ni invendus ni pénurie."
+        },
+        {
+          "question": "Le prix est supérieur au prix d’équilibre. Que se passe-t-il ?",
+          "choix": ["Une pénurie apparaît", "Des invendus apparaissent et le prix tend à baisser", "La demande augmente fortement"],
+          "bonne": 1,
+          "explication": "À un prix trop haut, l’offre dépasse la demande : il reste des invendus, et les vendeurs baissent leurs prix."
+        },
+        {
+          "question": "Comment appelle-t-on la situation d’un seul vendeur face à de nombreux acheteurs ?",
+          "choix": ["La concurrence", "Le troc", "L’équilibre", "Le monopole"],
+          "bonne": 3,
+          "explication": "Le monopole est la situation d’un vendeur unique, qui peut alors imposer son prix."
+        },
+        {
+          "question": "Une mauvaise récolte réduit l’offre de riz. La demande restant la même, qu’arrive-t-il au prix ?",
+          "choix": ["Il monte", "Il baisse", "Il ne change pas"],
+          "bonne": 0,
+          "explication": "Moins de riz est proposé pour la même demande : il y a pénurie au prix ancien, et le prix monte."
+        }
+      ]
+    }
+  ]
+}

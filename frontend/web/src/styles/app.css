@@ -975,7 +975,10 @@
   object-fit: contain;
 }
 
+/* Pas étiré par la colonne : `object-fit` centrait le logo dans 200 px, à
+   l'écart du texte (vu sur la capture du 31/12). */
 .rejoindre__logo {
+  align-self: flex-start;
   margin-block-end: var(--espace-2);
 }
 
@@ -17049,6 +17052,74 @@ a.tb-ligne {
   color: var(--violette);
 }
 
+/* Les niveaux (31/12) : une pastille de niveau ne porte pas la couleur
+   d'une matière, donc pas sa bande. */
+.lecons__niveaux .lecons__filtre {
+  border-inline-start-width: var(--trait-fin);
+}
+
+/* La carte d'un cours écrit (31/12) : la carte vidéo, sans avatar ; le
+   résumé s'arrête à deux lignes. */
+.carte-lecon .carte-video__texte {
+  gap: 4px;
+}
+
+.carte-lecon__ligne {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.4;
+}
+
+/* L'éditeur d'un cours écrit (31/12) : un formulaire qu'on lit, pas plus
+   large qu'une page. */
+.editeur-cours {
+  max-inline-size: 48rem;
+}
+
+.editeur-cours textarea.field__input {
+  line-height: 1.5;
+  min-block-size: 8rem;
+  resize: vertical;
+}
+
+.editeur-cours__deux {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+@media (min-width: 600px) {
+  .editeur-cours__deux {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.editeur-cours__choix {
+  border: 0;
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+/* Le rond de la bonne réponse, puis son texte ; la ligne fait 44 px. */
+.editeur-cours__reponse {
+  align-items: center;
+  display: flex;
+  gap: var(--espace-2);
+  min-block-size: 44px;
+}
+
+.editeur-cours__reponse input[type='radio'] {
+  accent-color: var(--violette);
+  block-size: 22px;
+  flex: 0 0 auto;
+  inline-size: 22px;
+  margin: 0;
+}
+
 .lecons__matiere {
   display: flex;
   flex-direction: column;
@@ -18978,8 +19049,7 @@ main:has(> .tb--bande) {
   margin-block-end: var(--espace-4);
 }
 
-.vitrine__cartes,
-.accueil__fonctions-cartes {
+.vitrine__cartes {
   display: grid;
   gap: var(--espace-5);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
@@ -18989,8 +19059,7 @@ main:has(> .tb--bande) {
 }
 
 @media (min-width: 840px) {
-  .vitrine__cartes,
-  .accueil__fonctions-cartes {
+  .vitrine__cartes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -19097,26 +19166,174 @@ main:has(> .tb--bande) {
   padding-inline-start: 1.1em;
 }
 
-/* Les fonctions : une carte chacune, l'icône, le titre, une phrase. */
-.accueil__fonction {
-  align-content: start;
-  background: var(--feuille);
-  border: 1px solid var(--filet);
-  border-radius: var(--rayon-carte);
+/* --- Le fil de la chouette (31/12) -----------------------------------------
+ * Les fonctions de l'accueil, point par point au fil du défilement. Le fil se
+ * remplit et la chouette le descend ; l'écran du point lu reste en place. Sur
+ * un téléphone, l'écran colle sous l'en-tête et les points passent dessous ;
+ * dès 840 px, le fil à gauche et le téléphone à droite.
+ */
+.fil {
   display: grid;
-  gap: var(--espace-2);
-  min-width: 0;
-  padding: var(--espace-5);
+  gap: var(--espace-5);
 }
 
-.accueil__fonction h3 {
+.fil__ecran {
+  background: var(--feuille);
+  display: flex;
+  justify-content: center;
+  padding-block: var(--espace-2) var(--espace-3);
+  position: sticky;
+  top: var(--hauteur-entete);
+  z-index: 1;
+}
+
+.fil__ecran .visuel {
+  padding: 0;
+}
+
+
+/* Sur un téléphone, l'écran tient dans un gros tiers de la hauteur. */
+.fil__ecran .telephone {
+  width: min(58vw, 24vh);
+  width: min(58vw, 24svh);
+}
+
+.fil__scene {
+  display: grid;
+}
+
+/* Les écrans s'empilent ; seul celui du point lu se voit. */
+.fil__vue {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--duree-moyenne) var(--courbe-sortie);
+  visibility: hidden;
+}
+
+.fil__vue--courante {
+  opacity: 1;
+  visibility: visible;
+}
+
+.fil__colonne {
+  /* L'avancée du fil, de 0 à 1 : le script la pose au défilement. */
+  --avance: 0;
+  min-width: 0;
+  padding-inline-start: 56px;
+  position: relative;
+}
+
+.fil__rail {
+  background: var(--filet);
+  border-radius: 2px;
+  inline-size: 4px;
+  inset-block: 0;
+  inset-inline-start: 20px;
+  position: absolute;
+}
+
+.fil__rempli {
+  background: var(--violette);
+  border-radius: inherit;
+  inset: 0;
+  position: absolute;
+  transform: scaleY(var(--avance, 0));
+  transform-origin: top;
+}
+
+/* La chouette descend le fil avec la lecture. */
+.fil__chouette {
+  display: flex;
+  inset-block-start: calc(var(--avance, 0) * 100%);
+  inset-inline-start: 50%;
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.fil__points {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fil__point {
+  align-content: center;
+  display: grid;
+  gap: var(--espace-2);
+  min-block-size: 36vh;
+  min-block-size: 36svh;
+  padding-block: var(--espace-5);
+}
+
+.fil__point h3 {
   font-size: var(--t-titre-carte);
   margin: 0;
 }
 
-.accueil__fonction p {
+.fil__point p {
   color: var(--crayon);
   margin: 0;
+  max-inline-size: 40ch;
+}
+
+/* Le point lu : sa tuile prend la couleur pleine. Le texte des autres reste
+   au même contraste : rien ne s'éteint. */
+.fil__point .tile {
+  transition: background-color var(--duree-courte) var(--courbe-sortie),
+    color var(--duree-courte) var(--courbe-sortie);
+}
+
+.fil__point--courant .tile {
+  background: var(--violette);
+  color: var(--sur-violette);
+}
+
+@media (min-width: 840px) {
+  .fil {
+    align-items: start;
+    gap: var(--espace-8);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .fil__ecran {
+    background: none;
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+    top: calc(var(--hauteur-entete) + var(--espace-7));
+  }
+
+  .fil__ecran .telephone {
+    width: min(100%, 260px);
+  }
+
+  .fil__colonne {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .fil__point {
+    min-block-size: 40vh;
+    min-block-size: 40svh;
+  }
+
+  /* Sur un grand écran, le point se lit à distance : un titre de section. */
+  .fil__point h3 {
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+    line-height: 1.2;
+  }
+
+  .fil__point p {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fil__vue,
+  .fil__point .tile {
+    transition: none;
+  }
 }
 
 /* --- Le carrousel du haut de l'accueil (31/12) --------------------------- */

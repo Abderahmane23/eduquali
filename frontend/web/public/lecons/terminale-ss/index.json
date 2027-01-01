@@ -1,0 +1,312 @@
+{
+  "niveau": "Terminale SS",
+  "serie": "Sciences sociales",
+  "matieres": [
+    {
+      "id": "maths",
+      "nom": "Mathématiques",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "suites-arithmetiques",
+          "titre": "Les suites arithmétiques",
+          "resume": "Reconnaître une suite arithmétique, calculer un terme et la somme de plusieurs termes consécutifs.",
+          "duree": 10
+        },
+        {
+          "id": "suites-geometriques",
+          "titre": "Les suites géométriques et les intérêts composés",
+          "resume": "Reconnaître une suite géométrique, calculer ses termes et l’appliquer aux pourcentages et aux placements.",
+          "duree": 13
+        },
+        {
+          "id": "derivee-variations",
+          "titre": "La dérivée et le sens de variation",
+          "resume": "Calculer la dérivée d’une fonction simple et s’en servir pour trouver ses variations et son maximum.",
+          "duree": 12
+        },
+        {
+          "id": "statistiques-une-variable",
+          "titre": "Statistiques : moyenne, médiane et écart type",
+          "resume": "Résumer une série statistique par sa moyenne, sa médiane, sa variance et son écart type.",
+          "duree": 11
+        },
+        {
+          "id": "statistiques-deux-variables",
+          "titre": "Statistiques à deux variables",
+          "resume": "Représenter deux caractères par un nuage de points, trouver le point moyen et une droite d’ajustement pour faire une prévision.",
+          "duree": 13
+        },
+        {
+          "id": "probabilites",
+          "titre": "Dénombrement et probabilités",
+          "resume": "Compter les issues possibles avec les arrangements et les combinaisons, puis calculer une probabilité.",
+          "duree": 13
+        }
+      ]
+    },
+    {
+      "id": "francais",
+      "nom": "Français",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "resume-de-texte",
+          "titre": "Le résumé de texte",
+          "resume": "Réduire un texte argumentatif à la longueur demandée en gardant ses idées, leur ordre et le point de vue de l’auteur.",
+          "duree": 10
+        },
+        {
+          "id": "discussion",
+          "titre": "La discussion : argumenter sur une idée du texte",
+          "resume": "Construire un raisonnement personnel, avec des arguments et des exemples, à partir d’une idée du texte résumé.",
+          "duree": 9
+        },
+        {
+          "id": "commentaire-compose",
+          "titre": "Le commentaire composé",
+          "resume": "Expliquer un texte littéraire en organisant la lecture autour de deux ou trois axes appuyés sur des citations.",
+          "duree": 11
+        },
+        {
+          "id": "dissertation-litteraire",
+          "titre": "La dissertation littéraire",
+          "resume": "Analyser un sujet, poser une problématique et construire un plan argumenté appuyé sur des œuvres.",
+          "duree": 11
+        },
+        {
+          "id": "negritude",
+          "titre": "La Négritude",
+          "resume": "Comprendre le mouvement littéraire né à Paris dans les années 1930, ses fondateurs, ses thèmes et son héritage.",
+          "duree": 9
+        },
+        {
+          "id": "roman-africain",
+          "titre": "Le roman africain, de la colonisation aux indépendances",
+          "resume": "Suivre les grandes étapes du récit africain francophone : l’épopée et l’enfance, la critique coloniale, puis la déception des indépendances.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "anglais",
+      "nom": "Anglais",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "relative-clauses",
+          "titre": "Relative clauses: who, which, that, whose, where",
+          "resume": "Relier deux phrases avec un pronom relatif et distinguer la relative essentielle de la relative explicative.",
+          "duree": 8
+        },
+        {
+          "id": "modal-verbs",
+          "titre": "Modal verbs: obligation, advice and deduction",
+          "resume": "Exprimer l’obligation, le conseil, la possibilité et la déduction avec must, have to, should, might et can’t.",
+          "duree": 9
+        },
+        {
+          "id": "wishes-regrets",
+          "titre": "Wishes and regrets: I wish, if only",
+          "resume": "Exprimer un souhait ou un regret sur le présent et sur le passé avec I wish et if only.",
+          "duree": 8
+        },
+        {
+          "id": "gerund-infinitive",
+          "titre": "Gerund or infinitive: -ing or to",
+          "resume": "Savoir quand employer la forme en -ing et quand employer to + base verbale après un verbe.",
+          "duree": 8
+        },
+        {
+          "id": "argumentative-essay",
+          "titre": "Linking words and the argumentative essay",
+          "resume": "Organiser un essai argumenté en anglais avec une introduction, des paragraphes clairs et des mots de liaison.",
+          "duree": 10
+        },
+        {
+          "id": "vocabulary-development",
+          "titre": "Vocabulary: work, technology and development",
+          "resume": "Employer le vocabulaire du travail, des technologies et du développement, fréquent dans les textes du BAC.",
+          "duree": 7
+        }
+      ]
+    },
+    {
+      "id": "histoire",
+      "nom": "Histoire",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "monde-1945",
+          "titre": "Le monde au lendemain de la Seconde Guerre mondiale",
+          "resume": "Mesurer le bilan de la guerre et comprendre l’ordre mondial né en 1945 : l’ONU et deux superpuissances.",
+          "duree": 9
+        },
+        {
+          "id": "guerre-froide",
+          "titre": "La guerre froide (1947-1991)",
+          "resume": "Comprendre l’affrontement entre les États-Unis et l’URSS, ses grandes crises, sa place en Afrique et sa fin en 1991.",
+          "duree": 13
+        },
+        {
+          "id": "decolonisation",
+          "titre": "La décolonisation de l’Asie et de l’Afrique",
+          "resume": "Expliquer les causes de la décolonisation et distinguer les indépendances négociées des indépendances conquises par la guerre.",
+          "duree": 12
+        },
+        {
+          "id": "tiers-monde",
+          "titre": "Le tiers-monde et le non-alignement",
+          "resume": "Comprendre comment les pays nouvellement indépendants cherchent une place entre les deux blocs et réclament un ordre économique plus juste.",
+          "duree": 10
+        },
+        {
+          "id": "panafricanisme",
+          "titre": "Le panafricanisme et l’unité africaine",
+          "resume": "Suivre l’idée d’unité africaine, des congrès panafricains à l’OUA, à l’Union africaine et à la CEDEAO.",
+          "duree": 11
+        },
+        {
+          "id": "guinee-depuis-1958",
+          "titre": "La Guinée depuis l’indépendance",
+          "resume": "Connaître les grandes étapes politiques de la Guinée, de la Première République à la transition ouverte en 2021.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "geographie",
+      "nom": "Géographie",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "mondialisation",
+          "titre": "La mondialisation : acteurs et flux",
+          "resume": "Comprendre comment les échanges de marchandises, de capitaux, d’informations et de personnes relient le monde, et pourquoi ils restent inégaux.",
+          "duree": 11
+        },
+        {
+          "id": "developpement-inegalites",
+          "titre": "Développement et inégalités dans le monde",
+          "resume": "Mesurer le développement avec le PIB par habitant et l’IDH, et distinguer pays développés, pays émergents et pays les moins avancés.",
+          "duree": 10
+        },
+        {
+          "id": "grandes-puissances",
+          "titre": "Les grandes puissances économiques",
+          "resume": "Connaître les atouts et les faiblesses des États-Unis, de la Chine, de l’Union européenne et du Japon.",
+          "duree": 11
+        },
+        {
+          "id": "afrique-developpement",
+          "titre": "L’Afrique face au développement",
+          "resume": "Comprendre les atouts et les défis de l’Afrique : ressources, population jeune, villes en croissance et intégration régionale.",
+          "duree": 10
+        },
+        {
+          "id": "regions-naturelles-guinee",
+          "titre": "Les régions naturelles de la Guinée",
+          "resume": "Situer la Guinée et décrire ses quatre régions naturelles, leur relief, leur climat et leurs fleuves.",
+          "duree": 10
+        },
+        {
+          "id": "ressources-guinee",
+          "titre": "Les ressources et l’économie de la Guinée",
+          "resume": "Connaître les richesses minières, agricoles et énergétiques de la Guinée et les défis de leur mise en valeur.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "philosophie",
+      "nom": "Philosophie",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "dissertation-philosophique",
+          "titre": "La méthode de la dissertation philosophique",
+          "resume": "Analyser un sujet, formuler un problème et construire une réflexion argumentée en trois temps.",
+          "duree": 11
+        },
+        {
+          "id": "science-et-technique",
+          "titre": "La science et la technique",
+          "resume": "Distinguer science et technique, comprendre la méthode expérimentale et réfléchir à la valeur de la vérité scientifique.",
+          "duree": 13
+        },
+        {
+          "id": "morale",
+          "titre": "La morale : le bien et le devoir",
+          "resume": "Comparer trois fondements de la morale : l’utilité, le sentiment et la raison.",
+          "duree": 12
+        },
+        {
+          "id": "etat-et-droit",
+          "titre": "L’État, le droit et la justice",
+          "resume": "Comprendre ce qu’est l’État, d’où vient sa légitimité et comment le droit limite le pouvoir.",
+          "duree": 12
+        },
+        {
+          "id": "liberte-democratie",
+          "titre": "La liberté, la démocratie et les droits de l’homme",
+          "resume": "Réfléchir à ce que signifie être libre, et à la façon dont la démocratie et les droits de l’homme protègent la liberté.",
+          "duree": 13
+        },
+        {
+          "id": "art-africain",
+          "titre": "L’art et l’art africain",
+          "resume": "Se demander ce qu’est l’art et ce qu’est le beau, et comprendre la place de l’art dans les sociétés africaines.",
+          "duree": 10
+        }
+      ]
+    },
+    {
+      "id": "economie",
+      "nom": "Économie",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "croissance-developpement",
+          "titre": "La croissance et le développement",
+          "resume": "Mesurer la production par la valeur ajoutée et le PIB, calculer un taux de croissance et distinguer croissance et développement.",
+          "duree": 12
+        },
+        {
+          "id": "monnaie",
+          "titre": "La monnaie et le financement de l’économie",
+          "resume": "Connaître les fonctions et les formes de la monnaie, la création monétaire et les modes de financement.",
+          "duree": 12
+        },
+        {
+          "id": "inflation-chomage",
+          "titre": "L’inflation et le chômage",
+          "resume": "Définir et mesurer l’inflation et le chômage, et en connaître les causes et les effets.",
+          "duree": 12
+        },
+        {
+          "id": "commerce-international",
+          "titre": "Le commerce international",
+          "resume": "Comprendre pourquoi les pays échangent, lire une balance commerciale et comparer libre-échange et protectionnisme.",
+          "duree": 12
+        },
+        {
+          "id": "integration-regionale",
+          "titre": "L’intégration économique régionale",
+          "resume": "Connaître les étapes de l’intégration économique et les organisations régionales africaines, dont la CEDEAO.",
+          "duree": 11
+        },
+        {
+          "id": "etat-politique-economique",
+          "titre": "L’État et la politique économique",
+          "resume": "Comprendre les fonctions économiques de l’État, son budget et ses deux grands leviers : la politique budgétaire et la politique monétaire.",
+          "duree": 12
+        }
+      ]
+    }
+  ]
+}

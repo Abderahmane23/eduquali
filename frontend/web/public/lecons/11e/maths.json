@@ -1,0 +1,615 @@
+{
+  "id": "maths",
+  "nom": "Mathématiques",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "generalites-fonctions",
+      "titre": "Généralités sur les fonctions",
+      "resume": "Trouver l’ensemble de définition d’une fonction, calculer des images et des antécédents, lire son sens de variation et étudier sa parité.",
+      "duree": 10,
+      "labo": "fonctions",
+      "sections": [
+        {
+          "titre": "Fonction, image et antécédent",
+          "paragraphes": [
+            "Une fonction f associe à chaque nombre x d’un ensemble au plus un nombre, noté f(x) et appelé image de x. Si f(a) = b, on dit que a est un antécédent de b.",
+            "Un nombre a une seule image, mais il peut avoir zéro, un ou plusieurs antécédents. Pour f(x) = x², l’image de 3 est 9, et 9 a deux antécédents : 3 et −3."
+          ],
+          "formule": "f : x ↦ f(x)",
+          "exemple": {
+            "enonce": "Soit f(x) = 2x² − 3. Calculez l’image de −2, puis les antécédents de 5.",
+            "solution": [
+              "f(−2) = 2 × (−2)² − 3 = 2 × 4 − 3 = 5.",
+              "Pour les antécédents de 5, on résout 2x² − 3 = 5, soit 2x² = 8, donc x² = 4.",
+              "x = 2 ou x = −2 : le nombre 5 a deux antécédents, 2 et −2."
+            ]
+          }
+        },
+        {
+          "titre": "L’ensemble de définition",
+          "paragraphes": [
+            "L’ensemble de définition D_f est l’ensemble des nombres x pour lesquels f(x) existe. Deux règles suffisent cette année : on ne divise pas par zéro, et on ne prend pas la racine carrée d’un nombre négatif.",
+            "Pour f(x) = 1 ÷ (x − 2), il faut x ≠ 2 : D_f = ℝ ∖ {2}, qu’on écrit aussi ]−∞ ; 2[ ∪ ]2 ; +∞[. Pour g(x) = √(x + 3), il faut x + 3 ≥ 0, soit x ≥ −3 : D_g = [−3 ; +∞[."
+          ],
+          "exemple": {
+            "enonce": "Déterminez l’ensemble de définition de h(x) = √(6 − 2x).",
+            "solution": [
+              "Le nombre sous la racine doit être positif ou nul : 6 − 2x ≥ 0.",
+              "−2x ≥ −6, puis, en divisant par −2, on change le sens de l’inégalité : x ≤ 3.",
+              "D_h = ]−∞ ; 3]."
+            ]
+          }
+        },
+        {
+          "titre": "Le sens de variation",
+          "paragraphes": [
+            "Une fonction f est croissante sur un intervalle I si, pour tous a et b de I, a < b entraîne f(a) ≤ f(b) : elle conserve l’ordre. Elle est décroissante si a < b entraîne f(a) ≥ f(b) : elle inverse l’ordre.",
+            "On résume ces informations dans un tableau de variation : une flèche qui monte pour une fonction croissante, une flèche qui descend pour une fonction décroissante. La plus grande valeur atteinte est le maximum, la plus petite est le minimum.",
+            "Sur la courbe, une fonction croissante monte quand on la lit de gauche à droite."
+          ]
+        },
+        {
+          "titre": "Fonctions paires et impaires",
+          "paragraphes": [
+            "Soit f définie sur un ensemble symétrique par rapport à 0. Elle est paire si f(−x) = f(x) pour tout x : sa courbe est symétrique par rapport à l’axe des ordonnées. Elle est impaire si f(−x) = −f(x) : sa courbe est symétrique par rapport à l’origine.",
+            "x ↦ x² est paire ; x ↦ x³ et x ↦ 1/x sont impaires. Beaucoup de fonctions ne sont ni paires ni impaires, comme x ↦ x + 1."
+          ],
+          "exemple": {
+            "enonce": "Étudiez la parité de f(x) = x³ − 4x.",
+            "solution": [
+              "f est définie sur ℝ, qui est symétrique par rapport à 0.",
+              "f(−x) = (−x)³ − 4(−x) = −x³ + 4x = −(x³ − 4x).",
+              "f(−x) = −f(x) : la fonction f est impaire, et sa courbe est symétrique par rapport à l’origine."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Un nombre a une seule image, mais il peut avoir plusieurs antécédents, ou aucun.",
+        "L’ensemble de définition exclut les valeurs qui annulent un dénominateur et celles qui rendent négatif le nombre sous une racine.",
+        "Une fonction croissante conserve l’ordre, une fonction décroissante l’inverse.",
+        "Paire : f(−x) = f(x), courbe symétrique par rapport à l’axe des ordonnées. Impaire : f(−x) = −f(x), courbe symétrique par rapport à l’origine."
+      ],
+      "exercices": [
+        {
+          "question": "Soit f(x) = 3x² − 1. Quelle est l’image de −2 ?",
+          "choix": ["−13", "11", "13", "35"],
+          "bonne": 1,
+          "explication": "f(−2) = 3 × (−2)² − 1 = 3 × 4 − 1 = 11. Le carré de −2 est positif : il vaut 4."
+        },
+        {
+          "question": "Quel est l’ensemble de définition de f(x) = 1 ÷ (x + 5) ?",
+          "choix": ["ℝ", "ℝ ∖ {5}", "ℝ ∖ {−5}", "[−5 ; +∞["],
+          "bonne": 2,
+          "explication": "Le dénominateur x + 5 ne doit pas être nul : x ≠ −5. Donc D_f = ℝ ∖ {−5}."
+        },
+        {
+          "question": "Quel est l’ensemble de définition de g(x) = √(x − 1) ?",
+          "choix": ["]−∞ ; 1]", "[1 ; +∞[", "]1 ; +∞[", "ℝ"],
+          "bonne": 1,
+          "explication": "Il faut x − 1 ≥ 0, soit x ≥ 1. La valeur 1 est permise, car √0 = 0 : D_g = [1 ; +∞[."
+        },
+        {
+          "question": "Une fonction f est décroissante sur [0 ; 5]. Que peut-on dire de f(1) et de f(4) ?",
+          "choix": ["f(1) ≥ f(4)", "f(1) ≤ f(4)", "f(1) = f(4)", "On ne peut rien dire"],
+          "bonne": 0,
+          "explication": "1 < 4 et une fonction décroissante inverse l’ordre : f(1) ≥ f(4)."
+        },
+        {
+          "question": "La fonction f(x) = x² + 1 est :",
+          "choix": ["paire", "impaire", "ni paire ni impaire"],
+          "bonne": 0,
+          "explication": "f(−x) = (−x)² + 1 = x² + 1 = f(x), pour tout réel x : la fonction est paire."
+        }
+      ]
+    },
+    {
+      "id": "fonctions-de-reference",
+      "titre": "Les fonctions de référence",
+      "resume": "Connaître les fonctions carré, inverse et racine carrée : leur sens de variation, leur courbe et leur usage pour comparer des nombres et résoudre des équations.",
+      "duree": 10,
+      "labo": "fonctions",
+      "sections": [
+        {
+          "titre": "La fonction carré",
+          "paragraphes": [
+            "La fonction carré est définie sur ℝ par f(x) = x². Elle est décroissante sur ]−∞ ; 0] et croissante sur [0 ; +∞[ ; son minimum est 0, atteint en x = 0.",
+            "Sa courbe est une parabole de sommet l’origine, symétrique par rapport à l’axe des ordonnées, car la fonction est paire.",
+            "Conséquence : deux nombres positifs sont rangés dans le même ordre que leurs carrés, et deux nombres négatifs dans l’ordre contraire de leurs carrés."
+          ],
+          "exemple": {
+            "enonce": "Comparez (−3,2)² et (−2,7)² sans calculatrice.",
+            "solution": [
+              "Les deux nombres sont négatifs : −3,2 < −2,7 ≤ 0.",
+              "Sur ]−∞ ; 0], la fonction carré est décroissante : elle inverse l’ordre.",
+              "Donc (−3,2)² > (−2,7)². On vérifie : 10,24 > 7,29."
+            ]
+          }
+        },
+        {
+          "titre": "La fonction inverse",
+          "paragraphes": [
+            "La fonction inverse est définie sur ℝ ∖ {0} par f(x) = 1/x. Elle est décroissante sur ]−∞ ; 0[ et décroissante sur ]0 ; +∞[.",
+            "Sa courbe est une hyperbole formée de deux branches, symétriques par rapport à l’origine, car la fonction est impaire. Elle ne coupe jamais les axes.",
+            "Attention : on ne peut pas dire qu’elle est décroissante sur ℝ ∖ {0}. Par exemple −1 < 1, et pourtant 1/(−1) = −1 est plus petit que 1/1 = 1."
+          ],
+          "exemple": {
+            "enonce": "Comparez 1/0,25 et 1/0,4 sans calculer.",
+            "solution": [
+              "Les deux nombres sont strictement positifs : 0 < 0,25 < 0,4.",
+              "Sur ]0 ; +∞[, la fonction inverse est décroissante : elle inverse l’ordre.",
+              "Donc 1/0,25 > 1/0,4. On vérifie : 4 > 2,5."
+            ]
+          }
+        },
+        {
+          "titre": "La fonction racine carrée",
+          "paragraphes": [
+            "La fonction racine carrée est définie sur [0 ; +∞[ par f(x) = √x. Elle est croissante : deux nombres positifs sont rangés dans le même ordre que leurs racines.",
+            "Sa courbe part de l’origine et monte de plus en plus lentement. Elle passe par les points (1 ; 1), (4 ; 2) et (9 ; 3).",
+            "Pour x compris entre 0 et 1, on a x² < x < √x ; pour x > 1, c’est l’inverse : √x < x < x²."
+          ]
+        },
+        {
+          "titre": "Résoudre avec les fonctions de référence",
+          "paragraphes": [
+            "L’équation x² = a a deux solutions, √a et −√a, si a > 0 ; une seule solution, 0, si a = 0 ; et aucune si a < 0.",
+            "Pour l’inéquation x² ≤ a avec a > 0, on lit sur la parabole : les solutions sont les x compris entre −√a et √a."
+          ],
+          "formule": "x² = a avec a > 0 ⇔ x = √a ou x = −√a",
+          "exemple": {
+            "enonce": "Résolvez l’inéquation x² ≤ 9.",
+            "solution": [
+              "9 > 0 et √9 = 3.",
+              "Sur la parabole, x² ≤ 9 pour les x compris entre −3 et 3, bornes comprises.",
+              "S = [−3 ; 3]."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "x ↦ x² décroît sur ]−∞ ; 0] et croît sur [0 ; +∞[ ; sa courbe est une parabole.",
+        "x ↦ 1/x décroît sur ]−∞ ; 0[ et sur ]0 ; +∞[ ; sa courbe est une hyperbole.",
+        "x ↦ √x, définie sur [0 ; +∞[, est croissante.",
+        "Une fonction croissante range les images dans le même ordre que les nombres ; une fonction décroissante les range dans l’ordre contraire."
+      ],
+      "exercices": [
+        {
+          "question": "Sans calculer, comparez 2,3² et 2,03².",
+          "choix": ["2,3² > 2,03²", "2,3² < 2,03²", "2,3² = 2,03²"],
+          "bonne": 0,
+          "explication": "Les deux nombres sont positifs et 2,03 < 2,3. La fonction carré est croissante sur [0 ; +∞[ : 2,03² < 2,3²."
+        },
+        {
+          "question": "Combien de solutions l’équation x² = −4 a-t-elle dans ℝ ?",
+          "choix": ["Aucune", "Une", "Deux", "Quatre"],
+          "bonne": 0,
+          "explication": "Un carré est toujours positif ou nul : il ne peut pas valoir −4. L’équation n’a aucune solution réelle."
+        },
+        {
+          "question": "Quel est l’ensemble des solutions de x² < 16 ?",
+          "choix": ["]−∞ ; 4[", "]−4 ; 4[", "]−16 ; 16[", "]4 ; +∞["],
+          "bonne": 1,
+          "explication": "√16 = 4. Sur la parabole, x² < 16 pour les x strictement compris entre −4 et 4 : S = ]−4 ; 4[."
+        },
+        {
+          "question": "Sur quel ensemble la fonction racine carrée est-elle définie ?",
+          "choix": ["ℝ", "]0 ; +∞[", "[0 ; +∞[", "ℝ ∖ {0}"],
+          "bonne": 2,
+          "explication": "On ne prend pas la racine carrée d’un nombre négatif, mais √0 = 0 existe : l’ensemble de définition est [0 ; +∞[."
+        },
+        {
+          "question": "On sait que 0 < a < b. Que peut-on dire de 1/a et de 1/b ?",
+          "choix": ["1/a < 1/b", "1/a > 1/b", "1/a = 1/b", "On ne peut rien dire"],
+          "bonne": 1,
+          "explication": "a et b sont strictement positifs, et la fonction inverse est décroissante sur ]0 ; +∞[ : elle inverse l’ordre, donc 1/a > 1/b."
+        }
+      ]
+    },
+    {
+      "id": "second-degre",
+      "titre": "Le trinôme du second degré",
+      "resume": "Écrire un trinôme sous forme canonique, calculer son discriminant, trouver ses racines, le factoriser et étudier son signe.",
+      "duree": 12,
+      "labo": "fonctions",
+      "sections": [
+        {
+          "titre": "Trinôme et forme canonique",
+          "paragraphes": [
+            "Un trinôme du second degré s’écrit ax² + bx + c, avec a ≠ 0. Les nombres a, b et c sont ses coefficients.",
+            "Tout trinôme peut s’écrire sous la forme canonique a(x − α)² + β, avec α = −b ÷ (2a) et β = f(α). Cette forme donne le sommet de la parabole : le point S(α ; β)."
+          ],
+          "formule": "ax² + bx + c = a(x − α)² + β, avec α = −b ÷ (2a) et β = f(α)",
+          "exemple": {
+            "enonce": "Écrivez f(x) = x² − 6x + 5 sous forme canonique.",
+            "solution": [
+              "a = 1 et b = −6, donc α = 6 ÷ 2 = 3.",
+              "β = f(3) = 9 − 18 + 5 = −4.",
+              "f(x) = (x − 3)² − 4. On vérifie : (x − 3)² − 4 = x² − 6x + 9 − 4 = x² − 6x + 5.",
+              "La parabole a pour sommet S(3 ; −4)."
+            ]
+          }
+        },
+        {
+          "titre": "Le discriminant et les racines",
+          "paragraphes": [
+            "Le discriminant du trinôme est Δ = b² − 4ac. Son signe dit combien l’équation ax² + bx + c = 0 a de solutions, appelées racines du trinôme.",
+            "Si Δ > 0, il y a deux racines : x₁ = (−b − √Δ) ÷ (2a) et x₂ = (−b + √Δ) ÷ (2a). Si Δ = 0, il y a une racine double : x₀ = −b ÷ (2a). Si Δ < 0, il n’y a aucune racine réelle."
+          ],
+          "formule": "Δ = b² − 4ac",
+          "exemple": {
+            "enonce": "Résolvez l’équation 2x² − 3x − 2 = 0.",
+            "solution": [
+              "a = 2, b = −3, c = −2.",
+              "Δ = (−3)² − 4 × 2 × (−2) = 9 + 16 = 25, donc √Δ = 5.",
+              "x₁ = (3 − 5) ÷ 4 = −1/2 et x₂ = (3 + 5) ÷ 4 = 2.",
+              "S = {−1/2 ; 2}. On vérifie : 2 × 2² − 3 × 2 − 2 = 8 − 6 − 2 = 0."
+            ]
+          }
+        },
+        {
+          "titre": "Factoriser un trinôme",
+          "paragraphes": [
+            "Si Δ > 0, le trinôme se factorise : ax² + bx + c = a(x − x₁)(x − x₂). Si Δ = 0, il s’écrit a(x − x₀)². Si Δ < 0, il ne se factorise pas en produit de facteurs du premier degré.",
+            "Quand on connaît une racine, la seconde se trouve vite : la somme des racines vaut −b/a et leur produit vaut c/a."
+          ],
+          "exemple": {
+            "enonce": "Factorisez x² − 5x + 6.",
+            "solution": [
+              "Δ = 25 − 24 = 1, donc √Δ = 1.",
+              "x₁ = (5 − 1) ÷ 2 = 2 et x₂ = (5 + 1) ÷ 2 = 3.",
+              "x² − 5x + 6 = (x − 2)(x − 3). On vérifie : la somme 2 + 3 = 5 = −b/a, le produit 2 × 3 = 6 = c/a."
+            ]
+          }
+        },
+        {
+          "titre": "Le signe du trinôme",
+          "paragraphes": [
+            "Le trinôme est du signe de a partout, sauf entre ses racines quand elles existent. Si Δ < 0, il a toujours le signe de a.",
+            "Pour résoudre x² − 5x + 6 < 0, on cherche les racines, 2 et 3, puis on applique cette règle. Ici a = 1 > 0 : le trinôme est négatif entre 2 et 3, donc S = ]2 ; 3[.",
+            "Sur le dessin, la parabole est tournée vers le haut si a > 0, et vers le bas si a < 0."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un trinôme s’écrit ax² + bx + c avec a ≠ 0 ; sa courbe est une parabole de sommet S(α ; β), avec α = −b ÷ (2a).",
+        "Δ = b² − 4ac : deux racines si Δ > 0, une racine double si Δ = 0, aucune racine réelle si Δ < 0.",
+        "Les racines valent (−b − √Δ) ÷ (2a) et (−b + √Δ) ÷ (2a).",
+        "Si Δ > 0, ax² + bx + c = a(x − x₁)(x − x₂).",
+        "Le trinôme a le signe de a, sauf entre ses racines."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le discriminant de x² + 4x + 4 ?",
+          "choix": ["8", "0", "32", "−8"],
+          "bonne": 1,
+          "explication": "Δ = 4² − 4 × 1 × 4 = 16 − 16 = 0. Le trinôme a une racine double : x² + 4x + 4 = (x + 2)²."
+        },
+        {
+          "question": "Combien de racines réelles l’équation x² + x + 1 = 0 a-t-elle ?",
+          "choix": ["Aucune", "Une", "Deux"],
+          "bonne": 0,
+          "explication": "Δ = 1² − 4 × 1 × 1 = −3. Le discriminant est négatif : l’équation n’a aucune racine réelle."
+        },
+        {
+          "question": "Quelles sont les racines de x² − 7x + 10 = 0 ?",
+          "choix": ["−2 et −5", "1 et 10", "2 et 5", "−2 et 5"],
+          "bonne": 2,
+          "explication": "Δ = 49 − 40 = 9 et √Δ = 3. Les racines sont (7 − 3) ÷ 2 = 2 et (7 + 3) ÷ 2 = 5."
+        },
+        {
+          "question": "Quelle est la forme canonique de x² + 2x − 3 ?",
+          "choix": ["(x − 1)² − 4", "(x + 1)² − 4", "(x + 1)² − 3", "(x + 2)² − 3"],
+          "bonne": 1,
+          "explication": "α = −2 ÷ 2 = −1 et β = f(−1) = 1 − 2 − 3 = −4. Donc x² + 2x − 3 = (x + 1)² − 4."
+        },
+        {
+          "question": "Sur quel ensemble x² − 4 est-il négatif ou nul ?",
+          "choix": ["]−∞ ; −2] ∪ [2 ; +∞[", "[−2 ; 2]", "[0 ; 4]", "[−4 ; 4]"],
+          "bonne": 1,
+          "explication": "Les racines de x² − 4 sont −2 et 2. Comme a = 1 > 0, le trinôme est négatif entre les racines et nul en elles : S = [−2 ; 2]."
+        }
+      ]
+    },
+    {
+      "id": "barycentre",
+      "titre": "Le barycentre",
+      "resume": "Définir le barycentre de points pondérés, le placer, calculer ses coordonnées et le relier au centre de gravité d’un triangle.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Barycentre de deux points",
+          "paragraphes": [
+            "Un point pondéré est un couple (A ; a) formé d’un point A et d’un réel a, son coefficient. Si a + b ≠ 0, il existe un seul point G tel que a·GA⃗ + b·GB⃗ = 0⃗ : c’est le barycentre des points pondérés (A ; a) et (B ; b).",
+            "Si a = b, le barycentre est le milieu de [AB] : on l’appelle l’isobarycentre de A et B."
+          ],
+          "formule": "a·GA⃗ + b·GB⃗ = 0⃗ ⇔ AG⃗ = b ÷ (a + b) · AB⃗",
+          "exemple": {
+            "enonce": "G est le barycentre de (A ; 1) et (B ; 3), avec AB = 8 cm. Placez G.",
+            "solution": [
+              "a + b = 4 ≠ 0 : le barycentre existe.",
+              "AG⃗ = 3 ÷ 4 · AB⃗ : G est sur le segment [AB], aux trois quarts en partant de A.",
+              "AG = 6 cm et GB = 2 cm : G est plus près de B, qui a le plus grand coefficient."
+            ]
+          }
+        },
+        {
+          "titre": "Placer le barycentre",
+          "paragraphes": [
+            "Si a et b sont de même signe, G est sur le segment [AB], plus près du point qui a le plus grand coefficient. Si a et b sont de signes contraires, G est sur la droite (AB), mais hors du segment.",
+            "Multiplier tous les coefficients par un même réel non nul ne change pas le barycentre. Le barycentre de (A ; 2) et (B ; 6) est donc celui de (A ; 1) et (B ; 3)."
+          ],
+          "exemple": {
+            "enonce": "Placez le barycentre G de (A ; 2) et (B ; −1).",
+            "solution": [
+              "a + b = 2 − 1 = 1 ≠ 0 : le barycentre existe.",
+              "AG⃗ = −1 ÷ 1 · AB⃗ = −AB⃗.",
+              "G est sur la droite (AB), du côté opposé à B par rapport à A, avec AG = AB : A est le milieu de [GB]."
+            ]
+          }
+        },
+        {
+          "titre": "Barycentre de trois points",
+          "paragraphes": [
+            "Si a + b + c ≠ 0, le barycentre G de (A ; a), (B ; b) et (C ; c) est le seul point tel que a·GA⃗ + b·GB⃗ + c·GC⃗ = 0⃗.",
+            "On peut le construire par étapes. Si a + b ≠ 0, on remplace (A ; a) et (B ; b) par leur barycentre H, affecté du coefficient a + b ; G est alors le barycentre de (H ; a + b) et (C ; c).",
+            "L’isobarycentre de A, B et C, obtenu avec trois coefficients égaux, est le centre de gravité du triangle ABC : le point où se coupent ses médianes. Il est situé aux deux tiers de chaque médiane en partant du sommet."
+          ]
+        },
+        {
+          "titre": "Coordonnées du barycentre",
+          "paragraphes": [
+            "Dans un repère, les coordonnées du barycentre sont les moyennes des coordonnées des points, pondérées par leurs coefficients."
+          ],
+          "formule": "xG = (a·xA + b·xB) ÷ (a + b) et yG = (a·yA + b·yB) ÷ (a + b)",
+          "exemple": {
+            "enonce": "A(1 ; 2) et B(7 ; −4). Calculez les coordonnées du barycentre G de (A ; 2) et (B ; 1).",
+            "solution": [
+              "a + b = 3.",
+              "xG = (2 × 1 + 1 × 7) ÷ 3 = 9 ÷ 3 = 3.",
+              "yG = (2 × 2 + 1 × (−4)) ÷ 3 = 0 ÷ 3 = 0.",
+              "G(3 ; 0)."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Si a + b ≠ 0, le barycentre G de (A ; a) et (B ; b) est le seul point tel que a·GA⃗ + b·GB⃗ = 0⃗.",
+        "On le place avec AG⃗ = b ÷ (a + b) · AB⃗.",
+        "Avec des coefficients égaux, le barycentre de deux points est leur milieu, celui de trois points est le centre de gravité du triangle.",
+        "Les coordonnées du barycentre sont les moyennes pondérées des coordonnées des points."
+      ],
+      "exercices": [
+        {
+          "question": "G est le barycentre de (A ; 1) et (B ; 1). Où se trouve G ?",
+          "choix": ["En A", "Au milieu de [AB]", "En B", "Hors du segment [AB]"],
+          "bonne": 1,
+          "explication": "Les coefficients sont égaux : G est l’isobarycentre de A et B, c’est-à-dire le milieu de [AB]."
+        },
+        {
+          "question": "G est le barycentre de (A ; 3) et (B ; 1). Quelle relation est vraie ?",
+          "choix": ["AG⃗ = 1/4 AB⃗", "AG⃗ = 3/4 AB⃗", "AG⃗ = 1/3 AB⃗", "AG⃗ = 4 AB⃗"],
+          "bonne": 0,
+          "explication": "AG⃗ = b ÷ (a + b) · AB⃗ = 1 ÷ 4 · AB⃗. G est plus près de A, qui a le plus grand coefficient."
+        },
+        {
+          "question": "Peut-on définir le barycentre de (A ; 2) et (B ; −2) ?",
+          "choix": ["Oui, c’est le milieu de [AB]", "Oui, c’est le point A", "Non, car la somme des coefficients est nulle"],
+          "bonne": 2,
+          "explication": "Le barycentre n’existe que si la somme des coefficients est non nulle. Ici 2 + (−2) = 0 : il n’y a pas de barycentre."
+        },
+        {
+          "question": "A(0 ; 0) et B(6 ; 3). Quelles sont les coordonnées du barycentre de (A ; 2) et (B ; 1) ?",
+          "choix": ["(4 ; 2)", "(2 ; 1)", "(3 ; 1,5)", "(6 ; 3)"],
+          "bonne": 1,
+          "explication": "xG = (2 × 0 + 1 × 6) ÷ 3 = 2 et yG = (2 × 0 + 1 × 3) ÷ 3 = 1. Donc G(2 ; 1)."
+        },
+        {
+          "question": "Sur chaque médiane d’un triangle, où se trouve le centre de gravité, en partant du sommet ?",
+          "choix": ["À la moitié", "Au tiers", "Aux deux tiers", "Aux trois quarts"],
+          "bonne": 2,
+          "explication": "Le centre de gravité, isobarycentre des trois sommets, est situé aux deux tiers de chaque médiane en partant du sommet."
+        }
+      ]
+    },
+    {
+      "id": "cercle-trigonometrique",
+      "titre": "Le cercle trigonométrique",
+      "resume": "Mesurer un angle en radians, placer un point sur le cercle trigonométrique et lire le cosinus et le sinus de n’importe quel réel.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Le radian",
+          "paragraphes": [
+            "Le radian est une unité de mesure des angles. Un angle de 1 radian intercepte, sur un cercle de rayon R, un arc de longueur R.",
+            "Un tour complet mesure 2π radians, soit 360°. Pour convertir, on utilise la proportionnalité : π rad correspond à 180°."
+          ],
+          "formule": "angle en radians = angle en degrés × π ÷ 180",
+          "exemple": {
+            "enonce": "Convertissez 60° en radians, puis 3π/4 rad en degrés.",
+            "solution": [
+              "60° = 60 × π ÷ 180 = π/3 rad.",
+              "3π/4 rad = (3π/4) × 180 ÷ π = 3 × 45 = 135°."
+            ]
+          }
+        },
+        {
+          "titre": "Le cercle trigonométrique",
+          "paragraphes": [
+            "Dans un repère orthonormé (O ; I, J), le cercle trigonométrique est le cercle de centre O et de rayon 1. On le parcourt dans le sens inverse des aiguilles d’une montre : c’est le sens direct.",
+            "À chaque réel x, on associe un point M du cercle : on part de I(1 ; 0) et on parcourt un arc de longueur |x|, dans le sens direct si x > 0, dans l’autre sens si x < 0.",
+            "Les réels x et x + 2π donnent le même point, car 2π correspond à un tour complet."
+          ]
+        },
+        {
+          "titre": "Cosinus et sinus d’un réel",
+          "paragraphes": [
+            "Le cosinus de x est l’abscisse du point M associé à x, et le sinus de x est son ordonnée : M(cos x ; sin x). Pour un angle aigu, on retrouve les définitions du triangle rectangle vues en 10e année.",
+            "Comme M est sur un cercle de rayon 1, on a toujours −1 ≤ cos x ≤ 1, −1 ≤ sin x ≤ 1 et cos² x + sin² x = 1."
+          ],
+          "formule": "cos² x + sin² x = 1",
+          "exemple": {
+            "enonce": "x est un angle aigu et cos x = 0,6. Calculez sin x.",
+            "solution": [
+              "sin² x = 1 − cos² x = 1 − 0,36 = 0,64.",
+              "x est aigu, donc sin x > 0.",
+              "sin x = √0,64 = 0,8."
+            ]
+          }
+        },
+        {
+          "titre": "Valeurs remarquables et symétries",
+          "paragraphes": [
+            "Aux points I, J, I′ et J′ du cercle correspondent 0, π/2, π et 3π/2. Ainsi cos 0 = 1 et sin 0 = 0 ; cos(π/2) = 0 et sin(π/2) = 1 ; cos π = −1 et sin π = 0.",
+            "Pour π/6, π/4 et π/3, on retrouve les valeurs de 30°, 45° et 60° : par exemple cos(π/3) = 1/2 et sin(π/3) = √3/2.",
+            "Les symétries du cercle donnent d’autres valeurs : cos(−x) = cos x, sin(−x) = −sin x, cos(π − x) = −cos x et sin(π − x) = sin x."
+          ],
+          "exemple": {
+            "enonce": "Calculez cos(2π/3) et sin(2π/3).",
+            "solution": [
+              "2π/3 = π − π/3.",
+              "cos(2π/3) = −cos(π/3) = −1/2.",
+              "sin(2π/3) = sin(π/3) = √3/2."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "π radians valent 180° ; un tour complet vaut 2π radians.",
+        "Le point M du cercle trigonométrique associé au réel x a pour coordonnées (cos x ; sin x).",
+        "Pour tout réel x : −1 ≤ cos x ≤ 1, −1 ≤ sin x ≤ 1 et cos² x + sin² x = 1.",
+        "cos(−x) = cos x et sin(−x) = −sin x."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de degrés vaut un angle de π/6 radian ?",
+          "choix": ["60°", "30°", "45°", "18°"],
+          "bonne": 1,
+          "explication": "π rad = 180°, donc π/6 rad = 180° ÷ 6 = 30°."
+        },
+        {
+          "question": "Quelle est la mesure en radians d’un angle de 90° ?",
+          "choix": ["π/2", "π", "π/4", "2π"],
+          "bonne": 0,
+          "explication": "90 × π ÷ 180 = π/2. Un angle droit est un quart de tour, soit 2π ÷ 4."
+        },
+        {
+          "question": "Quelle est la valeur de cos π ?",
+          "choix": ["0", "1", "−1", "1/2"],
+          "bonne": 2,
+          "explication": "Le réel π correspond au point I′(−1 ; 0), diamétralement opposé à I. Son abscisse est −1 : cos π = −1."
+        },
+        {
+          "question": "On sait que sin x = 0,8 et que cos x est négatif. Que vaut cos x ?",
+          "choix": ["0,2", "−0,2", "0,6", "−0,6"],
+          "bonne": 3,
+          "explication": "cos² x = 1 − 0,64 = 0,36, donc cos x = 0,6 ou cos x = −0,6. Comme cos x est négatif, cos x = −0,6."
+        },
+        {
+          "question": "Que vaut sin(−π/6) ?",
+          "choix": ["1/2", "−1/2", "√3/2", "−√3/2"],
+          "bonne": 1,
+          "explication": "sin(−x) = −sin x, et sin(π/6) = 1/2. Donc sin(−π/6) = −1/2."
+        }
+      ]
+    },
+    {
+      "id": "statistiques",
+      "titre": "Statistiques : médiane, quartiles et écart type",
+      "resume": "Résumer une série statistique par sa médiane, ses quartiles, sa variance et son écart type, puis comparer deux séries.",
+      "duree": 11,
+      "labo": "stats",
+      "sections": [
+        {
+          "titre": "Rappels : effectifs, fréquences et moyenne",
+          "paragraphes": [
+            "Une série statistique décrit un caractère sur une population : par exemple les notes d’une classe de 11e année à Kankan. L’effectif d’une valeur est le nombre de fois qu’elle apparaît ; sa fréquence est son effectif divisé par l’effectif total N.",
+            "La moyenne x̄ est la somme des valeurs, chacune multipliée par son effectif, divisée par l’effectif total."
+          ],
+          "formule": "x̄ = (n₁x₁ + n₂x₂ + … + nₚxₚ) ÷ N"
+        },
+        {
+          "titre": "La médiane et les quartiles",
+          "paragraphes": [
+            "La médiane Me partage la série, rangée dans l’ordre croissant, en deux groupes de même effectif. Si N est impair, c’est la valeur du milieu ; si N est pair, c’est la moyenne des deux valeurs du milieu.",
+            "Le premier quartile Q₁ est la plus petite valeur de la série telle qu’au moins 25 % des valeurs lui soient inférieures ou égales. Le troisième quartile Q₃ est la plus petite valeur telle qu’au moins 75 % des valeurs lui soient inférieures ou égales.",
+            "L’écart interquartile Q₃ − Q₁ mesure la dispersion de la moitié centrale des valeurs."
+          ],
+          "exemple": {
+            "enonce": "Voici les notes de 9 élèves, rangées : 4, 7, 8, 9, 10, 12, 13, 15, 18. Trouvez la médiane, les quartiles et l’écart interquartile.",
+            "solution": [
+              "N = 9 est impair : la médiane est la 5e valeur, Me = 10.",
+              "25 % de 9 font 2,25 : Q₁ est la 3e valeur, Q₁ = 8.",
+              "75 % de 9 font 6,75 : Q₃ est la 7e valeur, Q₃ = 13.",
+              "L’écart interquartile vaut 13 − 8 = 5."
+            ]
+          }
+        },
+        {
+          "titre": "Variance et écart type",
+          "paragraphes": [
+            "La variance V est la moyenne des carrés des écarts à la moyenne. L’écart type σ est la racine carrée de la variance ; il s’exprime dans la même unité que les valeurs.",
+            "Plus l’écart type est grand, plus les valeurs sont dispersées autour de la moyenne. Un écart type nul signifie que toutes les valeurs sont égales."
+          ],
+          "formule": "V = [n₁(x₁ − x̄)² + … + nₚ(xₚ − x̄)²] ÷ N et σ = √V",
+          "exemple": {
+            "enonce": "Calculez la variance et l’écart type de la série 6, 8, 10, 12, 14.",
+            "solution": [
+              "x̄ = (6 + 8 + 10 + 12 + 14) ÷ 5 = 50 ÷ 5 = 10.",
+              "Les écarts à la moyenne sont −4, −2, 0, 2 et 4 ; leurs carrés 16, 4, 0, 4 et 16.",
+              "V = (16 + 4 + 0 + 4 + 16) ÷ 5 = 40 ÷ 5 = 8.",
+              "σ = √8 ≈ 2,83."
+            ]
+          }
+        },
+        {
+          "titre": "Comparer deux séries",
+          "paragraphes": [
+            "Deux classes peuvent avoir la même moyenne et des résultats très différents. Pour les comparer, on regarde un indicateur de position, la moyenne ou la médiane, et un indicateur de dispersion, l’écart type ou l’écart interquartile.",
+            "La médiane résiste mieux aux valeurs extrêmes que la moyenne. Si un élève absent reçoit 0, la moyenne de la classe baisse nettement, alors que la médiane bouge peu."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La médiane partage la série ordonnée en deux groupes de même effectif.",
+        "Q₁ et Q₃ sont les plus petites valeurs qui laissent au moins 25 % et au moins 75 % des valeurs en dessous ou à égalité.",
+        "La variance est la moyenne des carrés des écarts à la moyenne ; l’écart type est sa racine carrée.",
+        "Un grand écart type signale des valeurs dispersées ; la médiane est moins sensible aux valeurs extrêmes que la moyenne."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la médiane de la série 3, 5, 6, 9, 12, 14 ?",
+          "choix": ["6", "7,5", "9", "8,17"],
+          "bonne": 1,
+          "explication": "N = 6 est pair : la médiane est la moyenne des 3e et 4e valeurs, (6 + 9) ÷ 2 = 7,5."
+        },
+        {
+          "question": "Quelle est la moyenne de la série 2, 4, 6, 8 ?",
+          "choix": ["5", "4", "6", "20"],
+          "bonne": 0,
+          "explication": "x̄ = (2 + 4 + 6 + 8) ÷ 4 = 20 ÷ 4 = 5."
+        },
+        {
+          "question": "Une série a une variance de 25. Quel est son écart type ?",
+          "choix": ["12,5", "625", "5", "25"],
+          "bonne": 2,
+          "explication": "L’écart type est la racine carrée de la variance : σ = √25 = 5."
+        },
+        {
+          "question": "Laquelle de ces séries a l’écart type le plus faible ?",
+          "choix": ["8, 9, 11, 12", "0, 5, 15, 20", "10, 10, 10, 10", "2, 10, 10, 18"],
+          "bonne": 2,
+          "explication": "Les quatre séries ont pour moyenne 10. Dans la série 10, 10, 10, 10, aucune valeur ne s’écarte de la moyenne : son écart type est nul, le plus faible possible."
+        },
+        {
+          "question": "Dans une classe, un élève absent reçoit 0. Quel indicateur en est le moins affecté ?",
+          "choix": ["La moyenne", "La médiane", "L’étendue"],
+          "bonne": 1,
+          "explication": "La médiane dépend du rang des valeurs, pas de leur grandeur : une valeur extrême la déplace peu. La moyenne baisse, et l’étendue augmente."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,471 @@
+{
+  "id": "histoire",
+  "nom": "Histoire",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "objet-de-l-histoire",
+      "titre": "L’histoire : objet, sources et méthode",
+      "resume": "Comprendre ce qu’étudie l’historien, quelles sources il utilise et comment il les critique, en particulier pour l’histoire africaine.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "L’objet de l’histoire",
+          "paragraphes": [
+            "L’histoire est la connaissance du passé des sociétés humaines, établie à partir de traces. Elle étudie les événements, mais aussi la vie des populations, leurs économies, leurs croyances et leurs techniques.",
+            "On découpe le temps en périodes pour mieux le comprendre : la Préhistoire, l’Antiquité, le Moyen Âge, l’époque moderne et l’époque contemporaine. Ce découpage, né en Europe, ne s’applique pas toujours bien à l’histoire de l’Afrique."
+          ]
+        },
+        {
+          "titre": "Les sources de l’historien",
+          "paragraphes": [
+            "Les sources écrites sont les archives, les chroniques, les lettres et les récits de voyageurs. Pour l’Afrique de l’Ouest, le récit d’Ibn Battûta, qui visita le Mali au XIVe siècle, et les chroniques écrites à Tombouctou, comme le Tarikh es-Soudan, sont précieux.",
+            "Les sources matérielles sont les objets, les ruines et les vestiges étudiés par l’archéologie, comme le site de Koumbi Saleh, considéré comme l’ancienne capitale de l’empire du Ghana.",
+            "Les sources orales, transmises par les griots et les anciens, sont essentielles pour l’histoire africaine : l’épopée de Soundiata en est un exemple."
+          ]
+        },
+        {
+          "titre": "La critique des sources",
+          "paragraphes": [
+            "L’historien ne croit pas une source sur parole. Il se demande qui l’a produite, quand, pour qui et dans quel but : c’est la critique des sources.",
+            "Il croise plusieurs sources pour établir un fait. Une tradition orale, un récit de voyageur et une fouille archéologique qui concordent rendent un fait plus sûr."
+          ],
+          "exemple": {
+            "enonce": "Un chroniqueur au service d’un roi décrit ce roi comme un chef invincible et juste. Comment l’historien traite-t-il ce texte ?",
+            "solution": [
+              "L’auteur dépend du roi : son texte risque d’être partial.",
+              "L’historien le compare à d’autres sources : récits d’adversaires, de voyageurs, traces archéologiques.",
+              "Il garde ce qui est confirmé, et retient que la chronique montre surtout l’image que le roi voulait donner de lui."
+            ]
+          }
+        },
+        {
+          "titre": "Histoire et citoyenneté",
+          "paragraphes": [
+            "L’histoire aide à comprendre le présent : les frontières, les langues et les institutions d’aujourd’hui viennent du passé. Elle forme aussi l’esprit critique face aux rumeurs et aux fausses informations.",
+            "Connaître l’histoire de la Guinée et de l’Afrique, c’est comprendre d’où vient la société dans laquelle on vit, pour y prendre part en citoyen."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’histoire étudie le passé des sociétés humaines à partir de traces.",
+        "Les sources sont écrites, matérielles ou orales ; les sources orales comptent beaucoup pour l’histoire africaine.",
+        "L’historien critique chaque source : son auteur, sa date, son destinataire, son intention.",
+        "Croiser plusieurs sources rend un fait plus sûr."
+      ],
+      "exercices": [
+        {
+          "question": "Laquelle de ces sources est une source orale ?",
+          "choix": ["Une chronique de Tombouctou", "Le récit d’un griot", "Une pièce de monnaie ancienne", "Les ruines d’une ville"],
+          "bonne": 1,
+          "explication": "Le récit d’un griot est transmis de bouche à oreille : c’est une source orale. La chronique est écrite ; la monnaie et les ruines sont des sources matérielles."
+        },
+        {
+          "question": "Quelle science étudie les vestiges matériels du passé ?",
+          "choix": ["L’archéologie", "La géologie", "La sociologie", "L’astronomie"],
+          "bonne": 0,
+          "explication": "L’archéologie fouille et étudie les objets, les ruines et les traces laissés par les sociétés du passé."
+        },
+        {
+          "question": "Quel voyageur arabe a visité l’empire du Mali au XIVe siècle ?",
+          "choix": ["Marco Polo", "Vasco de Gama", "Ibn Battûta", "Christophe Colomb"],
+          "bonne": 2,
+          "explication": "Ibn Battûta, voyageur né à Tanger, a séjourné au Mali au XIVe siècle et en a laissé un récit."
+        },
+        {
+          "question": "Pourquoi l’historien croise-t-il plusieurs sources ?",
+          "choix": ["Pour confirmer un fait", "Pour allonger son texte", "Parce qu’une seule source suffit toujours"],
+          "bonne": 0,
+          "explication": "Une source peut se tromper ou être partiale. Si plusieurs sources indépendantes concordent, le fait est plus sûr."
+        },
+        {
+          "question": "Que se demande l’historien quand il critique une source ?",
+          "choix": ["Si elle est agréable à lire", "Qui l’a produite, quand et dans quel but", "Combien elle coûte"],
+          "bonne": 1,
+          "explication": "Connaître l’auteur, la date et l’intention d’une source permet de juger ce qu’elle apprend vraiment."
+        }
+      ]
+    },
+    {
+      "id": "empires-ouest-africains",
+      "titre": "Les grands empires de l’Afrique de l’Ouest",
+      "resume": "Connaître les empires du Ghana, du Mali et du Songhaï : leur territoire, leurs souverains, leurs richesses et leur déclin.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "L’empire du Ghana",
+          "paragraphes": [
+            "L’empire du Ghana, aussi appelé Wagadou, s’étend entre les fleuves Sénégal et Niger, au sud du Sahara. Fondé par les Soninkés, il est déjà puissant au VIIIe siècle, quand des auteurs arabes le décrivent comme le pays de l’or.",
+            "Sa richesse vient du commerce transsaharien : l’or des régions du sud s’échange contre le sel du Sahara. Sa capitale, identifiée à Koumbi Saleh, comprenait une ville des marchands musulmans et une ville royale.",
+            "Affaibli à partir de la fin du XIe siècle, notamment par les Almoravides venus du nord, il se divise en royaumes rivaux."
+          ]
+        },
+        {
+          "titre": "L’empire du Mali",
+          "paragraphes": [
+            "Au XIIIe siècle, le prince mandingue Soundiata Keïta bat Soumaoro Kanté, roi du Sosso, à la bataille de Kirina, vers 1235. Il fonde l’empire du Mali, dont le cœur se trouve entre la Haute-Guinée actuelle et le sud de l’actuel Mali.",
+            "La tradition attribue à Soundiata et à ses alliés la charte du Manden, proclamée à Kouroukan Fouga, qui organise la société.",
+            "Sous Mansa Moussa, au XIVe siècle, l’empire est à son apogée. Son pèlerinage à La Mecque, en 1324, au cours duquel il distribue tant d’or au Caire que son cours baisse, fait connaître le Mali jusqu’en Europe."
+          ]
+        },
+        {
+          "titre": "L’empire songhaï",
+          "paragraphes": [
+            "Autour de Gao, sur la boucle du Niger, les Songhaïs s’affranchissent du Mali. Sonni Ali Ber, qui règne de 1464 à 1492, en fait un vaste empire en conquérant Tombouctou et Djenné.",
+            "L’askia Mohammed, au pouvoir de 1493 à 1528, organise l’administration et favorise l’islam et l’enseignement ; il accomplit lui aussi le pèlerinage de La Mecque.",
+            "En 1591, l’armée du sultan du Maroc, équipée d’armes à feu, bat les Songhaïs à Tondibi. L’empire s’effondre."
+          ]
+        },
+        {
+          "titre": "Des empires riches et organisés",
+          "paragraphes": [
+            "Ces empires reposent sur l’agriculture, l’élevage, l’artisanat et surtout le commerce transsaharien de l’or, du sel, des tissus et des esclaves.",
+            "L’islam, apporté par les marchands, se diffuse d’abord dans les villes et à la cour, tandis que les croyances traditionnelles restent vivantes dans les campagnes. Les mosquées et les manuscrits de Tombouctou et de Djenné témoignent d’une riche vie intellectuelle."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le Ghana, ou Wagadou, empire soninké, tire sa richesse du commerce de l’or et du sel.",
+        "Soundiata Keïta fonde l’empire du Mali après la bataille de Kirina, vers 1235 ; Mansa Moussa le porte à son apogée au XIVe siècle.",
+        "L’empire songhaï, centré sur Gao, s’étend sous Sonni Ali Ber et l’askia Mohammed, puis s’effondre après la bataille de Tondibi, en 1591.",
+        "Tombouctou et Djenné sont de grands centres de commerce et de savoir."
+      ],
+      "exercices": [
+        {
+          "question": "Qui a fondé l’empire du Mali ?",
+          "choix": ["Sonni Ali Ber", "Soundiata Keïta", "Mansa Moussa", "Soumaoro Kanté"],
+          "bonne": 1,
+          "explication": "Soundiata Keïta fonde l’empire après sa victoire sur Soumaoro Kanté à Kirina. Mansa Moussa régnera plus tard, au XIVe siècle."
+        },
+        {
+          "question": "Quels produits s’échangent surtout dans le commerce transsaharien au temps du Ghana ?",
+          "choix": ["L’or et le sel", "Le café et le cacao", "Le pétrole et le fer", "Le riz et le coton"],
+          "bonne": 0,
+          "explication": "L’or venu du sud s’échange contre le sel du Sahara : ce commerce fait la richesse du Ghana."
+        },
+        {
+          "question": "En quelle année Mansa Moussa fait-il son célèbre pèlerinage à La Mecque ?",
+          "choix": ["1235", "1324", "1493", "1591"],
+          "bonne": 1,
+          "explication": "Mansa Moussa passe au Caire en 1324, lors de son pèlerinage. 1235 est la date de Kirina, 1591 celle de Tondibi."
+        },
+        {
+          "question": "Quelle bataille marque la chute de l’empire songhaï ?",
+          "choix": ["Kirina", "Koumbi Saleh", "Kouroukan Fouga", "Tondibi"],
+          "bonne": 3,
+          "explication": "À Tondibi, en 1591, l’armée marocaine, armée de fusils, bat les Songhaïs. Koumbi Saleh et Kouroukan Fouga sont des lieux, pas des batailles."
+        },
+        {
+          "question": "Quelle ville était la capitale de l’empire songhaï ?",
+          "choix": ["Niani", "Koumbi Saleh", "Gao", "Conakry"],
+          "bonne": 2,
+          "explication": "L’empire songhaï est centré sur Gao, sur la boucle du Niger. Koumbi Saleh est associée au Ghana, Niani au Mali."
+        }
+      ]
+    },
+    {
+      "id": "fouta-djalon",
+      "titre": "Le Fouta-Djalon, un État théocratique",
+      "resume": "Comprendre comment naît au XVIIIe siècle l’État théocratique du Fouta-Djalon, comment il est organisé et comment il perd son indépendance.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La naissance de l’État",
+          "paragraphes": [
+            "Le Fouta-Djalon est un massif de Moyenne-Guinée où des éleveurs peuls s’installent progressivement, aux côtés des populations djallonkés déjà présentes.",
+            "Au XVIIIe siècle, des lettrés musulmans peuls lancent une guerre sainte, le djihad, vers 1725. Karamoko Alfa en prend la tête et devient le premier almamy, c’est-à-dire le chef à la fois politique et religieux.",
+            "Son successeur, Ibrahima Sory, surnommé Sory Mawdo, le Grand, consolide l’État par les armes."
+          ]
+        },
+        {
+          "titre": "Une organisation originale",
+          "paragraphes": [
+            "L’almamy réside à Timbo, la capitale politique. Il est intronisé à Fougoumba, où siège le conseil des anciens, qui contrôle son pouvoir.",
+            "Le pays est divisé en provinces, les diwé, dirigées par des chefs ; celle de Labé est la plus vaste et la plus puissante.",
+            "Au XIXe siècle, le pouvoir alterne, en principe tous les deux ans, entre deux familles : les Alfaya, descendants de Karamoko Alfa, et les Soriya, descendants d’Ibrahima Sory."
+          ]
+        },
+        {
+          "titre": "Une société et une culture",
+          "paragraphes": [
+            "La société est hiérarchisée : les familles d’hommes libres, les artisans, et une importante population servile qui cultive les terres.",
+            "L’islam est au centre de la vie : les écoles coraniques se multiplient, et des lettrés écrivent en arabe, mais aussi en pular avec l’alphabet arabe. Thierno Samba Mombéya compose ainsi en pular un célèbre poème religieux, l’Oogirde Malal, « le Filon du bonheur éternel »."
+          ]
+        },
+        {
+          "titre": "La fin de l’indépendance",
+          "paragraphes": [
+            "À la fin du XIXe siècle, les rivalités entre les deux familles affaiblissent l’État. La France en profite pour signer des traités, puis pour intervenir militairement.",
+            "En 1896, l’almamy Bocar Biro est vaincu à la bataille de Porédaka, et le Fouta-Djalon passe sous domination française."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’État théocratique du Fouta-Djalon naît d’un djihad lancé vers 1725 ; Karamoko Alfa en est le premier almamy.",
+        "Timbo est la capitale politique ; l’almamy est intronisé à Fougoumba, siège du conseil des anciens.",
+        "Le pays est divisé en diwé, dont Labé est le plus puissant ; le pouvoir alterne entre les Alfaya et les Soriya.",
+        "Après la défaite de Porédaka, en 1896, le Fouta-Djalon passe sous domination française."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle était la capitale politique du Fouta-Djalon ?",
+          "choix": ["Labé", "Timbo", "Fougoumba", "Kankan"],
+          "bonne": 1,
+          "explication": "L’almamy résidait à Timbo. Fougoumba était le lieu de son intronisation, et Labé la plus puissante des provinces."
+        },
+        {
+          "question": "Qui fut le premier almamy du Fouta-Djalon ?",
+          "choix": ["Karamoko Alfa", "Samory Touré", "Bocar Biro", "Soundiata Keïta"],
+          "bonne": 0,
+          "explication": "Karamoko Alfa conduit le djihad du début du XVIIIe siècle et devient le premier almamy. Bocar Biro est le dernier almamy indépendant."
+        },
+        {
+          "question": "Comment appelle-t-on les provinces du Fouta-Djalon ?",
+          "choix": ["Les cercles", "Les préfectures", "Les diwé", "Les cantons"],
+          "bonne": 2,
+          "explication": "Les provinces du Fouta-Djalon sont les diwé, au singulier diwal. Cercles et cantons sont des divisions de l’administration coloniale."
+        },
+        {
+          "question": "Entre quelles familles le pouvoir alternait-il ?",
+          "choix": ["Les Keïta et les Kanté", "Les Alfaya et les Soriya", "Les Touré et les Camara"],
+          "bonne": 1,
+          "explication": "Le pouvoir alternait entre les Alfaya, descendants de Karamoko Alfa, et les Soriya, descendants d’Ibrahima Sory."
+        },
+        {
+          "question": "En quelle année la bataille de Porédaka met-elle fin à l’indépendance du Fouta-Djalon ?",
+          "choix": ["1725", "1858", "1958", "1896"],
+          "bonne": 3,
+          "explication": "En 1896, l’almamy Bocar Biro est vaincu à Porédaka par les troupes françaises. 1725 est la date approximative du djihad, 1958 celle de l’indépendance de la Guinée."
+        }
+      ]
+    },
+    {
+      "id": "revolution-industrielle",
+      "titre": "La révolution industrielle en Europe",
+      "resume": "Comprendre comment, à partir de la fin du XVIIIe siècle, la machine à vapeur, le charbon et l’usine transforment la production en Europe.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La Grande-Bretagne, berceau de l’industrie",
+          "paragraphes": [
+            "La révolution industrielle commence en Grande-Bretagne dans la seconde moitié du XVIIIe siècle. Le pays possède du charbon et du fer, des capitaux tirés du commerce, y compris du commerce atlantique, et une agriculture qui s’est modernisée.",
+            "Elle gagne ensuite la Belgique, la France et l’Allemagne au XIXe siècle, puis les États-Unis."
+          ]
+        },
+        {
+          "titre": "De nouvelles machines et de nouvelles énergies",
+          "paragraphes": [
+            "Le textile est le premier secteur transformé : des machines à filer et à tisser remplacent le travail à la main. James Watt perfectionne la machine à vapeur dans les années 1760 à 1780, ce qui permet d’actionner ces machines grâce au charbon.",
+            "Le charbon et le fer deviennent les bases de l’industrie. Le chemin de fer se développe à partir de 1830, avec l’ouverture de la ligne Liverpool-Manchester, et le bateau à vapeur raccourcit les voyages.",
+            "À la fin du XIXe siècle, une deuxième vague apporte l’électricité, le pétrole et le moteur à explosion."
+          ]
+        },
+        {
+          "titre": "L’usine et le capitalisme",
+          "paragraphes": [
+            "Le travail se concentre dans des usines, où des ouvriers font fonctionner des machines qui appartiennent à un patron. La production augmente et les prix baissent.",
+            "Ce système, le capitalisme industriel, repose sur la propriété privée des moyens de production et la recherche du profit. Les banques et les sociétés par actions rassemblent les capitaux nécessaires."
+          ]
+        },
+        {
+          "titre": "Une Europe transformée",
+          "paragraphes": [
+            "Les villes industrielles grandissent vite, car les paysans quittent les campagnes pour travailler à l’usine : c’est l’exode rural. Des régions entières, comme le nord de l’Angleterre, se couvrent de mines et de cheminées d’usines.",
+            "L’Europe industrielle cherche des matières premières et des marchés pour vendre ses produits. Cette situation prépare l’expansion coloniale de la fin du XIXe siècle."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La révolution industrielle commence en Grande-Bretagne dans la seconde moitié du XVIIIe siècle.",
+        "La machine à vapeur, perfectionnée par James Watt, et le charbon en sont les moteurs.",
+        "Le chemin de fer se développe à partir de 1830 ; l’électricité et le pétrole arrivent à la fin du XIXe siècle.",
+        "L’usine et le capitalisme industriel transforment le travail et font grandir les villes."
+      ],
+      "exercices": [
+        {
+          "question": "Dans quel pays commence la révolution industrielle ?",
+          "choix": ["La France", "La Grande-Bretagne", "L’Allemagne", "Les États-Unis"],
+          "bonne": 1,
+          "explication": "La Grande-Bretagne, riche en charbon, en fer et en capitaux, est la première à s’industrialiser, au XVIIIe siècle."
+        },
+        {
+          "question": "Quelle source d’énergie alimente d’abord les machines à vapeur ?",
+          "choix": ["Le charbon", "Le pétrole", "L’électricité", "Le gaz naturel"],
+          "bonne": 0,
+          "explication": "On brûle du charbon pour chauffer l’eau et produire la vapeur. Le pétrole et l’électricité n’arrivent qu’à la fin du XIXe siècle."
+        },
+        {
+          "question": "Qui a perfectionné la machine à vapeur ?",
+          "choix": ["Thomas Edison", "Karl Marx", "James Watt", "Isaac Newton"],
+          "bonne": 2,
+          "explication": "L’ingénieur écossais James Watt a amélioré la machine à vapeur à la fin du XVIIIe siècle, la rendant plus efficace."
+        },
+        {
+          "question": "Quel est le premier secteur transformé par les machines ?",
+          "choix": ["L’automobile", "Le textile", "L’informatique", "L’aviation"],
+          "bonne": 1,
+          "explication": "Les machines à filer et à tisser transforment d’abord l’industrie textile. Les autres secteurs cités sont bien plus tardifs."
+        },
+        {
+          "question": "Comment appelle-t-on le départ des paysans vers les villes ?",
+          "choix": ["L’exode rural", "La colonisation", "La décolonisation", "Le commerce triangulaire"],
+          "bonne": 0,
+          "explication": "L’exode rural est le départ massif des habitants des campagnes vers les villes, ici pour travailler dans les usines."
+        }
+      ]
+    },
+    {
+      "id": "societe-industrielle",
+      "titre": "La société industrielle et le mouvement ouvrier",
+      "resume": "Décrire la bourgeoisie et la classe ouvrière, les conditions de travail au XIXe siècle et les réponses du mouvement ouvrier.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La bourgeoisie",
+          "paragraphes": [
+            "La bourgeoisie industrielle et financière possède les usines, les mines et les banques. Elle s’enrichit et devient la classe dirigeante de la société du XIXe siècle.",
+            "Elle valorise le travail, l’épargne, l’instruction et la réussite individuelle."
+          ]
+        },
+        {
+          "titre": "La condition ouvrière",
+          "paragraphes": [
+            "Les ouvriers, ou prolétaires, ne possèdent que leur force de travail. Au début du XIXe siècle, ils travaillent souvent douze à quinze heures par jour, six jours par semaine, pour des salaires faibles.",
+            "Les femmes et les enfants travaillent aussi dans les usines et les mines. Les logements sont insalubres, et il n’existe ni assurance maladie ni retraite.",
+            "En France, une loi de 1841 interdit de faire travailler les enfants de moins de 8 ans dans les grandes manufactures."
+          ]
+        },
+        {
+          "titre": "Le mouvement ouvrier",
+          "paragraphes": [
+            "Les ouvriers s’organisent pour défendre leurs droits. Ils créent des sociétés de secours mutuel et des syndicats, qui négocient avec les patrons et organisent des grèves.",
+            "En France, le droit de grève est reconnu en 1864, et les syndicats sont autorisés en 1884.",
+            "Peu à peu, les lois limitent la durée du travail et protègent les ouvriers."
+          ]
+        },
+        {
+          "titre": "Les idées socialistes",
+          "paragraphes": [
+            "Le socialisme critique les inégalités nées du capitalisme. En 1848, Karl Marx et Friedrich Engels publient le Manifeste du parti communiste, qui appelle les prolétaires de tous les pays à s’unir.",
+            "Pour Marx, l’histoire est marquée par la lutte des classes, et les ouvriers doivent prendre le contrôle des moyens de production. D’autres socialistes veulent améliorer la condition ouvrière par des réformes votées au Parlement."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La bourgeoisie possède les moyens de production ; les ouvriers ne possèdent que leur force de travail.",
+        "Au XIXe siècle, les conditions de travail sont très dures, y compris pour les enfants.",
+        "Syndicats, grèves et sociétés de secours mutuel permettent aux ouvriers d’obtenir des droits.",
+        "En 1848, Marx et Engels publient le Manifeste du parti communiste."
+      ],
+      "exercices": [
+        {
+          "question": "Qui possède les usines au XIXe siècle ?",
+          "choix": ["Les ouvriers", "La bourgeoisie", "Les paysans", "Le clergé"],
+          "bonne": 1,
+          "explication": "La bourgeoisie industrielle et financière possède les usines, les mines et les banques."
+        },
+        {
+          "question": "Qu’est-ce qu’un syndicat ?",
+          "choix": ["Une association qui défend les intérêts des travailleurs", "Une banque", "Une usine textile"],
+          "bonne": 0,
+          "explication": "Le syndicat regroupe des travailleurs pour défendre leurs salaires et leurs conditions de travail."
+        },
+        {
+          "question": "Qui a écrit le Manifeste du parti communiste avec Karl Marx ?",
+          "choix": ["Victor Hugo", "James Watt", "Friedrich Engels", "Napoléon Bonaparte"],
+          "bonne": 2,
+          "explication": "Karl Marx et Friedrich Engels ont écrit ensemble le Manifeste du parti communiste, publié en 1848."
+        },
+        {
+          "question": "En quelle année le Manifeste du parti communiste est-il publié ?",
+          "choix": ["1789", "1830", "1914", "1848"],
+          "bonne": 3,
+          "explication": "Le Manifeste paraît en 1848. 1789 est l’année de la Révolution française, 1914 celle du début de la Première Guerre mondiale."
+        },
+        {
+          "question": "Selon Marx, que possède un prolétaire ?",
+          "choix": ["Des machines", "Sa seule force de travail", "Des terres", "Des actions"],
+          "bonne": 1,
+          "explication": "Le prolétaire ne possède aucun moyen de production : il vit en vendant sa force de travail contre un salaire."
+        }
+      ]
+    },
+    {
+      "id": "imperialisme",
+      "titre": "L’impérialisme européen dans le monde",
+      "resume": "Comprendre pourquoi les puissances industrielles se partagent le monde à la fin du XIXe siècle, et sous quelles formes elles le dominent.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Les causes de l’impérialisme",
+          "paragraphes": [
+            "L’impérialisme est la volonté d’un État d’étendre sa domination sur d’autres territoires. À la fin du XIXe siècle, les puissances industrielles cherchent des matières premières, des débouchés pour leurs produits et des placements pour leurs capitaux.",
+            "S’y ajoutent des raisons politiques, comme la recherche de prestige et de bases militaires, et des idées qui prétendent justifier la domination, comme la prétendue « mission civilisatrice ».",
+            "Vous avez étudié en 10e année la colonisation de l’Afrique de l’Ouest ; ce chapitre élargit le regard au monde entier."
+          ]
+        },
+        {
+          "titre": "Les formes de la domination",
+          "paragraphes": [
+            "Une colonie est administrée directement par la métropole. Un protectorat garde son souverain, mais la puissance protectrice contrôle sa politique étrangère et son armée, comme la Tunisie sous la France à partir de 1881.",
+            "La domination peut aussi être économique : un pays reste indépendant en apparence, mais ses mines, ses chemins de fer ou ses douanes sont contrôlés par des sociétés étrangères. C’est en partie le cas de la Chine à la fin du XIXe siècle."
+          ]
+        },
+        {
+          "titre": "Deux grands empires coloniaux",
+          "paragraphes": [
+            "Le Royaume-Uni bâtit le plus vaste empire colonial. L’Inde en est le joyau : après la révolte des cipayes de 1857, elle passe en 1858 sous l’autorité directe de la Couronne britannique.",
+            "La France constitue le deuxième empire, surtout en Afrique, avec l’Afrique-Occidentale française, l’Afrique-Équatoriale française et le Maghreb, et en Asie, avec l’Indochine.",
+            "En Chine, les guerres de l’opium, de 1839 à 1842 puis de 1856 à 1860, obligent le pays à ouvrir ses ports aux marchands européens."
+          ]
+        },
+        {
+          "titre": "Résistances et conséquences",
+          "paragraphes": [
+            "Partout, des peuples résistent, par les armes ou par d’autres moyens. Le Japon fait un autre choix : à partir de 1868, l’ère Meiji le modernise à grande vitesse, et il devient lui-même une puissance impérialiste.",
+            "À la veille de la Première Guerre mondiale, l’Europe domine une grande partie du monde. Les rivalités coloniales entre puissances attisent les tensions qui mènent à cette guerre."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’impérialisme naît des besoins des économies industrielles et de la recherche de puissance.",
+        "Colonie, protectorat et domination économique sont ses trois formes principales.",
+        "Le Royaume-Uni et la France possèdent les deux plus grands empires coloniaux.",
+        "Le Japon de l’ère Meiji se modernise et devient à son tour une puissance impérialiste."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est une cause économique de l’impérialisme ?",
+          "choix": ["La recherche de matières premières et de débouchés", "Le goût des voyages", "La baisse de la population européenne"],
+          "bonne": 0,
+          "explication": "Les industries européennes ont besoin de matières premières et de marchés pour vendre leur production."
+        },
+        {
+          "question": "Qu’est-ce qu’un protectorat ?",
+          "choix": ["Un territoire administré directement par la métropole", "Un État qui garde son souverain, mais dont la puissance protectrice contrôle la politique étrangère", "Un pays totalement indépendant"],
+          "bonne": 1,
+          "explication": "Dans un protectorat, le souverain local reste en place, mais la puissance protectrice décide de l’essentiel, comme en Tunisie après 1881."
+        },
+        {
+          "question": "Quelle colonie était appelée le joyau de l’Empire britannique ?",
+          "choix": ["Le Canada", "L’Égypte", "L’Inde", "L’Australie"],
+          "bonne": 2,
+          "explication": "L’Inde, immense et très peuplée, était la plus riche des possessions britanniques, placée sous l’autorité de la Couronne en 1858."
+        },
+        {
+          "question": "Quel pays d’Asie se modernise à partir de 1868 et devient une puissance impérialiste ?",
+          "choix": ["Le Japon", "La Chine", "L’Inde", "L’Indochine"],
+          "bonne": 0,
+          "explication": "Avec l’ère Meiji, le Japon s’industrialise rapidement et conquiert à son tour des territoires, comme Taïwan en 1895."
+        },
+        {
+          "question": "Quels conflits ont obligé la Chine à ouvrir ses ports aux Européens ?",
+          "choix": ["La guerre de Cent Ans", "Les guerres napoléoniennes", "Les guerres de l’opium"],
+          "bonne": 2,
+          "explication": "Les guerres de l’opium, au XIXe siècle, se terminent par des traités qui ouvrent les ports chinois au commerce européen."
+        }
+      ]
+    }
+  ]
+}

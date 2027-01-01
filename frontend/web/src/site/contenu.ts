@@ -73,6 +73,9 @@ export type Visuel =
   | 'catalogue'
   | 'classement'
   | 'groupe'
+  // Le lien d'une classe à la marque de l'école, et l'invitation par SMS (31/12).
+  | 'rejoindre'
+  | 'invitation'
 
 export interface Titre {
   avant: string
@@ -1024,7 +1027,8 @@ export interface PageDAccueil {
   }
   fonctions: {
     titre: Titre
-    cartes: { titre: string; texte: string; icone: IconName }[]
+    /** Le fil de la chouette (31/12) : chaque point montre son écran. */
+    cartes: { titre: string; texte: string; icone: IconName; ecran: Visuel }[]
   }
   etapes: { titre: string; liste: { titre: string; texte: string }[] }
   questions: { question: string; reponse: string }[]
@@ -1100,46 +1104,55 @@ export const ACCUEIL: PageDAccueil = habiller<PageDAccueil>({
       {
         icone: 'chat',
         titre: 'Des groupes d’échange',
+        ecran: 'groupe',
         texte: 'Un groupe par classe ou par formation, entre le formateur et ses apprenants : exercices, fichiers et questions.',
       },
       {
         icone: 'video',
         titre: 'Enregistrez une fois, vendez sans limite',
+        ecran: 'catalogue',
         texte: 'Chaque séance en direct est enregistrée pour vos apprenants. Vos cours vidéo se vendent autant de fois qu’on les achète.',
       },
       {
         icone: 'flask',
         titre: 'Des laboratoires interactifs',
+        ecran: 'labo',
         texte: 'Vos apprenants expérimentent sur leur téléphone, avec cinq défis par jour dans chaque labo.',
       },
       {
         icone: 'users',
         titre: 'La gestion de vos apprenants',
+        ecran: 'classe',
         texte: 'Classes, formations et inscriptions : vous ajoutez, modifiez et retirez vos apprenants en quelques gestes.',
       },
       {
         icone: 'gauge',
         titre: 'Un tableau de bord',
+        ecran: 'tableau',
         texte: 'La présence de chaque apprenant à la minute, par classe et par semaine.',
       },
       {
         icone: 'send',
         titre: 'Un seul lien',
+        ecran: 'rejoindre',
         texte: 'Un lien par classe, à partager sur WhatsApp : l’apprenant l’ouvre et rejoint la classe dès votre accord.',
       },
       {
         icone: 'bell',
         titre: 'L’invitation par SMS',
+        ecran: 'invitation',
         texte: 'Collez la liste de vos apprenants : chacun reçoit un SMS avec le lien pour s’inscrire.',
       },
       {
         icone: 'broadcast',
         titre: 'Un réseau d’apprenants élargi',
+        ecran: 'annonce',
         texte: 'Vos cours publics et vos annonces paraissent chez les apprenants d’EduQuali. De quoi vous faire connaître au-delà de votre ville.',
       },
       {
         icone: 'sparkle',
         titre: 'Le Studio IA',
+        ecran: 'studio',
         texte: 'Cours, quiz, scripts, labos et clips, préparés avec l’IA et relus par vous.',
       },
     ],

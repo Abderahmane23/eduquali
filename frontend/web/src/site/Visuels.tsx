@@ -132,6 +132,12 @@ const ECRANS: Record<Visuel, Ecran> = {
   groupe: {
     alt: 'Le groupe d’une classe : le professeur annonce un devoir, une élève pose sa question',
   },
+  rejoindre: {
+    alt: 'Le lien d’une classe, aux couleurs de l’établissement : l’élève demande à rejoindre la Terminale A',
+  },
+  invitation: {
+    alt: 'Une classe créée avec une liste collée : chaque élève sans compte reçoit un SMS avec le lien',
+  },
 }
 
 export function VisuelDuSite({

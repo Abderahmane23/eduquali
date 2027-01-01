@@ -5,6 +5,8 @@ import { ACCUEIL, FONCTIONNALITES, TEMOIGNAGES, pageDe } from './contenu'
 import { MENU_DU_SITE, ONGLETS_AU_PLUS } from './LiensDuSite'
 import { dureeCourte, rangeeDeCours } from './vitrine'
 import { INTERVALLE_DU_CARROUSEL, suivant } from './CarrouselDuHero'
+import { LIGNE_DE_LECTURE, avanceeDuFil } from './FilDeLaChouette'
+import { existsSync } from 'node:fs'
 
 /**
  * L'accueil du site (31/12) : les cabinets de formation et les écoles
@@ -148,6 +150,42 @@ describe('l’accueil des cabinets et des écoles', () => {
       'Examens et quiz',
       'Classes virtuelles',
     ])
+  })
+})
+
+describe('le fil de la chouette (31/12)', () => {
+  const fil = readFileSync('src/site/FilDeLaChouette.tsx', 'utf-8')
+  const css = readFileSync('src/styles/app.css', 'utf-8')
+
+  it('REMPLACE LES CARTES : CHAQUE POINT MONTRE SON ÉCRAN, ET L’ÉCRAN EXISTE', () => {
+    expect(accueil).toContain('<FilDeLaChouette points={page.fonctions.cartes} />')
+    expect(accueil).not.toContain('accueil__fonctions-cartes')
+    const ecrans = ACCUEIL.fonctions.cartes.map((c) => c.ecran)
+    expect(new Set(ecrans).size).toBe(ecrans.length)
+    for (const e of ecrans) {
+      expect(existsSync(`public/ecrans/${e}.webp`), e).toBe(true)
+      expect(existsSync(`public/ecrans/${e}-280.webp`), `${e}-280`).toBe(true)
+    }
+  })
+
+  it('L’AVANCÉE SE LIT DE LA POSITION : LA REMONTÉE LA FAIT REDESCENDRE', () => {
+    // Le fil fait 1 000 px ; la ligne de lecture est à 400 px du haut de l'écran.
+    expect(avanceeDuFil(600, 1000, 400)).toBe(0)
+    expect(avanceeDuFil(-100, 1000, 400)).toBe(0.5)
+    expect(avanceeDuFil(-900, 1000, 400)).toBe(1)
+    // On remonte : même position, même avancée.
+    expect(avanceeDuFil(-100, 1000, 400)).toBe(0.5)
+    expect(avanceeDuFil(0, 0, 400)).toBe(0)
+    // Sur un téléphone, l'écran colle en haut : la ligne est plus bas.
+    expect(LIGNE_DE_LECTURE.etroit).toBeGreaterThan(LIGNE_DE_LECTURE.large)
+  })
+
+  it('UN POINT DEVIENT COURANT À LA LIGNE, DANS LES DEUX SENS ; RIEN NE S’ÉTEINT', () => {
+    expect(fil).toContain('if (e.isIntersecting) setCourant(')
+    expect(fil).not.toMatch(/deltaY|scrollDirection|derniereHauteur/)
+    // Le texte des points garde son contraste : seule la tuile change.
+    expect(css).not.toMatch(/\.fil__point\s*\{[^}]*opacity/)
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.fil__vue,/)
   })
 })
 

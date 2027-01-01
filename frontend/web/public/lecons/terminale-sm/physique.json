@@ -1,0 +1,641 @@
+{
+  "id": "physique",
+  "nom": "Physique",
+  "niveau": "Terminale SM",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "dynamique-energie",
+      "titre": "Lois de Newton et énergie",
+      "resume": "Appliquer la deuxième loi de Newton et le théorème de l’énergie cinétique, y compris au mouvement circulaire uniforme.",
+      "duree": 13,
+      "labo": "chute",
+      "sections": [
+        {
+          "titre": "La méthode de la deuxième loi",
+          "paragraphes": [
+            "On choisit le système, puis un référentiel galiléen, comme le référentiel terrestre. On fait l’inventaire des forces extérieures et on écrit ΣF⃗ = m a⃗_G.",
+            "On projette ensuite cette relation sur des axes bien choisis : l’un dans le sens du mouvement, l’autre perpendiculaire. On obtient l’accélération, ou une force inconnue."
+          ],
+          "formule": "ΣF⃗ₑₓₜ = m a⃗_G",
+          "exemple": {
+            "enonce": "Une caisse de 5 kg est tirée sur un sol horizontal par une force horizontale de 30 N. Les frottements valent 10 N. Quelle est son accélération ?",
+            "solution": [
+              "Forces : le poids et la réaction normale se compensent ; la traction de 30 N et les frottements de 10 N sont horizontaux, de sens opposés.",
+              "Sur l’axe du mouvement : 30 − 10 = 5 × a.",
+              "Conclusion : a = 20 ÷ 5 = 4 m/s²."
+            ]
+          }
+        },
+        {
+          "titre": "Le théorème de l’énergie cinétique",
+          "paragraphes": [
+            "Le travail d’une force constante F⃗ sur un déplacement AB vaut W = F × AB × cos α, où α est l’angle entre la force et le déplacement. Le travail du poids ne dépend que de la différence d’altitude : W = mg(z_A − z_B).",
+            "Dans un référentiel galiléen, la variation d’énergie cinétique d’un solide est égale à la somme des travaux des forces qui s’exercent sur lui."
+          ],
+          "formule": "½mv_B² − ½mv_A² = ΣW_AB(F⃗)",
+          "exemple": {
+            "enonce": "Une voiture de 1 000 kg roule à 20 m/s et freine jusqu’à l’arrêt sur 50 m. Quelle force de freinage constante s’exerce sur elle ?",
+            "solution": [
+              "Variation d’énergie cinétique : 0 − ½ × 1 000 × 20² = −200 000 J.",
+              "Le poids et la réaction ne travaillent pas sur un sol horizontal. Le travail du freinage vaut −f × 50.",
+              "−f × 50 = −200 000, donc f = 4 000 N."
+            ]
+          }
+        },
+        {
+          "titre": "L’énergie mécanique",
+          "paragraphes": [
+            "L’énergie mécanique est la somme de l’énergie cinétique et de l’énergie potentielle de pesanteur : Em = ½mv² + mgz. Sans frottement, elle se conserve.",
+            "Avec des frottements, elle diminue : sa variation est égale au travail des frottements, qui est négatif."
+          ],
+          "formule": "Em = ½mv² + mgz",
+          "exemple": {
+            "enonce": "Une bille part sans vitesse d’un point situé 5 m plus haut que le bas d’une piste sans frottement. Avec g = 10 m/s², quelle est sa vitesse en bas ?",
+            "solution": [
+              "L’énergie mécanique se conserve : mgh = ½mv².",
+              "v = √(2gh) = √(2 × 10 × 5) = √100.",
+              "Conclusion : v = 10 m/s, quelle que soit la masse de la bille."
+            ]
+          }
+        },
+        {
+          "titre": "Le mouvement circulaire uniforme",
+          "paragraphes": [
+            "Dans un mouvement circulaire uniforme de rayon R, la vitesse garde la même valeur, mais sa direction change. L’accélération est centripète : dirigée vers le centre, de valeur v² ÷ R.",
+            "La résultante des forces est donc, elle aussi, dirigée vers le centre."
+          ],
+          "formule": "a = v² ÷ R ; F = m v² ÷ R",
+          "exemple": {
+            "enonce": "Une voiture de 1 000 kg prend un virage de 50 m de rayon à 10 m/s. Quelle force doit la maintenir sur sa trajectoire ?",
+            "solution": [
+              "a = v² ÷ R = 100 ÷ 50 = 2 m/s².",
+              "F = m a = 1 000 × 2.",
+              "Conclusion : 2 000 N, dirigés vers le centre du virage, fournis par l’adhérence des pneus."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "ΣF⃗ = m a⃗_G, projetée sur des axes bien choisis.",
+        "W = F × AB × cos α ; le travail du poids vaut mg(z_A − z_B).",
+        "ΔEc = somme des travaux des forces.",
+        "Sans frottement, Em = ½mv² + mgz se conserve.",
+        "En mouvement circulaire uniforme, l’accélération vaut v² ÷ R, vers le centre."
+      ],
+      "exercices": [
+        {
+          "question": "Une caisse de 4 kg subit une traction horizontale de 20 N et des frottements de 8 N. Quelle est son accélération ?",
+          "choix": ["2 m/s²", "3 m/s²", "5 m/s²", "7 m/s²"],
+          "bonne": 1,
+          "explication": "Sur l’axe du mouvement : 20 − 8 = 4 × a, donc a = 12 ÷ 4 = 3 m/s²."
+        },
+        {
+          "question": "Quel est le travail du poids d’un objet de 2 kg qui descend de 3 m, avec g = 10 m/s² ?",
+          "choix": ["6 J", "20 J", "60 J", "−60 J"],
+          "bonne": 2,
+          "explication": "W = mg(z_A − z_B) = 2 × 10 × 3 = 60 J. Il est positif, car l’objet descend."
+        },
+        {
+          "question": "Dans un mouvement circulaire uniforme, où est dirigée l’accélération ?",
+          "choix": ["Dans le sens de la vitesse", "Vers le centre du cercle", "Vers l’extérieur du cercle", "Elle est nulle"],
+          "bonne": 1,
+          "explication": "La valeur de la vitesse ne change pas, mais sa direction tourne : l’accélération est centripète, de valeur v² ÷ R."
+        },
+        {
+          "question": "Une voiture de 800 kg roule à 10 m/s et s’arrête sur 20 m. Quelle force de freinage constante s’exerce sur elle ?",
+          "choix": ["400 N", "2 000 N", "4 000 N", "8 000 N"],
+          "bonne": 1,
+          "explication": "ΔEc = −½ × 800 × 100 = −40 000 J = −f × 20, donc f = 2 000 N."
+        },
+        {
+          "question": "Sans frottement, que devient l’énergie mécanique d’un solide soumis à son seul poids ?",
+          "choix": ["Elle augmente", "Elle diminue", "Elle reste constante", "Elle s’annule"],
+          "bonne": 2,
+          "explication": "Le poids est la seule force qui travaille : l’énergie cinétique gagnée est exactement l’énergie potentielle perdue."
+        }
+      ]
+    },
+    {
+      "id": "projectiles",
+      "titre": "Mouvement dans le champ de pesanteur",
+      "resume": "Établir les équations horaires d’un projectile, l’équation de sa trajectoire, et calculer sommet, portée et vitesse d’arrivée.",
+      "duree": 13,
+      "labo": "projectile",
+      "sections": [
+        {
+          "titre": "Les équations horaires",
+          "paragraphes": [
+            "Le projectile n’est soumis qu’à son poids : a⃗ = g⃗. Dans un repère (O ; x, z), avec Oz vertical vers le haut, a_x = 0 et a_z = −g.",
+            "En intégrant avec la vitesse initiale v₀ faisant l’angle α avec l’horizontale, on obtient v_x = v₀ cos α et v_z = −gt + v₀ sin α. En intégrant encore, à partir de l’origine, on obtient la position."
+          ],
+          "formule": "x = (v₀ cos α) t ; z = −½gt² + (v₀ sin α) t"
+        },
+        {
+          "titre": "Trajectoire, sommet et portée",
+          "paragraphes": [
+            "En éliminant le temps, on obtient l’équation d’une parabole : z = −g x² ÷ (2v₀² cos² α) + x tan α.",
+            "Au sommet, la vitesse verticale s’annule : t_S = v₀ sin α ÷ g. La portée vaut P = v₀² sin(2α) ÷ g ; les angles α et 90° − α donnent la même portée."
+          ],
+          "formule": "t_S = v₀ sin α ÷ g ; H = v₀² sin² α ÷ (2g) ; P = v₀² sin(2α) ÷ g",
+          "exemple": {
+            "enonce": "Un ballon est lancé à 15 m/s, à 60° au-dessus de l’horizontale. Avec g = 10 m/s², calculez la date du sommet, la flèche et la portée.",
+            "solution": [
+              "t_S = 15 × sin 60° ÷ 10 = 15 × 0,866 ÷ 10 ≈ 1,3 s.",
+              "H = 225 × sin² 60° ÷ 20 = 225 × 0,75 ÷ 20 ≈ 8,4 m.",
+              "P = 225 × sin 120° ÷ 10 = 225 × 0,866 ÷ 10 ≈ 19,5 m.",
+              "Un tir à 30° à la même vitesse aurait la même portée, mais une flèche plus basse."
+            ]
+          }
+        },
+        {
+          "titre": "Lancer depuis une hauteur",
+          "paragraphes": [
+            "Si le projectile part d’une hauteur h au-dessus du sol, on place l’origine au sol et l’on ajoute h à l’expression de z. Il touche le sol quand z = 0.",
+            "La conservation de l’énergie mécanique donne directement la vitesse d’arrivée : v² = v₀² + 2gh, quel que soit l’angle de tir."
+          ],
+          "formule": "v² = v₀² + 2gh",
+          "exemple": {
+            "enonce": "Une pierre est lancée horizontalement à 20 m/s du haut d’une falaise de 45 m. Avec g = 10 m/s², où et à quelle vitesse touche-t-elle le sol ?",
+            "solution": [
+              "Durée de la chute : 45 = ½ × 10 × t², donc t = 3 s.",
+              "Distance horizontale : x = 20 × 3 = 60 m.",
+              "Vitesse d’arrivée : v² = 20² + 2 × 10 × 45 = 1 300, donc v ≈ 36 m/s."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "a⃗ = g⃗ : v_x = v₀ cos α reste constant, v_z = −gt + v₀ sin α.",
+        "La trajectoire est une parabole : z = −g x² ÷ (2v₀² cos² α) + x tan α.",
+        "Au sommet, v_z = 0 et la vitesse est horizontale, égale à v₀ cos α.",
+        "α et 90° − α donnent la même portée ; v² = v₀² + 2gh donne la vitesse d’arrivée."
+      ],
+      "exercices": [
+        {
+          "question": "Un objet est lancé à 20 m/s, à 30° au-dessus de l’horizontale. Avec g = 10 m/s², à quelle date atteint-il le sommet ?",
+          "choix": ["0,5 s", "1 s", "2 s", "1,7 s"],
+          "bonne": 1,
+          "explication": "t_S = v₀ sin α ÷ g = 20 × 0,5 ÷ 10 = 1 s."
+        },
+        {
+          "question": "Pour une même vitesse de lancement, quel angle donne la même portée qu’un tir à 30° ?",
+          "choix": ["45°", "60°", "15°", "90°"],
+          "bonne": 1,
+          "explication": "P dépend de sin(2α) ; sin 60° = sin 120°, donc 30° et 60° donnent la même portée."
+        },
+        {
+          "question": "Que vaut la vitesse d’un projectile au sommet de sa trajectoire ?",
+          "choix": ["Zéro", "v₀", "v₀ cos α, horizontale", "v₀ sin α, verticale"],
+          "bonne": 2,
+          "explication": "Au sommet, la composante verticale s’annule ; il reste la composante horizontale, constante, v₀ cos α."
+        },
+        {
+          "question": "Un objet est lancé horizontalement à 10 m/s d’une hauteur de 20 m. Avec g = 10 m/s², à quelle vitesse touche-t-il le sol ?",
+          "choix": ["10 m/s", "20 m/s", "22,4 m/s", "30 m/s"],
+          "bonne": 2,
+          "explication": "v² = v₀² + 2gh = 100 + 400 = 500, donc v = √500 ≈ 22,4 m/s."
+        },
+        {
+          "question": "La trajectoire d’un projectile a pour équation z = −0,05x² + x. Sous quel angle a-t-il été lancé ?",
+          "choix": ["30°", "45°", "60°", "0°"],
+          "bonne": 1,
+          "explication": "Le coefficient de x est tan α = 1, donc α = 45°."
+        }
+      ]
+    },
+    {
+      "id": "satellites",
+      "titre": "Gravitation et satellites",
+      "resume": "Utiliser la loi de gravitation universelle pour calculer la vitesse et la période d’un satellite, et comprendre l’orbite géostationnaire.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "La gravitation universelle",
+          "paragraphes": [
+            "Deux corps ponctuels de masses m et m′, séparés par une distance d, s’attirent avec des forces opposées de valeur F = G m m′ ÷ d². G = 6,67 × 10⁻¹¹ N·m²/kg² est la constante de gravitation.",
+            "La Terre, de masse M et de rayon R, se comporte comme si toute sa masse était en son centre. À l’altitude h, elle crée le champ de gravitation g(h) = G M ÷ (R + h)²."
+          ],
+          "formule": "F = G m m′ ÷ d² ; g(h) = G M ÷ (R + h)²"
+        },
+        {
+          "titre": "Le satellite en orbite circulaire",
+          "paragraphes": [
+            "On étudie le satellite dans le référentiel géocentrique, supposé galiléen. Il ne subit que l’attraction terrestre, dirigée vers le centre de la Terre.",
+            "Sur une orbite circulaire de rayon r = R + h, la deuxième loi donne G M m ÷ r² = m v² ÷ r : le mouvement est uniforme. La vitesse et la période ne dépendent pas de la masse du satellite."
+          ],
+          "formule": "v = √(G M ÷ r) ; T = 2πr ÷ v = 2π √(r³ ÷ (G M))",
+          "exemple": {
+            "enonce": "La Station spatiale internationale orbite à 400 km d’altitude. Données : R = 6 380 km, G M = 3,99 × 10¹⁴ m³/s². Calculez sa vitesse et sa période.",
+            "solution": [
+              "r = 6 380 + 400 = 6 780 km = 6,78 × 10⁶ m.",
+              "v = √(3,99 × 10¹⁴ ÷ 6,78 × 10⁶) ≈ 7,67 × 10³ m/s, soit environ 7,7 km/s.",
+              "T = 2π × 6,78 × 10⁶ ÷ 7 670 ≈ 5 550 s.",
+              "Conclusion : un tour de Terre en 92 minutes environ."
+            ]
+          }
+        },
+        {
+          "titre": "Kepler et l’orbite géostationnaire",
+          "paragraphes": [
+            "D’après l’expression de T, le rapport T² ÷ r³ vaut 4π² ÷ (G M) pour tous les satellites d’un même astre : c’est la troisième loi de Kepler.",
+            "Un satellite géostationnaire tourne dans le plan de l’équateur, dans le même sens que la Terre, en un jour sidéral, environ 23 h 56 min. Il reste au-dessus du même point, à environ 36 000 km d’altitude : il sert aux télécommunications et à la télévision."
+          ],
+          "formule": "T² ÷ r³ = 4π² ÷ (G M)"
+        }
+      ],
+      "aRetenir": [
+        "F = G m m′ ÷ d² : la force diminue comme le carré de la distance.",
+        "Sur une orbite circulaire, le mouvement est uniforme et v = √(G M ÷ r).",
+        "Plus l’orbite est haute, plus le satellite est lent et plus sa période est longue.",
+        "T² ÷ r³ est le même pour tous les satellites d’un astre : troisième loi de Kepler.",
+        "Un satellite géostationnaire est dans le plan équatorial, à environ 36 000 km, avec une période d’un jour sidéral."
+      ],
+      "exercices": [
+        {
+          "question": "On double la distance entre deux corps. Que devient la force de gravitation ?",
+          "choix": ["Elle est doublée", "Elle est divisée par 2", "Elle est divisée par 4", "Elle ne change pas"],
+          "bonne": 2,
+          "explication": "F est proportionnelle à 1 ÷ d² : si d est multiplié par 2, F est divisée par 2² = 4."
+        },
+        {
+          "question": "Deux satellites de masses différentes sont sur la même orbite circulaire. Que peut-on dire de leurs vitesses ?",
+          "choix": ["Le plus lourd va plus vite", "Le plus léger va plus vite", "Elles sont égales", "On ne peut pas savoir"],
+          "bonne": 2,
+          "explication": "v = √(G M ÷ r) ne dépend que de la masse de la Terre et du rayon de l’orbite, pas de la masse du satellite."
+        },
+        {
+          "question": "Un satellite passe sur une orbite plus haute. Que deviennent sa vitesse et sa période ?",
+          "choix": ["Vitesse plus grande, période plus courte", "Vitesse plus petite, période plus longue", "Les deux augmentent", "Rien ne change"],
+          "bonne": 1,
+          "explication": "v = √(G M ÷ r) diminue quand r augmente, et T = 2π √(r³ ÷ (G M)) augmente."
+        },
+        {
+          "question": "Quelle est la période d’un satellite géostationnaire ?",
+          "choix": ["Environ 90 minutes", "Environ 12 heures", "Environ 24 heures", "Environ 27 jours"],
+          "bonne": 2,
+          "explication": "Il doit tourner avec la Terre pour rester au-dessus du même point : sa période est d’un jour sidéral, environ 23 h 56 min."
+        },
+        {
+          "question": "Que dit la troisième loi de Kepler pour les satellites d’un même astre ?",
+          "choix": ["T ÷ r est constant", "T² ÷ r³ est constant", "T × r est constant", "T³ ÷ r² est constant"],
+          "bonne": 1,
+          "explication": "T = 2π √(r³ ÷ (G M)) donne T² ÷ r³ = 4π² ÷ (G M), une constante pour un astre donné."
+        }
+      ]
+    },
+    {
+      "id": "particules-champs",
+      "titre": "Particules chargées dans les champs électrique et magnétique",
+      "resume": "Accélérer et dévier une particule chargée avec un champ électrique, puis la faire tourner avec un champ magnétique.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Dans un champ électrique uniforme",
+          "paragraphes": [
+            "Une particule de charge q subit F⃗ = q E⃗ ; son poids est négligeable. Accélérée sous une tension U à partir du repos, elle acquiert une énergie cinétique |q| U.",
+            "Entrée avec la vitesse v₀ perpendiculairement au champ, entre des plaques de longueur ℓ, elle décrit une parabole. À la sortie, sa vitesse fait avec v⃗₀ un angle θ tel que tan θ = |q| E ℓ ÷ (m v₀²)."
+          ],
+          "formule": "½mv² = |q| U ; y = |q| E x² ÷ (2m v₀²) ; tan θ = |q| E ℓ ÷ (m v₀²)"
+        },
+        {
+          "titre": "La force de Lorentz",
+          "paragraphes": [
+            "Une particule de charge q, de vitesse v⃗, dans un champ magnétique B⃗ subit la force de Lorentz F⃗ = q v⃗ ∧ B⃗. Sa valeur est |q| v B sin α, où α est l’angle entre v⃗ et B⃗.",
+            "Cette force est perpendiculaire à la vitesse : elle ne travaille pas. La valeur de la vitesse reste donc constante ; seule sa direction change."
+          ],
+          "formule": "F⃗ = q v⃗ ∧ B⃗ ; F = |q| v B sin α"
+        },
+        {
+          "titre": "Le mouvement circulaire",
+          "paragraphes": [
+            "Si la vitesse est perpendiculaire à un champ B⃗ uniforme, la force de Lorentz, de valeur constante, est toujours dirigée vers un même point. Le mouvement est circulaire uniforme.",
+            "La deuxième loi donne |q| v B = m v² ÷ R. La période T = 2πm ÷ (|q| B) ne dépend pas de la vitesse."
+          ],
+          "formule": "R = m v ÷ (|q| B)",
+          "exemple": {
+            "enonce": "Un proton, de masse 1,67 × 10⁻²⁷ kg et de charge 1,6 × 10⁻¹⁹ C, entre à 10⁶ m/s perpendiculairement à un champ de 0,1 T. Quel est le rayon de sa trajectoire ?",
+            "solution": [
+              "R = m v ÷ (e B) = 1,67 × 10⁻²⁷ × 10⁶ ÷ (1,6 × 10⁻¹⁹ × 0,1).",
+              "R = 1,67 × 10⁻²¹ ÷ 1,6 × 10⁻²⁰ ≈ 0,10 m.",
+              "Conclusion : le proton décrit un cercle d’environ 10 cm de rayon."
+            ]
+          }
+        },
+        {
+          "titre": "Deux applications",
+          "paragraphes": [
+            "Dans le spectrographe de masse, des ions de même charge et de même vitesse entrent dans un champ magnétique. Le rayon étant proportionnel à la masse, les isotopes se séparent et frappent le détecteur en des points différents.",
+            "Dans le cyclotron, les particules tournent dans un champ magnétique et sont accélérées par une tension alternative à chaque demi-tour. Comme la période ne dépend pas de la vitesse, la tension garde la même fréquence."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Champ électrique : F⃗ = q E⃗, gain d’énergie |q| U, trajectoire parabolique si v⃗₀ ⊥ E⃗.",
+        "Champ magnétique : F⃗ = q v⃗ ∧ B⃗, force perpendiculaire à la vitesse, qui ne travaille pas.",
+        "Si v⃗ ⊥ B⃗, le mouvement est circulaire uniforme de rayon R = m v ÷ (|q| B).",
+        "La période 2πm ÷ (|q| B) ne dépend pas de la vitesse : c’est le principe du cyclotron."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le travail de la force de Lorentz sur une particule ?",
+          "choix": ["Il est positif", "Il est négatif", "Il est nul", "Il dépend de la charge"],
+          "bonne": 2,
+          "explication": "La force de Lorentz est toujours perpendiculaire à la vitesse : son travail est nul et la valeur de la vitesse ne change pas."
+        },
+        {
+          "question": "On double la valeur du champ magnétique, sans changer la vitesse de la particule. Que devient le rayon ?",
+          "choix": ["Il double", "Il est divisé par 2", "Il est divisé par 4", "Il ne change pas"],
+          "bonne": 1,
+          "explication": "R = m v ÷ (|q| B) est inversement proportionnel à B."
+        },
+        {
+          "question": "Un électron, de masse 9,1 × 10⁻³¹ kg, entre à 2 × 10⁷ m/s perpendiculairement à un champ de 10⁻³ T. Quel est le rayon de sa trajectoire ?",
+          "choix": ["1,1 cm", "11 cm", "1,1 m", "11 m"],
+          "bonne": 1,
+          "explication": "R = 9,1 × 10⁻³¹ × 2 × 10⁷ ÷ (1,6 × 10⁻¹⁹ × 10⁻³) = 1,82 × 10⁻²³ ÷ 1,6 × 10⁻²² ≈ 0,11 m, soit 11 cm."
+        },
+        {
+          "question": "Dans un spectrographe de masse, deux isotopes de même charge entrent à la même vitesse. Lequel décrit le plus grand cercle ?",
+          "choix": ["Le plus léger", "Le plus lourd", "Ils décrivent le même cercle", "Cela dépend du signe de la charge"],
+          "bonne": 1,
+          "explication": "R = m v ÷ (|q| B) est proportionnel à la masse : l’isotope le plus lourd a le plus grand rayon."
+        },
+        {
+          "question": "Une particule a une vitesse parallèle au champ magnétique. Que subit-elle ?",
+          "choix": ["Une force maximale", "Aucune force magnétique", "Une force parallèle à B⃗", "Une force qui la ralentit"],
+          "bonne": 1,
+          "explication": "F = |q| v B sin α avec α = 0 : sin 0 = 0, la force est nulle et la particule continue en ligne droite."
+        }
+      ]
+    },
+    {
+      "id": "dipoles-rc-rl",
+      "titre": "Les dipôles RC et RL",
+      "resume": "Établir et résoudre les équations différentielles de la charge d’un condensateur et de l’établissement du courant dans une bobine.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Le dipôle RC",
+          "paragraphes": [
+            "Pour un condensateur, q = C u et i = C du/dt. En série avec une résistance R et un générateur de tension E, la loi des mailles donne RC du/dt + u = E.",
+            "La solution qui vérifie u(0) = 0 est u(t) = E(1 − e^(−t/τ)), avec τ = RC. Sur la courbe, la tangente à l’origine coupe l’asymptote u = E à la date τ."
+          ],
+          "formule": "RC du/dt + u = E ⇒ u(t) = E(1 − e^(−t/τ)), τ = RC",
+          "exemple": {
+            "enonce": "Vérifiez que u(t) = E(1 − e^(−t/RC)) est solution de RC du/dt + u = E.",
+            "solution": [
+              "du/dt = (E ÷ RC) e^(−t/RC).",
+              "RC du/dt = E e^(−t/RC).",
+              "RC du/dt + u = E e^(−t/RC) + E − E e^(−t/RC) = E. L’équation est vérifiée, et u(0) = 0."
+            ]
+          }
+        },
+        {
+          "titre": "La bobine",
+          "paragraphes": [
+            "Une bobine d’inductance L, en henrys (H), et de résistance r a pour tension u = r i + L di/dt. Elle s’oppose aux variations du courant qui la traverse.",
+            "En régime permanent, le courant est constant et di/dt = 0 : la bobine se comporte comme un simple conducteur de résistance r. Traversée par un courant i, elle stocke l’énergie ½ L i²."
+          ],
+          "formule": "u = r i + L di/dt ; W = ½ L i²"
+        },
+        {
+          "titre": "Le dipôle RL",
+          "paragraphes": [
+            "On ferme un circuit comprenant un générateur E, une bobine et une résistance ; R désigne la résistance totale. La loi des mailles donne L di/dt + R i = E.",
+            "Le courant s’établit progressivement : i(t) = (E ÷ R)(1 − e^(−t/τ)), avec τ = L ÷ R. À l’ouverture, le courant ne peut pas s’annuler d’un coup : une forte surtension apparaît, d’où l’étincelle aux bornes d’un interrupteur."
+          ],
+          "formule": "L di/dt + R i = E ⇒ i(t) = (E ÷ R)(1 − e^(−t/τ)), τ = L ÷ R",
+          "exemple": {
+            "enonce": "Un circuit comprend une bobine de 0,5 H, une résistance totale de 100 Ω et un générateur de 10 V. Calculez τ, le courant final et l’énergie finale de la bobine.",
+            "solution": [
+              "τ = L ÷ R = 0,5 ÷ 100 = 5 × 10⁻³ s = 5 ms.",
+              "Courant final : I = E ÷ R = 10 ÷ 100 = 0,1 A.",
+              "Énergie : ½ × 0,5 × 0,1² = 2,5 × 10⁻³ J = 2,5 mJ."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "RC : RC du/dt + u = E, τ = RC, u = E(1 − e^(−t/τ)).",
+        "Une bobine s’oppose aux variations du courant : u = r i + L di/dt.",
+        "RL : L di/dt + R i = E, τ = L ÷ R, i = (E ÷ R)(1 − e^(−t/τ)).",
+        "Énergies stockées : ½ C u² dans un condensateur, ½ L i² dans une bobine."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la constante de temps d’un dipôle RL avec L = 0,2 H et R = 20 Ω ?",
+          "choix": ["4 s", "0,1 s", "10 ms", "100 s"],
+          "bonne": 2,
+          "explication": "τ = L ÷ R = 0,2 ÷ 20 = 0,01 s = 10 ms."
+        },
+        {
+          "question": "En régime permanent, comment se comporte une bobine idéale, de résistance nulle ?",
+          "choix": ["Comme un interrupteur ouvert", "Comme un simple fil", "Comme un condensateur", "Comme un générateur"],
+          "bonne": 1,
+          "explication": "Le courant est constant, donc L di/dt = 0 ; avec r = 0, la tension aux bornes est nulle, comme pour un fil."
+        },
+        {
+          "question": "Quelle énergie stocke une bobine de 0,1 H traversée par un courant de 2 A ?",
+          "choix": ["0,1 J", "0,2 J", "0,4 J", "2 J"],
+          "bonne": 1,
+          "explication": "W = ½ L i² = 0,5 × 0,1 × 2² = 0,2 J."
+        },
+        {
+          "question": "Quelle est la tension aux bornes d’une bobine d’inductance L et de résistance r ?",
+          "choix": ["u = r i", "u = L di/dt", "u = r i + L di/dt", "u = L i"],
+          "bonne": 2,
+          "explication": "La tension comprend la chute ohmique r i et le terme d’auto-induction L di/dt."
+        },
+        {
+          "question": "Quelle est la constante de temps d’un dipôle RC avec R = 1 kΩ et C = 47 µF ?",
+          "choix": ["47 s", "47 ms", "4,7 ms", "0,47 s"],
+          "bonne": 1,
+          "explication": "τ = RC = 10³ × 47 × 10⁻⁶ = 47 × 10⁻³ s = 47 ms."
+        }
+      ]
+    },
+    {
+      "id": "oscillations-libres",
+      "titre": "Oscillations libres : pendule élastique et circuit LC",
+      "resume": "Établir l’équation d’un oscillateur mécanique et d’un circuit LC, calculer leur période propre et suivre les échanges d’énergie.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Le pendule élastique",
+          "paragraphes": [
+            "Un solide de masse m, accroché à un ressort de raideur k, glisse sans frottement. La deuxième loi donne x″ + (k/m) x = 0.",
+            "Les solutions sont x(t) = Xm cos(ω₀t + φ), avec ω₀ = √(k/m). L’amplitude Xm et la phase φ se déduisent des conditions initiales."
+          ],
+          "formule": "x″ + ω₀² x = 0 ; ω₀ = √(k/m) ; T₀ = 2π √(m/k)",
+          "exemple": {
+            "enonce": "Un solide de 0,1 kg, fixé à un ressort de 10 N/m, est écarté de 2 cm puis lâché sans vitesse. Donnez x(t) et la vitesse maximale.",
+            "solution": [
+              "ω₀ = √(10 ÷ 0,1) = 10 rad/s.",
+              "À t = 0, x = Xm = 0,02 m et la vitesse est nulle : φ = 0.",
+              "x(t) = 0,02 cos(10t), en mètres.",
+              "Vitesse maximale : Xm ω₀ = 0,02 × 10 = 0,2 m/s, au passage par l’équilibre."
+            ]
+          }
+        },
+        {
+          "titre": "Le circuit LC",
+          "paragraphes": [
+            "Un condensateur chargé est relié à une bobine idéale. La loi des mailles donne L di/dt + q/C = 0 ; comme i = dq/dt, on obtient q″ + q ÷ (LC) = 0.",
+            "La charge oscille : q(t) = Qm cos(ω₀t + φ), avec ω₀ = 1 ÷ √(LC). La période propre est donnée par la formule de Thomson."
+          ],
+          "formule": "q″ + q ÷ (LC) = 0 ; T₀ = 2π √(LC)",
+          "exemple": {
+            "enonce": "Calculez la période et la fréquence propres d’un circuit avec L = 0,1 H et C = 10 µF.",
+            "solution": [
+              "LC = 0,1 × 10 × 10⁻⁶ = 10⁻⁶ s².",
+              "T₀ = 2π √(10⁻⁶) = 2π × 10⁻³ ≈ 6,3 ms.",
+              "f₀ = 1 ÷ T₀ ≈ 159 Hz."
+            ]
+          }
+        },
+        {
+          "titre": "Analogie et énergie",
+          "paragraphes": [
+            "Les deux oscillateurs obéissent à la même équation. La charge q joue le rôle de la position x, l’inductance L celui de la masse m, et 1/C celui de la raideur k.",
+            "Dans le circuit LC, l’énergie passe du condensateur, ½ q²/C, à la bobine, ½ L i², et revient. Sans résistance, leur somme reste égale à Qm² ÷ (2C)."
+          ],
+          "formule": "E = ½ q²/C + ½ L i² = Qm² ÷ (2C)"
+        },
+        {
+          "titre": "L’amortissement",
+          "paragraphes": [
+            "Un vrai circuit a une résistance qui dissipe de l’énergie par effet Joule, comme les frottements pour le ressort. Les oscillations sont alors pseudo-périodiques, d’amplitude décroissante.",
+            "Si la résistance est grande, il n’y a plus d’oscillation : le régime est apériodique. Pour entretenir les oscillations, un dispositif doit compenser l’énergie perdue."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Pendule élastique : x″ + (k/m) x = 0 et T₀ = 2π √(m/k).",
+        "Circuit LC : q″ + q ÷ (LC) = 0 et T₀ = 2π √(LC), formule de Thomson.",
+        "Analogie : x ↔ q, m ↔ L, k ↔ 1/C.",
+        "Sans dissipation, l’énergie totale se conserve ; une résistance ou des frottements amortissent les oscillations."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la période propre d’un circuit LC ?",
+          "choix": ["T₀ = 2π √(L/C)", "T₀ = 2π √(LC)", "T₀ = 2π LC", "T₀ = 1 ÷ (2π √(LC))"],
+          "bonne": 1,
+          "explication": "q″ + q ÷ (LC) = 0 donne ω₀ = 1 ÷ √(LC), donc T₀ = 2π ÷ ω₀ = 2π √(LC). La dernière expression est la fréquence."
+        },
+        {
+          "question": "On multiplie par 4 la capacité d’un circuit LC. Que devient sa période propre ?",
+          "choix": ["Multipliée par 4", "Multipliée par 2", "Divisée par 2", "Inchangée"],
+          "bonne": 1,
+          "explication": "T₀ est proportionnelle à √C : multiplier C par 4 multiplie T₀ par √4 = 2."
+        },
+        {
+          "question": "Dans l’analogie entre le pendule élastique et le circuit LC, à quoi correspond la masse m ?",
+          "choix": ["À la capacité C", "À l’inductance L", "À la charge q", "À la résistance R"],
+          "bonne": 1,
+          "explication": "m x″ + k x = 0 correspond à L q″ + q/C = 0 : la masse correspond à l’inductance, la raideur à 1/C."
+        },
+        {
+          "question": "Un pendule élastique oscille avec Xm = 5 cm et ω₀ = 20 rad/s. Quelle est sa vitesse maximale ?",
+          "choix": ["0,25 m/s", "1 m/s", "4 m/s", "100 m/s"],
+          "bonne": 1,
+          "explication": "v_max = Xm ω₀ = 0,05 × 20 = 1 m/s."
+        },
+        {
+          "question": "Un condensateur de 10 µF, chargé sous 10 V, est relié à une bobine idéale. Quelle est l’énergie totale du circuit ?",
+          "choix": ["5 × 10⁻⁴ J", "10⁻³ J", "5 × 10⁻² J", "50 J"],
+          "bonne": 0,
+          "explication": "Au départ, toute l’énergie est dans le condensateur : ½ C U² = 0,5 × 10⁻⁵ × 100 = 5 × 10⁻⁴ J. Elle se conserve ensuite."
+        }
+      ]
+    },
+    {
+      "id": "nucleaire",
+      "titre": "Noyaux, masse et énergie",
+      "resume": "Calculer une énergie de liaison, utiliser l’activité d’un échantillon et faire le bilan énergétique d’une fission ou d’une fusion.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Défaut de masse et énergie de liaison",
+          "paragraphes": [
+            "La masse d’un noyau est inférieure à la somme des masses de ses nucléons isolés. Cette différence est le défaut de masse : Δm = Z m_p + (A − Z) m_n − m(noyau).",
+            "L’énergie de liaison E_l = Δm c² est l’énergie qu’il faut fournir pour séparer tous les nucléons. On utilise 1 u ↔ 931,5 MeV et 1 MeV = 1,6 × 10⁻¹³ J.",
+            "Plus l’énergie de liaison par nucléon E_l ÷ A est grande, plus le noyau est stable. La courbe d’Aston montre un maximum d’environ 8,8 MeV par nucléon, vers le fer."
+          ],
+          "formule": "Δm = Z m_p + (A − Z) m_n − m(noyau) ; E_l = Δm c²",
+          "exemple": {
+            "enonce": "Calculez l’énergie de liaison du noyau d’hélium 4. Données : m_p = 1,00728 u, m_n = 1,00866 u, m(⁴₂He) = 4,00151 u.",
+            "solution": [
+              "Δm = 2 × 1,00728 + 2 × 1,00866 − 4,00151 = 4,03188 − 4,00151 = 0,03037 u.",
+              "E_l = 0,03037 × 931,5 ≈ 28,3 MeV.",
+              "Par nucléon : 28,3 ÷ 4 ≈ 7,1 MeV."
+            ]
+          }
+        },
+        {
+          "titre": "Activité et datation",
+          "paragraphes": [
+            "L’activité A d’un échantillon est le nombre de désintégrations par seconde, en becquerels (Bq). Elle vaut A = λN et décroît comme N : A(t) = A₀ e^(−λt).",
+            "En mesurant A et en connaissant A₀, on date un échantillon : t = (1/λ) ln(A₀ ÷ A), avec λ = ln 2 ÷ t½."
+          ],
+          "formule": "A = λN ; A(t) = A₀ e^(−λt) ; t = (t½ ÷ ln 2) × ln(A₀ ÷ A)",
+          "exemple": {
+            "enonce": "Un morceau de bois ancien a une activité en carbone 14 égale au quart de celle d’un bois récent. Sachant que t½ = 5 730 ans, quel est son âge ?",
+            "solution": [
+              "A₀ ÷ A = 4, donc t = (5 730 ÷ ln 2) × ln 4.",
+              "ln 4 = 2 ln 2, donc t = 2 × 5 730.",
+              "Conclusion : le bois a environ 11 460 ans."
+            ]
+          }
+        },
+        {
+          "titre": "Fission et fusion",
+          "paragraphes": [
+            "Dans une fission, un neutron lent brise un noyau lourd, comme l’uranium 235, en deux noyaux moyens et quelques neutrons. Ces neutrons peuvent provoquer d’autres fissions : c’est la réaction en chaîne, contrôlée dans les centrales.",
+            "Dans une fusion, deux noyaux légers s’unissent, comme le deutérium et le tritium : ²₁H + ³₁H → ⁴₂He + ¹₀n, qui libère 17,6 MeV. C’est la source d’énergie des étoiles.",
+            "Dans les deux cas, les produits sont plus liés que les réactifs : l’énergie libérée vaut (m_réactifs − m_produits) c²."
+          ],
+          "formule": "²³⁵₉₂U + ¹₀n → ¹⁴⁰₅₄Xe + ⁹⁴₃₈Sr + 2 ¹₀n ; E = (m_réactifs − m_produits) c²"
+        }
+      ],
+      "aRetenir": [
+        "Le défaut de masse Δm donne l’énergie de liaison E_l = Δm c² ; 1 u ↔ 931,5 MeV.",
+        "Plus E_l ÷ A est grande, plus le noyau est stable ; le maximum est vers le fer.",
+        "L’activité A = λN, en becquerels, décroît comme e^(−λt) et permet de dater.",
+        "Fission d’un noyau lourd et fusion de noyaux légers libèrent (m_réactifs − m_produits) c²."
+      ],
+      "exercices": [
+        {
+          "question": "Un noyau a un défaut de masse de 0,1 u. Quelle est son énergie de liaison ?",
+          "choix": ["9,3 MeV", "93,15 MeV", "931,5 MeV", "0,1 MeV"],
+          "bonne": 1,
+          "explication": "E_l = 0,1 × 931,5 = 93,15 MeV."
+        },
+        {
+          "question": "Quels noyaux sont les plus stables ?",
+          "choix": ["Ceux qui ont le plus de nucléons", "Ceux qui ont la plus grande énergie de liaison par nucléon", "Ceux qui ont le plus petit défaut de masse", "Les noyaux d’hydrogène"],
+          "bonne": 1,
+          "explication": "La stabilité se lit sur E_l ÷ A : elle est la plus grande vers le fer, sur la courbe d’Aston."
+        },
+        {
+          "question": "À quoi correspond une activité de 1 becquerel ?",
+          "choix": ["Une désintégration par seconde", "Une désintégration par minute", "Un noyau radioactif", "Un mégaélectronvolt"],
+          "bonne": 0,
+          "explication": "Le becquerel compte les désintégrations par seconde."
+        },
+        {
+          "question": "Dans la fission ²³⁵₉₂U + ¹₀n → ¹⁴¹₅₆Ba + ⁹²₃₆Kr + x ¹₀n, que vaut x ?",
+          "choix": ["1", "2", "3", "4"],
+          "bonne": 2,
+          "explication": "Conservation de A : 235 + 1 = 141 + 92 + x, donc x = 3. Les numéros atomiques sont bien conservés : 92 = 56 + 36."
+        },
+        {
+          "question": "L’activité d’un échantillon ancien vaut un huitième de l’activité initiale. Avec t½ = 5 730 ans, quel est son âge ?",
+          "choix": ["5 730 ans", "11 460 ans", "17 190 ans", "45 840 ans"],
+          "bonne": 2,
+          "explication": "1/8 = (1/2)³ : trois demi-vies se sont écoulées, soit 3 × 5 730 = 17 190 ans."
+        }
+      ]
+    }
+  ]
+}

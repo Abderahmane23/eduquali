@@ -1,0 +1,575 @@
+{
+  "id": "chimie",
+  "nom": "Chimie",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "melanges-corps-purs",
+      "titre": "Mélanges et corps purs",
+      "resume": "Distinguer un mélange d’un corps pur, séparer les constituants d’un mélange et vérifier la pureté d’une substance.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Les états de la matière et leurs changements",
+          "paragraphes": [
+            "La matière se présente sous trois états : solide, liquide et gazeux. Un solide a une forme propre ; un liquide prend la forme du récipient ; un gaz occupe tout le volume disponible.",
+            "Le passage d’un état à un autre est un changement d’état : fusion (solide → liquide), solidification (liquide → solide), vaporisation (liquide → gaz) et liquéfaction (gaz → liquide). Le passage direct du solide au gaz est la sublimation ; celui du gaz au solide, la condensation.",
+            "Pour un corps pur, la température reste constante pendant tout le changement d’état."
+          ]
+        },
+        {
+          "titre": "Mélanges homogènes et hétérogènes",
+          "paragraphes": [
+            "Un mélange contient plusieurs constituants. Il est homogène si l’on ne distingue pas ses constituants à l’œil nu, comme l’eau salée ; il est hétérogène si on les distingue, comme l’eau boueuse d’une rivière après l’orage.",
+            "Un corps pur ne contient qu’une seule espèce chimique. L’eau distillée est un corps pur ; l’eau du robinet, qui contient des sels dissous, est un mélange."
+          ]
+        },
+        {
+          "titre": "Séparer les constituants d’un mélange",
+          "paragraphes": [
+            "Pour un mélange hétérogène, on laisse d’abord reposer : les particules lourdes tombent au fond, c’est la décantation. La filtration retient ensuite les particules solides sur un filtre ; le liquide recueilli s’appelle le filtrat.",
+            "Pour un mélange homogène, on utilise un changement d’état. L’évaporation récupère le solide dissous : c’est ainsi qu’on récolte le sel à partir de l’eau de mer. La distillation sépare des liquides qui bouillent à des températures différentes, puis condense leurs vapeurs.",
+            "D’autres techniques existent : le triage à la main, l’aimantation pour isoler de la limaille de fer, ou la congélation."
+          ],
+          "exemple": {
+            "enonce": "Vous disposez d’eau boueuse et salée. Comment obtenir séparément de l’eau pure et du sel ?",
+            "solution": [
+              "Laissez reposer le mélange : la boue se dépose au fond (décantation).",
+              "Filtrez le liquide : le filtrat est de l’eau salée limpide, un mélange homogène.",
+              "Distillez le filtrat : la vapeur d’eau condensée donne de l’eau pure, et le sel reste dans le ballon."
+            ]
+          }
+        },
+        {
+          "titre": "Les critères de pureté",
+          "paragraphes": [
+            "Un corps pur se reconnaît à ses constantes physiques : température de fusion, température d’ébullition, masse volumique. Sous la pression atmosphérique normale, l’eau pure fond à 0 °C, bout à 100 °C et a une masse volumique d’environ 1 g/cm³.",
+            "Si une substance change d’état sur une plage de températures au lieu d’une valeur fixe, elle n’est pas pure. L’eau salée, par exemple, commence à geler en dessous de 0 °C.",
+            "On distingue les corps purs simples, formés d’un seul élément, comme le fer ou le dioxygène, et les corps purs composés, formés de plusieurs éléments, comme l’eau ou le sel de cuisine."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un corps pur ne contient qu’une espèce chimique ; un mélange en contient plusieurs.",
+        "Décantation et filtration séparent un mélange hétérogène ; évaporation et distillation séparent un mélange homogène.",
+        "Un corps pur change d’état à température constante.",
+        "Les constantes physiques, comme les températures de fusion et d’ébullition ou la masse volumique, permettent de vérifier la pureté."
+      ],
+      "exercices": [
+        {
+          "question": "Lequel de ces liquides est un corps pur ?",
+          "choix": ["L’eau de mer", "L’eau distillée", "Le jus d’orange", "L’eau du robinet"],
+          "bonne": 1,
+          "explication": "L’eau distillée ne contient qu’une espèce chimique, l’eau. Les autres liquides contiennent des substances dissoutes : ce sont des mélanges."
+        },
+        {
+          "question": "Quelle technique permet de récupérer le sel dissous dans l’eau ?",
+          "choix": ["La filtration", "La décantation", "L’évaporation", "L’aimantation"],
+          "bonne": 2,
+          "explication": "Le sel dissous traverse le filtre et ne se dépose pas. En évaporant l’eau, on récupère le sel solide."
+        },
+        {
+          "question": "Comment s’appelle le passage de l’état liquide à l’état gazeux ?",
+          "choix": ["La fusion", "La vaporisation", "La liquéfaction", "La solidification"],
+          "bonne": 1,
+          "explication": "La vaporisation est le passage du liquide au gaz. La liquéfaction est le passage inverse, du gaz au liquide."
+        },
+        {
+          "question": "Un liquide bout progressivement entre 96 °C et 104 °C. Que peut-on en conclure ?",
+          "choix": ["Ce n’est pas un corps pur", "C’est de l’eau pure", "C’est un corps pur simple"],
+          "bonne": 0,
+          "explication": "Un corps pur change d’état à température fixe. Une ébullition sur une plage de températures révèle un mélange."
+        },
+        {
+          "question": "L’eau est un corps pur :",
+          "choix": ["simple, formé d’un seul élément", "composé, formé de deux éléments", "qui est en réalité un mélange"],
+          "bonne": 1,
+          "explication": "La molécule d’eau H₂O contient deux éléments, l’hydrogène et l’oxygène : l’eau est un corps pur composé."
+        }
+      ]
+    },
+    {
+      "id": "atome",
+      "titre": "La structure de l’atome",
+      "resume": "Décrire l’atome, son noyau et ses électrons, utiliser les nombres Z et A, et écrire la répartition des électrons en couches.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Le noyau et les électrons",
+          "paragraphes": [
+            "Un atome est formé d’un noyau très petit, chargé positivement, autour duquel se déplacent des électrons, chargés négativement. Le noyau contient des protons, de charge +e, et des neutrons, sans charge ; on les appelle ensemble les nucléons.",
+            "L’atome est électriquement neutre : il contient autant d’électrons que de protons. Presque toute sa masse est dans le noyau, car un proton ou un neutron est environ 1 800 fois plus lourd qu’un électron.",
+            "Le noyau est environ 100 000 fois plus petit que l’atome : l’atome est surtout fait de vide."
+          ]
+        },
+        {
+          "titre": "Numéro atomique et nombre de masse",
+          "paragraphes": [
+            "Le numéro atomique Z est le nombre de protons du noyau. Le nombre de masse A est le nombre de nucléons ; le nombre de neutrons vaut donc N = A − Z.",
+            "On représente le noyau par le symbole de l’élément, avec A en haut à gauche et Z en bas à gauche : ²³₁₁Na pour le sodium."
+          ],
+          "formule": "N = A − Z",
+          "exemple": {
+            "enonce": "L’aluminium, tiré de la bauxite de Guinée, a pour symbole ²⁷₁₃Al. Donnez la composition de son atome.",
+            "solution": [
+              "Z = 13 : le noyau contient 13 protons.",
+              "L’atome est neutre : il possède 13 électrons.",
+              "N = A − Z = 27 − 13 = 14 neutrons."
+            ]
+          }
+        },
+        {
+          "titre": "Élément chimique et isotopes",
+          "paragraphes": [
+            "Un élément chimique est défini par son numéro atomique Z. Tous les atomes et les ions qui ont 13 protons appartiennent à l’élément aluminium, quel que soit le corps dont ils font partie.",
+            "Des isotopes sont des atomes du même élément, qui ont le même Z mais des nombres de neutrons différents. Le carbone 12 (¹²₆C) et le carbone 14 (¹⁴₆C) sont deux isotopes du carbone.",
+            "Au cours d’une réaction chimique, les éléments se conservent : le cuivre d’un fil chauffé à l’air se retrouve, sous une autre forme, dans l’oxyde de cuivre formé."
+          ]
+        },
+        {
+          "titre": "La répartition des électrons",
+          "paragraphes": [
+            "Les électrons se répartissent en couches, notées K, L, M à partir du noyau. La couche K contient au plus 2 électrons et la couche L au plus 8 ; pour les 18 premiers éléments, la couche M en reçoit au plus 8.",
+            "On remplit d’abord la couche K, puis la couche L, puis la couche M. La dernière couche occupée est la couche externe : ses électrons déterminent les propriétés chimiques de l’élément."
+          ],
+          "formule": "K : 2 au plus · L : 8 au plus · M : 8 au plus (pour Z ≤ 18)",
+          "exemple": {
+            "enonce": "Écrivez la répartition électronique de l’aluminium (Z = 13) et du chlore (Z = 17).",
+            "solution": [
+              "Aluminium : 13 électrons, soit 2 sur K, 8 sur L et 3 sur M : K² L⁸ M³.",
+              "Chlore : 17 électrons, soit 2 sur K, 8 sur L et 7 sur M : K² L⁸ M⁷.",
+              "L’aluminium a 3 électrons externes, le chlore en a 7."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’atome comprend un noyau de protons et de neutrons, entouré d’électrons ; il est électriquement neutre.",
+        "Z est le nombre de protons, A le nombre de nucléons, et N = A − Z le nombre de neutrons.",
+        "Un élément chimique est défini par Z ; des isotopes ont le même Z mais pas le même A.",
+        "Les électrons remplissent la couche K (2 au plus), puis L (8 au plus), puis M."
+      ],
+      "exercices": [
+        {
+          "question": "Le noyau de l’atome d’oxygène ¹⁶₈O contient :",
+          "choix": ["8 protons et 8 neutrons", "16 protons et 8 neutrons", "8 protons et 16 neutrons", "8 électrons et 8 neutrons"],
+          "bonne": 0,
+          "explication": "Z = 8 protons et N = A − Z = 16 − 8 = 8 neutrons. Les électrons ne sont pas dans le noyau."
+        },
+        {
+          "question": "Combien d’électrons possède un atome de numéro atomique Z = 11 ?",
+          "choix": ["1", "11", "12", "23"],
+          "bonne": 1,
+          "explication": "Un atome est neutre : il a autant d’électrons que de protons, soit 11."
+        },
+        {
+          "question": "Quelle est la répartition électronique du magnésium (Z = 12) ?",
+          "choix": ["K² L¹⁰", "K⁸ L⁴", "K² L⁸ M²", "K² L⁶ M⁴"],
+          "bonne": 2,
+          "explication": "On place 2 électrons sur K, puis 8 sur L, la couche est alors pleine, et les 2 derniers sur M : K² L⁸ M²."
+        },
+        {
+          "question": "Deux atomes ont 6 protons ; l’un a 6 neutrons, l’autre 8. Ce sont :",
+          "choix": ["deux éléments différents", "deux isotopes du même élément", "deux ions"],
+          "bonne": 1,
+          "explication": "Ils ont le même numéro atomique, Z = 6 : c’est le même élément, le carbone. Leurs nombres de neutrons diffèrent : ce sont des isotopes."
+        },
+        {
+          "question": "Où se trouve presque toute la masse d’un atome ?",
+          "choix": ["Dans le noyau", "Dans les électrons", "Dans le vide entre le noyau et les électrons"],
+          "bonne": 0,
+          "explication": "Les protons et les neutrons, environ 1 800 fois plus lourds que les électrons, sont tous dans le noyau."
+        }
+      ]
+    },
+    {
+      "id": "classification-periodique",
+      "titre": "La classification périodique des éléments",
+      "resume": "Lire le tableau périodique, relier la place d’un élément à sa structure électronique et reconnaître les grandes familles.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Le principe du tableau",
+          "paragraphes": [
+            "En 1869, le chimiste russe Dmitri Mendeleïev a rangé les éléments connus par masse croissante, en regroupant ceux qui se ressemblent. Aujourd’hui, on les range par numéro atomique Z croissant.",
+            "Chaque ligne du tableau est une période, chaque colonne un groupe. Le tableau actuel compte 7 périodes et 18 colonnes."
+          ]
+        },
+        {
+          "titre": "Place d’un élément et structure électronique",
+          "paragraphes": [
+            "Le numéro de la période est le nombre de couches électroniques occupées. Le sodium (K² L⁸ M¹) a trois couches occupées : il est dans la 3e période.",
+            "Pour les 18 premiers éléments, on utilise souvent un tableau réduit à 8 colonnes : le numéro de la colonne est le nombre d’électrons de la couche externe. Le sodium, avec un électron externe, est dans la colonne I ; le chlore (K² L⁸ M⁷) est dans la colonne VII.",
+            "L’hélium, avec deux électrons, fait exception : sa couche K est pleine, et il est placé avec les gaz nobles, dans la dernière colonne."
+          ],
+          "exemple": {
+            "enonce": "Placez le soufre (Z = 16) dans le tableau réduit.",
+            "solution": [
+              "Répartition : K² L⁸ M⁶.",
+              "Trois couches sont occupées : le soufre est dans la 3e période.",
+              "Il a 6 électrons externes : il est dans la colonne VI."
+            ]
+          }
+        },
+        {
+          "titre": "Les familles d’éléments",
+          "paragraphes": [
+            "Les éléments d’une même colonne ont le même nombre d’électrons externes, donc des propriétés chimiques voisines : ils forment une famille.",
+            "Les alcalins (colonne I : lithium, sodium, potassium) sont des métaux très réactifs. Les alcalino-terreux (colonne II : béryllium, magnésium, calcium) forment une autre famille de métaux.",
+            "Les halogènes (colonne VII : fluor, chlore, brome, iode) réagissent vivement avec les métaux. Les gaz nobles (dernière colonne : hélium, néon, argon) ne réagissent presque pas."
+          ]
+        },
+        {
+          "titre": "La règle de l’octet",
+          "paragraphes": [
+            "Les gaz nobles sont stables parce que leur couche externe est complète : 8 électrons, ou 2 pour l’hélium. Les autres atomes tendent à gagner, perdre ou mettre en commun des électrons pour obtenir la même structure : c’est la règle de l’octet, ou du duet pour les plus petits.",
+            "Le sodium perd son électron externe et devient l’ion Na⁺. Le chlore gagne un électron et devient l’ion Cl⁻."
+          ],
+          "exemple": {
+            "enonce": "Quel ion forme l’aluminium (Z = 13) ?",
+            "solution": [
+              "Répartition : K² L⁸ M³, soit 3 électrons externes.",
+              "Il est plus facile de perdre 3 électrons que d’en gagner 5.",
+              "L’aluminium devient l’ion Al³⁺, de structure K² L⁸, comme le néon."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Les éléments sont rangés par numéro atomique croissant ; les lignes sont des périodes, les colonnes des groupes.",
+        "Le numéro de la période est le nombre de couches électroniques occupées.",
+        "Les éléments d’une même colonne forment une famille aux propriétés voisines : alcalins, halogènes, gaz nobles.",
+        "Règle de l’octet : les atomes tendent à avoir 8 électrons sur leur couche externe, comme les gaz nobles."
+      ],
+      "exercices": [
+        {
+          "question": "Dans quelle période se trouve l’élément de structure K² L⁵ ?",
+          "choix": ["La 1re", "La 2e", "La 5e", "La 7e"],
+          "bonne": 1,
+          "explication": "Deux couches sont occupées, K et L : l’élément, l’azote, est dans la 2e période."
+        },
+        {
+          "question": "Le potassium est un alcalin. Combien d’électrons a-t-il sur sa couche externe ?",
+          "choix": ["1", "2", "7", "8"],
+          "bonne": 0,
+          "explication": "Les alcalins sont dans la colonne I : ils ont tous un seul électron externe."
+        },
+        {
+          "question": "Quel ion forme le magnésium (K² L⁸ M²) ?",
+          "choix": ["Mg⁺", "Mg²⁺", "Mg²⁻", "Mg⁶⁻"],
+          "bonne": 1,
+          "explication": "En perdant ses 2 électrons externes, le magnésium prend la structure K² L⁸ du néon : il devient Mg²⁺."
+        },
+        {
+          "question": "À quelle famille appartient le chlore ?",
+          "choix": ["Les alcalins", "Les gaz nobles", "Les halogènes", "Les alcalino-terreux"],
+          "bonne": 2,
+          "explication": "Le chlore a 7 électrons externes : il est dans la colonne VII, celle des halogènes."
+        },
+        {
+          "question": "Pourquoi les gaz nobles réagissent-ils très peu ?",
+          "choix": ["Leur noyau n’a pas de neutrons", "Ils n’ont pas d’électrons", "Leur couche externe est complète"],
+          "bonne": 2,
+          "explication": "Avec 8 électrons externes, ou 2 pour l’hélium, leur structure est déjà stable : ils n’ont pas besoin de gagner ou de perdre d’électrons."
+        }
+      ]
+    },
+    {
+      "id": "liaisons-chimiques",
+      "titre": "Ions, molécules et liaisons chimiques",
+      "resume": "Comprendre comment les atomes s’unissent : la liaison ionique entre des ions, la liaison covalente dans les molécules, et le schéma de Lewis.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "La liaison ionique",
+          "paragraphes": [
+            "Quand un métal comme le sodium rencontre un non-métal comme le chlore, le métal cède des électrons et le non-métal les capte. Il se forme des ions de signes contraires, qui s’attirent : c’est la liaison ionique.",
+            "Le chlorure de sodium, le sel de cuisine, est un cristal formé d’ions Na⁺ et Cl⁻ rangés en alternance. Sa formule NaCl indique la proportion des ions : un Na⁺ pour un Cl⁻.",
+            "Un composé ionique est électriquement neutre : les charges positives compensent les charges négatives. Avec Ca²⁺ et Cl⁻, il faut deux ions chlorure pour un ion calcium : CaCl₂."
+          ],
+          "exemple": {
+            "enonce": "L’alumine, extraite de la bauxite, est formée d’ions Al³⁺ et O²⁻. Écrivez sa formule.",
+            "solution": [
+              "Il faut autant de charges positives que de charges négatives.",
+              "2 ions Al³⁺ apportent 6 charges positives ; 3 ions O²⁻ apportent 6 charges négatives.",
+              "La formule de l’alumine est Al₂O₃."
+            ]
+          }
+        },
+        {
+          "titre": "La liaison covalente",
+          "paragraphes": [
+            "Entre deux non-métaux, aucun atome ne cède d’électron. Chacun met en commun un électron externe avec son voisin : les deux électrons partagés forment une liaison covalente, ou doublet liant.",
+            "Une molécule est un groupe d’atomes unis par des liaisons covalentes. Dans la molécule de dihydrogène H₂, les deux atomes partagent un doublet et obtiennent chacun la structure de l’hélium.",
+            "Le nombre de liaisons que forme un atome est sa valence : 1 pour l’hydrogène, 2 pour l’oxygène, 3 pour l’azote, 4 pour le carbone."
+          ]
+        },
+        {
+          "titre": "Le schéma de Lewis",
+          "paragraphes": [
+            "Le schéma de Lewis représente chaque doublet d’électrons par un trait. Un trait entre deux atomes est un doublet liant ; un trait posé sur un seul atome est un doublet non liant, qui ne participe à aucune liaison.",
+            "Dans la molécule d’eau H₂O, l’oxygène forme deux liaisons avec deux atomes d’hydrogène et garde deux doublets non liants : il est ainsi entouré de 8 électrons.",
+            "Deux atomes peuvent partager deux doublets : c’est une liaison double, comme dans le dioxyde de carbone. Trois doublets forment une liaison triple, comme dans le diazote."
+          ],
+          "formule": "H–O–H · O=C=O · N≡N",
+          "exemple": {
+            "enonce": "Construisez le schéma de Lewis de l’ammoniac NH₃.",
+            "solution": [
+              "L’azote (K² L⁵) a 5 électrons externes : il lui en manque 3 pour l’octet.",
+              "Il forme 3 liaisons N–H, une avec chaque atome d’hydrogène.",
+              "Il lui reste 2 électrons, qui forment un doublet non liant.",
+              "L’azote est entouré de 8 électrons, et chaque hydrogène de 2."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La liaison ionique unit des ions de signes contraires, formés par le transfert d’électrons d’un métal vers un non-métal.",
+        "La formule d’un composé ionique traduit sa neutralité électrique : CaCl₂, Al₂O₃.",
+        "La liaison covalente est un doublet d’électrons mis en commun par deux atomes.",
+        "Valences usuelles : 1 pour H, 2 pour O, 3 pour N, 4 pour C."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la formule du composé formé par les ions Mg²⁺ et Cl⁻ ?",
+          "choix": ["MgCl", "MgCl₂", "Mg₂Cl", "Mg₂Cl₃"],
+          "bonne": 1,
+          "explication": "Il faut deux charges négatives pour compenser la charge +2 de Mg²⁺, donc deux ions Cl⁻ : MgCl₂."
+        },
+        {
+          "question": "Quel type de liaison unit les atomes dans la molécule de dihydrogène H₂ ?",
+          "choix": ["Une liaison ionique", "Une liaison covalente", "Aucune liaison"],
+          "bonne": 1,
+          "explication": "Les deux atomes d’hydrogène sont identiques : aucun ne cède son électron, ils mettent en commun un doublet. C’est une liaison covalente."
+        },
+        {
+          "question": "Combien de liaisons covalentes l’atome de carbone forme-t-il en général ?",
+          "choix": ["1", "2", "3", "4"],
+          "bonne": 3,
+          "explication": "Le carbone (K² L⁴) a 4 électrons externes et il lui en manque 4 : il forme 4 liaisons. On dit qu’il est tétravalent."
+        },
+        {
+          "question": "Dans la molécule d’eau, combien de doublets non liants porte l’atome d’oxygène ?",
+          "choix": ["0", "1", "2", "4"],
+          "bonne": 2,
+          "explication": "L’oxygène a 6 électrons externes. Deux servent aux liaisons O–H ; les 4 autres forment 2 doublets non liants."
+        },
+        {
+          "question": "Le sel de cuisine NaCl est formé :",
+          "choix": ["d’ions Na⁺ et Cl⁻", "de molécules NaCl", "d’atomes neutres de sodium et de chlore"],
+          "bonne": 0,
+          "explication": "Le sodium, un métal, cède un électron au chlore. Le sel est un cristal ionique formé d’ions Na⁺ et Cl⁻, pas de molécules."
+        }
+      ]
+    },
+    {
+      "id": "mole",
+      "titre": "La mole et les grandeurs molaires",
+      "resume": "Compter la matière en moles, passer de la masse à la quantité de matière, utiliser le volume molaire des gaz et calculer une concentration.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "La mole, un paquet d’entités",
+          "paragraphes": [
+            "Les atomes et les molécules sont si petits qu’on les compte par paquets. Une mole est un paquet de 6,02 × 10²³ entités : c’est le nombre d’Avogadro, noté NA.",
+            "La quantité de matière n, exprimée en moles (mol), est le nombre d’entités N divisé par le nombre d’Avogadro."
+          ],
+          "formule": "n = N ÷ NA",
+          "exemple": {
+            "enonce": "Combien de moles représentent 1,204 × 10²⁴ molécules d’eau ?",
+            "solution": [
+              "n = N ÷ NA = 1,204 × 10²⁴ ÷ (6,02 × 10²³).",
+              "n = 2 mol."
+            ]
+          }
+        },
+        {
+          "titre": "La masse molaire",
+          "paragraphes": [
+            "La masse molaire atomique M est la masse d’une mole d’atomes, en g/mol. On la lit dans le tableau périodique : M(H) = 1 g/mol, M(C) = 12 g/mol, M(O) = 16 g/mol, M(Al) = 27 g/mol.",
+            "La masse molaire d’une molécule est la somme des masses molaires des atomes qui la composent. Pour l’eau H₂O : M = 2 × 1 + 16 = 18 g/mol."
+          ],
+          "formule": "n = m ÷ M",
+          "exemple": {
+            "enonce": "Quelle quantité de matière contiennent 90 g d’eau ?",
+            "solution": [
+              "M(H₂O) = 18 g/mol.",
+              "n = m ÷ M = 90 ÷ 18 = 5 mol."
+            ]
+          }
+        },
+        {
+          "titre": "Le volume molaire des gaz",
+          "paragraphes": [
+            "Dans les mêmes conditions de température et de pression, une mole de n’importe quel gaz occupe le même volume : c’est le volume molaire Vm. Il vaut environ 22,4 L/mol à 0 °C sous la pression atmosphérique normale, et environ 24 L/mol à 20 °C.",
+            "Vous retrouvez ici l’équation d’état des gaz parfaits, vue en physique."
+          ],
+          "formule": "n = V ÷ Vm",
+          "exemple": {
+            "enonce": "Quel volume occupent 0,5 mol de dioxyde de carbone à 0 °C, sous la pression atmosphérique normale ?",
+            "solution": [
+              "V = n × Vm = 0,5 × 22,4.",
+              "V = 11,2 L."
+            ]
+          }
+        },
+        {
+          "titre": "La concentration d’une solution",
+          "paragraphes": [
+            "Une solution est obtenue en dissolvant un soluté dans un solvant, souvent l’eau. Sa concentration molaire C est la quantité de soluté dissoute par litre de solution, en mol/L.",
+            "On utilise aussi la concentration massique Cm, en g/L. Les deux sont liées par la masse molaire du soluté : Cm = C × M."
+          ],
+          "formule": "C = n ÷ V",
+          "exemple": {
+            "enonce": "On dissout 5,85 g de chlorure de sodium dans de l’eau pour obtenir 0,5 L de solution. Calculez sa concentration molaire. (Na = 23 g/mol, Cl = 35,5 g/mol)",
+            "solution": [
+              "M(NaCl) = 23 + 35,5 = 58,5 g/mol.",
+              "n = 5,85 ÷ 58,5 = 0,1 mol.",
+              "C = n ÷ V = 0,1 ÷ 0,5 = 0,2 mol/L."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une mole contient 6,02 × 10²³ entités : c’est le nombre d’Avogadro.",
+        "n = m ÷ M : la quantité de matière est la masse divisée par la masse molaire.",
+        "Pour un gaz, n = V ÷ Vm, avec Vm ≈ 22,4 L/mol à 0 °C sous la pression normale.",
+        "La concentration molaire d’une solution vaut C = n ÷ V, en mol/L."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la masse molaire du dioxyde de carbone CO₂ ? (C = 12 g/mol, O = 16 g/mol)",
+          "choix": ["28 g/mol", "44 g/mol", "40 g/mol", "32 g/mol"],
+          "bonne": 1,
+          "explication": "M(CO₂) = 12 + 2 × 16 = 12 + 32 = 44 g/mol."
+        },
+        {
+          "question": "Combien de moles contiennent 36 g d’eau ? (M = 18 g/mol)",
+          "choix": ["2 mol", "0,5 mol", "18 mol", "648 mol"],
+          "bonne": 0,
+          "explication": "n = m ÷ M = 36 ÷ 18 = 2 mol."
+        },
+        {
+          "question": "Quel volume occupent 2 mol de dioxygène à 0 °C sous la pression normale ?",
+          "choix": ["11,2 L", "22,4 L", "44,8 L", "2 L"],
+          "bonne": 2,
+          "explication": "V = n × Vm = 2 × 22,4 = 44,8 L."
+        },
+        {
+          "question": "On dissout 0,2 mol de sucre pour obtenir 0,5 L de solution. Quelle est la concentration molaire ?",
+          "choix": ["0,1 mol/L", "0,4 mol/L", "0,7 mol/L", "2,5 mol/L"],
+          "bonne": 1,
+          "explication": "C = n ÷ V = 0,2 ÷ 0,5 = 0,4 mol/L."
+        },
+        {
+          "question": "Combien d’atomes contient une mole de fer ?",
+          "choix": ["56", "1", "6,02 × 10²³", "6,02 × 10⁻²³"],
+          "bonne": 2,
+          "explication": "Une mole de n’importe quelle entité en contient 6,02 × 10²³. Le nombre 56 est la masse molaire du fer, en g/mol."
+        }
+      ]
+    },
+    {
+      "id": "reaction-chimique",
+      "titre": "La réaction chimique et son équation-bilan",
+      "resume": "Écrire et équilibrer l’équation-bilan d’une réaction, calculer les quantités de réactifs et de produits, et trouver le réactif limitant.",
+      "duree": 12,
+      "labo": "chimie",
+      "sections": [
+        {
+          "titre": "Transformation chimique et réaction",
+          "paragraphes": [
+            "Au cours d’une transformation chimique, des corps disparaissent, les réactifs, et de nouveaux corps apparaissent, les produits. La combustion du charbon de bois dans un fourneau consomme du carbone et du dioxygène, et produit du dioxyde de carbone.",
+            "Pendant la réaction, les atomes ne sont ni créés ni détruits : ils se réarrangent. Les éléments et la masse totale se conservent : c’est la loi de Lavoisier."
+          ]
+        },
+        {
+          "titre": "Écrire et équilibrer l’équation-bilan",
+          "paragraphes": [
+            "L’équation-bilan écrit les formules des réactifs à gauche et celles des produits à droite, séparées par une flèche. On place devant chaque formule un coefficient, pour que chaque élément compte autant d’atomes de chaque côté.",
+            "On ne change jamais les indices d’une formule : on ne modifie que les coefficients. Le coefficient 1 ne s’écrit pas."
+          ],
+          "formule": "CH₄ + 2 O₂ → CO₂ + 2 H₂O",
+          "exemple": {
+            "enonce": "Équilibrez l’équation de la combustion de l’aluminium : Al + O₂ → Al₂O₃.",
+            "solution": [
+              "L’oxygène : 2 atomes à gauche, 3 à droite. Le plus petit multiple commun est 6 : on écrit 3 O₂ et 2 Al₂O₃.",
+              "L’aluminium : il y a maintenant 4 atomes à droite, donc on écrit 4 Al.",
+              "4 Al + 3 O₂ → 2 Al₂O₃. On vérifie : 4 Al et 6 O de chaque côté."
+            ]
+          }
+        },
+        {
+          "titre": "Les proportions de la réaction",
+          "paragraphes": [
+            "Les coefficients donnent les proportions en moles. Dans CH₄ + 2 O₂ → CO₂ + 2 H₂O, une mole de méthane réagit avec deux moles de dioxygène et forme une mole de dioxyde de carbone et deux moles d’eau.",
+            "Pour calculer une masse, on passe toujours par les moles. On convertit la masse en moles avec n = m ÷ M, on applique les proportions de l’équation, puis on revient à une masse."
+          ],
+          "exemple": {
+            "enonce": "Quelle masse de dioxyde de carbone produit la combustion complète de 24 g de carbone ? (C + O₂ → CO₂ ; C = 12 g/mol, O = 16 g/mol)",
+            "solution": [
+              "n(C) = 24 ÷ 12 = 2 mol.",
+              "D’après l’équation, 1 mol de C donne 1 mol de CO₂ : n(CO₂) = 2 mol.",
+              "M(CO₂) = 44 g/mol, donc m = 2 × 44 = 88 g."
+            ]
+          }
+        },
+        {
+          "titre": "Le réactif limitant",
+          "paragraphes": [
+            "Si les réactifs ne sont pas dans les proportions de l’équation, l’un d’eux est épuisé le premier : c’est le réactif limitant. La réaction s’arrête quand il a disparu ; l’autre réactif est en excès.",
+            "Pour le trouver, on divise la quantité de chaque réactif par son coefficient : le plus petit résultat désigne le réactif limitant."
+          ],
+          "exemple": {
+            "enonce": "On fait réagir 3 mol de dihydrogène et 2 mol de dioxygène : 2 H₂ + O₂ → 2 H₂O. Quel est le réactif limitant, et quelle quantité d’eau se forme ?",
+            "solution": [
+              "Pour H₂ : 3 ÷ 2 = 1,5. Pour O₂ : 2 ÷ 1 = 2.",
+              "Le plus petit résultat est celui de H₂ : le dihydrogène est le réactif limitant.",
+              "Les 3 mol de H₂ consomment 1,5 mol de O₂ ; il reste 0,5 mol de O₂.",
+              "Il se forme 3 mol d’eau."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Au cours d’une réaction, les atomes se conservent, donc la masse totale aussi : c’est la loi de Lavoisier.",
+        "On équilibre une équation en changeant les coefficients, jamais les indices.",
+        "Les coefficients donnent les proportions en moles des réactifs et des produits.",
+        "Le réactif limitant a le plus petit rapport quantité ÷ coefficient ; il fixe la quantité de produits formés."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle équation est équilibrée ?",
+          "choix": ["H₂ + O₂ → H₂O", "2 H₂ + O₂ → 2 H₂O", "H₂ + 2 O₂ → 2 H₂O", "2 H₂ + 2 O₂ → H₂O"],
+          "bonne": 1,
+          "explication": "Dans 2 H₂ + O₂ → 2 H₂O, on compte 4 H et 2 O de chaque côté. C’est la seule équation équilibrée."
+        },
+        {
+          "question": "Le fer et le soufre réagissent selon Fe + S → FeS. On fait réagir exactement 56 g de fer et 32 g de soufre. Quelle masse de sulfure de fer obtient-on ?",
+          "choix": ["24 g", "56 g", "88 g", "32 g"],
+          "bonne": 2,
+          "explication": "Les deux réactifs disparaissent entièrement. D’après la loi de Lavoisier, la masse se conserve : 56 + 32 = 88 g."
+        },
+        {
+          "question": "Dans 2 CO + O₂ → 2 CO₂, combien de moles de CO₂ obtient-on avec 4 mol de CO, le dioxygène étant en excès ?",
+          "choix": ["2 mol", "4 mol", "8 mol", "1 mol"],
+          "bonne": 1,
+          "explication": "Les coefficients de CO et de CO₂ sont égaux, 2 et 2 : 4 mol de CO donnent 4 mol de CO₂."
+        },
+        {
+          "question": "Quels coefficients équilibrent N₂ + H₂ → NH₃ ?",
+          "choix": ["1, 1, 2", "2, 3, 1", "1, 3, 2", "1, 3, 1"],
+          "bonne": 2,
+          "explication": "N₂ + 3 H₂ → 2 NH₃ : 2 N et 6 H de chaque côté."
+        },
+        {
+          "question": "On fait réagir 2 mol de H₂ avec 2 mol de O₂, selon 2 H₂ + O₂ → 2 H₂O. Quel est le réactif limitant ?",
+          "choix": ["Le dihydrogène", "Le dioxygène", "Aucun : les proportions sont exactes"],
+          "bonne": 0,
+          "explication": "Pour H₂ : 2 ÷ 2 = 1 ; pour O₂ : 2 ÷ 1 = 2. Le dihydrogène a le plus petit rapport : il est épuisé le premier."
+        }
+      ]
+    }
+  ]
+}

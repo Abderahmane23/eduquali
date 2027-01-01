@@ -1,0 +1,407 @@
+{
+  "id": "philosophie",
+  "nom": "Philosophie",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "qu-est-ce-que-la-philosophie",
+      "titre": "Qu’est-ce que la philosophie ?",
+      "resume": "Définir la philosophie, son objet et son statut, et comprendre pourquoi elle commence par l’étonnement.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Le sens du mot",
+          "paragraphes": [
+            "Le mot philosophie vient du grec philein, aimer, et sophia, la sagesse ou le savoir : c’est l’amour de la sagesse. Selon une tradition rapportée dans l’Antiquité, Pythagore aurait été le premier à se dire philosophe plutôt que sage.",
+            "Le philosophe ne prétend pas posséder la sagesse : il la recherche. Dans l’Apologie de Socrate écrite par Platon, Socrate se juge plus sage que d’autres sur un seul point : il ne croit pas savoir ce qu’il ne sait pas."
+          ]
+        },
+        {
+          "titre": "L’étonnement, point de départ",
+          "paragraphes": [
+            "Pour Platon comme pour Aristote, la philosophie commence par l’étonnement : on s’étonne de ce qui paraît aller de soi. Pourquoi y a-t-il quelque chose plutôt que rien ? Qu’est-ce qu’une vie juste ?",
+            "Philosopher, c’est passer de l’opinion, qu’on reçoit sans l’examiner, à une réflexion qui cherche des raisons. Le philosophe questionne les évidences, les préjugés et les idées toutes faites."
+          ]
+        },
+        {
+          "titre": "L’objet et le statut de la philosophie",
+          "paragraphes": [
+            "Chaque science étudie un domaine précis : la nature, le vivant, les nombres. La philosophie porte sur des questions plus générales, qui concernent tout être humain : la vérité, la liberté, le bien, le bonheur, le sens de l’existence.",
+            "Elle n’est pas une science expérimentale : ses questions ne se tranchent pas par une mesure. Mais elle n’est pas une simple opinion, car elle argumente de façon rigoureuse.",
+            "Dans l’Antiquité, la philosophie englobait tous les savoirs ; les sciences s’en sont détachées peu à peu."
+          ]
+        },
+        {
+          "titre": "La philosophie en Afrique",
+          "paragraphes": [
+            "La réflexion philosophique existe dans toutes les cultures. Les proverbes, les contes et les enseignements des sages africains transmettent des réflexions sur la vie, la mort, la justice et la communauté.",
+            "Au XVIIe siècle, un traité attribué à l’Éthiopien Zera Yacob, le Hatata, soumet les croyances à l’examen de la raison. Au XVIIIe siècle, Anton Wilhelm Amo, né dans l’actuel Ghana, enseigne la philosophie dans des universités allemandes."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Philosophie signifie amour de la sagesse : le philosophe cherche la sagesse sans prétendre la posséder.",
+        "Pour Platon et Aristote, la philosophie naît de l’étonnement.",
+        "Philosopher, c’est passer de l’opinion à une réflexion argumentée.",
+        "La philosophie porte sur des questions générales : la vérité, la liberté, le bien, le sens de la vie."
+      ],
+      "exercices": [
+        {
+          "question": "Que signifie le mot philosophie ?",
+          "choix": ["L’amour de la sagesse", "La science des nombres", "L’art de bien parler", "L’étude des étoiles"],
+          "bonne": 0,
+          "explication": "Le mot vient du grec philein, aimer, et sophia, la sagesse : la philosophie est l’amour de la sagesse."
+        },
+        {
+          "question": "Selon Platon et Aristote, par quoi commence la philosophie ?",
+          "choix": ["Par la peur", "Par l’étonnement", "Par la richesse", "Par la guerre"],
+          "bonne": 1,
+          "explication": "On se met à philosopher quand on s’étonne de ce qui semblait évident, et qu’on cherche à le comprendre."
+        },
+        {
+          "question": "Qu’est-ce qui distingue la réflexion philosophique de l’opinion ?",
+          "choix": ["Elle est plus longue", "Elle est toujours écrite", "Elle cherche des raisons et argumente", "Elle ne pose pas de questions"],
+          "bonne": 2,
+          "explication": "L’opinion est reçue sans examen ; la réflexion philosophique justifie ce qu’elle avance par des arguments."
+        },
+        {
+          "question": "Laquelle de ces questions est une question philosophique ?",
+          "choix": ["Quelle est la capitale de la Guinée ?", "Qu’est-ce qu’une vie juste ?", "Combien font 7 × 8 ?", "Quelle heure est-il ?"],
+          "bonne": 1,
+          "explication": "Les autres questions ont une réponse qu’on peut vérifier. La question de la vie juste concerne tout être humain et demande une réflexion argumentée."
+        },
+        {
+          "question": "Quel philosophe né dans l’actuel Ghana a enseigné en Allemagne au XVIIIe siècle ?",
+          "choix": ["Anton Wilhelm Amo", "Zera Yacob", "Socrate", "Aristote"],
+          "bonne": 0,
+          "explication": "Anton Wilhelm Amo, né dans l’actuel Ghana, a étudié puis enseigné la philosophie dans des universités allemandes."
+        }
+      ]
+    },
+    {
+      "id": "methodes-de-la-philosophie",
+      "titre": "Les méthodes de la philosophie : intuition et raison",
+      "resume": "Distinguer la méthode intuitive et la méthode rationnelle, et découvrir les règles de la méthode de Descartes.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Connaître par intuition",
+          "paragraphes": [
+            "L’intuition est une connaissance directe et immédiate, sans raisonnement. On saisit d’un coup que l’on existe, ou qu’un tout est plus grand que sa partie.",
+            "Pour le philosophe français Henri Bergson, l’intuition permet de saisir de l’intérieur la vie et la durée vécue, là où l’intelligence découpe et mesure.",
+            "L’intuition a une limite : elle est difficile à communiquer et à vérifier. Une impression vive peut être fausse."
+          ]
+        },
+        {
+          "titre": "Connaître par la raison",
+          "paragraphes": [
+            "La méthode rationnelle avance par étapes, en enchaînant des raisonnements que chacun peut vérifier. Elle part de principes clairs et en tire des conséquences.",
+            "On distingue la déduction, qui va du général au particulier, et l’induction, qui va de cas particuliers observés à une loi générale."
+          ],
+          "exemple": {
+            "enonce": "Déduction ou induction ? A : « Tous les métaux conduisent l’électricité ; le cuivre est un métal ; donc le cuivre conduit l’électricité. » B : « Tous les corbeaux que j’ai vus étaient noirs ; donc tous les corbeaux sont noirs. »",
+            "solution": [
+              "A part d’une règle générale et l’applique à un cas : c’est une déduction. Si les prémisses sont vraies, la conclusion est certaine.",
+              "B part de cas observés pour en tirer une loi : c’est une induction. La conclusion est probable, mais un seul corbeau blanc suffirait à la réfuter."
+            ]
+          }
+        },
+        {
+          "titre": "La méthode de Descartes",
+          "paragraphes": [
+            "Dans le Discours de la méthode, publié en 1637, René Descartes propose quatre règles pour bien conduire sa raison.",
+            "La règle de l’évidence : ne tenir pour vrai que ce qui est clair et distinct. La règle de l’analyse : diviser chaque difficulté en autant de parties qu’il le faut.",
+            "La règle de l’ordre : aller des idées les plus simples aux plus complexes. La règle du dénombrement : tout revoir pour ne rien oublier.",
+            "Descartes commence par douter de tout ce qui peut être mis en doute. Une vérité résiste à ce doute : « Je pense, donc je suis »."
+          ]
+        },
+        {
+          "titre": "Intuition et raison se complètent",
+          "paragraphes": [
+            "Les deux méthodes ne s’opposent pas toujours. Descartes lui-même fait reposer la déduction sur des intuitions premières, évidentes.",
+            "En philosophie, une idée, même née d’une intuition, doit ensuite être justifiée par des arguments pour être partagée et discutée."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’intuition est une connaissance directe, sans raisonnement.",
+        "La raison procède par étapes vérifiables : la déduction va du général au particulier, l’induction du particulier au général.",
+        "Descartes propose quatre règles : évidence, analyse, ordre, dénombrement.",
+        "« Je pense, donc je suis » est la première certitude que Descartes trouve par le doute."
+      ],
+      "exercices": [
+        {
+          "question": "Qui a écrit le Discours de la méthode ?",
+          "choix": ["Platon", "René Descartes", "Henri Bergson", "Karl Marx"],
+          "bonne": 1,
+          "explication": "René Descartes publie le Discours de la méthode en 1637."
+        },
+        {
+          "question": "Un raisonnement qui va du général au particulier est :",
+          "choix": ["une déduction", "une induction", "une intuition"],
+          "bonne": 0,
+          "explication": "La déduction applique une règle générale à un cas particulier. L’induction fait le chemin inverse."
+        },
+        {
+          "question": "Quelle règle de Descartes demande de diviser une difficulté en plusieurs parties ?",
+          "choix": ["L’évidence", "L’analyse", "L’ordre", "Le dénombrement"],
+          "bonne": 1,
+          "explication": "La règle de l’analyse demande de diviser chaque difficulté en autant de parties qu’il le faut pour la résoudre."
+        },
+        {
+          "question": "« J’ai observé que le soleil se lève chaque matin ; il se lèvera donc demain. » De quel raisonnement s’agit-il ?",
+          "choix": ["Une déduction", "Une intuition", "Une induction", "Un doute"],
+          "bonne": 2,
+          "explication": "On part de cas observés pour en tirer une règle générale : c’est une induction."
+        },
+        {
+          "question": "Quelle est la première certitude que Descartes trouve par le doute ?",
+          "choix": ["« L’homme est la mesure de toutes choses »", "« Je pense, donc je suis »", "« Tout coule »"],
+          "bonne": 1,
+          "explication": "Même s’il doute de tout, Descartes ne peut douter qu’il pense, donc qu’il existe. Les deux autres phrases sont attribuées à Protagoras et à Héraclite."
+        }
+      ]
+    },
+    {
+      "id": "idealisme-et-materialisme",
+      "titre": "La question fondamentale : idéalisme et matérialisme",
+      "resume": "Comprendre la question du rapport entre la pensée et la matière, et les deux grandes réponses qu’on lui donne : l’idéalisme et le matérialisme.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La question fondamentale",
+          "paragraphes": [
+            "Friedrich Engels appelle « grande question fondamentale » de la philosophie celle du rapport entre la pensée et l’être, entre l’esprit et la matière. Qu’est-ce qui vient en premier : l’esprit ou la matière ?",
+            "Selon la réponse qu’ils donnent, les philosophes se rangent en deux grands camps : l’idéalisme et le matérialisme."
+          ]
+        },
+        {
+          "titre": "L’idéalisme",
+          "paragraphes": [
+            "Pour l’idéalisme, l’esprit, la pensée ou l’idée sont premiers, et la matière en dépend. Platon pense que les choses sensibles ne sont que des copies imparfaites des Idées, qui sont éternelles.",
+            "Pour l’Irlandais George Berkeley, au XVIIIe siècle, être, c’est être perçu : les choses n’existent que dans les esprits qui les perçoivent. Pour l’Allemand Hegel, toute l’histoire est le développement de l’Esprit."
+          ]
+        },
+        {
+          "titre": "Le matérialisme",
+          "paragraphes": [
+            "Pour le matérialisme, la matière est première : elle existe indépendamment de la pensée, et la pensée est une activité de la matière organisée, le cerveau.",
+            "Dans l’Antiquité, Démocrite puis Épicure expliquent tout par des atomes qui se déplacent dans le vide. Au XIXe siècle, Marx et Engels développent un matérialisme historique : ce sont les conditions matérielles de la vie qui déterminent la conscience des hommes."
+          ],
+          "exemple": {
+            "enonce": "Classez ces deux phrases. A : « Les idées viennent des expériences que nous faisons du monde matériel. » B : « Le monde visible n’est que l’ombre d’un monde d’Idées parfaites. »",
+            "solution": [
+              "A fait dépendre les idées du monde matériel : la matière est première. C’est une position matérialiste.",
+              "B fait du monde visible une copie des Idées : l’idée est première. C’est une position idéaliste, celle de Platon."
+            ]
+          }
+        },
+        {
+          "titre": "Pourquoi ce débat compte",
+          "paragraphes": [
+            "La question touche à la connaissance : peut-on connaître le monde tel qu’il est, ou seulement les idées que nous en avons ? Elle touche aussi à l’action : pour changer la société, faut-il d’abord changer les idées ou les conditions de vie ?",
+            "Beaucoup de philosophes cherchent des positions intermédiaires. L’important est d’examiner les arguments de chaque camp avant de juger."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La question fondamentale porte sur le rapport entre la pensée et la matière.",
+        "L’idéalisme affirme que l’esprit est premier : Platon, Berkeley, Hegel.",
+        "Le matérialisme affirme que la matière est première : Démocrite, Épicure, Marx.",
+        "Pour Marx, les conditions matérielles de la vie déterminent la conscience."
+      ],
+      "exercices": [
+        {
+          "question": "Pour l’idéalisme, qu’est-ce qui est premier ?",
+          "choix": ["La matière", "L’esprit ou l’idée", "Le corps"],
+          "bonne": 1,
+          "explication": "L’idéalisme fait de l’esprit, ou de l’idée, la réalité première dont la matière dépend."
+        },
+        {
+          "question": "Lequel de ces philosophes est matérialiste ?",
+          "choix": ["Platon", "Berkeley", "Démocrite", "Hegel"],
+          "bonne": 2,
+          "explication": "Démocrite explique tout par des atomes et du vide. Platon, Berkeley et Hegel sont idéalistes."
+        },
+        {
+          "question": "Quel philosophe soutient qu’être, c’est être perçu ?",
+          "choix": ["George Berkeley", "Karl Marx", "Épicure", "René Descartes"],
+          "bonne": 0,
+          "explication": "Pour Berkeley, philosophe idéaliste du XVIIIe siècle, les choses n’existent qu’en tant qu’elles sont perçues par un esprit."
+        },
+        {
+          "question": "Selon Démocrite, de quoi toute chose est-elle faite ?",
+          "choix": ["D’idées", "D’atomes et de vide", "D’esprit", "De nombres"],
+          "bonne": 1,
+          "explication": "Pour Démocrite, tout est fait d’atomes, des particules indivisibles qui se déplacent dans le vide."
+        },
+        {
+          "question": "Quelle phrase exprime une position matérialiste ?",
+          "choix": ["Le monde n’existe que dans nos esprits.", "Les choses sont des copies d’Idées éternelles.", "La pensée est une activité du cerveau."],
+          "bonne": 2,
+          "explication": "Faire de la pensée une activité du cerveau, c’est faire dépendre l’esprit de la matière : c’est une position matérialiste."
+        }
+      ]
+    },
+    {
+      "id": "branches-de-la-philosophie",
+      "titre": "Les branches de la philosophie",
+      "resume": "Connaître les grands domaines de la philosophie : la métaphysique, la logique, l’éthique, l’esthétique et la psychologie.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La métaphysique",
+          "paragraphes": [
+            "La métaphysique étudie ce qui dépasse l’expérience sensible : l’être, l’âme, Dieu, l’origine et le sens du monde. Son nom vient d’ouvrages d’Aristote qui étaient placés après sa Physique dans l’édition de ses œuvres.",
+            "Ses questions sont parmi les plus anciennes : pourquoi le monde existe-t-il ? L’âme survit-elle au corps ?"
+          ]
+        },
+        {
+          "titre": "La logique",
+          "paragraphes": [
+            "La logique étudie les règles du raisonnement correct. Aristote en est considéré comme le fondateur, avec sa théorie du syllogisme.",
+            "Un syllogisme comprend deux prémisses et une conclusion : « Tous les hommes sont mortels ; or Socrate est un homme ; donc Socrate est mortel. »",
+            "Un raisonnement peut être valide dans sa forme et aboutir pourtant à une conclusion fausse, si l’une de ses prémisses est fausse."
+          ],
+          "exemple": {
+            "enonce": "Examinez ce raisonnement : « Tous les oiseaux volent ; or l’autruche est un oiseau ; donc l’autruche vole. »",
+            "solution": [
+              "La forme est celle d’un syllogisme valide : si les deux prémisses étaient vraies, la conclusion le serait aussi.",
+              "Mais la première prémisse est fausse : certains oiseaux, comme l’autruche, ne volent pas.",
+              "La conclusion est donc fausse, alors que la forme du raisonnement est correcte."
+            ]
+          }
+        },
+        {
+          "titre": "L’éthique et l’esthétique",
+          "paragraphes": [
+            "L’éthique, ou morale, réfléchit sur le bien et le mal, le devoir, la justice et le bonheur. Elle se demande comment agir et comment bien vivre avec les autres.",
+            "L’esthétique étudie le beau et l’art : qu’est-ce qui rend une œuvre belle ? Le goût est-il une affaire personnelle, ou peut-on s’accorder sur la beauté d’un masque, d’un chant ou d’un tissu ?"
+          ]
+        },
+        {
+          "titre": "La psychologie",
+          "paragraphes": [
+            "La psychologie a longtemps été une branche de la philosophie : elle étudiait l’âme, la conscience, les passions et la volonté. Elle est devenue une science à part entière à la fin du XIXe siècle, avec des méthodes expérimentales.",
+            "La philosophie continue pourtant de s’interroger sur la conscience, l’inconscient, le désir et la personne."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La métaphysique étudie ce qui dépasse l’expérience : l’être, l’âme, Dieu, le sens du monde.",
+        "La logique étudie les règles du raisonnement correct ; Aristote en est le fondateur.",
+        "L’éthique réfléchit sur le bien et l’action ; l’esthétique sur le beau et l’art.",
+        "La psychologie, d’abord branche de la philosophie, est devenue une science à la fin du XIXe siècle."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle branche étudie les règles du raisonnement correct ?",
+          "choix": ["L’esthétique", "La logique", "La métaphysique", "L’éthique"],
+          "bonne": 1,
+          "explication": "La logique étudie la forme des raisonnements et les conditions de leur validité."
+        },
+        {
+          "question": "Quelle branche réfléchit sur le bien, le mal et le devoir ?",
+          "choix": ["L’éthique", "La logique", "L’esthétique", "La psychologie"],
+          "bonne": 0,
+          "explication": "L’éthique, ou morale, s’interroge sur la façon d’agir bien et de bien vivre avec les autres."
+        },
+        {
+          "question": "Qui est considéré comme le fondateur de la logique ?",
+          "choix": ["Descartes", "Marx", "Aristote", "Bergson"],
+          "bonne": 2,
+          "explication": "Aristote, au IVe siècle avant notre ère, a élaboré la théorie du syllogisme, base de la logique classique."
+        },
+        {
+          "question": "« Tous les poissons vivent dans l’eau ; or la carpe est un poisson ; donc la carpe vit dans l’eau. » Qu’est-ce que c’est ?",
+          "choix": ["Une métaphore", "Un syllogisme", "Une induction", "Un proverbe"],
+          "bonne": 1,
+          "explication": "Deux prémisses suivies d’une conclusion qui en découle nécessairement : c’est un syllogisme."
+        },
+        {
+          "question": "Quelle branche s’interroge sur le beau et sur l’art ?",
+          "choix": ["La métaphysique", "La logique", "L’éthique", "L’esthétique"],
+          "bonne": 3,
+          "explication": "L’esthétique étudie le beau, le goût et les œuvres d’art."
+        }
+      ]
+    },
+    {
+      "id": "existence-sociale",
+      "titre": "Les fondements de l’existence sociale",
+      "resume": "Réfléchir à ce qui unit les êtres humains en société : la famille, le clan, l’ethnie, la caste, l’école, la nation et l’État.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "L’homme, un être social",
+          "paragraphes": [
+            "Pour Aristote, l’homme est « un animal politique » : il ne se réalise pleinement que dans la cité, avec les autres. Un être humain isolé dès sa naissance ne pourrait développer ni le langage ni la culture.",
+            "La sphère sociale est l’ensemble des groupes auxquels chacun appartient et des règles qui organisent la vie commune."
+          ]
+        },
+        {
+          "titre": "Les communautés de naissance",
+          "paragraphes": [
+            "La famille est le premier groupe social : elle assure la naissance, l’éducation et la protection des enfants. En Afrique, la famille élargie réunit souvent grands-parents, oncles, tantes et cousins autour d’un même chef de famille.",
+            "Le clan regroupe des familles qui se reconnaissent un ancêtre commun, souvent signalé par un nom et des interdits partagés. La tribu et l’ethnie sont des ensembles plus vastes, unis par une langue, une culture et une histoire.",
+            "La caste est un groupe fermé et héréditaire, souvent lié à un métier, comme certains groupes de forgerons ou de griots en Afrique de l’Ouest. Elle pose la question de l’égalité entre les personnes."
+          ]
+        },
+        {
+          "titre": "Les institutions",
+          "paragraphes": [
+            "L’école transmet les savoirs et des valeurs communes ; elle forme le citoyen au-delà de sa famille et de son ethnie.",
+            "La nation est une communauté de personnes qui partagent une histoire, une culture et la volonté de vivre ensemble. Pour Ernest Renan, l’existence d’une nation est « un plébiscite de tous les jours ».",
+            "L’État est l’organisation politique qui exerce l’autorité sur un territoire et une population, par des lois et des institutions. Pour le sociologue Max Weber, il détient le monopole de la violence physique légitime."
+          ]
+        },
+        {
+          "titre": "Dépasser les appartenances",
+          "paragraphes": [
+            "Chaque personne appartient à plusieurs groupes à la fois : une famille, une ethnie, une école, une nation. Ces appartenances donnent une identité, mais elles peuvent aussi enfermer et opposer.",
+            "La réflexion philosophique invite à les articuler avec ce qui est commun à tous : la dignité humaine et l’égalité des citoyens devant la loi."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Pour Aristote, l’homme est un animal politique : il se réalise dans la vie en société.",
+        "La famille, le clan, la tribu, l’ethnie et la caste sont des groupes liés à la naissance.",
+        "L’école, la nation et l’État organisent une vie commune plus large.",
+        "L’État exerce l’autorité sur un territoire par des lois ; la nation repose sur une histoire partagée et la volonté de vivre ensemble."
+      ],
+      "exercices": [
+        {
+          "question": "Qui a défini l’homme comme « un animal politique » ?",
+          "choix": ["Aristote", "Descartes", "Renan", "Weber"],
+          "bonne": 0,
+          "explication": "C’est Aristote, dans sa Politique : l’homme est fait pour vivre dans la cité, avec les autres."
+        },
+        {
+          "question": "Quel est le premier groupe social de l’enfant ?",
+          "choix": ["L’État", "La famille", "La nation", "L’école"],
+          "bonne": 1,
+          "explication": "La famille accueille l’enfant dès sa naissance, l’éduque et le protège : c’est son premier groupe social."
+        },
+        {
+          "question": "Qu’est-ce qui caractérise une caste ?",
+          "choix": ["C’est une association sportive", "C’est un groupe fermé et héréditaire", "C’est un parti politique"],
+          "bonne": 1,
+          "explication": "On naît dans une caste et on y reste : c’est un groupe fermé et héréditaire, souvent lié à un métier."
+        },
+        {
+          "question": "Pour Renan, qu’est-ce qui fait exister une nation ?",
+          "choix": ["Une race commune", "Une langue unique", "Un plébiscite de tous les jours", "Un territoire sans frontières"],
+          "bonne": 2,
+          "explication": "Pour Renan, une nation repose sur un passé partagé et sur la volonté, renouvelée chaque jour, de vivre ensemble."
+        },
+        {
+          "question": "Quelle organisation exerce l’autorité sur un territoire par des lois et des institutions ?",
+          "choix": ["Le clan", "La famille", "La caste", "L’État"],
+          "bonne": 3,
+          "explication": "L’État gouverne un territoire et sa population par des lois, des institutions et une administration."
+        }
+      ]
+    }
+  ]
+}

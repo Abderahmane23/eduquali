@@ -1,0 +1,477 @@
+{
+  "id": "anglais",
+  "nom": "Anglais",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "narrative-tenses",
+      "titre": "Narrative tenses: past continuous and past perfect",
+      "resume": "Raconter au passé en anglais avec le past simple, le past continuous et le past perfect.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Le past continuous",
+          "paragraphes": [
+            "Le past continuous décrit une action en cours à un moment du passé. Il se forme avec was ou were suivi du verbe en -ing : I was reading, they were playing.",
+            "Il plante souvent le décor d’un récit, tandis que le past simple raconte les événements. On le trouve avec when et while : « I was walking home when it started to rain. »"
+          ],
+          "formule": "was / were + verbe-ing",
+          "exemple": {
+            "enonce": "Complétez : « While we (watch) the match, the lights (go) out. »",
+            "solution": [
+              "L’action en cours, regarder le match, se met au past continuous : we were watching.",
+              "L’événement qui l’interrompt se met au past simple : go devient went.",
+              "Résultat : While we were watching the match, the lights went out."
+            ]
+          }
+        },
+        {
+          "titre": "Le past perfect",
+          "paragraphes": [
+            "Le past perfect exprime une action antérieure à une autre action passée : c’est le passé du passé. Il se forme avec had suivi du participe passé : she had left, we had eaten.",
+            "Exemple : « When I arrived at the station, the train had already left. » Le départ du train vient avant l’arrivée : il est au past perfect."
+          ],
+          "formule": "had + participe passé"
+        },
+        {
+          "titre": "Enchaîner les temps dans un récit",
+          "paragraphes": [
+            "Le past simple fait avancer l’histoire, le past continuous décrit ce qui était en cours, le past perfect revient en arrière. After, before, by the time et already accompagnent souvent le past perfect.",
+            "Comparez : « When she came, we had dinner » (nous avons dîné après son arrivée) et « When she came, we had had dinner » (le dîner était déjà fini)."
+          ],
+          "exemple": {
+            "enonce": "Dans « By the time the doctor arrived, the patient had fallen asleep », quelle action vient en premier ?",
+            "solution": [
+              "« had fallen asleep » est au past perfect : c’est l’action la plus ancienne.",
+              "« arrived » est au past simple : c’est l’action la plus récente.",
+              "Ordre : le patient s’est endormi, puis le médecin est arrivé."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Past continuous : was ou were + verbe-ing, pour une action en cours dans le passé.",
+        "Past perfect : had + participe passé, pour une action antérieure à une autre action passée.",
+        "Dans un récit, le past simple raconte les événements et le past continuous décrit le décor.",
+        "After, before, by the time et already accompagnent souvent le past perfect."
+      ],
+      "exercices": [
+        {
+          "question": "Complete: « I … TV when the phone rang. »",
+          "choix": ["watched", "was watching", "had watched", "am watching"],
+          "bonne": 1,
+          "explication": "Regarder la télévision était en cours quand le téléphone a sonné : on emploie le past continuous, was watching."
+        },
+        {
+          "question": "Complete: « When we reached the stadium, the match … already … . »",
+          "choix": ["has / started", "had / started", "was / starting", "did / start"],
+          "bonne": 1,
+          "explication": "Le match a commencé avant notre arrivée : c’est le passé du passé, donc le past perfect, had already started."
+        },
+        {
+          "question": "Which sentence is correct?",
+          "choix": ["They were playing football.", "They was playing football.", "They were play football.", "They playing football."],
+          "bonne": 0,
+          "explication": "Avec they, on emploie were, suivi du verbe en -ing : They were playing football."
+        },
+        {
+          "question": "« She had finished her homework before dinner. » What happened first?",
+          "choix": ["Dinner", "Her homework", "Both at the same time"],
+          "bonne": 1,
+          "explication": "« had finished » est au past perfect : les devoirs ont été finis avant le dîner."
+        },
+        {
+          "question": "Complete: « While my mother … , my father was reading. »",
+          "choix": ["had cooked", "cooks", "was cooking", "cooked"],
+          "bonne": 2,
+          "explication": "While relie ici deux actions en cours en même temps : on emploie le past continuous dans les deux propositions, was cooking."
+        }
+      ]
+    },
+    {
+      "id": "modals",
+      "titre": "Modal verbs: obligation, advice and possibility",
+      "resume": "Employer must, have to, should, can, may et might pour exprimer l’obligation, le conseil, la permission et la possibilité.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Ce qu’est un modal",
+          "paragraphes": [
+            "Les modaux, comme can, could, may, might, must, should, will et would, se placent devant la base verbale, sans to. Ils ne prennent pas de -s à la troisième personne : « She can swim », jamais « She cans swim ».",
+            "À la forme négative, on ajoute not : cannot (can’t), must not (mustn’t), should not (shouldn’t). À la forme interrogative, on inverse le modal et le sujet : « Can you help me? »"
+          ]
+        },
+        {
+          "titre": "L’obligation et l’interdiction",
+          "paragraphes": [
+            "Must exprime une obligation ressentie par celui qui parle : « I must study tonight. » Have to exprime une obligation qui vient de l’extérieur, d’une règle : « Students have to wear a uniform. »",
+            "Attention : mustn’t exprime une interdiction, mais don’t have to exprime une absence d’obligation. « You mustn’t smoke here » : c’est interdit. « You don’t have to come » : ce n’est pas obligatoire."
+          ],
+          "formule": "mustn’t = interdit · don’t have to = pas obligatoire"
+        },
+        {
+          "titre": "Le conseil, la permission et la possibilité",
+          "paragraphes": [
+            "Should donne un conseil : « You should drink more water. » Can et may demandent ou donnent une permission ; may est plus poli : « May I come in? »",
+            "May et might expriment une possibilité : « It might rain tomorrow. » Must peut aussi exprimer une déduction presque certaine, « He must be tired after the journey », et can’t une impossibilité logique, « That can’t be true »."
+          ],
+          "exemple": {
+            "enonce": "Choisissez le modal : « You look ill. You … see a doctor. »",
+            "solution": [
+              "La phrase donne un conseil à quelqu’un qui semble malade.",
+              "Le modal du conseil est should.",
+              "Résultat : You look ill. You should see a doctor."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Un modal est suivi de la base verbale sans to, et il ne prend jamais de -s.",
+        "Must exprime une obligation personnelle ; have to, une obligation extérieure.",
+        "Mustn’t exprime une interdiction ; don’t have to, une absence d’obligation.",
+        "Should donne un conseil ; may et might expriment une possibilité."
+      ],
+      "exercices": [
+        {
+          "question": "Complete: « You look tired. You … go to bed early. »",
+          "choix": ["should", "mustn’t", "may not", "can’t"],
+          "bonne": 0,
+          "explication": "On donne un conseil à quelqu’un de fatigué : should."
+        },
+        {
+          "question": "Which sentence is correct?",
+          "choix": ["She musts leave.", "She must leave.", "She must to leave.", "She must leaving."],
+          "bonne": 1,
+          "explication": "Un modal ne prend pas de -s et il est suivi de la base verbale sans to : She must leave."
+        },
+        {
+          "question": "« You don’t have to pay. » means:",
+          "choix": ["It is forbidden to pay.", "It is not necessary to pay.", "You must pay now."],
+          "bonne": 1,
+          "explication": "Don’t have to exprime une absence d’obligation : payer n’est pas nécessaire. L’interdiction se dit mustn’t."
+        },
+        {
+          "question": "Complete: « Take an umbrella. It … rain this afternoon. »",
+          "choix": ["might", "must not", "has to", "should not"],
+          "bonne": 0,
+          "explication": "La pluie est seulement possible : on emploie might."
+        },
+        {
+          "question": "Complete: « Students … use their phones during the exam. It is against the rules. »",
+          "choix": ["should", "might", "don’t have to", "mustn’t"],
+          "bonne": 3,
+          "explication": "C’est contraire au règlement, donc interdit : on emploie mustn’t."
+        }
+      ]
+    },
+    {
+      "id": "relative-clauses",
+      "titre": "Relative clauses",
+      "resume": "Relier deux phrases avec who, which, that, whose et where, et distinguer les relatives déterminatives et explicatives.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Les pronoms relatifs",
+          "paragraphes": [
+            "Who renvoie à une personne, which à une chose ou à un animal, that à une personne ou à une chose. Whose exprime la possession, where reprend un lieu.",
+            "Exemples : « The teacher who teaches us English is from Kankan. » « The girl whose father is a doctor sits next to me. » « This is the town where I was born. »"
+          ],
+          "formule": "who (personne) · which (chose) · that (les deux) · whose (possession) · where (lieu)"
+        },
+        {
+          "titre": "Relatives déterminatives et explicatives",
+          "paragraphes": [
+            "La relative déterminative, ou defining, est indispensable au sens : elle dit de qui ou de quoi l’on parle. Elle n’a pas de virgules, et that peut y remplacer who ou which.",
+            "La relative explicative, ou non-defining, ajoute une information qu’on pourrait supprimer. Elle est entre virgules et n’emploie jamais that : « Conakry, which is the capital of Guinea, is on the coast. »"
+          ]
+        },
+        {
+          "titre": "Omettre le pronom relatif",
+          "paragraphes": [
+            "Dans une relative déterminative, on peut omettre le pronom quand il est complément, c’est-à-dire quand il est suivi d’un sujet : « The film (that) we saw was long. »",
+            "On ne peut pas l’omettre quand il est sujet du verbe : dans « The man who lives here is a farmer », who est obligatoire."
+          ],
+          "exemple": {
+            "enonce": "Reliez les deux phrases : « I met a girl. Her brother plays for Horoya. »",
+            "solution": [
+              "« Her brother » exprime la possession : on emploie whose.",
+              "Whose remplace her et se place devant le nom.",
+              "Résultat : I met a girl whose brother plays for Horoya."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Who pour les personnes, which pour les choses, that pour les deux dans une relative déterminative.",
+        "Whose exprime la possession, where reprend un lieu.",
+        "La relative explicative est entre virgules et n’emploie jamais that.",
+        "On peut omettre le pronom relatif complément, jamais le pronom sujet."
+      ],
+      "exercices": [
+        {
+          "question": "Complete: « The woman … sells fish at the market is my aunt. »",
+          "choix": ["which", "who", "whose", "where"],
+          "bonne": 1,
+          "explication": "L’antécédent, the woman, est une personne, et le pronom est sujet de sells : who."
+        },
+        {
+          "question": "Complete: « This is the school … my father studied. »",
+          "choix": ["where", "who", "whose", "which"],
+          "bonne": 0,
+          "explication": "Le pronom reprend un lieu, the school, où l’action s’est passée : where."
+        },
+        {
+          "question": "Complete: « The boy … bicycle was stolen went to the police. »",
+          "choix": ["who", "which", "whose", "that"],
+          "bonne": 2,
+          "explication": "Le vélo appartient au garçon : la possession s’exprime avec whose."
+        },
+        {
+          "question": "Which sentence is correct?",
+          "choix": ["Kindia, that is near Conakry, is famous for its fruit.", "Kindia, which is near Conakry, is famous for its fruit.", "Kindia which is near Conakry, is famous for its fruit."],
+          "bonne": 1,
+          "explication": "La relative ajoute une information sur Kindia : elle est explicative, entre deux virgules, et n’emploie jamais that."
+        },
+        {
+          "question": "In which sentence can you leave out the relative pronoun?",
+          "choix": ["The man who lives next door is a nurse.", "The dog which bit me was black.", "The letter that I wrote is on the table."],
+          "bonne": 2,
+          "explication": "Dans la troisième phrase, that est complément, suivi du sujet I : on peut dire « The letter I wrote ». Dans les deux autres, le pronom est sujet."
+        }
+      ]
+    },
+    {
+      "id": "gerund-infinitive",
+      "titre": "Gerund or infinitive?",
+      "resume": "Choisir entre la forme en -ing et l’infinitif avec to après un verbe, une préposition ou un adjectif.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Le gérondif en -ing",
+          "paragraphes": [
+            "Le gérondif est un verbe en -ing employé comme un nom. Il peut être sujet : « Swimming is good for health. »",
+            "On l’emploie toujours après une préposition : « She is good at drawing », « Thank you for helping me ». Il suit aussi des verbes comme enjoy, finish, avoid, mind, suggest et keep : « I enjoy reading. »"
+          ],
+          "formule": "enjoy, finish, avoid, mind, suggest, keep + verbe-ing"
+        },
+        {
+          "titre": "L’infinitif avec to",
+          "paragraphes": [
+            "L’infinitif avec to suit des verbes comme want, decide, hope, plan, refuse, promise et learn : « They decided to leave early. »",
+            "Il exprime aussi le but : « He went to the market to buy rice. » On l’emploie souvent après un adjectif : « It is easy to understand. »"
+          ],
+          "formule": "want, decide, hope, plan, refuse, promise, learn + to + verbe"
+        },
+        {
+          "titre": "Les verbes qui changent de sens",
+          "paragraphes": [
+            "Après stop, remember et try, les deux formes existent, mais le sens change. « He stopped smoking » : il a arrêté de fumer. « He stopped to smoke » : il s’est arrêté pour fumer.",
+            "« I remember locking the door » : je me souviens de l’avoir fermée, c’est un souvenir. « Remember to lock the door » : pensez à la fermer, c’est une action à faire.",
+            "Like, love, hate et start acceptent les deux formes, avec peu de différence de sens : « I like dancing » ou « I like to dance »."
+          ],
+          "exemple": {
+            "enonce": "Choisissez : « Don’t forget (buy) bread on your way home. »",
+            "solution": [
+              "Acheter du pain est une action à faire, pas un souvenir.",
+              "Après forget, comme après remember, l’action à faire se met à l’infinitif avec to.",
+              "Résultat : Don’t forget to buy bread on your way home."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Après une préposition, on emploie toujours le gérondif.",
+        "Enjoy, finish, avoid, mind et suggest sont suivis de la forme en -ing.",
+        "Want, decide, hope, refuse et promise sont suivis de to + verbe.",
+        "Après stop, remember et try, le choix de la forme change le sens."
+      ],
+      "exercices": [
+        {
+          "question": "Complete: « I enjoy … football with my friends. »",
+          "choix": ["play", "to play", "playing", "played"],
+          "bonne": 2,
+          "explication": "Enjoy est toujours suivi de la forme en -ing : I enjoy playing."
+        },
+        {
+          "question": "Complete: « She decided … medicine at university. »",
+          "choix": ["studying", "to study", "study", "studied"],
+          "bonne": 1,
+          "explication": "Decide est suivi de l’infinitif avec to : she decided to study."
+        },
+        {
+          "question": "Complete: « He is interested in … a new language. »",
+          "choix": ["learning", "learn", "to learn", "learned"],
+          "bonne": 0,
+          "explication": "In est une préposition : elle est toujours suivie du gérondif, learning."
+        },
+        {
+          "question": "« He stopped to buy water. » means:",
+          "choix": ["He no longer buys water.", "He stopped in order to buy water.", "He forgot to buy water."],
+          "bonne": 1,
+          "explication": "Stop suivi de to exprime le but : il s’est arrêté pour acheter de l’eau. « He stopped buying water » voudrait dire qu’il n’en achète plus."
+        },
+        {
+          "question": "Complete: « Remember … the lights when you leave. »",
+          "choix": ["switching off", "switch off", "switched off", "to switch off"],
+          "bonne": 3,
+          "explication": "Il s’agit d’une action à faire : remember est alors suivi de to, remember to switch off."
+        }
+      ]
+    },
+    {
+      "id": "third-conditional",
+      "titre": "Third conditional and wishes",
+      "resume": "Imaginer un passé différent avec le conditionnel de type 3, et exprimer un regret avec I wish et if only.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Rappel : les types 1 et 2",
+          "paragraphes": [
+            "En 10e année, vous avez vu le type 1, pour une condition réelle, « If it rains, we will stay home », et le type 2, pour une situation imaginaire au présent, « If I had money, I would buy a bike ».",
+            "Le type 3 va plus loin : il imagine un passé qui ne s’est pas produit."
+          ]
+        },
+        {
+          "titre": "Le conditionnel de type 3",
+          "paragraphes": [
+            "Le type 3 exprime une condition irréelle dans le passé : on sait qu’elle ne s’est pas réalisée. On emploie le past perfect après if, et would have suivi du participe passé dans la principale.",
+            "« If you had studied, you would have passed the exam » : vous n’avez pas étudié, et vous n’avez pas réussi. À l’oral, on entend souvent la forme contractée : « If you’d studied, you’d have passed »."
+          ],
+          "formule": "If + past perfect, would have + participe passé",
+          "exemple": {
+            "enonce": "Transformez avec if : « I didn’t know your number, so I didn’t call you. »",
+            "solution": [
+              "La condition irréelle, connaître le numéro, se met au past perfect : If I had known your number.",
+              "La conséquence se met avec would have : I would have called you.",
+              "Résultat : If I had known your number, I would have called you."
+            ]
+          }
+        },
+        {
+          "titre": "I wish et if only",
+          "paragraphes": [
+            "I wish et if only expriment un regret ou un souhait. Pour un regret sur le présent, on emploie le prétérit : « I wish I had a phone » veut dire que je n’en ai pas.",
+            "Pour un regret sur le passé, on emploie le past perfect : « I wish I had listened to my teacher » veut dire que je ne l’ai pas écouté. If only est plus fort : « If only I had known! »",
+            "Avec be, on emploie souvent were à toutes les personnes dans un style soigné : « I wish I were taller. »"
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Type 1 : if + présent, will ; type 2 : if + prétérit, would.",
+        "Type 3 : if + past perfect, would have + participe passé, pour un passé imaginaire.",
+        "I wish + prétérit exprime un regret sur le présent ; I wish + past perfect, un regret sur le passé.",
+        "If only exprime le même regret avec plus de force."
+      ],
+      "exercices": [
+        {
+          "question": "Complete: « If she had taken the bus, she … on time. »",
+          "choix": ["would have arrived", "will arrive", "would arrive", "had arrived"],
+          "bonne": 0,
+          "explication": "La condition est au past perfect, had taken : c’est le type 3, et la principale prend would have + participe passé."
+        },
+        {
+          "question": "Complete: « If I … you were ill, I would have visited you. »",
+          "choix": ["knew", "had known", "would know", "know"],
+          "bonne": 1,
+          "explication": "La principale est au type 3, would have visited : la proposition en if se met au past perfect, had known."
+        },
+        {
+          "question": "« I wish I had a bicycle. » means:",
+          "choix": ["I don’t have a bicycle and I regret it.", "I have a bicycle.", "I had a bicycle last year."],
+          "bonne": 0,
+          "explication": "I wish suivi du prétérit exprime un regret sur le présent : la personne n’a pas de vélo et le regrette."
+        },
+        {
+          "question": "Complete: « I wish I … harder last year. »",
+          "choix": ["study", "studied", "had studied", "will study"],
+          "bonne": 2,
+          "explication": "Le regret porte sur le passé, last year : après I wish, on emploie le past perfect, had studied."
+        },
+        {
+          "question": "Which sentence is a third conditional?",
+          "choix": ["If it rains, I will stay at home.", "If I were rich, I would travel.", "If we had left earlier, we wouldn’t have missed the train."],
+          "bonne": 2,
+          "explication": "La troisième phrase associe le past perfect, had left, et would have + participe passé : c’est le type 3. Les deux autres sont des types 1 et 2."
+        }
+      ]
+    },
+    {
+      "id": "essay-writing",
+      "titre": "Writing an argumentative essay",
+      "resume": "Construire un court essai argumentatif en anglais, avec une introduction, des paragraphes reliés par des connecteurs et une conclusion.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Le plan de l’essai",
+          "paragraphes": [
+            "Un essai argumentatif court comprend une introduction, deux ou trois paragraphes de développement et une conclusion. L’introduction présente le sujet et annonce votre position.",
+            "Chaque paragraphe commence par une topic sentence, la phrase qui donne l’idée du paragraphe. Elle est suivie d’explications et d’un exemple."
+          ]
+        },
+        {
+          "titre": "Les connecteurs",
+          "paragraphes": [
+            "Pour ajouter une idée : firstly, moreover, in addition, furthermore. Pour opposer : however, on the other hand, although, whereas.",
+            "Pour donner une conséquence : therefore, as a result, so. Pour conclure : in conclusion, to sum up, all in all."
+          ],
+          "formule": "However, … · Moreover, … · Therefore, … · In conclusion, …"
+        },
+        {
+          "titre": "Exprimer son opinion",
+          "paragraphes": [
+            "Pour donner votre avis : in my opinion, I believe that, I think that, it seems to me that. Pour reconnaître l’avis opposé : some people argue that…, it is true that…, but…",
+            "Évitez les contractions dans un essai : écrivez do not et cannot plutôt que don’t et can’t. Le registre est plus soigné que dans une lettre à un ami."
+          ],
+          "exemple": {
+            "enonce": "Proposez un plan pour le sujet : « Should mobile phones be allowed at school? »",
+            "solution": [
+              "Introduction : Mobile phones are everywhere. In my opinion, they should be allowed, with clear rules.",
+              "Paragraph 1 : Firstly, phones help students learn: dictionaries, research, educational videos.",
+              "Paragraph 2 : However, they can distract students during lessons.",
+              "Conclusion : In conclusion, phones should be allowed at school, but only for learning."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Un essai comprend une introduction, un développement en paragraphes et une conclusion.",
+        "Chaque paragraphe s’ouvre sur une topic sentence.",
+        "Moreover et in addition ajoutent ; however et on the other hand opposent ; therefore introduit une conséquence.",
+        "Dans un essai, on évite les contractions."
+      ],
+      "exercices": [
+        {
+          "question": "Which linking word expresses contrast?",
+          "choix": ["Moreover", "However", "Therefore", "Firstly"],
+          "bonne": 1,
+          "explication": "However introduit une idée opposée. Moreover et firstly ajoutent ; therefore donne une conséquence."
+        },
+        {
+          "question": "Which phrase is used to conclude an essay?",
+          "choix": ["To sum up", "On the other hand", "For example", "In addition"],
+          "bonne": 0,
+          "explication": "To sum up annonce la conclusion. On the other hand oppose, for example illustre, in addition ajoute."
+        },
+        {
+          "question": "Complete: « The road was closed. …, we arrived late. »",
+          "choix": ["However", "Although", "As a result", "Moreover"],
+          "bonne": 2,
+          "explication": "Arriver en retard est la conséquence de la route fermée : as a result."
+        },
+        {
+          "question": "What is a topic sentence?",
+          "choix": ["The last sentence of the essay", "The sentence that gives the main idea of a paragraph", "A sentence with a contraction"],
+          "bonne": 1,
+          "explication": "La topic sentence, placée en tête du paragraphe, annonce son idée principale."
+        },
+        {
+          "question": "Which sentence is best for a formal essay?",
+          "choix": ["I do not agree with this idea.", "I don’t agree with this idea.", "I dunno about this idea."],
+          "bonne": 0,
+          "explication": "Le registre d’un essai évite les contractions et le langage familier : I do not agree."
+        }
+      ]
+    }
+  ]
+}

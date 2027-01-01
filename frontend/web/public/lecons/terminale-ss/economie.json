@@ -1,0 +1,588 @@
+{
+  "id": "economie",
+  "nom": "Économie",
+  "niveau": "Terminale SS",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "croissance-developpement",
+      "titre": "La croissance et le développement",
+      "resume": "Mesurer la production par la valeur ajoutée et le PIB, calculer un taux de croissance et distinguer croissance et développement.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Produire des richesses : valeur ajoutée et PIB",
+          "paragraphes": [
+            "La production est l’activité qui crée des biens et des services pour satisfaire des besoins. La valeur ajoutée d’une entreprise est la valeur de sa production moins celle de ses consommations intermédiaires, c’est-à-dire des biens et services utilisés pour produire.",
+            "Le produit intérieur brut (PIB) est, pour l’essentiel, la somme des valeurs ajoutées produites sur le territoire d’un pays pendant une année. Il compte la richesse produite dans le pays, par des entreprises nationales comme étrangères."
+          ],
+          "formule": "Valeur ajoutée = production − consommations intermédiaires",
+          "exemple": {
+            "enonce": "Une boulangerie de Kankan vend pour 50 millions de GNF de pain dans l’année. Elle a acheté pour 30 millions de GNF de farine, de bois et d’électricité. Quelle est sa valeur ajoutée ?",
+            "solution": [
+              "Production : 50 millions de GNF.",
+              "Consommations intermédiaires : 30 millions de GNF.",
+              "Valeur ajoutée : 50 − 30 = 20 millions de GNF.",
+              "Cette valeur ajoutée sert à payer les salaires, les impôts et le bénéfice."
+            ]
+          }
+        },
+        {
+          "titre": "Mesurer la croissance",
+          "paragraphes": [
+            "La croissance économique est l’augmentation durable de la production d’un pays. On la mesure par le taux de croissance du PIB, calculé en volume, c’est-à-dire sans l’effet de la hausse des prix."
+          ],
+          "formule": "Taux de croissance = (PIB de l’année − PIB de l’année précédente) ÷ PIB de l’année précédente × 100"
+        },
+        {
+          "titre": "Les sources de la croissance",
+          "paragraphes": [
+            "La production combine deux facteurs : le travail, c’est-à-dire la main-d’œuvre et ses compétences, et le capital (machines, bâtiments, outils). La croissance vient de l’augmentation de ces facteurs ou de leur meilleure utilisation.",
+            "Le progrès technique augmente la productivité, c’est-à-dire la production obtenue avec une même quantité de facteurs. L’éducation, la santé et les infrastructures, comme les routes et l’électricité, favorisent aussi la croissance."
+          ]
+        },
+        {
+          "titre": "Croissance n’est pas développement",
+          "paragraphes": [
+            "Le développement est l’amélioration durable des conditions de vie de toute la population : santé, éducation, revenu. L’indice de développement humain (IDH), publié par le PNUD, le mesure mieux que le PIB.",
+            "Le développement durable répond aux besoins du présent sans compromettre la capacité des générations futures à répondre aux leurs. Cette définition vient du rapport Brundtland, publié en 1987."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La valeur ajoutée est la production moins les consommations intermédiaires.",
+        "Le PIB est, pour l’essentiel, la somme des valeurs ajoutées produites dans le pays en un an.",
+        "La croissance se mesure par le taux de croissance du PIB en volume.",
+        "Le travail, le capital et le progrès technique sont les sources de la croissance.",
+        "Le développement est l’amélioration des conditions de vie de tous ; l’IDH le mesure."
+      ],
+      "exercices": [
+        {
+          "question": "Une entreprise produit pour 80 millions de GNF et achète pour 50 millions de GNF de consommations intermédiaires. Quelle est sa valeur ajoutée ?",
+          "choix": ["130 millions de GNF", "30 millions de GNF", "50 millions de GNF", "80 millions de GNF"],
+          "bonne": 1,
+          "explication": "Valeur ajoutée = production − consommations intermédiaires = 80 − 50 = 30 millions de GNF."
+        },
+        {
+          "question": "Le PIB passe de 200 à 210 milliards. Quel est le taux de croissance ?",
+          "choix": ["10 %", "2,1 %", "5 %", "0,5 %"],
+          "bonne": 2,
+          "explication": "(210 − 200) ÷ 200 × 100 = 10 ÷ 200 × 100 = 5 %."
+        },
+        {
+          "question": "Qu’est-ce que la productivité ?",
+          "choix": [
+            "Le nombre d’entreprises d’un pays",
+            "Le montant des impôts",
+            "Le prix des produits",
+            "La production obtenue avec une quantité donnée de facteurs"
+          ],
+          "bonne": 3,
+          "explication": "La productivité mesure l’efficacité des facteurs : par exemple, la production obtenue par heure de travail."
+        },
+        {
+          "question": "Quel indicateur mesure le mieux le développement ?",
+          "choix": ["L’IDH", "Le PIB total", "Le nombre de voitures", "Le taux d’intérêt"],
+          "bonne": 0,
+          "explication": "L’IDH combine santé, éducation et niveau de vie. Le PIB ne mesure que la production."
+        },
+        {
+          "question": "Quelle est la définition du développement durable ?",
+          "choix": [
+            "Une croissance rapide à tout prix",
+            "Répondre aux besoins du présent sans compromettre ceux des générations futures",
+            "La protection de la nature sans aucune activité humaine",
+            "La croissance des seules villes"
+          ],
+          "bonne": 1,
+          "explication": "C’est la définition du rapport Brundtland (1987) : concilier le développement d’aujourd’hui et les besoins de demain."
+        }
+      ]
+    },
+    {
+      "id": "monnaie",
+      "titre": "La monnaie et le financement de l’économie",
+      "resume": "Connaître les fonctions et les formes de la monnaie, la création monétaire et les modes de financement.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Les fonctions de la monnaie",
+          "paragraphes": [
+            "La monnaie a trois fonctions. Elle est un intermédiaire des échanges, qui évite le troc ; une unité de compte, qui exprime la valeur de tous les biens ; une réserve de valeur, qui permet d’épargner.",
+            "Le troc suppose de trouver un partenaire qui veut exactement ce qu’on offre et qui offre exactement ce qu’on veut. La monnaie supprime cette difficulté."
+          ]
+        },
+        {
+          "titre": "Les formes de la monnaie",
+          "paragraphes": [
+            "La monnaie fiduciaire comprend les billets et les pièces. La monnaie scripturale est l’argent inscrit sur les comptes bancaires, qui circule par chèque, virement ou carte.",
+            "La monnaie électronique se développe vite en Afrique avec le paiement par téléphone portable (mobile money). Elle permet de payer ou d’envoyer de l’argent sans compte bancaire.",
+            "En Guinée, la monnaie nationale est le franc guinéen (GNF), émis par la Banque centrale de la République de Guinée (BCRG)."
+          ]
+        },
+        {
+          "titre": "La création monétaire",
+          "paragraphes": [
+            "Les banques commerciales créent de la monnaie lorsqu’elles accordent des crédits : le montant prêté est inscrit sur le compte de l’emprunteur. Cette monnaie est détruite quand le crédit est remboursé.",
+            "La banque centrale encadre cette création. Elle fixe son taux directeur : s’il augmente, le crédit coûte plus cher et la création monétaire ralentit."
+          ],
+          "exemple": {
+            "enonce": "Une commerçante de Conakry obtient un crédit de 20 millions de GNF pour acheter un congélateur. Que se passe-t-il pour la masse monétaire ?",
+            "solution": [
+              "La banque inscrit 20 millions de GNF sur le compte de la commerçante : cette monnaie n’existait pas avant.",
+              "La masse monétaire augmente de 20 millions de GNF.",
+              "Quand la commerçante rembourse son crédit, cette monnaie est détruite."
+            ]
+          }
+        },
+        {
+          "titre": "Le financement de l’économie",
+          "paragraphes": [
+            "Un agent qui dépense moins qu’il ne gagne a une capacité de financement ; un agent qui dépense plus a un besoin de financement. Les ménages épargnent souvent ; les entreprises et l’État empruntent pour investir.",
+            "Le financement est indirect quand il passe par une banque, qui prête l’épargne qu’elle a collectée. Il est direct quand l’agent emprunte sur un marché financier, en émettant des actions ou des obligations."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La monnaie est un intermédiaire des échanges, une unité de compte et une réserve de valeur.",
+        "La monnaie fiduciaire est faite de billets et de pièces ; la monnaie scripturale est inscrite sur les comptes.",
+        "Les banques créent de la monnaie en accordant des crédits ; le remboursement la détruit.",
+        "En Guinée, la BCRG émet le franc guinéen et fixe son taux directeur."
+      ],
+      "exercices": [
+        {
+          "question": "Laquelle n’est pas une fonction de la monnaie ?",
+          "choix": ["Intermédiaire des échanges", "Unité de compte", "Réserve de valeur", "Source d’énergie"],
+          "bonne": 3,
+          "explication": "La monnaie sert à échanger, à mesurer la valeur et à épargner. Elle ne produit rien par elle-même."
+        },
+        {
+          "question": "Qu’est-ce que la monnaie scripturale ?",
+          "choix": ["Les billets et les pièces", "L’argent inscrit sur les comptes bancaires", "L’or", "Le troc"],
+          "bonne": 1,
+          "explication": "La monnaie scripturale est une écriture sur un compte ; elle circule par chèque, virement ou carte."
+        },
+        {
+          "question": "Quelle institution émet le franc guinéen ?",
+          "choix": ["La BCRG", "La CEDEAO", "Le FMI", "Le ministère du Commerce"],
+          "bonne": 0,
+          "explication": "La Banque centrale de la République de Guinée émet les billets et les pièces et conduit la politique monétaire."
+        },
+        {
+          "question": "Que se passe-t-il quand une banque accorde un crédit ?",
+          "choix": [
+            "De la monnaie est détruite.",
+            "La monnaie quitte le pays.",
+            "De la monnaie est créée.",
+            "Rien ne change."
+          ],
+          "bonne": 2,
+          "explication": "Le montant du crédit est inscrit sur le compte de l’emprunteur : c’est une monnaie nouvelle, détruite au remboursement."
+        },
+        {
+          "question": "Si la banque centrale relève son taux directeur, le crédit devient…",
+          "choix": ["moins cher", "plus cher", "gratuit", "interdit"],
+          "bonne": 1,
+          "explication": "Les banques empruntent plus cher auprès de la banque centrale et répercutent cette hausse sur leurs clients."
+        }
+      ]
+    },
+    {
+      "id": "inflation-chomage",
+      "titre": "L’inflation et le chômage",
+      "resume": "Définir et mesurer l’inflation et le chômage, et en connaître les causes et les effets.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "L’inflation",
+          "paragraphes": [
+            "L’inflation est une hausse générale et durable des prix. Quand les prix montent, une même somme d’argent permet d’acheter moins : le pouvoir d’achat de la monnaie baisse.",
+            "On la mesure avec l’indice des prix à la consommation (IPC), qui suit le prix d’un panier de biens et de services achetés par les ménages. En Guinée, il est publié par l’Institut national de la statistique (INS)."
+          ],
+          "formule": "Taux d’inflation = (indice de l’année − indice de l’année précédente) ÷ indice de l’année précédente × 100",
+          "exemple": {
+            "enonce": "L’indice des prix passe de 150 à 162 en un an. Quel est le taux d’inflation ?",
+            "solution": [
+              "Hausse de l’indice : 162 − 150 = 12.",
+              "Taux : 12 ÷ 150 × 100 = 8 %.",
+              "Les prix ont augmenté en moyenne de 8 % dans l’année."
+            ]
+          }
+        },
+        {
+          "titre": "Les causes et les effets de l’inflation",
+          "paragraphes": [
+            "L’inflation par la demande apparaît quand la demande de biens dépasse ce que l’économie peut produire, par exemple si la monnaie en circulation augmente trop vite. L’inflation par les coûts vient de la hausse des coûts de production : carburant, matières premières, salaires.",
+            "Dans un pays qui importe beaucoup, la baisse de la valeur de la monnaie nationale renchérit les produits importés : on parle d’inflation importée.",
+            "L’inflation pénalise ceux dont les revenus ne suivent pas, comme les salariés et les retraités. À l’inverse, une baisse générale des prix, la déflation, peut pousser à reporter les achats et freiner l’activité."
+          ]
+        },
+        {
+          "titre": "Le chômage",
+          "paragraphes": [
+            "Un chômeur est une personne en âge de travailler, sans emploi, disponible et qui cherche activement un travail. La population active réunit les personnes qui ont un emploi et les chômeurs.",
+            "En Afrique, beaucoup de personnes travaillent dans le secteur informel, c’est-à-dire dans des activités non déclarées à l’État : petits commerces, ateliers, transport. Le sous-emploi, quand on travaille ou gagne moins qu’on le voudrait, y est fréquent."
+          ],
+          "formule": "Taux de chômage = nombre de chômeurs ÷ population active × 100",
+          "exemple": {
+            "enonce": "Une ville compte 50 000 actifs, dont 6 000 chômeurs. Calculez le taux de chômage.",
+            "solution": [
+              "Taux de chômage = chômeurs ÷ population active × 100.",
+              "6 000 ÷ 50 000 × 100 = 12 %.",
+              "Sur 100 actifs, 12 cherchent un emploi sans en trouver."
+            ]
+          }
+        },
+        {
+          "titre": "Les causes du chômage",
+          "paragraphes": [
+            "Le chômage conjoncturel vient d’un ralentissement de l’activité : les entreprises vendent moins et embauchent moins. Le chômage structurel tient à des causes durables, comme le décalage entre les formations des jeunes et les emplois proposés.",
+            "Pour lutter contre le chômage, l’État peut soutenir l’activité, développer la formation professionnelle et faciliter la création d’entreprises."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’inflation est une hausse générale et durable des prix ; elle réduit le pouvoir d’achat de la monnaie.",
+        "Elle se mesure par l’indice des prix à la consommation.",
+        "Elle peut venir de la demande, des coûts de production ou des produits importés.",
+        "Le taux de chômage rapporte le nombre de chômeurs à la population active.",
+        "Le chômage conjoncturel suit l’activité ; le chômage structurel a des causes durables."
+      ],
+      "exercices": [
+        {
+          "question": "Qu’est-ce que l’inflation ?",
+          "choix": [
+            "La hausse du prix d’un seul produit",
+            "Une hausse générale et durable des prix",
+            "Une baisse des salaires",
+            "La croissance du PIB"
+          ],
+          "bonne": 1,
+          "explication": "L’inflation touche l’ensemble des prix, et dure. La hausse du prix d’un seul produit n’est pas de l’inflation."
+        },
+        {
+          "question": "L’indice des prix passe de 200 à 210. Quel est le taux d’inflation ?",
+          "choix": ["10 %", "2,1 %", "210 %", "5 %"],
+          "bonne": 3,
+          "explication": "(210 − 200) ÷ 200 × 100 = 5 %."
+        },
+        {
+          "question": "Qui fait partie de la population active ?",
+          "choix": [
+            "Les personnes qui ont un emploi et les chômeurs",
+            "Seulement les fonctionnaires",
+            "Tous les habitants",
+            "Les élèves et les retraités"
+          ],
+          "bonne": 0,
+          "explication": "La population active compte ceux qui travaillent et ceux qui cherchent un travail. Les élèves et les retraités n’en font pas partie."
+        },
+        {
+          "question": "Un pays compte 4 millions d’actifs et 400 000 chômeurs. Quel est son taux de chômage ?",
+          "choix": ["4 %", "40 %", "10 %", "1 %"],
+          "bonne": 2,
+          "explication": "400 000 ÷ 4 000 000 × 100 = 10 %."
+        },
+        {
+          "question": "Qu’est-ce que l’inflation importée ?",
+          "choix": [
+            "Une taxe sur les importations",
+            "La baisse des prix des produits locaux",
+            "L’inflation mesurée dans un autre pays",
+            "La hausse des prix due au renchérissement des produits importés"
+          ],
+          "bonne": 3,
+          "explication": "Quand les produits achetés à l’étranger coûtent plus cher, par exemple après une baisse de la monnaie nationale, les prix intérieurs montent."
+        }
+      ]
+    },
+    {
+      "id": "commerce-international",
+      "titre": "Le commerce international",
+      "resume": "Comprendre pourquoi les pays échangent, lire une balance commerciale et comparer libre-échange et protectionnisme.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Pourquoi les pays échangent",
+          "paragraphes": [
+            "Les pays échangent pour obtenir ce qu’ils ne produisent pas, ou ce qu’ils produisent plus cher que d’autres. Adam Smith parle d’avantage absolu : chaque pays se spécialise dans ce qu’il produit au moindre coût.",
+            "David Ricardo, en 1817, montre qu’un pays a intérêt à échanger même s’il est moins efficace partout. Il doit se spécialiser là où son désavantage est le plus faible : c’est l’avantage comparatif."
+          ]
+        },
+        {
+          "titre": "La balance commerciale et la balance des paiements",
+          "paragraphes": [
+            "La balance commerciale compare la valeur des exportations et celle des importations de marchandises. Elle est excédentaire si les exportations dépassent les importations, déficitaire dans le cas inverse.",
+            "La balance des paiements enregistre toutes les opérations d’un pays avec le reste du monde : marchandises, services, revenus, envois d’argent des émigrés et mouvements de capitaux."
+          ],
+          "formule": "Solde commercial = exportations − importations   ·   Taux de couverture = exportations ÷ importations × 100",
+          "exemple": {
+            "enonce": "Un pays exporte pour 9 milliards de dollars et importe pour 6 milliards. Calculez son solde commercial et son taux de couverture.",
+            "solution": [
+              "Solde : 9 − 6 = 3 milliards de dollars ; la balance est excédentaire.",
+              "Taux de couverture : 9 ÷ 6 × 100 = 150 %.",
+              "Les exportations couvrent une fois et demie les importations."
+            ]
+          }
+        },
+        {
+          "titre": "Les termes de l’échange",
+          "paragraphes": [
+            "Les termes de l’échange comparent l’évolution des prix des exportations d’un pays et celle des prix de ses importations. S’ils se dégradent, le pays doit exporter davantage pour acheter la même quantité de produits importés.",
+            "Les exportations de la Guinée sont dominées par les produits miniers, surtout l’or et la bauxite. Ses recettes dépendent donc beaucoup des cours mondiaux de ces produits."
+          ],
+          "formule": "Termes de l’échange = indice des prix à l’exportation ÷ indice des prix à l’importation × 100"
+        },
+        {
+          "titre": "Libre-échange ou protectionnisme ?",
+          "paragraphes": [
+            "Le libre-échange supprime les obstacles aux échanges, comme les droits de douane et les quotas. Ses partisans y voient une source de baisse des prix, de concurrence et de croissance.",
+            "Le protectionnisme protège la production nationale par des droits de douane ou des quotas. Au XIXe siècle, Friedrich List le défendait pour les industries naissantes, le temps qu’elles deviennent compétitives."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Selon Ricardo, chaque pays gagne à se spécialiser là où il a un avantage comparatif.",
+        "Le solde commercial est la différence entre exportations et importations.",
+        "Le taux de couverture rapporte les exportations aux importations.",
+        "Quand les termes de l’échange se dégradent, il faut exporter davantage pour importer autant.",
+        "Le libre-échange supprime les obstacles aux échanges ; le protectionnisme protège la production nationale."
+      ],
+      "exercices": [
+        {
+          "question": "Qui a formulé la théorie des avantages comparatifs ?",
+          "choix": ["Adam Smith", "Friedrich List", "David Ricardo", "Karl Marx"],
+          "bonne": 2,
+          "explication": "David Ricardo expose la théorie des avantages comparatifs en 1817. Adam Smith avait parlé d’avantage absolu."
+        },
+        {
+          "question": "Un pays exporte pour 5 milliards et importe pour 8 milliards. Sa balance commerciale est…",
+          "choix": [
+            "excédentaire de 3 milliards",
+            "déficitaire de 3 milliards",
+            "équilibrée",
+            "excédentaire de 13 milliards"
+          ],
+          "bonne": 1,
+          "explication": "Solde = 5 − 8 = −3 milliards : les importations dépassent les exportations, la balance est déficitaire."
+        },
+        {
+          "question": "Exportations : 12 milliards ; importations : 10 milliards. Quel est le taux de couverture ?",
+          "choix": ["83 %", "2 %", "22 %", "120 %"],
+          "bonne": 3,
+          "explication": "Taux de couverture = 12 ÷ 10 × 100 = 120 %."
+        },
+        {
+          "question": "Qu’est-ce qu’un droit de douane ?",
+          "choix": [
+            "Une taxe sur les produits importés",
+            "Une aide aux exportateurs",
+            "Un prêt du FMI",
+            "Une monnaie commune"
+          ],
+          "bonne": 0,
+          "explication": "Le droit de douane renchérit les produits importés ; c’est l’outil principal du protectionnisme."
+        },
+        {
+          "question": "Que signifie une dégradation des termes de l’échange ?",
+          "choix": [
+            "Les importations deviennent gratuites.",
+            "Le pays n’exporte plus rien.",
+            "Il faut exporter davantage pour acheter la même quantité d’importations.",
+            "Les prix à l’exportation montent plus vite que les prix à l’importation."
+          ],
+          "bonne": 2,
+          "explication": "Les prix des exportations progressent moins vite que ceux des importations : le pays doit vendre plus pour acheter autant."
+        }
+      ]
+    },
+    {
+      "id": "integration-regionale",
+      "titre": "L’intégration économique régionale",
+      "resume": "Connaître les étapes de l’intégration économique et les organisations régionales africaines, dont la CEDEAO.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Les étapes de l’intégration",
+          "paragraphes": [
+            "L’intégration économique régionale rapproche les économies de pays voisins pour former un espace plus vaste. L’économiste Bela Balassa en distingue plusieurs étapes, de la plus simple à la plus poussée.",
+            "La zone de libre-échange supprime les droits de douane entre les membres. L’union douanière y ajoute un tarif extérieur commun face aux autres pays ; le marché commun permet en plus la libre circulation des personnes et des capitaux.",
+            "L’union économique harmonise les politiques économiques, et l’union économique et monétaire adopte une monnaie unique. L’Union européenne, avec l’euro, en est l’exemple le plus avancé."
+          ],
+          "formule": "Zone de libre-échange → union douanière → marché commun → union économique → union économique et monétaire",
+          "exemple": {
+            "enonce": "Des pays suppriment les droits de douane entre eux et adoptent un même tarif face au reste du monde, sans libre circulation des personnes. À quelle étape sont-ils ?",
+            "solution": [
+              "La suppression des droits de douane internes correspond à une zone de libre-échange.",
+              "Le tarif extérieur commun en fait une union douanière.",
+              "Sans libre circulation des personnes et des capitaux, ce n’est pas encore un marché commun.",
+              "Ces pays forment donc une union douanière."
+            ]
+          }
+        },
+        {
+          "titre": "La CEDEAO",
+          "paragraphes": [
+            "La CEDEAO, créée en 1975, réunit des États d’Afrique de l’Ouest, dont la Guinée. Elle a instauré la libre circulation des personnes et un tarif extérieur commun, entré en vigueur en 2015.",
+            "Elle prévoit depuis longtemps une monnaie commune, l’eco, dont la mise en place a été plusieurs fois reportée. En janvier 2025, le Mali, le Burkina Faso et le Niger, réunis dans l’Alliance des États du Sahel (AES), ont quitté l’organisation."
+          ]
+        },
+        {
+          "titre": "L’UEMOA et la ZLECAf",
+          "paragraphes": [
+            "Huit pays d’Afrique de l’Ouest forment l’Union économique et monétaire ouest-africaine (UEMOA), créée en 1994, et partagent le franc CFA. La Guinée n’en fait pas partie : elle a sa propre monnaie depuis 1960.",
+            "La ZLECAf, dont l’accord a été signé à Kigali en 2018, veut créer un marché unique à l’échelle de l’Afrique. Les échanges dans ce cadre ont commencé le 1er janvier 2021."
+          ]
+        },
+        {
+          "titre": "Avantages et obstacles",
+          "paragraphes": [
+            "L’intégration élargit les marchés, attire les investisseurs et renforce le poids des pays dans les négociations. Elle facilite aussi des infrastructures communes, comme les routes ou les réseaux électriques.",
+            "Les obstacles restent nombreux : économies qui produisent les mêmes matières premières, routes insuffisantes, tracasseries aux frontières et crises politiques."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Balassa distingue cinq étapes : zone de libre-échange, union douanière, marché commun, union économique, union économique et monétaire.",
+        "La CEDEAO, dont la Guinée est membre, a instauré la libre circulation des personnes et un tarif extérieur commun.",
+        "L’UEMOA réunit huit pays qui partagent le franc CFA ; la Guinée a sa propre monnaie.",
+        "La ZLECAf vise un marché unique africain ; ses échanges ont commencé en 2021."
+      ],
+      "exercices": [
+        {
+          "question": "Qu’ajoute l’union douanière à la zone de libre-échange ?",
+          "choix": ["Une monnaie unique", "Un tarif extérieur commun", "Une armée commune", "La suppression des frontières"],
+          "bonne": 1,
+          "explication": "Dans une union douanière, les membres appliquent en plus les mêmes droits de douane aux produits venant du reste du monde."
+        },
+        {
+          "question": "Quelle étape correspond à l’adoption d’une monnaie unique ?",
+          "choix": ["La zone de libre-échange", "L’union douanière", "Le marché commun", "L’union économique et monétaire"],
+          "bonne": 3,
+          "explication": "L’union économique et monétaire est l’étape la plus poussée : les membres partagent une même monnaie."
+        },
+        {
+          "question": "La Guinée utilise-t-elle le franc CFA ?",
+          "choix": [
+            "Oui, depuis 1960.",
+            "Oui, depuis 1994.",
+            "Non, elle a sa propre monnaie, le franc guinéen.",
+            "Non, elle utilise l’euro."
+          ],
+          "bonne": 2,
+          "explication": "La Guinée a quitté la zone franc en 1960 et n’est pas membre de l’UEMOA. Sa monnaie est le franc guinéen."
+        },
+        {
+          "question": "Comment s’appelle le projet de monnaie commune de la CEDEAO ?",
+          "choix": ["L’eco", "L’euro", "Le syli", "Le naira"],
+          "bonne": 0,
+          "explication": "L’eco est le projet de monnaie commune de la CEDEAO. Le syli est une ancienne monnaie guinéenne, le naira la monnaie du Nigeria."
+        },
+        {
+          "question": "Que vise la ZLECAf ?",
+          "choix": [
+            "Une monnaie pour l’Afrique de l’Ouest seulement",
+            "Un marché unique à l’échelle de l’Afrique",
+            "La fermeture des frontières africaines",
+            "Une alliance militaire"
+          ],
+          "bonne": 1,
+          "explication": "La Zone de libre-échange continentale africaine veut supprimer progressivement les droits de douane entre les pays africains."
+        }
+      ]
+    },
+    {
+      "id": "etat-politique-economique",
+      "titre": "L’État et la politique économique",
+      "resume": "Comprendre les fonctions économiques de l’État, son budget et ses deux grands leviers : la politique budgétaire et la politique monétaire.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Les fonctions économiques de l’État",
+          "paragraphes": [
+            "L’économiste Richard Musgrave distingue trois fonctions de l’État. La fonction d’allocation fournit des biens et des services que le marché produit mal, comme les routes, l’éclairage public ou la défense.",
+            "La fonction de redistribution réduit les inégalités, par les impôts et les aides sociales. La fonction de régulation, ou de stabilisation, recherche la croissance, l’emploi et la stabilité des prix."
+          ]
+        },
+        {
+          "titre": "Le budget de l’État",
+          "paragraphes": [
+            "Le budget prévoit les recettes et les dépenses de l’État pour une année ; en Guinée, il est adopté sous la forme d’une loi de finances. Les recettes viennent surtout des impôts et taxes, des droits de douane et des revenus des mines.",
+            "Les dépenses paient les fonctionnaires, font fonctionner les services publics et financent des investissements : écoles, hôpitaux, routes. Si les dépenses dépassent les recettes, le budget est en déficit, et l’État doit emprunter."
+          ],
+          "formule": "Solde budgétaire = recettes − dépenses",
+          "exemple": {
+            "enonce": "Un État imaginaire prévoit 30 000 milliards de GNF de recettes et 34 000 milliards de GNF de dépenses. Quel est son solde budgétaire ?",
+            "solution": [
+              "Solde = recettes − dépenses = 30 000 − 34 000 = −4 000 milliards de GNF.",
+              "Le solde est négatif : le budget est en déficit.",
+              "L’État doit emprunter 4 000 milliards de GNF, ce qui augmente sa dette."
+            ]
+          }
+        },
+        {
+          "titre": "La politique budgétaire",
+          "paragraphes": [
+            "La politique budgétaire utilise les dépenses et les impôts pour agir sur l’activité. En période de crise, l’État peut augmenter ses dépenses ou baisser les impôts pour relancer la demande : c’est la politique de relance défendue par John Maynard Keynes.",
+            "Une relance creuse souvent le déficit et la dette. Quand la dette devient trop lourde, l’État mène une politique de rigueur : il réduit ses dépenses ou augmente les impôts."
+          ]
+        },
+        {
+          "titre": "La politique monétaire",
+          "paragraphes": [
+            "La politique monétaire est conduite par la banque centrale, la BCRG en Guinée. Son objectif principal est la stabilité des prix.",
+            "Pour freiner l’inflation, la banque centrale relève ses taux directeurs : le crédit devient plus cher et la demande ralentit. Pour soutenir l’activité, elle les baisse."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Selon Musgrave, l’État a trois fonctions : allocation, redistribution et régulation.",
+        "Le solde budgétaire est la différence entre recettes et dépenses ; un solde négatif est un déficit.",
+        "La politique budgétaire agit par les dépenses et les impôts ; Keynes défend la relance en période de crise.",
+        "La politique monétaire, conduite par la BCRG en Guinée, agit par les taux directeurs pour stabiliser les prix."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle fonction de l’État consiste à réduire les inégalités ?",
+          "choix": ["L’allocation", "La régulation", "La redistribution", "La production agricole"],
+          "bonne": 2,
+          "explication": "La redistribution prélève des impôts et verse des aides pour réduire les écarts de revenus."
+        },
+        {
+          "question": "Recettes : 20 000 milliards ; dépenses : 23 000 milliards. Le budget est…",
+          "choix": [
+            "en excédent de 3 000 milliards",
+            "équilibré",
+            "en excédent de 43 000 milliards",
+            "en déficit de 3 000 milliards"
+          ],
+          "bonne": 3,
+          "explication": "Solde = 20 000 − 23 000 = −3 000 milliards : les dépenses dépassent les recettes, le budget est en déficit."
+        },
+        {
+          "question": "Quel économiste a défendu la relance par les dépenses publiques en période de crise ?",
+          "choix": ["John Maynard Keynes", "Adam Smith", "David Ricardo", "Bela Balassa"],
+          "bonne": 0,
+          "explication": "Keynes montre qu’en période de crise, l’État peut soutenir la demande en dépensant davantage ou en baissant les impôts."
+        },
+        {
+          "question": "Qui conduit la politique monétaire en Guinée ?",
+          "choix": ["Le ministère de l’Économie", "La BCRG", "La CEDEAO", "Le FMI"],
+          "bonne": 1,
+          "explication": "La Banque centrale de la République de Guinée fixe les taux directeurs et veille à la stabilité des prix."
+        },
+        {
+          "question": "Pour freiner l’inflation, la banque centrale…",
+          "choix": [
+            "baisse ses taux directeurs",
+            "imprime davantage de billets",
+            "relève ses taux directeurs",
+            "supprime les impôts"
+          ],
+          "bonne": 2,
+          "explication": "Des taux plus élevés rendent le crédit plus cher : la demande et la création monétaire ralentissent, et les prix montent moins vite."
+        }
+      ]
+    }
+  ]
+}

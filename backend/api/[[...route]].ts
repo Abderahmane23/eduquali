@@ -2,6 +2,14 @@ import { Hono, type Context } from 'hono'
 import { cors } from 'hono/cors'
 import { handle } from 'hono/vercel'
 import { z } from 'zod'
+import {
+  coursEcritSchema,
+  dureeDeLecture,
+  estUnCoursEcrit,
+  filtreDesCoursVisibles,
+  motifDuRefus,
+  NIVEAUX_DES_COURS,
+} from './_lib/coursEcrits'
 import { parseOrigins, resolveOrigin } from './_lib/cors'
 import { asService, asUser, bearer, isConfigured } from './_lib/db'
 import { verificationComplete, verifierJeton } from './_lib/jeton'
@@ -15742,6 +15750,227 @@ app.put('/institution/marque', async (c) => {
     couleur: lireCouleur(ecole.couleur_marque),
     logo: await adresseDuLogo((ecole.logo_path as string | null) ?? null),
   })
+})
+
+/* --- Les cours écrits des professeurs et des établissements (31/12, 0138) ---
+ *
+ * Un cours écrit a la forme d'un chapitre des cours d'EduQuali : le même
+ * lecteur l'affiche chez l'élève. Privé par défaut. Qui le lit :
+ *   * un cours public : tout compte connecté ;
+ *   * un cours privé : son auteur ; l'établissement et ses professeurs pour
+ *     un cours d'établissement ; l'établissement d'un professeur rattaché ;
+ *     les élèves des classes de l'établissement, ou des classes où le
+ *     professeur enseigne.
+ * Seul l'auteur le modifie ou le retire.
+ */
+
+/** L'auteur possible : l'établissement du directeur, ou le professeur. */
+async function auteurDeCoursEcrit(
+  userId: string,
+): Promise<{ institution_id: string | null; teacher_id: string | null } | null> {
+  const institutionId = await institutionIdOf(userId)
+  if (institutionId) return { institution_id: institutionId, teacher_id: null }
+  const teacherId = await teacherIdOf(userId)
+  if (teacherId) return { institution_id: null, teacher_id: teacherId }
+  return null
+}
+
+/** Les établissements et les professeurs dont un compte lit les cours privés. */
+async function portesDesCoursEcrits(userId: string): Promise<{ institutions: string[]; professeurs: string[] }> {
+  const service = asService()
+  const institutions = new Set<string>()
+  const professeurs = new Set<string>()
+
+  const institutionId = await institutionIdOf(userId)
+  if (institutionId) {
+    institutions.add(institutionId)
+    const { data } = await service
+      .from('institution_teachers')
+      .select('teacher_id')
+      .eq('institution_id', institutionId)
+      .eq('status', 'ACTIVE')
+    for (const l of data ?? []) professeurs.add(String(l.teacher_id))
+  }
+
+  const teacherId = await teacherIdOf(userId)
+  if (teacherId) {
+    const { data } = await service
+      .from('institution_teachers')
+      .select('institution_id')
+      .eq('teacher_id', teacherId)
+      .eq('status', 'ACTIVE')
+    for (const l of data ?? []) institutions.add(String(l.institution_id))
+  }
+
+  // L'élève : les établissements de ses classes, et les professeurs qui y enseignent.
+  const { data: places } = await service
+    .from('institution_class_students')
+    .select('class_id, institution_classes ( institution_id, main_teacher_id )')
+    .eq('student_user_id', userId)
+    .eq('status', 'ACTIVE')
+  const classes: string[] = []
+  for (const l of places ?? []) {
+    classes.push(String(l.class_id))
+    const classe = one(l.institution_classes as never) as { institution_id?: string; main_teacher_id?: string | null } | undefined
+    if (classe?.institution_id) institutions.add(classe.institution_id)
+    if (classe?.main_teacher_id) professeurs.add(classe.main_teacher_id)
+  }
+  if (classes.length > 0) {
+    const { data } = await service.from('institution_class_subjects').select('teacher_id').in('class_id', classes)
+    for (const l of data ?? []) professeurs.add(String(l.teacher_id))
+  }
+  return { institutions: [...institutions], professeurs: [...professeurs] }
+}
+
+/** Le nom de l'auteur : l'établissement, ou le professeur. */
+async function nomsDesAuteurs(lignes: Record<string, unknown>[]): Promise<Map<string, string>> {
+  const service = asService()
+  const noms = new Map<string, string>()
+  const ecoles = [...new Set(lignes.map((l) => l.institution_id).filter(Boolean).map(String))]
+  const profs = [...new Set(lignes.map((l) => l.teacher_id).filter(Boolean).map(String))]
+  const [{ data: e }, { data: p }] = await Promise.all([
+    ecoles.length ? service.from('institutions').select('id, name').in('id', ecoles) : Promise.resolve({ data: [] }),
+    profs.length
+      ? service.from('teachers').select('id, profiles!teachers_user_id_fkey ( first_name, last_name )').in('id', profs)
+      : Promise.resolve({ data: [] }),
+  ])
+  for (const l of (e ?? []) as Record<string, unknown>[]) noms.set(`e:${l.id}`, String(l.name ?? ''))
+  for (const l of (p ?? []) as Record<string, unknown>[]) {
+    const profil = one(l.profiles as never) as { first_name?: string; last_name?: string } | undefined
+    noms.set(`p:${l.id}`, [profil?.first_name, profil?.last_name].filter(Boolean).join(' '))
+  }
+  return noms
+}
+
+function coursEcritPourLEcran(l: Record<string, unknown>, userId: string, noms: Map<string, string>, avecContenu: boolean) {
+  const auteur = l.institution_id ? noms.get(`e:${l.institution_id}`) : noms.get(`p:${l.teacher_id}`)
+  return {
+    id: l.id,
+    titre: l.titre,
+    resume: l.resume ?? null,
+    matiere: l.matiere,
+    niveau: l.niveau,
+    duree: l.duree,
+    visibilite: l.visibilite,
+    auteur: auteur ?? '',
+    estAuteur: l.auteur_id === userId,
+    misAJourLe: l.updated_at,
+    ...(avecContenu ? { contenu: l.contenu } : {}),
+  }
+}
+
+/** Les cours écrits qu'un compte peut lire, pour un niveau. */
+app.get('/cours-ecrits', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const niveau = c.req.query('niveau')
+  let requete = asService()
+    .from('cours_ecrits')
+    .select('id, titre, resume, matiere, niveau, duree, visibilite, auteur_id, institution_id, teacher_id, updated_at')
+    .or(filtreDesCoursVisibles(userId, await portesDesCoursEcrits(userId)))
+    .order('updated_at', { ascending: false })
+    .limit(200)
+  if (niveau && (NIVEAUX_DES_COURS as readonly string[]).includes(niveau)) requete = requete.eq('niveau', niveau)
+  const { data, error } = await requete
+  if (error) {
+    console.error('[cours ecrits] lecture impossible', error.message)
+    return c.json({ error: 'Ces cours n’ont pas pu être lus. Réessayez dans un instant.' }, 503)
+  }
+  const lignes = (data ?? []) as Record<string, unknown>[]
+  const noms = await nomsDesAuteurs(lignes)
+  return c.json({
+    cours: lignes.map((l) => coursEcritPourLEcran(l, userId, noms, false)),
+    peutAjouter: (await auteurDeCoursEcrit(userId)) !== null,
+  })
+})
+
+/** Un cours écrit, en entier, s'il est lisible par ce compte. */
+app.get('/cours-ecrits/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const id = c.req.param('id')
+  if (!estUnCoursEcrit(id)) return c.json({ error: 'Ce cours n’existe pas, ou il n’est pas pour vous.' }, 404)
+  const { data } = await asService()
+    .from('cours_ecrits')
+    .select('*')
+    .eq('id', id)
+    .or(filtreDesCoursVisibles(userId, await portesDesCoursEcrits(userId)))
+    .maybeSingle()
+  if (!data) return c.json({ error: 'Ce cours n’existe pas, ou il n’est pas pour vous.' }, 404)
+  const ligne = data as Record<string, unknown>
+  return c.json(coursEcritPourLEcran(ligne, userId, await nomsDesAuteurs([ligne]), true))
+})
+
+app.post('/cours-ecrits', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  const auteur = await auteurDeCoursEcrit(userId)
+  if (!auteur) return c.json({ error: 'Réservé aux professeurs et aux établissements.' }, 403)
+  const corps = coursEcritSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: motifDuRefus(corps.error.issues) }, 400)
+  const { data, error } = await asService()
+    .from('cours_ecrits')
+    .insert({
+      auteur_id: userId,
+      ...auteur,
+      titre: corps.data.titre,
+      resume: corps.data.resume || null,
+      matiere: corps.data.matiere,
+      niveau: corps.data.niveau,
+      visibilite: corps.data.visibilite,
+      contenu: corps.data.contenu,
+      duree: dureeDeLecture(corps.data.contenu),
+    })
+    .select('id')
+    .maybeSingle()
+  if (error || !data) {
+    console.error('[cours ecrits] non enregistre', error?.message)
+    return c.json({ error: 'Le cours n’a pas été enregistré. Réessayez dans un instant.' }, 503)
+  }
+  return c.json({ id: data.id }, 201)
+})
+
+app.put('/cours-ecrits/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!estUnCoursEcrit(c.req.param('id'))) return c.json({ error: 'Ce cours n’existe pas.' }, 404)
+  const corps = coursEcritSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!corps.success) return c.json({ error: motifDuRefus(corps.error.issues) }, 400)
+  const { data, error } = await asService()
+    .from('cours_ecrits')
+    .update({
+      titre: corps.data.titre,
+      resume: corps.data.resume || null,
+      matiere: corps.data.matiere,
+      niveau: corps.data.niveau,
+      visibilite: corps.data.visibilite,
+      contenu: corps.data.contenu,
+      duree: dureeDeLecture(corps.data.contenu),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', c.req.param('id'))
+    // Seul l'auteur modifie son cours.
+    .eq('auteur_id', userId)
+    .select('id')
+    .maybeSingle()
+  if (error) return c.json({ error: 'Le cours n’a pas été enregistré. Réessayez dans un instant.' }, 503)
+  if (!data) return c.json({ error: 'Seul l’auteur de ce cours peut le modifier.' }, 403)
+  return c.json({ id: data.id })
+})
+
+app.delete('/cours-ecrits/:id', async (c) => {
+  const userId = c.get('userId')
+  if (!userId) return c.json({ error: 'Connectez-vous.' }, 401)
+  if (!estUnCoursEcrit(c.req.param('id'))) return c.json({ error: 'Ce cours n’existe pas.' }, 404)
+  const { data, error } = await asService()
+    .from('cours_ecrits')
+    .delete()
+    .eq('id', c.req.param('id'))
+    .eq('auteur_id', userId)
+    .select('id')
+  if (error) return c.json({ error: 'Le cours n’a pas été retiré. Réessayez dans un instant.' }, 503)
+  if (!(data ?? []).length) return c.json({ error: 'Seul l’auteur de ce cours peut le retirer.' }, 403)
+  return c.json({ retire: true })
 })
 
 /* --- La photo publique du professeur (29/12, lot 9, 0130) ------------------

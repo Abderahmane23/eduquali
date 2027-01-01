@@ -1,15 +1,17 @@
 /**
- * Les cours de 10e année, à lire (28/12).
+ * Les cours écrits, à lire (28/12 ; tous les niveaux depuis le 31/12).
  *
  * Demande du propriétaire : « Créer un onglet cours. Ajouter tous les cours de
  * la 10e. Classer par matières les sections. Le cours contient différents
  * chapitres en lecture libre comme un blog, avec tout en bas des boutons pour
  * faire les exercices. »
  *
- * Le contenu vit dans `public/lecons/10e/<matiere>.json`, un fichier par
- * matière, chargé à l'ouverture : il ne pèse rien dans le paquet du site.
- * `public/lecons/10e/index.json` liste les matières et leurs chapitres (titre,
- * résumé, durée) pour la page d'entrée.
+ * Le contenu vit dans `public/lecons/<niveau>/<matiere>.json`, un fichier
+ * par matière, chargé à l'ouverture : il ne pèse rien dans le paquet du site.
+ * `public/lecons/<niveau>/index.json` liste les matières et leurs chapitres
+ * (titre, résumé, durée) ; `public/lecons/niveaux.json`, les niveaux
+ * disponibles. La Terminale a trois séries, dont le tronc commun vit dans
+ * `terminale-commun/` (voir `scripts/niveaux-des-lecons.mjs`).
  */
 import type { IdDeLabo } from '../labo/defis'
 
@@ -17,7 +19,10 @@ export interface CoursDeMatiere {
   /** « maths », « physique », « chimie »… : le nom du fichier. */
   id: string
   nom: string
-  niveau: '10e année'
+  /** « 10e année », « Terminale SE »… */
+  niveau: string
+  /** Rédigé d'après le programme, pas encore relu par un professeur (31/12). */
+  aRelire?: boolean
   chapitres: Chapitre[]
 }
 
@@ -58,10 +63,24 @@ export interface Exercice {
 
 /** La page d'entrée : les matières et leurs chapitres, sans leur contenu. */
 export interface IndexDesCours {
-  niveau: '10e année'
+  niveau: string
+  serie?: string
   matieres: {
     id: string
     nom: string
+    aRelire?: boolean
+    /** Le dossier de la matière quand il n'est pas celui du niveau (tronc commun de la Terminale). */
+    dossier?: string
     chapitres: { id: string; titre: string; resume: string; duree: number }[]
   }[]
+}
+
+/** Un niveau dont les cours existent (`public/lecons/niveaux.json`). */
+export interface NiveauDesCours {
+  /** Le nom du dossier : « 10e », « terminale-se »… */
+  id: string
+  nom: string
+  serie?: string
+  matieres: number
+  chapitres: number
 }

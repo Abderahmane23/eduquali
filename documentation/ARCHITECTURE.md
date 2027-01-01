@@ -191,7 +191,7 @@ VERIPROF/
 │   │       ├── numero.ts           les numéros guinéens, un seul format
 │   │       ├── domain.ts           les types partagés des routes
 │   │       └── operations.ts       les lots de l'exploitation
-│   ├── supabase/migrations/      ★ 137 fichiers (0001 → 0137), chaîne
+│   ├── supabase/migrations/      ★ 138 fichiers (0001 → 0138), chaîne
 │   │                               linéaire, JAMAIS modifiés une fois posés.
 │   │                               Posés par `npm run db:push -- --poser`
 │   └── scripts/
@@ -561,6 +561,27 @@ a… » (vues à partir de 10), barre de ce que l'élève a vu, menu « ⋮ » c
 (le cours, partager, le profil du professeur). Sur téléphone, chaque matière
 est une liste de cartes couchées ; dès 600 px, une rangée qui défile.
 
+**Cours écrits, de la 7e à la Terminale (31/12–01/01).** Un dossier par
+niveau sous `public/lecons/` ; la Terminale a trois séries (SE, SM, SS) et
+un tronc commun écrit une fois (`terminale-commun/`). `npm run lecons` refait
+l'index de chaque niveau et `niveaux.json` ; `node scripts/verifier-lecons.mjs`
+vérifie la forme et le vouvoiement. Hors 10e, chaque matière porte
+`aRelire: true` : l'écran dit que le contenu n'a pas encore été relu par un
+professeur. Les cartes reprennent le style des cartes vidéo (`CarteDeLecon`).
+
+**Cours écrits des professeurs et des établissements (31/12, 0138).** Table
+`cours_ecrits` (RLS sans politique : seule la clé de service y touche) ;
+routes `GET/POST /cours-ecrits`, `GET/PUT/DELETE /cours-ecrits/:id`. Privé
+par défaut : un cours privé se lit par son auteur, l'établissement et ses
+professeurs, et les élèves des classes concernées ; « Toute la communauté »
+l'ouvre à tous. Seul l'auteur modifie ou retire. Forme, durée et filtre de
+visibilité : `api/_lib/coursEcrits.ts`. Éditeur : `/lecons/nouveau` et
+`/lecons/perso/:id/modifier` ; un cours du Studio IA s'y reprend.
+
+**Le fil de la chouette (31/12).** Sur l'accueil, les neuf fonctions se lisent
+au fil du défilement (`site/FilDeLaChouette.tsx`) : le point courant se lit de
+la position, à la descente comme à la remontée ; l'écran du point reste collé.
+
 La page publique `/mesure` relève, depuis les téléphones des élèves, le
 point Cloudflare qui répond et les temps de réponse vers le site, l'API,
 la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
@@ -577,7 +598,7 @@ la base, LiveKit, le direct de Cloudflare et R2. Les relevés vont dans
 | Worker | en ligne, à jour (version `c1a52b90`) |
 | Site et espaces | à jour, `eduquali.com` (Pages, branche `main`) |
 | Panneau de l'équipe | à jour, `admin.eduquali.pages.dev` (branche `admin`) ; `admin.eduquali.com` à rattacher dans Cloudflare |
-| Base | migrations 0001 → 0137 posées |
+| Base | migrations 0001 → 0138 posées |
 | APK | 1.5.0+42, signé ; **en pause** |
 | Encaissement | Djomy en **bac à sable** (`DJOMY_ENVIRONMENT = "sandbox"`) |
 | IA | Gemini : `gemini-3.6-flash` pour construire, `gemini-3.5-flash-lite` pour discuter ; plafond de 100 $ par mois |

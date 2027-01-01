@@ -1,0 +1,582 @@
+{
+  "id": "philosophie",
+  "nom": "Philosophie",
+  "niveau": "Terminale",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "dissertation-philosophique",
+      "titre": "La méthode de la dissertation philosophique",
+      "resume": "Analyser un sujet, formuler un problème et construire une réflexion argumentée en trois temps.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Qu’est-ce qu’une dissertation philosophique ?",
+          "paragraphes": [
+            "La dissertation est une réflexion organisée sur une question. Elle ne récite pas un cours : elle examine un problème, pèse des arguments et aboutit à une réponse justifiée.",
+            "Le sujet prend souvent la forme d’une question : « La liberté consiste-t-elle à faire ce que l’on veut ? ». Il peut aussi être une citation à expliquer et à discuter."
+          ]
+        },
+        {
+          "titre": "Analyser le sujet et trouver le problème",
+          "paragraphes": [
+            "Définissez chaque terme du sujet, en distinguant son sens courant et son sens philosophique. Repérez aussi les petits mots qui comptent : « seulement », « toujours », « peut-on », « doit-on ».",
+            "Le problème naît d’une tension : deux réponses semblent possibles et s’opposent. La problématique formule cette tension en une ou deux questions précises."
+          ],
+          "exemple": {
+            "enonce": "Sujet : « Le travail est-il seulement une contrainte ? » Dégagez le problème.",
+            "solution": [
+              "Définitions : le travail est l’activité par laquelle l’homme transforme la nature pour satisfaire ses besoins ; une contrainte est ce qui s’impose à nous contre notre gré.",
+              "Le mot « seulement » invite à chercher ce que le travail apporte d’autre.",
+              "Tension : le travail fatigue et s’impose par nécessité, mais il permet aussi de se réaliser et de créer des liens.",
+              "Problématique : le travail n’est-il qu’une obligation pénible, ou peut-il être pour l’homme un moyen de se réaliser ?"
+            ]
+          }
+        },
+        {
+          "titre": "Construire le développement",
+          "paragraphes": [
+            "Le plan le plus courant est dialectique : une première partie examine une réponse, la deuxième en montre les limites, la troisième dépasse l’opposition. Chaque partie s’appuie sur des arguments, des exemples et des références à des philosophes.",
+            "Une référence doit être exacte et expliquée : citer Rousseau ou Kant ne suffit pas, il faut dire ce que leur idée apporte au raisonnement. Un exemple tiré de la vie courante rend l’argument concret.",
+            "L’introduction part d’une amorce, pose le problème et annonce le plan. La conclusion répond clairement à la question posée."
+          ],
+          "formule": "Thèse → antithèse → synthèse (dépassement)"
+        }
+      ],
+      "aRetenir": [
+        "La dissertation examine un problème et aboutit à une réponse justifiée.",
+        "Analyser le sujet, c’est définir ses termes et repérer les mots qui orientent la question.",
+        "La problématique formule la tension du sujet en une ou deux questions précises.",
+        "Chaque référence à un philosophe doit être exacte et expliquée."
+      ],
+      "exercices": [
+        {
+          "question": "Par quoi commence l’analyse d’un sujet ?",
+          "choix": ["Par la conclusion", "Par la définition des termes", "Par une citation au hasard", "Par le nombre de pages"],
+          "bonne": 1,
+          "explication": "On définit d’abord chaque terme du sujet, dans son sens courant et philosophique. C’est de là que naît le problème."
+        },
+        {
+          "question": "Qu’est-ce que la problématique ?",
+          "choix": [
+            "La biographie d’un philosophe",
+            "La liste des exemples",
+            "La question précise qui exprime la tension du sujet",
+            "Le résumé du cours"
+          ],
+          "bonne": 2,
+          "explication": "La problématique met en évidence deux réponses possibles qui s’opposent. Tout le devoir cherche à trancher entre elles."
+        },
+        {
+          "question": "Que fait la troisième partie d’un plan dialectique ?",
+          "choix": [
+            "Elle dépasse l’opposition entre les deux premières parties.",
+            "Elle répète la thèse.",
+            "Elle donne la biographie des auteurs.",
+            "Elle recopie le sujet."
+          ],
+          "bonne": 0,
+          "explication": "La synthèse ne se contente pas de choisir un camp : elle propose une réponse plus juste, qui tient compte des deux premières parties."
+        },
+        {
+          "question": "Comment bien utiliser une référence philosophique ?",
+          "choix": [
+            "La citer sans l’expliquer",
+            "En accumuler le plus possible",
+            "L’inventer si on l’a oubliée",
+            "L’expliquer et montrer ce qu’elle apporte au raisonnement"
+          ],
+          "bonne": 3,
+          "explication": "Une référence sert un argument : elle doit être exacte, expliquée et reliée au problème posé."
+        }
+      ]
+    },
+    {
+      "id": "science-et-technique",
+      "titre": "La science et la technique",
+      "resume": "Distinguer science et technique, comprendre la méthode expérimentale et réfléchir à la valeur de la vérité scientifique.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Science et technique",
+          "paragraphes": [
+            "La science cherche à connaître et à expliquer les phénomènes par des lois vérifiables. La technique est l’ensemble des procédés qui permettent de transformer la nature pour obtenir un résultat utile.",
+            "Le savant veut comprendre ; le technicien veut réussir une action. Aujourd’hui, les deux sont liés : la science s’appuie sur des instruments techniques, et la technique applique les découvertes de la science.",
+            "Dans le « Discours de la méthode » (1637), Descartes espère que la science nous rendra « comme maîtres et possesseurs de la nature »."
+          ]
+        },
+        {
+          "titre": "La méthode expérimentale et la classification des sciences",
+          "paragraphes": [
+            "Dans les sciences de la nature, la méthode expérimentale suit trois étapes : l’observation d’un fait, la formulation d’une hypothèse et l’expérimentation qui la met à l’épreuve. Claude Bernard l’a décrite dans son « Introduction à l’étude de la médecine expérimentale » (1865).",
+            "Auguste Comte classe les sciences de la plus simple à la plus complexe : mathématiques, astronomie, physique, chimie, biologie, sociologie. Chacune s’appuie sur celles qui la précèdent."
+          ],
+          "formule": "Observation → hypothèse → expérimentation → conclusion",
+          "exemple": {
+            "enonce": "Un élève de Labé remarque que l’eau semble bouillir plus vite dans une casserole couverte. Appliquez la méthode expérimentale.",
+            "solution": [
+              "Observation : avec un couvercle, l’eau semble bouillir plus vite.",
+              "Hypothèse : le couvercle réduit les pertes de chaleur.",
+              "Expérimentation : chauffer deux casseroles identiques, avec la même quantité d’eau et le même feu, l’une couverte, l’autre non, et mesurer le temps.",
+              "Conclusion : si la casserole couverte bout toujours la première, l’hypothèse est confirmée."
+            ]
+          }
+        },
+        {
+          "titre": "La vérité scientifique",
+          "paragraphes": [
+            "Une vérité scientifique est démontrée ou vérifiée par l’expérience, mais elle reste provisoire : une découverte nouvelle peut corriger une théorie. La physique de Newton a ainsi été dépassée sur certains points par celle d’Einstein.",
+            "Pour Karl Popper, une théorie est scientifique si l’on peut concevoir une expérience capable de la réfuter : c’est le critère de falsifiabilité. Une affirmation que rien ne peut contredire n’est pas scientifique.",
+            "Gaston Bachelard montre que la science progresse en rompant avec les opinions et les premières impressions, qu’il appelle des obstacles épistémologiques."
+          ]
+        },
+        {
+          "titre": "Les avantages et les dangers",
+          "paragraphes": [
+            "La science et la technique ont allongé la vie, nourri plus de monde et facilité la communication. Elles ont aussi produit des armes de destruction massive et des pollutions.",
+            "Rabelais écrivait déjà : « science sans conscience n’est que ruine de l’âme ». La science a donc besoin d’une réflexion morale, l’éthique, qui juge l’usage de ses découvertes."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La science cherche à expliquer ; la technique cherche à produire un résultat utile.",
+        "La méthode expérimentale va de l’observation à l’hypothèse, puis à l’expérimentation.",
+        "La vérité scientifique est vérifiée, mais provisoire ; pour Popper, une théorie scientifique doit pouvoir être réfutée.",
+        "Les progrès de la science exigent une réflexion éthique sur leur usage."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la différence entre science et technique ?",
+          "choix": [
+            "La science est toujours ancienne, la technique moderne.",
+            "La science cherche à expliquer, la technique à produire un résultat utile.",
+            "Il n’y a aucune différence.",
+            "La technique explique, la science fabrique."
+          ],
+          "bonne": 1,
+          "explication": "Le savant veut comprendre les phénomènes ; le technicien veut réussir une action. Les deux activités sont aujourd’hui étroitement liées."
+        },
+        {
+          "question": "Quelles sont les trois étapes de la méthode expérimentale ?",
+          "choix": [
+            "Lecture, résumé, récitation",
+            "Thèse, antithèse, synthèse",
+            "Observation, hypothèse, expérimentation",
+            "Question, opinion, croyance"
+          ],
+          "bonne": 2,
+          "explication": "On observe un fait, on propose une explication possible, puis on la met à l’épreuve par une expérience contrôlée."
+        },
+        {
+          "question": "Selon Popper, qu’est-ce qui rend une théorie scientifique ?",
+          "choix": [
+            "Elle est acceptée par tout le monde.",
+            "Elle est très ancienne.",
+            "Elle ne peut jamais être contredite.",
+            "On peut concevoir une expérience capable de la réfuter."
+          ],
+          "bonne": 3,
+          "explication": "C’est le critère de falsifiabilité : une théorie que rien ne pourrait contredire n’apprend rien sur le monde."
+        },
+        {
+          "question": "Pourquoi dit-on que la vérité scientifique est provisoire ?",
+          "choix": [
+            "Parce qu’une découverte nouvelle peut corriger une théorie",
+            "Parce que les savants mentent",
+            "Parce qu’elle change chaque jour",
+            "Parce qu’elle n’est jamais vérifiée"
+          ],
+          "bonne": 0,
+          "explication": "Une théorie vaut tant que les faits la confirment. Une observation nouvelle peut obliger à la corriger, comme la physique d’Einstein l’a fait pour celle de Newton."
+        },
+        {
+          "question": "Qui a écrit « science sans conscience n’est que ruine de l’âme » ?",
+          "choix": ["Descartes", "Rabelais", "Auguste Comte", "Claude Bernard"],
+          "bonne": 1,
+          "explication": "La formule est de Rabelais, dans « Pantagruel ». Elle rappelle que le savoir doit être guidé par la morale."
+        }
+      ]
+    },
+    {
+      "id": "morale",
+      "titre": "La morale : le bien et le devoir",
+      "resume": "Comparer trois fondements de la morale : l’utilité, le sentiment et la raison.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Qu’est-ce que la morale ?",
+          "paragraphes": [
+            "La morale est l’ensemble des règles qui disent ce qui est bien et ce qui est mal, et qui guident nos actions. Elle se distingue du droit : une loi s’impose par la contrainte de l’État, une règle morale s’impose par la conscience.",
+            "La question philosophique est de savoir sur quoi fonder la morale. Trois grandes réponses existent : l’utilité, le sentiment et la raison."
+          ]
+        },
+        {
+          "titre": "La morale utilitaire",
+          "paragraphes": [
+            "Pour Jeremy Bentham, puis John Stuart Mill, une action est bonne si elle produit le plus de bonheur possible pour le plus grand nombre. On juge donc une action à ses conséquences.",
+            "Cette morale est concrète et tient compte du bien-être de tous. Mais elle peut justifier le sacrifice d’une minorité si la majorité en devient plus heureuse."
+          ],
+          "formule": "Action bonne = plus grand bonheur du plus grand nombre"
+        },
+        {
+          "titre": "La morale du sentiment",
+          "paragraphes": [
+            "Pour Jean-Jacques Rousseau, l’homme possède un sentiment naturel du bien : la conscience, qu’il appelle « instinct divin, immortelle et céleste voix ». La pitié nous pousse spontanément à secourir celui qui souffre.",
+            "Cette morale met l’accent sur le cœur et la compassion. Mais les sentiments varient d’une personne à l’autre et peuvent être partiaux."
+          ]
+        },
+        {
+          "titre": "La morale rationnelle",
+          "paragraphes": [
+            "Pour Emmanuel Kant, une action est morale si elle est faite par devoir, et non par intérêt ou par peur. La raison donne à chacun une loi valable pour tous : l’impératif catégorique.",
+            "Kant le formule ainsi : « Agis uniquement d’après la maxime qui fait que tu peux vouloir en même temps qu’elle devienne une loi universelle. » Il demande aussi de traiter toujours l’humanité comme une fin, jamais seulement comme un moyen.",
+            "Cette morale est exigeante et universelle. On lui reproche sa rigueur : Kant refuse le mensonge, même pour protéger quelqu’un."
+          ],
+          "exemple": {
+            "enonce": "Un commerçant de Kankan rend la monnaie exacte à un enfant qui ne sait pas encore compter. Son action est-elle morale selon Kant ?",
+            "solution": [
+              "Tout dépend de son intention.",
+              "S’il est honnête par peur de perdre ses clients, il agit par intérêt : son action est conforme au devoir, mais elle n’est pas morale au sens de Kant.",
+              "S’il est honnête parce que c’est son devoir, quelles que soient les conséquences, son action est morale."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La morale s’impose par la conscience ; le droit, par la contrainte de l’État.",
+        "La morale utilitaire (Bentham, Mill) juge une action à ses conséquences sur le bonheur du plus grand nombre.",
+        "La morale du sentiment (Rousseau) fonde le bien sur la conscience et la pitié.",
+        "La morale rationnelle (Kant) fonde le bien sur le devoir et l’impératif catégorique."
+      ],
+      "exercices": [
+        {
+          "question": "Selon la morale utilitaire, à quoi juge-t-on une action ?",
+          "choix": [
+            "À l’intention seule",
+            "À la religion de celui qui agit",
+            "À ses conséquences sur le bonheur du plus grand nombre",
+            "Au sentiment de pitié"
+          ],
+          "bonne": 2,
+          "explication": "Pour Bentham et Mill, une action est bonne si elle produit le plus grand bonheur pour le plus grand nombre."
+        },
+        {
+          "question": "Pour Rousseau, quel est le guide naturel du bien ?",
+          "choix": ["La conscience", "La loi de l’État", "L’argent", "La science"],
+          "bonne": 0,
+          "explication": "Rousseau voit dans la conscience un sentiment naturel du bien, qu’il appelle « instinct divin »."
+        },
+        {
+          "question": "Selon Kant, quand une action est-elle morale ?",
+          "choix": [
+            "Quand elle rapporte",
+            "Quand elle plaît à la majorité",
+            "Quand elle est imposée par la force",
+            "Quand elle est faite par devoir"
+          ],
+          "bonne": 3,
+          "explication": "Pour Kant, seule compte l’intention : agir par devoir, et non par intérêt, rend une action morale."
+        },
+        {
+          "question": "Quelle est la différence entre la morale et le droit ?",
+          "choix": [
+            "Il n’y en a aucune.",
+            "La morale s’impose par la conscience, le droit par la contrainte de l’État.",
+            "Le droit ne concerne que les enfants.",
+            "La morale est écrite dans le Journal officiel."
+          ],
+          "bonne": 1,
+          "explication": "Le droit est fait de lois publiques, sanctionnées par l’État. La morale est une exigence intérieure, qui peut aller plus loin que la loi."
+        },
+        {
+          "question": "Quel reproche fait-on souvent à la morale utilitaire ?",
+          "choix": [
+            "Elle ignore les conséquences.",
+            "Elle repose sur la pitié.",
+            "Elle peut justifier le sacrifice d’une minorité.",
+            "Elle interdit tout plaisir."
+          ],
+          "bonne": 2,
+          "explication": "Si seul compte le bonheur du plus grand nombre, le malheur de quelques-uns peut sembler acceptable. C’est la principale objection à cette morale."
+        }
+      ]
+    },
+    {
+      "id": "etat-et-droit",
+      "titre": "L’État, le droit et la justice",
+      "resume": "Comprendre ce qu’est l’État, d’où vient sa légitimité et comment le droit limite le pouvoir.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Qu’est-ce que l’État ?",
+          "paragraphes": [
+            "L’État est l’organisation politique qui exerce le pouvoir souverain sur un peuple et sur un territoire. Il fait les lois, rend la justice et assure la sécurité.",
+            "Pour le sociologue Max Weber, l’État revendique « le monopole de la violence physique légitime » : lui seul peut user de la force, dans le cadre de la loi."
+          ]
+        },
+        {
+          "titre": "D’où vient l’État ? Le contrat social",
+          "paragraphes": [
+            "Pour Thomas Hobbes, dans le « Léviathan » (1651), l’état de nature est une guerre de tous contre tous. Les hommes passent un contrat et confient le pouvoir à un souverain pour obtenir la paix et la sécurité.",
+            "Pour Jean-Jacques Rousseau, dans « Du contrat social » (1762), le pouvoir légitime vient du peuple. La loi doit exprimer la volonté générale, c’est-à-dire ce que veut le peuple en vue du bien commun."
+          ]
+        },
+        {
+          "titre": "Le droit et la justice",
+          "paragraphes": [
+            "Le droit positif est l’ensemble des lois en vigueur dans un pays, comme la Constitution ou le Code pénal. Le droit naturel désigne les droits que l’homme possède du seul fait d’être homme, comme le droit à la vie.",
+            "Une loi peut être légale sans être juste : les lois de l’apartheid, en Afrique du Sud, étaient légales mais injustes. La justice est l’idéal que le droit cherche à réaliser."
+          ]
+        },
+        {
+          "titre": "Limiter le pouvoir",
+          "paragraphes": [
+            "Dans « De l’esprit des lois » (1748), Montesquieu observe que tout homme qui a du pouvoir est porté à en abuser. Il faut donc que « le pouvoir arrête le pouvoir ».",
+            "Il propose de séparer le pouvoir législatif (faire les lois), le pouvoir exécutif (les faire appliquer) et le pouvoir judiciaire (juger). Cette séparation fonde l’État de droit, où les gouvernants eux-mêmes sont soumis à la loi."
+          ],
+          "exemple": {
+            "enonce": "Classez : l’Assemblée vote une loi ; le gouvernement fait appliquer la loi ; un tribunal juge un voleur.",
+            "solution": [
+              "Voter la loi relève du pouvoir législatif.",
+              "Faire appliquer la loi relève du pouvoir exécutif.",
+              "Juger relève du pouvoir judiciaire.",
+              "Séparer ces trois pouvoirs empêche une seule personne de tout décider."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’État exerce le pouvoir souverain sur un peuple et un territoire ; Weber le définit par le monopole de la violence physique légitime.",
+        "Pour Hobbes, l’État naît d’un contrat pour sortir de la guerre de tous contre tous ; pour Rousseau, la loi doit exprimer la volonté générale.",
+        "Une loi peut être légale sans être juste.",
+        "Montesquieu sépare les pouvoirs législatif, exécutif et judiciaire pour empêcher les abus."
+      ],
+      "exercices": [
+        {
+          "question": "Selon Max Weber, qu’est-ce qui caractérise l’État ?",
+          "choix": ["La richesse", "Le monopole de la violence physique légitime", "La religion officielle", "Le commerce"],
+          "bonne": 1,
+          "explication": "Pour Weber, seul l’État peut légitimement user de la force sur son territoire, dans le cadre de la loi."
+        },
+        {
+          "question": "Pour Hobbes, pourquoi les hommes créent-ils l’État ?",
+          "choix": ["Pour devenir riches", "Pour pratiquer les arts", "Pour voyager", "Pour obtenir la paix et la sécurité"],
+          "bonne": 3,
+          "explication": "L’état de nature est pour Hobbes une guerre de tous contre tous. Les hommes confient le pouvoir à un souverain pour vivre en sécurité."
+        },
+        {
+          "question": "Qui a écrit « Du contrat social » ?",
+          "choix": ["Montesquieu", "Hobbes", "Rousseau", "Kant"],
+          "bonne": 2,
+          "explication": "Jean-Jacques Rousseau publie « Du contrat social » en 1762. Hobbes a écrit le « Léviathan », Montesquieu « De l’esprit des lois »."
+        },
+        {
+          "question": "Quels sont les trois pouvoirs distingués par Montesquieu ?",
+          "choix": [
+            "Législatif, exécutif, judiciaire",
+            "Militaire, religieux, économique",
+            "Local, national, international",
+            "Moral, politique, social"
+          ],
+          "bonne": 0,
+          "explication": "Faire les lois, les appliquer et juger : séparer ces trois pouvoirs permet que « le pouvoir arrête le pouvoir »."
+        },
+        {
+          "question": "Qu’est-ce que le droit positif ?",
+          "choix": [
+            "Les droits de l’homme universels",
+            "Une morale personnelle",
+            "L’ensemble des lois en vigueur dans un pays",
+            "Les règles d’un jeu"
+          ],
+          "bonne": 2,
+          "explication": "Le droit positif est le droit écrit et appliqué dans un pays à un moment donné. Le droit naturel, lui, vaut pour tout homme."
+        }
+      ]
+    },
+    {
+      "id": "liberte-democratie",
+      "titre": "La liberté, la démocratie et les droits de l’homme",
+      "resume": "Réfléchir à ce que signifie être libre, et à la façon dont la démocratie et les droits de l’homme protègent la liberté.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Être libre, est-ce faire ce que l’on veut ?",
+          "paragraphes": [
+            "Au sens courant, être libre, c’est faire ce que l’on veut sans obstacle. Mais celui qui obéit à tous ses désirs en devient l’esclave : la liberté suppose la maîtrise de soi.",
+            "Rousseau l’écrit dans « Du contrat social » : « l’obéissance à la loi qu’on s’est prescrite est liberté ». Être libre, c’est se donner à soi-même sa propre loi."
+          ],
+          "exemple": {
+            "enonce": "Un élève veut passer la nuit sur son téléphone la veille du BAC. Est-il libre s’il le fait ?",
+            "solution": [
+              "Au sens courant, oui : personne ne l’en empêche.",
+              "Mais s’il cède à une envie qui ruine son propre projet, il obéit à son désir plus qu’il ne choisit.",
+              "Au sens de Rousseau, il serait plus libre en suivant la règle qu’il s’est fixée : dormir pour réussir."
+            ]
+          }
+        },
+        {
+          "titre": "Liberté et déterminisme",
+          "paragraphes": [
+            "Spinoza soutient que « les hommes se croient libres parce qu’ils sont conscients de leurs actions et ignorants des causes qui les déterminent ». Notre sentiment de liberté serait alors une illusion.",
+            "Sartre affirme au contraire que « l’homme est condamné à être libre » : il choisit toujours, et il est responsable de ce qu’il fait de sa vie. Même refuser de choisir est encore un choix."
+          ]
+        },
+        {
+          "titre": "La démocratie et la bonne gouvernance",
+          "paragraphes": [
+            "La démocratie est le régime où le pouvoir appartient au peuple. Abraham Lincoln l’a définie comme « le gouvernement du peuple, par le peuple, pour le peuple ».",
+            "Elle repose sur des élections libres, le pluralisme des partis, la liberté d’expression et la séparation des pouvoirs. La bonne gouvernance y ajoute la transparence dans la gestion des biens publics, la lutte contre la corruption et l’obligation pour les dirigeants de rendre des comptes."
+          ]
+        },
+        {
+          "titre": "Les droits de l’homme et des peuples",
+          "paragraphes": [
+            "La Déclaration des droits de l’homme et du citoyen (France, 1789) affirme que « les hommes naissent et demeurent libres et égaux en droits ». La Déclaration universelle des droits de l’homme est adoptée par l’ONU en 1948.",
+            "La Charte africaine des droits de l’homme et des peuples, adoptée en 1981 à Nairobi, y ajoute les droits des peuples : droit à l’existence, à l’autodétermination et au développement."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Être libre n’est pas seulement faire ce que l’on veut : c’est aussi se donner sa propre loi.",
+        "Pour Spinoza, le sentiment de liberté vient de l’ignorance des causes ; pour Sartre, l’homme est condamné à être libre.",
+        "La démocratie repose sur des élections libres, le pluralisme et la séparation des pouvoirs.",
+        "La Charte africaine de 1981 ajoute aux droits de l’homme les droits des peuples."
+      ],
+      "exercices": [
+        {
+          "question": "Selon Sartre, l’homme est…",
+          "choix": ["toujours déterminé", "esclave de la nature", "condamné à être libre", "incapable de choisir"],
+          "bonne": 2,
+          "explication": "Pour Sartre, l’homme choisit toujours ce qu’il fait de sa vie et en porte la responsabilité, même quand il refuse de choisir."
+        },
+        {
+          "question": "Que pense Spinoza du sentiment de liberté ?",
+          "choix": [
+            "C’est la preuve de la liberté.",
+            "C’est une illusion liée à l’ignorance des causes.",
+            "C’est un sentiment réservé aux sages.",
+            "C’est un droit de l’homme."
+          ],
+          "bonne": 1,
+          "explication": "Nous connaissons nos actions, mais pas les causes qui les produisent : c’est pourquoi, selon Spinoza, nous nous croyons libres."
+        },
+        {
+          "question": "Qui a défini la démocratie comme « le gouvernement du peuple, par le peuple, pour le peuple » ?",
+          "choix": ["Thomas Hobbes", "Emmanuel Kant", "Alfred Sauvy", "Abraham Lincoln"],
+          "bonne": 3,
+          "explication": "Le président américain Abraham Lincoln emploie cette formule dans son discours de Gettysburg, en 1863."
+        },
+        {
+          "question": "Qu’ajoute la Charte africaine de 1981 aux droits de l’homme ?",
+          "choix": ["Les droits des peuples", "Le droit de veto", "Le monopole de la violence", "L’impératif catégorique"],
+          "bonne": 0,
+          "explication": "La Charte africaine reconnaît aussi des droits collectifs : le droit des peuples à l’existence, à l’autodétermination et au développement."
+        },
+        {
+          "question": "Lequel de ces éléments relève de la bonne gouvernance ?",
+          "choix": [
+            "Le parti unique",
+            "La censure de la presse",
+            "La transparence dans la gestion des biens publics",
+            "Le secret sur le budget"
+          ],
+          "bonne": 2,
+          "explication": "La bonne gouvernance exige que les dirigeants gèrent les biens publics de façon transparente et rendent des comptes aux citoyens."
+        }
+      ]
+    },
+    {
+      "id": "art-africain",
+      "titre": "L’art et l’art africain",
+      "resume": "Se demander ce qu’est l’art et ce qu’est le beau, et comprendre la place de l’art dans les sociétés africaines.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Qu’est-ce que l’art ?",
+          "paragraphes": [
+            "L’art est une activité humaine qui crée des œuvres destinées à émouvoir, à faire penser ou à exprimer une vision du monde. Il se distingue de l’artisanat, dont les objets ont d’abord une fonction utile, même si la frontière n’est pas toujours nette.",
+            "Pour Hegel, l’art est une manière pour l’esprit humain de se reconnaître dans ce qu’il crée. Une œuvre n’est pas une simple imitation de la nature : elle porte la marque de celui qui l’a faite."
+          ]
+        },
+        {
+          "titre": "Le beau",
+          "paragraphes": [
+            "Pour Kant, le beau est « ce qui plaît universellement sans concept » : il nous plaît sans que nous puissions le démontrer, et pourtant nous pensons que chacun devrait le trouver beau. Le jugement de goût n’est ni une simple préférence, ni une connaissance.",
+            "Le beau dépend-il de la culture ? Les goûts varient selon les époques et les sociétés, mais certaines œuvres touchent des publics du monde entier."
+          ]
+        },
+        {
+          "titre": "L’art africain",
+          "paragraphes": [
+            "Dans les sociétés africaines traditionnelles, l’art est souvent lié à la vie collective : masques, statues et instruments accompagnent les rites, les fêtes, les initiations et les funérailles. L’œuvre y a une fonction religieuse ou sociale autant qu’esthétique.",
+            "Le masque nimba des Baga, en Guinée maritime, représente une figure maternelle liée à la fertilité et à l’abondance des récoltes. Le griot, par la parole et la musique, garde la mémoire du groupe.",
+            "Au début du XXe siècle, des peintres européens comme Picasso s’inspirent de la sculpture africaine ; « Les Demoiselles d’Avignon » (1907) en portent la trace. Senghor, de son côté, insiste sur la place du rythme dans l’art nègre."
+          ],
+          "exemple": {
+            "enonce": "Un masque rituel exposé dans un musée est-il encore le même objet que dans le village où il servait ?",
+            "solution": [
+              "Au village, le masque servait dans des cérémonies : il était porté, dansé, accompagné de chants.",
+              "Au musée, il est regardé pour sa forme : il devient un objet d’art à contempler.",
+              "L’objet reste le même, mais sa fonction et le sens qu’on lui donne ont changé.",
+              "La question rejoint le débat sur la restitution des œuvres africaines à leurs pays d’origine."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’art crée des œuvres pour émouvoir ou faire penser ; l’artisanat produit d’abord des objets utiles.",
+        "Pour Kant, le beau est ce qui plaît universellement sans concept.",
+        "L’art africain traditionnel est lié aux rites et à la vie collective.",
+        "Le masque nimba des Baga, en Guinée maritime, est lié à la fertilité et à l’abondance."
+      ],
+      "exercices": [
+        {
+          "question": "Selon Kant, le beau est…",
+          "choix": [
+            "ce qui est utile",
+            "ce qui plaît universellement sans concept",
+            "ce qui coûte cher",
+            "ce que la majorité approuve par un vote"
+          ],
+          "bonne": 1,
+          "explication": "Pour Kant, le beau plaît sans qu’on puisse le démontrer, et pourtant on attend de chacun qu’il partage ce jugement."
+        },
+        {
+          "question": "Quelle est la fonction principale de nombreux masques africains traditionnels ?",
+          "choix": [
+            "Décorer les maisons",
+            "Être vendus aux voyageurs",
+            "Servir de jouets",
+            "Accompagner les rites et la vie collective"
+          ],
+          "bonne": 3,
+          "explication": "Les masques sont portés lors des rites, des fêtes, des initiations et des funérailles : leur fonction est religieuse et sociale."
+        },
+        {
+          "question": "À quel peuple de Guinée appartient le masque nimba ?",
+          "choix": ["Les Baga", "Les Dogon", "Les Zoulous", "Les Massaï"],
+          "bonne": 0,
+          "explication": "Le nimba est un grand masque des Baga, en Guinée maritime. Les Dogon vivent au Mali, les Zoulous en Afrique du Sud, les Massaï en Afrique de l’Est."
+        },
+        {
+          "question": "Quel tableau de Picasso porte la trace de la sculpture africaine ?",
+          "choix": ["« La Joconde »", "« Les Tournesols »", "« Les Demoiselles d’Avignon »", "« La Liberté guidant le peuple »"],
+          "bonne": 2,
+          "explication": "Picasso peint « Les Demoiselles d’Avignon » en 1907, sous l’influence de masques africains. Les autres tableaux sont de Léonard de Vinci, de Van Gogh et de Delacroix."
+        },
+        {
+          "question": "Qu’est-ce qui distingue d’abord l’art de l’artisanat ?",
+          "choix": [
+            "L’art est toujours plus ancien.",
+            "L’artisanat produit d’abord des objets utiles.",
+            "L’artisanat n’existe qu’en Afrique.",
+            "Il n’y a aucune différence possible."
+          ],
+          "bonne": 1,
+          "explication": "L’objet artisanal sert d’abord à un usage ; l’œuvre d’art vise d’abord à émouvoir ou à faire penser. La frontière reste discutée."
+        }
+      ]
+    }
+  ]
+}

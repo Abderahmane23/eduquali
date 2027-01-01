@@ -1,0 +1,763 @@
+{
+  "id": "maths",
+  "nom": "Mathématiques",
+  "niveau": "Terminale SE",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "limites-continuite",
+      "titre": "Limites et continuité",
+      "resume": "Calculer la limite d’une fonction aux bornes de son domaine, lever une forme indéterminée et reconnaître une fonction continue.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Les limites usuelles",
+          "paragraphes": [
+            "La limite décrit ce que devient f(x) quand x s’approche d’un nombre a, ou quand x devient très grand en valeur absolue. On écrit par exemple lim (x→+∞) f(x) = 2.",
+            "Quelques limites servent partout : quand x tend vers +∞, x², x³ et √x tendent vers +∞, et 1/x tend vers 0. Quand x tend vers 0 par valeurs positives, 1/x tend vers +∞.",
+            "Une limite peut être un nombre, +∞ ou −∞. Elle peut aussi ne pas exister."
+          ],
+          "formule": "lim (x→+∞) 1/x = 0 ; lim (x→0⁺) 1/x = +∞ ; lim (x→+∞) √x = +∞"
+        },
+        {
+          "titre": "Opérations et formes indéterminées",
+          "paragraphes": [
+            "On calcule la limite d’une somme, d’un produit ou d’un quotient à partir des limites de chaque morceau. Par exemple, +∞ + 3 donne +∞, et 5 ÷ (+∞) donne 0.",
+            "Quatre cas ne permettent pas de conclure directement : ∞ − ∞, 0 × ∞, ∞ ÷ ∞ et 0 ÷ 0. Ce sont les formes indéterminées : il faut transformer l’écriture.",
+            "En +∞ ou en −∞, un polynôme a la même limite que son terme de plus haut degré. Une fraction rationnelle a la même limite que le quotient des termes de plus haut degré du numérateur et du dénominateur."
+          ],
+          "formule": "En ±∞ : lim (aₙxⁿ + … + a₁x + a₀) = lim aₙxⁿ",
+          "exemple": {
+            "enonce": "Calculez lim (x→+∞) (2x² − 3x + 1) ÷ (x² + 5).",
+            "solution": [
+              "Le numérateur et le dénominateur tendent vers +∞ : c’est la forme ∞ ÷ ∞.",
+              "On garde les termes de plus haut degré : 2x² en haut, x² en bas.",
+              "Le quotient 2x² ÷ x² vaut 2.",
+              "Conclusion : la limite vaut 2."
+            ]
+          }
+        },
+        {
+          "titre": "Les asymptotes",
+          "paragraphes": [
+            "Si lim (x→+∞) f(x) = b, la droite d’équation y = b est asymptote horizontale à la courbe en +∞. Si f(x) tend vers +∞ ou −∞ quand x tend vers a, la droite x = a est asymptote verticale.",
+            "Si f(x) − (ax + b) tend vers 0 en +∞ ou en −∞, la droite y = ax + b est asymptote oblique. La courbe s’en rapproche de plus en plus sans forcément la toucher."
+          ],
+          "exemple": {
+            "enonce": "Soit f(x) = (x² + 1) ÷ x pour x ≠ 0. Cherchez les asymptotes de sa courbe.",
+            "solution": [
+              "On écrit f(x) = x + 1/x.",
+              "Quand x tend vers +∞ ou −∞, 1/x tend vers 0, donc f(x) − x tend vers 0 : la droite y = x est asymptote oblique.",
+              "Quand x tend vers 0 par valeurs positives, 1/x tend vers +∞, donc f(x) tend vers +∞.",
+              "La droite x = 0 est donc asymptote verticale."
+            ]
+          }
+        },
+        {
+          "titre": "Continuité et valeurs intermédiaires",
+          "paragraphes": [
+            "Une fonction f est continue en a si lim (x→a) f(x) = f(a) : sa courbe se trace sans lever le crayon. Les polynômes, les fractions rationnelles et la racine carrée sont continus sur leur domaine.",
+            "Théorème des valeurs intermédiaires : si f est continue et strictement monotone sur [a ; b], et si f(a) et f(b) sont de signes contraires, l’équation f(x) = 0 a une solution unique dans ]a ; b[.",
+            "On encadre ensuite cette solution en calculant f en des points de plus en plus proches."
+          ],
+          "exemple": {
+            "enonce": "Montrez que x³ + x − 1 = 0 a une seule solution α dans [0 ; 1], puis encadrez α à 0,1 près.",
+            "solution": [
+              "Soit f(x) = x³ + x − 1. Sa dérivée f′(x) = 3x² + 1 est toujours positive : f est continue et strictement croissante.",
+              "f(0) = −1 < 0 et f(1) = 1 > 0 : l’équation a une solution unique α dans ]0 ; 1[.",
+              "f(0,6) = 0,216 + 0,6 − 1 = −0,184 < 0 et f(0,7) = 0,343 + 0,7 − 1 = 0,043 > 0.",
+              "Conclusion : 0,6 < α < 0,7."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "En ±∞, un polynôme se comporte comme son terme de plus haut degré.",
+        "Les formes ∞ − ∞, 0 × ∞, ∞ ÷ ∞ et 0 ÷ 0 sont indéterminées : on transforme l’écriture avant de conclure.",
+        "Une limite finie b en l’infini donne l’asymptote horizontale y = b ; une limite infinie en a donne l’asymptote verticale x = a.",
+        "Une fonction continue et strictement monotone sur [a ; b], qui change de signe, s’annule une seule fois sur cet intervalle."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut lim (x→+∞) (3x² − x) ÷ (x² + 1) ?",
+          "choix": ["0", "1", "3", "+∞"],
+          "bonne": 2,
+          "explication": "C’est une forme ∞ ÷ ∞. On garde les termes de plus haut degré : 3x² ÷ x² = 3. La limite vaut 3."
+        },
+        {
+          "question": "Que vaut lim (x→−∞) (x³ − 2x² + 5) ?",
+          "choix": ["−∞", "+∞", "5", "0"],
+          "bonne": 0,
+          "explication": "En −∞, le polynôme se comporte comme x³. Le cube d’un nombre très négatif est très négatif : la limite vaut −∞."
+        },
+        {
+          "question": "Quelles sont les asymptotes de la courbe de f(x) = (2x + 1) ÷ (x − 3) ?",
+          "choix": ["x = 3 et y = 2", "x = −3 et y = 2", "x = 3 et y = 1", "x = 2 et y = 3"],
+          "bonne": 0,
+          "explication": "Le dénominateur s’annule en 3 et le numérateur vaut alors 7 : f(x) tend vers l’infini, d’où l’asymptote x = 3. En l’infini, f(x) se comporte comme 2x ÷ x = 2, d’où l’asymptote y = 2."
+        },
+        {
+          "question": "Laquelle de ces écritures est une forme indéterminée ?",
+          "choix": ["+∞ + (+∞)", "0 × ∞", "1 ÷ (+∞)", "2 × (+∞)"],
+          "bonne": 1,
+          "explication": "+∞ + (+∞) donne +∞, 1 ÷ (+∞) donne 0 et 2 × (+∞) donne +∞. Seule 0 × ∞ ne permet pas de conclure directement."
+        },
+        {
+          "question": "f est continue et strictement croissante sur [1 ; 2], avec f(1) = −2 et f(2) = 3. Combien de solutions l’équation f(x) = 0 a-t-elle dans [1 ; 2] ?",
+          "choix": ["Aucune", "Exactement une", "Deux", "On ne peut pas savoir"],
+          "bonne": 1,
+          "explication": "f est continue, strictement monotone, et change de signe entre 1 et 2. Le théorème des valeurs intermédiaires donne une solution unique."
+        }
+      ]
+    },
+    {
+      "id": "derivation",
+      "titre": "Dérivation et étude de fonctions",
+      "resume": "Calculer une dérivée, en déduire le sens de variation d’une fonction et l’équation d’une tangente.",
+      "duree": 12,
+      "labo": "tangente",
+      "sections": [
+        {
+          "titre": "Nombre dérivé et tangente",
+          "paragraphes": [
+            "Le nombre dérivé de f en a est la limite, quand h tend vers 0, du taux d’accroissement [f(a + h) − f(a)] ÷ h. On le note f′(a).",
+            "C’est le coefficient directeur de la tangente à la courbe au point d’abscisse a. La tangente est la droite qui frôle la courbe en ce point."
+          ],
+          "formule": "Tangente en a : y = f′(a)(x − a) + f(a)",
+          "exemple": {
+            "enonce": "Donnez l’équation de la tangente à la courbe de f(x) = x² au point d’abscisse 3.",
+            "solution": [
+              "f′(x) = 2x, donc f′(3) = 6.",
+              "f(3) = 9.",
+              "La tangente a pour équation y = 6(x − 3) + 9.",
+              "Conclusion : y = 6x − 9."
+            ]
+          }
+        },
+        {
+          "titre": "Les formules de dérivation",
+          "paragraphes": [
+            "Les dérivées de base : (xⁿ)′ = nxⁿ⁻¹, (1/x)′ = −1/x² et (√x)′ = 1 ÷ (2√x). Une constante a une dérivée nulle.",
+            "Pour combiner des fonctions u et v, on utilise les règles de la somme, du produit et du quotient. Pour une puissance de u, (uⁿ)′ = n u′ uⁿ⁻¹."
+          ],
+          "formule": "(u + v)′ = u′ + v′ ; (uv)′ = u′v + uv′ ; (u/v)′ = (u′v − uv′) ÷ v²",
+          "exemple": {
+            "enonce": "Dérivez f(x) = (2x − 1) ÷ (x + 1), pour x ≠ −1.",
+            "solution": [
+              "On pose u = 2x − 1, donc u′ = 2, et v = x + 1, donc v′ = 1.",
+              "f′(x) = [2(x + 1) − (2x − 1) × 1] ÷ (x + 1)².",
+              "Le numérateur vaut 2x + 2 − 2x + 1 = 3.",
+              "Conclusion : f′(x) = 3 ÷ (x + 1)²."
+            ]
+          }
+        },
+        {
+          "titre": "Sens de variation et extremums",
+          "paragraphes": [
+            "Si f′(x) > 0 sur un intervalle, f y est strictement croissante. Si f′(x) < 0, elle y est strictement décroissante.",
+            "Si f′ s’annule en a en changeant de signe, f admet en a un extremum local : un maximum si f′ passe de + à −, un minimum si f′ passe de − à +.",
+            "On résume tout dans un tableau de variations : le signe de f′ sur une ligne, les flèches de f sur la suivante."
+          ],
+          "exemple": {
+            "enonce": "Étudiez les variations de f(x) = x³ − 3x + 1.",
+            "solution": [
+              "f′(x) = 3x² − 3 = 3(x − 1)(x + 1).",
+              "f′ est positive sur ]−∞ ; −1[ et sur ]1 ; +∞[, négative sur ]−1 ; 1[.",
+              "f est croissante, puis décroissante, puis croissante.",
+              "Maximum local : f(−1) = −1 + 3 + 1 = 3. Minimum local : f(1) = 1 − 3 + 1 = −1."
+            ]
+          }
+        },
+        {
+          "titre": "Optimiser une grandeur",
+          "paragraphes": [
+            "L’étude d’une fonction sert à trouver la meilleure valeur : un bénéfice maximal, un coût minimal. On exprime la grandeur en fonction d’une variable, puis on cherche où sa dérivée s’annule."
+          ],
+          "exemple": {
+            "enonce": "Un couturier de Conakry vend x boubous par semaine. Son bénéfice, en milliers de GNF, vaut B(x) = −2x² + 80x − 300. Combien doit-il en vendre pour gagner le plus ?",
+            "solution": [
+              "B′(x) = −4x + 80, qui s’annule pour x = 20.",
+              "B′ est positive avant 20 et négative après : B admet un maximum en 20.",
+              "B(20) = −800 + 1 600 − 300 = 500.",
+              "Conclusion : en vendant 20 boubous, il gagne au plus 500 000 GNF par semaine."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "f′(a) est le coefficient directeur de la tangente au point d’abscisse a : y = f′(a)(x − a) + f(a).",
+        "(uv)′ = u′v + uv′ et (u/v)′ = (u′v − uv′) ÷ v².",
+        "Le signe de f′ donne le sens de variation de f.",
+        "Un changement de signe de f′ en a signale un maximum ou un minimum local en a."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la dérivée de f(x) = 3x⁴ − 2x + 7 ?",
+          "choix": ["12x³ − 2", "12x³ − 2 + 7", "3x³ − 2", "12x⁴ − 2"],
+          "bonne": 0,
+          "explication": "(3x⁴)′ = 3 × 4x³ = 12x³, (−2x)′ = −2 et la constante 7 a une dérivée nulle. Donc f′(x) = 12x³ − 2."
+        },
+        {
+          "question": "Soit f(x) = √x. Que vaut f′(4) ?",
+          "choix": ["1/2", "1/4", "2", "4"],
+          "bonne": 1,
+          "explication": "f′(x) = 1 ÷ (2√x). En 4 : f′(4) = 1 ÷ (2 × 2) = 1/4."
+        },
+        {
+          "question": "Quelle est l’équation de la tangente à la courbe de f(x) = x² − x au point d’abscisse 2 ?",
+          "choix": ["y = 3x − 4", "y = 3x + 2", "y = 2x − 2", "y = x + 1"],
+          "bonne": 0,
+          "explication": "f(2) = 4 − 2 = 2 et f′(x) = 2x − 1, donc f′(2) = 3. La tangente est y = 3(x − 2) + 2 = 3x − 4."
+        },
+        {
+          "question": "On sait que f′(x) < 0 pour tout x de ]0 ; 4[. Que peut-on dire de f sur cet intervalle ?",
+          "choix": ["Elle est strictement croissante", "Elle est strictement décroissante", "Elle est constante", "Elle change de sens"],
+          "bonne": 1,
+          "explication": "Une dérivée strictement négative sur un intervalle signifie que la fonction y est strictement décroissante."
+        },
+        {
+          "question": "Quelle est la dérivée de f(x) = (x² + 1)³ ?",
+          "choix": ["6x(x² + 1)²", "3(x² + 1)²", "3x(x² + 1)²", "6x(x² + 1)³"],
+          "bonne": 0,
+          "explication": "On applique (uⁿ)′ = n u′ uⁿ⁻¹ avec u = x² + 1, u′ = 2x et n = 3 : f′(x) = 3 × 2x × (x² + 1)² = 6x(x² + 1)²."
+        }
+      ]
+    },
+    {
+      "id": "logarithme",
+      "titre": "La fonction logarithme népérien",
+      "resume": "Connaître la fonction ln, ses règles de calcul, ses limites, et résoudre des équations qui la contiennent.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Définition",
+          "paragraphes": [
+            "La fonction logarithme népérien, notée ln, est la primitive de x ↦ 1/x sur ]0 ; +∞[ qui s’annule en 1. Elle n’est définie que pour x > 0.",
+            "On a donc ln 1 = 0 et (ln x)′ = 1/x. Le nombre e, environ 2,718, est le réel tel que ln e = 1.",
+            "Si u est une fonction dérivable et strictement positive, la dérivée de ln u est u′ ÷ u."
+          ],
+          "formule": "(ln x)′ = 1/x ; (ln u)′ = u′ ÷ u ; ln 1 = 0 ; ln e = 1"
+        },
+        {
+          "titre": "Les règles de calcul",
+          "paragraphes": [
+            "Le logarithme transforme les produits en sommes : ln(ab) = ln a + ln b, pour a > 0 et b > 0. C’est sa propriété fondamentale.",
+            "On en déduit ln(a/b) = ln a − ln b, ln(aⁿ) = n ln a et ln √a = ½ ln a."
+          ],
+          "formule": "ln(ab) = ln a + ln b ; ln(a/b) = ln a − ln b ; ln(aⁿ) = n ln a",
+          "exemple": {
+            "enonce": "Exprimez ln 24 en fonction de ln 2 et de ln 3.",
+            "solution": [
+              "On décompose : 24 = 2³ × 3.",
+              "ln 24 = ln(2³) + ln 3.",
+              "Conclusion : ln 24 = 3 ln 2 + ln 3."
+            ]
+          }
+        },
+        {
+          "titre": "Variations et limites",
+          "paragraphes": [
+            "Comme (ln x)′ = 1/x > 0, la fonction ln est strictement croissante sur ]0 ; +∞[. Elle est négative sur ]0 ; 1[ et positive sur ]1 ; +∞[.",
+            "lim (x→0⁺) ln x = −∞ : l’axe des ordonnées est asymptote verticale. lim (x→+∞) ln x = +∞, mais très lentement.",
+            "Croissances comparées : en +∞, x l’emporte sur ln x ; en 0, x l’emporte aussi. La tangente en 1 a pour équation y = x − 1."
+          ],
+          "formule": "lim (x→+∞) (ln x) ÷ x = 0 ; lim (x→0⁺) x ln x = 0"
+        },
+        {
+          "titre": "Équations et inéquations",
+          "paragraphes": [
+            "On cherche d’abord le domaine : tout ce qui est sous un ln doit être strictement positif. Ensuite, comme ln est strictement croissante, ln a = ln b équivaut à a = b, et ln a < ln b équivaut à a < b.",
+            "On vérifie à la fin que chaque solution trouvée appartient bien au domaine."
+          ],
+          "exemple": {
+            "enonce": "Résolvez ln(2x − 1) = ln(x + 3).",
+            "solution": [
+              "Domaine : 2x − 1 > 0 et x + 3 > 0, soit x > 1/2.",
+              "L’équation équivaut à 2x − 1 = x + 3, donc x = 4.",
+              "4 est bien supérieur à 1/2.",
+              "Conclusion : S = {4}."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "ln est définie sur ]0 ; +∞[, avec ln 1 = 0, ln e = 1 et (ln x)′ = 1/x.",
+        "ln(ab) = ln a + ln b et ln(aⁿ) = n ln a.",
+        "ln est strictement croissante : elle tend vers −∞ en 0 et vers +∞ en +∞.",
+        "Avant de résoudre une équation avec ln, on écrit le domaine ; à la fin, on vérifie les solutions."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut ln(e³) ?",
+          "choix": ["3", "e³", "1/3", "3e"],
+          "bonne": 0,
+          "explication": "ln(e³) = 3 ln e = 3 × 1 = 3."
+        },
+        {
+          "question": "Quelle écriture est égale à ln 12 ?",
+          "choix": ["ln 2 × ln 6", "2 ln 2 + ln 3", "4 ln 3", "ln 10 + ln 2"],
+          "bonne": 1,
+          "explication": "12 = 2² × 3, donc ln 12 = 2 ln 2 + ln 3. La dernière proposition donne ln 20, et le logarithme ne transforme pas un produit en produit."
+        },
+        {
+          "question": "Quelle est la solution de ln x = 2 ?",
+          "choix": ["x = e²", "x = 2e", "x = ln 2", "x = e/2"],
+          "bonne": 0,
+          "explication": "ln x = 2 = ln(e²). Comme ln est strictement croissante, x = e², soit environ 7,39."
+        },
+        {
+          "question": "Quelle est la dérivée de f(x) = ln(x² + 1) ?",
+          "choix": ["2x ÷ (x² + 1)", "1 ÷ (x² + 1)", "2x ln(x² + 1)", "1 ÷ (2x)"],
+          "bonne": 0,
+          "explication": "On applique (ln u)′ = u′ ÷ u avec u = x² + 1 et u′ = 2x : f′(x) = 2x ÷ (x² + 1)."
+        },
+        {
+          "question": "Quel est le domaine de définition de f(x) = ln(x − 3) ?",
+          "choix": ["]3 ; +∞[", "[3 ; +∞[", "]−∞ ; 3[", "ℝ"],
+          "bonne": 0,
+          "explication": "Il faut x − 3 > 0, soit x > 3. La borne 3 est exclue car ln 0 n’existe pas."
+        }
+      ]
+    },
+    {
+      "id": "exponentielle",
+      "titre": "La fonction exponentielle",
+      "resume": "Connaître la fonction exponentielle, ses règles de calcul et ses variations, et l’utiliser pour décrire une croissance rapide.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Définition et règles de calcul",
+          "paragraphes": [
+            "La fonction exponentielle est la réciproque de ln : pour tout réel x et tout y > 0, y = eˣ équivaut à x = ln y. Elle est définie sur ℝ.",
+            "eˣ est toujours strictement positif. On a e⁰ = 1, e¹ = e, ln(eˣ) = x pour tout réel x, et e^(ln x) = x pour x > 0.",
+            "L’exponentielle transforme les sommes en produits."
+          ],
+          "formule": "eᵃ⁺ᵇ = eᵃ × eᵇ ; e⁻ᵃ = 1/eᵃ ; eᵃ⁻ᵇ = eᵃ ÷ eᵇ ; (eᵃ)ⁿ = eⁿᵃ"
+        },
+        {
+          "titre": "Dérivée, variations et limites",
+          "paragraphes": [
+            "L’exponentielle est sa propre dérivée : (eˣ)′ = eˣ. Plus généralement, la dérivée de e^u est u′ e^u.",
+            "Comme eˣ > 0, la fonction est strictement croissante sur ℝ. lim (x→−∞) eˣ = 0, donc l’axe des abscisses est asymptote en −∞, et lim (x→+∞) eˣ = +∞.",
+            "Croissances comparées : en +∞, eˣ l’emporte sur x, et lim (x→−∞) x eˣ = 0. La tangente en 0 a pour équation y = x + 1."
+          ],
+          "formule": "(e^u)′ = u′ e^u ; lim (x→+∞) eˣ ÷ x = +∞",
+          "exemple": {
+            "enonce": "Étudiez les variations de f(x) = x eˣ sur ℝ.",
+            "solution": [
+              "On dérive un produit : f′(x) = 1 × eˣ + x × eˣ = (1 + x) eˣ.",
+              "eˣ > 0, donc f′(x) a le signe de 1 + x.",
+              "f est décroissante sur ]−∞ ; −1] et croissante sur [−1 ; +∞[.",
+              "Son minimum vaut f(−1) = −1/e, environ −0,37."
+            ]
+          }
+        },
+        {
+          "titre": "Équations et inéquations",
+          "paragraphes": [
+            "Comme l’exponentielle est strictement croissante, eᵃ = eᵇ équivaut à a = b, et eᵃ < eᵇ équivaut à a < b. Pour k > 0, eˣ = k équivaut à x = ln k.",
+            "L’équation eˣ = k n’a aucune solution si k ≤ 0. Quand eˣ apparaît plusieurs fois, on peut poser X = eˣ."
+          ],
+          "exemple": {
+            "enonce": "Résolvez e²ˣ − 3eˣ + 2 = 0.",
+            "solution": [
+              "On pose X = eˣ, avec X > 0. Comme e²ˣ = (eˣ)², l’équation devient X² − 3X + 2 = 0.",
+              "Cette équation a pour solutions X = 1 et X = 2, toutes deux positives.",
+              "eˣ = 1 donne x = 0 ; eˣ = 2 donne x = ln 2.",
+              "Conclusion : S = {0 ; ln 2}."
+            ]
+          }
+        },
+        {
+          "titre": "La croissance exponentielle",
+          "paragraphes": [
+            "Une grandeur qui augmente d’un même pourcentage par unité de temps suit une loi N(t) = N₀ e^(kt), avec k > 0. On l’observe pour des bactéries, un capital placé ou une population."
+          ],
+          "formule": "N(t) = N₀ e^(kt)",
+          "exemple": {
+            "enonce": "Une culture contient N(t) = 500 e^(0,2t) bactéries après t heures. Au bout de combien de temps en compte-t-elle 1 000 ?",
+            "solution": [
+              "On résout 500 e^(0,2t) = 1 000, soit e^(0,2t) = 2.",
+              "On passe au logarithme : 0,2t = ln 2.",
+              "t = ln 2 ÷ 0,2 = 5 ln 2, environ 3,47.",
+              "Conclusion : la culture double en 3 h 28 min environ."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "eˣ est défini pour tout réel x et reste toujours strictement positif.",
+        "eᵃ⁺ᵇ = eᵃ × eᵇ et ln(eˣ) = x.",
+        "(eˣ)′ = eˣ et (e^u)′ = u′ e^u.",
+        "eˣ tend vers 0 en −∞ et vers +∞ en +∞, plus vite que toute puissance de x."
+      ],
+      "exercices": [
+        {
+          "question": "Comment s’écrit e³ × e⁻¹ ?",
+          "choix": ["e²", "e⁻³", "e⁴", "3e⁻¹"],
+          "bonne": 0,
+          "explication": "eᵃ × eᵇ = eᵃ⁺ᵇ, donc e³ × e⁻¹ = e³⁻¹ = e²."
+        },
+        {
+          "question": "Quelle est la solution de eˣ = 5 ?",
+          "choix": ["x = ln 5", "x = e⁵", "x = 5/e", "Il n’y en a pas"],
+          "bonne": 0,
+          "explication": "5 est strictement positif, donc eˣ = 5 équivaut à x = ln 5, environ 1,61."
+        },
+        {
+          "question": "Quelle est la dérivée de f(x) = e^(3x + 1) ?",
+          "choix": ["3e^(3x + 1)", "e^(3x + 1)", "(3x + 1) e^(3x)", "3e^(3x)"],
+          "bonne": 0,
+          "explication": "On applique (e^u)′ = u′ e^u avec u = 3x + 1 et u′ = 3 : f′(x) = 3e^(3x + 1)."
+        },
+        {
+          "question": "Que vaut lim (x→−∞) eˣ ?",
+          "choix": ["0", "−∞", "+∞", "1"],
+          "bonne": 0,
+          "explication": "Quand x devient très négatif, eˣ = 1 ÷ e⁻ˣ devient très petit tout en restant positif : la limite vaut 0."
+        },
+        {
+          "question": "Combien de solutions l’équation eˣ = −2 a-t-elle ?",
+          "choix": ["Aucune", "Une", "Deux", "Une infinité"],
+          "bonne": 0,
+          "explication": "eˣ est strictement positif pour tout réel x : il ne peut jamais valoir −2."
+        }
+      ]
+    },
+    {
+      "id": "integrales",
+      "titre": "Primitives et calcul intégral",
+      "resume": "Trouver une primitive, calculer une intégrale et s’en servir pour mesurer une aire ou une valeur moyenne.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Les primitives",
+          "paragraphes": [
+            "Une primitive de f sur un intervalle I est une fonction F telle que F′ = f sur I. Si F en est une, toutes les autres s’écrivent F + C, où C est une constante.",
+            "On lit le tableau des dérivées à l’envers : xⁿ a pour primitive xⁿ⁺¹ ÷ (n + 1) si n ≠ −1, 1/x a pour primitive ln x sur ]0 ; +∞[, et eˣ a pour primitive eˣ.",
+            "Pour une fonction u : u′ ÷ u a pour primitive ln|u|, u′ e^u a pour primitive e^u, et u′ uⁿ a pour primitive uⁿ⁺¹ ÷ (n + 1)."
+          ],
+          "formule": "f(x) = xⁿ → F(x) = xⁿ⁺¹ ÷ (n + 1) + C, pour n ≠ −1",
+          "exemple": {
+            "enonce": "Trouvez la primitive F de f(x) = 3x² + 4x − 1 telle que F(1) = 0.",
+            "solution": [
+              "Les primitives de f sont F(x) = x³ + 2x² − x + C.",
+              "F(1) = 1 + 2 − 1 + C = 2 + C.",
+              "F(1) = 0 donne C = −2.",
+              "Conclusion : F(x) = x³ + 2x² − x − 2."
+            ]
+          }
+        },
+        {
+          "titre": "L’intégrale d’une fonction",
+          "paragraphes": [
+            "Si F est une primitive de f sur [a ; b], l’intégrale de a à b de f est le nombre F(b) − F(a). Le résultat ne dépend pas de la primitive choisie.",
+            "L’intégrale est linéaire : l’intégrale d’une somme est la somme des intégrales. La relation de Chasles permet de couper l’intervalle en morceaux."
+          ],
+          "formule": "∫ₐᵇ f(x) dx = [F(x)]ₐᵇ = F(b) − F(a)",
+          "exemple": {
+            "enonce": "Calculez ∫₀² (3x² − 2x) dx.",
+            "solution": [
+              "Une primitive de 3x² − 2x est x³ − x².",
+              "En 2 : 8 − 4 = 4. En 0 : 0.",
+              "Conclusion : l’intégrale vaut 4 − 0 = 4."
+            ]
+          }
+        },
+        {
+          "titre": "Intégrale et aire",
+          "paragraphes": [
+            "Si f est continue et positive sur [a ; b], son intégrale de a à b est l’aire du domaine compris entre la courbe, l’axe des abscisses et les droites x = a et x = b. Elle s’exprime en unités d’aire.",
+            "Si f ≥ g sur [a ; b], l’aire entre les deux courbes vaut l’intégrale de a à b de f − g."
+          ],
+          "exemple": {
+            "enonce": "Calculez l’aire sous la courbe de f(x) = 1/x entre x = 1 et x = e.",
+            "solution": [
+              "f est positive sur [1 ; e] et a pour primitive ln x.",
+              "L’aire vaut ln e − ln 1 = 1 − 0.",
+              "Conclusion : l’aire vaut 1 unité d’aire."
+            ]
+          }
+        },
+        {
+          "titre": "La valeur moyenne",
+          "paragraphes": [
+            "La valeur moyenne de f sur [a ; b] est l’intégrale divisée par la longueur b − a de l’intervalle. C’est la hauteur du rectangle qui a la même aire que le domaine sous la courbe."
+          ],
+          "formule": "m = [1 ÷ (b − a)] × ∫ₐᵇ f(x) dx",
+          "exemple": {
+            "enonce": "Calculez la valeur moyenne de f(x) = x² sur [0 ; 3].",
+            "solution": [
+              "∫₀³ x² dx = [x³ ÷ 3]₀³ = 27 ÷ 3 = 9.",
+              "On divise par la longueur de l’intervalle, 3.",
+              "Conclusion : m = 9 ÷ 3 = 3."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "F est une primitive de f si F′ = f ; deux primitives diffèrent d’une constante.",
+        "∫ₐᵇ f(x) dx = F(b) − F(a), où F est une primitive de f.",
+        "Pour f positive, l’intégrale mesure l’aire sous la courbe, en unités d’aire.",
+        "La valeur moyenne de f sur [a ; b] vaut l’intégrale divisée par b − a."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle fonction est une primitive de f(x) = 4x³ ?",
+          "choix": ["x⁴", "12x²", "4x⁴", "x⁴ ÷ 4"],
+          "bonne": 0,
+          "explication": "La dérivée de x⁴ est 4x³. Les autres propositions ont pour dérivées 24x, 16x³ et x³."
+        },
+        {
+          "question": "Que vaut ∫₀¹ 2x dx ?",
+          "choix": ["0", "1", "2", "1/2"],
+          "bonne": 1,
+          "explication": "Une primitive de 2x est x². L’intégrale vaut 1² − 0² = 1."
+        },
+        {
+          "question": "Que vaut ∫₁ᵉ (1/x) dx ?",
+          "choix": ["1", "e", "0", "e − 1"],
+          "bonne": 0,
+          "explication": "Une primitive de 1/x sur [1 ; e] est ln x. L’intégrale vaut ln e − ln 1 = 1 − 0 = 1."
+        },
+        {
+          "question": "Quelle est une primitive de f(x) = 2x ÷ (x² + 1) ?",
+          "choix": ["ln(x² + 1)", "1 ÷ (x² + 1)", "2 ln x", "(x² + 1)²"],
+          "bonne": 0,
+          "explication": "f est de la forme u′ ÷ u avec u = x² + 1, toujours positif. Une primitive est donc ln(x² + 1)."
+        },
+        {
+          "question": "Quelle est la valeur moyenne de f(x) = 2x sur [0 ; 4] ?",
+          "choix": ["2", "4", "8", "16"],
+          "bonne": 1,
+          "explication": "∫₀⁴ 2x dx = [x²]₀⁴ = 16. On divise par la longueur 4 : la valeur moyenne vaut 4."
+        }
+      ]
+    },
+    {
+      "id": "nombres-complexes",
+      "titre": "Les nombres complexes",
+      "resume": "Calculer avec les nombres complexes, passer de la forme algébrique à la forme exponentielle et résoudre une équation du second degré.",
+      "duree": 12,
+      "labo": "complexes",
+      "sections": [
+        {
+          "titre": "La forme algébrique",
+          "paragraphes": [
+            "On introduit un nombre i tel que i² = −1. Un nombre complexe s’écrit z = a + ib, où a et b sont réels : a est la partie réelle, b la partie imaginaire.",
+            "On calcule comme avec des réels, en remplaçant i² par −1. Le conjugué de z = a + ib est z̄ = a − ib, et z × z̄ = a² + b² est un réel positif.",
+            "Pour écrire un quotient sous forme algébrique, on multiplie le numérateur et le dénominateur par le conjugué du dénominateur."
+          ],
+          "formule": "i² = −1 ; z = a + ib ; z̄ = a − ib ; z z̄ = a² + b²",
+          "exemple": {
+            "enonce": "Calculez (2 + 3i)(1 − i).",
+            "solution": [
+              "On développe : 2 − 2i + 3i − 3i².",
+              "On remplace i² par −1 : 2 + i + 3.",
+              "Conclusion : (2 + 3i)(1 − i) = 5 + i."
+            ]
+          }
+        },
+        {
+          "titre": "Module et argument",
+          "paragraphes": [
+            "Dans un repère orthonormé, z = a + ib correspond au point M(a ; b). Le module |z| = √(a² + b²) est la distance OM.",
+            "Un argument θ de z ≠ 0 est une mesure de l’angle entre l’axe des abscisses et OM. On le trouve avec cos θ = a ÷ |z| et sin θ = b ÷ |z|.",
+            "On écrit alors z = r(cos θ + i sin θ) = r e^(iθ), avec r = |z| : c’est la forme trigonométrique, ou exponentielle."
+          ],
+          "formule": "|z| = √(a² + b²) ; z = r e^(iθ) = r(cos θ + i sin θ)",
+          "exemple": {
+            "enonce": "Écrivez z = 1 + i sous forme exponentielle.",
+            "solution": [
+              "|z| = √(1² + 1²) = √2.",
+              "cos θ = 1/√2 = √2/2 et sin θ = √2/2, donc θ = π/4.",
+              "Conclusion : z = √2 e^(iπ/4)."
+            ]
+          }
+        },
+        {
+          "titre": "Produits et puissances",
+          "paragraphes": [
+            "Sous forme exponentielle, on multiplie les modules et on ajoute les arguments. Pour une puissance, on élève le module à la puissance n et on multiplie l’argument par n."
+          ],
+          "formule": "r e^(iθ) × r′ e^(iθ′) = rr′ e^(i(θ + θ′)) ; (r e^(iθ))ⁿ = rⁿ e^(inθ)",
+          "exemple": {
+            "enonce": "Calculez (1 + i)⁴.",
+            "solution": [
+              "1 + i = √2 e^(iπ/4).",
+              "(1 + i)⁴ = (√2)⁴ e^(iπ) = 4 e^(iπ).",
+              "e^(iπ) = cos π + i sin π = −1.",
+              "Conclusion : (1 + i)⁴ = −4."
+            ]
+          }
+        },
+        {
+          "titre": "L’équation du second degré",
+          "paragraphes": [
+            "Soit az² + bz + c = 0 avec a, b, c réels et a ≠ 0, de discriminant Δ = b² − 4ac. Si Δ ≥ 0, on retrouve les solutions réelles habituelles.",
+            "Si Δ < 0, l’équation a deux solutions complexes conjuguées."
+          ],
+          "formule": "Si Δ < 0 : z = (−b ± i√(−Δ)) ÷ (2a)",
+          "exemple": {
+            "enonce": "Résolvez dans ℂ l’équation z² − 2z + 5 = 0.",
+            "solution": [
+              "Δ = (−2)² − 4 × 1 × 5 = 4 − 20 = −16.",
+              "Δ < 0 et √16 = 4.",
+              "z = (2 ± 4i) ÷ 2.",
+              "Conclusion : S = {1 − 2i ; 1 + 2i}."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "i² = −1 et tout nombre complexe s’écrit z = a + ib, avec a et b réels.",
+        "Le module |z| = √(a² + b²) est la distance OM ; l’argument est l’angle que fait OM avec l’axe des abscisses.",
+        "En forme exponentielle, un produit multiplie les modules et ajoute les arguments.",
+        "Si Δ < 0, az² + bz + c = 0 a deux solutions conjuguées (−b ± i√(−Δ)) ÷ (2a)."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut (3 − i) + (−1 + 4i) ?",
+          "choix": ["2 + 3i", "4 − 5i", "2 + 5i", "−3 + 4i"],
+          "bonne": 0,
+          "explication": "On ajoute les parties réelles, 3 + (−1) = 2, puis les parties imaginaires, −1 + 4 = 3 : le résultat est 2 + 3i."
+        },
+        {
+          "question": "Que vaut i³ ?",
+          "choix": ["1", "−1", "i", "−i"],
+          "bonne": 3,
+          "explication": "i³ = i² × i = (−1) × i = −i."
+        },
+        {
+          "question": "Quel est le module de z = 3 + 4i ?",
+          "choix": ["5", "7", "25", "√7"],
+          "bonne": 0,
+          "explication": "|z| = √(3² + 4²) = √(9 + 16) = √25 = 5."
+        },
+        {
+          "question": "Quelles sont les solutions dans ℂ de z² + 4 = 0 ?",
+          "choix": ["2i et −2i", "2 et −2", "4i et −4i", "Il n’y en a pas"],
+          "bonne": 0,
+          "explication": "z² = −4 = (2i)², car (2i)² = 4i² = −4. Les solutions sont 2i et −2i."
+        },
+        {
+          "question": "Quel est le conjugué de z = 2 − 5i ?",
+          "choix": ["−2 + 5i", "2 + 5i", "−2 − 5i", "5 − 2i"],
+          "bonne": 1,
+          "explication": "Le conjugué garde la partie réelle et change le signe de la partie imaginaire : z̄ = 2 + 5i."
+        }
+      ]
+    },
+    {
+      "id": "probabilites",
+      "titre": "Probabilités",
+      "resume": "Dénombrer des tirages, calculer des probabilités, y compris conditionnelles, et utiliser la loi binomiale.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Dénombrer",
+          "paragraphes": [
+            "Pour compter les possibilités, on regarde si l’ordre compte et si l’on peut répéter un élément. Avec ordre et répétition, choisir p éléments parmi n donne nᵖ possibilités.",
+            "Avec ordre et sans répétition, on compte les arrangements Aₙᵖ = n! ÷ (n − p)!. Sans ordre ni répétition, on compte les combinaisons Cₙᵖ = n! ÷ [p! (n − p)!].",
+            "n! se lit « factorielle n » : c’est le produit 1 × 2 × … × n, avec 0! = 1."
+          ],
+          "formule": "Aₙᵖ = n! ÷ (n − p)! ; Cₙᵖ = n! ÷ [p! (n − p)!]",
+          "exemple": {
+            "enonce": "De combien de façons peut-on choisir un comité de 3 élèves dans une classe de 10 ?",
+            "solution": [
+              "L’ordre ne compte pas et un élève ne peut être choisi deux fois : on compte des combinaisons.",
+              "C₁₀³ = 10! ÷ (3! × 7!) = (10 × 9 × 8) ÷ (3 × 2 × 1).",
+              "Conclusion : 720 ÷ 6 = 120 comités."
+            ]
+          }
+        },
+        {
+          "titre": "Probabilité d’un événement",
+          "paragraphes": [
+            "Quand toutes les issues ont la même chance, la probabilité d’un événement A est le nombre d’issues favorables divisé par le nombre d’issues possibles. Une probabilité est toujours comprise entre 0 et 1.",
+            "L’événement contraire Ā a pour probabilité 1 − p(A). Pour deux événements, p(A ∪ B) = p(A) + p(B) − p(A ∩ B)."
+          ],
+          "formule": "p(Ā) = 1 − p(A) ; p(A ∪ B) = p(A) + p(B) − p(A ∩ B)",
+          "exemple": {
+            "enonce": "Une urne contient 4 boules rouges et 6 blanches. On tire deux boules à la fois. Quelle est la probabilité d’obtenir deux rouges ?",
+            "solution": [
+              "Nombre de tirages possibles : C₁₀² = 45.",
+              "Nombre de tirages de deux rouges : C₄² = 6.",
+              "Conclusion : p = 6/45 = 2/15."
+            ]
+          }
+        },
+        {
+          "titre": "Probabilités conditionnelles",
+          "paragraphes": [
+            "La probabilité de A sachant B, notée p_B(A), vaut p(A ∩ B) ÷ p(B), avec p(B) ≠ 0. A et B sont indépendants si p(A ∩ B) = p(A) × p(B).",
+            "Si B et B̄ partagent l’univers, la formule des probabilités totales donne p(A) = p(B) × p_B(A) + p(B̄) × p_B̄(A). Un arbre de probabilités aide à la lire."
+          ],
+          "exemple": {
+            "enonce": "Dans un lycée de Kankan, 60 % des élèves sont des filles. 70 % des filles et 50 % des garçons réussissent l’examen. Quelle est la probabilité qu’un élève pris au hasard réussisse ?",
+            "solution": [
+              "Soit F : « l’élève est une fille », et R : « l’élève réussit ».",
+              "p(R) = p(F) × p_F(R) + p(F̄) × p_F̄(R) = 0,6 × 0,7 + 0,4 × 0,5.",
+              "p(R) = 0,42 + 0,20 = 0,62.",
+              "Conclusion : la probabilité vaut 0,62."
+            ]
+          }
+        },
+        {
+          "titre": "La loi binomiale",
+          "paragraphes": [
+            "On répète n fois, de façon indépendante, une épreuve à deux issues : succès avec la probabilité p, échec avec 1 − p. Le nombre X de succès suit la loi binomiale de paramètres n et p.",
+            "Son espérance, E(X) = np, est le nombre moyen de succès."
+          ],
+          "formule": "P(X = k) = Cₙᵏ pᵏ (1 − p)ⁿ⁻ᵏ ; E(X) = np",
+          "exemple": {
+            "enonce": "Une graine de maïs germe avec la probabilité 0,8. On sème 3 graines. Quelle est la probabilité que 2 exactement germent ?",
+            "solution": [
+              "X suit la loi binomiale de paramètres n = 3 et p = 0,8.",
+              "P(X = 2) = C₃² × 0,8² × 0,2 = 3 × 0,64 × 0,2.",
+              "Conclusion : P(X = 2) = 0,384. En moyenne, 3 × 0,8 = 2,4 graines germent."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Sans ordre ni répétition, on compte des combinaisons Cₙᵖ.",
+        "p(Ā) = 1 − p(A) et p(A ∪ B) = p(A) + p(B) − p(A ∩ B).",
+        "p_B(A) = p(A ∩ B) ÷ p(B) ; A et B sont indépendants si p(A ∩ B) = p(A) × p(B).",
+        "Pour une loi binomiale, P(X = k) = Cₙᵏ pᵏ (1 − p)ⁿ⁻ᵏ et E(X) = np."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut C₅² ?",
+          "choix": ["10", "20", "25", "5"],
+          "bonne": 0,
+          "explication": "C₅² = 5! ÷ (2! × 3!) = (5 × 4) ÷ 2 = 10."
+        },
+        {
+          "question": "On sait que p(A) = 0,3. Que vaut p(Ā) ?",
+          "choix": ["0,3", "0,7", "1,3", "0"],
+          "bonne": 1,
+          "explication": "p(Ā) = 1 − p(A) = 1 − 0,3 = 0,7."
+        },
+        {
+          "question": "A et B sont indépendants, avec p(A) = 0,5 et p(B) = 0,4. Que vaut p(A ∩ B) ?",
+          "choix": ["0,9", "0,2", "0,1", "0,45"],
+          "bonne": 1,
+          "explication": "Pour des événements indépendants, p(A ∩ B) = p(A) × p(B) = 0,5 × 0,4 = 0,2."
+        },
+        {
+          "question": "On lance trois fois une pièce équilibrée. Quelle est la probabilité d’obtenir exactement deux fois pile ?",
+          "choix": ["1/8", "1/4", "3/8", "1/2"],
+          "bonne": 2,
+          "explication": "Loi binomiale avec n = 3 et p = 1/2 : P(X = 2) = C₃² × (1/2)² × (1/2) = 3 × 1/8 = 3/8."
+        },
+        {
+          "question": "X suit la loi binomiale de paramètres n = 10 et p = 0,3. Que vaut E(X) ?",
+          "choix": ["0,3", "3", "7", "10"],
+          "bonne": 1,
+          "explication": "E(X) = np = 10 × 0,3 = 3."
+        }
+      ]
+    }
+  ]
+}

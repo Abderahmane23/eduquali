@@ -1,0 +1,517 @@
+{
+  "id": "histoire",
+  "nom": "Histoire",
+  "niveau": "Terminale",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "monde-1945",
+      "titre": "Le monde au lendemain de la Seconde Guerre mondiale",
+      "resume": "Mesurer le bilan de la guerre et comprendre l’ordre mondial né en 1945 : l’ONU et deux superpuissances.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Un bilan très lourd",
+          "paragraphes": [
+            "La Seconde Guerre mondiale (1939-1945) est le conflit le plus meurtrier de l’histoire : elle a fait plus de 50 millions de morts, en majorité des civils.",
+            "Les nazis ont organisé l’extermination des Juifs d’Europe, la Shoah, qui a fait environ six millions de victimes. Les 6 et 9 août 1945, les États-Unis larguent des bombes atomiques sur Hiroshima et Nagasaki, au Japon.",
+            "Des soldats africains, les tirailleurs, ont combattu dans les armées française et britannique. Leur participation renforce, après la guerre, les revendications d’égalité et de liberté des colonisés."
+          ]
+        },
+        {
+          "titre": "La création de l’ONU",
+          "paragraphes": [
+            "L’Organisation des Nations unies (ONU) naît de la Charte signée à San Francisco le 26 juin 1945 ; elle entre en vigueur le 24 octobre 1945. Son but est de maintenir la paix et la sécurité internationales.",
+            "Tous les États membres siègent à l’Assemblée générale. Le Conseil de sécurité compte cinq membres permanents, qui disposent d’un droit de veto : les États-Unis, l’URSS (aujourd’hui la Russie), le Royaume-Uni, la France et la Chine.",
+            "En 1948, l’Assemblée générale adopte la Déclaration universelle des droits de l’homme. La Charte affirme aussi le droit des peuples à disposer d’eux-mêmes, que les peuples colonisés vont invoquer."
+          ],
+          "exemple": {
+            "enonce": "Pourquoi le droit de veto peut-il bloquer le Conseil de sécurité ?",
+            "solution": [
+              "Une décision importante du Conseil de sécurité ne peut pas être adoptée si un membre permanent vote contre.",
+              "Pendant la guerre froide, les États-Unis et l’URSS s’opposent souvent.",
+              "Chacun peut donc bloquer les décisions qui gênent son camp."
+            ]
+          }
+        },
+        {
+          "titre": "Deux superpuissances face à face",
+          "paragraphes": [
+            "L’Europe sort de la guerre ruinée, et ses empires coloniaux sont affaiblis. Deux pays dominent désormais le monde : les États-Unis et l’Union soviétique (URSS).",
+            "Les États-Unis défendent la démocratie libérale et l’économie de marché. L’URSS défend le communisme : un parti unique et une économie dirigée par l’État.",
+            "Les accords de Bretton Woods, signés en 1944, créent le Fonds monétaire international (FMI) et la Banque mondiale. Ils font du dollar la monnaie de référence des échanges mondiaux."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La Seconde Guerre mondiale (1939-1945) a fait plus de 50 millions de morts, en majorité des civils.",
+        "L’ONU est créée en 1945 pour maintenir la paix ; son Conseil de sécurité compte cinq membres permanents dotés du droit de veto.",
+        "En 1945, l’Europe est affaiblie et deux superpuissances dominent : les États-Unis et l’URSS.",
+        "Les accords de Bretton Woods (1944) créent le FMI et la Banque mondiale."
+      ],
+      "exercices": [
+        {
+          "question": "En quelle année l’ONU est-elle créée ?",
+          "choix": ["1919", "1939", "1945", "1960"],
+          "bonne": 2,
+          "explication": "La Charte des Nations unies est signée en juin 1945 et entre en vigueur en octobre 1945. L’année 1919 renvoie au traité de Versailles, qui crée la Société des Nations."
+        },
+        {
+          "question": "Lequel de ces pays n’est pas membre permanent du Conseil de sécurité ?",
+          "choix": ["La Chine", "L’Allemagne", "Le Royaume-Uni", "La France"],
+          "bonne": 1,
+          "explication": "Les cinq membres permanents sont les États-Unis, la Russie (héritière de l’URSS), le Royaume-Uni, la France et la Chine. L’Allemagne, vaincue en 1945, n’en fait pas partie."
+        },
+        {
+          "question": "Quelles institutions les accords de Bretton Woods créent-ils ?",
+          "choix": ["L’ONU et l’OTAN", "L’OUA et la CEDEAO", "L’UNESCO et l’OMS", "Le FMI et la Banque mondiale"],
+          "bonne": 3,
+          "explication": "Les accords de Bretton Woods (1944) fondent le système monétaire de l’après-guerre, avec le FMI et la Banque mondiale."
+        },
+        {
+          "question": "Quel principe de la Charte de l’ONU sert d’argument aux peuples colonisés ?",
+          "choix": [
+            "Le droit des peuples à disposer d’eux-mêmes",
+            "Le droit de veto",
+            "La libre circulation des capitaux",
+            "La course aux armements"
+          ],
+          "bonne": 0,
+          "explication": "Si chaque peuple a le droit de choisir son destin, la domination coloniale perd sa justification. Les mouvements d’indépendance s’appuient sur ce principe."
+        }
+      ]
+    },
+    {
+      "id": "guerre-froide",
+      "titre": "La guerre froide (1947-1991)",
+      "resume": "Comprendre l’affrontement entre les États-Unis et l’URSS, ses grandes crises, sa place en Afrique et sa fin en 1991.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Deux blocs opposés",
+          "paragraphes": [
+            "En 1947, le président américain Truman annonce que les États-Unis aideront les pays menacés par le communisme : c’est la politique d’endiguement. La même année, le plan Marshall apporte une aide économique à l’Europe de l’Ouest.",
+            "L’URSS contrôle l’Europe de l’Est, où des régimes communistes s’installent. Dès 1946, Churchill parle d’un « rideau de fer » qui coupe l’Europe en deux.",
+            "Deux alliances militaires se forment : l’OTAN en 1949, autour des États-Unis, et le pacte de Varsovie en 1955, autour de l’URSS."
+          ]
+        },
+        {
+          "titre": "Les grandes crises",
+          "paragraphes": [
+            "La guerre est dite « froide » car les deux Grands ne s’affrontent jamais directement : la menace nucléaire les en dissuade. Ils s’opposent par des crises et par des guerres menées par d’autres.",
+            "En 1948-1949, l’URSS organise le blocus de Berlin-Ouest ; les Américains ravitaillent la ville par un pont aérien. En 1961, un mur est construit à Berlin pour empêcher les habitants de l’Est de fuir vers l’Ouest.",
+            "En 1962, l’installation de missiles soviétiques à Cuba provoque la crise la plus grave : le monde frôle la guerre nucléaire, puis l’URSS retire ses missiles. La guerre de Corée (1950-1953) et la guerre du Viêt Nam, achevée en 1975, sont liées à cet affrontement."
+          ]
+        },
+        {
+          "titre": "Détente et fin de la guerre froide",
+          "paragraphes": [
+            "Après la crise de Cuba, les deux Grands installent un « téléphone rouge » et signent des accords de limitation des armements : c’est la détente. Les tensions reprennent à la fin des années 1970.",
+            "En 1985, Mikhaïl Gorbatchev arrive au pouvoir en URSS et engage des réformes. Le 9 novembre 1989, le mur de Berlin tombe, et l’Allemagne est réunifiée en 1990.",
+            "En décembre 1991, l’URSS disparaît et éclate en quinze États indépendants. Les États-Unis restent la seule superpuissance."
+          ],
+          "exemple": {
+            "enonce": "Classez dans l’ordre : construction du mur de Berlin, crise de Cuba, création de l’OTAN, disparition de l’URSS.",
+            "solution": [
+              "1949 : création de l’OTAN.",
+              "1961 : construction du mur de Berlin.",
+              "1962 : crise des missiles de Cuba.",
+              "1991 : disparition de l’URSS."
+            ]
+          }
+        },
+        {
+          "titre": "L’Afrique dans la guerre froide",
+          "paragraphes": [
+            "Les deux blocs cherchent des alliés en Afrique : aide économique, conseillers militaires, livraisons d’armes. La guerre civile en Angola, après 1975, est aussi un affrontement indirect entre les blocs.",
+            "Après la rupture avec la France en 1958, la Guinée de Sékou Touré reçoit notamment l’aide de l’URSS et des pays de l’Est. Elle se déclare pourtant non alignée et entretient aussi des relations avec les États-Unis."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La guerre froide oppose de 1947 à 1991 les États-Unis et l’URSS, sans affrontement direct entre eux.",
+        "Le monde se divise en deux blocs, avec deux alliances : l’OTAN (1949) et le pacte de Varsovie (1955).",
+        "La crise de Cuba, en 1962, est le moment où le monde frôle la guerre nucléaire.",
+        "Le mur de Berlin tombe en 1989, et l’URSS disparaît en 1991."
+      ],
+      "exercices": [
+        {
+          "question": "Pourquoi parle-t-on de guerre « froide » ?",
+          "choix": [
+            "Parce qu’elle se déroule surtout en hiver",
+            "Parce qu’elle ne fait aucun mort",
+            "Parce que les deux Grands ne s’affrontent pas directement",
+            "Parce qu’elle oppose seulement les pays du Nord"
+          ],
+          "bonne": 2,
+          "explication": "Les États-Unis et l’URSS ne se font jamais la guerre directement, par peur de l’arme nucléaire. Les guerres de Corée ou du Viêt Nam ont pourtant fait des millions de morts."
+        },
+        {
+          "question": "Quelle crise, en 1962, fait craindre une guerre nucléaire ?",
+          "choix": ["La crise de Cuba", "Le blocus de Berlin", "La guerre de Corée", "La chute du mur de Berlin"],
+          "bonne": 0,
+          "explication": "En octobre 1962, l’URSS installe des missiles à Cuba, tout près des États-Unis. Le monde frôle la guerre nucléaire, puis les missiles sont retirés."
+        },
+        {
+          "question": "En quelle année le mur de Berlin tombe-t-il ?",
+          "choix": ["1961", "1985", "1991", "1989"],
+          "bonne": 3,
+          "explication": "Le mur, construit en 1961, tombe le 9 novembre 1989. L’URSS disparaît deux ans plus tard, en 1991."
+        },
+        {
+          "question": "Qu’est-ce que le plan Marshall ?",
+          "choix": [
+            "Une alliance militaire",
+            "Une aide économique américaine à l’Europe",
+            "Le plan de construction du mur de Berlin",
+            "Un accord de désarmement"
+          ],
+          "bonne": 1,
+          "explication": "Lancé en 1947, le plan Marshall aide l’Europe de l’Ouest à se reconstruire, et l’éloigne ainsi du communisme."
+        },
+        {
+          "question": "Quelle alliance militaire est dirigée par l’URSS ?",
+          "choix": ["L’OTAN", "L’ONU", "Le pacte de Varsovie", "La CEDEAO"],
+          "bonne": 2,
+          "explication": "Le pacte de Varsovie, créé en 1955, réunit l’URSS et les pays communistes d’Europe de l’Est. L’OTAN est l’alliance du camp occidental."
+        }
+      ]
+    },
+    {
+      "id": "decolonisation",
+      "titre": "La décolonisation de l’Asie et de l’Afrique",
+      "resume": "Expliquer les causes de la décolonisation et distinguer les indépendances négociées des indépendances conquises par la guerre.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Les causes de la décolonisation",
+          "paragraphes": [
+            "La Seconde Guerre mondiale affaiblit les puissances coloniales, la France et le Royaume-Uni. Les colonisés, qui ont combattu pour la liberté de l’Europe, réclament la leur.",
+            "Les deux superpuissances et l’ONU sont hostiles au colonialisme. Dans les colonies, des élites formées à l’école créent des partis et des syndicats qui réclament l’indépendance."
+          ]
+        },
+        {
+          "titre": "La décolonisation de l’Asie",
+          "paragraphes": [
+            "L’Inde obtient son indépendance du Royaume-Uni en 1947, au terme d’une lutte surtout non violente menée notamment par Gandhi. Elle est partagée entre l’Inde et le Pakistan, ce qui provoque des violences et d’immenses déplacements de population.",
+            "En Indochine, la France mène une guerre contre le Viêt-minh d’Hô Chi Minh. Sa défaite à Diên Biên Phu, en 1954, conduit à son départ.",
+            "En 1955, la conférence de Bandung, en Indonésie, réunit 29 pays d’Asie et d’Afrique. Ils y condamnent le colonialisme sous toutes ses formes."
+          ]
+        },
+        {
+          "titre": "La décolonisation de l’Afrique",
+          "paragraphes": [
+            "Le Maroc et la Tunisie deviennent indépendants en 1956. L’Algérie n’obtient son indépendance qu’en 1962, après une guerre de huit ans contre la France.",
+            "Au sud du Sahara, le Ghana, ancienne Gold Coast britannique, devient indépendant en 1957 sous la conduite de Kwame Nkrumah. La Guinée suit le 2 octobre 1958, après son « non » au référendum du 28 septembre.",
+            "L’année 1960 est appelée « l’année de l’Afrique » : dix-sept pays africains accèdent à l’indépendance, dont la plupart des colonies françaises et le Nigeria."
+          ]
+        },
+        {
+          "titre": "Voies négociées et voies armées",
+          "paragraphes": [
+            "Certaines indépendances sont négociées : la puissance coloniale accepte de transmettre le pouvoir. D’autres sont arrachées par une guerre de libération, quand la métropole refuse de partir.",
+            "Le Portugal refuse longtemps de quitter ses colonies. L’Angola, le Mozambique et la Guinée-Bissau ne deviennent indépendants qu’après de longues guerres, entre 1973 et 1975.",
+            "Le PAIGC d’Amílcar Cabral, qui lutte pour la Guinée-Bissau et le Cap-Vert, a sa base arrière à Conakry. Cabral y est assassiné en janvier 1973."
+          ],
+          "exemple": {
+            "enonce": "Classez ces indépendances : Inde, Algérie, Ghana, Indochine. Lesquelles sont négociées, lesquelles sont obtenues par la guerre ?",
+            "solution": [
+              "Négociées : l’Inde (1947), après une lutte surtout non violente, et le Ghana (1957).",
+              "Obtenues par la guerre : l’Indochine (1954), après la défaite française de Diên Biên Phu, et l’Algérie (1962).",
+              "La Guinée (1958) choisit l’indépendance par un vote, le référendum du 28 septembre."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La Seconde Guerre mondiale affaiblit les puissances coloniales et renforce les revendications des colonisés.",
+        "L’Inde devient indépendante en 1947 ; la conférence de Bandung condamne le colonialisme en 1955.",
+        "Le Ghana devient indépendant en 1957, la Guinée en 1958, et dix-sept pays africains en 1960.",
+        "L’Algérie (1962) et les colonies portugaises (1973-1975) n’obtiennent leur indépendance qu’après des guerres."
+      ],
+      "exercices": [
+        {
+          "question": "Quel pays devient indépendant en 1957 sous la conduite de Kwame Nkrumah ?",
+          "choix": ["Le Nigeria", "Le Sénégal", "La Guinée", "Le Ghana"],
+          "bonne": 3,
+          "explication": "L’ancienne Gold Coast britannique devient indépendante en 1957 sous le nom de Ghana, avec Kwame Nkrumah à sa tête."
+        },
+        {
+          "question": "Quelle bataille marque la fin de la présence française en Indochine ?",
+          "choix": ["Bandung", "Diên Biên Phu", "Alger", "Suez"],
+          "bonne": 1,
+          "explication": "La défaite française de Diên Biên Phu, en 1954, conduit la France à quitter l’Indochine. Bandung est le lieu d’une conférence, pas d’une bataille."
+        },
+        {
+          "question": "Pourquoi 1960 est-elle appelée « l’année de l’Afrique » ?",
+          "choix": [
+            "Parce que dix-sept pays africains deviennent indépendants",
+            "Parce que l’OUA est créée",
+            "Parce que la guerre d’Algérie commence",
+            "Parce que la Guinée devient indépendante"
+          ],
+          "bonne": 0,
+          "explication": "En 1960, dix-sept pays africains accèdent à l’indépendance. La Guinée l’est depuis 1958, et l’OUA naît en 1963."
+        },
+        {
+          "question": "Quel dirigeant du PAIGC est assassiné à Conakry en 1973 ?",
+          "choix": ["Patrice Lumumba", "Kwame Nkrumah", "Amílcar Cabral", "Modibo Keïta"],
+          "bonne": 2,
+          "explication": "Amílcar Cabral, chef du PAIGC, dirige depuis Conakry la lutte pour l’indépendance de la Guinée-Bissau et du Cap-Vert. Il y est assassiné en janvier 1973."
+        },
+        {
+          "question": "Que condamne la conférence de Bandung en 1955 ?",
+          "choix": ["Le communisme", "Le colonialisme", "Le commerce international", "L’ONU"],
+          "bonne": 1,
+          "explication": "Les 29 pays d’Asie et d’Afrique réunis à Bandung condamnent le colonialisme sous toutes ses formes."
+        }
+      ]
+    },
+    {
+      "id": "tiers-monde",
+      "titre": "Le tiers-monde et le non-alignement",
+      "resume": "Comprendre comment les pays nouvellement indépendants cherchent une place entre les deux blocs et réclament un ordre économique plus juste.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Naissance du tiers-monde",
+          "paragraphes": [
+            "L’expression « tiers-monde » est créée en 1952 par le démographe français Alfred Sauvy. Elle désigne les pays pauvres, souvent anciennement colonisés, qui n’appartiennent ni au bloc occidental ni au bloc soviétique.",
+            "Sauvy compare ces pays au tiers état d’avant la Révolution française : nombreux, mais ignorés et sans pouvoir. Le mot dit à la fois la pauvreté et la volonté d’exister."
+          ]
+        },
+        {
+          "titre": "Le mouvement des non-alignés",
+          "paragraphes": [
+            "Après Bandung, le mouvement des non-alignés naît officiellement à Belgrade, en Yougoslavie, en 1961. Ses grandes figures sont l’Indien Nehru, l’Égyptien Nasser, l’Indonésien Sukarno, le Ghanéen Nkrumah et le Yougoslave Tito.",
+            "Les non-alignés refusent de s’engager dans l’un des deux blocs et défendent la paix, la décolonisation et le désarmement. Dans les faits, beaucoup restent proches de l’un ou de l’autre camp.",
+            "La Guinée participe à la conférence de Belgrade en 1961 : le non-alignement est l’un des principes de la politique étrangère de Sékou Touré."
+          ]
+        },
+        {
+          "titre": "Réclamer un ordre économique plus juste",
+          "paragraphes": [
+            "Indépendants politiquement, beaucoup de pays restent dépendants sur le plan économique. Ils exportent des matières premières brutes, dont les prix varient fortement, et importent des produits fabriqués.",
+            "En 1974, l’Assemblée générale de l’ONU adopte une déclaration pour un nouvel ordre économique international (NOEI). Les pays du Sud y réclament des prix plus justes pour leurs matières premières et le contrôle de leurs ressources.",
+            "Dans les années 1980, la crise de la dette frappe de nombreux pays du Sud. Le FMI et la Banque mondiale leur imposent des programmes d’ajustement structurel : réduction des dépenses publiques, privatisations, ouverture aux échanges."
+          ],
+          "exemple": {
+            "enonce": "Pourquoi un pays qui exporte surtout de la bauxite brute dépend-il du marché mondial ?",
+            "solution": [
+              "Ses recettes dépendent du prix mondial de la bauxite, qu’il ne fixe pas.",
+              "Si ce prix baisse, ses recettes baissent, même s’il produit autant.",
+              "Transformer la bauxite sur place, en alumine puis en aluminium, rapporterait davantage et créerait des emplois."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’expression « tiers-monde » est créée en 1952 par Alfred Sauvy.",
+        "Le mouvement des non-alignés naît à Belgrade en 1961 ; il refuse de s’aligner sur l’un des deux blocs.",
+        "La Guinée de Sékou Touré fait du non-alignement un principe de sa politique étrangère.",
+        "En 1974, les pays du Sud réclament à l’ONU un nouvel ordre économique international.",
+        "Dans les années 1980, la crise de la dette conduit aux programmes d’ajustement structurel."
+      ],
+      "exercices": [
+        {
+          "question": "Qui a créé l’expression « tiers-monde » ?",
+          "choix": ["Kwame Nkrumah", "Nehru", "Alfred Sauvy", "Karl Marx"],
+          "bonne": 2,
+          "explication": "Le démographe français Alfred Sauvy emploie l’expression en 1952, en comparant ces pays au tiers état."
+        },
+        {
+          "question": "Où le mouvement des non-alignés naît-il officiellement en 1961 ?",
+          "choix": ["À Belgrade", "À Bandung", "À Addis-Abeba", "À New York"],
+          "bonne": 0,
+          "explication": "La conférence fondatrice se tient à Belgrade, en Yougoslavie, en 1961. Bandung, en 1955, l’avait préparée."
+        },
+        {
+          "question": "Que refusent les pays non alignés ?",
+          "choix": [
+            "L’indépendance",
+            "Le commerce avec l’Europe",
+            "L’ONU",
+            "L’entrée dans l’un des deux blocs"
+          ],
+          "bonne": 3,
+          "explication": "Le non-alignement consiste à ne se ranger ni derrière les États-Unis ni derrière l’URSS."
+        },
+        {
+          "question": "Qu’imposent les programmes d’ajustement structurel des années 1980 ?",
+          "choix": [
+            "La hausse des dépenses publiques",
+            "La réduction des dépenses publiques et les privatisations",
+            "La sortie du FMI",
+            "La fermeture des frontières"
+          ],
+          "bonne": 1,
+          "explication": "En échange de leur aide, le FMI et la Banque mondiale demandent de réduire les dépenses de l’État, de privatiser et d’ouvrir l’économie aux échanges."
+        }
+      ]
+    },
+    {
+      "id": "panafricanisme",
+      "titre": "Le panafricanisme et l’unité africaine",
+      "resume": "Suivre l’idée d’unité africaine, des congrès panafricains à l’OUA, à l’Union africaine et à la CEDEAO.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Les origines du panafricanisme",
+          "paragraphes": [
+            "Le panafricanisme est l’idée que les peuples d’Afrique et ceux d’origine africaine partagent une histoire et un avenir communs, et doivent s’unir. Il naît à la fin du XIXe siècle parmi des intellectuels noirs des Amériques et des Antilles.",
+            "L’Américain W. E. B. Du Bois organise plusieurs congrès panafricains, dont celui de Paris en 1919. Le congrès de Manchester, en 1945, réunit de futurs dirigeants africains comme Kwame Nkrumah et Jomo Kenyatta, et réclame l’indépendance."
+          ]
+        },
+        {
+          "titre": "De l’indépendance à l’OUA",
+          "paragraphes": [
+            "Kwame Nkrumah rêve d’États-Unis d’Afrique. En 1958, le Ghana et la Guinée s’unissent ; le Mali les rejoint en 1961 dans l’Union des États africains.",
+            "Deux groupes s’opposent alors. Le groupe de Casablanca, dont font partie le Ghana, la Guinée et le Mali, veut une union politique rapide ; le groupe de Monrovia, plus prudent, préfère une coopération entre États souverains.",
+            "Le 25 mai 1963, à Addis-Abeba, 32 États fondent l’Organisation de l’unité africaine (OUA). Elle défend la souveraineté des États et le respect de leurs frontières, et soutient la lutte contre le colonialisme et l’apartheid."
+          ]
+        },
+        {
+          "titre": "De l’OUA à l’Union africaine",
+          "paragraphes": [
+            "En 2002, l’Union africaine (UA) remplace l’OUA, lors du sommet de Durban, en Afrique du Sud. Son siège reste à Addis-Abeba, en Éthiopie.",
+            "L’UA veut aller plus loin que l’OUA : elle peut intervenir dans un État membre en cas de crimes graves, et elle suspend les pays où le pouvoir est pris par la force. La Guinée en a été suspendue après les prises de pouvoir de 2008 et de 2021."
+          ]
+        },
+        {
+          "titre": "L’intégration régionale : la CEDEAO",
+          "paragraphes": [
+            "La Communauté économique des États de l’Afrique de l’Ouest (CEDEAO) est créée à Lagos le 28 mai 1975. Elle veut développer les échanges, la libre circulation des personnes et la paix dans la région.",
+            "La Guinée en est membre fondateur. La CEDEAO a créé un passeport commun et intervient aussi dans les crises politiques de ses membres."
+          ],
+          "exemple": {
+            "enonce": "Classez dans l’ordre : création de la CEDEAO, fondation de l’OUA, congrès de Manchester, naissance de l’UA.",
+            "solution": [
+              "1945 : congrès panafricain de Manchester.",
+              "1963 : fondation de l’OUA à Addis-Abeba.",
+              "1975 : création de la CEDEAO à Lagos.",
+              "2002 : l’Union africaine remplace l’OUA."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le panafricanisme veut l’union des peuples d’Afrique et d’origine africaine.",
+        "Le Ghana, la Guinée et le Mali défendent une union politique rapide au sein du groupe de Casablanca.",
+        "L’OUA est fondée le 25 mai 1963 à Addis-Abeba ; l’Union africaine la remplace en 2002.",
+        "La CEDEAO, créée en 1975 à Lagos, organise la coopération en Afrique de l’Ouest ; la Guinée en est membre fondateur."
+      ],
+      "exercices": [
+        {
+          "question": "Quand et où l’OUA est-elle fondée ?",
+          "choix": ["En 1958 à Conakry", "En 1975 à Lagos", "En 1963 à Addis-Abeba", "En 2002 à Durban"],
+          "bonne": 2,
+          "explication": "L’OUA est fondée le 25 mai 1963 à Addis-Abeba par 32 États. Lagos (1975) est la ville de la CEDEAO, Durban (2002) celle de l’UA."
+        },
+        {
+          "question": "Quel dirigeant rêvait d’États-Unis d’Afrique ?",
+          "choix": ["Kwame Nkrumah", "Winston Churchill", "Alfred Sauvy", "Mikhaïl Gorbatchev"],
+          "bonne": 0,
+          "explication": "Le Ghanéen Kwame Nkrumah défend une union politique rapide de tout le continent."
+        },
+        {
+          "question": "À quel groupe la Guinée appartient-elle en 1961 ?",
+          "choix": ["Le groupe de Monrovia", "Le groupe de Casablanca", "Le pacte de Varsovie", "L’OTAN"],
+          "bonne": 1,
+          "explication": "Avec le Ghana et le Mali, la Guinée fait partie du groupe de Casablanca, favorable à une union politique rapide."
+        },
+        {
+          "question": "Quelle organisation remplace l’OUA en 2002 ?",
+          "choix": ["La CEDEAO", "L’ONU", "Le mouvement des non-alignés", "L’Union africaine"],
+          "bonne": 3,
+          "explication": "L’Union africaine succède à l’OUA en 2002, au sommet de Durban. Son siège est à Addis-Abeba."
+        },
+        {
+          "question": "Dans quelle ville la CEDEAO est-elle créée en 1975 ?",
+          "choix": ["Abuja", "Dakar", "Lagos", "Conakry"],
+          "bonne": 2,
+          "explication": "Le traité qui crée la CEDEAO est signé à Lagos, au Nigeria, le 28 mai 1975."
+        }
+      ]
+    },
+    {
+      "id": "guinee-depuis-1958",
+      "titre": "La Guinée depuis l’indépendance",
+      "resume": "Connaître les grandes étapes politiques de la Guinée, de la Première République à la transition ouverte en 2021.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "La Première République (1958-1984)",
+          "paragraphes": [
+            "Ahmed Sékou Touré dirige la Guinée de 1958 à sa mort, en mars 1984. Le Parti démocratique de Guinée (PDG) devient parti unique, et l’État dirige l’économie.",
+            "En 1960, la Guinée quitte la zone franc et crée sa propre monnaie, le franc guinéen ; le syli le remplace de 1972 à 1986.",
+            "Le régime mène une politique d’affirmation nationale et panafricaine. Il est aussi marqué par une sévère répression des opposants, dont beaucoup ont été détenus au camp Boiro, à Conakry."
+          ]
+        },
+        {
+          "titre": "La Deuxième République (1984-2008)",
+          "paragraphes": [
+            "Le 3 avril 1984, l’armée prend le pouvoir et forme le Comité militaire de redressement national (CMRN). Le colonel Lansana Conté devient chef de l’État.",
+            "Le nouveau régime libéralise l’économie : fin de l’économie dirigée, retour au franc guinéen en 1986, ouverture aux investisseurs. Une Loi fondamentale, adoptée par référendum en décembre 1990, ouvre la voie au multipartisme.",
+            "La première élection présidentielle pluraliste a lieu en 1993 ; Lansana Conté l’emporte et reste au pouvoir jusqu’à sa mort, en décembre 2008."
+          ],
+          "exemple": {
+            "enonce": "Classez dans l’ordre : Loi fondamentale, création du syli, prise du pouvoir par le CMRN, proclamation de l’indépendance.",
+            "solution": [
+              "2 octobre 1958 : proclamation de l’indépendance.",
+              "1972 : le syli remplace le franc guinéen.",
+              "3 avril 1984 : le CMRN prend le pouvoir.",
+              "Décembre 1990 : adoption de la Loi fondamentale par référendum."
+            ]
+          }
+        },
+        {
+          "titre": "De 2008 à la transition",
+          "paragraphes": [
+            "Le 23 décembre 2008, une junte, le Conseil national pour la démocratie et le développement (CNDD), prend le pouvoir avec le capitaine Moussa Dadis Camara. Le 28 septembre 2009, un rassemblement de l’opposition au stade de Conakry est réprimé dans le sang et fait de nombreuses victimes.",
+            "Une transition conduit à l’élection présidentielle de 2010, remportée par Alpha Condé. Il est réélu en 2015, puis en 2020, après l’adoption d’une nouvelle Constitution par référendum.",
+            "Le 5 septembre 2021, l’armée prend le pouvoir : le Comité national du rassemblement et du développement (CNRD), dirigé par Mamadi Doumbouya, ouvre une période de transition. Une nouvelle Constitution est adoptée par référendum en septembre 2025."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Ahmed Sékou Touré dirige la Première République de 1958 à 1984, avec le PDG comme parti unique.",
+        "La Guinée crée sa monnaie en 1960 ; le syli circule de 1972 à 1986.",
+        "Le 3 avril 1984, l’armée prend le pouvoir ; Lansana Conté dirige le pays jusqu’en 2008.",
+        "La Loi fondamentale de 1990 ouvre la voie au multipartisme.",
+        "Alpha Condé est élu en 2010 ; l’armée reprend le pouvoir le 5 septembre 2021 et ouvre une transition."
+      ],
+      "exercices": [
+        {
+          "question": "Qui dirige la Guinée de 1958 à 1984 ?",
+          "choix": ["Lansana Conté", "Alpha Condé", "Ahmed Sékou Touré", "Moussa Dadis Camara"],
+          "bonne": 2,
+          "explication": "Ahmed Sékou Touré, dirigeant du PDG, préside la Guinée depuis l’indépendance jusqu’à sa mort, en mars 1984."
+        },
+        {
+          "question": "Quelle monnaie la Guinée utilise-t-elle de 1972 à 1986 ?",
+          "choix": ["Le syli", "Le franc CFA", "Le cedi", "Le dollar"],
+          "bonne": 0,
+          "explication": "Le syli remplace le franc guinéen de 1972 à 1986. La Guinée a quitté la zone du franc CFA dès 1960."
+        },
+        {
+          "question": "Que permet la Loi fondamentale adoptée en 1990 ?",
+          "choix": ["Le retour au parti unique", "L’entrée dans la zone franc", "La création de l’OUA", "Le multipartisme"],
+          "bonne": 3,
+          "explication": "Adoptée par référendum en décembre 1990, la Loi fondamentale autorise plusieurs partis politiques. La première présidentielle pluraliste a lieu en 1993."
+        },
+        {
+          "question": "Quand l’armée prend-elle le pouvoir après la mort de Sékou Touré ?",
+          "choix": ["Le 2 octobre 1958", "Le 3 avril 1984", "Le 23 décembre 2008", "Le 5 septembre 2021"],
+          "bonne": 1,
+          "explication": "Le CMRN prend le pouvoir le 3 avril 1984, quelques jours après la mort de Sékou Touré. Les autres dates sont celles de l’indépendance et de deux autres prises de pouvoir."
+        },
+        {
+          "question": "En quelle année Alpha Condé est-il élu pour la première fois ?",
+          "choix": ["1993", "2008", "2010", "2021"],
+          "bonne": 2,
+          "explication": "Alpha Condé est élu en 2010, au terme de la transition ouverte en 2008. Il est réélu en 2015 et en 2020."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,502 @@
+{
+  "id": "francais",
+  "nom": "Français",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "litterature-et-genres",
+      "titre": "Littérature orale, littérature écrite et genres littéraires",
+      "resume": "Distinguer la littérature orale de la littérature écrite, et reconnaître les grands genres : récit, poésie, théâtre et essai.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La littérature orale",
+          "paragraphes": [
+            "La littérature orale se transmet de bouche à oreille, de génération en génération. Contes, légendes, proverbes, devinettes, chants et épopées en font partie.",
+            "En Afrique de l’Ouest, le griot en est un gardien. L’épopée de Soundiata, qui raconte la fondation de l’empire du Mali, s’est transmise ainsi ; l’historien guinéen Djibril Tamsir Niane l’a transcrite en français dans Soundjata ou l’épopée mandingue, en 1960.",
+            "Un texte oral change un peu à chaque récit, car le conteur l’adapte à son public. Il contient souvent des formules d’ouverture, des répétitions et des chants qui aident la mémoire."
+          ]
+        },
+        {
+          "titre": "La littérature écrite",
+          "paragraphes": [
+            "La littérature écrite est fixée par l’écriture. Elle a un auteur connu, un texte stable, et elle se transmet par le livre.",
+            "Les deux littératures dialoguent. Birago Diop a réécrit les contes que lui racontait le griot Amadou Koumba ; Camara Laye, dans L’enfant noir, raconte une enfance à Kouroussa nourrie de traditions orales."
+          ]
+        },
+        {
+          "titre": "Les grands genres littéraires",
+          "paragraphes": [
+            "Le roman et la nouvelle sont des récits en prose : le roman est long, avec de nombreux personnages ; la nouvelle est brève et centrée sur un seul événement. Le conte est aussi un récit, souvent merveilleux, qui porte une leçon.",
+            "La poésie joue avec le rythme, les sons et les images. Elle peut être en vers, avec des rimes et un nombre régulier de syllabes, ou en prose.",
+            "Le théâtre est écrit pour être joué : il se compose de répliques et de didascalies, les indications de mise en scène. On distingue surtout la comédie et la tragédie.",
+            "L’essai est un texte en prose dans lequel l’auteur défend ses idées sur un sujet."
+          ],
+          "exemple": {
+            "enonce": "Un texte est découpé en actes et en scènes ; chaque réplique est précédée du nom d’un personnage, et des phrases en italique indiquent les gestes. De quel genre s’agit-il ?",
+            "solution": [
+              "Les actes, les scènes et les répliques sont propres au théâtre.",
+              "Les phrases en italique sont des didascalies : elles guident la mise en scène.",
+              "C’est un texte de théâtre."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La littérature orale se transmet de bouche à oreille ; en Afrique de l’Ouest, le griot en est un gardien.",
+        "La littérature écrite a un auteur connu et un texte fixé.",
+        "Les grands genres sont le récit (roman, nouvelle, conte), la poésie, le théâtre et l’essai.",
+        "Le théâtre associe répliques et didascalies : il est fait pour être joué."
+      ],
+      "exercices": [
+        {
+          "question": "Qui est le gardien traditionnel de la littérature orale en Afrique de l’Ouest ?",
+          "choix": ["Le griot", "Le romancier", "L’imprimeur", "Le journaliste"],
+          "bonne": 0,
+          "explication": "Le griot conserve et transmet de mémoire les récits, les généalogies et les épopées, comme celle de Soundiata."
+        },
+        {
+          "question": "Comment s’appellent les indications de mise en scène dans une pièce de théâtre ?",
+          "choix": ["Les strophes", "Les didascalies", "Les chapitres", "Les rimes"],
+          "bonne": 1,
+          "explication": "Les didascalies indiquent les gestes, les décors ou le ton des personnages. Les strophes et les rimes appartiennent à la poésie."
+        },
+        {
+          "question": "Quelle différence y a-t-il entre un roman et une nouvelle ?",
+          "choix": ["Le roman est toujours en vers", "La nouvelle est plus brève et centrée sur un événement", "La nouvelle est toujours orale", "Le roman n’a pas de personnages"],
+          "bonne": 1,
+          "explication": "Les deux sont des récits en prose, mais la nouvelle est courte et resserrée autour d’un seul événement."
+        },
+        {
+          "question": "Qui a transcrit en français l’épopée de Soundiata, en 1960 ?",
+          "choix": ["Camara Laye", "Birago Diop", "Djibril Tamsir Niane", "Léopold Sédar Senghor"],
+          "bonne": 2,
+          "explication": "L’historien guinéen Djibril Tamsir Niane a publié Soundjata ou l’épopée mandingue en 1960, à partir du récit d’un griot."
+        },
+        {
+          "question": "Un texte en prose dans lequel l’auteur défend ses idées sur un sujet est :",
+          "choix": ["un conte", "une tragédie", "un poème", "un essai"],
+          "bonne": 3,
+          "explication": "L’essai expose et défend les idées de son auteur. Le conte et la tragédie racontent une histoire ; le poème joue d’abord avec le rythme et les images."
+        }
+      ]
+    },
+    {
+      "id": "resume-de-texte",
+      "titre": "Le résumé de texte",
+      "resume": "Réduire un texte au quart environ de sa longueur, en gardant ses idées, leur ordre et le point de vue de l’auteur, avec vos propres mots.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Qu’est-ce qu’un résumé ?",
+          "paragraphes": [
+            "Résumer, c’est réduire un texte en gardant ses idées essentielles, dans le même ordre et du même point de vue que l’auteur. Le résumé se lit seul : quelqu’un qui n’a pas lu le texte doit le comprendre.",
+            "On réduit en général le texte au quart de sa longueur, avec une marge de plus ou moins 10 %. Le sujet indique le nombre de mots attendu.",
+            "Le résumé ne donne jamais votre avis. Vous parlez à la place de l’auteur : vous n’écrivez pas « l’auteur dit que »."
+          ]
+        },
+        {
+          "titre": "La méthode en quatre étapes",
+          "paragraphes": [
+            "Lisez d’abord le texte en entier pour saisir son thème et sa thèse. Relisez-le ensuite en repérant les paragraphes et les connecteurs logiques, comme mais, donc, en effet ou cependant, qui montrent l’enchaînement des idées.",
+            "Dégagez l’idée principale de chaque paragraphe en une phrase courte. Supprimez les exemples, les répétitions et les citations, sauf si un exemple porte tout le raisonnement.",
+            "Rédigez enfin un texte suivi, avec vos propres mots et des connecteurs. Comptez les mots et indiquez le total à la fin."
+          ]
+        },
+        {
+          "titre": "Reformuler sans trahir",
+          "paragraphes": [
+            "Reformuler, c’est dire la même chose autrement : remplacer une énumération par un mot général, transformer une longue phrase en groupe nominal. Par exemple, « le riz, le maïs, le fonio et le mil » devient « les céréales ».",
+            "Il ne faut ni ajouter une idée ni changer le sens. Gardez aussi l’énonciation du texte : si l’auteur écrit « je », écrivez « je »."
+          ],
+          "exemple": {
+            "enonce": "Réduisez ce passage en une seule phrase : « Chaque année, pendant la saison sèche, des feux de brousse ravagent de vastes étendues. Les sols, privés de leur couverture végétale, sont ensuite lessivés par les premières pluies. Les paysans perdent ainsi une partie de leurs terres cultivables. »",
+            "solution": [
+              "Idée 1 : en saison sèche, les feux de brousse détruisent la végétation.",
+              "Idée 2 : les sols nus sont lessivés par les pluies.",
+              "Idée 3, la conséquence : les paysans perdent des terres.",
+              "Résumé : « En saison sèche, les feux de brousse dénudent les sols, que les pluies lessivent ensuite, si bien que les paysans perdent des terres. »"
+            ]
+          }
+        },
+        {
+          "titre": "Les erreurs à éviter",
+          "paragraphes": [
+            "Coller des phrases du texte les unes aux autres n’est pas résumer. Un résumé trop long, trop court, ou qui commente le texte perd des points.",
+            "Ne changez pas l’ordre des idées et ne citez pas l’auteur. Relisez-vous pour vérifier l’orthographe et les enchaînements."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le résumé garde les idées essentielles, leur ordre et le point de vue de l’auteur.",
+        "On réduit le texte au quart environ, à plus ou moins 10 % près.",
+        "On reformule avec ses propres mots, sans donner son avis ni ajouter d’idée.",
+        "Les connecteurs logiques aident à repérer la structure du texte et à la rendre dans le résumé."
+      ],
+      "exercices": [
+        {
+          "question": "Un texte compte 600 mots. Quelle longueur doit avoir son résumé au quart ?",
+          "choix": ["Environ 60 mots", "Environ 150 mots", "Environ 300 mots", "Environ 450 mots"],
+          "bonne": 1,
+          "explication": "Le quart de 600 est 150. Avec la marge de 10 %, le résumé doit compter entre 135 et 165 mots."
+        },
+        {
+          "question": "Dans un résumé, peut-on donner son avis sur le texte ?",
+          "choix": ["Oui, à la fin", "Oui, au début", "Non, jamais"],
+          "bonne": 2,
+          "explication": "Le résumé rend fidèlement la pensée de l’auteur. Votre avis a sa place dans la discussion, pas dans le résumé."
+        },
+        {
+          "question": "Quelle reformulation résume le mieux « les tables, les chaises, les armoires et les lits » ?",
+          "choix": ["les meubles", "les objets", "les tables et les lits", "la maison"],
+          "bonne": 0,
+          "explication": "« Les meubles » est le mot général qui regroupe exactement tous les termes de l’énumération. « Les objets » est trop vague."
+        },
+        {
+          "question": "Que faut-il généralement supprimer dans un résumé ?",
+          "choix": ["Les idées principales", "Les connecteurs logiques", "Les exemples et les répétitions", "La thèse de l’auteur"],
+          "bonne": 2,
+          "explication": "Les exemples et les répétitions illustrent les idées sans en ajouter. On les supprime, sauf si un exemple porte tout le raisonnement."
+        },
+        {
+          "question": "L’auteur écrit à la première personne. Comment rédigez-vous le résumé ?",
+          "choix": ["À la première personne, comme l’auteur", "À la troisième personne, en écrivant « l’auteur pense que »", "À la deuxième personne"],
+          "bonne": 0,
+          "explication": "Le résumé garde l’énonciation du texte : vous parlez à la place de l’auteur, sans le citer ni le nommer."
+        }
+      ]
+    },
+    {
+      "id": "commentaire-compose",
+      "titre": "L’explication de texte et le commentaire composé",
+      "resume": "Lire un texte de près, relever ses procédés d’écriture et construire un commentaire composé organisé en centres d’intérêt.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Deux exercices d’analyse",
+          "paragraphes": [
+            "L’explication de texte suit le texte ligne après ligne et montre comment chaque procédé produit du sens. Le commentaire composé, lui, regroupe les remarques autour de deux ou trois centres d’intérêt.",
+            "Dans les deux cas, on ne raconte pas le texte : on explique comment il est écrit et quel effet l’écriture produit sur le lecteur. Répéter le texte avec d’autres mots, c’est la paraphrase : c’est l’erreur principale à éviter."
+          ]
+        },
+        {
+          "titre": "Préparer au brouillon",
+          "paragraphes": [
+            "Situez d’abord le texte : auteur, œuvre, date, genre, place du passage. Repérez ensuite le thème, le type de texte (narratif, descriptif, argumentatif) et le ton (lyrique, ironique, tragique, polémique).",
+            "Relevez les procédés d’écriture : champs lexicaux, figures de style, temps des verbes, ponctuation, rythme des phrases. Notez pour chacun l’effet qu’il produit.",
+            "Regroupez enfin vos remarques en deux ou trois centres d’intérêt : ce seront les parties du commentaire."
+          ]
+        },
+        {
+          "titre": "Construire le commentaire",
+          "paragraphes": [
+            "L’introduction présente le texte, annonce la problématique, c’est-à-dire la question à laquelle le commentaire répond, puis le plan. Le développement comprend deux ou trois parties, formées chacune de plusieurs paragraphes.",
+            "Chaque paragraphe suit le même mouvement : une idée, une citation entre guillemets, l’analyse du procédé, puis l’effet produit. La conclusion fait le bilan et peut ouvrir sur une autre œuvre."
+          ],
+          "formule": "Idée → citation → procédé → effet",
+          "exemple": {
+            "enonce": "Analysez selon cette méthode la phrase : « La ville dormait, la rue se taisait, le fleuve seul murmurait. »",
+            "solution": [
+              "Idée : le texte peint un paysage nocturne paisible.",
+              "Citation : « La ville dormait, la rue se taisait ».",
+              "Procédé : une personnification, car la ville, la rue et le fleuve agissent comme des êtres vivants, et un rythme en trois temps.",
+              "Effet : le paysage semble vivant, et le murmure du fleuve ressort dans le silence général."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "L’explication suit le texte ligne à ligne ; le commentaire composé l’organise en centres d’intérêt.",
+        "On n’explique pas ce que dit le texte, mais comment il le dit et avec quel effet.",
+        "Chaque paragraphe suit le mouvement : idée, citation, procédé, effet.",
+        "L’introduction situe le texte, puis annonce la problématique et le plan."
+      ],
+      "exercices": [
+        {
+          "question": "Qu’est-ce que la paraphrase ?",
+          "choix": ["Analyser un procédé", "Répéter le texte avec d’autres mots", "Citer le texte entre guillemets", "Annoncer le plan"],
+          "bonne": 1,
+          "explication": "Paraphraser, c’est redire le texte sans l’analyser. Le commentaire doit au contraire montrer comment le texte produit ses effets."
+        },
+        {
+          "question": "Combien de parties compte en général le développement d’un commentaire composé ?",
+          "choix": ["Deux ou trois", "Une", "Cinq ou six", "Autant que de lignes"],
+          "bonne": 0,
+          "explication": "Le commentaire composé regroupe les remarques en deux ou trois centres d’intérêt, qui forment ses parties."
+        },
+        {
+          "question": "Dans « Le soleil, roi du ciel, réveillait la savane », quels procédés reconnaissez-vous ?",
+          "choix": ["Une comparaison", "Une antithèse", "Une métaphore et une personnification", "Une énumération"],
+          "bonne": 2,
+          "explication": "« Roi du ciel » est une métaphore, car il n’y a pas d’outil de comparaison. « Réveillait la savane » est une personnification : le soleil agit comme une personne."
+        },
+        {
+          "question": "Que doit contenir l’introduction d’un commentaire ?",
+          "choix": ["La conclusion du texte", "La présentation du texte, la problématique et le plan", "Un avis personnel sur l’auteur"],
+          "bonne": 1,
+          "explication": "L’introduction situe le texte, pose la question à laquelle le commentaire répond et annonce les parties."
+        },
+        {
+          "question": "Dans quel ordre se construit un paragraphe de commentaire ?",
+          "choix": ["Effet, citation, idée, procédé", "Citation, citation, citation", "Procédé, idée, effet, citation", "Idée, citation, procédé, effet"],
+          "bonne": 3,
+          "explication": "On annonce l’idée, on la prouve par une citation, on nomme le procédé, puis on explique l’effet qu’il produit."
+        }
+      ]
+    },
+    {
+      "id": "dissertation",
+      "titre": "La dissertation et le devoir d’idées",
+      "resume": "Analyser un sujet, poser une problématique, choisir un plan et rédiger une réponse argumentée.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Analyser le sujet",
+          "paragraphes": [
+            "La dissertation répond de façon organisée à une question sur la littérature ou sur une idée. Commencez par souligner les mots clés du sujet et par les définir.",
+            "Repérez ensuite la consigne : « discutez », « expliquez » et « commentez » n’appellent pas le même travail. Reformulez enfin le sujet sous forme de question : c’est la problématique."
+          ]
+        },
+        {
+          "titre": "Choisir un plan",
+          "paragraphes": [
+            "Le plan dialectique examine une thèse, puis une antithèse, puis propose une synthèse qui dépasse l’opposition. Il convient aux sujets qui invitent à discuter une opinion.",
+            "Le plan thématique, ou analytique, étudie plusieurs aspects d’une même idée. Il convient aux sujets qui demandent d’expliquer ou d’illustrer."
+          ],
+          "exemple": {
+            "enonce": "Proposez un plan dialectique pour le sujet : « La lecture est-elle seulement un divertissement ? »",
+            "solution": [
+              "Thèse : la lecture divertit, par l’évasion et le plaisir des histoires.",
+              "Antithèse : elle instruit aussi et forme le jugement, par les connaissances et la réflexion qu’elle apporte.",
+              "Synthèse : la lecture est un plaisir qui fait grandir ; divertir et former vont ensemble."
+            ]
+          }
+        },
+        {
+          "titre": "Argumenter",
+          "paragraphes": [
+            "Chaque partie contient deux ou trois paragraphes. Un paragraphe développe un argument, l’explique, puis l’illustre par un exemple précis tiré d’une œuvre ou de la vie.",
+            "Les connecteurs logiques guident le lecteur : d’abord, de plus, en outre pour ajouter ; cependant, pourtant pour opposer ; donc, ainsi pour conclure.",
+            "Une phrase de transition relie chaque partie à la suivante."
+          ]
+        },
+        {
+          "titre": "Introduction et conclusion",
+          "paragraphes": [
+            "L’introduction comprend trois temps : une amorce qui amène le sujet, le rappel du sujet avec sa problématique, puis l’annonce du plan.",
+            "La conclusion répond clairement à la problématique en reprenant les étapes du raisonnement. Elle peut s’élargir vers une question voisine : c’est l’ouverture."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "On définit les mots clés du sujet et on le reformule en problématique.",
+        "Plan dialectique : thèse, antithèse, synthèse. Plan thématique : plusieurs aspects d’une même idée.",
+        "Un paragraphe argumentatif contient un argument, son explication et un exemple.",
+        "L’introduction a trois temps : amorce, sujet et problématique, annonce du plan."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la structure du plan dialectique ?",
+          "choix": ["Introduction, résumé, conclusion", "Thèse, antithèse, synthèse", "Cause, conséquence, exemple"],
+          "bonne": 1,
+          "explication": "Le plan dialectique confronte deux points de vue, la thèse et l’antithèse, puis les dépasse dans une synthèse."
+        },
+        {
+          "question": "Qu’est-ce que la problématique ?",
+          "choix": ["Le sujet reformulé sous forme de question", "La liste des exemples", "La dernière phrase de la conclusion"],
+          "bonne": 0,
+          "explication": "La problématique est la question précise à laquelle tout le devoir répond."
+        },
+        {
+          "question": "Quel connecteur exprime une opposition ?",
+          "choix": ["Cependant", "De plus", "Ainsi", "D’abord"],
+          "bonne": 0,
+          "explication": "« Cependant » introduit une idée qui s’oppose à la précédente. « De plus » et « d’abord » ajoutent ; « ainsi » conclut."
+        },
+        {
+          "question": "Que contient un paragraphe argumentatif ?",
+          "choix": ["Seulement une citation", "Le plan du devoir", "Un argument, son explication et un exemple"],
+          "bonne": 2,
+          "explication": "Chaque paragraphe avance un argument, le développe, puis le prouve par un exemple précis."
+        },
+        {
+          "question": "Comment s’appelle l’élargissement final de la conclusion ?",
+          "choix": ["L’amorce", "L’ouverture", "La transition", "La thèse"],
+          "bonne": 1,
+          "explication": "L’ouverture élargit la réflexion vers une question voisine. L’amorce, elle, ouvre l’introduction."
+        }
+      ]
+    },
+    {
+      "id": "accord-participe-passe",
+      "titre": "L’accord du participe passé",
+      "resume": "Accorder le participe passé employé seul, avec être, avec avoir et dans les verbes pronominaux.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Employé seul ou avec être",
+          "paragraphes": [
+            "Le participe passé employé sans auxiliaire s’accorde comme un adjectif, avec le nom auquel il se rapporte : des mangues cueillies ce matin.",
+            "Avec l’auxiliaire être, il s’accorde en genre et en nombre avec le sujet : « Elles sont arrivées à Labé. » C’est aussi le cas à la voix passive : « Les routes ont été réparées. »"
+          ]
+        },
+        {
+          "titre": "Avec avoir",
+          "paragraphes": [
+            "Avec l’auxiliaire avoir, le participe passé ne s’accorde jamais avec le sujet. Il s’accorde avec le complément d’objet direct (COD) seulement si celui-ci est placé avant le verbe.",
+            "Dans « J’ai acheté des oranges », le COD est placé après : pas d’accord. Dans « Les oranges que j’ai achetées », le COD « que », mis pour « oranges », est placé avant : le participe s’accorde au féminin pluriel."
+          ],
+          "formule": "avoir + participe passé : accord avec le COD seulement s’il est placé avant",
+          "exemple": {
+            "enonce": "Accordez le participe : « Ces lettres, je les ai (écrire) hier. »",
+            "solution": [
+              "On cherche le COD : j’ai écrit quoi ? « les », mis pour « ces lettres ».",
+              "Le COD est placé avant le verbe, et il est féminin pluriel.",
+              "On écrit : « je les ai écrites hier »."
+            ]
+          }
+        },
+        {
+          "titre": "Les verbes pronominaux",
+          "paragraphes": [
+            "Certains verbes n’existent qu’à la forme pronominale, comme s’enfuir, s’évanouir ou se souvenir. Leur participe s’accorde avec le sujet : « Elles se sont enfuies. »",
+            "Pour les autres, on remplace être par avoir pour trouver le COD. Dans « Elles se sont lavées », elles ont lavé « se », mis pour elles : le COD est placé avant, donc le participe s’accorde.",
+            "Dans « Elles se sont lavé les mains », elles ont lavé « les mains » : le COD est placé après, donc pas d’accord.",
+            "Dans « Elles se sont parlé », « se » est complément d’objet indirect, car on parle à quelqu’un : le participe reste invariable."
+          ]
+        },
+        {
+          "titre": "Quelques cas particuliers",
+          "paragraphes": [
+            "Le participe passé de faire suivi d’un infinitif reste invariable : « Les maisons qu’il a fait construire ».",
+            "Avec le pronom « en » placé avant, l’usage courant laisse le participe invariable : « Des mangues, j’en ai mangé. »",
+            "Le participe des verbes employés de façon impersonnelle est invariable : « Les chaleurs qu’il a fait cette année ont été rudes. »"
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Employé seul, le participe passé s’accorde comme un adjectif.",
+        "Avec être, il s’accorde avec le sujet.",
+        "Avec avoir, il s’accorde avec le COD seulement si celui-ci est placé avant le verbe.",
+        "Pour un verbe pronominal, on remplace être par avoir pour chercher le COD ; les verbes seulement pronominaux s’accordent avec le sujet."
+      ],
+      "exercices": [
+        {
+          "question": "Choisissez la bonne orthographe : « Les filles sont … à l’heure. » (arriver)",
+          "choix": ["arrivé", "arrivés", "arrivées", "arrivée"],
+          "bonne": 2,
+          "explication": "Avec être, le participe s’accorde avec le sujet « les filles », féminin pluriel : arrivées."
+        },
+        {
+          "question": "Choisissez : « Les cahiers que nous avons … sont neufs. » (acheter)",
+          "choix": ["acheté", "achetés", "achetée", "achetées"],
+          "bonne": 1,
+          "explication": "Le COD « que », mis pour « les cahiers », masculin pluriel, est placé avant l’auxiliaire avoir : achetés."
+        },
+        {
+          "question": "Choisissez : « Nous avons … trois livres. » (lire)",
+          "choix": ["lu", "lus", "lues", "lue"],
+          "bonne": 0,
+          "explication": "Avec avoir, on ne regarde pas le sujet. Le COD « trois livres » est placé après le verbe : pas d’accord."
+        },
+        {
+          "question": "Choisissez : « Elles se sont … les cheveux. » (laver)",
+          "choix": ["lavées", "lavé", "lavés", "lavée"],
+          "bonne": 1,
+          "explication": "On remplace être par avoir : elles ont lavé quoi ? « les cheveux ». Le COD est placé après : pas d’accord."
+        },
+        {
+          "question": "Choisissez : « Les chaleurs qu’il a … cette année ont été rudes. » (faire)",
+          "choix": ["faites", "faits", "fait", "faite"],
+          "bonne": 2,
+          "explication": "« Il a fait » est ici une tournure impersonnelle, comme dans « il fait chaud » : le participe reste invariable."
+        }
+      ]
+    },
+    {
+      "id": "courants-litteraires",
+      "titre": "Les courants littéraires : humanisme, classicisme, romantisme",
+      "resume": "Situer trois grands courants de la littérature française, connaître leurs idées et leurs auteurs, et voir comment les écrivains africains ont dialogué avec eux.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "L’humanisme, au XVIe siècle",
+          "paragraphes": [
+            "L’humanisme naît en Europe à la Renaissance. Les humanistes redécouvrent les textes de l’Antiquité grecque et latine, et placent l’être humain, sa dignité et son éducation au centre de leur réflexion.",
+            "L’imprimerie, mise au point par Gutenberg vers 1450, fait circuler leurs idées. En France, Rabelais défend une éducation complète dans Gargantua, et Montaigne s’interroge sur l’homme dans ses Essais.",
+            "Les poètes de la Pléiade, comme Ronsard et Du Bellay, veulent enrichir et illustrer la langue française."
+          ]
+        },
+        {
+          "titre": "Le classicisme, au XVIIe siècle",
+          "paragraphes": [
+            "Le classicisme s’épanouit en France sous le règne de Louis XIV. Il recherche l’ordre, la clarté, la mesure et l’imitation des Anciens ; l’œuvre doit à la fois plaire et instruire.",
+            "Au théâtre, la tragédie suit la règle des trois unités : une seule action, en un seul lieu, en une seule journée. Corneille et Racine écrivent des tragédies, Molière des comédies, La Fontaine des fables."
+          ]
+        },
+        {
+          "titre": "Le romantisme, au XIXe siècle",
+          "paragraphes": [
+            "Le romantisme s’affirme en France dans la première moitié du XIXe siècle. Il met en avant les sentiments, le moi, la nature et la liberté, contre les règles classiques.",
+            "Lamartine publie les Méditations poétiques en 1820. Victor Hugo, chef de file du mouvement, rejette la règle des trois unités dans la préface de Cromwell, en 1827, et la bataille d’Hernani, en 1830, marque le triomphe du drame romantique.",
+            "Le lyrisme, expression des sentiments personnels, est la marque de la poésie romantique."
+          ],
+          "exemple": {
+            "enonce": "Un poète, seul au bord d’un lac, exprime sa tristesse devant le temps qui passe et l’amour perdu. À quel courant rattacher ce poème ?",
+            "solution": [
+              "Le poète exprime ses sentiments personnels : c’est le lyrisme.",
+              "La nature sert de confidente, et le thème est la fuite du temps.",
+              "C’est un poème romantique : c’est le sujet du « Lac » de Lamartine, dans les Méditations poétiques."
+            ]
+          }
+        },
+        {
+          "titre": "Les écrivains africains et ces héritages",
+          "paragraphes": [
+            "La littérature africaine d’expression française connaît ces courants, mais elle les transforme. Dans les années 1930, à Paris, Léopold Sédar Senghor, Aimé Césaire et Léon-Gontran Damas fondent la Négritude, qui affirme la valeur des cultures noires.",
+            "Ces écrivains reprennent des formes venues d’Europe, comme le poème en vers libres, et y mêlent les rythmes, les images et les genres de la tradition orale africaine."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’humanisme, au XVIe siècle, place l’être humain et son éducation au centre : Rabelais, Montaigne, Ronsard.",
+        "Le classicisme, au XVIIe siècle, cherche l’ordre et la mesure ; la tragédie suit la règle des trois unités : Corneille, Racine, Molière.",
+        "Le romantisme, au XIXe siècle, exprime les sentiments, le moi et la nature : Lamartine, Hugo.",
+        "La Négritude, née dans les années 1930, affirme la valeur des cultures noires : Senghor, Césaire, Damas."
+      ],
+      "exercices": [
+        {
+          "question": "Quel courant du XVIe siècle place l’éducation et la dignité humaine au centre de sa réflexion ?",
+          "choix": ["Le romantisme", "L’humanisme", "Le classicisme", "La Négritude"],
+          "bonne": 1,
+          "explication": "L’humanisme de la Renaissance, avec Rabelais et Montaigne, fait de l’homme et de sa formation le cœur de sa réflexion."
+        },
+        {
+          "question": "Que demande la règle des trois unités ?",
+          "choix": ["Une seule action, un seul lieu, une seule journée", "Trois actes, trois personnages, trois lieux", "Un auteur, un titre, une date"],
+          "bonne": 0,
+          "explication": "La tragédie classique doit se limiter à une seule action, qui se déroule en un seul lieu et en une seule journée."
+        },
+        {
+          "question": "Quel auteur est associé au romantisme ?",
+          "choix": ["Montaigne", "Racine", "Victor Hugo", "Rabelais"],
+          "bonne": 2,
+          "explication": "Victor Hugo est le chef de file du romantisme français. Montaigne et Rabelais sont des humanistes, Racine un auteur classique."
+        },
+        {
+          "question": "Qui a fondé la Négritude avec Aimé Césaire et Léon-Gontran Damas ?",
+          "choix": ["Molière", "Camara Laye", "Lamartine", "Léopold Sédar Senghor"],
+          "bonne": 3,
+          "explication": "Léopold Sédar Senghor, Aimé Césaire et Léon-Gontran Damas ont fondé la Négritude à Paris, dans les années 1930."
+        },
+        {
+          "question": "Quel trait caractérise le classicisme ?",
+          "choix": ["La révolte contre toutes les règles", "La recherche de l’ordre et de la mesure", "L’expression du moi avant tout", "Le refus de l’Antiquité"],
+          "bonne": 1,
+          "explication": "Le classicisme recherche l’ordre, la clarté et la mesure, et prend les auteurs de l’Antiquité pour modèles. La révolte contre les règles est romantique."
+        }
+      ]
+    }
+  ]
+}

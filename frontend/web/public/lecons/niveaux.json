@@ -1,0 +1,37 @@
+{
+  "niveaux": [
+    {
+      "id": "10e",
+      "nom": "10e année",
+      "matieres": 9,
+      "chapitres": 64
+    },
+    {
+      "id": "11e",
+      "nom": "11e année",
+      "matieres": 10,
+      "chapitres": 58
+    },
+    {
+      "id": "terminale-se",
+      "nom": "Terminale SE",
+      "serie": "Sciences expérimentales",
+      "matieres": 9,
+      "chapitres": 58
+    },
+    {
+      "id": "terminale-sm",
+      "nom": "Terminale SM",
+      "serie": "Sciences mathématiques",
+      "matieres": 8,
+      "chapitres": 51
+    },
+    {
+      "id": "terminale-ss",
+      "nom": "Terminale SS",
+      "serie": "Sciences sociales",
+      "matieres": 7,
+      "chapitres": 42
+    }
+  ]
+}

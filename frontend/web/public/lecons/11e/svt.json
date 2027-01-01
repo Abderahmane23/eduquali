@@ -1,0 +1,487 @@
+{
+  "id": "svt",
+  "nom": "SVT",
+  "niveau": "11e année",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "absorption-eau-sels",
+      "titre": "L’absorption de l’eau et des sels minéraux",
+      "resume": "Comprendre comment la racine puise dans le sol l’eau et les sels minéraux dont la plante a besoin.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Les besoins de la plante",
+          "paragraphes": [
+            "Une plante verte a besoin d’eau, de sels minéraux, de dioxyde de carbone et de lumière. L’eau représente la plus grande partie de la masse d’une plante fraîche.",
+            "Les sels minéraux apportent des éléments comme l’azote (N), le phosphore (P) et le potassium (K). Des cultures en solution nutritive montrent qu’une plante privée de l’un d’eux pousse mal : ses feuilles jaunissent ou restent petites.",
+            "C’est pourquoi de nombreux engrais sont vendus sous le nom NPK."
+          ]
+        },
+        {
+          "titre": "Les poils absorbants",
+          "paragraphes": [
+            "L’absorption se fait surtout au niveau des poils absorbants, situés un peu au-dessus de l’extrémité des jeunes racines. Chaque poil est une seule cellule très allongée, à paroi fine, en contact étroit avec les particules du sol.",
+            "Les poils absorbants sont très nombreux : ils multiplient la surface de contact entre la racine et le sol. Ils sont aussi fragiles, c’est pourquoi on repique un jeune plant avec sa motte de terre."
+          ]
+        },
+        {
+          "titre": "L’entrée de l’eau : l’osmose",
+          "paragraphes": [
+            "L’eau entre dans le poil absorbant par osmose. L’osmose est le passage de l’eau à travers une membrane, du milieu le moins concentré vers le milieu le plus concentré.",
+            "La solution du sol est en général moins concentrée que le contenu du poil absorbant : l’eau entre donc dans la racine. Si l’on arrose une plante avec de l’eau trop salée, c’est l’inverse, et la plante se fane."
+          ],
+          "formule": "Eau : milieu moins concentré (hypotonique) → milieu plus concentré (hypertonique)",
+          "exemple": {
+            "enonce": "Des cellules d’épiderme d’oignon sont placées dans de l’eau très salée, puis dans de l’eau pure. Que se passe-t-il ?",
+            "solution": [
+              "Dans l’eau très salée, le milieu extérieur est plus concentré que la cellule : l’eau sort, la vacuole rétrécit. C’est la plasmolyse.",
+              "Dans l’eau pure, le milieu extérieur est moins concentré : l’eau entre, la vacuole gonfle. C’est la turgescence.",
+              "L’eau va toujours vers le milieu le plus concentré."
+            ]
+          }
+        },
+        {
+          "titre": "L’absorption des sels minéraux",
+          "paragraphes": [
+            "Les sels minéraux sont dissous dans l’eau du sol sous forme d’ions, comme les ions nitrate (NO₃⁻) ou potassium (K⁺). La racine les absorbe de façon sélective : elle ne prend pas tous les ions dans les proportions où ils se trouvent dans le sol.",
+            "Une partie de cette absorption se fait même vers un milieu déjà plus concentré. La cellule dépense alors de l’énergie, fournie par la respiration : c’est pourquoi une racine dans un sol gorgé d’eau, privé d’air, absorbe mal."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La plante puise dans le sol l’eau et les sels minéraux, surtout par ses poils absorbants.",
+        "L’eau entre par osmose, du milieu le moins concentré vers le milieu le plus concentré.",
+        "Les sels minéraux sont absorbés sous forme d’ions, de façon sélective, parfois avec une dépense d’énergie.",
+        "L’azote, le phosphore et le potassium sont indispensables à la croissance des plantes."
+      ],
+      "exercices": [
+        {
+          "question": "Où se fait surtout l’absorption de l’eau chez une plante ?",
+          "choix": ["Par les feuilles", "Par les poils absorbants des racines", "Par la tige", "Par les fleurs"],
+          "bonne": 1,
+          "explication": "Les poils absorbants, situés près de l’extrémité des jeunes racines, assurent l’essentiel de l’absorption de l’eau et des sels minéraux."
+        },
+        {
+          "question": "Par osmose, l’eau passe :",
+          "choix": ["du milieu le moins concentré vers le plus concentré", "du milieu le plus concentré vers le moins concentré", "toujours de la racine vers le sol"],
+          "bonne": 0,
+          "explication": "L’eau traverse la membrane vers le milieu le plus concentré, appelé milieu hypertonique."
+        },
+        {
+          "question": "Que signifient les lettres NPK sur un sac d’engrais ?",
+          "choix": ["Sodium, plomb, calcium", "Néon, platine, krypton", "Azote, phosphore, potassium"],
+          "bonne": 2,
+          "explication": "N est le symbole de l’azote, P celui du phosphore et K celui du potassium : trois éléments indispensables à la croissance des plantes."
+        },
+        {
+          "question": "Une plante arrosée avec de l’eau très salée se fane. Pourquoi ?",
+          "choix": ["L’eau quitte les cellules de la racine par osmose", "Le sel bouche les feuilles", "Le sel apporte trop d’azote"],
+          "bonne": 0,
+          "explication": "L’eau du sol devient plus concentrée que le contenu des cellules : l’eau sort des racines au lieu d’y entrer, et la plante manque d’eau."
+        },
+        {
+          "question": "Pourquoi repique-t-on un jeune plant avec sa motte de terre ?",
+          "choix": ["Pour qu’il ait moins soif", "Pour protéger les poils absorbants, fragiles", "Pour l’empêcher de faire la photosynthèse"],
+          "bonne": 1,
+          "explication": "Arracher la racine à nu détruit une grande partie des poils absorbants. La motte les protège, et le plant continue d’absorber l’eau."
+        }
+      ]
+    },
+    {
+      "id": "seve-brute-transpiration",
+      "titre": "La sève brute et la transpiration",
+      "resume": "Suivre le trajet de la sève brute des racines aux feuilles et comprendre le rôle de la transpiration.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "La sève brute",
+          "paragraphes": [
+            "L’eau et les sels minéraux absorbés forment la sève brute. Elle monte des racines vers les feuilles dans les vaisseaux du bois, ou xylème.",
+            "Une expérience simple le montre : une tige de céleri ou une fleur blanche plongée dans de l’eau colorée se teinte au bout de quelques heures. En coupe, seuls certains vaisseaux sont colorés."
+          ]
+        },
+        {
+          "titre": "La transpiration",
+          "paragraphes": [
+            "Les feuilles rejettent de la vapeur d’eau dans l’air : c’est la transpiration. Elle se fait surtout par les stomates, de petits orifices de la feuille, souvent plus nombreux sur la face inférieure.",
+            "Un sac en plastique fermé autour d’un rameau se couvre de gouttelettes : c’est la vapeur d’eau rejetée par les feuilles qui se condense.",
+            "La transpiration augmente quand il fait chaud, sec et venteux, comme pendant l’harmattan. Quand la plante manque d’eau, ses stomates se ferment, ce qui limite les pertes."
+          ]
+        },
+        {
+          "titre": "Les forces qui font monter la sève",
+          "paragraphes": [
+            "La transpiration crée un appel d’eau au sommet de la plante. L’eau qui s’évapore des feuilles est remplacée par l’eau des vaisseaux, qui tire la colonne d’eau vers le haut : c’est le moteur principal de la montée de la sève brute.",
+            "À la base, la racine pousse aussi la sève vers le haut : c’est la poussée racinaire. On l’observe quand une tige coupée près du sol laisse perler de la sève."
+          ]
+        },
+        {
+          "titre": "Le rôle de l’eau dans la plante",
+          "paragraphes": [
+            "L’eau transporte les sels minéraux, maintient les cellules gonflées et participe à la photosynthèse. Une plante qui perd plus d’eau qu’elle n’en absorbe se fane.",
+            "La transpiration refroidit aussi les feuilles, comme la sueur refroidit la peau. Les plantes des régions sèches, comme celles du Sahel, limitent leurs pertes : feuilles petites ou transformées en épines, surface couverte d’une couche cireuse épaisse."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La sève brute, faite d’eau et de sels minéraux, monte des racines aux feuilles dans les vaisseaux du bois.",
+        "La transpiration est la perte de vapeur d’eau par les feuilles, surtout par les stomates.",
+        "La transpiration aspire la sève vers le haut ; la poussée racinaire la pousse depuis la base.",
+        "Chaleur, sécheresse et vent augmentent la transpiration."
+      ],
+      "exercices": [
+        {
+          "question": "Dans quels vaisseaux circule la sève brute ?",
+          "choix": ["Les vaisseaux du bois (xylème)", "Les vaisseaux sanguins", "Les nervures des pétales seulement"],
+          "bonne": 0,
+          "explication": "La sève brute monte des racines aux feuilles dans les vaisseaux du bois, appelés aussi xylème."
+        },
+        {
+          "question": "Par où se fait surtout la transpiration ?",
+          "choix": ["Par les racines", "Par les stomates des feuilles", "Par les fleurs", "Par l’écorce"],
+          "bonne": 1,
+          "explication": "Les stomates sont de petits orifices de la feuille : la vapeur d’eau s’en échappe vers l’air."
+        },
+        {
+          "question": "Par quel temps la transpiration d’une plante est-elle la plus forte ?",
+          "choix": ["Frais et humide", "Chaud, sec et venteux", "Froid et sans vent"],
+          "bonne": 1,
+          "explication": "La chaleur, l’air sec et le vent accélèrent l’évaporation de l’eau des feuilles, comme pendant l’harmattan."
+        },
+        {
+          "question": "Que contient la sève brute ?",
+          "choix": ["Du sucre fabriqué par les feuilles", "Du sang", "De l’eau et des sels minéraux"],
+          "bonne": 2,
+          "explication": "La sève brute est formée de l’eau et des sels minéraux absorbés par les racines. Le sucre fabriqué par les feuilles forme la sève élaborée."
+        },
+        {
+          "question": "Une tige coupée près du sol laisse perler de la sève. Qu’est-ce que cela montre ?",
+          "choix": ["La poussée racinaire", "La photosynthèse", "La pollinisation", "La respiration"],
+          "bonne": 0,
+          "explication": "Il n’y a plus de feuilles pour aspirer la sève : c’est la racine qui la pousse vers le haut. C’est la poussée racinaire."
+        }
+      ]
+    },
+    {
+      "id": "photosynthese",
+      "titre": "La photosynthèse",
+      "resume": "Comprendre comment la feuille fabrique de la matière organique à partir de l’eau, du dioxyde de carbone et de la lumière.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Une fabrication de matière organique",
+          "paragraphes": [
+            "La plante verte fabrique sa propre matière organique : on dit qu’elle est autotrophe. Cette fabrication, la photosynthèse, se fait dans les feuilles, à la lumière.",
+            "Elle utilise l’eau apportée par la sève brute et le dioxyde de carbone de l’air, qui entre par les stomates. Elle produit des sucres et rejette du dioxygène."
+          ],
+          "formule": "6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂ (lumière, chlorophylle)"
+        },
+        {
+          "titre": "Les conditions de la photosynthèse",
+          "paragraphes": [
+            "La photosynthèse a besoin de lumière et de chlorophylle, le pigment vert contenu dans les chloroplastes des cellules. Une feuille panachée, verte et blanche, ne fabrique de l’amidon que dans ses parties vertes.",
+            "On met l’amidon en évidence avec l’eau iodée, qui le colore en bleu-noir. Une feuille gardée à l’obscurité pendant deux jours ne se colore plus."
+          ],
+          "exemple": {
+            "enonce": "On recouvre une partie d’une feuille de papier aluminium, puis on expose la plante au soleil pendant une journée. Comment montrer que la lumière est nécessaire ?",
+            "solution": [
+              "On cueille la feuille, on retire l’aluminium et on la plonge dans l’alcool chaud pour enlever la chlorophylle.",
+              "On la trempe ensuite dans l’eau iodée.",
+              "Seule la partie restée à la lumière devient bleu-noir : elle seule a fabriqué de l’amidon. La lumière est donc nécessaire."
+            ]
+          }
+        },
+        {
+          "titre": "Ce que devient la matière fabriquée",
+          "paragraphes": [
+            "Les sucres fabriqués forment la sève élaborée, qui circule dans les vaisseaux du liber, ou phloème, vers toutes les parties de la plante.",
+            "La plante les utilise pour grandir et pour respirer, ou les met en réserve : l’amidon des racines du manioc, le sucre de la tige de la canne.",
+            "La plante respire aussi, jour et nuit : elle consomme du dioxygène et rejette du dioxyde de carbone. Le jour, la photosynthèse l’emporte sur la respiration."
+          ]
+        },
+        {
+          "titre": "Pourquoi la photosynthèse nous concerne",
+          "paragraphes": [
+            "Presque toute la matière organique de la Terre vient de la photosynthèse : les plantes sont à la base des chaînes alimentaires. Le dioxygène de l’air que nous respirons vient, lui aussi, de la photosynthèse.",
+            "Les forêts absorbent du dioxyde de carbone. Protéger les forêts, comme celles de la Guinée forestière, c’est aussi limiter l’accumulation de ce gaz dans l’atmosphère."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La photosynthèse fabrique des sucres à partir de l’eau et du dioxyde de carbone, grâce à la lumière et à la chlorophylle.",
+        "Elle rejette du dioxygène.",
+        "L’eau iodée colore l’amidon en bleu-noir : elle permet de vérifier qu’une feuille a fabriqué de la matière organique.",
+        "La sève élaborée distribue les sucres dans toute la plante par le liber."
+      ],
+      "exercices": [
+        {
+          "question": "Quel gaz la plante absorbe-t-elle pour faire la photosynthèse ?",
+          "choix": ["Le dioxygène", "Le dioxyde de carbone", "L’azote", "L’hydrogène"],
+          "bonne": 1,
+          "explication": "La photosynthèse utilise le dioxyde de carbone de l’air, qui entre dans la feuille par les stomates."
+        },
+        {
+          "question": "Quel réactif colore l’amidon en bleu-noir ?",
+          "choix": ["L’eau iodée", "L’eau de chaux", "Le sulfate de cuivre", "La phénolphtaléine"],
+          "bonne": 0,
+          "explication": "L’eau iodée colore l’amidon en bleu-noir. L’eau de chaux, elle, sert à reconnaître le dioxyde de carbone."
+        },
+        {
+          "question": "Sur une feuille panachée exposée à la lumière, où trouve-t-on de l’amidon ?",
+          "choix": ["Dans les parties blanches", "Dans les parties vertes", "Partout", "Nulle part"],
+          "bonne": 1,
+          "explication": "Seules les parties vertes contiennent de la chlorophylle, indispensable à la photosynthèse : l’amidon ne se forme que là."
+        },
+        {
+          "question": "Quel gaz la photosynthèse rejette-t-elle ?",
+          "choix": ["Le dioxyde de carbone", "La vapeur de soufre", "Le dioxygène", "Le méthane"],
+          "bonne": 2,
+          "explication": "La photosynthèse rejette du dioxygène : c’est l’origine du dioxygène de l’air."
+        },
+        {
+          "question": "Dans quels vaisseaux circule la sève élaborée ?",
+          "choix": ["Le bois (xylème)", "Le liber (phloème)", "Les stomates"],
+          "bonne": 1,
+          "explication": "La sève élaborée, chargée de sucres, circule dans le liber. La sève brute, elle, monte dans le bois."
+        }
+      ]
+    },
+    {
+      "id": "reproduction-plantes",
+      "titre": "La reproduction des plantes à fleurs",
+      "resume": "Décrire la fleur, la formation du pollen et du sac embryonnaire, la pollinisation, la double fécondation, puis la formation de la graine et du fruit.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "La fleur, organe de la reproduction",
+          "paragraphes": [
+            "Les spermaphytes sont les plantes qui produisent des graines. Chez les plantes à fleurs, la fleur porte des organes protecteurs : les sépales, qui forment le calice, et les pétales, qui forment la corolle.",
+            "Elle porte aussi les organes reproducteurs. Les étamines, organes mâles, sont formées d’un filet et d’une anthère qui produit les grains de pollen. Le pistil, organe femelle, comprend l’ovaire, le style et le stigmate ; l’ovaire contient les ovules."
+          ]
+        },
+        {
+          "titre": "Le pollen et le sac embryonnaire",
+          "paragraphes": [
+            "Dans l’anthère, des cellules se divisent par méiose et donnent les grains de pollen. Chaque grain mûr contient les cellules qui fourniront deux gamètes mâles.",
+            "Dans l’ovule, une cellule se divise aussi par méiose et forme le sac embryonnaire. Celui-ci contient notamment l’oosphère, le gamète femelle, et une cellule centrale à deux noyaux."
+          ]
+        },
+        {
+          "titre": "Pollinisation et double fécondation",
+          "paragraphes": [
+            "La pollinisation est le transport du pollen de l’anthère jusqu’au stigmate. Elle est assurée par le vent, par l’eau ou par des animaux comme les abeilles et certains oiseaux.",
+            "Sur le stigmate, le grain de pollen germe : il forme un tube pollinique qui descend dans le style jusqu’à l’ovule et y apporte les deux gamètes mâles.",
+            "Il se produit alors une double fécondation, propre aux plantes à fleurs. Un gamète mâle s’unit à l’oosphère et donne l’œuf principal, qui deviendra l’embryon ; l’autre s’unit aux deux noyaux de la cellule centrale et donne l’œuf albumen, qui formera des réserves."
+          ]
+        },
+        {
+          "titre": "La graine et le fruit",
+          "paragraphes": [
+            "Après la fécondation, l’ovule devient la graine : elle contient l’embryon et des réserves, dans l’albumen ou dans les cotylédons. L’ovaire devient le fruit, qui protège les graines et aide à leur dispersion.",
+            "La mangue, la papaye et l’orange sont des fruits. La gousse d’arachide est un fruit, et chaque arachide qu’elle contient est une graine.",
+            "Placée dans de bonnes conditions d’eau, d’air et de température, la graine germe : l’embryon utilise ses réserves et donne une nouvelle plante."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Les étamines produisent le pollen ; le pistil contient l’ovaire et ses ovules.",
+        "La pollinisation transporte le pollen de l’anthère jusqu’au stigmate.",
+        "La double fécondation donne l’œuf principal, futur embryon, et l’œuf albumen, futures réserves.",
+        "Après la fécondation, l’ovule devient la graine et l’ovaire devient le fruit."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est l’organe mâle de la fleur ?",
+          "choix": ["Le pistil", "L’étamine", "Le sépale", "L’ovaire"],
+          "bonne": 1,
+          "explication": "L’étamine, avec son anthère, produit les grains de pollen : c’est l’organe mâle. Le pistil est l’organe femelle."
+        },
+        {
+          "question": "Comment s’appelle le transport du pollen jusqu’au stigmate ?",
+          "choix": ["La fécondation", "La germination", "La pollinisation", "La transpiration"],
+          "bonne": 2,
+          "explication": "La pollinisation transporte le pollen jusqu’au stigmate. La fécondation vient après, quand les gamètes s’unissent dans l’ovule."
+        },
+        {
+          "question": "Après la fécondation, que devient l’ovaire ?",
+          "choix": ["Le fruit", "La graine", "L’embryon", "La fleur"],
+          "bonne": 0,
+          "explication": "L’ovaire devient le fruit, et les ovules qu’il contient deviennent les graines."
+        },
+        {
+          "question": "Que donne l’union d’un gamète mâle et de l’oosphère ?",
+          "choix": ["L’œuf albumen", "L’œuf principal, futur embryon", "Le grain de pollen"],
+          "bonne": 1,
+          "explication": "L’oosphère fécondée devient l’œuf principal, qui donnera l’embryon. L’œuf albumen naît de l’union de l’autre gamète mâle avec la cellule centrale."
+        },
+        {
+          "question": "Que sont les arachides contenues dans une gousse ?",
+          "choix": ["Des fruits", "Des racines", "Des graines", "Des fleurs"],
+          "bonne": 2,
+          "explication": "La gousse provient de l’ovaire : c’est le fruit. Les arachides proviennent des ovules : ce sont des graines."
+        }
+      ]
+    },
+    {
+      "id": "classification-vivant",
+      "titre": "La classification du vivant",
+      "resume": "Comprendre comment on classe les êtres vivants selon des caractères communs, et nommer une espèce avec le système de Linné.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Pourquoi classer ?",
+          "paragraphes": [
+            "Les êtres vivants sont très nombreux et très variés. Les classer, c’est les regrouper selon leurs ressemblances pour mieux les connaître, les nommer et les étudier.",
+            "La systématique est la science qui classe les êtres vivants. Elle s’appuie sur des critères : l’organisation des cellules, le mode de nutrition, la présence de certains organes, comme un squelette interne, des poils ou des plumes."
+          ]
+        },
+        {
+          "titre": "Les unités de la classification",
+          "paragraphes": [
+            "L’unité de base est l’espèce : un ensemble d’individus qui se ressemblent et qui peuvent se reproduire entre eux en donnant des descendants eux-mêmes féconds. Le cheval et l’âne sont deux espèces différentes : leur descendant, le mulet, est en général stérile.",
+            "Les espèces voisines forment un genre, les genres voisins une famille ; viennent ensuite l’ordre, la classe, l’embranchement et le règne."
+          ],
+          "formule": "Règne → embranchement → classe → ordre → famille → genre → espèce"
+        },
+        {
+          "titre": "Nommer une espèce",
+          "paragraphes": [
+            "Chaque espèce reçoit un nom scientifique en latin, formé de deux mots : le genre, avec une majuscule, puis l’espèce. C’est la nomenclature binominale, proposée au XVIIIe siècle par le naturaliste suédois Carl von Linné.",
+            "L’être humain s’appelle Homo sapiens ; le manguier, Mangifera indica. Ce nom est le même dans toutes les langues, ce qui évite les confusions entre les noms locaux."
+          ],
+          "exemple": {
+            "enonce": "Classez l’être humain, du règne à l’espèce.",
+            "solution": [
+              "Règne : animal. Embranchement : cordés, plus précisément vertébrés.",
+              "Classe : mammifères. Ordre : primates. Famille : hominidés.",
+              "Genre : Homo. Espèce : Homo sapiens."
+            ]
+          }
+        },
+        {
+          "titre": "Les grands groupes du vivant",
+          "paragraphes": [
+            "On distingue d’abord les êtres vivants dont les cellules n’ont pas de noyau, comme les bactéries, et ceux dont les cellules ont un noyau. Parmi ces derniers, on trouve les animaux, les végétaux et les champignons.",
+            "Les végétaux verts sont autotrophes, grâce à la photosynthèse. Les animaux et les champignons sont hétérotrophes : ils se nourrissent de matière organique déjà fabriquée."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Classer les êtres vivants, c’est les regrouper selon des caractères communs.",
+        "L’espèce regroupe des individus qui peuvent se reproduire entre eux et avoir des descendants féconds.",
+        "Les unités vont du règne à l’espèce : règne, embranchement, classe, ordre, famille, genre, espèce.",
+        "Le nom scientifique d’une espèce comporte deux mots latins, le genre puis l’espèce, comme Homo sapiens."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est l’unité de base de la classification ?",
+          "choix": ["Le règne", "La famille", "L’espèce", "La classe"],
+          "bonne": 2,
+          "explication": "L’espèce est l’unité de base : les autres unités regroupent des espèces de plus en plus nombreuses."
+        },
+        {
+          "question": "Le cheval et l’âne donnent un mulet, en général stérile. Que peut-on en conclure ?",
+          "choix": ["Ce sont deux espèces différentes", "Ce sont deux individus de la même espèce", "Le mulet est une espèce à part"],
+          "bonne": 0,
+          "explication": "Deux individus de la même espèce ont des descendants féconds. Le mulet étant en général stérile, le cheval et l’âne sont deux espèces différentes."
+        },
+        {
+          "question": "Dans le nom Mangifera indica, que désigne Mangifera ?",
+          "choix": ["Le genre", "L’espèce", "La famille", "Le règne"],
+          "bonne": 0,
+          "explication": "Le premier mot, avec une majuscule, est le nom du genre ; le second précise l’espèce."
+        },
+        {
+          "question": "Quelle suite est dans le bon ordre, de l’unité la plus large à la plus précise ?",
+          "choix": ["Espèce, genre, famille", "Règne, classe, famille, espèce", "Famille, règne, genre", "Classe, espèce, ordre"],
+          "bonne": 1,
+          "explication": "On va du règne vers l’espèce : règne, embranchement, classe, ordre, famille, genre, espèce. La suite règne, classe, famille, espèce respecte cet ordre."
+        },
+        {
+          "question": "Pourquoi les champignons ne sont-ils pas classés avec les végétaux verts ?",
+          "choix": ["Ils n’ont pas de cellules", "Ils vivent tous dans l’eau", "Ils sont hétérotrophes : ils ne font pas la photosynthèse"],
+          "bonne": 2,
+          "explication": "Les champignons n’ont pas de chlorophylle : ils se nourrissent de matière organique déjà fabriquée, comme les animaux."
+        }
+      ]
+    },
+    {
+      "id": "ecologie",
+      "titre": "Les êtres vivants dans leur milieu",
+      "resume": "Décrire un écosystème, les relations entre êtres vivants, les chaînes alimentaires et les menaces qui pèsent sur les équilibres naturels.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "L’écosystème et ses facteurs",
+          "paragraphes": [
+            "Un écosystème est formé d’un milieu de vie, le biotope, et des êtres vivants qui l’habitent, la biocénose. Une mangrove de Guinée maritime, une forêt du mont Nimba ou une mare sont des écosystèmes.",
+            "Les facteurs abiotiques sont les conditions physiques et chimiques du milieu : lumière, température, eau, nature du sol. Les facteurs biotiques sont les effets des êtres vivants les uns sur les autres."
+          ]
+        },
+        {
+          "titre": "Les relations entre êtres vivants",
+          "paragraphes": [
+            "Entre espèces différentes, plusieurs relations existent. Dans la prédation, un animal en mange un autre. Dans le parasitisme, le parasite vit aux dépens de son hôte, comme le plasmodium du paludisme dans le sang humain.",
+            "La symbiose est une association où les deux partenaires gagnent : les bactéries des nodosités des racines de l’arachide fixent l’azote de l’air et reçoivent des sucres de la plante. Le commensalisme profite à l’un sans nuire à l’autre, comme le rémora qui se fait transporter par le requin.",
+            "Entre individus de la même espèce, on observe la compétition pour la nourriture ou le territoire, mais aussi l’entraide : la vie en groupe chez les éléphants, la vie en société chez les abeilles et les termites."
+          ]
+        },
+        {
+          "titre": "Chaînes alimentaires et flux d’énergie",
+          "paragraphes": [
+            "Une chaîne alimentaire est une suite d’êtres vivants dans laquelle chacun mange le précédent : herbe → criquet → poule → épervier. Elle commence par un producteur, un végétal chlorophyllien.",
+            "Viennent ensuite les consommateurs : primaires, les herbivores, puis secondaires et tertiaires, les carnivores. Les décomposeurs, bactéries et champignons du sol, transforment les cadavres et les déchets en sels minéraux.",
+            "À chaque maillon, une grande partie de l’énergie est perdue, surtout par la respiration. C’est pourquoi une chaîne alimentaire dépasse rarement cinq maillons."
+          ]
+        },
+        {
+          "titre": "Des équilibres fragiles",
+          "paragraphes": [
+            "La matière circule dans l’écosystème. Le carbone passe de l’air aux plantes par la photosynthèse, puis aux animaux, et retourne à l’air par la respiration et la décomposition ; l’azote suit aussi un cycle, du sol aux plantes, aux animaux, puis de nouveau au sol.",
+            "Le déboisement, les feux de brousse et le surpâturage détruisent ces équilibres. Le sol nu est emporté par les pluies et s’appauvrit, et la désertification progresse.",
+            "Le reboisement, la lutte contre les feux de brousse et la protection d’espaces comme le parc national du Haut-Niger aident à préserver la biosphère."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un écosystème réunit un biotope et une biocénose.",
+        "Prédation, parasitisme, symbiose et commensalisme sont des relations entre espèces différentes.",
+        "Une chaîne alimentaire commence par un producteur ; les décomposeurs rendent au sol les sels minéraux.",
+        "Déboisement et feux de brousse fragilisent les écosystèmes ; le reboisement aide à les reconstituer."
+      ],
+      "exercices": [
+        {
+          "question": "Qu’est-ce qu’une biocénose ?",
+          "choix": ["Le sol et le climat d’un milieu", "L’ensemble des êtres vivants d’un milieu", "Une chaîne alimentaire", "Un parasite"],
+          "bonne": 1,
+          "explication": "La biocénose est l’ensemble des êtres vivants d’un écosystème. Le sol, l’eau et le climat forment le biotope."
+        },
+        {
+          "question": "Par quoi commence une chaîne alimentaire ?",
+          "choix": ["Par un carnivore", "Par un décomposeur", "Par un végétal chlorophyllien", "Par un herbivore"],
+          "bonne": 2,
+          "explication": "Le premier maillon est un producteur : un végétal chlorophyllien qui fabrique sa matière organique par la photosynthèse."
+        },
+        {
+          "question": "Les bactéries des nodosités de l’arachide fixent l’azote de l’air et reçoivent des sucres de la plante. Quelle relation est-ce ?",
+          "choix": ["La symbiose", "Le parasitisme", "La prédation", "La compétition"],
+          "bonne": 0,
+          "explication": "Les deux partenaires y gagnent : la plante reçoit de l’azote, les bactéries reçoivent des sucres. C’est une symbiose."
+        },
+        {
+          "question": "Le plasmodium vit dans le sang humain et provoque le paludisme. C’est :",
+          "choix": ["un décomposeur", "un parasite", "un producteur", "un symbiote"],
+          "bonne": 1,
+          "explication": "Le plasmodium vit aux dépens de son hôte et lui nuit : c’est un parasite."
+        },
+        {
+          "question": "Quelle pratique aide à lutter contre la désertification ?",
+          "choix": ["Les feux de brousse", "Le surpâturage", "Le déboisement", "Le reboisement"],
+          "bonne": 3,
+          "explication": "Les arbres replantés protègent le sol de l’érosion et retiennent l’eau. Les trois autres pratiques mettent le sol à nu et l’appauvrissent."
+        }
+      ]
+    }
+  ]
+}

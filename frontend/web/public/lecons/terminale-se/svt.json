@@ -1,0 +1,744 @@
+{
+  "id": "svt",
+  "nom": "SVT",
+  "niveau": "Terminale SE",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "adn-information-genetique",
+      "titre": "L’ADN, support de l’information génétique",
+      "resume": "Savoir où se trouve l’information génétique, comment est bâtie la molécule d’ADN et comment elle se copie.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Le noyau et l’ADN",
+          "paragraphes": [
+            "Des greffes de noyau ont montré que le noyau commande les caractères d’une cellule. Chez l’acétabulaire, une algue unicellulaire, le chapeau qui repousse a toujours la forme propre à l’espèce qui a fourni le noyau.",
+            "En 1928, Griffith observe que des pneumocoques inoffensifs deviennent mortels au contact de pneumocoques virulents tués. En 1944, Avery montre que la substance qui les transforme est l’ADN, l’acide désoxyribonucléique.",
+            "Dans le noyau, l’ADN est associé à des protéines pour former les chromosomes. Une cellule humaine en contient 46, soit 23 paires."
+          ]
+        },
+        {
+          "titre": "La structure de l’ADN",
+          "paragraphes": [
+            "L’ADN est formé de deux brins enroulés en double hélice, décrite par Watson et Crick en 1953. Chaque brin est une chaîne de nucléotides.",
+            "Un nucléotide comprend un groupement phosphate, un sucre, le désoxyribose, et une base azotée parmi quatre : l’adénine (A), la thymine (T), la guanine (G) et la cytosine (C).",
+            "Les bases des deux brins sont complémentaires : A s’apparie toujours avec T, et G avec C. Dans une molécule d’ADN, il y a donc autant de A que de T, et autant de G que de C."
+          ],
+          "formule": "A = T et G = C ; A + T + G + C = 100 %",
+          "exemple": {
+            "enonce": "Un brin d’ADN porte la séquence ATGCCA. Quelle est la séquence du brin complémentaire ? Et si une molécule d’ADN contient 30 % d’adénine, quelles sont les parts des autres bases ?",
+            "solution": [
+              "On remplace A par T, T par A, G par C et C par G : le brin complémentaire est TACGGT.",
+              "A = 30 %, donc T = 30 %.",
+              "Il reste 100 − 60 = 40 %, partagés également : G = C = 20 %."
+            ]
+          }
+        },
+        {
+          "titre": "Gène et allèles",
+          "paragraphes": [
+            "Un gène est un segment d’ADN qui porte l’information nécessaire à la fabrication d’une protéine. Il occupe une place précise sur un chromosome, son locus.",
+            "Un même gène peut exister en plusieurs versions, les allèles, qui diffèrent par quelques nucléotides. Les deux chromosomes d’une paire portent les mêmes gènes, mais pas forcément les mêmes allèles."
+          ]
+        },
+        {
+          "titre": "La réplication",
+          "paragraphes": [
+            "Avant chaque division, pendant l’interphase, l’ADN se copie : c’est la réplication. Les deux brins se séparent, et l’ADN polymérase construit face à chacun un brin complémentaire.",
+            "Chaque molécule fille garde un brin ancien et reçoit un brin neuf : la réplication est semi-conservative. Meselson et Stahl l’ont démontré en 1958.",
+            "Grâce à la complémentarité des bases, les deux molécules filles sont identiques à la molécule mère."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’information génétique est portée par l’ADN, dans le noyau des cellules.",
+        "L’ADN est une double hélice de nucléotides ; les bases s’apparient A–T et G–C.",
+        "Un gène est un segment d’ADN ; ses versions sont les allèles.",
+        "La réplication est semi-conservative : chaque molécule fille garde un brin de la molécule mère."
+      ],
+      "exercices": [
+        {
+          "question": "Dans l’ADN, avec quelle base l’adénine s’apparie-t-elle ?",
+          "choix": ["La guanine", "La cytosine", "La thymine", "L’uracile"],
+          "bonne": 2,
+          "explication": "Dans l’ADN, A s’apparie toujours avec T, et G avec C. L’uracile n’existe que dans l’ARN."
+        },
+        {
+          "question": "Une molécule d’ADN contient 20 % de cytosine. Quelle est sa part d’adénine ?",
+          "choix": ["20 %", "30 %", "40 %", "80 %"],
+          "bonne": 1,
+          "explication": "C = 20 %, donc G = 20 %. Il reste 60 % pour A et T, à parts égales : A = 30 %."
+        },
+        {
+          "question": "Un brin d’ADN porte la séquence TAGC. Quelle est la séquence complémentaire ?",
+          "choix": ["TAGC", "ATCG", "CGAT", "AUCG"],
+          "bonne": 1,
+          "explication": "T donne A, A donne T, G donne C et C donne G : ATCG. AUCG contient de l’uracile, qui n’est pas dans l’ADN."
+        },
+        {
+          "question": "Comment qualifie-t-on la réplication de l’ADN ?",
+          "choix": ["Conservative", "Semi-conservative", "Dispersive", "Aléatoire"],
+          "bonne": 1,
+          "explication": "Chaque molécule fille contient un brin de la molécule mère et un brin nouveau : la réplication est semi-conservative."
+        },
+        {
+          "question": "Combien de chromosomes contient une cellule humaine non reproductrice ?",
+          "choix": ["23", "44", "46", "92"],
+          "bonne": 2,
+          "explication": "Une cellule du corps humain contient 46 chromosomes, soit 23 paires. Les gamètes n’en contiennent que 23."
+        }
+      ]
+    },
+    {
+      "id": "synthese-des-proteines",
+      "titre": "La synthèse des protéines",
+      "resume": "Comprendre comment un gène est transcrit en ARN messager, puis traduit en protéine grâce au code génétique.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Du gène à la protéine",
+          "paragraphes": [
+            "Une protéine est une chaîne d’acides aminés ; il en existe 20 sortes. L’ordre de ces acides aminés est dicté par l’ordre des nucléotides du gène.",
+            "Chez les eucaryotes, l’ADN reste dans le noyau, mais les protéines sont fabriquées dans le cytoplasme. Un intermédiaire fait le lien : l’ARN messager, ou ARNm.",
+            "L’ARN n’a qu’un brin, son sucre est le ribose, et il contient de l’uracile (U) à la place de la thymine."
+          ]
+        },
+        {
+          "titre": "La transcription",
+          "paragraphes": [
+            "Dans le noyau, l’ARN polymérase copie un seul des deux brins du gène, le brin transcrit. Elle assemble l’ARNm en respectant la complémentarité : A du brin transcrit donne U, T donne A, G donne C et C donne G.",
+            "L’ARNm sort ensuite du noyau par les pores de l’enveloppe nucléaire."
+          ],
+          "exemple": {
+            "enonce": "Le brin transcrit d’un gène commence par TAC GGA ATT. Quel est l’ARNm correspondant ?",
+            "solution": [
+              "T donne A, A donne U, C donne G : TAC donne AUG.",
+              "GGA donne CCU.",
+              "ATT donne UAA.",
+              "Conclusion : l’ARNm est AUG CCU UAA."
+            ]
+          }
+        },
+        {
+          "titre": "La traduction et le code génétique",
+          "paragraphes": [
+            "Dans le cytoplasme, les ribosomes lisent l’ARNm trois nucléotides par trois. Chaque triplet, ou codon, correspond à un acide aminé, apporté par un ARN de transfert.",
+            "Le code génétique compte 64 codons. AUG, qui code la méthionine, marque le début ; UAA, UAG et UGA marquent la fin et ne codent aucun acide aminé.",
+            "Le code est redondant, car plusieurs codons donnent le même acide aminé, et universel : il est le même chez presque tous les êtres vivants."
+          ],
+          "exemple": {
+            "enonce": "Traduisez l’ARNm AUG UUU GGC UAA. Données : AUG = méthionine, UUU = phénylalanine, GGC = glycine.",
+            "solution": [
+              "AUG donne la méthionine, UUU la phénylalanine et GGC la glycine.",
+              "UAA est un codon stop : la traduction s’arrête.",
+              "Conclusion : le peptide est Met – Phe – Gly."
+            ]
+          }
+        },
+        {
+          "titre": "Une mutation : la drépanocytose",
+          "paragraphes": [
+            "Une mutation est une modification de la séquence de l’ADN. Elle peut changer un acide aminé de la protéine, et donc sa forme et son rôle.",
+            "La drépanocytose, fréquente en Afrique de l’Ouest, vient d’une seule substitution dans le gène de la bêta-globine. Le codon GAG de l’ARNm devient GUG : l’acide glutamique est remplacé par la valine.",
+            "L’hémoglobine anormale déforme les globules rouges en faucille quand ils manquent de dioxygène : ils bouchent les petits vaisseaux et se détruisent vite."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’ARNm, copie d’un gène, transporte l’information du noyau vers le cytoplasme.",
+        "Transcription : dans le noyau, l’ADN est copié en ARNm, avec U à la place de T.",
+        "Traduction : dans le cytoplasme, les ribosomes lisent l’ARNm codon par codon.",
+        "Un codon de trois nucléotides code un acide aminé ; AUG ouvre la lecture, UAA, UAG et UGA la ferment.",
+        "Une mutation peut changer un acide aminé, comme dans la drépanocytose."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle base remplace la thymine dans l’ARN ?",
+          "choix": ["L’adénine", "La guanine", "L’uracile", "La cytosine"],
+          "bonne": 2,
+          "explication": "L’ARN contient de l’uracile (U) à la place de la thymine (T)."
+        },
+        {
+          "question": "Le brin transcrit porte le triplet TAC. Quel codon porte l’ARNm ?",
+          "choix": ["ATG", "AUG", "TAC", "UAC"],
+          "bonne": 1,
+          "explication": "T donne A, A donne U et C donne G : le codon est AUG, le codon de départ."
+        },
+        {
+          "question": "Combien de nucléotides forment un codon ?",
+          "choix": ["1", "2", "3", "4"],
+          "bonne": 2,
+          "explication": "Un codon est un triplet : trois nucléotides de l’ARNm qui correspondent à un acide aminé."
+        },
+        {
+          "question": "Où se déroule la traduction ?",
+          "choix": ["Dans le noyau", "Dans le cytoplasme, sur les ribosomes", "Dans la membrane", "Dans les chromosomes"],
+          "bonne": 1,
+          "explication": "L’ARNm quitte le noyau ; les ribosomes du cytoplasme le lisent et assemblent la protéine."
+        },
+        {
+          "question": "Que provoque la mutation responsable de la drépanocytose ?",
+          "choix": ["La perte de tout le gène", "Le remplacement de l’acide glutamique par la valine", "L’ajout d’un chromosome", "L’arrêt de la réplication"],
+          "bonne": 1,
+          "explication": "Une seule substitution change le codon GAG en GUG : la bêta-globine porte une valine au lieu d’un acide glutamique."
+        }
+      ]
+    },
+    {
+      "id": "divisions-cellulaires",
+      "titre": "Mitose et méiose",
+      "resume": "Distinguer la mitose, qui copie une cellule, de la méiose, qui fabrique des gamètes tous différents.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Le cycle cellulaire et la mitose",
+          "paragraphes": [
+            "Une cellule alterne interphase et division. Pendant l’interphase, l’ADN se réplique : chaque chromosome passe d’une chromatide à deux chromatides identiques.",
+            "La mitose a quatre phases. En prophase, les chromosomes se condensent ; en métaphase, ils s’alignent sur la plaque équatoriale ; en anaphase, les chromatides de chaque chromosome se séparent ; en télophase, deux noyaux se forment.",
+            "Une cellule à 2n chromosomes donne deux cellules filles à 2n chromosomes, identiques à elle. La mitose assure la croissance et la réparation des tissus."
+          ]
+        },
+        {
+          "titre": "La méiose",
+          "paragraphes": [
+            "La méiose a lieu dans les organes reproducteurs et produit les gamètes. Après une seule réplication, elle enchaîne deux divisions.",
+            "La première division est réductionnelle : les chromosomes homologues de chaque paire se séparent en anaphase I. La seconde ressemble à une mitose : les chromatides se séparent.",
+            "Une cellule diploïde à 2n chromosomes donne ainsi quatre cellules haploïdes à n chromosomes."
+          ],
+          "formule": "1 cellule à 2n → 4 cellules à n"
+        },
+        {
+          "titre": "Le brassage génétique",
+          "paragraphes": [
+            "En prophase I, les chromosomes homologues appariés peuvent échanger des morceaux de chromatides : c’est le crossing-over, ou brassage intrachromosomique.",
+            "En métaphase I, chaque paire s’oriente au hasard, indépendamment des autres : c’est le brassage interchromosomique. Avec n paires, il donne 2ⁿ combinaisons de chromosomes dans les gamètes.",
+            "La fécondation réunit ensuite deux gamètes à n chromosomes : la cellule-œuf retrouve 2n chromosomes."
+          ],
+          "formule": "Nombre de gamètes différents par brassage interchromosomique = 2ⁿ",
+          "exemple": {
+            "enonce": "Combien de gamètes différents un être humain peut-il produire par le seul brassage interchromosomique ?",
+            "solution": [
+              "L’être humain a 2n = 46 chromosomes, donc n = 23 paires.",
+              "Le nombre de combinaisons vaut 2²³.",
+              "Conclusion : 8 388 608 gamètes différents, sans compter les crossing-over."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La mitose donne deux cellules identiques à la cellule mère, avec 2n chromosomes.",
+        "La méiose donne quatre cellules haploïdes, à n chromosomes : les gamètes.",
+        "Anaphase I : les homologues se séparent ; anaphase II : les chromatides se séparent.",
+        "Crossing-over en prophase I et répartition au hasard en métaphase I rendent les gamètes tous différents.",
+        "La fécondation rétablit 2n chromosomes."
+      ],
+      "exercices": [
+        {
+          "question": "Que donne la mitose d’une cellule humaine à 46 chromosomes ?",
+          "choix": ["2 cellules à 23 chromosomes", "2 cellules à 46 chromosomes", "4 cellules à 23 chromosomes", "4 cellules à 46 chromosomes"],
+          "bonne": 1,
+          "explication": "La mitose conserve le nombre de chromosomes : deux cellules filles à 46 chromosomes, identiques à la mère."
+        },
+        {
+          "question": "Que produit la méiose ?",
+          "choix": ["Deux cellules diploïdes", "Quatre cellules haploïdes", "Deux cellules haploïdes", "Quatre cellules diploïdes"],
+          "bonne": 1,
+          "explication": "Deux divisions après une seule réplication : quatre cellules à n chromosomes."
+        },
+        {
+          "question": "Que se passe-t-il en anaphase I de la méiose ?",
+          "choix": ["Les chromatides se séparent", "Les chromosomes homologues se séparent", "L’ADN se réplique", "Les chromosomes s’alignent"],
+          "bonne": 1,
+          "explication": "La première division sépare les deux chromosomes de chaque paire. Les chromatides ne se séparent qu’en anaphase II."
+        },
+        {
+          "question": "À quel moment se produit le crossing-over ?",
+          "choix": ["En prophase I", "En métaphase II", "En anaphase II", "Pendant la mitose"],
+          "bonne": 0,
+          "explication": "Le crossing-over a lieu en prophase I, quand les chromosomes homologues sont appariés."
+        },
+        {
+          "question": "Une espèce a 2n = 8 chromosomes. Combien de gamètes différents le brassage interchromosomique peut-il donner ?",
+          "choix": ["4", "8", "16", "64"],
+          "bonne": 2,
+          "explication": "n = 4 paires, donc 2⁴ = 16 combinaisons."
+        }
+      ]
+    },
+    {
+      "id": "monohybridisme",
+      "titre": "Le monohybridisme",
+      "resume": "Prévoir les résultats d’un croisement qui porte sur un seul caractère, avec dominance ou codominance.",
+      "duree": 12,
+      "labo": "genetique",
+      "sections": [
+        {
+          "titre": "Le vocabulaire",
+          "paragraphes": [
+            "Le génotype est l’ensemble des allèles d’un individu pour un gène ; le phénotype est le caractère visible. On écrit le génotype avec deux allèles séparés par deux traits, par exemple L//r.",
+            "Un individu homozygote porte deux allèles identiques ; un hétérozygote, deux allèles différents. Une lignée pure est homozygote.",
+            "Un allèle dominant s’exprime même en un seul exemplaire ; un allèle récessif ne s’exprime que chez l’homozygote. On note l’allèle dominant en majuscule."
+          ]
+        },
+        {
+          "titre": "La dominance complète",
+          "paragraphes": [
+            "Mendel croise deux lignées pures de pois : à graines lisses et à graines ridées. Toute la première génération, F1, a des graines lisses : l’allèle lisse (L) domine l’allèle ridé (r).",
+            "En croisant deux F1 entre eux, il obtient en F2 trois quarts de graines lisses et un quart de ridées. L’échiquier de croisement explique ce résultat."
+          ],
+          "formule": "F1 L//r × L//r → F2 : ¾ [lisse] et ¼ [ridé]",
+          "exemple": {
+            "enonce": "Expliquez les proportions de la F2 obtenue en croisant deux pois L//r.",
+            "solution": [
+              "Chaque parent produit deux sortes de gamètes, L et r, en même proportion : ½ chacun.",
+              "L’échiquier donne ¼ L//L, ½ L//r et ¼ r//r.",
+              "L//L et L//r ont des graines lisses : ¼ + ½ = ¾.",
+              "Seuls les r//r ont des graines ridées : ¼."
+            ]
+          }
+        },
+        {
+          "titre": "La codominance",
+          "paragraphes": [
+            "Parfois, aucun allèle ne domine. Chez la belle-de-nuit, le croisement d’une lignée à fleurs rouges et d’une lignée à fleurs blanches donne une F1 à fleurs roses.",
+            "La F2 compte alors ¼ de fleurs rouges, ½ de roses et ¼ de blanches : chaque génotype a son propre phénotype. Chez l’homme, les allèles A et B du groupe sanguin sont aussi codominants."
+          ],
+          "formule": "F2 en codominance : ¼ – ½ – ¼"
+        },
+        {
+          "titre": "Le test-cross",
+          "paragraphes": [
+            "Un individu de phénotype dominant peut être homozygote ou hétérozygote. Pour le savoir, on le croise avec un homozygote récessif : c’est le test-cross, ou croisement-test.",
+            "Si tous les descendants ont le phénotype dominant, l’individu testé est homozygote. S’il y a moitié de phénotype dominant et moitié de récessif, il est hétérozygote."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Croisement de deux lignées pures avec dominance : F1 homogène, F2 à ¾ dominant et ¼ récessif.",
+        "En codominance, l’hétérozygote a un phénotype intermédiaire et la F2 se répartit en ¼, ½, ¼.",
+        "Le test-cross croise avec un homozygote récessif pour révéler le génotype.",
+        "Un test-cross à 50 % – 50 % révèle un hétérozygote."
+      ],
+      "exercices": [
+        {
+          "question": "Avec dominance complète, quelles proportions obtient-on en F2 en croisant deux hétérozygotes ?",
+          "choix": ["100 % dominant", "½ dominant, ½ récessif", "¾ dominant, ¼ récessif", "¼ – ½ – ¼"],
+          "bonne": 2,
+          "explication": "L’échiquier donne ¼ homozygotes dominants, ½ hétérozygotes et ¼ homozygotes récessifs. Les deux premiers groupes montrent le phénotype dominant : ¾."
+        },
+        {
+          "question": "Un test-cross donne 50 % de descendants au phénotype dominant et 50 % au phénotype récessif. Que peut-on dire de l’individu testé ?",
+          "choix": ["Il est homozygote dominant", "Il est hétérozygote", "Il est homozygote récessif", "Il est malade"],
+          "bonne": 1,
+          "explication": "L’individu testé fournit deux sortes de gamètes en même proportion : il porte deux allèles différents, il est hétérozygote."
+        },
+        {
+          "question": "Dans un cas de codominance, quelles proportions observe-t-on en F2 ?",
+          "choix": ["¾ – ¼", "¼ – ½ – ¼", "100 % intermédiaire", "9/16 – 3/16 – 3/16 – 1/16"],
+          "bonne": 1,
+          "explication": "Chaque génotype a son phénotype : ¼ homozygote pour un allèle, ½ hétérozygote intermédiaire, ¼ homozygote pour l’autre."
+        },
+        {
+          "question": "L’allèle ridé (r) est récessif. Quel est le génotype d’un pois à graines ridées ?",
+          "choix": ["L//L", "L//r", "r//r", "On ne peut pas savoir"],
+          "bonne": 2,
+          "explication": "Un allèle récessif ne s’exprime que chez l’homozygote : un pois ridé est forcément r//r."
+        },
+        {
+          "question": "Une F2 issue de deux hétérozygotes compte 400 plantes, avec dominance complète. Combien ont, en théorie, le phénotype récessif ?",
+          "choix": ["50", "100", "200", "300"],
+          "bonne": 1,
+          "explication": "Le phénotype récessif concerne ¼ de la F2 : 400 ÷ 4 = 100 plantes."
+        }
+      ]
+    },
+    {
+      "id": "dihybridisme-genes-lies",
+      "titre": "Le dihybridisme et les gènes liés",
+      "resume": "Étudier deux caractères à la fois, reconnaître des gènes indépendants ou liés et calculer la distance entre deux gènes.",
+      "duree": 13,
+      "labo": "genetique",
+      "sections": [
+        {
+          "titre": "Deux gènes indépendants",
+          "paragraphes": [
+            "Quand deux gènes sont sur deux paires de chromosomes différentes, ils se répartissent au hasard dans les gamètes. Un double hétérozygote A//a B//b produit alors quatre sortes de gamètes en même proportion : AB, Ab, aB et ab, ¼ chacun.",
+            "Le croisement de deux doubles hétérozygotes donne en F2 quatre phénotypes, dans les proportions 9/16, 3/16, 3/16 et 1/16.",
+            "Un test-cross du double hétérozygote donne quatre phénotypes à 25 % chacun."
+          ],
+          "formule": "F2 : 9/16 – 3/16 – 3/16 – 1/16 ; test-cross : 4 × 25 %"
+        },
+        {
+          "titre": "Deux gènes liés",
+          "paragraphes": [
+            "Quand deux gènes sont sur le même chromosome, ils ont tendance à être transmis ensemble : on dit qu’ils sont liés. Si aucun crossing-over ne les sépare, le double hétérozygote ne produit que les deux gamètes parentaux, et le test-cross donne deux phénotypes à 50 %.",
+            "Le plus souvent, un crossing-over entre les deux gènes produit aussi des gamètes recombinés, en plus petit nombre. Le test-cross donne alors quatre phénotypes : les deux phénotypes parentaux sont nettement majoritaires, les deux recombinés minoritaires."
+          ]
+        },
+        {
+          "titre": "La distance entre deux gènes",
+          "paragraphes": [
+            "Plus deux gènes sont éloignés sur le chromosome, plus un crossing-over a de chances de se produire entre eux. Le pourcentage de recombinés mesure donc leur distance.",
+            "On exprime cette distance en centimorgans (cM) : 1 % de recombinés correspond à 1 cM."
+          ],
+          "formule": "d (cM) = (nombre de recombinés ÷ nombre total) × 100",
+          "exemple": {
+            "enonce": "Un test-cross chez la drosophile donne 415 et 405 individus de phénotypes parentaux, et 90 et 90 de phénotypes recombinés. Quelle est la distance entre les deux gènes ?",
+            "solution": [
+              "Total : 415 + 405 + 90 + 90 = 1 000 individus.",
+              "Recombinés : 90 + 90 = 180, soit 18 %.",
+              "Les parentaux dépassent largement 50 % : les gènes sont liés.",
+              "Conclusion : les deux gènes sont à 18 cM l’un de l’autre."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Deux gènes indépendants donnent en F2 9/16, 3/16, 3/16, 1/16, et au test-cross quatre phénotypes à 25 %.",
+        "Deux gènes totalement liés donnent au test-cross deux phénotypes à 50 %.",
+        "Avec une liaison partielle, le test-cross donne quatre phénotypes : parentaux majoritaires, recombinés minoritaires.",
+        "Le pourcentage de recombinés donne la distance entre deux gènes : 1 % = 1 cM."
+      ],
+      "exercices": [
+        {
+          "question": "Deux gènes indépendants : quelles proportions obtient-on en F2 en croisant deux doubles hétérozygotes ?",
+          "choix": ["¾ – ¼", "9/16 – 3/16 – 3/16 – 1/16", "4 × 25 %", "½ – ½"],
+          "bonne": 1,
+          "explication": "Chaque parent produit 4 gamètes équiprobables ; l’échiquier de 16 cases donne 9/16, 3/16, 3/16 et 1/16."
+        },
+        {
+          "question": "Quel est le résultat du test-cross d’un double hétérozygote dont les deux gènes sont indépendants ?",
+          "choix": ["Deux phénotypes à 50 %", "Quatre phénotypes à 25 %", "Un seul phénotype", "Quatre phénotypes inégaux"],
+          "bonne": 1,
+          "explication": "Le double hétérozygote produit quatre gamètes en même proportion ; l’homozygote récessif ne masque aucun allèle : quatre phénotypes à 25 %."
+        },
+        {
+          "question": "Un test-cross donne seulement deux phénotypes, à 50 % chacun. Que peut-on conclure ?",
+          "choix": ["Les gènes sont indépendants", "Les gènes sont totalement liés", "Il y a eu beaucoup de crossing-over", "Les gènes sont sur le chromosome Y"],
+          "bonne": 1,
+          "explication": "Seuls les deux gamètes parentaux ont été produits : les gènes sont sur le même chromosome, sans crossing-over entre eux."
+        },
+        {
+          "question": "Un test-cross donne 60 recombinés sur 500 descendants. Quelle est la distance entre les gènes ?",
+          "choix": ["6 cM", "12 cM", "30 cM", "60 cM"],
+          "bonne": 1,
+          "explication": "60 ÷ 500 = 0,12, soit 12 % de recombinés : la distance vaut 12 cM."
+        },
+        {
+          "question": "D’où viennent les gamètes recombinés pour deux gènes liés ?",
+          "choix": ["D’une mutation", "D’un crossing-over en prophase I", "De la mitose", "De la fécondation"],
+          "bonne": 1,
+          "explication": "Pendant la prophase I de la méiose, les chromatides homologues échangent des morceaux : de nouvelles associations d’allèles apparaissent."
+        }
+      ]
+    },
+    {
+      "id": "heredite-liee-au-sexe",
+      "titre": "L’hérédité liée au sexe",
+      "resume": "Reconnaître un gène porté par le chromosome X et prévoir sa transmission, avec l’exemple de l’hémophilie.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Les chromosomes sexuels",
+          "paragraphes": [
+            "Chez l’homme, la 23ᵉ paire est celle des chromosomes sexuels : XX chez la femme, XY chez l’homme. Le chromosome X porte de nombreux gènes ; le Y en porte très peu.",
+            "Un gène situé sur la partie du X qui n’a pas d’équivalent sur Y est dit lié au sexe. La femme en a deux allèles ; l’homme n’en a qu’un, qui s’exprime toujours."
+          ]
+        },
+        {
+          "titre": "Reconnaître un gène lié au sexe",
+          "paragraphes": [
+            "Chez la drosophile, Morgan a montré que le caractère « yeux blancs » est porté par le X. Les croisements réciproques, où l’on échange les phénotypes du mâle et de la femelle, ne donnent pas les mêmes résultats : c’est le signe d’un gène lié au sexe.",
+            "Pour un allèle récessif lié à X, les garçons sont plus souvent atteints que les filles. Un père atteint transmet l’allèle à toutes ses filles et à aucun de ses fils."
+          ]
+        },
+        {
+          "titre": "L’exemple de l’hémophilie",
+          "paragraphes": [
+            "L’hémophilie empêche le sang de coaguler normalement. Elle est due à un allèle récessif h porté par le X ; l’allèle normal est H.",
+            "Une femme Xᴴ Xʰ est conductrice : elle n’est pas malade, mais elle peut transmettre l’allèle. Un homme Xʰ Y est hémophile."
+          ],
+          "exemple": {
+            "enonce": "Une femme conductrice, Xᴴ Xʰ, a des enfants avec un homme sain, Xᴴ Y. Quels risques courent leurs enfants ?",
+            "solution": [
+              "La mère donne Xᴴ ou Xʰ, avec ½ de chances chacun ; le père donne Xᴴ ou Y.",
+              "Les filles reçoivent Xᴴ du père : elles sont saines, et conductrices une fois sur deux.",
+              "Les fils reçoivent Y du père et Xʰ de la mère une fois sur deux.",
+              "Conclusion : chaque fils a une chance sur deux d’être hémophile ; aucune fille n’est malade."
+            ]
+          }
+        },
+        {
+          "titre": "Lire un arbre généalogique",
+          "paragraphes": [
+            "Si deux parents sains ont un enfant atteint, l’allèle de la maladie est récessif. Si seuls des garçons sont atteints, nés de mères saines, on soupçonne un gène récessif lié à X.",
+            "Une fille atteinte d’une maladie récessive liée à X a forcément un père atteint : c’est un bon moyen de tester l’hypothèse."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La femme est XX, l’homme XY ; un gène lié au sexe est porté par la partie propre du chromosome X.",
+        "L’homme n’a qu’un allèle de ces gènes : un allèle récessif s’exprime toujours chez lui.",
+        "Une femme conductrice transmet l’allèle à la moitié de ses enfants en moyenne.",
+        "Un père atteint transmet l’allèle à toutes ses filles, jamais à ses fils."
+      ],
+      "exercices": [
+        {
+          "question": "Quels chromosomes sexuels porte un homme ?",
+          "choix": ["XX", "XY", "YY", "X seulement"],
+          "bonne": 1,
+          "explication": "L’homme a un chromosome X, reçu de sa mère, et un chromosome Y, reçu de son père."
+        },
+        {
+          "question": "Une femme conductrice de l’hémophilie a un enfant avec un homme sain. Si c’est un garçon, quelle est la probabilité qu’il soit hémophile ?",
+          "choix": ["0", "¼", "½", "1"],
+          "bonne": 2,
+          "explication": "Le garçon reçoit Y du père et l’un des deux X de la mère : Xʰ une fois sur deux. Le risque vaut ½."
+        },
+        {
+          "question": "Un homme hémophile a des enfants avec une femme Xᴴ Xᴴ. Que peut-on dire de leurs filles ?",
+          "choix": ["Elles sont toutes hémophiles", "Elles sont toutes conductrices", "Aucune ne porte l’allèle", "La moitié est hémophile"],
+          "bonne": 1,
+          "explication": "Chaque fille reçoit le Xʰ du père et un Xᴴ de la mère : elles sont toutes Xᴴ Xʰ, saines mais conductrices."
+        },
+        {
+          "question": "Pourquoi les maladies récessives liées à X touchent-elles surtout les garçons ?",
+          "choix": ["Les garçons ont deux chromosomes X", "Les garçons n’ont qu’un chromosome X", "Le chromosome Y porte la maladie", "Les filles sont vaccinées"],
+          "bonne": 1,
+          "explication": "Un garçon n’a qu’un X : un seul allèle récessif suffit pour que la maladie s’exprime. Une fille doit en recevoir deux."
+        },
+        {
+          "question": "Le daltonisme est dû à un allèle récessif lié à X. Une femme daltonienne a des fils. Que peut-on dire d’eux ?",
+          "choix": ["Ils sont tous daltoniens", "Aucun n’est daltonien", "La moitié est daltonienne", "Cela dépend du père"],
+          "bonne": 0,
+          "explication": "Une femme daltonienne est Xᵈ Xᵈ : elle ne peut transmettre que l’allèle d. Chaque fils reçoit ce Xᵈ de sa mère et Y de son père : ils sont tous daltoniens."
+        }
+      ]
+    },
+    {
+      "id": "reponse-immunitaire",
+      "titre": "La réponse immunitaire",
+      "resume": "Comprendre comment l’organisme reconnaît ce qui lui est étranger et l’élimine par des anticorps ou par des cellules tueuses.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Le soi, le non-soi et l’immunité innée",
+          "paragraphes": [
+            "Chaque cellule porte à sa surface des marqueurs propres à l’individu, les molécules du CMH : c’est le soi. Tout ce qui est reconnu comme étranger, une bactérie, un virus ou un greffon, est le non-soi ; la molécule reconnue s’appelle un antigène.",
+            "La peau et les muqueuses forment une première barrière. Si un microbe la franchit, l’inflammation et la phagocytose par les macrophages et les granulocytes l’attaquent aussitôt : c’est l’immunité innée, rapide mais peu précise."
+          ]
+        },
+        {
+          "titre": "La réponse à médiation humorale",
+          "paragraphes": [
+            "Les lymphocytes B reconnaissent un antigène précis grâce aux anticorps fixés sur leur membrane. Le lymphocyte B qui reconnaît l’antigène est sélectionné, se multiplie, puis se transforme en plasmocytes.",
+            "Les plasmocytes sécrètent dans le sang des anticorps, en forme de Y, qui se fixent spécifiquement sur l’antigène. Les complexes antigène-anticorps sont ensuite détruits par phagocytose.",
+            "Cette réponse agit contre les microbes et les toxines présents dans le sang et la lymphe, comme la toxine du tétanos."
+          ]
+        },
+        {
+          "titre": "La réponse à médiation cellulaire",
+          "paragraphes": [
+            "Les lymphocytes T8 reconnaissent les cellules de l’organisme infectées par un virus, qui présentent des fragments viraux sur leur CMH. Activés, ils deviennent des lymphocytes T cytotoxiques.",
+            "Ces cellules tueuses se collent à la cellule infectée et la détruisent, notamment grâce à une protéine, la perforine, qui perce sa membrane. Cette réponse agit aussi contre les cellules cancéreuses et les greffons."
+          ]
+        },
+        {
+          "titre": "La coopération et la mémoire",
+          "paragraphes": [
+            "Les lymphocytes T4 jouent le rôle de chef d’orchestre. Un macrophage leur présente l’antigène ; ils deviennent des T auxiliaires et sécrètent des interleukines qui activent la multiplication des lymphocytes B et T8.",
+            "Après une infection, des cellules mémoires persistent pendant des années. Au deuxième contact, la réponse est plus rapide et plus forte : c’est le principe de la vaccination, par exemple contre la rougeole."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Un antigène est une molécule reconnue comme étrangère au soi.",
+        "Réponse humorale : les lymphocytes B deviennent des plasmocytes qui sécrètent des anticorps spécifiques.",
+        "Réponse cellulaire : les lymphocytes T8 deviennent des T cytotoxiques qui détruisent les cellules infectées.",
+        "Les lymphocytes T4 coordonnent les deux réponses grâce aux interleukines.",
+        "Les cellules mémoires rendent la deuxième réponse plus rapide et plus forte : c’est la base des vaccins."
+      ],
+      "exercices": [
+        {
+          "question": "Quelles cellules sécrètent les anticorps ?",
+          "choix": ["Les macrophages", "Les plasmocytes", "Les lymphocytes T8", "Les globules rouges"],
+          "bonne": 1,
+          "explication": "Les lymphocytes B activés se transforment en plasmocytes, qui fabriquent et libèrent les anticorps."
+        },
+        {
+          "question": "Quelles cellules détruisent les cellules infectées par un virus ?",
+          "choix": ["Les plasmocytes", "Les lymphocytes T cytotoxiques", "Les lymphocytes B", "Les plaquettes"],
+          "bonne": 1,
+          "explication": "Les lymphocytes T8 activés deviennent des T cytotoxiques, qui détruisent les cellules infectées."
+        },
+        {
+          "question": "Quel est le rôle des lymphocytes T4 ?",
+          "choix": ["Fabriquer des anticorps", "Coordonner la réponse en sécrétant des interleukines", "Transporter le dioxygène", "Détruire directement les virus"],
+          "bonne": 1,
+          "explication": "Les T4 auxiliaires libèrent des interleukines qui stimulent les lymphocytes B et T8 : sans eux, les deux réponses restent faibles."
+        },
+        {
+          "question": "Sur quoi repose la vaccination ?",
+          "choix": ["Sur les globules rouges", "Sur les cellules mémoires", "Sur la peau", "Sur les antibiotiques"],
+          "bonne": 1,
+          "explication": "Le vaccin fait produire des cellules mémoires sans rendre malade. Lors d’une vraie infection, la réponse est rapide et forte."
+        },
+        {
+          "question": "Un anticorps dirigé contre le virus de la rougeole peut-il neutraliser le virus de la grippe ?",
+          "choix": ["Oui, tous les anticorps se valent", "Non, un anticorps est spécifique d’un antigène", "Oui, s’il est assez nombreux", "Seulement chez l’enfant"],
+          "bonne": 1,
+          "explication": "Un anticorps ne se fixe que sur l’antigène qui a déclenché sa production : il est spécifique."
+        }
+      ]
+    },
+    {
+      "id": "vih-sida",
+      "titre": "Le VIH et le sida",
+      "resume": "Comprendre comment le VIH infecte les lymphocytes T4, pourquoi il affaiblit l’immunité et comment s’en protéger.",
+      "duree": 12,
+      "sections": [
+        {
+          "titre": "Le virus",
+          "paragraphes": [
+            "Le VIH, virus de l’immunodéficience humaine, est un rétrovirus. Il contient deux molécules d’ARN et une enzyme, la transcriptase inverse, dans une enveloppe qui porte la protéine gp120.",
+            "Sa cible principale est le lymphocyte T4, qui possède à sa surface le récepteur CD4. Il infecte aussi les macrophages."
+          ]
+        },
+        {
+          "titre": "Le cycle du virus",
+          "paragraphes": [
+            "La gp120 du virus se fixe sur le CD4 du lymphocyte : c’est l’adsorption. L’enveloppe fusionne avec la membrane et le virus injecte son ARN et sa transcriptase inverse.",
+            "La transcriptase inverse copie l’ARN viral en ADN, l’ADN proviral, qui s’intègre à l’ADN de la cellule. Le virus peut rester caché ainsi pendant des années : c’est la latence.",
+            "Quand le lymphocyte est activé, il fabrique de nouveaux virus, qui sortent par bourgeonnement et vont infecter d’autres T4. Le lymphocyte finit par être détruit."
+          ],
+          "formule": "ARN viral → (transcriptase inverse) → ADN proviral → intégration"
+        },
+        {
+          "titre": "De la séropositivité au sida",
+          "paragraphes": [
+            "Quelques semaines après la contamination, l’organisme produit des anticorps contre le VIH : la personne devient séropositive, ce que révèle un test sanguin.",
+            "Pendant une longue phase sans symptômes, le virus se multiplie et le nombre de T4 baisse lentement. Comme les T4 coordonnent la réponse immunitaire, celle-ci s’effondre peu à peu.",
+            "Au stade sida, moins de 200 T4 par mm³ de sang, des maladies opportunistes comme la tuberculose s’installent."
+          ]
+        },
+        {
+          "titre": "Transmission et prévention",
+          "paragraphes": [
+            "Le VIH se transmet par les rapports sexuels non protégés, par le sang, avec des seringues ou des lames partagées, et de la mère à l’enfant. Il ne se transmet ni par la poignée de main, ni par la piqûre de moustique, ni en partageant un repas.",
+            "Le préservatif, le matériel stérile et le dépistage protègent. Les antirétroviraux ne guérissent pas, mais ils bloquent la multiplication du virus et réduisent fortement le risque de transmission."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le VIH est un rétrovirus qui infecte les lymphocytes T4 par leur récepteur CD4.",
+        "La transcriptase inverse copie l’ARN viral en ADN proviral, qui s’intègre à l’ADN de la cellule.",
+        "Être séropositif, c’est avoir des anticorps anti-VIH dans le sang.",
+        "La destruction des T4 effondre l’immunité : c’est le sida, avec ses maladies opportunistes.",
+        "Préservatif, matériel stérile, dépistage et antirétroviraux limitent la transmission."
+      ],
+      "exercices": [
+        {
+          "question": "Quelles cellules le VIH infecte-t-il en priorité ?",
+          "choix": ["Les globules rouges", "Les lymphocytes T4", "Les lymphocytes B", "Les neurones"],
+          "bonne": 1,
+          "explication": "La gp120 du VIH se fixe sur le récepteur CD4, présent à la surface des lymphocytes T4."
+        },
+        {
+          "question": "Quelle enzyme copie l’ARN du VIH en ADN ?",
+          "choix": ["L’ARN polymérase", "L’ADN polymérase", "La transcriptase inverse", "La perforine"],
+          "bonne": 2,
+          "explication": "La transcriptase inverse fait le chemin inverse de la transcription : elle fabrique de l’ADN à partir de l’ARN viral."
+        },
+        {
+          "question": "Que signifie être séropositif au VIH ?",
+          "choix": ["Avoir le sida", "Avoir des anticorps anti-VIH dans le sang", "Être vacciné contre le VIH", "Être guéri"],
+          "bonne": 1,
+          "explication": "Le test détecte les anticorps produits contre le virus : leur présence prouve l’infection, pas le stade sida."
+        },
+        {
+          "question": "Pourquoi une personne au stade sida tombe-t-elle malade facilement ?",
+          "choix": ["Elle n’a plus de globules rouges", "Ses lymphocytes T4, qui coordonnent l’immunité, sont détruits", "Ses anticorps sont trop nombreux", "Son sang ne coagule plus"],
+          "bonne": 1,
+          "explication": "Sans T4, les lymphocytes B et T8 ne sont plus activés : les microbes ordinaires deviennent dangereux."
+        },
+        {
+          "question": "Lequel de ces gestes ne transmet pas le VIH ?",
+          "choix": ["Partager une seringue", "Un rapport sexuel non protégé", "Serrer la main", "Une transfusion de sang non contrôlé"],
+          "bonne": 2,
+          "explication": "Le VIH se transmet par le sang, les sécrétions sexuelles et de la mère à l’enfant. Une poignée de main ne le transmet pas."
+        }
+      ]
+    },
+    {
+      "id": "alteration-bauxite",
+      "titre": "L’altération des roches et la bauxite",
+      "resume": "Comprendre comment le climat tropical décompose les roches et forme la latérite et la bauxite, richesse du sous-sol guinéen.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "L’altération chimique",
+          "paragraphes": [
+            "À la surface, les roches se dégradent sous l’action de l’eau, de l’air et des êtres vivants : c’est l’altération. En climat chaud et humide, elle est surtout chimique et très intense.",
+            "L’eau de pluie, un peu acide à cause du dioxyde de carbone dissous, attaque les minéraux des roches comme les feldspaths du granite. Cette réaction avec l’eau s’appelle l’hydrolyse.",
+            "Les ions solubles, comme le sodium, le potassium ou le calcium, sont emportés par l’eau. Il reste des argiles, comme la kaolinite."
+          ]
+        },
+        {
+          "titre": "De la latérite à la bauxite",
+          "paragraphes": [
+            "Sous un climat tropical, pendant des millions d’années, le lessivage est si fort que la silice elle-même finit par partir. Il ne reste que les éléments les moins solubles : le fer et l’aluminium, sous forme d’oxydes et d’hydroxydes.",
+            "Le fer colore le sol en rouge : c’est la latérite, qui peut durcir en cuirasse. Quand l’hydroxyde d’aluminium domine, surtout la gibbsite Al(OH)₃, la roche formée est la bauxite, le minerai de l’aluminium."
+          ],
+          "formule": "Roche mère → argiles (départ des ions solubles) → latérite et bauxite (départ de la silice)"
+        },
+        {
+          "titre": "La bauxite de Guinée",
+          "paragraphes": [
+            "La Guinée possède parmi les plus grandes réserves de bauxite du monde, notamment dans les régions de Boké, de Fria et de Kindia. Le minerai est extrait à ciel ouvert, puis exporté ou transformé en alumine.",
+            "L’alumine est ensuite réduite en aluminium par électrolyse. L’exploitation pose des défis : poussières, qualité de l’eau des rivières et remise en état des terres après l’extraction."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "En climat chaud et humide, l’altération chimique des roches est intense.",
+        "L’hydrolyse des minéraux libère des ions solubles, emportés par l’eau, et laisse des argiles.",
+        "Un lessivage prolongé emporte aussi la silice : il reste des oxydes de fer et d’aluminium.",
+        "La latérite doit sa couleur rouge au fer ; la bauxite est riche en hydroxyde d’aluminium.",
+        "La Guinée a parmi les plus grandes réserves de bauxite du monde."
+      ],
+      "exercices": [
+        {
+          "question": "Quel climat favorise la formation de la bauxite ?",
+          "choix": ["Froid et sec", "Chaud et humide", "Froid et humide", "Désertique"],
+          "bonne": 1,
+          "explication": "La chaleur et l’abondance de pluie rendent l’altération chimique et le lessivage très intenses, ce qui concentre l’aluminium."
+        },
+        {
+          "question": "Quel est le principal constituant de la bauxite ?",
+          "choix": ["Le quartz", "L’hydroxyde d’aluminium", "Le calcaire", "Le charbon"],
+          "bonne": 1,
+          "explication": "La bauxite est surtout formée d’hydroxydes d’aluminium, comme la gibbsite Al(OH)₃."
+        },
+        {
+          "question": "Lors de la latérisation, quels éléments restent sur place ?",
+          "choix": ["Le sodium et le potassium", "La silice", "Le fer et l’aluminium", "Le calcium"],
+          "bonne": 2,
+          "explication": "Les ions solubles puis la silice sont emportés. Le fer et l’aluminium, peu solubles, s’accumulent."
+        },
+        {
+          "question": "D’où vient la couleur rouge de la latérite ?",
+          "choix": ["Des oxydes de fer", "De l’argile blanche", "Du calcaire", "Des matières organiques"],
+          "bonne": 0,
+          "explication": "Les oxydes et hydroxydes de fer, accumulés dans le sol, lui donnent sa teinte rouge."
+        },
+        {
+          "question": "Dans quelle région de Guinée se trouvent de grands gisements de bauxite ?",
+          "choix": ["Boké", "Nzérékoré", "Siguiri"],
+          "bonne": 0,
+          "explication": "La région de Boké, avec Sangarédi, concentre une grande partie de la bauxite exploitée en Guinée. Siguiri est surtout connue pour l’or."
+        }
+      ]
+    }
+  ]
+}

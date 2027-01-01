@@ -1,0 +1,422 @@
+{
+  "niveau": "Terminale SE",
+  "serie": "Sciences expérimentales",
+  "matieres": [
+    {
+      "id": "maths",
+      "nom": "Mathématiques",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "limites-continuite",
+          "titre": "Limites et continuité",
+          "resume": "Calculer la limite d’une fonction aux bornes de son domaine, lever une forme indéterminée et reconnaître une fonction continue.",
+          "duree": 12
+        },
+        {
+          "id": "derivation",
+          "titre": "Dérivation et étude de fonctions",
+          "resume": "Calculer une dérivée, en déduire le sens de variation d’une fonction et l’équation d’une tangente.",
+          "duree": 12
+        },
+        {
+          "id": "logarithme",
+          "titre": "La fonction logarithme népérien",
+          "resume": "Connaître la fonction ln, ses règles de calcul, ses limites, et résoudre des équations qui la contiennent.",
+          "duree": 12
+        },
+        {
+          "id": "exponentielle",
+          "titre": "La fonction exponentielle",
+          "resume": "Connaître la fonction exponentielle, ses règles de calcul et ses variations, et l’utiliser pour décrire une croissance rapide.",
+          "duree": 12
+        },
+        {
+          "id": "integrales",
+          "titre": "Primitives et calcul intégral",
+          "resume": "Trouver une primitive, calculer une intégrale et s’en servir pour mesurer une aire ou une valeur moyenne.",
+          "duree": 12
+        },
+        {
+          "id": "nombres-complexes",
+          "titre": "Les nombres complexes",
+          "resume": "Calculer avec les nombres complexes, passer de la forme algébrique à la forme exponentielle et résoudre une équation du second degré.",
+          "duree": 12
+        },
+        {
+          "id": "probabilites",
+          "titre": "Probabilités",
+          "resume": "Dénombrer des tirages, calculer des probabilités, y compris conditionnelles, et utiliser la loi binomiale.",
+          "duree": 13
+        }
+      ]
+    },
+    {
+      "id": "physique",
+      "nom": "Physique",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "lois-de-newton",
+          "titre": "Cinématique et lois de Newton",
+          "resume": "Décrire un mouvement par sa vitesse et son accélération, puis relier l’accélération aux forces grâce aux lois de Newton.",
+          "duree": 12
+        },
+        {
+          "id": "projectiles",
+          "titre": "Le mouvement d’un projectile",
+          "resume": "Établir les équations du mouvement d’un objet lancé, puis calculer sa trajectoire, sa hauteur maximale et sa portée.",
+          "duree": 12
+        },
+        {
+          "id": "particules-champ-electrique",
+          "titre": "Particule chargée dans un champ électrique",
+          "resume": "Calculer la force qu’un champ électrique uniforme exerce sur une particule chargée, la vitesse qu’il lui donne et la déviation qu’il produit.",
+          "duree": 11
+        },
+        {
+          "id": "oscillateurs-mecaniques",
+          "titre": "Les oscillateurs mécaniques",
+          "resume": "Étudier le pendule élastique et le pendule simple : équation du mouvement, période propre et énergie.",
+          "duree": 12
+        },
+        {
+          "id": "dipole-rc",
+          "titre": "Le dipôle RC",
+          "resume": "Comprendre la charge et la décharge d’un condensateur à travers une résistance, et l’énergie qu’il stocke.",
+          "duree": 12
+        },
+        {
+          "id": "radioactivite",
+          "titre": "Radioactivité et réactions nucléaires",
+          "resume": "Décrire le noyau, écrire une désintégration, utiliser la loi de décroissance et comprendre d’où vient l’énergie nucléaire.",
+          "duree": 13
+        }
+      ]
+    },
+    {
+      "id": "chimie",
+      "nom": "Chimie",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "alcools",
+          "titre": "Les alcools et leur oxydation",
+          "resume": "Reconnaître et nommer un alcool, connaître sa classe et prévoir ce que donne son oxydation ménagée.",
+          "duree": 11
+        },
+        {
+          "id": "cinetique",
+          "titre": "La cinétique chimique",
+          "resume": "Mesurer la vitesse d’une réaction, lire son temps de demi-réaction et connaître les facteurs qui l’accélèrent.",
+          "duree": 10
+        },
+        {
+          "id": "acides-bases",
+          "titre": "Acides, bases et pH",
+          "resume": "Calculer le pH d’une solution, distinguer un acide fort d’un acide faible et utiliser le pKa d’un couple.",
+          "duree": 13
+        },
+        {
+          "id": "dosages",
+          "titre": "Les dosages acido-basiques",
+          "resume": "Trouver la concentration d’un acide ou d’une base par un dosage, repérer l’équivalence et choisir un indicateur coloré.",
+          "duree": 12
+        },
+        {
+          "id": "esterification",
+          "titre": "Estérification, hydrolyse et saponification",
+          "resume": "Former un ester à partir d’un acide et d’un alcool, connaître les caractères de cette réaction et fabriquer un savon.",
+          "duree": 12
+        },
+        {
+          "id": "acide-sulfurique",
+          "titre": "L’industrie de l’acide sulfurique",
+          "resume": "Suivre la fabrication de l’acide sulfurique par le procédé de contact, et connaître ses propriétés et ses usages.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "svt",
+      "nom": "SVT",
+      "aRelire": true,
+      "chapitres": [
+        {
+          "id": "adn-information-genetique",
+          "titre": "L’ADN, support de l’information génétique",
+          "resume": "Savoir où se trouve l’information génétique, comment est bâtie la molécule d’ADN et comment elle se copie.",
+          "duree": 11
+        },
+        {
+          "id": "synthese-des-proteines",
+          "titre": "La synthèse des protéines",
+          "resume": "Comprendre comment un gène est transcrit en ARN messager, puis traduit en protéine grâce au code génétique.",
+          "duree": 12
+        },
+        {
+          "id": "divisions-cellulaires",
+          "titre": "Mitose et méiose",
+          "resume": "Distinguer la mitose, qui copie une cellule, de la méiose, qui fabrique des gamètes tous différents.",
+          "duree": 12
+        },
+        {
+          "id": "monohybridisme",
+          "titre": "Le monohybridisme",
+          "resume": "Prévoir les résultats d’un croisement qui porte sur un seul caractère, avec dominance ou codominance.",
+          "duree": 12
+        },
+        {
+          "id": "dihybridisme-genes-lies",
+          "titre": "Le dihybridisme et les gènes liés",
+          "resume": "Étudier deux caractères à la fois, reconnaître des gènes indépendants ou liés et calculer la distance entre deux gènes.",
+          "duree": 13
+        },
+        {
+          "id": "heredite-liee-au-sexe",
+          "titre": "L’hérédité liée au sexe",
+          "resume": "Reconnaître un gène porté par le chromosome X et prévoir sa transmission, avec l’exemple de l’hémophilie.",
+          "duree": 11
+        },
+        {
+          "id": "reponse-immunitaire",
+          "titre": "La réponse immunitaire",
+          "resume": "Comprendre comment l’organisme reconnaît ce qui lui est étranger et l’élimine par des anticorps ou par des cellules tueuses.",
+          "duree": 13
+        },
+        {
+          "id": "vih-sida",
+          "titre": "Le VIH et le sida",
+          "resume": "Comprendre comment le VIH infecte les lymphocytes T4, pourquoi il affaiblit l’immunité et comment s’en protéger.",
+          "duree": 12
+        },
+        {
+          "id": "alteration-bauxite",
+          "titre": "L’altération des roches et la bauxite",
+          "resume": "Comprendre comment le climat tropical décompose les roches et forme la latérite et la bauxite, richesse du sous-sol guinéen.",
+          "duree": 10
+        }
+      ]
+    },
+    {
+      "id": "francais",
+      "nom": "Français",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "resume-de-texte",
+          "titre": "Le résumé de texte",
+          "resume": "Réduire un texte argumentatif à la longueur demandée en gardant ses idées, leur ordre et le point de vue de l’auteur.",
+          "duree": 10
+        },
+        {
+          "id": "discussion",
+          "titre": "La discussion : argumenter sur une idée du texte",
+          "resume": "Construire un raisonnement personnel, avec des arguments et des exemples, à partir d’une idée du texte résumé.",
+          "duree": 9
+        },
+        {
+          "id": "commentaire-compose",
+          "titre": "Le commentaire composé",
+          "resume": "Expliquer un texte littéraire en organisant la lecture autour de deux ou trois axes appuyés sur des citations.",
+          "duree": 11
+        },
+        {
+          "id": "dissertation-litteraire",
+          "titre": "La dissertation littéraire",
+          "resume": "Analyser un sujet, poser une problématique et construire un plan argumenté appuyé sur des œuvres.",
+          "duree": 11
+        },
+        {
+          "id": "negritude",
+          "titre": "La Négritude",
+          "resume": "Comprendre le mouvement littéraire né à Paris dans les années 1930, ses fondateurs, ses thèmes et son héritage.",
+          "duree": 9
+        },
+        {
+          "id": "roman-africain",
+          "titre": "Le roman africain, de la colonisation aux indépendances",
+          "resume": "Suivre les grandes étapes du récit africain francophone : l’épopée et l’enfance, la critique coloniale, puis la déception des indépendances.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "anglais",
+      "nom": "Anglais",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "relative-clauses",
+          "titre": "Relative clauses: who, which, that, whose, where",
+          "resume": "Relier deux phrases avec un pronom relatif et distinguer la relative essentielle de la relative explicative.",
+          "duree": 8
+        },
+        {
+          "id": "modal-verbs",
+          "titre": "Modal verbs: obligation, advice and deduction",
+          "resume": "Exprimer l’obligation, le conseil, la possibilité et la déduction avec must, have to, should, might et can’t.",
+          "duree": 9
+        },
+        {
+          "id": "wishes-regrets",
+          "titre": "Wishes and regrets: I wish, if only",
+          "resume": "Exprimer un souhait ou un regret sur le présent et sur le passé avec I wish et if only.",
+          "duree": 8
+        },
+        {
+          "id": "gerund-infinitive",
+          "titre": "Gerund or infinitive: -ing or to",
+          "resume": "Savoir quand employer la forme en -ing et quand employer to + base verbale après un verbe.",
+          "duree": 8
+        },
+        {
+          "id": "argumentative-essay",
+          "titre": "Linking words and the argumentative essay",
+          "resume": "Organiser un essai argumenté en anglais avec une introduction, des paragraphes clairs et des mots de liaison.",
+          "duree": 10
+        },
+        {
+          "id": "vocabulary-development",
+          "titre": "Vocabulary: work, technology and development",
+          "resume": "Employer le vocabulaire du travail, des technologies et du développement, fréquent dans les textes du BAC.",
+          "duree": 7
+        }
+      ]
+    },
+    {
+      "id": "histoire",
+      "nom": "Histoire",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "monde-1945",
+          "titre": "Le monde au lendemain de la Seconde Guerre mondiale",
+          "resume": "Mesurer le bilan de la guerre et comprendre l’ordre mondial né en 1945 : l’ONU et deux superpuissances.",
+          "duree": 9
+        },
+        {
+          "id": "guerre-froide",
+          "titre": "La guerre froide (1947-1991)",
+          "resume": "Comprendre l’affrontement entre les États-Unis et l’URSS, ses grandes crises, sa place en Afrique et sa fin en 1991.",
+          "duree": 13
+        },
+        {
+          "id": "decolonisation",
+          "titre": "La décolonisation de l’Asie et de l’Afrique",
+          "resume": "Expliquer les causes de la décolonisation et distinguer les indépendances négociées des indépendances conquises par la guerre.",
+          "duree": 12
+        },
+        {
+          "id": "tiers-monde",
+          "titre": "Le tiers-monde et le non-alignement",
+          "resume": "Comprendre comment les pays nouvellement indépendants cherchent une place entre les deux blocs et réclament un ordre économique plus juste.",
+          "duree": 10
+        },
+        {
+          "id": "panafricanisme",
+          "titre": "Le panafricanisme et l’unité africaine",
+          "resume": "Suivre l’idée d’unité africaine, des congrès panafricains à l’OUA, à l’Union africaine et à la CEDEAO.",
+          "duree": 11
+        },
+        {
+          "id": "guinee-depuis-1958",
+          "titre": "La Guinée depuis l’indépendance",
+          "resume": "Connaître les grandes étapes politiques de la Guinée, de la Première République à la transition ouverte en 2021.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "geographie",
+      "nom": "Géographie",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "mondialisation",
+          "titre": "La mondialisation : acteurs et flux",
+          "resume": "Comprendre comment les échanges de marchandises, de capitaux, d’informations et de personnes relient le monde, et pourquoi ils restent inégaux.",
+          "duree": 11
+        },
+        {
+          "id": "developpement-inegalites",
+          "titre": "Développement et inégalités dans le monde",
+          "resume": "Mesurer le développement avec le PIB par habitant et l’IDH, et distinguer pays développés, pays émergents et pays les moins avancés.",
+          "duree": 10
+        },
+        {
+          "id": "grandes-puissances",
+          "titre": "Les grandes puissances économiques",
+          "resume": "Connaître les atouts et les faiblesses des États-Unis, de la Chine, de l’Union européenne et du Japon.",
+          "duree": 11
+        },
+        {
+          "id": "afrique-developpement",
+          "titre": "L’Afrique face au développement",
+          "resume": "Comprendre les atouts et les défis de l’Afrique : ressources, population jeune, villes en croissance et intégration régionale.",
+          "duree": 10
+        },
+        {
+          "id": "regions-naturelles-guinee",
+          "titre": "Les régions naturelles de la Guinée",
+          "resume": "Situer la Guinée et décrire ses quatre régions naturelles, leur relief, leur climat et leurs fleuves.",
+          "duree": 10
+        },
+        {
+          "id": "ressources-guinee",
+          "titre": "Les ressources et l’économie de la Guinée",
+          "resume": "Connaître les richesses minières, agricoles et énergétiques de la Guinée et les défis de leur mise en valeur.",
+          "duree": 11
+        }
+      ]
+    },
+    {
+      "id": "philosophie",
+      "nom": "Philosophie",
+      "aRelire": true,
+      "dossier": "terminale-commun",
+      "chapitres": [
+        {
+          "id": "dissertation-philosophique",
+          "titre": "La méthode de la dissertation philosophique",
+          "resume": "Analyser un sujet, formuler un problème et construire une réflexion argumentée en trois temps.",
+          "duree": 11
+        },
+        {
+          "id": "science-et-technique",
+          "titre": "La science et la technique",
+          "resume": "Distinguer science et technique, comprendre la méthode expérimentale et réfléchir à la valeur de la vérité scientifique.",
+          "duree": 13
+        },
+        {
+          "id": "morale",
+          "titre": "La morale : le bien et le devoir",
+          "resume": "Comparer trois fondements de la morale : l’utilité, le sentiment et la raison.",
+          "duree": 12
+        },
+        {
+          "id": "etat-et-droit",
+          "titre": "L’État, le droit et la justice",
+          "resume": "Comprendre ce qu’est l’État, d’où vient sa légitimité et comment le droit limite le pouvoir.",
+          "duree": 12
+        },
+        {
+          "id": "liberte-democratie",
+          "titre": "La liberté, la démocratie et les droits de l’homme",
+          "resume": "Réfléchir à ce que signifie être libre, et à la façon dont la démocratie et les droits de l’homme protègent la liberté.",
+          "duree": 13
+        },
+        {
+          "id": "art-africain",
+          "titre": "L’art et l’art africain",
+          "resume": "Se demander ce qu’est l’art et ce qu’est le beau, et comprendre la place de l’art dans les sociétés africaines.",
+          "duree": 10
+        }
+      ]
+    }
+  ]
+}

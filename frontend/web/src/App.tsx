@@ -128,6 +128,9 @@ const LiveCourseForm = lazy(() =>
 const Lecons = lazy(() => import('./screens/Lecons').then((m) => ({ default: m.Lecons })))
 const LeconChapitre = lazy(() => import('./screens/Lecons').then((m) => ({ default: m.LeconChapitre })))
 const LeconExercices = lazy(() => import('./screens/Lecons').then((m) => ({ default: m.LeconExercices })))
+const CoursEcritEditeur = lazy(() =>
+  import('./screens/CoursEcritEditeur').then((m) => ({ default: m.CoursEcritEditeur })),
+)
 const Courses = lazy(() =>
   import('./screens/Courses').then((m) => ({ default: m.Courses })),
 )
@@ -932,6 +935,9 @@ export default function App() {
               />
               <Route path="/assistant" element={<Guard><Assistant /></Guard>} />
               <Route path="/lecons" element={<Guard><Lecons /></Guard>} />
+              {/* Écrire un cours pour ses élèves (31/12) : professeur et établissement. */}
+              <Route path="/lecons/nouveau" element={<Guard><CoursEcritEditeur /></Guard>} />
+              <Route path="/lecons/perso/:id/modifier" element={<Guard><CoursEcritEditeur /></Guard>} />
               <Route path="/lecons/:matiere/:chapitre" element={<Guard><LeconChapitre /></Guard>} />
               <Route path="/lecons/:matiere/:chapitre/exercices" element={<Guard><LeconExercices /></Guard>} />
               <Route path="/boutique" element={<Guard><Shop /></Guard>} />
@@ -1507,6 +1513,9 @@ const TABS_BY_ROLE = {
     { to: '/presence', label: 'Présence', icon: 'check' as const },
     // Les cours vidéo de ses professeurs (lot 4).
     { to: '/etablissement/videos', label: 'Vidéos', icon: 'play' as const },
+    // Les cours écrits (31/12) : lire ceux d'EduQuali, ajouter les siens
+    // pour ses élèves.
+    { to: '/lecons', label: 'Cours écrits', icon: 'book' as const },
     {
       // Ouvre sur les professeurs (19/12) : c'est le premier onglet.
       to: '/professeurs',

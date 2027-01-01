@@ -9,6 +9,7 @@ import { useAsync } from '../lib/useAsync'
 import { ACCUEIL, TEMOIGNAGES, type Titre } from './contenu'
 import { Section } from './PagePublique'
 import { CarrouselDuHero } from './CarrouselDuHero'
+import { FilDeLaChouette } from './FilDeLaChouette'
 import { dureeCourte, rangeeDeCours, teinteDeLaVignette, type CarteAffichee } from './vitrine'
 
 /**
@@ -182,22 +183,12 @@ export function AccueilDuSite() {
         </ul>
       </Section>
 
-      {/* --- 4. Les fonctions, une carte chacune ------------------------- */}
+      {/* --- 4. Les fonctions, au fil de la chouette (31/12) -------------- */}
       <Section className="site-bande site-bande--feuille" id="fonctions">
         <div className="site-tete site-monte">
           <TitreEnDeuxTemps titre={page.fonctions.titre} />
         </div>
-        <ul className="accueil__fonctions-cartes">
-          {page.fonctions.cartes.map((carte, index) => (
-            <li key={carte.titre} className="accueil__fonction site-monte" style={rang(index % 3)}>
-              <span className="tile" aria-hidden="true">
-                <Icon name={carte.icone} size={22} />
-              </span>
-              <h3>{carte.titre}</h3>
-              <p>{carte.texte}</p>
-            </li>
-          ))}
-        </ul>
+        <FilDeLaChouette points={page.fonctions.cartes} />
         <p className="site-lien">
           <Link to="/fonctionnalites">Voir toutes les fonctionnalités</Link>
         </p>

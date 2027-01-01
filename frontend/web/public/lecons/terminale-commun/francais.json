@@ -1,0 +1,549 @@
+{
+  "id": "francais",
+  "nom": "Français",
+  "niveau": "Terminale",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "resume-de-texte",
+      "titre": "Le résumé de texte",
+      "resume": "Réduire un texte argumentatif à la longueur demandée en gardant ses idées, leur ordre et le point de vue de l’auteur.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Ce qu’on attend d’un résumé",
+          "paragraphes": [
+            "Le résumé reformule un texte, le plus souvent argumentatif, en le réduisant à une longueur imposée, souvent le quart du texte de départ. Il garde les idées essentielles, leur ordre et leurs liens logiques.",
+            "Le résumé est écrit comme si l’auteur parlait lui-même, en plus bref. Vous gardez donc son système d’énonciation : s’il dit « je » ou « nous », vous le gardez, et vous n’écrivez jamais « l’auteur pense que ».",
+            "Vous n’ajoutez aucune idée personnelle, aucun jugement et aucun exemple absent du texte. Vous ne recopiez pas non plus des phrases entières de l’original."
+          ]
+        },
+        {
+          "titre": "Lire et repérer la structure",
+          "paragraphes": [
+            "Lisez d’abord le texte en entier pour trouver son thème et la thèse de l’auteur. Relisez-le ensuite en soulignant les connecteurs logiques (mais, donc, car, en effet, pourtant), qui montrent comment les idées s’enchaînent.",
+            "Découpez le texte en mouvements, c’est-à-dire en groupes de paragraphes qui développent une même idée. Pour chaque mouvement, notez l’idée principale en une phrase, avec vos propres mots.",
+            "Les exemples, les répétitions et les citations servent à illustrer : ils disparaissent en général du résumé. Un exemple ne se garde que s’il porte à lui seul un argument."
+          ]
+        },
+        {
+          "titre": "Rédiger et compter les mots",
+          "paragraphes": [
+            "Rédigez un texte suivi, en paragraphes qui suivent les mouvements du texte, avec des connecteurs qui rendent la logique visible. Remplacez les énumérations par un mot général : « le riz, le manioc et le fonio » devient « les cultures vivrières ».",
+            "Le nombre de mots est imposé, avec une marge indiquée par le sujet, souvent de 10 % en plus ou en moins. En général, « l’école » compte pour deux mots et « aujourd’hui » pour un seul.",
+            "Indiquez à la fin de la copie le nombre exact de mots utilisés. Un résumé trop long ou trop court est pénalisé, même s’il est juste."
+          ],
+          "formule": "Nombre de mots visé ≈ longueur du texte ÷ 4, dans la marge indiquée",
+          "exemple": {
+            "enonce": "Un texte de 600 mots est à résumer au quart, avec une marge de 10 %. Entre combien de mots votre résumé doit-il compter ?",
+            "solution": [
+              "Le quart de 600 est 600 ÷ 4 = 150 mots.",
+              "10 % de 150 font 15 mots.",
+              "Le résumé doit donc compter entre 135 et 165 mots.",
+              "Notez le total exact à la fin de votre copie, par exemple « 152 mots »."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le résumé réduit le texte à la longueur demandée en gardant ses idées, leur ordre et leurs liens logiques.",
+        "Il garde le système d’énonciation de l’auteur : on n’écrit pas « l’auteur affirme que ».",
+        "On n’y ajoute ni opinion, ni exemple, ni phrase recopiée.",
+        "Le nombre de mots doit rester dans la marge indiquée par le sujet, et il est noté à la fin."
+      ],
+      "exercices": [
+        {
+          "question": "Un texte compte 480 mots. Vous devez le résumer au quart. Combien de mots visez-vous ?",
+          "choix": ["60", "120", "160", "240"],
+          "bonne": 1,
+          "explication": "Le quart de 480 est 480 ÷ 4 = 120 mots. La marge indiquée par le sujet permet ensuite un léger écart."
+        },
+        {
+          "question": "Quelle phrase peut commencer un résumé ?",
+          "choix": [
+            "L’auteur de ce texte pense que l’école doit changer.",
+            "Dans ce texte, on nous explique que l’école doit changer.",
+            "À mon avis, l’école doit changer.",
+            "L’école doit changer pour préparer les jeunes au monde du travail."
+          ],
+          "bonne": 3,
+          "explication": "Le résumé parle à la place de l’auteur, sans le nommer et sans donner d’avis personnel. Les deux premières phrases font une analyse du texte, la troisième donne une opinion."
+        },
+        {
+          "question": "Que faites-vous d’un exemple qui illustre seulement une idée déjà dite ?",
+          "choix": [
+            "Vous le recopiez mot pour mot.",
+            "Vous le supprimez.",
+            "Vous le remplacez par un exemple personnel.",
+            "Vous le placez en conclusion."
+          ],
+          "bonne": 1,
+          "explication": "Un exemple qui ne fait qu’illustrer disparaît du résumé. Le remplacer par un exemple personnel ajouterait une idée absente du texte."
+        },
+        {
+          "question": "À quoi servent les connecteurs logiques dans un résumé ?",
+          "choix": [
+            "À montrer les liens entre les idées, comme dans le texte de départ.",
+            "À allonger le texte pour atteindre le nombre de mots.",
+            "À introduire l’opinion du candidat.",
+            "À remplacer les paragraphes."
+          ],
+          "bonne": 0,
+          "explication": "Les connecteurs (donc, mais, car) rendent visible la logique de l’auteur. Sans eux, le résumé devient une liste d’idées sans lien."
+        },
+        {
+          "question": "Comment réduire « le riz, le maïs, le fonio et le manioc » ?",
+          "choix": ["le riz et le maïs", "des plantes", "les cultures vivrières", "les produits importés"],
+          "bonne": 2,
+          "explication": "Un mot général remplace l’énumération sans en trahir le sens : ce sont des cultures vivrières. « des plantes » est trop vague, et ne garder que deux éléments déforme le texte."
+        }
+      ]
+    },
+    {
+      "id": "discussion",
+      "titre": "La discussion : argumenter sur une idée du texte",
+      "resume": "Construire un raisonnement personnel, avec des arguments et des exemples, à partir d’une idée du texte résumé.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Comprendre la consigne",
+          "paragraphes": [
+            "Après le résumé, le sujet demande souvent de discuter une idée ou une affirmation du texte. Vous devez donner votre point de vue de façon argumentée, sans raconter ni résumer une seconde fois.",
+            "Repérez d’abord les mots clés de la consigne et la question qu’elle pose. « Pensez-vous, comme l’auteur, que… ? » vous invite à examiner l’idée, puis à l’approuver, à la nuancer ou à la contester."
+          ]
+        },
+        {
+          "titre": "Thèse, arguments et exemples",
+          "paragraphes": [
+            "La thèse est l’opinion que vous défendez. Un argument est une raison qui la justifie ; un exemple est un fait précis qui rend l’argument concret.",
+            "Tirez vos exemples de vos lectures, de l’histoire, de l’actualité ou de la vie en Guinée. Un exemple précis et exact vaut mieux que trois exemples vagues.",
+            "Chaque paragraphe développe un argument : il l’annonce, l’explique, l’illustre puis conclut. Les connecteurs (d’abord, de plus, en effet, cependant, ainsi) guident le lecteur."
+          ],
+          "formule": "Paragraphe = argument + explication + exemple + bilan"
+        },
+        {
+          "titre": "Bâtir le plan",
+          "paragraphes": [
+            "Le plan dialectique examine d’abord la thèse de l’auteur, puis ses limites, et propose enfin une position nuancée. Le plan analytique expose un problème, ses causes et ses conséquences, ou ses solutions.",
+            "L’introduction amène le sujet, rappelle l’idée à discuter et annonce le plan. La conclusion fait le bilan, répond nettement à la question et peut ouvrir sur une réflexion plus large."
+          ],
+          "exemple": {
+            "enonce": "Sujet : « Le téléphone portable rapproche les hommes. » Discutez cette affirmation.",
+            "solution": [
+              "Première partie : le portable rapproche, car il relie les familles séparées par l’exode rural ou l’émigration, et permet d’envoyer de l’argent par mobile money.",
+              "Deuxième partie : il peut aussi isoler, quand chacun regarde son écran au lieu de parler aux personnes présentes.",
+              "Troisième partie : le portable est un outil ; il rapproche ou éloigne selon l’usage qu’on en fait.",
+              "Conclusion : l’affirmation est juste tant que l’outil sert la relation au lieu de la remplacer."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La discussion demande un point de vue personnel, justifié par des arguments et illustré par des exemples précis.",
+        "Un argument est une raison ; un exemple est un fait qui l’illustre.",
+        "Le plan dialectique examine la thèse, ses limites, puis propose une position nuancée.",
+        "L’introduction annonce le plan ; la conclusion répond nettement à la question posée."
+      ],
+      "exercices": [
+        {
+          "question": "Dans « Lire enrichit l’esprit, car chaque livre nous fait connaître d’autres vies », quelle partie est l’argument ?",
+          "choix": ["Lire enrichit l’esprit", "car chaque livre nous fait connaître d’autres vies", "chaque livre", "d’autres vies"],
+          "bonne": 1,
+          "explication": "« Lire enrichit l’esprit » est la thèse. La proposition introduite par « car » donne la raison qui la justifie : c’est l’argument."
+        },
+        {
+          "question": "Quel connecteur introduit une objection ?",
+          "choix": ["De plus", "En effet", "Ainsi", "Cependant"],
+          "bonne": 3,
+          "explication": "« Cependant » marque une opposition. « De plus » ajoute, « en effet » justifie, « ainsi » conclut."
+        },
+        {
+          "question": "Que fait la troisième partie d’un plan dialectique ?",
+          "choix": [
+            "Elle répète la première partie.",
+            "Elle propose une position nuancée qui dépasse l’opposition.",
+            "Elle résume le texte de départ.",
+            "Elle donne uniquement des exemples."
+          ],
+          "bonne": 1,
+          "explication": "Après la thèse et ses limites, la troisième partie dépasse l’opposition par une position nuancée et justifiée."
+        },
+        {
+          "question": "Quel exemple illustre le mieux l’idée que l’exode rural fait grandir les villes ?",
+          "choix": [
+            "Chaque année, des jeunes quittent les villages pour chercher du travail à Conakry.",
+            "Beaucoup de gens partent.",
+            "Les villes sont grandes.",
+            "Tout le monde aime la ville."
+          ],
+          "bonne": 0,
+          "explication": "Le premier exemple est précis : il dit qui part, d’où, vers où et pourquoi. Les autres sont vagues ou sans rapport direct avec l’idée."
+        },
+        {
+          "question": "Où annonce-t-on le plan d’une discussion ?",
+          "choix": ["Dans la conclusion", "À la fin de l’introduction", "Dans chaque paragraphe", "Nulle part"],
+          "bonne": 1,
+          "explication": "L’introduction se termine par l’annonce du plan, pour que le lecteur sache comment le raisonnement va avancer."
+        }
+      ]
+    },
+    {
+      "id": "commentaire-compose",
+      "titre": "Le commentaire composé",
+      "resume": "Expliquer un texte littéraire en organisant la lecture autour de deux ou trois axes appuyés sur des citations.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Lire le texte et trouver son projet",
+          "paragraphes": [
+            "Le commentaire composé étudie un texte littéraire : un poème, un extrait de roman ou de pièce de théâtre. Il ne suit pas le texte ligne à ligne, il regroupe les remarques autour de grandes idées, appelées axes ou centres d’intérêt.",
+            "Identifiez d’abord le genre, le thème, la situation d’énonciation et le registre : lyrique, pathétique, comique, épique, polémique. Demandez-vous ensuite ce que l’auteur veut faire éprouver ou penser au lecteur."
+          ]
+        },
+        {
+          "titre": "Les outils d’analyse",
+          "paragraphes": [
+            "Relevez les procédés qui produisent du sens : champs lexicaux, figures de style, temps des verbes, rythme des phrases, ponctuation. Pour un poème, observez aussi les vers, les rimes et les sonorités.",
+            "Un procédé n’a d’intérêt que par son effet. Associez donc toujours trois éléments : la citation, le procédé et l’effet produit sur le lecteur."
+          ],
+          "formule": "Citation → procédé → effet → interprétation",
+          "exemple": {
+            "enonce": "Commentez ce passage de « Femme noire », de Léopold Sédar Senghor : « Femme nue, femme noire / Vêtue de ta couleur qui est vie, de ta forme qui est beauté ! »",
+            "solution": [
+              "Citation : « Femme nue, femme noire ».",
+              "Procédé : l’apostrophe et la répétition du mot « femme », qui ouvrent le poème comme un chant.",
+              "Effet : le poète s’adresse directement à la femme et célèbre sa beauté ; la couleur noire est associée à la « vie » et à la « beauté ».",
+              "Interprétation : le poème fait l’éloge de la femme africaine et, à travers elle, de l’Afrique, dans l’esprit de la Négritude."
+            ]
+          }
+        },
+        {
+          "titre": "Rédiger le commentaire",
+          "paragraphes": [
+            "L’introduction présente l’auteur et l’œuvre, situe le passage, pose la question de lecture et annonce les axes. Le développement compte deux ou trois parties, chacune divisée en paragraphes.",
+            "Chaque paragraphe part d’une idée, l’appuie sur des citations courtes entre guillemets et les analyse. La conclusion fait le bilan des axes et peut rapprocher le texte d’une autre œuvre.",
+            "Évitez la paraphrase, qui redit le texte avec d’autres mots sans l’expliquer. Le commentaire montre comment le texte produit son sens, pas seulement ce qu’il dit."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Le commentaire composé organise l’étude d’un texte autour de deux ou trois axes.",
+        "Chaque remarque associe une citation, un procédé et son effet.",
+        "L’introduction présente le texte, pose la question de lecture et annonce les axes.",
+        "La paraphrase redit le texte ; le commentaire explique comment il produit son sens."
+      ],
+      "exercices": [
+        {
+          "question": "Qu’est-ce qu’un axe de lecture ?",
+          "choix": [
+            "Une ligne du texte",
+            "Le nom de l’auteur",
+            "Une grande idée qui regroupe plusieurs remarques sur le texte",
+            "Le résumé du texte"
+          ],
+          "bonne": 2,
+          "explication": "Un axe, ou centre d’intérêt, est une grande idée qui organise l’analyse. Chaque partie du commentaire en développe un."
+        },
+        {
+          "question": "Quelle remarque est une vraie analyse ?",
+          "choix": [
+            "Le poète parle de la femme.",
+            "Le texte est beau et émouvant.",
+            "Le poème a plusieurs vers.",
+            "La répétition de « femme » donne au poème le rythme d’un chant de louange."
+          ],
+          "bonne": 3,
+          "explication": "Elle nomme un procédé, la répétition, et dit son effet. Les autres remarques décrivent ou jugent sans expliquer."
+        },
+        {
+          "question": "Un texte qui exprime les sentiments personnels du poète, souvent à la première personne, relève du registre…",
+          "choix": ["comique", "lyrique", "épique", "polémique"],
+          "bonne": 1,
+          "explication": "Le registre lyrique exprime les émotions intimes : amour, nostalgie, tristesse. L’épique raconte des exploits, le polémique attaque un adversaire."
+        },
+        {
+          "question": "Qu’est-ce que la paraphrase ?",
+          "choix": [
+            "Redire le texte avec d’autres mots sans l’expliquer",
+            "Une figure de style",
+            "Une citation entre guillemets",
+            "La conclusion du commentaire"
+          ],
+          "bonne": 0,
+          "explication": "La paraphrase répète le contenu du texte sans analyser les procédés ni leurs effets. C’est le défaut le plus fréquent du commentaire."
+        }
+      ]
+    },
+    {
+      "id": "dissertation-litteraire",
+      "titre": "La dissertation littéraire",
+      "resume": "Analyser un sujet, poser une problématique et construire un plan argumenté appuyé sur des œuvres.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Analyser le sujet",
+          "paragraphes": [
+            "Le sujet de dissertation est souvent une citation suivie d’une consigne : « Expliquez et discutez », « Pensez-vous que… ? ». Soulignez les mots clés et définissez chacun d’eux avec précision.",
+            "Reformulez ensuite le sujet avec vos propres mots pour vérifier que vous l’avez compris. Un hors-sujet vient presque toujours d’une analyse trop rapide."
+          ]
+        },
+        {
+          "titre": "Poser la problématique",
+          "paragraphes": [
+            "La problématique est la question centrale que soulève le sujet. Elle fait apparaître une tension : l’affirmation est-elle toujours vraie, dans quelles limites, à quelles conditions ?",
+            "Formulez-la en une ou deux questions claires. Tout le devoir y répond, partie après partie."
+          ],
+          "exemple": {
+            "enonce": "Sujet : « Le roman doit peindre la société telle qu’elle est. » Proposez une problématique.",
+            "solution": [
+              "Mots clés : « roman » (récit de fiction en prose), « peindre » (représenter), « telle qu’elle est » (sans l’embellir).",
+              "Tension : le roman est une fiction ; peut-il montrer la réalité, et doit-il s’y limiter ?",
+              "Problématique : le roman a-t-il pour seule mission de représenter fidèlement la société, ou peut-il aussi l’inventer, la juger et vouloir la transformer ?"
+            ]
+          }
+        },
+        {
+          "titre": "Construire le plan et trouver les exemples",
+          "paragraphes": [
+            "Le plan dialectique (thèse, antithèse, synthèse) convient aux sujets qui appellent un débat. Le plan thématique examine les différents aspects d’une même idée.",
+            "Chaque argument s’appuie sur une œuvre précise : titre, auteur, passage ou personnage. Pour le roman réaliste, pensez à Balzac ou à Zola ; pour le roman africain, à « Une vie de boy » de Ferdinand Oyono ou aux « Soleils des indépendances » d’Ahmadou Kourouma.",
+            "L’introduction amène le sujet, le cite, pose la problématique et annonce le plan. La conclusion répond à la problématique et ouvre sur une question voisine."
+          ],
+          "formule": "Introduction : amorce → sujet cité → problématique → annonce du plan"
+        }
+      ],
+      "aRetenir": [
+        "Analyser le sujet, c’est définir ses mots clés et le reformuler.",
+        "La problématique est la question centrale à laquelle tout le devoir répond.",
+        "Le plan dialectique convient à un débat ; le plan thématique explore les aspects d’une idée.",
+        "Chaque argument s’appuie sur une œuvre précise, citée avec son titre et son auteur."
+      ],
+      "exercices": [
+        {
+          "question": "Par quoi commence le travail sur un sujet de dissertation ?",
+          "choix": [
+            "Par l’écriture de la conclusion",
+            "Par la recherche d’une citation célèbre",
+            "Par l’analyse des mots clés du sujet",
+            "Par le choix du nombre de pages"
+          ],
+          "bonne": 2,
+          "explication": "On définit d’abord les mots clés et on reformule le sujet. C’est la meilleure protection contre le hors-sujet."
+        },
+        {
+          "question": "Quelle est la fonction de la problématique ?",
+          "choix": [
+            "Poser la question centrale à laquelle le devoir répond",
+            "Résumer l’œuvre étudiée",
+            "Donner la biographie de l’auteur",
+            "Annoncer la note attendue"
+          ],
+          "bonne": 0,
+          "explication": "La problématique formule la tension du sujet en une ou deux questions. Chaque partie du devoir y apporte un élément de réponse."
+        },
+        {
+          "question": "Quel plan convient au sujet « Le théâtre doit-il seulement divertir ? » ?",
+          "choix": [
+            "Un simple résumé de pièce",
+            "Un plan dialectique",
+            "Une liste de dramaturges",
+            "Un plan chronologique de la vie de Molière"
+          ],
+          "bonne": 1,
+          "explication": "La question appelle un débat : le théâtre divertit, mais il peut aussi instruire ou critiquer. Le plan dialectique examine les deux thèses puis les dépasse."
+        },
+        {
+          "question": "Qui a écrit « Les Soleils des indépendances » ?",
+          "choix": ["Camara Laye", "Mongo Beti", "Léopold Sédar Senghor", "Ahmadou Kourouma"],
+          "bonne": 3,
+          "explication": "L’Ivoirien Ahmadou Kourouma publie « Les Soleils des indépendances » en 1968. Le roman montre la déception qui suit les indépendances."
+        },
+        {
+          "question": "Que contient la conclusion d’une dissertation ?",
+          "choix": [
+            "De nouveaux arguments",
+            "Le sujet recopié",
+            "La réponse à la problématique et une ouverture",
+            "Un résumé de chaque œuvre citée"
+          ],
+          "bonne": 2,
+          "explication": "La conclusion répond clairement à la problématique, puis ouvre sur une question voisine. Elle n’apporte pas d’argument nouveau."
+        }
+      ]
+    },
+    {
+      "id": "negritude",
+      "titre": "La Négritude",
+      "resume": "Comprendre le mouvement littéraire né à Paris dans les années 1930, ses fondateurs, ses thèmes et son héritage.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Naissance du mouvement",
+          "paragraphes": [
+            "La Négritude est un mouvement littéraire et culturel né à Paris dans les années 1930, parmi des étudiants noirs venus d’Afrique et des Antilles. Ses trois fondateurs sont Aimé Césaire (Martinique), Léopold Sédar Senghor (Sénégal) et Léon-Gontran Damas (Guyane).",
+            "En 1935, ils lancent avec d’autres étudiants le journal « L’Étudiant noir ». Le mot « négritude » est forgé par Césaire ; on le lit dans son « Cahier d’un retour au pays natal », publié en 1939.",
+            "Le mouvement répond à la colonisation et au racisme, qui niaient la valeur des cultures africaines. Il refuse l’assimilation, c’est-à-dire l’obligation d’imiter la culture du colonisateur en oubliant la sienne."
+          ]
+        },
+        {
+          "titre": "Les thèmes de la Négritude",
+          "paragraphes": [
+            "Les poètes de la Négritude affirment la fierté d’être noir et revalorisent l’histoire, les valeurs et les arts africains. Ils dénoncent l’esclavage, la colonisation et les humiliations subies.",
+            "Senghor célèbre l’Afrique, la femme noire et les ancêtres, dans une poésie proche du chant, qu’il destine parfois à des instruments comme la kora ou le balafong. Césaire écrit une poésie de révolte, aux images violentes.",
+            "Senghor définit la Négritude comme « l’ensemble des valeurs culturelles du monde noir ». Pour lui, elle doit contribuer à une « civilisation de l’universel », où chaque culture apporte sa part."
+          ],
+          "exemple": {
+            "enonce": "Que disent ces vers de Damas, tirés du poème « Solde », dans le recueil « Pigments » (1937) : « J’ai l’impression d’être ridicule / dans leurs souliers / dans leur smoking » ?",
+            "solution": [
+              "Le poète dit son malaise dans les vêtements du colonisateur : « leurs souliers », « leur smoking ».",
+              "Les possessifs « leurs » et « leur » marquent la distance : ces habits ne sont pas les siens.",
+              "Le poème refuse l’assimilation, thème central de la Négritude."
+            ]
+          }
+        },
+        {
+          "titre": "Héritage et critiques",
+          "paragraphes": [
+            "En 1948, Senghor publie l’« Anthologie de la nouvelle poésie nègre et malgache de langue française », préfacée par Jean-Paul Sartre dans un texte intitulé « Orphée noir ». Ce livre fait connaître le mouvement bien au-delà du cercle des poètes.",
+            "Dans les années 1960, des écrivains reprochent à la Négritude d’être trop tournée vers le passé. Le Nigérian Wole Soyinka lui oppose une formule restée célèbre : « Le tigre ne proclame pas sa tigritude, il bondit sur sa proie. »",
+            "La Négritude a pourtant ouvert la voie à la littérature africaine d’expression française qui a suivi. Elle a donné aux écrivains noirs le droit de parler de leur monde avec fierté."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La Négritude naît à Paris dans les années 1930, autour d’Aimé Césaire, de Léopold Sédar Senghor et de Léon-Gontran Damas.",
+        "Elle affirme la fierté d’être noir et revalorise les cultures africaines face à la colonisation.",
+        "Elle refuse l’assimilation culturelle imposée par le colonisateur.",
+        "Senghor la définit comme l’ensemble des valeurs culturelles du monde noir."
+      ],
+      "exercices": [
+        {
+          "question": "Lequel de ces écrivains n’est pas un fondateur de la Négritude ?",
+          "choix": ["Aimé Césaire", "Léopold Sédar Senghor", "Léon-Gontran Damas", "Ahmadou Kourouma"],
+          "bonne": 3,
+          "explication": "Césaire, Senghor et Damas fondent le mouvement dans les années 1930. Ahmadou Kourouma est un romancier ivoirien de la génération suivante."
+        },
+        {
+          "question": "Dans quelle œuvre de Césaire lit-on le mot « négritude » ?",
+          "choix": ["« L’Enfant noir »", "« Cahier d’un retour au pays natal »", "« Une vie de boy »", "« Chants d’ombre »"],
+          "bonne": 1,
+          "explication": "Le mot apparaît dans « Cahier d’un retour au pays natal », publié en 1939. « Chants d’ombre » est un recueil de Senghor, « L’Enfant noir » un roman de Camara Laye."
+        },
+        {
+          "question": "Que refuse la Négritude ?",
+          "choix": [
+            "L’usage de la langue française",
+            "La poésie",
+            "L’assimilation culturelle imposée par la colonisation",
+            "Les traditions africaines"
+          ],
+          "bonne": 2,
+          "explication": "Les poètes de la Négritude écrivent en français, mais refusent d’abandonner leur culture pour imiter celle du colonisateur."
+        },
+        {
+          "question": "Qui a préfacé l’anthologie de Senghor en 1948, avec « Orphée noir » ?",
+          "choix": ["Jean-Paul Sartre", "Victor Hugo", "Aimé Césaire", "Wole Soyinka"],
+          "bonne": 0,
+          "explication": "Jean-Paul Sartre signe « Orphée noir », la préface de l’« Anthologie de la nouvelle poésie nègre et malgache de langue française »."
+        }
+      ]
+    },
+    {
+      "id": "roman-africain",
+      "titre": "Le roman africain, de la colonisation aux indépendances",
+      "resume": "Suivre les grandes étapes du récit africain francophone : l’épopée et l’enfance, la critique coloniale, puis la déception des indépendances.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "De la parole du griot au livre",
+          "paragraphes": [
+            "En 1960, l’historien guinéen Djibril Tamsir Niane publie « Soundjata ou l’épopée mandingue ». Il y transcrit en français le récit du griot Mamadou Kouyaté sur Soundjata Keïta, fondateur de l’empire du Mali au XIIIe siècle.",
+            "Le livre fait passer une tradition orale à l’écrit sans lui ôter sa voix : le griot y parle au lecteur. Il est lu dans toute l’Afrique francophone."
+          ]
+        },
+        {
+          "titre": "Le récit d’enfance : Camara Laye",
+          "paragraphes": [
+            "En 1953, le Guinéen Camara Laye publie « L’Enfant noir ». Il y raconte son enfance à Kouroussa, en Haute-Guinée, ses études à Conakry, puis son départ pour la France.",
+            "Le roman évoque avec tendresse la forge du père, le petit serpent noir, génie protecteur de la famille, les moissons à Tindican et l’amour de la mère. Il reçoit le prix Charles-Veillon en 1954.",
+            "Mongo Beti lui a reproché de ne pas dénoncer la colonisation. D’autres lecteurs y voient un hommage à une culture que la colonisation menaçait."
+          ]
+        },
+        {
+          "titre": "Le roman de dénonciation coloniale",
+          "paragraphes": [
+            "Dans les années 1950, plusieurs romans dénoncent la colonisation. Dans « Une vie de boy » (1956), le Camerounais Ferdinand Oyono fait raconter par Toundi, dans son journal, sa vie de domestique au service des Blancs.",
+            "Dans « Le Vieux Nègre et la médaille » (1956), Oyono montre Meka, un vieil homme décoré par l’administration coloniale, qui découvre le mépris caché derrière les honneurs. Mongo Beti, dans « Le Pauvre Christ de Bomba » (1956), critique l’action des missions.",
+            "Ces romans emploient souvent l’ironie : le narrateur raconte naïvement des faits que le lecteur, lui, juge révoltants."
+          ]
+        },
+        {
+          "titre": "Le désenchantement des indépendances",
+          "paragraphes": [
+            "Après les indépendances, les romanciers critiquent les nouveaux pouvoirs africains. Dans « Les Soleils des indépendances » (1968), l’Ivoirien Ahmadou Kourouma raconte la déchéance de Fama, prince malinké ruiné par le nouvel ordre.",
+            "Kourouma plie le français aux tournures de la langue malinké, ce qui donne à son style une couleur unique.",
+            "Des Guinéens ont marqué cette période : Williams Sassine, avec « Wirriyamu » (1976), et Tierno Monénembo, auteur des « Crapauds-brousse » (1979) et du « Roi de Kahel », prix Renaudot 2008."
+          ],
+          "exemple": {
+            "enonce": "Classez ces romans dans l’ordre de publication : « Les Soleils des indépendances », « L’Enfant noir », « Une vie de boy ».",
+            "solution": [
+              "1953 : « L’Enfant noir », de Camara Laye.",
+              "1956 : « Une vie de boy », de Ferdinand Oyono.",
+              "1968 : « Les Soleils des indépendances », d’Ahmadou Kourouma.",
+              "L’ordre suit l’histoire : le récit d’enfance, la critique coloniale, puis la déception des indépendances."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "« Soundjata ou l’épopée mandingue » (1960), de Djibril Tamsir Niane, fait passer l’épopée du griot à l’écrit.",
+        "« L’Enfant noir » (1953), du Guinéen Camara Laye, raconte une enfance en Haute-Guinée.",
+        "Dans les années 1950, Ferdinand Oyono et Mongo Beti dénoncent la colonisation, souvent avec ironie.",
+        "« Les Soleils des indépendances » (1968), d’Ahmadou Kourouma, dit la déception qui suit les indépendances.",
+        "Williams Sassine et Tierno Monénembo comptent parmi les grands romanciers guinéens."
+      ],
+      "exercices": [
+        {
+          "question": "Dans quelle ville de Haute-Guinée se déroule l’enfance racontée dans « L’Enfant noir » ?",
+          "choix": ["Kankan", "Labé", "Kouroussa", "Kindia"],
+          "bonne": 2,
+          "explication": "Camara Laye est né à Kouroussa, en Haute-Guinée, où se passe son enfance. Labé est en Moyenne-Guinée, Kindia en Guinée maritime."
+        },
+        {
+          "question": "Qui est Toundi ?",
+          "choix": [
+            "Le héros d’« Une vie de boy », domestique chez les Blancs",
+            "Le père forgeron de Camara Laye",
+            "Le prince malinké des « Soleils des indépendances »",
+            "Le griot qui raconte Soundjata"
+          ],
+          "bonne": 0,
+          "explication": "Toundi est le narrateur d’« Une vie de boy », de Ferdinand Oyono. Le prince malinké de Kourouma s’appelle Fama."
+        },
+        {
+          "question": "Quel thème domine « Les Soleils des indépendances » ?",
+          "choix": [
+            "L’enfance heureuse",
+            "La déception après les indépendances",
+            "La vie des étudiants à Paris",
+            "L’épopée de Soundjata"
+          ],
+          "bonne": 1,
+          "explication": "Fama, prince malinké, n’obtient pas de l’indépendance ce qu’il en espérait. Le roman montre la déception de toute une génération."
+        },
+        {
+          "question": "Quel écrivain guinéen a reçu le prix Renaudot en 2008 ?",
+          "choix": ["Camara Laye", "Williams Sassine", "Djibril Tamsir Niane", "Tierno Monénembo"],
+          "bonne": 3,
+          "explication": "Tierno Monénembo reçoit le prix Renaudot en 2008 pour « Le Roi de Kahel »."
+        },
+        {
+          "question": "Quel procédé les romans de dénonciation coloniale emploient-ils souvent ?",
+          "choix": ["L’ironie", "La rime", "Le vers libre", "Le monologue théâtral"],
+          "bonne": 0,
+          "explication": "Le narrateur raconte naïvement des injustices ; le lecteur, lui, les perçoit. Ce décalage, l’ironie, rend la critique plus forte."
+        }
+      ]
+    }
+  ]
+}

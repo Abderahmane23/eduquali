@@ -146,6 +146,54 @@ export const vitrineDesCours = {
     }),
 }
 
+/** Un cours écrit d'un professeur ou d'un établissement (31/12), dans la liste. */
+export interface CoursEcritResume {
+  id: string
+  titre: string
+  resume: string | null
+  matiere: string
+  niveau: string
+  duree: number
+  visibilite: 'PRIVE' | 'PUBLIC'
+  auteur: string
+  estAuteur: boolean
+  misAJourLe: string
+}
+
+/** Ce qu'un cours écrit contient : la forme d'un chapitre des cours d'EduQuali. */
+export interface ContenuDeCoursEcrit {
+  sections: { titre: string; paragraphes: string[] }[]
+  aRetenir: string[]
+  exercices: { question: string; choix: string[]; bonne: number; explication: string }[]
+}
+
+export interface CoursEcritComplet extends CoursEcritResume {
+  contenu: ContenuDeCoursEcrit
+}
+
+export interface NouveauCoursEcrit {
+  titre: string
+  resume?: string
+  matiere: string
+  niveau: string
+  visibilite: 'PRIVE' | 'PUBLIC'
+  contenu: ContenuDeCoursEcrit
+}
+
+/** Les cours écrits ajoutés par les professeurs et les établissements (31/12). */
+export const coursEcrits = {
+  liste: (niveau?: string) =>
+    appel<{ cours: CoursEcritResume[]; peutAjouter: boolean }>(
+      `/cours-ecrits${niveau ? `?niveau=${encodeURIComponent(niveau)}` : ''}`,
+    ),
+  lire: (id: string) => appel<CoursEcritComplet>(`/cours-ecrits/${encodeURIComponent(id)}`),
+  creer: (cours: NouveauCoursEcrit) => appel<{ id: string }>('/cours-ecrits', { method: 'POST', body: cours }),
+  modifier: (id: string, cours: NouveauCoursEcrit) =>
+    appel<{ id: string }>(`/cours-ecrits/${encodeURIComponent(id)}`, { method: 'PUT', body: cours }),
+  retirer: (id: string) =>
+    appel<{ retire: true }>(`/cours-ecrits/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+}
+
 /** Vrai quand il y a un serveur à qui parler. */
 export const serveurDisponible = base() !== null
 

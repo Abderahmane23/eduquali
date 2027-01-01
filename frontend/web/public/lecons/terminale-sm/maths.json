@@ -1,0 +1,850 @@
+{
+  "id": "maths",
+  "nom": "Mathématiques",
+  "niveau": "Terminale SM",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "limites-continuite",
+      "titre": "Limites, continuité et fonction réciproque",
+      "resume": "Calculer des limites par comparaison ou par transformation, utiliser le théorème des valeurs intermédiaires et définir une fonction réciproque.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Limites par comparaison",
+          "paragraphes": [
+            "Si f(x) ≥ g(x) au voisinage de +∞ et si g tend vers +∞, alors f tend aussi vers +∞. De même, si f(x) ≤ g(x) et si g tend vers −∞, f tend vers −∞.",
+            "Théorème des gendarmes : si g(x) ≤ f(x) ≤ h(x) au voisinage de +∞, et si g et h ont la même limite ℓ, alors f tend vers ℓ. Ces théorèmes restent vrais en −∞ et en un réel a."
+          ],
+          "exemple": {
+            "enonce": "Calculez lim (x→+∞) (sin x) ÷ x.",
+            "solution": [
+              "Pour tout x > 0, −1 ≤ sin x ≤ 1, donc −1/x ≤ (sin x) ÷ x ≤ 1/x.",
+              "−1/x et 1/x tendent toutes deux vers 0 en +∞.",
+              "Conclusion : d’après le théorème des gendarmes, la limite vaut 0."
+            ]
+          }
+        },
+        {
+          "titre": "Lever une indétermination",
+          "paragraphes": [
+            "Devant une forme ∞ − ∞ avec des racines carrées, on multiplie par l’expression conjuguée. Devant un quotient, on factorise par le terme dominant.",
+            "Certaines limites viennent d’un nombre dérivé : lim (x→0) (sin x) ÷ x = 1, car c’est le nombre dérivé de sin en 0. Pour une composée, si f tend vers b en a et si g tend vers ℓ en b, alors g∘f tend vers ℓ en a."
+          ],
+          "formule": "lim (x→0) (sin x) ÷ x = 1 ; lim (x→0) (1 − cos x) ÷ x² = ½",
+          "exemple": {
+            "enonce": "Calculez lim (x→+∞) (√(x + 1) − √x).",
+            "solution": [
+              "C’est une forme ∞ − ∞. On multiplie et on divise par l’expression conjuguée √(x + 1) + √x.",
+              "Le numérateur devient (x + 1) − x = 1.",
+              "L’expression vaut 1 ÷ (√(x + 1) + √x), dont le dénominateur tend vers +∞.",
+              "Conclusion : la limite vaut 0."
+            ]
+          }
+        },
+        {
+          "titre": "Continuité et valeurs intermédiaires",
+          "paragraphes": [
+            "f est continue en a si lim (x→a) f(x) = f(a). L’image d’un intervalle par une fonction continue est un intervalle.",
+            "Théorème des valeurs intermédiaires : si f est continue sur [a ; b], elle prend toutes les valeurs comprises entre f(a) et f(b). Si de plus f est strictement monotone, chaque valeur est prise une seule fois.",
+            "Par dichotomie, on coupe l’intervalle en deux à chaque étape pour encadrer la solution de plus en plus finement."
+          ]
+        },
+        {
+          "titre": "La fonction réciproque",
+          "paragraphes": [
+            "Si f est continue et strictement monotone sur un intervalle I, elle réalise une bijection de I sur l’intervalle J = f(I). Chaque y de J a un seul antécédent x dans I, noté f⁻¹(y).",
+            "f⁻¹ est continue sur J et a le même sens de variation que f. Dans un repère orthonormé, les courbes de f et de f⁻¹ sont symétriques par rapport à la droite y = x."
+          ],
+          "exemple": {
+            "enonce": "Soit f(x) = x² sur [0 ; +∞[. Justifiez que f admet une fonction réciproque et donnez-la.",
+            "solution": [
+              "f est continue et strictement croissante sur [0 ; +∞[, et f([0 ; +∞[) = [0 ; +∞[.",
+              "Pour y ≥ 0, l’équation x² = y a une seule solution positive : x = √y.",
+              "Conclusion : f⁻¹(y) = √y, définie sur [0 ; +∞[."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Le théorème des gendarmes donne la limite d’une fonction coincée entre deux fonctions de même limite.",
+        "L’expression conjuguée lève les formes ∞ − ∞ avec des racines ; lim (x→0) (sin x) ÷ x = 1.",
+        "Une fonction continue sur [a ; b] prend toutes les valeurs entre f(a) et f(b).",
+        "Continue et strictement monotone sur I, f est une bijection de I sur f(I) ; sa réciproque a le même sens de variation."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut lim (x→+∞) (√(x + 1) − √x) ?",
+          "choix": ["0", "1", "+∞", "½"],
+          "bonne": 0,
+          "explication": "Avec l’expression conjuguée, √(x + 1) − √x = 1 ÷ (√(x + 1) + √x), qui tend vers 0."
+        },
+        {
+          "question": "Que vaut lim (x→0) sin(3x) ÷ x ?",
+          "choix": ["0", "1", "3", "1/3"],
+          "bonne": 2,
+          "explication": "sin(3x) ÷ x = 3 × sin(3x) ÷ (3x). Quand x tend vers 0, 3x aussi, et sin(3x) ÷ (3x) tend vers 1 : la limite vaut 3."
+        },
+        {
+          "question": "Que vaut lim (x→+∞) (2 + cos x) ÷ x ?",
+          "choix": ["0", "2", "3", "Elle n’existe pas"],
+          "bonne": 0,
+          "explication": "1 ≤ 2 + cos x ≤ 3, donc 1/x ≤ (2 + cos x) ÷ x ≤ 3/x pour x > 0. Les deux bornes tendent vers 0 : la limite vaut 0."
+        },
+        {
+          "question": "f est continue sur [0 ; 1], avec f(0) = 2 et f(1) = −1. Que peut-on affirmer ?",
+          "choix": ["f(x) = 0 a exactement une solution", "f(x) = 0 a au moins une solution", "f(x) = 0 n’a pas de solution", "f est décroissante"],
+          "bonne": 1,
+          "explication": "0 est compris entre −1 et 2 : le théorème des valeurs intermédiaires donne au moins une solution. Sans monotonie, on ne peut pas affirmer qu’elle est unique."
+        },
+        {
+          "question": "f est continue et strictement croissante de [0 ; 2] sur [1 ; 5]. Sur quel intervalle f⁻¹ est-elle définie ?",
+          "choix": ["[0 ; 2]", "[1 ; 5]", "[0 ; 5]", "[1 ; 2]"],
+          "bonne": 1,
+          "explication": "f⁻¹ est définie sur l’ensemble des images, [1 ; 5], et prend ses valeurs dans [0 ; 2]."
+        }
+      ]
+    },
+    {
+      "id": "derivation",
+      "titre": "Dérivabilité et étude de fonctions",
+      "resume": "Étudier la dérivabilité d’une fonction, dériver une composée, encadrer une fonction par les accroissements finis et repérer un point d’inflexion.",
+      "duree": 14,
+      "labo": "tangente",
+      "sections": [
+        {
+          "titre": "Dérivabilité en un point",
+          "paragraphes": [
+            "f est dérivable en a si le taux [f(a + h) − f(a)] ÷ h a une limite finie quand h tend vers 0. Une fonction dérivable en a y est continue ; la réciproque est fausse.",
+            "On peut étudier séparément la limite à gauche et la limite à droite. Si elles sont finies mais différentes, la courbe a un point anguleux avec deux demi-tangentes. Si le taux tend vers l’infini, la tangente est verticale."
+          ],
+          "exemple": {
+            "enonce": "La fonction f(x) = |x| est-elle dérivable en 0 ?",
+            "solution": [
+              "Pour h > 0, [f(h) − f(0)] ÷ h = h ÷ h = 1.",
+              "Pour h < 0, [f(h) − f(0)] ÷ h = −h ÷ h = −1.",
+              "Les limites à droite et à gauche, 1 et −1, sont différentes.",
+              "Conclusion : f est continue mais pas dérivable en 0 ; sa courbe a un point anguleux."
+            ]
+          }
+        },
+        {
+          "titre": "Dérivée d’une composée et d’une réciproque",
+          "paragraphes": [
+            "Si u est dérivable en x et v dérivable en u(x), alors v∘u est dérivable en x. On en déduit (√u)′ = u′ ÷ (2√u), (uⁿ)′ = n u′ uⁿ⁻¹ et (sin(ax + b))′ = a cos(ax + b).",
+            "Si f est une bijection dérivable et si f′(x) ≠ 0, alors f⁻¹ est dérivable en y = f(x), et sa dérivée vaut 1 ÷ f′(x)."
+          ],
+          "formule": "(v∘u)′ = u′ × (v′∘u) ; (f⁻¹)′(y) = 1 ÷ f′(f⁻¹(y))",
+          "exemple": {
+            "enonce": "Dérivez f(x) = √(x² + 3).",
+            "solution": [
+              "On pose u(x) = x² + 3, toujours positif, avec u′(x) = 2x.",
+              "f′(x) = u′ ÷ (2√u) = 2x ÷ (2√(x² + 3)).",
+              "Conclusion : f′(x) = x ÷ √(x² + 3)."
+            ]
+          }
+        },
+        {
+          "titre": "L’inégalité des accroissements finis",
+          "paragraphes": [
+            "Si f est dérivable sur [a ; b] et si m ≤ f′(x) ≤ M sur cet intervalle, alors m(b − a) ≤ f(b) − f(a) ≤ M(b − a).",
+            "Si |f′(x)| ≤ M sur un intervalle I, alors pour tous a et b de I, |f(b) − f(a)| ≤ M |b − a|. Cette inégalité sert à encadrer une fonction et à étudier des suites."
+          ],
+          "formule": "|f′| ≤ M sur I ⇒ |f(b) − f(a)| ≤ M |b − a|",
+          "exemple": {
+            "enonce": "Montrez que |sin b − sin a| ≤ |b − a| pour tous réels a et b.",
+            "solution": [
+              "La dérivée de sin est cos, et |cos x| ≤ 1 pour tout réel x.",
+              "On applique l’inégalité des accroissements finis avec M = 1.",
+              "Conclusion : |sin b − sin a| ≤ |b − a|."
+            ]
+          }
+        },
+        {
+          "titre": "Convexité et points d’inflexion",
+          "paragraphes": [
+            "Si f″ ≥ 0 sur un intervalle, f y est convexe : sa courbe est au-dessus de ses tangentes. Si f″ ≤ 0, f est concave : la courbe est au-dessous de ses tangentes.",
+            "Quand f″ s’annule en changeant de signe, la courbe traverse sa tangente : c’est un point d’inflexion."
+          ],
+          "exemple": {
+            "enonce": "Cherchez le point d’inflexion de la courbe de f(x) = x³ − 3x².",
+            "solution": [
+              "f′(x) = 3x² − 6x, puis f″(x) = 6x − 6.",
+              "f″ s’annule en 1, négative avant et positive après.",
+              "f(1) = 1 − 3 = −2.",
+              "Conclusion : le point I(1 ; −2) est un point d’inflexion."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Dérivable entraîne continue ; |x| est continue mais pas dérivable en 0.",
+        "(v∘u)′ = u′ × (v′∘u) ; (f⁻¹)′(y) = 1 ÷ f′(x) avec y = f(x).",
+        "Si |f′| ≤ M, alors |f(b) − f(a)| ≤ M |b − a|.",
+        "f″ ≥ 0 : courbe au-dessus des tangentes ; un changement de signe de f″ donne un point d’inflexion."
+      ],
+      "exercices": [
+        {
+          "question": "Quelle est la dérivée de f(x) = sin(2x + 1) ?",
+          "choix": ["cos(2x + 1)", "2 cos(2x + 1)", "−2 cos(2x + 1)", "2 sin(2x + 1)"],
+          "bonne": 1,
+          "explication": "On dérive une composée : (sin u)′ = u′ cos u, avec u = 2x + 1 et u′ = 2. Donc f′(x) = 2 cos(2x + 1)."
+        },
+        {
+          "question": "Que peut-on dire de f(x) = |x − 2| en 2 ?",
+          "choix": ["Elle n’est pas continue", "Elle est continue mais pas dérivable", "Elle est dérivable, de nombre dérivé 0", "Elle est dérivable, de nombre dérivé 1"],
+          "bonne": 1,
+          "explication": "Le taux d’accroissement vaut 1 à droite de 2 et −1 à gauche. La fonction est continue mais pas dérivable en 2."
+        },
+        {
+          "question": "Quelle est la dérivée de f(x) = √(1 + x²) ?",
+          "choix": ["1 ÷ (2√(1 + x²))", "x ÷ √(1 + x²)", "2x ÷ √(1 + x²)", "x √(1 + x²)"],
+          "bonne": 1,
+          "explication": "(√u)′ = u′ ÷ (2√u) avec u′ = 2x : f′(x) = 2x ÷ (2√(1 + x²)) = x ÷ √(1 + x²)."
+        },
+        {
+          "question": "f est dérivable sur [0 ; 3], avec |f′(x)| ≤ 2 et f(0) = 1. Dans quel intervalle se trouve f(3) ?",
+          "choix": ["[−1 ; 3]", "[−5 ; 7]", "[1 ; 7]", "[0 ; 6]"],
+          "bonne": 1,
+          "explication": "|f(3) − f(0)| ≤ 2 × 3 = 6, donc −6 ≤ f(3) − 1 ≤ 6, soit −5 ≤ f(3) ≤ 7."
+        },
+        {
+          "question": "La courbe de f(x) = x³ a-t-elle un point d’inflexion ?",
+          "choix": ["Non", "Oui, en x = 0", "Oui, en x = 1", "Oui, en x = −1"],
+          "bonne": 1,
+          "explication": "f″(x) = 6x s’annule en 0 en passant du signe − au signe + : l’origine est un point d’inflexion."
+        }
+      ]
+    },
+    {
+      "id": "logarithme",
+      "titre": "La fonction logarithme népérien",
+      "resume": "Maîtriser la fonction ln, ses croissances comparées, la dérivée de ln u et le logarithme décimal.",
+      "duree": 13,
+      "sections": [
+        {
+          "titre": "Définition et propriété fondamentale",
+          "paragraphes": [
+            "ln est la primitive de x ↦ 1/x sur ]0 ; +∞[ qui s’annule en 1. Elle est donc dérivable, de dérivée 1/x, et strictement croissante.",
+            "Pour a > 0 fixé, la fonction x ↦ ln(ax) − ln x a une dérivée nulle : elle est constante, égale à sa valeur en 1, ln a. D’où la propriété fondamentale ln(ax) = ln a + ln x.",
+            "On en déduit ln(1/b) = −ln b, ln(a/b) = ln a − ln b et, par récurrence, ln(aⁿ) = n ln a pour tout entier n."
+          ],
+          "formule": "ln(ab) = ln a + ln b, pour a > 0 et b > 0"
+        },
+        {
+          "titre": "Limites et croissances comparées",
+          "paragraphes": [
+            "ln tend vers −∞ en 0⁺ et vers +∞ en +∞. Mais toute puissance de x l’emporte sur ln x : en +∞, ln x ÷ xⁿ tend vers 0, et en 0⁺, xⁿ ln x tend vers 0, pour tout entier n ≥ 1.",
+            "Le nombre dérivé de ln en 1 donne une limite utile : lim (x→0) ln(1 + x) ÷ x = 1."
+          ],
+          "formule": "lim (x→+∞) ln x ÷ xⁿ = 0 ; lim (x→0⁺) xⁿ ln x = 0 ; lim (x→0) ln(1 + x) ÷ x = 1",
+          "exemple": {
+            "enonce": "Calculez lim (x→+∞) (x − ln x).",
+            "solution": [
+              "C’est une forme ∞ − ∞. On factorise par x : x − ln x = x (1 − ln x ÷ x).",
+              "ln x ÷ x tend vers 0, donc la parenthèse tend vers 1.",
+              "Conclusion : x − ln x tend vers +∞."
+            ]
+          }
+        },
+        {
+          "titre": "Dérivée de ln u et primitives",
+          "paragraphes": [
+            "Si u est dérivable et ne s’annule pas sur I, la fonction ln|u| est dérivable sur I, de dérivée u′ ÷ u. Réciproquement, u′ ÷ u a pour primitive ln|u|.",
+            "Avant toute étude, on cherche le domaine : ln u n’existe que là où u > 0."
+          ],
+          "formule": "(ln|u|)′ = u′ ÷ u",
+          "exemple": {
+            "enonce": "Résolvez ln x + ln(x − 1) = ln 2.",
+            "solution": [
+              "Domaine : x > 0 et x − 1 > 0, soit x > 1.",
+              "L’équation s’écrit ln[x(x − 1)] = ln 2, donc x² − x − 2 = 0.",
+              "Les racines sont 2 et −1 ; seule 2 est dans le domaine.",
+              "Conclusion : S = {2}."
+            ]
+          }
+        },
+        {
+          "titre": "Le logarithme décimal",
+          "paragraphes": [
+            "Le logarithme décimal est log x = ln x ÷ ln 10. Il vérifie log 10ⁿ = n : il compte les puissances de 10.",
+            "Il sert en chimie, avec pH = −log[H₃O⁺], et en acoustique pour les décibels. Pour résoudre aˣ = b, on passe au logarithme : x = ln b ÷ ln a."
+          ],
+          "formule": "log x = ln x ÷ ln 10 ; log(10ⁿ) = n",
+          "exemple": {
+            "enonce": "Résolvez 2ˣ = 100.",
+            "solution": [
+              "On prend le logarithme népérien : x ln 2 = ln 100.",
+              "x = ln 100 ÷ ln 2.",
+              "Conclusion : x ≈ 6,64."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "ln(ab) = ln a + ln b découle de la dérivée 1/x.",
+        "Croissances comparées : ln x ÷ xⁿ → 0 en +∞ et xⁿ ln x → 0 en 0⁺.",
+        "lim (x→0) ln(1 + x) ÷ x = 1.",
+        "(ln|u|)′ = u′ ÷ u ; le domaine de ln u est l’ensemble où u > 0.",
+        "log x = ln x ÷ ln 10 et log(10ⁿ) = n."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut lim (x→+∞) ln x ÷ x² ?",
+          "choix": ["0", "1", "+∞", "½"],
+          "bonne": 0,
+          "explication": "Croissances comparées : toute puissance positive de x l’emporte sur ln x en +∞. La limite vaut 0."
+        },
+        {
+          "question": "Que vaut lim (x→0⁺) x ln x ?",
+          "choix": ["−∞", "0", "1", "+∞"],
+          "bonne": 1,
+          "explication": "C’est une forme 0 × ∞, mais x l’emporte sur ln x en 0 : la limite vaut 0."
+        },
+        {
+          "question": "Que vaut lim (x→0) ln(1 + x) ÷ x ?",
+          "choix": ["0", "1", "e", "+∞"],
+          "bonne": 1,
+          "explication": "C’est le taux d’accroissement de ln en 1, qui tend vers ln′(1) = 1/1 = 1."
+        },
+        {
+          "question": "Quel est l’ensemble des solutions de ln(2x) ≤ 0 ?",
+          "choix": ["]0 ; ½]", "]−∞ ; ½]", "[½ ; +∞[", "]0 ; 2]"],
+          "bonne": 0,
+          "explication": "Il faut 2x > 0, et ln(2x) ≤ ln 1 donne 2x ≤ 1. D’où 0 < x ≤ ½."
+        },
+        {
+          "question": "Que vaut log 1 000 ?",
+          "choix": ["3", "10", "100", "ln 3"],
+          "bonne": 0,
+          "explication": "1 000 = 10³, et log(10ⁿ) = n : log 1 000 = 3."
+        }
+      ]
+    },
+    {
+      "id": "exponentielle",
+      "titre": "Exponentielle, puissances et équations différentielles",
+      "resume": "Étudier la fonction exponentielle, les fonctions x ↦ aˣ, et résoudre les équations différentielles y′ = ay + b.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "La fonction exponentielle",
+          "paragraphes": [
+            "exp est la réciproque de ln : elle est définie sur ℝ, strictement positive et strictement croissante. C’est l’unique fonction dérivable égale à sa dérivée et qui vaut 1 en 0.",
+            "Elle transforme les sommes en produits : eᵃ⁺ᵇ = eᵃ eᵇ. Pour une fonction u dérivable, (e^u)′ = u′ e^u."
+          ],
+          "formule": "(eˣ)′ = eˣ ; e⁰ = 1 ; eᵃ⁺ᵇ = eᵃ × eᵇ"
+        },
+        {
+          "titre": "Croissances comparées",
+          "paragraphes": [
+            "En +∞, l’exponentielle l’emporte sur toute puissance : eˣ ÷ xⁿ tend vers +∞. En −∞, xⁿ eˣ tend vers 0.",
+            "Le nombre dérivé de exp en 0 donne lim (x→0) (eˣ − 1) ÷ x = 1."
+          ],
+          "formule": "lim (x→+∞) eˣ ÷ xⁿ = +∞ ; lim (x→−∞) xⁿ eˣ = 0 ; lim (x→0) (eˣ − 1) ÷ x = 1",
+          "exemple": {
+            "enonce": "Calculez lim (x→+∞) x² e⁻ˣ.",
+            "solution": [
+              "x² e⁻ˣ = x² ÷ eˣ = 1 ÷ (eˣ ÷ x²).",
+              "eˣ ÷ x² tend vers +∞.",
+              "Conclusion : x² e⁻ˣ tend vers 0."
+            ]
+          }
+        },
+        {
+          "titre": "Les fonctions x ↦ aˣ",
+          "paragraphes": [
+            "Pour a > 0, on définit aˣ = e^(x ln a). Cette fonction est strictement croissante si a > 1 et strictement décroissante si 0 < a < 1.",
+            "Elle vérifie les mêmes règles que les puissances entières : aˣ⁺ʸ = aˣ aʸ et (aˣ)ʸ = aˣʸ."
+          ],
+          "formule": "aˣ = e^(x ln a) ; (aˣ)′ = (ln a) aˣ",
+          "exemple": {
+            "enonce": "Un capital placé à 5 % par an est multiplié par 1,05 chaque année. Au bout de combien d’années aura-t-il doublé ?",
+            "solution": [
+              "On cherche n tel que 1,05ⁿ ≥ 2.",
+              "En passant au logarithme : n ln 1,05 ≥ ln 2, donc n ≥ ln 2 ÷ ln 1,05 ≈ 14,2.",
+              "Conclusion : le capital a doublé au bout de 15 ans."
+            ]
+          }
+        },
+        {
+          "titre": "Les équations différentielles",
+          "paragraphes": [
+            "Les solutions de y′ = ay, où a est un réel, sont les fonctions x ↦ C e^(ax), C étant une constante. Une condition initiale y(x₀) = y₀ fixe C.",
+            "Pour y′ = ay + b avec a ≠ 0, on ajoute la solution constante −b/a : y = C e^(ax) − b/a. Ce modèle décrit la charge d’un condensateur ou le refroidissement d’un corps."
+          ],
+          "formule": "y′ = ay + b (a ≠ 0) ⇔ y = C e^(ax) − b/a",
+          "exemple": {
+            "enonce": "Résolvez y′ = −2y + 4 avec y(0) = 0.",
+            "solution": [
+              "La solution constante vérifie 0 = −2y + 4, soit y = 2.",
+              "Les solutions sont y = C e^(−2x) + 2.",
+              "y(0) = C + 2 = 0 donne C = −2.",
+              "Conclusion : y(x) = 2 − 2e^(−2x)."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "exp est la seule fonction égale à sa dérivée et valant 1 en 0 ; (e^u)′ = u′ e^u.",
+        "eˣ l’emporte sur toute puissance de x en +∞ ; xⁿ eˣ → 0 en −∞.",
+        "aˣ = e^(x ln a), de dérivée (ln a) aˣ.",
+        "y′ = ay a pour solutions C e^(ax) ; y′ = ay + b a pour solutions C e^(ax) − b/a."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut lim (x→+∞) x² e⁻ˣ ?",
+          "choix": ["0", "1", "+∞", "e"],
+          "bonne": 0,
+          "explication": "x² e⁻ˣ = x² ÷ eˣ, et l’exponentielle l’emporte sur x² : la limite vaut 0."
+        },
+        {
+          "question": "Que vaut lim (x→0) (eˣ − 1) ÷ x ?",
+          "choix": ["0", "1", "e", "+∞"],
+          "bonne": 1,
+          "explication": "C’est le taux d’accroissement de exp en 0, qui tend vers exp′(0) = e⁰ = 1."
+        },
+        {
+          "question": "Quelle est la dérivée de f(x) = 2ˣ ?",
+          "choix": ["x 2ˣ⁻¹", "2ˣ", "(ln 2) 2ˣ", "2ˣ ÷ ln 2"],
+          "bonne": 2,
+          "explication": "2ˣ = e^(x ln 2), donc f′(x) = (ln 2) e^(x ln 2) = (ln 2) 2ˣ. La formule x 2ˣ⁻¹ vaut pour xⁿ, pas pour aˣ."
+        },
+        {
+          "question": "Quelles sont les solutions de l’équation différentielle y′ = 3y ?",
+          "choix": ["y = 3x + C", "y = C e^(3x)", "y = e^(3x) + C", "y = C e^(x/3)"],
+          "bonne": 1,
+          "explication": "Les solutions de y′ = ay sont x ↦ C e^(ax). Ici a = 3."
+        },
+        {
+          "question": "Quelle est la solution de y′ = y qui vérifie y(0) = 2 ?",
+          "choix": ["y = eˣ + 1", "y = 2eˣ", "y = e²ˣ", "y = 2x"],
+          "bonne": 1,
+          "explication": "Les solutions sont C eˣ ; y(0) = C = 2. La fonction eˣ + 1 vaut bien 2 en 0, mais sa dérivée eˣ n’est pas égale à eˣ + 1."
+        }
+      ]
+    },
+    {
+      "id": "integrales",
+      "titre": "Calcul intégral",
+      "resume": "Calculer une intégrale, intégrer par parties, encadrer une intégrale et mesurer des aires et des volumes.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Intégrale et primitives",
+          "paragraphes": [
+            "Si f est continue sur un intervalle I et a un point de I, la fonction F(x) = ∫ₐˣ f(t) dt est la primitive de f qui s’annule en a. Ainsi, toute fonction continue a des primitives.",
+            "Pour toute primitive G de f, ∫ₐᵇ f(t) dt = G(b) − G(a). L’intégrale est linéaire et vérifie la relation de Chasles.",
+            "Si f ≥ 0 sur [a ; b], avec a ≤ b, l’intégrale est positive ; si f ≤ g, l’intégrale de f est inférieure à celle de g."
+          ],
+          "formule": "F(x) = ∫ₐˣ f(t) dt ⇒ F′(x) = f(x) et F(a) = 0"
+        },
+        {
+          "titre": "L’intégration par parties",
+          "paragraphes": [
+            "Si u et v sont dérivables à dérivées continues sur [a ; b], la dérivée du produit uv donne une formule qui transforme l’intégrale.",
+            "On choisit pour u le facteur qui se simplifie en le dérivant, comme un polynôme ou ln x, et pour v′ celui dont on connaît une primitive."
+          ],
+          "formule": "∫ₐᵇ u(x) v′(x) dx = [u(x) v(x)]ₐᵇ − ∫ₐᵇ u′(x) v(x) dx",
+          "exemple": {
+            "enonce": "Calculez ∫₀¹ x eˣ dx.",
+            "solution": [
+              "On pose u(x) = x, donc u′(x) = 1, et v′(x) = eˣ, donc v(x) = eˣ.",
+              "∫₀¹ x eˣ dx = [x eˣ]₀¹ − ∫₀¹ eˣ dx.",
+              "[x eˣ]₀¹ = e, et ∫₀¹ eˣ dx = e − 1.",
+              "Conclusion : l’intégrale vaut e − (e − 1) = 1."
+            ]
+          }
+        },
+        {
+          "titre": "Encadrer une intégrale",
+          "paragraphes": [
+            "Si m ≤ f(x) ≤ M sur [a ; b], alors m(b − a) ≤ ∫ₐᵇ f(x) dx ≤ M(b − a). C’est l’inégalité de la moyenne.",
+            "Elle permet d’estimer une intégrale dont on ne connaît pas de primitive simple."
+          ],
+          "exemple": {
+            "enonce": "Encadrez I = ∫₀¹ e^(−x²) dx.",
+            "solution": [
+              "Pour x dans [0 ; 1], 0 ≤ x² ≤ 1, donc −1 ≤ −x² ≤ 0.",
+              "exp étant croissante, e⁻¹ ≤ e^(−x²) ≤ 1.",
+              "L’intervalle a pour longueur 1.",
+              "Conclusion : 1/e ≤ I ≤ 1, soit environ 0,37 ≤ I ≤ 1."
+            ]
+          }
+        },
+        {
+          "titre": "Aires et volumes",
+          "paragraphes": [
+            "Si f ≥ g sur [a ; b], l’aire entre les deux courbes vaut ∫ₐᵇ (f(x) − g(x)) dx unités d’aire.",
+            "En faisant tourner la courbe de f autour de l’axe des abscisses, on engendre un solide de révolution. Chaque tranche est un disque de rayon |f(x)|."
+          ],
+          "formule": "V = π ∫ₐᵇ f(x)² dx",
+          "exemple": {
+            "enonce": "Calculez le volume engendré par la rotation de la courbe de f(x) = √x, pour x entre 0 et 4, autour de l’axe des abscisses.",
+            "solution": [
+              "f(x)² = x.",
+              "V = π ∫₀⁴ x dx = π [x² ÷ 2]₀⁴ = π × 8.",
+              "Conclusion : V = 8π unités de volume."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "x ↦ ∫ₐˣ f(t) dt est la primitive de f qui s’annule en a.",
+        "Intégration par parties : ∫ u v′ = [uv] − ∫ u′ v.",
+        "Si m ≤ f ≤ M sur [a ; b], l’intégrale est comprise entre m(b − a) et M(b − a).",
+        "Le volume d’un solide de révolution vaut π ∫ₐᵇ f(x)² dx."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut ∫₀^π sin x dx ?",
+          "choix": ["0", "1", "2", "π"],
+          "bonne": 2,
+          "explication": "Une primitive de sin est −cos. L’intégrale vaut −cos π + cos 0 = 1 + 1 = 2."
+        },
+        {
+          "question": "Que vaut ∫₁ᵉ ln x dx ?",
+          "choix": ["0", "1", "e", "e − 1"],
+          "bonne": 1,
+          "explication": "Par parties avec u = ln x et v′ = 1 : [x ln x]₁ᵉ − ∫₁ᵉ 1 dx = e − (e − 1) = 1."
+        },
+        {
+          "question": "Que vaut ∫₁² (1/x²) dx ?",
+          "choix": ["½", "1", "¾", "2"],
+          "bonne": 0,
+          "explication": "Une primitive de 1/x² est −1/x. L’intégrale vaut −½ − (−1) = ½."
+        },
+        {
+          "question": "On pose F(x) = ∫₀ˣ e^(−t²) dt. Que vaut F′(x) ?",
+          "choix": ["e^(−x²)", "−2x e^(−x²)", "e^(−x²) − 1", "On ne peut pas la calculer"],
+          "bonne": 0,
+          "explication": "F est la primitive de t ↦ e^(−t²) qui s’annule en 0. Sa dérivée est donc e^(−x²), même sans formule explicite pour F."
+        },
+        {
+          "question": "Pour tout x de [1 ; 3], on sait que 2 ≤ f(x) ≤ 5. Quel encadrement de ∫₁³ f(x) dx donne l’inégalité de la moyenne ?",
+          "choix": ["Entre 2 et 5", "Entre 4 et 10", "Entre 6 et 15", "Entre 0 et 4"],
+          "bonne": 1,
+          "explication": "L’intervalle a pour longueur 3 − 1 = 2 : l’intégrale est comprise entre 2 × 2 = 4 et 5 × 2 = 10."
+        }
+      ]
+    },
+    {
+      "id": "suites",
+      "titre": "Suites numériques",
+      "resume": "Raisonner par récurrence, étudier les suites arithmétiques et géométriques et démontrer qu’une suite converge.",
+      "duree": 14,
+      "sections": [
+        {
+          "titre": "Le raisonnement par récurrence",
+          "paragraphes": [
+            "Pour démontrer qu’une propriété P(n) est vraie pour tout entier n ≥ n₀, on vérifie qu’elle est vraie au rang n₀ : c’est l’initialisation. Puis on montre que si elle est vraie à un rang n, elle l’est au rang n + 1 : c’est l’hérédité.",
+            "La propriété est alors vraie pour tout n ≥ n₀, comme une rangée de dominos qui tombent tous."
+          ],
+          "exemple": {
+            "enonce": "Démontrez que 2ⁿ ≥ n + 1 pour tout entier naturel n.",
+            "solution": [
+              "Initialisation : pour n = 0, 2⁰ = 1 ≥ 0 + 1. C’est vrai.",
+              "Hérédité : supposons 2ⁿ ≥ n + 1. Alors 2ⁿ⁺¹ = 2 × 2ⁿ ≥ 2n + 2.",
+              "Or 2n + 2 ≥ n + 2, donc 2ⁿ⁺¹ ≥ (n + 1) + 1.",
+              "Conclusion : 2ⁿ ≥ n + 1 pour tout n."
+            ]
+          }
+        },
+        {
+          "titre": "Suites arithmétiques et géométriques",
+          "paragraphes": [
+            "Une suite arithmétique de raison r vérifie uₙ₊₁ = uₙ + r, donc uₙ = u₀ + nr. Une suite géométrique de raison q vérifie vₙ₊₁ = q vₙ, donc vₙ = v₀ qⁿ.",
+            "Si −1 < q < 1, qⁿ tend vers 0 ; si q > 1, qⁿ tend vers +∞ ; si q ≤ −1, qⁿ n’a pas de limite."
+          ],
+          "formule": "1 + 2 + … + n = n(n + 1) ÷ 2 ; 1 + q + … + qⁿ = (1 − qⁿ⁺¹) ÷ (1 − q), q ≠ 1"
+        },
+        {
+          "titre": "Démontrer la convergence",
+          "paragraphes": [
+            "Toute suite croissante et majorée converge ; toute suite décroissante et minorée converge. Pour une suite définie par uₙ₊₁ = f(uₙ) avec f continue, la limite ℓ, si elle existe, vérifie ℓ = f(ℓ).",
+            "Deux suites sont adjacentes si l’une est croissante, l’autre décroissante, et si leur différence tend vers 0. Elles convergent alors vers la même limite."
+          ],
+          "exemple": {
+            "enonce": "On pose u₀ = 0 et uₙ₊₁ = √(2 + uₙ). On admet que la suite est croissante et majorée par 2. Quelle est sa limite ?",
+            "solution": [
+              "Croissante et majorée, la suite converge vers une limite ℓ, avec 0 ≤ ℓ ≤ 2.",
+              "La fonction x ↦ √(2 + x) est continue, donc ℓ = √(2 + ℓ).",
+              "En élevant au carré : ℓ² − ℓ − 2 = 0, de racines 2 et −1.",
+              "Conclusion : comme ℓ ≥ 0, ℓ = 2."
+            ]
+          }
+        },
+        {
+          "titre": "Les suites arithmético-géométriques",
+          "paragraphes": [
+            "Une suite définie par uₙ₊₁ = a uₙ + b, avec a ≠ 1, s’étudie grâce au nombre ℓ tel que ℓ = aℓ + b. La suite vₙ = uₙ − ℓ est alors géométrique de raison a."
+          ],
+          "exemple": {
+            "enonce": "On pose u₀ = 2 et uₙ₊₁ = 0,5 uₙ + 3. Exprimez uₙ en fonction de n et trouvez sa limite.",
+            "solution": [
+              "ℓ = 0,5ℓ + 3 donne ℓ = 6.",
+              "vₙ = uₙ − 6 est géométrique de raison 0,5, avec v₀ = 2 − 6 = −4.",
+              "Donc uₙ = 6 − 4 × 0,5ⁿ.",
+              "Conclusion : 0,5ⁿ tend vers 0, donc uₙ tend vers 6."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Une récurrence demande une initialisation et une hérédité.",
+        "uₙ = u₀ + nr pour une suite arithmétique ; vₙ = v₀ qⁿ pour une suite géométrique.",
+        "qⁿ tend vers 0 si −1 < q < 1, vers +∞ si q > 1.",
+        "Croissante et majorée, une suite converge ; si uₙ₊₁ = f(uₙ) avec f continue, sa limite vérifie ℓ = f(ℓ)."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut lim (n→+∞) 0,9ⁿ ?",
+          "choix": ["0", "0,9", "1", "+∞"],
+          "bonne": 0,
+          "explication": "0,9 est compris entre −1 et 1, donc 0,9ⁿ tend vers 0."
+        },
+        {
+          "question": "Une suite arithmétique a pour premier terme u₀ = 3 et pour raison 4. Que vaut u₁₀ ?",
+          "choix": ["40", "43", "47", "3 × 4¹⁰"],
+          "bonne": 1,
+          "explication": "u₁₀ = u₀ + 10r = 3 + 40 = 43."
+        },
+        {
+          "question": "Que vaut la somme 1 + 2 + 4 + … + 2⁹ ?",
+          "choix": ["511", "1 023", "1 024", "2 047"],
+          "bonne": 1,
+          "explication": "C’est la somme de 10 termes d’une suite géométrique de raison 2 : (2¹⁰ − 1) ÷ (2 − 1) = 1 023."
+        },
+        {
+          "question": "Une suite est croissante et majorée par 5. Que peut-on affirmer ?",
+          "choix": ["Elle converge vers 5", "Elle converge vers une limite inférieure ou égale à 5", "Elle tend vers +∞", "Elle n’a pas de limite"],
+          "bonne": 1,
+          "explication": "Croissante et majorée, elle converge. Sa limite est au plus 5, mais pas forcément égale à 5."
+        },
+        {
+          "question": "On pose uₙ₊₁ = 0,5 uₙ + 3. Vers quelle limite tend la suite ?",
+          "choix": ["3", "6", "0,5", "+∞"],
+          "bonne": 1,
+          "explication": "uₙ − ℓ est géométrique de raison 0,5, avec ℓ = 0,5ℓ + 3, soit ℓ = 6. Elle tend vers 0, donc uₙ tend vers 6."
+        }
+      ]
+    },
+    {
+      "id": "nombres-complexes",
+      "titre": "Nombres complexes et transformations du plan",
+      "resume": "Utiliser la forme exponentielle, les formules de Moivre et d’Euler, les racines n-ièmes et les similitudes.",
+      "duree": 15,
+      "labo": "complexes",
+      "sections": [
+        {
+          "titre": "Forme exponentielle, Moivre et Euler",
+          "paragraphes": [
+            "Tout complexe non nul s’écrit z = r e^(iθ), avec r = |z| et θ un argument. On note e^(iθ) = cos θ + i sin θ.",
+            "La formule de Moivre donne (cos θ + i sin θ)ⁿ = cos(nθ) + i sin(nθ). Les formules d’Euler expriment cos θ et sin θ à l’aide de e^(iθ) et e^(−iθ) ; elles servent à linéariser."
+          ],
+          "formule": "cos θ = (e^(iθ) + e^(−iθ)) ÷ 2 ; sin θ = (e^(iθ) − e^(−iθ)) ÷ (2i)",
+          "exemple": {
+            "enonce": "Linéarisez cos² θ.",
+            "solution": [
+              "cos² θ = (e^(iθ) + e^(−iθ))² ÷ 4 = (e^(2iθ) + 2 + e^(−2iθ)) ÷ 4.",
+              "Or e^(2iθ) + e^(−2iθ) = 2 cos(2θ).",
+              "Conclusion : cos² θ = (1 + cos 2θ) ÷ 2."
+            ]
+          }
+        },
+        {
+          "titre": "Les racines n-ièmes",
+          "paragraphes": [
+            "L’équation zⁿ = 1 a exactement n solutions, les racines n-ièmes de l’unité : e^(2ikπ/n), pour k = 0, 1, …, n − 1. Elles forment un polygone régulier inscrit dans le cercle unité, et leur somme est nulle.",
+            "Plus généralement, si a = ρ e^(iα) avec ρ > 0, les solutions de zⁿ = a sont les nombres ρ^(1/n) e^(i(α + 2kπ)/n)."
+          ],
+          "formule": "zⁿ = 1 ⇔ z = e^(2ikπ/n), k ∈ {0 ; 1 ; … ; n − 1}",
+          "exemple": {
+            "enonce": "Donnez les racines cubiques de l’unité.",
+            "solution": [
+              "Pour n = 3 : 1, e^(2iπ/3) et e^(4iπ/3).",
+              "On note j = e^(2iπ/3) = −½ + i√3/2 ; la troisième racine est j² = j̄.",
+              "Elles forment un triangle équilatéral, et 1 + j + j² = 0."
+            ]
+          }
+        },
+        {
+          "titre": "Équation du second degré à coefficients complexes",
+          "paragraphes": [
+            "Pour az² + bz + c = 0 avec a, b, c complexes, on calcule Δ = b² − 4ac, puis une racine carrée δ de Δ. Les solutions sont (−b − δ) ÷ (2a) et (−b + δ) ÷ (2a).",
+            "Pour trouver δ = x + iy, on résout x² − y² = Re(Δ), 2xy = Im(Δ) et x² + y² = |Δ|."
+          ],
+          "exemple": {
+            "enonce": "Résolvez z² − 3z + 3 − i = 0.",
+            "solution": [
+              "Δ = 9 − 4(3 − i) = −3 + 4i, et |Δ| = 5.",
+              "x² − y² = −3 et x² + y² = 5 donnent x² = 1 et y² = 4 ; 2xy = 4 > 0, donc δ = 1 + 2i.",
+              "z = (3 ± (1 + 2i)) ÷ 2.",
+              "Conclusion : S = {2 + i ; 1 − i}."
+            ]
+          }
+        },
+        {
+          "titre": "Transformations du plan",
+          "paragraphes": [
+            "Si A et B ont pour affixes a et b, la distance AB vaut |b − a|. L’angle orienté (AB⃗, AC⃗) est un argument de (c − a) ÷ (b − a).",
+            "L’écriture z′ = z + b est une translation ; z′ − ω = k(z − ω), avec k réel non nul, une homothétie de centre ω ; z′ − ω = e^(iθ)(z − ω) une rotation d’angle θ.",
+            "z′ = az + b, avec a ≠ 0 et a ≠ 1, est une similitude directe de rapport |a|, d’angle arg a, dont le centre ω vérifie ω = aω + b."
+          ],
+          "formule": "z′ = az + b : rapport |a|, angle arg a, centre ω = b ÷ (1 − a)",
+          "exemple": {
+            "enonce": "Donnez les éléments de la similitude z′ = (1 + i) z + 1.",
+            "solution": [
+              "Rapport : |1 + i| = √2. Angle : arg(1 + i) = π/4.",
+              "Centre : ω = 1 ÷ (1 − (1 + i)) = 1 ÷ (−i) = i.",
+              "Conclusion : similitude de centre d’affixe i, de rapport √2 et d’angle π/4."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Moivre : (cos θ + i sin θ)ⁿ = cos nθ + i sin nθ ; Euler permet de linéariser.",
+        "zⁿ = 1 a n solutions e^(2ikπ/n), sommets d’un polygone régulier, de somme nulle.",
+        "Avec des coefficients complexes, on cherche une racine carrée δ de Δ.",
+        "z′ = az + b est une similitude directe de rapport |a| et d’angle arg a."
+      ],
+      "exercices": [
+        {
+          "question": "Que vaut (cos π/6 + i sin π/6)⁶ ?",
+          "choix": ["1", "−1", "i", "6"],
+          "bonne": 1,
+          "explication": "Par la formule de Moivre : cos(6 × π/6) + i sin(6 × π/6) = cos π + i sin π = −1."
+        },
+        {
+          "question": "Combien l’équation z⁵ = 1 a-t-elle de solutions dans ℂ ?",
+          "choix": ["1", "2", "5", "Une infinité"],
+          "bonne": 2,
+          "explication": "L’équation zⁿ = 1 a exactement n solutions, les racines n-ièmes de l’unité : ici 5."
+        },
+        {
+          "question": "Avec j = e^(2iπ/3), que vaut 1 + j + j² ?",
+          "choix": ["0", "1", "3", "j"],
+          "bonne": 0,
+          "explication": "La somme des racines n-ièmes de l’unité est nulle. C’est aussi la somme géométrique (1 − j³) ÷ (1 − j), où j³ = 1."
+        },
+        {
+          "question": "Quelle transformation a pour écriture complexe z′ = iz ?",
+          "choix": ["La symétrie par rapport à l’axe des abscisses", "La rotation de centre O et d’angle π/2", "L’homothétie de centre O et de rapport i", "La translation de vecteur i"],
+          "bonne": 1,
+          "explication": "i = e^(iπ/2) : z′ = e^(iπ/2) z est la rotation de centre O et d’angle π/2."
+        },
+        {
+          "question": "A et B ont pour affixes 1 + i et 4 + 5i. Quelle est la distance AB ?",
+          "choix": ["5", "7", "√41", "25"],
+          "bonne": 0,
+          "explication": "AB = |(4 + 5i) − (1 + i)| = |3 + 4i| = √(9 + 16) = 5."
+        }
+      ]
+    },
+    {
+      "id": "arithmetique",
+      "titre": "Arithmétique",
+      "resume": "Utiliser la division euclidienne, les congruences, le PGCD, les théorèmes de Bézout et de Gauss, et les nombres premiers.",
+      "duree": 15,
+      "sections": [
+        {
+          "titre": "Division euclidienne et numération",
+          "paragraphes": [
+            "Pour tout entier relatif a et tout entier naturel b non nul, il existe un unique couple (q ; r) d’entiers tel que a = bq + r et 0 ≤ r < b. q est le quotient, r le reste.",
+            "On dit que b divise a quand le reste est nul. Si d divise a et b, d divise toute combinaison au + bv.",
+            "Les divisions successives par 2 donnent l’écriture binaire d’un nombre : 13 = 8 + 4 + 1 s’écrit 1101 en base 2."
+          ],
+          "formule": "a = bq + r, avec 0 ≤ r < b",
+          "exemple": {
+            "enonce": "Effectuez la division euclidienne de −17 par 5.",
+            "solution": [
+              "Il faut un reste r avec 0 ≤ r < 5.",
+              "−17 = 5 × (−4) + 3.",
+              "Conclusion : q = −4 et r = 3. Le couple (−3 ; −2) ne convient pas, car un reste ne peut pas être négatif."
+            ]
+          }
+        },
+        {
+          "titre": "Les congruences",
+          "paragraphes": [
+            "a est congru à b modulo n, noté a ≡ b (mod n), si n divise a − b : a et b ont alors le même reste dans la division par n.",
+            "Les congruences se conservent par addition, par multiplication et par passage aux puissances. Elles permettent de trouver le reste d’une très grande puissance."
+          ],
+          "formule": "a ≡ b (mod n) ⇒ a + c ≡ b + c, ac ≡ bc et aᵏ ≡ bᵏ (mod n)",
+          "exemple": {
+            "enonce": "Quel est le reste de 2¹⁰⁰ dans la division par 7 ?",
+            "solution": [
+              "2³ = 8 ≡ 1 (mod 7).",
+              "100 = 3 × 33 + 1, donc 2¹⁰⁰ = (2³)³³ × 2 ≡ 1³³ × 2 (mod 7).",
+              "Conclusion : le reste vaut 2."
+            ]
+          }
+        },
+        {
+          "titre": "PGCD, Bézout et Gauss",
+          "paragraphes": [
+            "L’algorithme d’Euclide calcule le PGCD : le PGCD de a et b est le dernier reste non nul des divisions successives. Deux entiers sont premiers entre eux si leur PGCD vaut 1.",
+            "Théorème de Bézout : a et b sont premiers entre eux si et seulement s’il existe des entiers u et v tels que au + bv = 1. Théorème de Gauss : si a divise bc et si a est premier avec b, alors a divise c.",
+            "Le PPCM vérifie PGCD(a, b) × PPCM(a, b) = a × b, pour a et b positifs."
+          ],
+          "formule": "PGCD(a, b) = 1 ⇔ il existe u, v entiers tels que au + bv = 1",
+          "exemple": {
+            "enonce": "Calculez PGCD(252, 198) par l’algorithme d’Euclide, puis le PPCM.",
+            "solution": [
+              "252 = 198 × 1 + 54 ; 198 = 54 × 3 + 36 ; 54 = 36 × 1 + 18 ; 36 = 18 × 2 + 0.",
+              "Le dernier reste non nul est 18 : PGCD(252, 198) = 18.",
+              "PPCM = 252 × 198 ÷ 18 = 2 772."
+            ]
+          }
+        },
+        {
+          "titre": "Les nombres premiers",
+          "paragraphes": [
+            "Un nombre premier a exactement deux diviseurs : 1 et lui-même. Il en existe une infinité, et tout entier supérieur à 1 se décompose de façon unique en produit de facteurs premiers.",
+            "Pour tester si n est premier, il suffit d’essayer les diviseurs premiers inférieurs ou égaux à √n. Petit théorème de Fermat : si p est premier et ne divise pas a, alors aᵖ⁻¹ ≡ 1 (mod p)."
+          ],
+          "formule": "p premier, p ne divise pas a ⇒ aᵖ⁻¹ ≡ 1 (mod p)"
+        }
+      ],
+      "aRetenir": [
+        "Division euclidienne : a = bq + r avec 0 ≤ r < b.",
+        "Les congruences modulo n se conservent par somme, produit et puissance.",
+        "Le PGCD est le dernier reste non nul de l’algorithme d’Euclide.",
+        "Bézout : PGCD(a, b) = 1 ⇔ au + bv = 1 pour des entiers u et v ; Gauss : a | bc et PGCD(a, b) = 1 ⇒ a | c.",
+        "Petit théorème de Fermat : aᵖ⁻¹ ≡ 1 (mod p) si p est premier et ne divise pas a."
+      ],
+      "exercices": [
+        {
+          "question": "Quel est le reste de la division euclidienne de 100 par 7 ?",
+          "choix": ["1", "2", "3", "14"],
+          "bonne": 1,
+          "explication": "100 = 7 × 14 + 2, et 0 ≤ 2 < 7 : le reste vaut 2."
+        },
+        {
+          "question": "Que vaut 3⁴ modulo 5 ?",
+          "choix": ["0", "1", "3", "4"],
+          "bonne": 1,
+          "explication": "3⁴ = 81 = 5 × 16 + 1, donc 3⁴ ≡ 1 (mod 5). C’est aussi le petit théorème de Fermat avec p = 5."
+        },
+        {
+          "question": "Que vaut PGCD(84, 36) ?",
+          "choix": ["6", "12", "18", "36"],
+          "bonne": 1,
+          "explication": "84 = 36 × 2 + 12, puis 36 = 12 × 3 + 0. Le dernier reste non nul est 12."
+        },
+        {
+          "question": "Quel nombre s’écrit 1101 en base 2 ?",
+          "choix": ["11", "13", "1 101", "5"],
+          "bonne": 1,
+          "explication": "1101 en base 2 vaut 1 × 8 + 1 × 4 + 0 × 2 + 1 × 1 = 13."
+        },
+        {
+          "question": "221 est-il un nombre premier ?",
+          "choix": ["Oui", "Non, il vaut 13 × 17", "Non, il est pair", "Non, il vaut 11 × 21"],
+          "bonne": 1,
+          "explication": "√221 ≈ 14,9 : on teste les premiers jusqu’à 13. 221 = 13 × 17, il n’est donc pas premier."
+        }
+      ]
+    }
+  ]
+}

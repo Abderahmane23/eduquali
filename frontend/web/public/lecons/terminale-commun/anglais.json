@@ -1,0 +1,504 @@
+{
+  "id": "anglais",
+  "nom": "Anglais",
+  "niveau": "Terminale",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "relative-clauses",
+      "titre": "Relative clauses: who, which, that, whose, where",
+      "resume": "Relier deux phrases avec un pronom relatif et distinguer la relative essentielle de la relative explicative.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Les pronoms relatifs",
+          "paragraphes": [
+            "Une proposition relative donne une information sur un nom. Who renvoie à une personne, which à une chose ou à un animal, that à une personne ou à une chose.",
+            "Whose exprime la possession : « the student whose phone rang ». Where renvoie à un lieu et when à un moment : « the town where I was born », « the day when we met »."
+          ],
+          "formule": "who (personne) · which (chose) · that (les deux) · whose (possession) · where (lieu)",
+          "exemple": {
+            "enonce": "Reliez : « I met a doctor. She works in Kankan. »",
+            "solution": [
+              "Le nom repris est « a doctor », une personne : on emploie who (ou that).",
+              "« She » disparaît : le pronom relatif le remplace.",
+              "Résultat : I met a doctor who works in Kankan."
+            ]
+          }
+        },
+        {
+          "titre": "Relative essentielle ou explicative",
+          "paragraphes": [
+            "La relative essentielle (defining) est nécessaire pour savoir de qui ou de quoi l’on parle. Elle s’écrit sans virgules, et that y est possible : « The book that you lent me is great. »",
+            "La relative explicative (non-defining) ajoute une information en plus, entre virgules. That y est interdit : « Conakry, which is the capital, lies on the coast. »"
+          ]
+        },
+        {
+          "titre": "Omettre le pronom relatif",
+          "paragraphes": [
+            "Dans une relative essentielle, on peut omettre le pronom quand il est complément du verbe, et non sujet. Dans « The film (that) we watched was long », le sujet de watched est we : that peut disparaître.",
+            "Quand le pronom est sujet, on le garde : « The man who lives next door is a teacher. » Sans who, la phrase serait fausse.",
+            "Une préposition peut se placer à la fin de la relative, surtout à l’oral : « the house (that) I live in »."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Who renvoie à une personne, which à une chose, that aux deux ; whose exprime la possession et where le lieu.",
+        "La relative essentielle n’a pas de virgules ; la relative explicative est entre virgules et n’accepte pas that.",
+        "On peut omettre le pronom d’une relative essentielle quand il n’est pas sujet.",
+        "Le pronom relatif remplace le nom ou le pronom qu’il reprend : on ne répète pas « she » ou « it »."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « The girl … won the prize is my cousin. »",
+          "choix": ["which", "who", "whose", "where"],
+          "bonne": 1,
+          "explication": "On parle d’une personne, et le pronom est sujet de won : on emploie who."
+        },
+        {
+          "question": "Complétez : « This is the village … my father was born. »",
+          "choix": ["which", "who", "whose", "where"],
+          "bonne": 3,
+          "explication": "Le nom « village » est un lieu, et la relative dit ce qui s’y passe : on emploie where."
+        },
+        {
+          "question": "Complétez : « I know a farmer … fields are near the Niger. »",
+          "choix": ["whose", "who", "which", "that"],
+          "bonne": 0,
+          "explication": "Les champs appartiennent au fermier : la possession s’exprime avec whose."
+        },
+        {
+          "question": "Quelle phrase est correcte ?",
+          "choix": [
+            "Conakry, that is the capital, is on the coast.",
+            "Conakry which is the capital, is on the coast.",
+            "Conakry, which is the capital, is on the coast.",
+            "Conakry, who is the capital, is on the coast."
+          ],
+          "bonne": 2,
+          "explication": "La relative est explicative : elle se place entre deux virgules et n’accepte pas that. Une ville est une chose : on emploie which."
+        },
+        {
+          "question": "Dans quelle phrase peut-on omettre le pronom relatif ?",
+          "choix": [
+            "The man who called you is here.",
+            "The letter that she wrote was long.",
+            "The dog which bit him ran away.",
+            "The teacher who teaches us is kind."
+          ],
+          "bonne": 1,
+          "explication": "Dans « the letter that she wrote », le sujet de wrote est she : that est complément et peut disparaître. Dans les autres phrases, le pronom est sujet."
+        }
+      ]
+    },
+    {
+      "id": "modal-verbs",
+      "titre": "Modal verbs: obligation, advice and deduction",
+      "resume": "Exprimer l’obligation, le conseil, la possibilité et la déduction avec must, have to, should, might et can’t.",
+      "duree": 9,
+      "sections": [
+        {
+          "titre": "Obligation et interdiction",
+          "paragraphes": [
+            "Must exprime une obligation que le locuteur ressent ou impose : « I must study tonight. » Have to exprime une obligation qui vient de l’extérieur, d’une règle ou d’une autorité : « We have to wear a uniform. »",
+            "Mustn’t exprime une interdiction : « You mustn’t smoke here. » Don’t have to signifie que ce n’est pas nécessaire : « You don’t have to come » veut dire « vous n’êtes pas obligé de venir ».",
+            "Must n’a pas de forme passée : on emploie had to. « Yesterday I had to walk to school. »"
+          ]
+        },
+        {
+          "titre": "Conseil et possibilité",
+          "paragraphes": [
+            "Should et ought to donnent un conseil : « You should drink more water. » Should have + participe passé exprime un reproche ou un regret : « You should have told me. »",
+            "May, might et could expriment une possibilité : « It might rain this afternoon. » Can exprime la capacité ou la permission, et could la capacité passée : « He could swim at six. »"
+          ]
+        },
+        {
+          "titre": "La déduction au présent et au passé",
+          "paragraphes": [
+            "Must exprime une quasi-certitude et can’t une impossibilité logique. « He must be tired: he worked all night. » « She can’t be at home: her car isn’t there. »",
+            "Pour une déduction sur le passé, on emploie le modal suivi de have et du participe passé. « The road is wet: it must have rained. » « He can’t have seen us. »"
+          ],
+          "formule": "must / might / can’t + have + participe passé → déduction sur le passé",
+          "exemple": {
+            "enonce": "Traduisez : « Il a dû perdre ses clés. » (vous le déduisez, vous ne l’avez pas vu)",
+            "solution": [
+              "« Il a dû » exprime ici une déduction, pas une obligation.",
+              "Déduction sur le passé : must + have + participe passé.",
+              "Résultat : He must have lost his keys."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Must et have to expriment l’obligation ; mustn’t l’interdiction ; don’t have to l’absence d’obligation.",
+        "Should donne un conseil ; should have + participe passé exprime un reproche ou un regret.",
+        "Must exprime une quasi-certitude et can’t une impossibilité logique.",
+        "Pour déduire sur le passé : must, might ou can’t + have + participe passé."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « In Guinea, drivers … drive on the right. » (c’est la loi)",
+          "choix": ["should", "have to", "might", "can"],
+          "bonne": 1,
+          "explication": "L’obligation vient d’une règle extérieure, le code de la route : on emploie have to."
+        },
+        {
+          "question": "« You don’t have to pay » signifie :",
+          "choix": [
+            "Vous ne devez pas payer, c’est interdit.",
+            "Vous devriez payer.",
+            "Vous avez peut-être payé.",
+            "Vous n’êtes pas obligé de payer."
+          ],
+          "bonne": 3,
+          "explication": "Don’t have to exprime l’absence d’obligation. L’interdiction se dit mustn’t."
+        },
+        {
+          "question": "Complétez : « The lights are off. They … be at home. »",
+          "choix": ["must", "should", "can’t", "have to"],
+          "bonne": 2,
+          "explication": "Les lumières éteintes rendent leur présence impossible à vos yeux : l’impossibilité logique se dit can’t."
+        },
+        {
+          "question": "Complétez : « The ground is wet. It … rained last night. »",
+          "choix": ["must have", "must", "can’t have", "should"],
+          "bonne": 0,
+          "explication": "On déduit un fait passé à partir d’un indice présent : must + have + participe passé, « it must have rained »."
+        },
+        {
+          "question": "Quelle phrase exprime un conseil ?",
+          "choix": ["You must leave now.", "You should see a doctor.", "You can’t be serious.", "You might be late."],
+          "bonne": 1,
+          "explication": "Should sert à conseiller. Must impose, can’t exprime une impossibilité, might une possibilité."
+        }
+      ]
+    },
+    {
+      "id": "wishes-regrets",
+      "titre": "Wishes and regrets: I wish, if only",
+      "resume": "Exprimer un souhait ou un regret sur le présent et sur le passé avec I wish et if only.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Un regret sur le présent",
+          "paragraphes": [
+            "Pour regretter une situation présente, on emploie I wish ou if only suivis du prétérit. « I wish I had a computer » signifie « je regrette de ne pas avoir d’ordinateur ».",
+            "Avec be, la langue soignée emploie were à toutes les personnes : « I wish I were taller. » « If only it were Friday! »"
+          ],
+          "formule": "I wish / If only + prétérit → regret sur le présent"
+        },
+        {
+          "titre": "Un regret sur le passé",
+          "paragraphes": [
+            "Pour regretter un fait passé, on emploie I wish ou if only suivis du past perfect. « I wish I had studied harder » signifie « je regrette de ne pas avoir travaillé davantage ».",
+            "Should have + participe passé exprime aussi un regret : « I should have listened to my teacher. »"
+          ],
+          "formule": "I wish / If only + past perfect (had + participe passé) → regret sur le passé",
+          "exemple": {
+            "enonce": "Exprimez un regret à partir de : « I didn’t revise for the mock exam. »",
+            "solution": [
+              "Le fait est passé : on emploie I wish + past perfect.",
+              "La phrase de départ est négative ; le regret devient affirmatif.",
+              "Résultat : I wish I had revised for the mock exam."
+            ]
+          }
+        },
+        {
+          "titre": "Vouloir qu’une chose change : wish + would",
+          "paragraphes": [
+            "I wish suivi de would exprime l’agacement ou le désir qu’une autre personne change de comportement. « I wish you would stop talking » : le locuteur voudrait que l’autre se taise.",
+            "On n’emploie pas wish + would pour soi-même. Pour une capacité, on dit « I wish I could » : « I wish I could sing. »"
+          ]
+        }
+      ],
+      "aRetenir": [
+        "I wish ou if only + prétérit exprime un regret sur le présent.",
+        "I wish ou if only + past perfect exprime un regret sur le passé.",
+        "Avec be, on emploie were à toutes les personnes dans la langue soignée.",
+        "I wish + would exprime l’agacement face au comportement d’une autre personne."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « I wish I … more time to read. » (je n’en ai pas)",
+          "choix": ["have", "had", "have had", "will have"],
+          "bonne": 1,
+          "explication": "Regret sur le présent : I wish + prétérit, « I wish I had more time »."
+        },
+        {
+          "question": "Complétez : « If only I … the bus this morning! » (je l’ai raté)",
+          "choix": ["didn’t miss", "don’t miss", "hadn’t missed", "wouldn’t miss"],
+          "bonne": 2,
+          "explication": "Le fait est passé : if only + past perfect, « If only I hadn’t missed the bus »."
+        },
+        {
+          "question": "Complétez : « I wish it … so hot in Conakry today. »",
+          "choix": ["weren’t", "isn’t", "won’t be", "hasn’t been"],
+          "bonne": 0,
+          "explication": "Regret sur le présent avec be : I wish + were, ici à la forme négative, « weren’t »."
+        },
+        {
+          "question": "« I should have called her. » exprime :",
+          "choix": ["une obligation présente", "une déduction", "une permission", "un regret sur le passé"],
+          "bonne": 3,
+          "explication": "Should have + participe passé exprime un regret : l’appel aurait dû avoir lieu, mais il n’a pas eu lieu."
+        },
+        {
+          "question": "Quelle phrase exprime l’agacement envers une autre personne ?",
+          "choix": ["I wish I were rich.", "I wish you would close the door.", "I wish I had gone.", "I wish I could swim."],
+          "bonne": 1,
+          "explication": "Wish + would porte sur le comportement d’une autre personne que l’on voudrait voir changer."
+        }
+      ]
+    },
+    {
+      "id": "gerund-infinitive",
+      "titre": "Gerund or infinitive: -ing or to",
+      "resume": "Savoir quand employer la forme en -ing et quand employer to + base verbale après un verbe.",
+      "duree": 8,
+      "sections": [
+        {
+          "titre": "Verbes suivis de -ing",
+          "paragraphes": [
+            "Après certains verbes, on emploie le gérondif, la forme en -ing : enjoy, avoid, finish, mind, keep, suggest, can’t stand. « I enjoy reading. » « She avoided answering. »",
+            "La forme en -ing s’emploie aussi après une préposition : « He is good at drawing », « I’m interested in learning Chinese », « Thank you for helping me ».",
+            "Elle peut aussi être sujet de la phrase : « Swimming is good for your health. »"
+          ]
+        },
+        {
+          "titre": "Verbes suivis de to + base verbale",
+          "paragraphes": [
+            "D’autres verbes sont suivis de l’infinitif avec to : want, decide, hope, plan, refuse, promise, would like. « I want to become a doctor. » « They decided to leave. »",
+            "L’infinitif avec to exprime aussi le but : « She went to Labé to visit her aunt. » On ne dit pas « for visit »."
+          ],
+          "formule": "enjoy / avoid / finish + -ing · want / decide / hope + to + base verbale"
+        },
+        {
+          "titre": "Quand le sens change",
+          "paragraphes": [
+            "Avec stop, remember et forget, le sens change selon la forme. « He stopped smoking » : il a arrêté de fumer. « He stopped to smoke » : il s’est arrêté pour fumer.",
+            "« I remember locking the door » : je me souviens de l’avoir fermée. « Remember to lock the door » : pensez à la fermer."
+          ],
+          "exemple": {
+            "enonce": "Choisissez : « Don’t forget (to buy / buying) bread on your way home. »",
+            "solution": [
+              "L’action n’est pas encore faite : il s’agit de penser à la faire.",
+              "Forget + to + base verbale renvoie à une action à faire.",
+              "Résultat : Don’t forget to buy bread on your way home."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Enjoy, avoid, finish, mind et keep sont suivis de la forme en -ing.",
+        "Want, decide, hope, plan et refuse sont suivis de to + base verbale.",
+        "Après une préposition, on emploie toujours la forme en -ing.",
+        "Avec stop, remember et forget, la forme choisie change le sens de la phrase."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « My brother enjoys … football. »",
+          "choix": ["play", "to play", "playing", "played"],
+          "bonne": 2,
+          "explication": "Enjoy est suivi de la forme en -ing : « enjoys playing »."
+        },
+        {
+          "question": "Complétez : « We hope … the exam. »",
+          "choix": ["to pass", "pass", "passing", "passed"],
+          "bonne": 0,
+          "explication": "Hope est suivi de to + base verbale : « We hope to pass the exam »."
+        },
+        {
+          "question": "Complétez : « She is good at … maths problems. »",
+          "choix": ["solve", "to solve", "solved", "solving"],
+          "bonne": 3,
+          "explication": "Après la préposition at, on emploie la forme en -ing : « good at solving »."
+        },
+        {
+          "question": "« He stopped to talk to me » signifie :",
+          "choix": [
+            "Il a cessé de me parler.",
+            "Il s’est arrêté pour me parler.",
+            "Il ne m’a jamais parlé.",
+            "Il me parlera plus tard."
+          ],
+          "bonne": 1,
+          "explication": "Stop + to exprime le but : il s’est arrêté pour parler. « He stopped talking to me » voudrait dire qu’il a cessé de parler."
+        },
+        {
+          "question": "Quelle phrase exprime correctement le but ?",
+          "choix": [
+            "I went to the market for buy rice.",
+            "I went to the market buying rice.",
+            "I went to the market to buy rice.",
+            "I went to the market for to buy rice."
+          ],
+          "bonne": 2,
+          "explication": "Le but s’exprime avec to + base verbale : « to buy rice ». « for buy » et « for to buy » sont fautifs."
+        }
+      ]
+    },
+    {
+      "id": "argumentative-essay",
+      "titre": "Linking words and the argumentative essay",
+      "resume": "Organiser un essai argumenté en anglais avec une introduction, des paragraphes clairs et des mots de liaison.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Les mots de liaison",
+          "paragraphes": [
+            "Pour ajouter une idée : moreover, furthermore, in addition, besides. Pour opposer : however, nevertheless, on the other hand, whereas.",
+            "Pour la cause : because, since, as, because of. Pour la conséquence : so, therefore, as a result, consequently.",
+            "Although et even though sont suivis d’une proposition ; despite et in spite of, d’un nom ou d’une forme en -ing. « Although it was raining, we went out. » « Despite the rain, we went out. »"
+          ],
+          "formule": "although + sujet + verbe · despite + nom ou -ing"
+        },
+        {
+          "titre": "Le plan de l’essai",
+          "paragraphes": [
+            "L’introduction présente le sujet et annonce votre position ou la question traitée. Chaque paragraphe du développement commence par une phrase qui donne son idée principale, la topic sentence, puis l’explique et l’illustre.",
+            "La conclusion résume les idées et répond clairement à la question. Elle commence souvent par « To conclude » ou « In conclusion »."
+          ]
+        },
+        {
+          "titre": "Donner son opinion",
+          "paragraphes": [
+            "Pour exprimer votre avis : in my opinion, I believe that, it seems to me that. Pour présenter l’autre camp : some people argue that, it is often said that.",
+            "Écrivez des phrases simples et correctes plutôt que longues et fautives. Relisez pour vérifier les temps, les accords et le -s de la troisième personne du singulier."
+          ],
+          "exemple": {
+            "enonce": "Sujet : « Should mobile phones be allowed at school? » Rédigez une introduction courte.",
+            "solution": [
+              "Présenter le sujet : Today, most young people in Guinea have a mobile phone.",
+              "Poser la question : Some people think phones should be allowed at school, while others want to ban them.",
+              "Annoncer la position : In my opinion, phones can be useful in class, but only under strict rules."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "Moreover ajoute, however oppose, therefore annonce une conséquence.",
+        "Although est suivi d’une proposition ; despite d’un nom ou d’une forme en -ing.",
+        "Chaque paragraphe commence par une topic sentence qui donne son idée principale.",
+        "La conclusion répond clairement à la question posée."
+      ],
+      "exercices": [
+        {
+          "question": "Complétez : « … the road was bad, we arrived on time. »",
+          "choix": ["Despite", "Because", "Although", "Therefore"],
+          "bonne": 2,
+          "explication": "La suite est une proposition avec un sujet et un verbe (the road was) : on emploie although."
+        },
+        {
+          "question": "Complétez : « … the heavy rain, the match continued. »",
+          "choix": ["Despite", "Although", "However", "So"],
+          "bonne": 0,
+          "explication": "La suite est un groupe nominal (the heavy rain) : on emploie despite."
+        },
+        {
+          "question": "Quel mot introduit une conséquence ?",
+          "choix": ["However", "Although", "Whereas", "Therefore"],
+          "bonne": 3,
+          "explication": "Therefore signifie « donc ». However et whereas opposent, although concède."
+        },
+        {
+          "question": "Quel mot ajoute une idée ?",
+          "choix": ["Nevertheless", "Moreover", "Whereas", "Despite"],
+          "bonne": 1,
+          "explication": "Moreover signifie « de plus ». Les trois autres mots expriment une opposition ou une concession."
+        },
+        {
+          "question": "Où place-t-on la topic sentence ?",
+          "choix": [
+            "À la fin de l’essai",
+            "Dans le titre",
+            "Au début de chaque paragraphe du développement",
+            "Dans la conclusion seulement"
+          ],
+          "bonne": 2,
+          "explication": "La topic sentence ouvre le paragraphe et annonce son idée principale ; le reste du paragraphe l’explique et l’illustre."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-development",
+      "titre": "Vocabulary: work, technology and development",
+      "resume": "Employer le vocabulaire du travail, des technologies et du développement, fréquent dans les textes du BAC.",
+      "duree": 7,
+      "sections": [
+        {
+          "titre": "Work and employment",
+          "paragraphes": [
+            "Mots utiles : a job (un emploi), unemployment (le chômage), a salary ou wages (un salaire), to apply for a job (postuler), a job interview (un entretien d’embauche), skills (les compétences).",
+            "Work est indénombrable au sens de « travail » : on ne dit pas « a work » pour un emploi. On dit « I’m looking for a job » ou « I’m looking for work »."
+          ],
+          "exemple": {
+            "enonce": "Traduisez : « Elle a postulé pour un emploi dans une banque. »",
+            "solution": [
+              "« postuler pour » se dit apply for.",
+              "« un emploi » se dit a job.",
+              "Résultat : She applied for a job in a bank."
+            ]
+          }
+        },
+        {
+          "titre": "Technology",
+          "paragraphes": [
+            "Mots utiles : a smartphone, the internet, a website, to download (télécharger), to upload (mettre en ligne), social media (les réseaux sociaux), a device (un appareil).",
+            "Pour parler des effets : it makes communication easier, it saves time, it can be addictive (créer une dépendance), fake news (les fausses informations)."
+          ]
+        },
+        {
+          "titre": "Development",
+          "paragraphes": [
+            "Mots utiles : a developing country (un pays en développement), poverty (la pauvreté), growth (la croissance), health care (les soins de santé), access to clean water (l’accès à l’eau potable).",
+            "Exemple : « Guinea has large reserves of bauxite, the ore used to make aluminium. Natural resources can help a country to develop if the income is well managed. »",
+            "Le verbe develop porte l’accent sur la deuxième syllabe : de-VE-lop."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "A job est un emploi ; work, au sens de travail, est indénombrable.",
+        "To download signifie télécharger ; to upload, mettre en ligne.",
+        "A developing country est un pays en développement.",
+        "Unemployment est le chômage ; poverty, la pauvreté ; growth, la croissance."
+      ],
+      "exercices": [
+        {
+          "question": "Que signifie « unemployment » ?",
+          "choix": ["l’emploi", "le salaire", "le chômage", "l’entreprise"],
+          "bonne": 2,
+          "explication": "Le préfixe un- donne le sens contraire : unemployment est l’absence d’emploi, le chômage."
+        },
+        {
+          "question": "Quelle phrase est correcte ?",
+          "choix": [
+            "I am looking for a job.",
+            "I am looking for a work.",
+            "I am looking for works.",
+            "I am looking a job."
+          ],
+          "bonne": 0,
+          "explication": "Work est indénombrable : on ne dit pas « a work ». Look se construit avec for : « looking for a job »."
+        },
+        {
+          "question": "Que signifie « to download » ?",
+          "choix": ["mettre en ligne", "supprimer", "imprimer", "télécharger"],
+          "bonne": 3,
+          "explication": "To download, c’est faire venir un fichier d’Internet vers son appareil. Le contraire est to upload, mettre en ligne."
+        },
+        {
+          "question": "Complétez : « Many families still lack access to clean … »",
+          "choix": ["salary", "water", "device", "growth"],
+          "bonne": 1,
+          "explication": "L’expression est « access to clean water », l’accès à l’eau potable."
+        },
+        {
+          "question": "Comment dit-on « un pays en développement » ?",
+          "choix": ["a developed country", "a development country", "a developing country", "a country developing"],
+          "bonne": 2,
+          "explication": "On dit a developing country. A developed country est un pays développé."
+        }
+      ]
+    }
+  ]
+}

@@ -702,9 +702,10 @@ describe('chaque profil voit ce qui le concerne', () => {
       .map((m) => m[1])
     // 29/12 (lot 4) : ses professeurs, ses élèves, ses vidéos et son profil.
     // 29/12 (lot 5) : ses attestations et ses services.
+    // 31/12 (lot D) : les cours écrits, à lire et à ajouter pour ses élèves.
     expect(menu).toEqual([
       '/tableau', '/configuration', '/etablissement/professeurs', '/etablissement/eleves', '/messages',
-      '/presence', '/etablissement/videos', '/professeurs', '/mises-en-avant',
+      '/presence', '/etablissement/videos', '/lecons', '/professeurs', '/mises-en-avant',
       '/etablissement/attestations', '/etablissement/services', '/profil',
     ])
   })

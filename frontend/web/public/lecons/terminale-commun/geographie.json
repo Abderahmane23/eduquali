@@ -1,0 +1,548 @@
+{
+  "id": "geographie",
+  "nom": "Géographie",
+  "niveau": "Terminale",
+  "aRelire": true,
+  "chapitres": [
+    {
+      "id": "mondialisation",
+      "titre": "La mondialisation : acteurs et flux",
+      "resume": "Comprendre comment les échanges de marchandises, de capitaux, d’informations et de personnes relient le monde, et pourquoi ils restent inégaux.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Qu’est-ce que la mondialisation ?",
+          "paragraphes": [
+            "La mondialisation est la mise en relation croissante des différentes parties du monde par les échanges. Elle s’accélère depuis les années 1990, avec la fin de la guerre froide et l’essor d’Internet.",
+            "Elle repose sur des transports rapides et peu coûteux, comme les porte-conteneurs, et sur des communications instantanées. Un produit fabriqué en Asie peut arriver au port de Conakry en quelques semaines."
+          ]
+        },
+        {
+          "titre": "Les flux",
+          "paragraphes": [
+            "La plus grande part des marchandises du commerce mondial voyage par la mer. Les flux de capitaux circulent entre les grandes places financières, comme New York, Londres et Tokyo.",
+            "Les flux d’informations passent par Internet et par des câbles sous-marins ; la Guinée est reliée au câble ACE, qui longe la côte ouest de l’Afrique jusqu’en Europe. Les flux humains comprennent les migrations et le tourisme.",
+            "Les envois d’argent des émigrés vers leur pays d’origine comptent beaucoup pour de nombreuses familles africaines."
+          ]
+        },
+        {
+          "titre": "Les acteurs",
+          "paragraphes": [
+            "Les firmes multinationales (FMN) produisent et vendent dans de nombreux pays et organisent une grande partie du commerce mondial. Les États fixent les règles, négocient des accords et cherchent à attirer les investissements.",
+            "L’Organisation mondiale du commerce (OMC), créée en 1995, veille aux règles du commerce international ; la Guinée en est membre. Des organisations non gouvernementales (ONG) pèsent aussi, par exemple pour défendre l’environnement ou les droits des travailleurs."
+          ],
+          "exemple": {
+            "enonce": "Une cargaison de bauxite quitte le port de Kamsar pour la Chine. Quels flux et quels acteurs repérez-vous ?",
+            "solution": [
+              "Un flux de marchandise : la bauxite, transportée par bateau.",
+              "Un flux de capitaux en sens inverse : le paiement de la cargaison.",
+              "Des acteurs : les sociétés minières, souvent des firmes multinationales, et l’État guinéen, qui fixe les règles et perçoit des taxes.",
+              "Le port de Kamsar est une interface entre la Guinée et le marché mondial."
+            ]
+          }
+        },
+        {
+          "titre": "Une mondialisation inégale",
+          "paragraphes": [
+            "On a longtemps parlé de Triade pour désigner les trois pôles qui dominaient les échanges : l’Amérique du Nord, l’Europe de l’Ouest et le Japon. Aujourd’hui, l’Asie de l’Est, avec la Chine, est au cœur des échanges mondiaux.",
+            "L’Afrique reste en marge : elle pèse peu dans le commerce mondial et exporte surtout des matières premières. La mondialisation crée des richesses, mais aussi des inégalités entre pays et à l’intérieur des pays."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La mondialisation est la mise en relation croissante des parties du monde par les échanges.",
+        "Les flux sont de quatre sortes : marchandises, capitaux, informations et personnes.",
+        "Les firmes multinationales, les États et l’OMC sont des acteurs majeurs de la mondialisation.",
+        "Les échanges se concentrent entre l’Amérique du Nord, l’Europe et l’Asie de l’Est ; l’Afrique reste en marge."
+      ],
+      "exercices": [
+        {
+          "question": "Qu’est-ce que la mondialisation ?",
+          "choix": [
+            "La fermeture des frontières",
+            "La création de l’ONU",
+            "La mise en relation croissante des parties du monde par les échanges",
+            "La fin de la colonisation"
+          ],
+          "bonne": 2,
+          "explication": "La mondialisation désigne l’intensification des échanges de toute nature entre les différentes régions du monde."
+        },
+        {
+          "question": "Par quel moyen voyage la plus grande part des marchandises du commerce mondial ?",
+          "choix": ["L’avion", "Le bateau", "Le train", "La route"],
+          "bonne": 1,
+          "explication": "Le transport maritime, par porte-conteneurs, vraquiers et pétroliers, assure la plus grande part du commerce mondial en volume."
+        },
+        {
+          "question": "Quelle organisation veille aux règles du commerce international depuis 1995 ?",
+          "choix": ["L’OMC", "L’OUA", "L’OTAN", "L’UNESCO"],
+          "bonne": 0,
+          "explication": "L’Organisation mondiale du commerce, créée en 1995, fixe les règles du commerce international et arbitre les conflits entre ses membres."
+        },
+        {
+          "question": "Qu’est-ce qu’une firme multinationale ?",
+          "choix": [
+            "Une banque centrale",
+            "Une organisation de l’ONU",
+            "Une entreprise publique guinéenne",
+            "Une entreprise qui produit et vend dans de nombreux pays"
+          ],
+          "bonne": 3,
+          "explication": "Une firme multinationale a son siège dans un pays et des filiales dans plusieurs autres, où elle produit ou vend."
+        }
+      ]
+    },
+    {
+      "id": "developpement-inegalites",
+      "titre": "Développement et inégalités dans le monde",
+      "resume": "Mesurer le développement avec le PIB par habitant et l’IDH, et distinguer pays développés, pays émergents et pays les moins avancés.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Croissance et développement",
+          "paragraphes": [
+            "La croissance économique est l’augmentation de la production de richesses d’un pays, mesurée par le produit intérieur brut (PIB). Le développement est plus large : c’est l’amélioration des conditions de vie de toute la population.",
+            "Un pays peut connaître une forte croissance sans que la vie de la majorité s’améliore, si les richesses sont mal réparties. Le développement suppose la santé, l’éducation et des revenus décents pour tous."
+          ]
+        },
+        {
+          "titre": "Mesurer le développement",
+          "paragraphes": [
+            "Le PIB par habitant divise la richesse produite par le nombre d’habitants. C’est une moyenne : il ne montre pas les inégalités entre riches et pauvres.",
+            "L’indice de développement humain (IDH), créé en 1990 par le Programme des Nations unies pour le développement (PNUD), combine trois dimensions : la santé, mesurée par l’espérance de vie ; l’éducation, mesurée par la durée de scolarisation ; le niveau de vie, mesuré par le revenu par habitant.",
+            "L’IDH varie de 0 à 1 : plus il est proche de 1, plus le pays est développé."
+          ],
+          "formule": "PIB par habitant = PIB ÷ nombre d’habitants",
+          "exemple": {
+            "enonce": "Un pays imaginaire produit un PIB de 20 milliards de dollars et compte 10 millions d’habitants. Calculez son PIB par habitant.",
+            "solution": [
+              "PIB par habitant = PIB ÷ nombre d’habitants.",
+              "20 000 000 000 ÷ 10 000 000 = 2 000.",
+              "Le PIB par habitant est de 2 000 dollars.",
+              "C’est une moyenne : certains habitants gagnent beaucoup plus, d’autres beaucoup moins."
+            ]
+          }
+        },
+        {
+          "titre": "Un monde inégal",
+          "paragraphes": [
+            "On distingue les pays développés (Amérique du Nord, Europe, Japon), les pays émergents à forte croissance (Chine, Inde, Brésil) et les pays les moins avancés (PMA), les plus pauvres. La plupart des PMA se trouvent en Afrique subsaharienne.",
+            "La Guinée fait partie des PMA selon l’ONU. Son IDH reste faible, malgré d’importantes ressources naturelles.",
+            "Le groupe des BRICS (Brésil, Russie, Inde, Chine, Afrique du Sud) réunit de grands pays émergents qui veulent peser davantage dans l’économie mondiale. Il s’est élargi depuis 2024 à d’autres pays, dont l’Égypte et l’Éthiopie."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "La croissance est l’augmentation de la production ; le développement, l’amélioration des conditions de vie de tous.",
+        "Le PIB par habitant est une moyenne qui cache les inégalités.",
+        "L’IDH, publié par le PNUD, combine santé, éducation et niveau de vie ; il varie de 0 à 1.",
+        "On distingue pays développés, pays émergents et pays les moins avancés, dont la Guinée fait partie."
+      ],
+      "exercices": [
+        {
+          "question": "Quelles dimensions l’IDH combine-t-il ?",
+          "choix": [
+            "La population, la superficie et le climat",
+            "La santé, l’éducation et le niveau de vie",
+            "Les exportations, les importations et la dette",
+            "L’armée, la police et la justice"
+          ],
+          "bonne": 1,
+          "explication": "L’IDH réunit l’espérance de vie, la durée de scolarisation et le revenu par habitant."
+        },
+        {
+          "question": "Un pays a un PIB de 12 milliards de dollars et 6 millions d’habitants. Quel est son PIB par habitant ?",
+          "choix": ["200 dollars", "20 000 dollars", "72 dollars", "2 000 dollars"],
+          "bonne": 3,
+          "explication": "12 000 000 000 ÷ 6 000 000 = 2 000. Le PIB par habitant est de 2 000 dollars."
+        },
+        {
+          "question": "Pourquoi le PIB par habitant ne suffit-il pas à mesurer le développement ?",
+          "choix": [
+            "C’est une moyenne qui cache les inégalités.",
+            "Il est toujours faux.",
+            "Il ne concerne que l’agriculture.",
+            "Il ne se calcule qu’en Europe."
+          ],
+          "bonne": 0,
+          "explication": "Une moyenne élevée peut cacher une grande pauvreté si les richesses sont concentrées. Elle ne dit rien non plus de la santé ni de l’éducation."
+        },
+        {
+          "question": "Qu’est-ce qu’un PMA ?",
+          "choix": [
+            "Un pays membre de l’OTAN",
+            "Un pays émergent",
+            "Un des pays les moins avancés, les plus pauvres du monde",
+            "Un pays producteur de pétrole"
+          ],
+          "bonne": 2,
+          "explication": "Les PMA sont les pays que l’ONU classe comme les moins avancés. La plupart sont en Afrique subsaharienne."
+        },
+        {
+          "question": "Quel organisme publie l’IDH ?",
+          "choix": ["Le FMI", "Le PNUD", "L’OMC", "La CEDEAO"],
+          "bonne": 1,
+          "explication": "Le Programme des Nations unies pour le développement (PNUD) a créé l’IDH en 1990 et le publie chaque année."
+        }
+      ]
+    },
+    {
+      "id": "grandes-puissances",
+      "titre": "Les grandes puissances économiques",
+      "resume": "Connaître les atouts et les faiblesses des États-Unis, de la Chine, de l’Union européenne et du Japon.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Les États-Unis, première puissance mondiale",
+          "paragraphes": [
+            "Les États-Unis sont la première économie du monde par le PIB. Leur puissance repose sur un vaste territoire riche en ressources, une agriculture très productive, des industries de pointe et le rôle mondial du dollar.",
+            "Ils dominent aussi par leurs universités, leurs entreprises du numérique et leur influence culturelle (cinéma, musique) : c’est ce qu’on appelle le soft power. Leur armée est la plus puissante du monde."
+          ],
+          "exemple": {
+            "enonce": "Pourquoi dit-on que la puissance des États-Unis n’est pas seulement économique ?",
+            "solution": [
+              "Elle est militaire : l’armée américaine est la plus puissante du monde.",
+              "Elle est culturelle : films, musique et réseaux sociaux américains sont diffusés partout.",
+              "Elle est financière : le dollar sert de monnaie de référence dans les échanges mondiaux.",
+              "On parle donc d’une puissance globale."
+            ]
+          }
+        },
+        {
+          "titre": "La Chine, puissance montante",
+          "paragraphes": [
+            "Depuis les réformes engagées en 1978 par Deng Xiaoping, la Chine a connu une croissance très rapide. Elle est devenue la deuxième économie du monde et le premier exportateur de marchandises.",
+            "On la surnomme souvent l’« atelier du monde ». Elle est aussi un partenaire majeur de l’Afrique, qui lui vend des matières premières, comme la bauxite guinéenne, et lui achète des produits manufacturés.",
+            "La Chine reste marquée par de fortes inégalités entre ses régions côtières, riches, et l’intérieur du pays."
+          ]
+        },
+        {
+          "titre": "L’Union européenne et le Japon",
+          "paragraphes": [
+            "L’Union européenne (UE) réunit 27 États qui forment un grand marché commun ; la plupart partagent une monnaie, l’euro. C’est l’une des premières puissances commerciales du monde.",
+            "Le Japon, archipel pauvre en matières premières, est une grande puissance industrielle et technologique. Il connaît cependant une croissance faible et un vieillissement rapide de sa population."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "Les États-Unis sont la première économie du monde et une puissance globale : économique, militaire et culturelle.",
+        "Depuis 1978, la Chine est devenue la deuxième économie du monde et le premier exportateur de marchandises.",
+        "L’Union européenne réunit 27 États dans un grand marché commun.",
+        "Le Japon, pauvre en matières premières, est une grande puissance industrielle à la population vieillissante."
+      ],
+      "exercices": [
+        {
+          "question": "Quel pays est la première économie du monde par le PIB ?",
+          "choix": ["La Chine", "Le Japon", "Les États-Unis", "L’Allemagne"],
+          "bonne": 2,
+          "explication": "Les États-Unis ont le PIB le plus élevé du monde ; la Chine est deuxième."
+        },
+        {
+          "question": "Pourquoi surnomme-t-on la Chine l’« atelier du monde » ?",
+          "choix": [
+            "Parce qu’elle produit et exporte d’énormes quantités de produits fabriqués",
+            "Parce qu’elle a inventé l’atelier",
+            "Parce qu’elle n’a pas d’agriculture",
+            "Parce qu’elle importe tous ses produits"
+          ],
+          "bonne": 0,
+          "explication": "Une grande partie des produits manufacturés vendus dans le monde est fabriquée en Chine, premier exportateur de marchandises."
+        },
+        {
+          "question": "Combien d’États compte l’Union européenne ?",
+          "choix": ["15", "28", "54", "27"],
+          "bonne": 3,
+          "explication": "L’Union européenne compte 27 États depuis le départ du Royaume-Uni en 2020. Le nombre 54 est celui des États africains."
+        },
+        {
+          "question": "Qu’est-ce que le soft power ?",
+          "choix": [
+            "La puissance militaire",
+            "L’influence par la culture, les idées et l’image",
+            "La production d’énergie",
+            "Le commerce des matières premières"
+          ],
+          "bonne": 1,
+          "explication": "Le soft power est la capacité d’influencer les autres sans la force, par l’attrait de sa culture, de ses universités ou de son mode de vie."
+        },
+        {
+          "question": "Quelle faiblesse le Japon doit-il compenser ?",
+          "choix": [
+            "L’absence d’industries",
+            "Le manque de matières premières",
+            "Un territoire immense et vide",
+            "Une population très jeune"
+          ],
+          "bonne": 1,
+          "explication": "Le Japon importe l’essentiel de son énergie et de ses matières premières. Sa population, elle, vieillit rapidement."
+        }
+      ]
+    },
+    {
+      "id": "afrique-developpement",
+      "titre": "L’Afrique face au développement",
+      "resume": "Comprendre les atouts et les défis de l’Afrique : ressources, population jeune, villes en croissance et intégration régionale.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Un continent riche en ressources",
+          "paragraphes": [
+            "L’Afrique possède d’importantes ressources : pétrole (Nigeria, Angola), or (Ghana, Mali, Guinée), bauxite (Guinée), cacao (Côte d’Ivoire, Ghana), terres agricoles et forêts.",
+            "Ces ressources sont souvent exportées brutes, sans transformation sur place. Les pays dépendent alors des prix mondiaux, et les emplois créés restent peu nombreux."
+          ]
+        },
+        {
+          "titre": "Une population jeune et en forte croissance",
+          "paragraphes": [
+            "L’Afrique est le continent dont la population augmente le plus vite, et sa population est la plus jeune du monde. Elle dépasse aujourd’hui 1,4 milliard d’habitants.",
+            "Cette jeunesse est un atout si elle trouve une formation et un emploi. Sinon, elle nourrit le chômage, l’émigration et les tensions sociales."
+          ],
+          "exemple": {
+            "enonce": "Quels atouts et quels défis une population très jeune représente-t-elle ?",
+            "solution": [
+              "Atout : une main-d’œuvre nombreuse et des consommateurs pour les entreprises.",
+              "Défi : il faut construire des écoles, former les jeunes et créer des emplois.",
+              "Si ces emplois manquent, le chômage et l’émigration augmentent.",
+              "La jeunesse devient un atout quand l’éducation et l’emploi suivent."
+            ]
+          }
+        },
+        {
+          "titre": "Des villes qui grandissent vite",
+          "paragraphes": [
+            "L’exode rural et l’excédent des naissances sur les décès font grandir très vite les villes africaines, comme Lagos, Kinshasa ou Conakry. Des quartiers précaires s’étendent, souvent sans eau courante, électricité ni assainissement.",
+            "Les villes concentrent aussi les activités, les universités et les emplois. Bien aménagées, elles sont des moteurs du développement."
+          ]
+        },
+        {
+          "titre": "S’unir pour peser",
+          "paragraphes": [
+            "Les pays africains se regroupent pour élargir leurs marchés, comme au sein de la CEDEAO en Afrique de l’Ouest. La Zone de libre-échange continentale africaine (ZLECAf), dont les échanges ont commencé en 2021, vise un marché commun à l’échelle du continent.",
+            "Les infrastructures restent un défi : routes, chemins de fer, ports et production d’électricité sont encore insuffisants pour relier les pays entre eux."
+          ]
+        }
+      ],
+      "aRetenir": [
+        "L’Afrique est riche en ressources, mais elle les exporte souvent brutes.",
+        "Sa population, la plus jeune du monde, dépasse 1,4 milliard d’habitants et croît vite.",
+        "L’exode rural fait grandir très vite les villes, où s’étendent des quartiers précaires.",
+        "La CEDEAO et la ZLECAf cherchent à élargir les marchés africains."
+      ],
+      "exercices": [
+        {
+          "question": "Quel pays est un grand producteur de cacao ?",
+          "choix": ["L’Égypte", "Le Maroc", "La Côte d’Ivoire", "L’Éthiopie"],
+          "bonne": 2,
+          "explication": "La Côte d’Ivoire et le Ghana sont les deux premiers producteurs mondiaux de cacao."
+        },
+        {
+          "question": "Pourquoi l’exportation de ressources brutes est-elle une faiblesse ?",
+          "choix": [
+            "Elle est interdite par l’ONU.",
+            "Elle rend le pays dépendant des prix mondiaux et crée peu d’emplois.",
+            "Elle fait baisser la population.",
+            "Elle augmente toujours les recettes."
+          ],
+          "bonne": 1,
+          "explication": "Le pays vend au prix fixé par le marché mondial, et la transformation, qui crée le plus d’emplois et de valeur, se fait ailleurs."
+        },
+        {
+          "question": "Qu’est-ce que la ZLECAf ?",
+          "choix": [
+            "Une zone de libre-échange à l’échelle du continent africain",
+            "Une monnaie commune",
+            "Une armée africaine",
+            "Une banque mondiale"
+          ],
+          "bonne": 0,
+          "explication": "La Zone de libre-échange continentale africaine vise à supprimer les droits de douane entre les pays africains. Les échanges dans ce cadre ont commencé en 2021."
+        },
+        {
+          "question": "Qu’est-ce que l’exode rural ?",
+          "choix": [
+            "Le départ des citadins vers les campagnes",
+            "L’émigration vers l’Europe",
+            "Le tourisme en Afrique",
+            "Le départ des habitants des campagnes vers les villes"
+          ],
+          "bonne": 3,
+          "explication": "L’exode rural est le départ des habitants des campagnes vers les villes, à la recherche d’emplois et de services."
+        }
+      ]
+    },
+    {
+      "id": "regions-naturelles-guinee",
+      "titre": "Les régions naturelles de la Guinée",
+      "resume": "Situer la Guinée et décrire ses quatre régions naturelles, leur relief, leur climat et leurs fleuves.",
+      "duree": 10,
+      "sections": [
+        {
+          "titre": "Situation de la Guinée",
+          "paragraphes": [
+            "La Guinée est un pays d’Afrique de l’Ouest ouvert sur l’océan Atlantique. Sa superficie est d’environ 246 000 km², et Conakry en est la capitale.",
+            "Elle a des frontières avec six pays : la Guinée-Bissau, le Sénégal, le Mali, la Côte d’Ivoire, le Liberia et la Sierra Leone.",
+            "Son climat est tropical, avec deux saisons : une saison des pluies, appelée hivernage, et une saison sèche, marquée par l’harmattan, un vent chaud et sec venu du Sahara."
+          ]
+        },
+        {
+          "titre": "Quatre régions naturelles",
+          "paragraphes": [
+            "La Guinée maritime, ou Basse-Guinée, longe la côte : plaines, mangroves et fortes pluies. On y trouve Conakry, Kindia, Boké et Boffa.",
+            "La Moyenne-Guinée correspond au massif du Fouta-Djalon, fait de plateaux et de vallées, au climat plus frais ; Labé, Mamou, Pita et Dalaba en sont les principales villes. La Haute-Guinée, à l’est, est une région de savanes et de plaines traversée par le Niger, autour de Kankan, Siguiri et Faranah.",
+            "La Guinée forestière, au sud-est, est couverte de forêts denses et reçoit beaucoup de pluie ; ses principales villes sont Nzérékoré, Macenta et Guéckédou. Le mont Nimba (1 752 m), à la frontière ivoirienne, est le point culminant du pays."
+          ]
+        },
+        {
+          "titre": "Le château d’eau de l’Afrique de l’Ouest",
+          "paragraphes": [
+            "La Guinée est surnommée le « château d’eau de l’Afrique de l’Ouest » : de nombreux fleuves y prennent leur source, dont le Niger, le Sénégal et la Gambie.",
+            "Le Niger naît dans les montagnes proches de la frontière avec la Sierra Leone, puis traverse la Haute-Guinée avant de couler vers le Mali, le Niger et le Nigeria. Le Sénégal et la Gambie prennent leur source dans le Fouta-Djalon.",
+            "Ces fleuves servent à l’irrigation, à la pêche, au transport et à la production d’électricité. Leur protection concerne donc aussi les pays voisins."
+          ],
+          "exemple": {
+            "enonce": "Une carte montre un grand fleuve qui coule vers le nord-est depuis la région de Faranah, puis passe par Kouroussa et Siguiri. De quel fleuve s’agit-il ?",
+            "solution": [
+              "Faranah, Kouroussa et Siguiri sont en Haute-Guinée.",
+              "Le grand fleuve qui y coule vers le nord-est est le Niger.",
+              "Il poursuit ensuite son cours vers le Mali, en passant par Bamako."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La Guinée, ouverte sur l’Atlantique, couvre environ 246 000 km² et a six pays voisins.",
+        "Elle compte quatre régions naturelles : Guinée maritime, Moyenne-Guinée, Haute-Guinée et Guinée forestière.",
+        "Le mont Nimba (1 752 m) est le point culminant du pays.",
+        "Le Niger, le Sénégal et la Gambie prennent leur source en Guinée, « château d’eau de l’Afrique de l’Ouest »."
+      ],
+      "exercices": [
+        {
+          "question": "Combien de régions naturelles la Guinée compte-t-elle ?",
+          "choix": ["Deux", "Trois", "Quatre", "Huit"],
+          "bonne": 2,
+          "explication": "La Guinée maritime, la Moyenne-Guinée, la Haute-Guinée et la Guinée forestière. Huit est le nombre de régions administratives, Conakry comprise."
+        },
+        {
+          "question": "Quelle région naturelle correspond au Fouta-Djalon ?",
+          "choix": ["La Guinée maritime", "La Moyenne-Guinée", "La Haute-Guinée", "La Guinée forestière"],
+          "bonne": 1,
+          "explication": "Le massif du Fouta-Djalon forme la Moyenne-Guinée, autour de Labé, Mamou, Pita et Dalaba."
+        },
+        {
+          "question": "Quel est le point culminant de la Guinée ?",
+          "choix": ["Le mont Loura", "Le mont Kakoulima", "Le Fouta-Djalon", "Le mont Nimba"],
+          "bonne": 3,
+          "explication": "Le mont Nimba, en Guinée forestière, à la frontière ivoirienne, culmine à 1 752 m."
+        },
+        {
+          "question": "Pourquoi appelle-t-on la Guinée le « château d’eau de l’Afrique de l’Ouest » ?",
+          "choix": [
+            "Parce qu’elle a beaucoup de puits",
+            "Parce qu’elle est entourée par la mer",
+            "Parce que de grands fleuves comme le Niger, le Sénégal et la Gambie y prennent leur source",
+            "Parce qu’il n’y pleut jamais"
+          ],
+          "bonne": 2,
+          "explication": "Les reliefs guinéens, très arrosés, donnent naissance à de grands fleuves qui irriguent ensuite toute la région."
+        },
+        {
+          "question": "Dans quelle région naturelle se trouve Kankan ?",
+          "choix": ["La Haute-Guinée", "La Guinée maritime", "La Moyenne-Guinée", "La Guinée forestière"],
+          "bonne": 0,
+          "explication": "Kankan est la grande ville de la Haute-Guinée, région de savanes traversée par le Niger et ses affluents."
+        }
+      ]
+    },
+    {
+      "id": "ressources-guinee",
+      "titre": "Les ressources et l’économie de la Guinée",
+      "resume": "Connaître les richesses minières, agricoles et énergétiques de la Guinée et les défis de leur mise en valeur.",
+      "duree": 11,
+      "sections": [
+        {
+          "titre": "Un « scandale géologique »",
+          "paragraphes": [
+            "La Guinée possède les plus grandes réserves de bauxite du monde, le minerai dont on tire l’alumine puis l’aluminium. Elle est aussi l’un des premiers producteurs mondiaux de bauxite.",
+            "La bauxite est surtout extraite dans la région de Boké, autour de Sangarédi, et exportée par le port de Kamsar. Une petite partie seulement est transformée sur place en alumine, notamment à Fria.",
+            "Le sous-sol contient aussi de l’or, surtout en Haute-Guinée autour de Siguiri, des diamants et du fer. Le gisement de fer du Simandou, dans le sud-est du pays, compte parmi les plus riches du monde."
+          ]
+        },
+        {
+          "titre": "L’agriculture et l’élevage",
+          "paragraphes": [
+            "L’agriculture occupe une grande partie de la population active. Le riz est l’aliment de base ; on cultive aussi le manioc, le maïs, le fonio, l’arachide et des fruits comme la mangue, la banane et l’ananas.",
+            "Chaque région a ses spécialités : le café et l’huile de palme en Guinée forestière, les fruits autour de Kindia, l’élevage de bovins en Moyenne et en Haute-Guinée.",
+            "Une part importante du riz consommé est encore importée. Développer les cultures vivrières est un enjeu de sécurité alimentaire."
+          ]
+        },
+        {
+          "titre": "L’énergie et les infrastructures",
+          "paragraphes": [
+            "Grâce à ses fleuves, la Guinée a un fort potentiel hydroélectrique. Les barrages de Garafiri, de Kaléta et de Souapiti, sur le Konkouré, produisent une grande partie de son électricité.",
+            "Le port autonome de Conakry est la principale porte d’entrée des marchandises. Les routes restent insuffisantes, ce qui freine les échanges entre les régions."
+          ]
+        },
+        {
+          "titre": "Les défis",
+          "paragraphes": [
+            "Les mines rapportent des devises et des recettes fiscales à l’État, mais elles créent peu d’emplois et peuvent dégrader l’environnement : déforestation, poussière, pollution des rivières.",
+            "L’enjeu est de transformer davantage les ressources sur place, de développer l’agriculture et l’électricité, et de faire profiter la population des richesses minières."
+          ],
+          "exemple": {
+            "enonce": "Associez chaque ressource à la région naturelle où on la trouve surtout : bauxite de Boké, or de Siguiri, café, bovins du Fouta-Djalon.",
+            "solution": [
+              "Guinée maritime : la bauxite de Boké.",
+              "Haute-Guinée : l’or de Siguiri.",
+              "Guinée forestière : le café.",
+              "Moyenne-Guinée : l’élevage de bovins du Fouta-Djalon."
+            ]
+          }
+        }
+      ],
+      "aRetenir": [
+        "La Guinée possède les plus grandes réserves de bauxite du monde, extraite surtout autour de Boké et exportée par Kamsar.",
+        "Son sous-sol contient aussi de l’or (Siguiri), des diamants et du fer (Simandou).",
+        "Le riz est l’aliment de base, mais une part importante est encore importée.",
+        "Les barrages du Konkouré (Garafiri, Kaléta, Souapiti) produisent une grande partie de l’électricité.",
+        "Le défi est de transformer les ressources sur place et d’en faire profiter la population."
+      ],
+      "exercices": [
+        {
+          "question": "De quel minerai la Guinée possède-t-elle les plus grandes réserves du monde ?",
+          "choix": ["L’or", "Le pétrole", "La bauxite", "Le cuivre"],
+          "bonne": 2,
+          "explication": "La Guinée détient les plus grandes réserves mondiales de bauxite, le minerai de l’aluminium."
+        },
+        {
+          "question": "Par quel port la bauxite de Boké est-elle surtout exportée ?",
+          "choix": ["Kamsar", "Dakar", "Abidjan", "Monrovia"],
+          "bonne": 0,
+          "explication": "Le port minéralier de Kamsar, près de Boké, expédie la bauxite extraite autour de Sangarédi."
+        },
+        {
+          "question": "Sur quel fleuve se trouvent les barrages de Garafiri, Kaléta et Souapiti ?",
+          "choix": ["Le Niger", "Le Sénégal", "La Gambie", "Le Konkouré"],
+          "bonne": 3,
+          "explication": "Les trois barrages sont construits sur le Konkouré, un fleuve qui descend du Fouta-Djalon vers l’Atlantique."
+        },
+        {
+          "question": "Quelle région est connue pour l’or de Siguiri ?",
+          "choix": ["La Guinée maritime", "La Haute-Guinée", "La Moyenne-Guinée", "La Guinée forestière"],
+          "bonne": 1,
+          "explication": "Siguiri est en Haute-Guinée, la principale région aurifère du pays."
+        },
+        {
+          "question": "Quel est l’un des défis de l’économie minière ?",
+          "choix": [
+            "Elle ne rapporte aucune recette.",
+            "Elle est interdite en Guinée.",
+            "Elle n’existe qu’à Conakry.",
+            "Elle crée peu d’emplois et peut dégrader l’environnement."
+          ],
+          "bonne": 3,
+          "explication": "Les mines rapportent des devises, mais emploient peu de monde au regard de leur production, et abîment les sols, l’air et les rivières."
+        }
+      ]
+    }
+  ]
+}
